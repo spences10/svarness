@@ -1,11 +1,8 @@
 // Reading a file with the limits the model's file tools share.
+import { write_bytes } from '@svarness/domain';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
-import {
-	has_control,
-	read_bytes,
-	write_bytes,
-} from './file-checks.ts';
+import { has_control, read_bytes } from './file-checks.ts';
 import { coded, TooLarge } from './read-failure.ts';
 
 // The UTF-8 text of the file at `path`, at most `limit` bytes of it.

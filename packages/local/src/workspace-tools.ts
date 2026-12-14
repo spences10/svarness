@@ -32,7 +32,7 @@ import {
 	inside,
 	list_entries,
 	list_inspected,
-	write_bytes,
+	writable_bytes,
 } from './file-checks.ts';
 import { file_text, read_file } from './file-read.ts';
 import { mention_files } from './mention-files.ts';
@@ -203,9 +203,7 @@ export async function create_workspace_tools(
 			plain(() => file_text(file_path(path), signal)),
 		async write(path, before, after, signal) {
 			const target = file_path(path);
-
-			if (after.length > write_bytes)
-				throw new Error(`Size limit is ${write_bytes} bytes.`);
+			const bytes = writable_bytes(after);
 
 			return plain(async () => {
 				// Compare-and-swap: a file changed since `before` was read
@@ -231,7 +229,7 @@ export async function create_workspace_tools(
 
 				try {
 					try {
-						await file.writeFile(after);
+						await file.writeFile(bytes);
 
 						if (mode !== undefined) await file.chmod(mode);
 					} finally {

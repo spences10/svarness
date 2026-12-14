@@ -1,11 +1,9 @@
 // Limits, checks and messages the model's file tools share, here and in
 // a sandbox (packages/sandbox/src/tools.ts).
+import { write_bytes } from '@svarness/domain';
 import { relative } from 'node:path';
 
 export const read_bytes = 1_048_576;
-
-// Files the assistant may edit can be larger than what it may read in one call.
-export const write_bytes = 262_144;
 export const list_entries = 100;
 export const list_inspected = 1_000;
 
@@ -29,6 +27,19 @@ export function has_control(
 	}
 
 	return false;
+}
+
+// Compare-and-swap and undo must be able to read back exactly this text.
+export function writable_bytes(text: string) {
+	if (!text.isWellFormed() || has_control(text, true))
+		throw new Error('Expected UTF-8 text, not binary data.');
+
+	const bytes = Buffer.from(text, 'utf8');
+
+	if (bytes.length > write_bytes)
+		throw new Error(`Size limit is ${write_bytes} bytes.`);
+
+	return bytes;
 }
 
 export function invalid_path_chars(path: string) {

@@ -8,6 +8,7 @@ import { ToolFailure } from '@svarness/core';
 import {
 	max_output_chars,
 	max_script_chars,
+	write_bytes,
 	type ChangeRequest,
 	type ContextStore,
 	type ReplyInput,
@@ -15,7 +16,7 @@ import {
 } from '@svarness/domain';
 
 const path_limit = 4096;
-const contents_limit = 262_144;
+const file_limit = `The resulting file must be UTF-8 text of at most ${write_bytes} bytes.`;
 const preview_limit = 2048;
 const id_limit = 128;
 const query_limit = 1024;
@@ -392,7 +393,7 @@ export const change_tool_names = ['edit_file', 'write_file'];
 export const change_tools: Tool[] = [
 	{
 		name: 'edit_file',
-		description: `Replace one exact, unique occurrence of old_text in an existing file with new_text.`,
+		description: `Replace one exact, unique occurrence of old_text in an existing file with new_text. ${file_limit}`,
 		parameters: string_fields({
 			path: 'File path, relative to the workspace or absolute.',
 			old_text:
@@ -403,7 +404,7 @@ export const change_tools: Tool[] = [
 	},
 	{
 		name: 'write_file',
-		description: `Create a file, or replace an existing file with complete new contents. Missing parent folders are created.`,
+		description: `Create a file, or replace an existing file with complete new contents. Missing parent folders are created. ${file_limit}`,
 		parameters: string_fields({
 			path: 'File path, relative to the workspace or absolute.',
 			contents: 'Complete file contents, not a diff.',
@@ -431,7 +432,10 @@ export function change_request(
 	for (const field of fields) {
 		const value = args[field];
 
-		if (typeof value !== 'string' || value.length > contents_limit)
+		if (
+			typeof value !== 'string' ||
+			Buffer.byteLength(value) > write_bytes
+		)
 			return;
 		values[field] = value;
 	}

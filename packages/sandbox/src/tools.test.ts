@@ -1,4 +1,5 @@
 import { ToolFailure } from '@svarness/core';
+import { write_bytes } from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import {
 	mkdir,
@@ -140,6 +141,20 @@ for (const transfer of ['api', 'shell'] as const) {
 				await writer.remove(target.path, 'x'.repeat(100_000), signal),
 			).toBe('applied');
 			expect(await writer.snapshot(target.path, signal)).toBeNull();
+		});
+
+		test('invalid text never reaches the sandbox file', async () => {
+			for (const text of [
+				'é'.repeat(write_bytes / 2) + 'x',
+				'a\0b',
+			]) {
+				await rejects(
+					writer.write('a.txt', 'hello\n', text, signal),
+					/Size limit|UTF-8/,
+				);
+			}
+
+			expect(await writer.snapshot('a.txt', signal)).toBe('hello\n');
 		});
 
 		test('writes reach dotfiles and refuse outside paths', async () => {

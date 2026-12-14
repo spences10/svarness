@@ -37,7 +37,7 @@ export {
 	list_inspected,
 	missing_error,
 	read_bytes,
-	write_bytes,
+	writable_bytes,
 } from './file-checks.ts';
 
 export { coded, for_model, TooLarge } from './read-failure.ts';

@@ -1,5 +1,9 @@
 import { ToolFailure } from '@svarness/core';
-import { max_output_chars, max_script_chars } from '@svarness/domain';
+import {
+	max_output_chars,
+	max_script_chars,
+	write_bytes,
+} from '@svarness/domain';
 import { path_exists } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -214,6 +218,30 @@ test('writer writes dotfiles, hard-linked files and files outside the workspace'
 	expect(await readFile(outside, 'utf8')).toBe('out');
 	expect(await writer.remove(outside, 'out', signal)).toBe('applied');
 	expect(await path_exists(outside)).toBe(false);
+});
+
+test('a full UTF-8 snapshot can be edited and restored, but invalid edits leave it intact', async () => {
+	const { writer } = tools;
+	const path = 'src/hello.txt';
+	const before = await writer.snapshot(path, signal);
+	const text = 'é'.repeat((write_bytes - 4) / 2) + '\t\n\r\f';
+	expect(await writer.write(path, before, text, signal)).toBe(
+		'applied',
+	);
+	expect(await writer.snapshot(path, signal)).toBe(text);
+
+	for (const invalid of [text + 'x', 'a\0b', '\ud800']) {
+		await rejects(
+			writer.write(path, text, invalid, signal),
+			/Size limit|UTF-8/,
+		);
+		expect(await writer.snapshot(path, signal)).toBe(text);
+	}
+
+	expect(await writer.write(path, text, before!, signal)).toBe(
+		'applied',
+	);
+	expect(await writer.snapshot(path, signal)).toBe(before);
 });
 
 test('writer refuses folders, oversized contents and a cancelled write', async () => {

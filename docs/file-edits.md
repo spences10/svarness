@@ -13,6 +13,9 @@ created). Each write applies at once.
 Click a file's row to see its diff inline. The file tools read and
 write any path the operating system lets the svarness process use.
 
+- The resulting file must be UTF-8 text of at most 256 KiB so undo can
+  read it back. Local and sandbox writes use the same
+  [text checks](../packages/local/src/file-checks.ts).
 - Writes are compare-and-swap: if the file changed on disk since the
   model's snapshot, nothing is written and the model is told to
   re-read.

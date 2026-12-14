@@ -4,6 +4,8 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
+import { Conversation, transcript_text } from '@svarness/core';
+import { directives_prompt } from '@svarness/directives/prompt';
 import type {
 	ChangeRequest,
 	ContextStore,
@@ -11,8 +13,6 @@ import type {
 	ReplyInput,
 	WorkspaceTools,
 } from '@svarness/domain';
-import { Conversation, transcript_text } from '@svarness/core';
-import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { rejects } from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -304,6 +304,10 @@ test('invalid change arguments become error results without calling on_change', 
 			...tool_call('6', 'write_file', { path: 'a', contents: '' }),
 			argumentsError: 'sensitive malformed JSON',
 		},
+		tool_call('7', 'write_file', {
+			path: 'a',
+			contents: '漢'.repeat(90_000),
+		}),
 	];
 
 	const model = bind_model(async (build) => {

@@ -6,6 +6,9 @@ export const max_script_chars = 16_384;
 // Characters of tool or command output kept for the model and for display.
 export const max_output_chars = 16_384;
 
+// UTF-8 bytes in a file the tools can change and snapshot for undo.
+export const write_bytes = 262_144;
+
 // Maximum size of one image attachment.
 export const max_attachment_bytes = 5 * 1024 * 1024;
 
