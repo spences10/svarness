@@ -1,0 +1,244 @@
+.observability {
+	--line: color-mix(in srgb, var(--border) 48%, transparent);
+	--panel: color-mix(in srgb, var(--surface) 45%, var(--bg));
+	flex: 1;
+	min-height: 0;
+	padding: 0 clamp(1rem, 3vw, 4rem) 2rem;
+	font-variant-numeric: tabular-nums;
+}
+.observability h1 {
+	font-size: 1.35rem;
+	color: var(--text);
+}
+.observability .tabs,
+.observability .filters,
+.observability .card header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	margin-bottom: 1rem;
+}
+.observability .tabs {
+	gap: 0.25rem;
+}
+.observability .spacer {
+	flex: 1;
+}
+.observability .tabs a {
+	border-radius: 0.45rem;
+	color: var(--muted);
+	text-decoration: none;
+	padding: 0.35rem 0.8rem;
+}
+.observability .tabs a:hover,
+.observability .tabs a[aria-current] {
+	color: var(--accent);
+	background: var(--surface);
+}
+.observability .tabs a[aria-current] {
+	box-shadow: inset 0 0 0 1px var(--line);
+}
+.observability .card {
+	min-width: 0;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 0.7rem;
+	margin: 0 0 1rem;
+	padding: 0.9rem 1rem;
+}
+.observability .card h2 {
+	margin: 0 0 0.9rem;
+}
+.observability .card header h2 {
+	margin: 0 auto 0 0;
+}
+.observability .card header :not(h2) {
+	font-size: 0.82rem;
+}
+.report-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	column-gap: 1rem;
+}
+.report-grid.recent {
+	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.observability .stat-tiles[aria-label='Tool totals'] {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.observability .stat-tiles dd {
+	overflow-wrap: anywhere;
+}
+.observability :is(input[type='search'], select) {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 0.4rem;
+	padding: 0.3rem 0.65rem;
+	min-width: 0;
+	max-width: 100%;
+}
+.observability :is(input, select):focus-visible {
+	outline: 2px solid var(--accent);
+}
+.observability .filters input {
+	flex: 1 1 20rem;
+}
+.observability .filters select {
+	flex: 0 1 24rem;
+}
+.observability .data-table :is(th, td) {
+	padding: 0.45rem 0.55rem;
+	border-color: var(--line);
+}
+.observability .data-table thead,
+.observability .data-table tbody tr:hover,
+.observability .failures a:hover {
+	background: var(--surface);
+}
+.observability .data-table th {
+	font-weight: normal;
+	font-size: 0.8rem;
+	color: var(--muted);
+}
+.observability .project {
+	display: block;
+	max-width: 13rem;
+	font-size: 0.8rem;
+	color: var(--muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-decoration: none;
+}
+.observability .project:hover,
+.observability .failures a:hover strong {
+	text-decoration: underline;
+}
+.observability .day-bars {
+	display: flex;
+	justify-content: space-around;
+	padding: 1.6rem 0 1.8rem;
+	overflow-x: auto;
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+.day-bars > div {
+	display: flex;
+	flex-direction: column-reverse;
+	align-items: center;
+	position: relative;
+	flex: 1 0 4rem;
+	height: 9rem;
+	border-bottom: 1px solid var(--line);
+	background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 /
+		100% 3rem;
+}
+.day-bars.dense > div {
+	flex-basis: 0.9rem;
+}
+.day-bars > div:hover {
+	background-color: var(--surface);
+}
+.day-bars span {
+	background: var(--accent);
+	border-radius: 0.2rem 0.2rem 0 0;
+	width: 66%;
+	max-width: 3rem;
+	flex: none;
+}
+.day-bars.turns span {
+	background: var(--user);
+}
+.day-bars small {
+	color: var(--text);
+	font-size: 0.75rem;
+}
+.day-bars time {
+	position: absolute;
+	top: calc(100% + 0.3rem);
+	white-space: nowrap;
+}
+.day-bars.dense > div:first-child,
+.day-bars.dense > div:last-child {
+	min-width: 3rem;
+}
+.observability .failures,
+.tool-latency {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.observability .failures {
+	max-height: 23rem;
+	overflow-y: auto;
+}
+.observability .failures a {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.15rem 0.7rem;
+	padding: 0.6rem;
+	border-top: 1px solid var(--line);
+	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+.observability .failures time {
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+.observability .failures :is(small, pre) {
+	width: 100%;
+}
+.observability .failures pre {
+	color: var(--danger);
+	font: 0.8rem/1.5 var(--mono);
+	margin: 0;
+	white-space: pre-wrap;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.tool-latency li {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 6rem;
+	align-items: center;
+	gap: 0.8rem;
+	text-align: right;
+	line-height: 2rem;
+}
+.tool-latency span {
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	overflow: hidden;
+}
+.tool-latency .bar {
+	background: var(--accent);
+	border-radius: 0.2rem;
+	height: 0.85rem;
+}
+.tool-table .trace-controls {
+	margin-bottom: 1rem;
+}
+.tool-table .data-table :is(th, td):not(:first-child) {
+	text-align: right;
+}
+.tool-table .data-table td:first-child {
+	max-width: 26rem;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+@media (max-width: 1190px) {
+	.observability .report-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 800px) {
+	.observability .stat-tiles[aria-label='Tool totals'] {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

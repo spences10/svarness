@@ -136,10 +136,29 @@ export const build_frame_runtime = (): Promise<string> =>
 				...svelte_client_plugins,
 			]);
 
-export const stylesheet = (): Promise<string> =>
+export const build_dashboard = (): Promise<string> =>
 	typeof SVARNESS_PREBUILT !== 'undefined'
-		? prebuilt('app.css')
-		: readFile(
-				fileURLToPath(new URL('./client/app.css', import.meta.url)),
-				'utf8',
+		? prebuilt('dashboard.js')
+		: bundle_script(
+				fileURLToPath(
+					new URL('./dashboard/main.ts', import.meta.url),
+				),
+				'es',
+				svelte_client_plugins,
 			);
+
+export async function stylesheet(): Promise<string> {
+	if (typeof SVARNESS_PREBUILT !== 'undefined')
+		return prebuilt('app.css');
+
+	const sheets = await Promise.all(
+		['app', 'timeline', 'reports'].map((name) =>
+			readFile(
+				join(import.meta.dirname, 'client', name + '.css'),
+				'utf8',
+			),
+		),
+	);
+
+	return sheets.join('\n');
+}

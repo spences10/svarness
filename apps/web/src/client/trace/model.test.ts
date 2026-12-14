@@ -1,13 +1,13 @@
 import type { SessionTrace, TraceSpan } from '@svarness/core';
-import { trace_hash } from '@svarness/view';
-import { expect, test } from 'vite-plus/test';
 import {
-	span_time_text,
 	failure_after,
 	output_language,
-	parse_trace_route,
+	span_time_text,
 	time_bar,
-} from './model.ts';
+	trace_hash,
+} from '@svarness/view';
+import { expect, test } from 'vite-plus/test';
+import { parse_trace_route } from './model.ts';
 
 const span = (id: number, failed = false): TraceSpan => ({
 	id,
@@ -89,6 +89,7 @@ test('trace_hash and parse_trace_route round-trip', () => {
 		{ session: undefined, span: 3 },
 		{ session: 'a b/c', span: undefined },
 		{ session: 'abc', span: 99 },
+		{ session: 'ab/c', span: 12, tab: 'events' as const },
 	])
 		expect(parse_trace_route(trace_hash(route))).toEqual(route);
 });

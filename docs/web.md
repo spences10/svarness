@@ -95,7 +95,7 @@ controls the count and Ctrl+T also expands the message.
 
 - _Usage_ (`#/usage`): [totals and a tool-time chart](usage.md).
 - _Trace_ (`#/session`): the current session's
-  [request and tool timeline](observability.md).
+  [timeline, turns, tools, events and context](observability.md#session-trace-in-the-browser).
 - _Observability_ (`#/observability`): overview, session and tool
   views of the log.
 

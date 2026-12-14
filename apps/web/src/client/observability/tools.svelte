@@ -2,78 +2,197 @@
 	import type { ObservabilityTools } from '@svarness/core';
 	import {
 		ago,
+		bar_widths,
+		compact,
 		duration_text,
 		failures_title,
 		no_failures_text,
 		observability_empty,
+		percent_text,
 		trace_hash,
 	} from '@svarness/view';
+	import ActivityTable from '../primitives/activity-table.svelte';
+	import StatTiles from '../primitives/stat-tiles.svelte';
+	import { project_label } from './report.ts';
 
 	let { data }: { data: ObservabilityTools } = $props();
 
-	const now = Date.now();
+	const tools = $derived(data.tools);
+
+	const calls = $derived(
+		tools.reduce((sum, tool) => sum + tool.calls, 0),
+	);
+
+	const errors = $derived(
+		tools.reduce((sum, tool) => sum + tool.errors, 0),
+	);
+
+	const total = $derived(
+		tools.reduce((sum, tool) => sum + tool.total_ms, 0),
+	);
+
+	const worst = $derived(
+		tools.toSorted((a, b) => b.errors - a.errors)[0],
+	);
+
+	const slowest = $derived(
+		tools.toSorted((a, b) => b.p95_ms - a.p95_ms).slice(0, 12),
+	);
+
+	const widths = $derived(
+		bar_widths(slowest.map((tool) => tool.p95_ms)),
+	);
+
+	const calls_label = $derived(calls === 1 ? 'call' : 'calls');
+
+	const stats = $derived([
+		{
+			label: 'Tools used',
+			value: tools.length,
+			detail: `${compact(calls)} ${calls_label}`,
+		},
+		{
+			label: 'Failed calls',
+			value: errors,
+			detail: worst?.errors
+				? `Most from ${worst.name} (${worst.errors})`
+				: 'No failed calls',
+			danger: errors > 0,
+		},
+		{
+			label: 'Error rate',
+			value: percent_text(calls ? errors / calls : 0),
+			detail: `${errors} of ${calls} ${calls_label}`,
+		},
+		{
+			label: 'Time in tools',
+			value: duration_text(total),
+			detail: calls
+				? `${duration_text(total / calls)} per call`
+				: '–',
+		},
+	]);
+
+	let query = $state('');
+
+	const failures = $derived.by(() => {
+		const needle = query.trim().toLowerCase();
+
+		return data.failures.filter(
+			(f) =>
+				!needle ||
+				[
+					f.tool_name,
+					f.workspace,
+					f.session_id,
+					f.turn_id,
+					f.call_id,
+					f.error_text,
+				].some((part) => part.toLowerCase().includes(needle)),
+		);
+	});
+
+	const headings = [
+		'Tool',
+		'Calls',
+		'Errors',
+		'p50',
+		'p95',
+		'Max',
+		'Total time',
+	];
+
+	const rows = $derived(
+		tools.map((tool) => ({
+			id: tool.name,
+			failed: tool.errors > 0,
+			cells: [
+				{ value: tool.name },
+				{ value: tool.calls },
+				{
+					value: tool.errors,
+					text: tool.errors
+						? `${tool.errors} · ${percent_text(tool.errors / tool.calls)}`
+						: '0',
+					danger: tool.errors > 0,
+				},
+				...[tool.p50_ms, tool.p95_ms, tool.max_ms, tool.total_ms].map(
+					(value) => ({ value, text: duration_text(value) }),
+				),
+			],
+		})),
+	);
 </script>
 
-{#if !data.tools.length}
+{#if !tools.length}
 	<p class="muted">{observability_empty}</p>
 {:else}
-	<section class="card">
-		<div class="table-scroll">
-			<table class="data-table">
-				<thead>
-					<tr>
-						<th>Tool</th>
-						<th class="num">Calls</th>
-						<th class="num">Errors</th>
-						<th class="num">p50</th>
-						<th class="num">p95</th>
-						<th class="num">Max</th>
-						<th class="num">Total time</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.tools as tool (tool.name)}
-						<tr>
-							<td>{tool.name}</td>
-							<td class="num">{tool.calls}</td>
-							<td class="num" class:danger={tool.errors > 0}
-								>{tool.errors}</td
-							>
-							<td class="num">{duration_text(tool.p50_ms)}</td>
-							<td class="num">{duration_text(tool.p95_ms)}</td>
-							<td class="num">{duration_text(tool.max_ms)}</td>
-							<td class="num">{duration_text(tool.total_ms)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	</section>
-	<section class="card">
-		<h2>{failures_title}</h2>
-		{#if data.failures.length}
+	<StatTiles label="Tool totals" {stats} />
+	<div class="report-grid">
+		<section class="card">
+			<header>
+				<h2>{failures_title}</h2>
+				<input
+					type="search"
+					aria-label="Search failures"
+					placeholder="Search failures"
+					bind:value={query}
+				/>
+			</header>
 			<ul class="failures">
-				{#each data.failures as f (f.turn_id + f.call_id)}
+				{#each failures as f (f.span_id)}
 					<li>
-						<div>
-							<a
-								class="danger"
-								href={trace_hash({
-									session: f.session_id,
-									span: f.span_id,
-								})}><strong>{f.tool_name}</strong></a
+						<a
+							href={trace_hash({
+								session: f.session_id,
+								span: f.span_id,
+							})}
+						>
+							<strong>{f.tool_name}</strong>
+							{#if f.exit_code !== null}<span class="danger"
+									>exit {f.exit_code}</span
+								>{/if}
+							<time title={new Date(f.ts).toLocaleString()}
+								>{ago(f.ts, Date.now())}</time
 							>
-							<span class="muted"
-								>{ago(f.ts, now)} · session {f.session_id.slice(0, 8)} ·
-								turn {f.turn_id.slice(0, 8)} · call {f.call_id}</span
+							<small class="muted" title={f.workspace}
+								>{project_label(f.workspace)} · session {f.session_id.slice(
+									0,
+									8,
+								)} · turn {f.turn_id.slice(0, 8)} · call {f.call_id}</small
 							>
-						</div>
-						<pre>{f.error_text}</pre>
+							<pre>{f.error_text || 'No error output recorded.'}</pre>
+						</a>
+					</li>
+				{:else}
+					<li class="muted">
+						{data.failures.length
+							? 'No matching failures.'
+							: no_failures_text}
 					</li>
 				{/each}
 			</ul>
-		{:else}
-			<p class="muted">{no_failures_text}</p>
-		{/if}
+		</section>
+		<section class="card">
+			<h2>Slowest tools · p95</h2>
+			<ol class="tool-latency">
+				{#each slowest as tool, i (tool.name)}
+					<li>
+						<span title={tool.name}>{tool.name}</span>
+						<span class="bar" style:width="{widths[i] * 100}%"></span>
+						{duration_text(tool.p95_ms)}
+					</li>
+				{/each}
+			</ol>
+		</section>
+	</div>
+	<section class="card tool-table">
+		<h2>All tools</h2>
+		<ActivityTable
+			label="tools"
+			{headings}
+			{rows}
+			initial={headings.length - 1}
+		/>
 	</section>
 {/if}

@@ -35,18 +35,35 @@ export function observability_hash(where: ObservabilityHashParts) {
 	return `#/observability/${where.view}${query ? `?${query}` : ''}`;
 }
 
-// #/session for the current session, #/session/<id> for another, either
-// with ?span=<span id> for the selected span.
+export const session_tabs = [
+	'trace',
+	'turns',
+	'tools',
+	'events',
+	'context',
+] as const;
+
+export type SessionTab = (typeof session_tabs)[number];
+
+// Keep the original trace URLs for bookmarks and links from the terminal.
 export function trace_hash({
 	session,
 	span,
+	tab,
 }: {
 	session?: string;
 	span?: number;
+	tab?: SessionTab;
 }) {
+	const params = new URLSearchParams();
+
+	if (tab && tab !== 'trace') params.set('tab', tab);
+
+	if (span !== undefined) params.set('span', String(span));
+
 	return (
 		'#/session' +
 		(session ? '/' + encodeURIComponent(session) : '') +
-		(span === undefined ? '' : `?span=${span}`)
+		(params.size ? `?${params}` : '')
 	);
 }

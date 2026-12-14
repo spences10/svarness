@@ -1,11 +1,5 @@
-import type {
-	ContextBreakdown,
-	ContextMeter,
-	SessionTrace,
-	TraceSpanDetail,
-	WidgetRecord,
-} from '@svarness/core';
-import { carry_command_folds } from '@svarness/view';
+import type { ContextMeter, WidgetRecord } from '@svarness/core';
+import { carry_command_folds, trace_hash } from '@svarness/view';
 import type {
 	Action,
 	CommandOutcome,
@@ -249,6 +243,8 @@ export class Session {
 			if (outcome.kind === 'message')
 				this.command_notice = outcome.notice;
 			else if (outcome.kind === 'pick') this.pick = outcome;
+			else if (outcome.kind === 'trace')
+				location.hash = trace_hash({});
 
 			return true;
 		} catch {
@@ -285,42 +281,6 @@ export class Session {
 		const response = await fetch(`/api/usage?scope=${scope}`);
 
 		if (!response.ok) throw new Error('usage unavailable');
-
-		return response.json();
-	}
-
-	// What filled the context of the last request; null before the first.
-	async context(): Promise<ContextBreakdown | null> {
-		const response = await fetch('/api/context');
-
-		if (!response.ok) throw new Error('context unavailable');
-
-		return response.json();
-	}
-
-	// A session's trace; the current session without an id.
-	async trace(session: string | undefined): Promise<SessionTrace> {
-		const query = session
-			? `?session=${encodeURIComponent(session)}`
-			: '';
-
-		const response = await fetch(`/api/trace${query}`);
-
-		if (!response.ok) throw new Error('trace unavailable');
-
-		return response.json();
-	}
-
-	async trace_span(
-		session: string | undefined,
-		id: number,
-	): Promise<TraceSpanDetail> {
-		const params = new URLSearchParams({ id: String(id) });
-
-		if (session) params.set('session', session);
-		const response = await fetch(`/api/trace/span?${params}`);
-
-		if (!response.ok) throw new Error('span unavailable');
 
 		return response.json();
 	}

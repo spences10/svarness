@@ -31,6 +31,7 @@
 	import StatusLine from './status-line.svelte';
 	import { Session } from './store.svelte.ts';
 	import { apply_theme } from './theme.ts';
+	import { trace_client } from './trace/client.ts';
 	import { parse_trace_route } from './trace/model.ts';
 	import TracePage from './trace/page.svelte';
 	import Transcript from './transcript.svelte';
@@ -46,10 +47,8 @@
 	set_app({
 		now: () => session.now,
 		usage: (scope) => session.usage(scope),
-		context: () => session.context(),
+		...trace_client,
 		revision: () => session.revision,
-		trace: (id) => session.trace(id),
-		trace_span: (id, span) => session.trace_span(id, span),
 		pulse: () => session.messages,
 		theme: () => session.theme,
 		pin: (id) => void session.act({ action: 'pin', id }),
@@ -215,7 +214,12 @@
 	{:else if route === 'usage'}
 		<UsagePage />
 	{:else if trace_route}
-		<TracePage route={trace_route} />
+		{#key trace_route.session}
+			<TracePage
+				route={trace_route}
+				name={trace_route.session ? '' : session.session_name}
+			/>
+		{/key}
 	{:else}
 		<div class="body">
 			<main class="column">

@@ -1,50 +1,62 @@
 <script lang="ts">
 	import type { ObservabilitySessions } from '@svarness/core';
+	import { get_app } from '../context.ts';
+	import {
+		project_label,
+		type ObservabilityLocation,
+	} from './report.ts';
 	import SessionTable from './session-table.svelte';
+
+	const { dashboard } = get_app();
 
 	let {
 		data,
-		search,
-		workspace,
+		where,
 		onfilter,
 	}: {
 		data: ObservabilitySessions;
-		search: string;
-		workspace: string;
+		where: ObservabilityLocation;
 		onfilter(filter: { search: string; workspace: string }): void;
 	} = $props();
 
-	let typed = $derived(search);
+	let typed = $derived(where.search);
+
+	// Keep a selected project visible even in a range with no events.
+	const projects = $derived([
+		...new Set([where.workspace, ...data.workspaces].filter(Boolean)),
+	]);
+
+	function filter(workspace: string) {
+		onfilter({ search: typed.trim(), workspace });
+	}
 </script>
 
 <form
 	class="filters"
 	onsubmit={(event) => {
 		event.preventDefault();
-		onfilter({ search: typed.trim(), workspace });
+		filter(where.workspace);
 	}}
 >
 	<input
 		type="search"
-		placeholder="Search sessions (Enter)"
+		placeholder={dashboard
+			? 'Search name, ID, path or model (Enter)'
+			: 'Search session ID or path (Enter)'}
 		aria-label="Search sessions"
 		bind:value={typed}
 	/>
 	<select
-		aria-label="Workspace"
-		value={workspace}
-		onchange={(event) =>
-			onfilter({
-				search: typed.trim(),
-				workspace: event.currentTarget.value,
-			})}
+		aria-label="Project"
+		value={where.workspace}
+		onchange={(event) => filter(event.currentTarget.value)}
 	>
-		<option value="">All workspaces</option>
-		{#each data.workspaces as w (w)}
-			<option value={w}>{w}</option>
+		<option value="">All projects</option>
+		{#each projects as path (path)}
+			<option value={path}>{project_label(path)} · {path}</option>
 		{/each}
 	</select>
 </form>
 <section class="card">
-	<SessionTable sessions={data.sessions} />
+	<SessionTable sessions={data.sessions} range={where.range} />
 </section>

@@ -668,16 +668,40 @@ textarea {
 	overflow-y: auto;
 }
 
+/* Independent observability dashboard */
+.dashboard .status {
+	padding: 0.8rem clamp(1rem, 3vw, 4rem);
+	gap: 1.3rem;
+}
+.dashboard .status a {
+	color: var(--muted);
+	text-decoration: none;
+}
+.dashboard .status a[aria-current],
+.dashboard .status a:hover {
+	color: var(--accent);
+}
+.dashboard .status .spacer {
+	flex: 1;
+}
+.dashboard .status [role='status'] {
+	font-size: 0.8rem;
+}
+.dashboard .status button {
+	border-radius: 0.5rem;
+}
+.dashboard .status kbd {
+	color: var(--muted);
+}
+
 /* session trace */
 .trace-page {
-	padding: 0 1rem 2rem;
+	--line: color-mix(in srgb, var(--border) 48%, transparent);
+	padding: 0 clamp(1rem, 3vw, 4rem) 2rem;
+	font-variant-numeric: tabular-nums;
 	overflow-y: auto;
 	flex: 1;
 	min-height: 0;
-}
-.trace-page h1 {
-	font-size: 1.2em;
-	color: var(--accent);
 }
 .trace-page h2,
 .trace-page h3 {
@@ -707,20 +731,39 @@ textarea {
 .trace-controls kbd {
 	color: var(--muted);
 }
-.trace-body {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem);
-	gap: 1rem;
-	align-items: start;
+[data-slot='sheet-overlay'] {
+	position: fixed;
+	inset: 0;
+	z-index: 20;
+	background: rgb(0 0 0 / 40%);
 }
-.trace-detail {
-	background: var(--surface);
-	border-left: 3px solid var(--border);
-	padding: 0.4rem 0.8rem;
+[data-slot='sheet-content'] {
+	position: fixed;
+	z-index: 21;
+	inset: 0 0 0 auto;
+	width: min(40rem, 90vw);
+	background: var(--bg);
+	border-left: 1px solid var(--border);
+	padding: 0 1.3rem 1.5rem;
+	overflow: auto;
+	overflow-wrap: anywhere;
+}
+[data-slot='sheet-content'] header {
 	position: sticky;
 	top: 0;
-	max-height: calc(100vh - 6rem);
-	overflow: auto;
+	background: var(--bg);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--border);
+	padding-block: 1rem;
+	margin-bottom: 1rem;
+}
+.trace-detail .totals,
+.trace-text {
+	background: var(--surface);
+	padding: 1rem;
+	border-radius: 0.6rem;
 }
 .trace-text {
 	margin: 0.2rem 0 0.6rem;
@@ -733,90 +776,133 @@ textarea {
 .trace-prompt {
 	margin-bottom: 1.2rem;
 }
-.trace-run-head {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.2rem 0.8rem;
-	margin: 0.2rem 0;
-}
-.trace-track {
-	position: relative;
-	height: 0.9rem;
-	min-width: 0;
-	background: color-mix(in srgb, var(--border) 20%, transparent);
-}
-.trace-track.turn {
-	margin-bottom: 0.4rem;
-}
-.trace-bar {
-	position: absolute;
-	top: 2px;
-	bottom: 2px;
-	border-radius: 2px;
-	background: var(--accent);
-}
-.trace-bar.open {
-	background: repeating-linear-gradient(
-		90deg,
-		var(--accent) 0 4px,
-		transparent 4px 8px
-	);
-}
-.trace-spans {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-.trace-span {
-	display: grid;
-	grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr) 5rem;
-	align-items: center;
-	gap: 0.6rem;
-	padding: 0.05rem 0.3rem;
-	color: var(--text);
-	text-decoration: none;
-	border-left: 3px solid transparent;
-}
-.trace-span:hover {
+.trace-controls :is(input[type='search'], select) {
 	background: var(--surface);
-}
-.trace-span.selected {
-	background: var(--surface);
-	border-left-color: var(--accent);
-}
-.trace-span .trace-name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.trace-span.request .trace-bar {
-	background: var(--user);
-}
-.trace-span.check .trace-bar {
-	background: var(--warning);
-}
-.trace-span.failed {
-	color: var(--danger);
-}
-.trace-span.failed .trace-bar {
-	background: var(--danger);
-}
-.trace-time {
-	text-align: right;
+	color: inherit;
+	font: inherit;
+	border: 1px solid var(--border);
+	padding: 0.15rem 0.4rem;
 }
 
+.session-heading,
+.turn-chart header,
+[data-slot='tabs-list'] {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+.session-heading {
+	padding-block: 1.2rem;
+}
+.session-heading > div {
+	margin-right: auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.session-heading nav,
+.session-heading small,
+.stat-tiles dt,
+.stat-tiles small:not(.danger) {
+	color: var(--muted);
+	font-size: 0.8rem;
+	font-weight: normal;
+}
+.session-heading nav a {
+	text-decoration: none;
+}
+.session-heading nav a:hover {
+	text-decoration: underline;
+}
+.session-heading h1 {
+	margin: 0.2rem 0;
+	font-size: 1.35rem;
+	color: var(--text);
+}
+.session-heading [role='status'] {
+	font-size: 0.8rem;
+}
+.stat-tiles {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 0.8rem;
+	margin: 0 0 1rem;
+}
+.stat-tiles > div,
+.turn-chart,
+.trace-prompt {
+	border: 1px solid var(--line);
+	border-radius: 0.7rem;
+	background: color-mix(in srgb, var(--surface) 45%, var(--bg));
+	padding: 0.8rem 1rem;
+}
+.stat-tiles dd {
+	margin: 0.2rem 0 0;
+	font-size: 1.35rem;
+	font-weight: bold;
+}
+.stat-tiles small {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 0.8rem;
+}
+[data-slot='tabs-list'] {
+	gap: 0.3rem;
+	background: var(--surface);
+	border-radius: 0.65rem;
+	padding: 0.3rem;
+	width: fit-content;
+	margin-bottom: 1rem;
+}
+[data-slot='tabs-trigger'] {
+	border: 1px solid transparent;
+	color: var(--muted);
+	border-radius: 0.45rem;
+	padding: 0.35rem 1rem;
+}
+[data-slot='tabs-trigger'][aria-selected='true'] {
+	color: var(--accent);
+	background: var(--bg);
+	border-color: var(--line);
+}
+[data-slot='tabs-trigger'] small {
+	margin-left: 0.35rem;
+}
+.trace-page .trace-controls {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--bg);
+	padding: 0.6rem 0;
+}
+.trace-controls input[type='search'] {
+	flex: 1 1 12rem;
+}
+.trace-controls :is(select, input, button) {
+	border-radius: 0.4rem;
+}
+.trace-page .data-table :is(td, th) {
+	padding: 0.5rem 0.7rem;
+	border-color: var(--line);
+}
+.trace-page .data-table td:last-child {
+	max-width: 30rem;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.trace-page .data-table thead,
+.trace-page .data-table tr:hover {
+	background: var(--surface);
+}
+@media (max-width: 1050px) {
+	.stat-tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
 @media (max-width: 800px) {
-	.trace-body {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.trace-detail {
-		position: sticky;
-		top: auto;
-		bottom: 0;
-		order: 2;
-		max-height: 40vh;
-	}
-	.trace-span {
-		grid-template-columns: minmax(4rem, 8rem) minmax(0, 1fr) 4rem;
+	.stat-tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }

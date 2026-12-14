@@ -19,6 +19,7 @@
 // (see @svarness/views/link), so they need no files from the workspace.
 import {
 	build_client,
+	build_dashboard,
 	build_frame_runtime,
 	stylesheet,
 } from '@svarness/web/build';
@@ -163,6 +164,11 @@ const web_dist = join(dist, 'web');
 await mkdir(web_dist, { recursive: true });
 
 await writeFile(join(web_dist, 'client.js'), await build_client());
+
+await writeFile(
+	join(web_dist, 'dashboard.js'),
+	await build_dashboard(),
+);
 
 await writeFile(
 	join(web_dist, 'frame.js'),

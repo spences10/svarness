@@ -126,6 +126,7 @@ export type WireChoice = {
 
 // What running a command gave the page.
 export type CommandOutcome =
+	| { kind: 'trace' }
 	| {
 			kind: 'message';
 			notice: NoticeLine[];
