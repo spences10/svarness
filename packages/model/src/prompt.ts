@@ -1,4 +1,4 @@
-import type { ExtraTool, ReplyInput } from '@svarness/core';
+import type { ExtraTool, ReplyInput } from '@svarness/domain';
 import { directives_prompt } from '@svarness/directives/prompt';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';

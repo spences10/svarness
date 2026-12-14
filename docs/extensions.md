@@ -35,7 +35,6 @@ The type is in
 | `start`    | Runs once in a live session, given `auth_path` and `cwd`. Not called in the demo. |
 | `tools`    | Tools the model may call, read at the start of each turn.                         |
 | `report`   | After a turn that applied changes: markdown for the reply about them.             |
-| `web`      | Its part in the browser twin, or `{ terminal_only: reason }`. Required.           |
 | `mount`    | Runs once while the app starts. Returns the parts below.                          |
 | `run`      | Handles the extension's commands: a message, a panel to open, or nothing.         |
 | `panel`    | Makes a panel by id, with `extension_panel(component, props)`.                    |
@@ -46,7 +45,7 @@ The type is in
 ## Tools for the model
 
 `tools(state)` returns `ExtraTool`s
-([packages/core/src/contracts.ts](../packages/core/src/contracts.ts)):
+([packages/domain/src/extra-tools.ts](../packages/domain/src/extra-tools.ts)):
 a `name`, a `description`, a JSON Schema object for `parameters`, and
 `run(args, signal)`. `args` is what the model sent, unchecked, so
 `run` parses it. `run` resolves to
@@ -77,21 +76,9 @@ turn changed and an abort signal, and resolves to markdown or
 undefined.
 [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts)
 runs it at the end of the turn and adds the text to the reply, which
-shows on both screens and goes to the model with the reply. A throw is
-shown as a line in the reply. `state` is what `start` returned;
-`LiveContext` also gives `cwd`, the workspace folder.
-
-## In the browser twin
-
-An extension's `web.part` returns a `WebExtension`
-([apps/web/src/routes/extension.ts](../apps/web/src/routes/extension.ts)):
-`GET /ext/<id>/state` and a WebSocket at `/ext/<id>/socket`, behind
-the same token as the rest of the page; a socket also needs the page's
-Origin. The page's half is a folder under
-[apps/web/src/client/extensions/](../apps/web/src/client/extensions/index.ts)
-with the same id, listed there, which the composer mounts: keys, a
-title above the composer, a button beside it, and a form above it
-(`client_form`).
+goes to the model. A throw is shown as a line in the reply. `state` is
+what `start` returned; `LiveContext` also gives `cwd`, the workspace
+folder.
 
 ## Your own extensions
 
@@ -101,7 +88,7 @@ above is for extensions built into the terminal app.
 
 ### Register a theme
 
-[Add a theme to both screens](custom-extensions.md#register-a-theme).
+[Add a theme](custom-extensions.md#register-a-theme).
 
 ### Ask the agent to change one
 
@@ -110,29 +97,9 @@ above is for extensions built into the terminal app.
 ## Boundaries
 
 Files outside an extension folder reach it only through its
-`extensions/index.ts`, and extensions do not import each other. This
-holds for both `apps/terminal/src/extensions/` and
-`apps/web/src/client/extensions/`. `pnpm run check` reports any other
-import ([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
-
-## Parity with the browser twin
-
-[apps/terminal/src/commands/parity.test.ts](../apps/terminal/src/commands/parity.test.ts)
-fails when:
-
-- an extension with a `web.part` has no page half with the same id
-  (the `id:` in its `index.ts`) in `apps/web/src/client/extensions/`,
-  or a page half has no terminal extension;
-- a core command in `core_commands`
-  ([packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts))
-  has no `web` field. It is a web action name from
-  [apps/web/src/wire/index.ts](../apps/web/src/wire/index.ts)
-  (`action_names`), a page route (`{ route }`), or
-  `{ terminal_only: reason }`.
-
-The test lives in the terminal app because the apps cannot import each
-other and the terminal app is the one that can load both lists. Keys
-are not checked.
+`extensions/index.ts`, and extensions do not import each other.
+`pnpm run check` reports any other import
+([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
 
 ## Not covered yet
 

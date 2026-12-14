@@ -3,19 +3,19 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		"./frames": "./src/stage/frames.ts"
+		"./frames": "./src/frames.ts"
 	},
 	"scripts": {
-		"build": "node build.ts",
+		"build": "vp build",
 		"stills": "node stills.ts",
 		"play": "node play.ts"
 	},
 	"dependencies": {
-		"@svarness/core": "workspace:*",
-		"@svarness/view": "workspace:*",
-		"@svarness/web": "workspace:*"
+		"@svarness/presentation": "workspace:*"
 	},
 	"devDependencies": {
-		"playwright": "catalog:"
+		"@silvia-odwyer/photon-node": "catalog:",
+		"playwright": "catalog:",
+		"vite": "catalog:"
 	}
 }

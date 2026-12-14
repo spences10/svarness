@@ -8,7 +8,7 @@ import type {
 	TraceRun,
 	TraceSpan,
 	TraceSpanDetail,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import * as v from 'valibot';
 import type { Redact } from './payload.ts';

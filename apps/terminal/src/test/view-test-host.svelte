@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { set_primitives, set_view_theme } from '@svarness/ui';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 	import type { ViewData } from '@svarness/views';
 	import type { ViewComponent } from '../views.ts';
 	import { terminal_primitives } from '../primitives/index.ts';

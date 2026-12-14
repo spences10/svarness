@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 
 // A name for a session, from its first exchange. Pure functions and the
 // prompt: no request, no storage. Ported from pi-session-name.

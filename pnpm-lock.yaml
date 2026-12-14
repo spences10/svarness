@@ -439,28 +439,28 @@ importers:
 
   apps/reels:
     dependencies:
-      '@svarness/core':
+      '@svarness/presentation':
         specifier: workspace:*
-        version: link:../../packages/core
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../../packages/view
-      '@svarness/web':
-        specifier: workspace:*
-        version: link:../web
+        version: link:../../packages/presentation
     devDependencies:
+      '@silvia-odwyer/photon-node':
+        specifier: 'catalog:'
+        version: 0.3.4
       playwright:
         specifier: 'catalog:'
         version: 1.66.0
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
 
   apps/site:
     dependencies:
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../../packages/presentation
       '@svarness/reels':
         specifier: workspace:*
         version: link:../reels
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../../packages/view
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
@@ -571,12 +571,12 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@svarness/eval':
         specifier: workspace:*
         version: link:../../packages/eval
-      '@svarness/history':
-        specifier: workspace:*
-        version: link:../../packages/history
       '@svarness/local':
         specifier: workspace:*
         version: link:../../packages/local
@@ -595,6 +595,12 @@ importers:
       '@svarness/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../../packages/presentation
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@svarness/sandbox':
         specifier: workspace:*
         version: link:../../packages/sandbox
@@ -610,18 +616,12 @@ importers:
       '@svarness/team':
         specifier: workspace:*
         version: link:../../packages/team
-      '@svarness/telemetry':
-        specifier: workspace:*
-        version: link:../../packages/telemetry
       '@svarness/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
       '@svarness/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../../packages/view
       '@svarness/views':
         specifier: workspace:*
         version: link:../../packages/views
@@ -646,33 +646,18 @@ importers:
 
   apps/web:
     dependencies:
-      '@svarness/ask-user':
+      '@svarness/domain':
         specifier: workspace:*
-        version: link:../../packages/ask-user
-      '@svarness/core':
+        version: link:../../packages/domain
+      '@svarness/presentation':
         specifier: workspace:*
-        version: link:../../packages/core
-      '@svarness/markdown':
+        version: link:../../packages/presentation
+      '@svarness/rules':
         specifier: workspace:*
-        version: link:../../packages/markdown
-      '@svarness/talk':
-        specifier: workspace:*
-        version: link:../../packages/talk
-      '@svarness/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../../packages/view
-      '@svarness/views':
-        specifier: workspace:*
-        version: link:../../packages/views
+        version: link:../../packages/rules
       bits-ui:
         specifier: 'catalog:'
         version: 2.24.1(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.60.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.60.2)(typescript@6.0.3))(svelte@5.60.2)
-      es-module-lexer:
-        specifier: 'catalog:'
-        version: 3.0.5
       layerchart:
         specifier: 'catalog:'
         version: 2.16.0(svelte@5.60.2)
@@ -682,13 +667,7 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@6.0.3)
-      ws:
-        specifier: 'catalog:'
-        version: 8.23.2
     devDependencies:
-      '@types/ws':
-        specifier: 'catalog:'
-        version: 8.18.2
       svelte-check:
         specifier: 'catalog:'
         version: 4.8.0(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)
@@ -710,6 +689,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/eval-case':
         specifier: workspace:*
         version: link:../eval-case
@@ -728,6 +710,12 @@ importers:
       '@svarness/observability':
         specifier: workspace:*
         version: link:../observability
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../presentation
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../rules
       '@svarness/sandbox':
         specifier: workspace:*
         version: link:../sandbox
@@ -746,9 +734,6 @@ importers:
       '@svarness/telemetry':
         specifier: workspace:*
         version: link:../telemetry
-      '@svarness/view':
-        specifier: workspace:*
-        version: link:../view
       string-width:
         specifier: 'catalog:'
         version: 9.0.0
@@ -771,24 +756,30 @@ importers:
 
   packages/ask-user:
     dependencies:
-      '@svarness/core':
+      '@svarness/domain':
         specifier: workspace:*
-        version: link:../core
+        version: link:../domain
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
 
   packages/context:
     dependencies:
-      '@svarness/core':
+      '@svarness/domain':
         specifier: workspace:*
-        version: link:../core
+        version: link:../domain
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
 
   packages/core:
     dependencies:
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../rules
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
@@ -802,11 +793,16 @@ importers:
 
   packages/directives: {}
 
+  packages/domain: {}
+
   packages/eval:
     dependencies:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/eval-case':
         specifier: workspace:*
         version: link:../eval-case
@@ -838,9 +834,9 @@ importers:
 
   packages/history:
     dependencies:
-      '@svarness/core':
+      '@svarness/domain':
         specifier: workspace:*
-        version: link:../core
+        version: link:../domain
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
@@ -855,6 +851,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/http':
         specifier: workspace:*
         version: link:../http
@@ -883,6 +882,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
@@ -901,9 +903,9 @@ importers:
       '@earendil-works/pi-mcp':
         specifier: 'catalog:'
         version: 1.10.0
-      '@svarness/core':
+      '@svarness/domain':
         specifier: workspace:*
-        version: link:../core
+        version: link:../domain
       '@svarness/model':
         specifier: workspace:*
         version: link:../model
@@ -925,12 +927,18 @@ importers:
       '@svarness/directives':
         specifier: workspace:*
         version: link:../directives
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/http':
         specifier: workspace:*
         version: link:../http
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../markdown
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../rules
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
@@ -956,6 +964,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
@@ -963,11 +974,86 @@ importers:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
 
+  packages/presentation:
+    dependencies:
+      '@svarness/core':
+        specifier: workspace:*
+        version: link:../core
+      '@svarness/directives':
+        specifier: workspace:*
+        version: link:../directives
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@svarness/markdown':
+        specifier: workspace:*
+        version: link:../markdown
+      '@twinkleplop/bash':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/core':
+        specifier: 'catalog:'
+        version: 0.4.1
+      '@twinkleplop/css':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/diff-basic':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/html':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/javascript':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/json':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/markdown':
+        specifier: 'catalog:'
+        version: 0.2.4
+      '@twinkleplop/python':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/rust':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/sql':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/svelte':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/typescript':
+        specifier: 'catalog:'
+        version: 0.1.10
+      '@twinkleplop/yaml':
+        specifier: 'catalog:'
+        version: 0.1.10
+      ansi-regex:
+        specifier: 'catalog:'
+        version: 6.6.0
+      svelte:
+        specifier: 'catalog:'
+        version: 5.60.2
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.0.2)
+
+  packages/rules:
+    dependencies:
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
+
   packages/sandbox:
     dependencies:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/http':
         specifier: workspace:*
         version: link:../http
@@ -1024,6 +1110,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       svelte:
         specifier: 'catalog:'
         version: 5.60.2
@@ -1037,9 +1126,9 @@ importers:
 
   packages/telemetry:
     dependencies:
-      '@svarness/core':
+      '@svarness/domain':
         specifier: workspace:*
-        version: link:../core
+        version: link:../domain
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
@@ -1054,12 +1143,15 @@ importers:
       '@svarness/directives':
         specifier: workspace:*
         version: link:../directives
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../markdown
-      '@svarness/view':
+      '@svarness/presentation':
         specifier: workspace:*
-        version: link:../view
+        version: link:../presentation
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
@@ -1077,71 +1169,11 @@ importers:
         specifier: catalog:typescript6
         version: 6.0.3
 
-  packages/view:
-    dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../core
-      '@svarness/directives':
-        specifier: workspace:*
-        version: link:../directives
-      '@svarness/markdown':
-        specifier: workspace:*
-        version: link:../markdown
-      '@twinkleplop/bash':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/core':
-        specifier: 'catalog:'
-        version: 0.4.1
-      '@twinkleplop/css':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/diff-basic':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/html':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/javascript':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/json':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/markdown':
-        specifier: 'catalog:'
-        version: 0.2.4
-      '@twinkleplop/python':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/rust':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/sql':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/svelte':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/typescript':
-        specifier: 'catalog:'
-        version: 0.1.10
-      '@twinkleplop/yaml':
-        specifier: 'catalog:'
-        version: 0.1.10
-      ansi-regex:
-        specifier: 'catalog:'
-        version: 6.6.0
-      svelte:
-        specifier: 'catalog:'
-        version: 5.60.2
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.0.2)
-
   packages/views:
     dependencies:
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       es-module-lexer:
         specifier: 'catalog:'
         version: 3.0.5

@@ -1,6 +1,6 @@
 import { user_commands } from '@svarness/app/extensions/commands';
 import type { Questions } from '@svarness/ask-user';
-import type { HookedCall, ToolHooks } from '@svarness/core';
+import type { HookedCall, ToolHooks } from '@svarness/domain';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import * as v from 'valibot';
@@ -39,7 +39,6 @@ async function confirm(
 			options: [{ label: yes }, { label: no }],
 			multiple: false,
 			free_text: false,
-			dismissed: 'counts as No',
 		},
 		signal,
 	);
@@ -270,9 +269,5 @@ export const user: Extension<UserSlot> = {
 				return { kind: 'message', text: slot.describe() };
 			},
 		};
-	},
-	web: {
-		terminal_only:
-			'Extensions are files on this machine, loaded by the terminal app.',
 	},
 };

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ThemeColors } from '@svarness/view';
+	import type { ThemeColors } from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import { get_primitives } from './primitives.ts';
 

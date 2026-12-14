@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
-import type { ExtraTool } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import { run_codemode } from './codemode.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
 

@@ -1,14 +1,14 @@
 <script lang="ts">
+	import type { ChatMessage } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { reply_activity, type CodeColors } from '@svarness/view';
+	import {
+		reply_activity,
+		type CodeColors,
+	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
-	import {
-		display_reply,
-		set_reply_parts,
-		type TranscriptMessage,
-	} from './reply-parts.ts';
+	import { display_reply, set_reply_parts } from './reply-parts.ts';
 
 	let {
 		message,
@@ -19,7 +19,7 @@
 		max_lines = Infinity,
 		onpin = () => {},
 	}: {
-		message: TranscriptMessage;
+		message: ChatMessage;
 		streaming: boolean;
 		theme: CodeColors;
 		compact?: boolean;
@@ -34,9 +34,6 @@
 	const doc = new MarkdownDocument();
 
 	const text = $derived(display_reply(message));
-
-	// Effects do not run when the page renders to a string.
-	untrack(() => doc.sync(text, !streaming));
 
 	$effect.pre(() => {
 		const current = text;

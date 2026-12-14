@@ -1,7 +1,10 @@
 import type { TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
 import type { ModelUsage } from '@svarness/telemetry';
-import type { AgentArchive, EndedAgent } from '@svarness/view';
+import type {
+	AgentArchive,
+	EndedAgent,
+} from '@svarness/presentation';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 
@@ -31,7 +34,7 @@ import type {
 	TraceSpanDetail,
 	UsageScope,
 	UsageSummary,
-} from '@svarness/core';
+} from '@svarness/domain';
 
 export type AppServices = {
 	// The workspace folder the session runs in.
@@ -84,11 +87,9 @@ export type AppServices = {
 	// What filled the last request's context, scaled to its real size. Absent
 	// in the offline demo, and before the first request.
 	context_breakdown?(): ContextBreakdown | undefined;
-	// Text for transcript links and explicit previews on either screen.
+	// Text for transcript links and explicit previews.
 	read_file(path: string, signal?: AbortSignal): Promise<string>;
-	// Starts the browser twin on first use and returns its private URL.
-	web(): Promise<string>;
-	// Separate, read-only observability dashboard. Never starts the browser twin.
+	// Starts the read-only observability dashboard on first use.
 	dashboard?(): Promise<string>;
 	dashboard_url?(): string | undefined;
 	// Desktop helpers; false when no opener/clipboard tool is available.
@@ -101,15 +102,8 @@ export type AppServices = {
 	// The database's size and row counts, and compacting it, for /storage.
 	// Absent in the offline demo.
 	storage?: StorageServices;
-	// Aggregates over the observability log, for the browser twin and the
-	// terminal's own views. Absent when it is not recorded.
-	observability?: ObservabilityReports;
-	// The observability log's trace of a session of any workspace (the
-	// current one without an id), and one of its spans. Absent when the log
-	// is not recorded.
-	trace?(session: string | undefined): SessionTrace;
-	trace_span?(
-		session: string | undefined,
-		id: number,
-	): TraceSpanDetail | undefined;
+	// Summary reports and the current session's trace. Absent without a log.
+	observability?: Pick<ObservabilityReports, 'overview' | 'tools'>;
+	trace?(): SessionTrace;
+	trace_span?(id: number): TraceSpanDetail | undefined;
 };

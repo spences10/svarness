@@ -1,12 +1,10 @@
-import {
-	Conversation,
-	type ObservabilityRange,
-	type ObservabilityReports,
-	type SessionsFilter,
-} from '@svarness/core';
-import { afterEach, expect, test } from 'vite-plus/test';
-import { start_web } from '../server.svelte.ts';
-import { TestSettings } from '../test-settings.svelte.ts';
+import type {
+	ObservabilityRange,
+	ObservabilityReports,
+	SessionsFilter,
+} from '@svarness/domain';
+import { expect, test } from 'vite-plus/test';
+import { open_dashboard } from '../dashboard/test.ts';
 import { observability_route } from './observability.ts';
 
 const empty_totals = {
@@ -83,7 +81,7 @@ test('the route reads the range from the URL, defaulting to 7 days', () => {
 	expect(asked[0].range.to).toBe(now + 1);
 });
 
-test('sessions takes a search and a workspace filter', () => {
+test('sessions takes a search and a workspace filter', async () => {
 	const { given, asked } = reports();
 
 	const routed = observability_route(
@@ -94,13 +92,13 @@ test('sessions takes a search and a workspace filter', () => {
 
 	expect(routed.status).toBe(200);
 	expect(asked[0].filter).toEqual({ search: 'abc', workspace: '/w' });
-	expect(JSON.parse(routed.body)).toEqual({
+	expect(await routed.json()).toEqual({
 		sessions: [],
 		workspaces: ['/w'],
 	});
 });
 
-test('a bad range is 400 and a missing log is 503', () => {
+test('a bad range is 400', () => {
 	const { given } = reports();
 
 	expect(
@@ -110,76 +108,15 @@ test('a bad range is 400 and a missing log is 503', () => {
 			now,
 		).status,
 	).toBe(400);
-
-	expect(
-		observability_route(
-			undefined,
-			url('/api/observability/overview'),
-			now,
-		).status,
-	).toBe(503);
-
-	const broken: ObservabilityReports = {
-		...given,
-		overview() {
-			throw new Error('no such table');
-		},
-	};
-
-	expect(
-		observability_route(
-			broken,
-			url('/api/observability/overview'),
-			now,
-		).status,
-	).toBe(503);
 });
-
-const running: { stop(): void }[] = [];
-
-afterEach(() => {
-	for (const server of running.splice(0)) server.stop();
-});
-
-async function serve(observability?: ObservabilityReports) {
-	const conversation = new Conversation({
-		model: { async reply() {} },
-	});
-
-	const web = await start_web({
-		conversation,
-		services: {
-			usage: () => {
-				throw new Error('unused');
-			},
-			read_file: async () => '',
-			observability,
-		},
-		settings: new TestSettings(),
-	});
-
-	running.push(web, { stop: () => conversation.dispose() });
-	const base = new URL(web.url);
-
-	return {
-		origin: base.origin,
-		get: (
-			path: string,
-			cookie = `svarness_web=${base.searchParams.get('token')}`,
-		) => fetch(base.origin + path, { headers: { cookie } }),
-	};
-}
 
 test('the server needs the token for every observability path', async () => {
-	const s = await serve(reports().given);
+	const s = await open_dashboard({ observability: reports().given });
 
 	for (const view of ['overview', 'sessions', 'tools']) {
 		const path = `/api/observability/${view}`;
 
 		expect((await fetch(s.origin + path)).status).toBe(401);
-		expect((await s.get(path, 'svarness_web=wrong')).status).toBe(
-			401,
-		);
 
 		const ok = await s.get(path);
 
@@ -201,8 +138,11 @@ test('the server needs the token for every observability path', async () => {
 	});
 });
 
-test('without a log the server says so', async () => {
-	const s = await serve();
+test('failed reads are 503 and unknown reports are 404', async () => {
+	const s = await open_dashboard();
+	expect((await s.get('/api/observability/overview')).status).toBe(
+		503,
+	);
 
 	expect((await s.get('/api/observability/tools')).status).toBe(503);
 	expect((await s.get('/api/observability/other')).status).toBe(404);

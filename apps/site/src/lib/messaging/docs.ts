@@ -39,10 +39,10 @@ export const docs_copy = {
 			'custom-extensions',
 		],
 		[
-			'Do I need a browser?',
-			'No. The terminal runs the session. If you want a second screen on the same computer, use /web to open a local page.',
-			'Browser twin',
-			'web',
+			'How can I investigate a failed tool call?',
+			'Type /observability in the terminal to open the local dashboard in your browser. Find the tool call to see its arguments and result.',
+			'Observability log',
+			'observability',
 		],
 	],
 	search: {

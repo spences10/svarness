@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { ObservabilityTool } from '@svarness/core';
-	import { duration_text } from '@svarness/view';
+	import type { ObservabilityTool } from '@svarness/domain';
+	import { duration_text } from '@svarness/presentation';
 	import { defaultChartPadding } from 'layerchart';
 	import { BarChart } from 'layerchart/svg';
 

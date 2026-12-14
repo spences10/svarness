@@ -24,8 +24,7 @@ probe below), titled Settings · Sandbox, with each image's probe
 result; Esc goes back. The MCP servers row opens Settings · MCP
 servers: each server with its state and tool count; Enter or Left /
 Right turns it on or off and saves `enabled` in the `mcp.json` that
-defines it (see mcp). In the browser twin F2 opens Approvals, Activity
-and Reduce motion. Other settings live in the terminal. Fields:
+defines it (see mcp). Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -33,10 +32,10 @@ sections:
 **Personal role** opens `$XDG_CONFIG_HOME/svarness/role.md` (default:
 `~/.config/svarness/role.md`). If missing, the editor shows the
 default role. Ctrl+S creates or saves the file; Esc leaves it
-unchanged. You can also ask the session agent to change your role from
-either screen. It uses the normal file tools. Each new turn reads the
-file; deleting it or leaving it blank restores the default. Only the
-Role section changes, not tool guidance or project instructions. See
+unchanged. You can also ask the session agent to change your role. It
+uses the normal file tools. Each new turn reads the file; deleting it
+or leaving it blank restores the default. Only the Role section
+changes, not tool guidance or project instructions. See
 [role-file.ts](../packages/model/src/role-file.ts).
 
 ### Model
@@ -55,11 +54,8 @@ Personal role is shared.
 
 ### Approvals
 
-The rows of the Approvals section in F2 (the browser twin shows them
-on its own page). Choices save immediately.
-
-Every prompt that can pause a turn has a switch here (also on the
-browser twin), so agents are not held up while you are away.
+F2 → Approvals controls which prompts can pause a turn. Choices save
+immediately.
 
 | Prompt                                               | Switch                                  |
 | ---------------------------------------------------- | --------------------------------------- |
@@ -158,58 +154,52 @@ The Sandbox row opens these; the MCP servers row is described above.
 | ------------- | ---------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Theme         | built-in and personal palettes     | Midnight | Also F6 / `/theme`                                                                                                                  |
 | Activity      | Compact, Expanded                  | Compact  | Compact folds diffs and saved check output. Commands, reads and skills remain. Click Diagnostics for the [per-file report](lsp.md). |
-| Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds (the twin folds at 40, with no setting)  |
+| Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds                                          |
 | Widget width  | 42, 60, 72, 90 cols                | 60 cols  | Preferred width of the terminal column for [pinned widgets](widgets.md#pinned-widgets) and the live trace.                          |
-| Reduce motion | Off, On                            | Off      | Skip animations on both screens without changing the saved Splash or Title spinner choices.                                         |
+| Reduce motion | Off, On                            | Off      | Skip animations without changing the saved Splash or Title spinner choices.                                                         |
 | Splash        | On, No animation, Off              | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside        |
-| Tab title     | On, Off                            | On       | Terminal and browser tab title: state, session name, project (see below)                                                            |
+| Tab title     | On, Off                            | On       | Terminal tab title: state, session name, project (see below)                                                                        |
 | Title spinner | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation | ◔ ◑ ◕    | The tab title's glyph while working                                                                                                 |
 | Spinner speed | 250ms, 500ms, 1s                   | 1s       | Time per spinner frame                                                                                                              |
 
 Reduce motion makes settings sections, file previews and transcript
 rows open and close immediately. It keeps the splash still and shows
-`●` while working. Off restores the individual choices. The browser
-also respects its system preference ([browser twin](web.md)).
+`●` while working. Off restores the individual choices.
 
 Request timeout, Request retries, Max reply length and HTTP proxy
 apply to every model request: replies, agents' replies, suggestions,
 names and compaction summaries. A side request keeps its own short
 reply length
-([request-options.ts](../packages/model/src/request-options.ts)). The
-terminal and the browser twin share them; only the terminal has the
-panel.
+([request-options.ts](../packages/model/src/request-options.ts)).
 
 The tab title is `<glyph> <session name> - <project>`. The glyph is
 the spinner while the model or a command runs, `◉` while an `ask_user`
 question or another question waits for you, and `○` when idle
-([packages/view/src/tab-title.ts](../packages/view/src/tab-title.ts)).
+([packages/presentation/src/tab-title.ts](../packages/presentation/src/tab-title.ts)).
 The terminal sets it with OSC 0
 ([apps/terminal/src/tab-title.svelte.ts](../apps/terminal/src/tab-title.svelte.ts))
-and clears it on exit or when turned off; the browser twin sets the
-page title.
+and clears it on exit or when turned off.
 
 Sign-in and credentials: see providers; sandbox keys: see sandboxes.
 Built-in themes are defined in
-[theme.ts](../packages/view/src/theme.ts); `/theme` or F6 lists them:
-the app takes each theme as you move to it, Enter or a click keeps it
-and Esc goes back to the one before. The choice is saved. The splash's
-icon is lit in the theme's colours (Neon Afterglow's are the icon's
-own); on a light theme its glow is the colour soaked into what is
-round it, since light does not show there. A scroll box's bar shares
-the palette: the thumb is `muted` and the track the colour of the box
-it scrolls, instead of OpenTUI's greys
+[theme.ts](../packages/presentation/src/theme.ts); `/theme` or F6
+lists them: the app takes each theme as you move to it, Enter or a
+click keeps it and Esc goes back to the one before. The choice is
+saved. The splash's icon is lit in the theme's colours (Neon
+Afterglow's are the icon's own); on a light theme its glow is the
+colour soaked into what is round it, since light does not show there.
+A scroll box's bar shares the palette: the thumb is `muted` and the
+track the colour of the box it scrolls, instead of OpenTUI's greys
 ([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.
 
-All [built-in themes](../packages/view/src/theme.ts) italicise
-keywords and comments and show function names in bold. The browser
-twin uses the browser's monospace font and its default ligatures
-([app.css](../apps/web/src/client/app.css)). The terminal emulator
-controls its own font and ligatures.
+All [built-in themes](../packages/presentation/src/theme.ts) italicise
+keywords and comments and show function names in bold. The terminal
+emulator controls its own font and ligatures.
 
 ### Personal themes
 
 Ask the harness to make a
 [theme extension](custom-extensions.md#register-a-theme), then run
 `/reload` in the terminal and choose its name in `/theme`. If the
-saved theme is unavailable, both screens display `Midnight`.
+saved theme is unavailable, the terminal displays `Midnight`.

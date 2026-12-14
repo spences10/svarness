@@ -7,22 +7,20 @@ description:
 
 # Practical examples
 
-## Watch a file change on both screens
+## Watch a file change
 
 Start a fresh [offline demo](getting-started.md#try-the-offline-demo).
 Enter these lines one at a time in svarness, not in your shell:
 
 1. `/watch file greet.ts` pins the source. The function returns
    `"Hello"` without using the name.
-2. `/web` opens the [same session](web.md) in a browser. Find the
-   pinned file beside the chat, or below it on a narrow screen.
-3. Send `fix the greeting` in the browser. The
+2. Send `fix the greeting`. The
    [demo edit](../packages/app/src/demo/edits.ts) changes the function
-   to greet by name. Check the pinned file in the terminal and open
-   the diff in the browser.
-4. Run `/undo` in the terminal. The pinned file should show `"Hello"`
-   again. `/widgets` lists the widget ID; `/unwatch` followed by that
-   ID stops the [watch](widgets.md).
+   to greet by name. Check the pinned file and click `greet.ts` in the
+   reply to inspect the diff.
+3. Run `/undo`. The pinned file should show `"Hello"` again.
+   `/widgets` lists the widget ID; `/unwatch` followed by that ID
+   stops the [watch](widgets.md).
 
 ## Fix a failing test
 

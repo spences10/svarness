@@ -7,7 +7,7 @@
 		type Questions,
 	} from '@svarness/ask-user';
 	import { get_primitives } from '@svarness/ui';
-	import { answer_length_hint } from '@svarness/view';
+	import { answer_length_hint } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';

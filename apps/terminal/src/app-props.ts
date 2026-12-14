@@ -4,7 +4,7 @@ import type {
 } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Conversation } from '@svarness/core';
-import type { StartupNotice } from '@svarness/view';
+import type { StartupNotice } from '@svarness/presentation';
 import type {
 	ExtensionPanel,
 	ExtensionSlot,

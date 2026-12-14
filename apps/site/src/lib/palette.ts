@@ -93,12 +93,6 @@ export function palette_actions(
 			detail: 'Home',
 			href: `/?demo=${name}#showcase`,
 		})),
-		...landing_copy.browser_demos.map(({ name, label }) => ({
-			kind: 'demo' as const,
-			label: `${label} demo`,
-			detail: 'Browser',
-			href: `/browser?demo=${name}#showcase`,
-		})),
 		...themes.map((theme) => ({
 			kind: 'theme' as const,
 			label: theme.name,

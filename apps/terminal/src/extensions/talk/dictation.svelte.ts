@@ -7,8 +7,7 @@ import {
 	type SpaceEvent,
 	type Talk,
 } from '@svarness/talk';
-import type { Theme } from '@svarness/view';
-import { listening_text, transcribing_text } from '@svarness/view';
+import type { Theme } from '@svarness/presentation';
 import { getRenderer, onKeyRelease } from 'opentui-svelte';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import { start_meter } from './meter.ts';
@@ -62,9 +61,9 @@ export class Dictation {
 
 	// The composer's title while dictating.
 	get title() {
-		if (this.state === 'transcribing') return transcribing_text;
+		if (this.state === 'transcribing') return 'Transcribing…';
 
-		return this.state ? listening_text : '';
+		return this.state ? 'Listening · Esc cancels' : '';
 	}
 
 	// A key press or repeat while the composer has the keys, or a release.

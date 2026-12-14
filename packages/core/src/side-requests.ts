@@ -5,8 +5,8 @@ import type {
 	SideKind,
 	SideRecorder,
 	SideRequest,
-} from './contracts.ts';
-import type { SummarizeInput } from './compaction.ts';
+	SummarizeInput,
+} from '@svarness/domain';
 
 // A name that takes longer than this is not worth waiting for.
 export const name_timeout_ms = 15_000;

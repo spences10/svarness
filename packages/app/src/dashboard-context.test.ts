@@ -1,4 +1,4 @@
-import type { ChatMessage, RequestRecord } from '@svarness/core';
+import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { redact_text } from '@svarness/local';
 import { expect, test } from 'vite-plus/test';
 import { dashboard_context } from './dashboard-context.ts';

@@ -1,10 +1,10 @@
+import type {
+	ChatModel,
+	ExtraTool,
+	ReplyInput,
+} from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import {
-	Conversation,
-	type ChatModel,
-	type ExtraTool,
-	type ReplyInput,
-} from './index.ts';
+import { Conversation } from './index.ts';
 
 const ask: ExtraTool = {
 	name: 'ask',

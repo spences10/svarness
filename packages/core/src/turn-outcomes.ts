@@ -1,6 +1,5 @@
+import type { ChatModel, Turn } from '@svarness/domain';
 import type { RevertSummary } from './change-run.ts';
-import type { ChatModel } from './contracts.ts';
-import type { Turn } from './turns.ts';
 
 // Tells the model's log that `turns` were reverted: an undo of one turn's
 // file changes (nothing when none were reverted), or a rewind that dropped

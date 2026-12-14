@@ -13,11 +13,6 @@ import {
 } from 'node:path';
 import * as v from 'valibot';
 import {
-	button_lines,
-	in_composer_scope,
-	no_button_message,
-} from './buttons.ts';
-import {
 	collect_drift,
 	drift_findings,
 	type DriftSources,
@@ -38,7 +33,6 @@ import {
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
-	composer_button_exempt,
 	effect_exempt,
 	package_policy,
 	vendored_paths,
@@ -61,10 +55,6 @@ import {
 	nested_ternary_message,
 } from './ternaries.ts';
 import { test_windows } from './test-copies.ts';
-
-/** Tests, and the preload that compiles rune modules for them. */
-const test_support = (file: string) =>
-	test_file.test(file) || /(^|\/)svelte-preload\.ts$/.test(file);
 
 const policies = new Map<string, PackagePolicy>(
 	Object.entries(package_policy),
@@ -173,32 +163,32 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 
 /** A manifest's dependencies that its policy or an owner rule forbids. */
 function dependency_issues(
-	manifest: Manifest,
+	context: PackageContext,
 	manifest_file: string,
-	packages: ReadonlyMap<string, Package>,
 ): BoundaryIssue[] {
-	const issues: BoundaryIssue[] = [];
-	const allowed = policies.get(manifest.name)?.packages;
+	const { found, packages, policy, dependencies, production } =
+		context;
 
-	const dependencies = {
-		...manifest.dependencies,
-		...manifest.devDependencies,
-		...manifest.optionalDependencies,
-		...manifest.peerDependencies,
-	};
+	const importer = found.manifest.name;
+	const issues: BoundaryIssue[] = [];
 
 	for (const name of Object.keys(dependencies)) {
-		if (allowed && packages.has(name) && !allowed.includes(name)) {
-			issues.push({
-				file: manifest_file,
-				line: 1,
-				message: `${manifest.name} must not depend on ${name}.`,
-			});
+		if (packages.has(name)) {
+			if (policy && !policy.packages.includes(name))
+				issues.push({
+					file: manifest_file,
+					line: 1,
+					message: `${importer} must not depend on ${name}.`,
+				});
+
+			continue;
 		}
 
-		const external = packages.has(name)
-			? undefined
-			: external_violation(manifest.name, name);
+		const external = external_violation(
+			importer,
+			name,
+			Object.hasOwn(production, name) ? policy : undefined,
+		);
 
 		if (external) {
 			issues.push({
@@ -218,6 +208,7 @@ type PackageContext = {
 	found: Package;
 	packages: ReadonlyMap<string, Package>;
 	policy: PackagePolicy | undefined;
+	production: Record<string, string>;
 	dependencies: Record<string, string>;
 };
 
@@ -266,6 +257,7 @@ function check_imports(
 	report: Report,
 ) {
 	const { policy, found } = context;
+	const production_policy = test_file.test(file) ? undefined : policy;
 
 	for (const { specifier, line } of imports) {
 		if (specifier.startsWith('.')) {
@@ -290,24 +282,21 @@ function check_imports(
 			continue;
 		}
 
-		if (
-			policy?.runtime_agnostic &&
-			is_runtime_builtin(specifier) &&
-			!test_support(file)
-		) {
-			report(
-				line,
-				`${found.manifest.name} is runtime-agnostic; Node built-ins belong outside domain and rules.`,
-			);
+		if (is_runtime_builtin(specifier)) {
+			if (production_policy?.runtime_agnostic)
+				report(
+					line,
+					`${found.manifest.name} is runtime-agnostic; it must not import ${specifier}.`,
+				);
+			continue;
 		}
 
 		if (!specifier.startsWith('@svarness/')) {
-			const external = is_runtime_builtin(specifier)
-				? undefined
-				: external_violation(
-						found.manifest.name,
-						package_of(specifier),
-					);
+			const external = external_violation(
+				found.manifest.name,
+				package_of(specifier),
+				production_policy,
+			);
 
 			if (external) report(line, external);
 			continue;
@@ -383,16 +372,7 @@ function inspect_file(
 			report(line, no_effect_message);
 	}
 
-	if (
-		in_composer_scope(name) &&
-		!test_support(name) &&
-		!composer_button_exempt.some((entry) => entry.path === name)
-	) {
-		for (const line of button_lines(text))
-			report(line, no_button_message);
-	}
-
-	if (!test_support(name))
+	if (!test_file.test(name))
 		collect_drift(
 			{ file: name, owner: context.found.manifest.name, text },
 			into.drift,
@@ -418,7 +398,6 @@ export function inspect_boundaries(
 		drift: {
 			buttons: [],
 			apps: [],
-			texts: [],
 			declared: [],
 			tests: [],
 		},
@@ -443,22 +422,24 @@ export function inspect_boundaries(
 			});
 		}
 
-		inspected.issues.push(
-			...dependency_issues(manifest, manifest_file, packages),
-		);
+		const production = {
+			...manifest.dependencies,
+			...manifest.optionalDependencies,
+			...manifest.peerDependencies,
+		};
 
 		const context: PackageContext = {
 			root,
 			found,
 			packages,
 			policy,
-			dependencies: {
-				...manifest.dependencies,
-				...manifest.devDependencies,
-				...manifest.optionalDependencies,
-				...manifest.peerDependencies,
-			},
+			production,
+			dependencies: { ...production, ...manifest.devDependencies },
 		};
+
+		inspected.issues.push(
+			...dependency_issues(context, manifest_file),
+		);
 
 		for (const file of package_files(root, path)) {
 			source_count++;

@@ -1,8 +1,5 @@
-import {
-	Conversation,
-	type ChatModel,
-	type ReplyEvent,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatModel, ReplyEvent } from '@svarness/domain';
 import {
 	create_command_runner,
 	create_workspace_tools,

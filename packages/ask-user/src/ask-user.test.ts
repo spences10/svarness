@@ -1,12 +1,6 @@
-import type { JsonObject } from '@svarness/core';
+import type { JsonObject } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { Questions, type Answer } from './questions.ts';
-import {
-	open_ask_socket,
-	parse_ask_command,
-	parse_ask_event,
-	type AskSocketEvent,
-} from './socket.ts';
 import { ask_user_tool } from './tool.ts';
 
 const live = () => new AbortController();
@@ -148,52 +142,6 @@ test('bad arguments are an error to the model, not a question', async () => {
 	}
 
 	expect(questions.pending).toBeUndefined();
-});
-
-test('a page sees the question, answers it, and sees it clear', async () => {
-	const questions = new Questions();
-	const sent: AskSocketEvent[] = [];
-
-	const socket = open_ask_socket(questions, {
-		send: (e) => sent.push(e),
-	});
-
-	expect(sent).toEqual([{ kind: 'idle' }]);
-
-	const result = asked(questions, args);
-	const id = questions.pending!.id;
-	expect(sent.at(-1)?.kind).toBe('ask');
-
-	socket.message('not json');
-	socket.message(new Uint8Array(2));
-	expect(questions.pending).toBeDefined();
-
-	socket.message(
-		JSON.stringify({ kind: 'answer', id, picked: ['web'] }),
-	);
-
-	expect((await result).text).toBe('The user chose: web.');
-	expect(sent.at(-1)).toEqual({ kind: 'idle' });
-
-	socket.close();
-	const count = sent.length;
-	void asked(questions, args);
-	expect(sent).toHaveLength(count);
-});
-
-test('frames parse only when they are the protocol', () => {
-	expect(parse_ask_event('{"kind":"idle"}')).toEqual({
-		kind: 'idle',
-	});
-	expect(parse_ask_event('{"kind":"other"}')).toBeUndefined();
-
-	expect(parse_ask_command('{"kind":"dismiss","id":3}')).toEqual({
-		kind: 'dismiss',
-		id: 3,
-	});
-	expect(
-		parse_ask_command('{"kind":"answer","id":3}'),
-	).toBeUndefined();
 });
 
 const spec = (question: string) => ({

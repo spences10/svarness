@@ -1,4 +1,4 @@
-import type { ReplyInput } from '@svarness/core';
+import type { ReplyInput } from '@svarness/domain';
 import type { create_workspace_tools } from '@svarness/local';
 import type { StepKey } from './tour.ts';
 

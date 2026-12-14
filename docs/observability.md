@@ -11,12 +11,12 @@ The numbers behind `/usage` are in [usage](usage.md) and say that a
 tool failed. This log says what it was given and what it returned. It
 is a table, `events`, in the same `state.db` as sessions and telemetry
 ([packages/observability/src/schema.sql](../packages/observability/src/schema.sql)).
-`/observability` opens its standalone browser dashboard. The browser
-twin and terminal can also read the log.
+`/observability` opens the standalone read-only dashboard in your
+browser. `/observability tui` opens the live trace in the terminal.
 
 ## What is recorded
 
-One row per event, for the terminal and the browser twin alike:
+One row per event:
 
 - `tool_start`: the tool's name and call ID, when it began.
 - `tool_end`: the tool's arguments and result text, its error flag,
@@ -85,23 +85,21 @@ default browser. It opens the current session during a reply, or the
 overview when idle. Current session opens the live trace. The terminal
 prints the private link if a browser cannot open.
 
-The dashboard has its own loopback port, client and access token. It
-does not start `/web` and has no chat, settings or tool actions. The
+The dashboard listens on `127.0.0.1` and has no chat, settings or tool
+actions. Keep its private link to yourself. The
 [client](../apps/web/src/dashboard/main.ts) removes the token from the
 URL fragment and exchanges it for an HttpOnly cookie. The server stops
 on exit or reload. A change to the local database refreshes the open
 report or trace. `p` pauses or resumes updates.
 
-The browser twin also shows reports at `#/observability` (linked from
-`#/usage`). Both use these addresses:
+Dashboard reports:
 
 - `#/observability/overview`: cost, turns, tool calls, tool error
   rate, tokens and model request latency (p50, p95); cost and turns
   per day; tools by total time; recent sessions.
 - `#/observability/sessions`: each session with turns, tool errors,
-  tokens and cost. `q` searches the session ID and workspace path; the
-  dashboard also searches assigned names and model IDs. `workspace`
-  filters to one.
+  tokens and cost. `q` searches session IDs, workspace paths, assigned
+  names and model IDs. `workspace` filters to one workspace.
 - `#/observability/tools`: calls, errors, p50, p95, max and total time
   per tool, and the 50 most recent failures with their error text,
   session, turn and call ID. The IDs are what a link to the span will
@@ -170,10 +168,12 @@ tool calls (or requests) in the range.
 The page reads `GET /api/observability/overview|sessions|tools` with
 the same token as every other route
 ([observability.ts](../apps/web/src/routes/observability.ts)); it
-answers 503 when the log is not recorded. The queries are in
+answers 503 when the log cannot be read. The queries are in
 [queries.ts](../packages/observability/src/queries.ts), returned by
 `open_observability` beside `record`, and typed in
-[observability-report.ts](../packages/core/src/observability-report.ts).
+[observability-report.ts](../packages/domain/src/observability-report.ts).
+The terminal and dashboard share the
+[time range calculation](../packages/rules/src/observability-range.ts).
 Events still held in memory (see Writes) are not counted until they
 are written.
 
@@ -217,17 +217,16 @@ with the age limit above (not when it is No limit).
 
 ## Session trace in the browser
 
-`#/session` in the dashboard or browser twin shows the current
-session's trace; `#/session/<session id>` another session, from any
-workspace; adding `?span=<span id>` selects a span, so the address can
-be shared or reloaded. Header link: Trace. The sessions table links
-each session to its trace, and each failure on the tools page to its
+In the dashboard, Current session (`#/session`) shows the live trace.
+`#/session/<session id>` shows another session from any workspace.
+Adding `?span=<span id>` selects a span. The sessions table links each
+session to its trace, and the tools page links each failure to its
 span.
 
-[Session totals](../packages/view/src/trace-activity.ts) and the chart
-include the retained runs, even when the timeline is filtered. Totals
-sum completed calls. The chart counts parallel work once and shows
-elapsed time outside recorded calls as unattributed.
+[Session totals](../packages/presentation/src/trace-activity.ts) and
+the chart include the retained runs, even when the timeline is
+filtered. Totals sum completed calls. The chart counts parallel work
+once and shows elapsed time outside recorded calls as unattributed.
 
 The [session tabs](../apps/web/src/client/trace/records.svelte) keep
 their selection in the URL, for example `#/session?tab=tools`. Turns
@@ -263,7 +262,7 @@ On the Trace tab:
   changes were undone, or that was rewound, is labelled in its row.
 - Click a run heading to expand or collapse it. `a` toggles all runs.
   Search, Type and Sort use the same
-  [filters and ordering](../packages/view/src/trace-explorer.svelte.ts)
+  [filters and ordering](../packages/presentation/src/trace-explorer.svelte.ts)
   as the terminal.
 - A failed span is red with a `✗`. `f` (or the checkbox) shows failed
   spans only; `n` selects the next matching failure, wrapping.

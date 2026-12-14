@@ -1,4 +1,5 @@
 import type { ConversationOptions } from '@svarness/core';
+import { default_agent_limit } from '@svarness/domain';
 import {
 	agent_options,
 	type AgentChoices,
@@ -24,8 +25,6 @@ import {
 	type Mail,
 } from './mailbox.svelte.ts';
 import { agent_own_tools, coordinator_tool_names } from './tools.ts';
-
-export const default_agent_limit = 4;
 
 /**
  * Where an agent works: the parent's checkout, a worktree of its own, or

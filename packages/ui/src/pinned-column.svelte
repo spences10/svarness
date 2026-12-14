@@ -1,9 +1,6 @@
 <script lang="ts">
-	import type { WidgetRecord } from '@svarness/core';
-	import {
-		pinned_widgets_text,
-		type CodeColors,
-	} from '@svarness/view';
+	import type { WidgetRecord } from '@svarness/domain';
+	import type { CodeColors } from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 	import WidgetBox from './widget-box.svelte';
 
@@ -20,13 +17,12 @@
 		theme: CodeColors;
 		onclose: (id: number) => void;
 		// The colour the column sits on, which the scroll bar's track takes.
-		background?: string;
+		background: string;
 		// Cells across, with `text_width` for the widgets' text and `indent`
-		// cells from what is to its left. Without them the column fills what its
-		// parent gives it.
-		width?: number;
-		text_width?: number;
-		indent?: number;
+		// cells from what is to its left.
+		width: number;
+		text_width: number;
+		indent: number;
 	} = $props();
 
 	const { Scroll } = get_primitives();
@@ -36,11 +32,9 @@
 	{width}
 	marginLeft={indent}
 	flexShrink={0}
-	flexGrow={width === undefined ? 1 : undefined}
-	label={pinned_widgets_text}
 	scrollbar={{
 		thumb: theme.muted,
-		track: background ?? theme.surface,
+		track: background,
 	}}
 >
 	{#each widgets as widget (widget.id)}

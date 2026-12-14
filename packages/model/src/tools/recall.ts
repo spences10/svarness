@@ -1,5 +1,5 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import type { RecallHit, RecallPort } from '@svarness/core';
+import type { RecallHit, RecallPort } from '@svarness/domain';
 import * as v from 'valibot';
 import { tool_result } from './workspace.ts';
 

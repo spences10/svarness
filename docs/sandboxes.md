@@ -63,8 +63,6 @@ Both are called over their HTTP APIs with `fetch`, no SDK.
 - A key is typed or pasted as dots and is not shown again. It goes
   only into the provider's own API requests, never into a sandbox, the
   conversation or an error message.
-- The browser twin has no `/sandbox` and no settings panel: keys are
-  entered, sandboxes deleted and images probed in the terminal.
 
 ## Settings
 
@@ -266,9 +264,9 @@ Providers bill for the time a sandbox runs. Each sandbox's open time
 is measured when it stops or is deleted (`SandboxLimits` in
 [setup/managed.ts](../packages/sandbox/src/setup/managed.ts)).
 svarness adds it up per agent for the session it runs in, counting a
-sandbox still open up to now, and `/usage` and `#/usage` end the
-agent's line with it. It is kept in memory: a restart starts again,
-and it is not stored with the session's usage.
+sandbox still open up to now. `/usage` shows this time at the end of
+the agent's line. It is kept in memory: a restart starts again, and it
+is not stored with the session's usage.
 
 ## What a sandbox protects against
 

@@ -31,6 +31,15 @@ test('the title fits the border when the app switches padding', () => {
 	expect(composer_title_room(64)).toBe(64 - 4 - 6);
 });
 
+test('the title shows which way to scroll for hidden lines', () => {
+	expect(composer_title('Ready', { count: 1, above: true }, 80)).toBe(
+		'↑ 1 more line',
+	);
+	expect(
+		composer_title('Ready', { count: 3, above: false }, 80),
+	).toBe('↓ 3 more lines');
+});
+
 test('the border gives up the line count before the status', () => {
 	const status = 'Running check… 4s · Esc to stop';
 	const hidden = { count: 12, above: true };

@@ -1,9 +1,13 @@
 import { isBuiltin } from 'node:module';
-import { external_owners } from './policy.ts';
+import { external_owners, type PackagePolicy } from './policy.ts';
 
-/** Node built-ins. */
+/** Runtime built-ins, including bare Node module names. */
 export function is_runtime_builtin(specifier: string) {
-	return isBuiltin(specifier);
+	return (
+		isBuiltin(specifier) ||
+		specifier === 'bun' ||
+		specifier.startsWith('bun:')
+	);
 }
 
 /** The npm package a bare import specifier refers to. */
@@ -16,7 +20,14 @@ export function package_of(specifier: string) {
 }
 
 /** Why `importer` may not use third-party `name`, or undefined. */
-export function external_violation(importer: string, name: string) {
+export function external_violation(
+	importer: string,
+	name: string,
+	production_policy: PackagePolicy | undefined,
+) {
+	if (production_policy?.no_external_dependencies)
+		return `${importer} must not use external package ${name} in production.`;
+
 	for (const rule of external_owners) {
 		const matches =
 			rule.package instanceof RegExp

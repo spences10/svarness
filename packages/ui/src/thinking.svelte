@@ -1,7 +1,10 @@
 <script lang="ts">
-	import type { Thinking } from '@svarness/core';
+	import type { Thinking } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { thinking_header, type CodeColors } from '@svarness/view';
+	import {
+		thinking_header,
+		type CodeColors,
+	} from '@svarness/presentation';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { ticker } from './ticker.ts';
@@ -51,7 +54,6 @@
 	<Text
 		fg={theme.muted}
 		content={header}
-		expanded={shown}
 		onclick={() => (flipped = !flipped)}
 	/>
 	{#if shown}

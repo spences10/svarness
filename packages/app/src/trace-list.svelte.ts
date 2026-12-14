@@ -1,15 +1,15 @@
-import type { SessionTrace, TraceSpan } from '@svarness/core';
+import type { SessionTrace, TraceSpan } from '@svarness/domain';
 import {
 	TraceExplorer,
 	trace_kinds,
 	trace_orders,
 	type VisiblePrompt,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { AppServices } from './services.ts';
 
 export function current_trace(services?: AppServices) {
 	try {
-		return services?.trace?.(undefined);
+		return services?.trace?.();
 	} catch {
 		return undefined;
 	}

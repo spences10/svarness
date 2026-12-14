@@ -1,4 +1,4 @@
-import type { NoticeContent } from '@svarness/view';
+import type { NoticeContent } from '@svarness/presentation';
 
 // What the app says about the last thing it did: a notice, an error, and the
 // label of the work still running.

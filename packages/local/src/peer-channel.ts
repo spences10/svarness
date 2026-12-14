@@ -3,7 +3,7 @@ import {
 	type PeerChannel,
 	type PeerLetter,
 	type SessionPeer,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { randomUUID } from 'node:crypto';
 import {
 	createServer,

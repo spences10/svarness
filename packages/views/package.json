@@ -9,6 +9,7 @@
 	},
 	"scripts": {},
 	"dependencies": {
+		"@svarness/domain": "workspace:*",
 		"es-module-lexer": "catalog:",
 		"svelte": "catalog:"
 	}

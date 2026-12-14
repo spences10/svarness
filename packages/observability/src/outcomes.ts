@@ -1,4 +1,4 @@
-import type { TurnOutcome } from '@svarness/core';
+import type { TurnOutcome } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { no_values, type EventColumns } from './columns.ts';
 import {

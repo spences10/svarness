@@ -1,7 +1,7 @@
 // A fake OAuth-protected MCP server with its own authorization server, on
 // loopback, for tests: discovery, client registration, an authorize step
 // the user approves at once, and the code exchange. Imported by tests only.
-import type { JsonObject, JsonValue } from '@svarness/core';
+import type { JsonObject, JsonValue } from '@svarness/domain';
 import type { AddressInfo } from 'node:net';
 import {
 	createServer,

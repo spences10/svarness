@@ -1,16 +1,16 @@
-import type { CompactionSettings } from './compaction.ts';
 import type {
 	ChatModel,
 	CommandRunner,
+	CompactionSettings,
 	ContextStore,
+	ExtraTool,
+	QueueModes,
 	RecallPort,
 	ToolHooks,
 	ViewRunner,
 	WidgetSource,
 	WorkspaceWriter,
-} from './contracts.ts';
-import type { ExtraTool } from './extra-tools.ts';
-import type { QueueModes } from './queue.svelte.ts';
+} from '@svarness/domain';
 import type { ChangeReporter } from './turn-checks.ts';
 
 export type ConversationOptions = {

@@ -3,7 +3,7 @@ import type {
 	ExtraTool,
 	ExtraToolResult,
 	JsonObject,
-} from '@svarness/core';
+} from '@svarness/domain';
 import * as v from 'valibot';
 import type { Answer, AskSpec, Questions } from './questions.ts';
 

@@ -2,8 +2,9 @@
 import type {
 	CompactionSettings,
 	ContextStore,
+	QueueMode,
 	QueueModes,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { Caching, RequestSettings } from '@svarness/model';
 import type { Settings } from './settings.svelte.ts';
 
@@ -71,14 +72,16 @@ export function parse_proxy(value: string): void {
 		);
 }
 
+const delivery = (mode: string): QueueMode =>
+	mode === 'all' ? 'all' : 'one-at-a-time';
+
 // How queued messages are delivered; All joins every one waiting.
 export const queue_modes = (choices: {
 	steering_mode: string;
 	follow_up_mode: string;
 }): QueueModes => ({
-	steering: choices.steering_mode === 'all' ? 'all' : 'one-at-a-time',
-	follow_up:
-		choices.follow_up_mode === 'all' ? 'all' : 'one-at-a-time',
+	steering: delivery(choices.steering_mode),
+	follow_up: delivery(choices.follow_up_mode),
 });
 
 // Conversation options read at each turn, so they follow the settings.

@@ -1,4 +1,4 @@
-import type { ChatModel, WorkspaceTools } from '@svarness/core';
+import type { ChatModel, WorkspaceTools } from '@svarness/domain';
 import { run_check } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';

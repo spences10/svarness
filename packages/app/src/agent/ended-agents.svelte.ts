@@ -1,12 +1,16 @@
+import type { AgentStatus } from '@svarness/domain';
 import type { AgentSummary, History } from '@svarness/history';
 import {
 	agent_ended_status_text,
 	ended_agent,
 	type EndedAgent,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { AppServices } from '../services.ts';
 
-type LiveStatus = (id: string, name: string) => string | undefined;
+type LiveStatus = (
+	id: string,
+	name: string,
+) => AgentStatus | undefined;
 
 export function load_ended_agents(
 	history: History,

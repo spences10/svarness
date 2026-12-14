@@ -1,7 +1,7 @@
-import type { ChatModel, RequestRecord } from '@svarness/core';
+import type { ChatModel, RequestRecord } from '@svarness/domain';
 import { Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
-import { notice_text } from '@svarness/view';
+import { notice_text } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { open_test_session } from '../test/session.ts';
 import { usage_notice } from '../usage-text.ts';

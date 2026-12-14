@@ -1,4 +1,4 @@
-import type { ReplyEvent } from '@svarness/core';
+import type { ReplyEvent } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { event_columns, type EventColumns } from './columns.ts';

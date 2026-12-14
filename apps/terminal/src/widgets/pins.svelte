@@ -3,7 +3,7 @@
 	import { pin_column_width } from '@svarness/app/widgets/pins';
 	import type { Widget } from '@svarness/core';
 	import { get_primitives } from '@svarness/ui';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import {
 		reserve_pin_space,

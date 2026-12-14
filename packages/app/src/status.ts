@@ -1,7 +1,15 @@
 import type { Conversation } from '@svarness/core';
-import { key_hints, status_words } from '@svarness/view';
+import { format_elapsed } from '@svarness/presentation';
 import { now } from './clock.svelte.ts';
 import { string_width } from './string-width.ts';
+
+export const ready_text = 'Ready';
+
+const progress = {
+	checking: 'Reviewing changes…',
+	compacting: 'Compacting the conversation…',
+	reverting: 'Reverting files…',
+};
 
 // The words in the composer's title: what the app is doing right now.
 // `clock` is read only while a turn runs, to show how long it has gone.
@@ -10,14 +18,20 @@ export function status_text(
 	busy: string,
 	clock: () => number = now,
 ) {
-	return status_words({
-		phase: chat.phase,
-		elapsed_ms:
-			chat.run_started_at === undefined
-				? undefined
-				: clock() - chat.run_started_at,
-		busy,
-	});
+	const { phase, run_started_at } = chat;
+
+	if (busy) return busy;
+
+	if (phase === 'idle') return ready_text;
+
+	const time =
+		run_started_at === undefined
+			? ''
+			: ` ${format_elapsed(Math.max(0, clock() - run_started_at))}`;
+
+	if (phase === 'replying') return 'Working…' + time;
+
+	return `${progress[phase]}${time}${time && ' ·'} Esc to stop`;
 }
 
 // Cuts a label to fit the columns left for it, ending in an ellipsis.
@@ -36,14 +50,35 @@ export function clip_label(label: string, width: number): string {
 	return out + '…';
 }
 
-// The key line under the composer; the
-// browser twin builds its own from the same list.
-export const key_hint = (
-	idle: boolean,
-	pins: boolean,
-	suggestion = false,
-	enter_queues = false,
-) => key_hints('terminal', { idle, pins, suggestion, enter_queues });
+// The key line under the terminal composer.
+export function key_hints({
+	idle,
+	suggestion,
+	pins,
+	enter_queues,
+}: {
+	idle: boolean;
+	suggestion?: boolean;
+	pins?: boolean;
+	enter_queues?: boolean;
+}): string {
+	const busy_keys = enter_queues
+		? 'Enter queue · ^Enter steer · Esc stop'
+		: 'Enter steer · ^Enter queue · Esc stop';
+
+	return [
+		idle && suggestion && 'Tab take suggestion',
+		pins && '^X unpin',
+		!idle && busy_keys,
+		'/ commands',
+		'^T thinking',
+		idle && '^Z undo',
+		'F2 settings',
+		idle && '^C ^C quit',
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
 
 // Tab in the composer: take the suggested prompt. It fills the composer and
 // never sends, and does nothing when there is no suggestion or the user has

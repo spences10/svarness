@@ -41,26 +41,24 @@ with what you would do instead.
 
 ## While building
 
-- **Fit, don't bolt on.** Another project is a reference for ideas.
-  Use svarness's components (`packages/ui`, `packages/view`), theme
-  and wording.
-- **Put it where it belongs**, in the package that owns it, even when
-  another place is quicker. `pnpm run check` enforces the package
-  boundaries.
-- **Replace, don't sit beside.** If it supersedes something, remove
-  that or name it in the plan as staying.
-- **Both screens.** A feature in the terminal has its browser-twin
-  counterpart, and the other way round
-  (`.agents/skills/ui-check/SKILL.md`). A core command declares its
-  twin way in `commands.ts`, and
-  `apps/terminal/src/commands/parity.test.ts` fails without it
-  (`docs/extensions.md`).
-- **Follow it to the edges.** Find what lists or describes the thing
-  you changed and update it: `docs/*.md`
-  (`apps/terminal/src/docs.test.ts` checks commands, settings and
-  their defaults, and `/tools`), the README, the demo tour
-  (`packages/app/src/demo/`), the system prompt's capability text,
-  settings, tests and the changeset.
+- _Fit, don't bolt on._ Reuse the terminal components in `packages/ui`
+  and presentation helpers in `packages/presentation` where they fit.
+  The dashboard uses HTML and its own controls.
+- _Put it where it belongs._ Look for a contract or limit in
+  `packages/domain` and a pure decision in `packages/rules` before
+  adding either to a caller. Keep renderer and host details out of
+  both. See `AGENTS.md` for the package boundaries and
+  `.agents/skills/one-source/SKILL.md` for choosing an owner.
+- _Replace, don't sit beside._ If it supersedes something, remove that
+  or name it in the plan as staying.
+- _Terminal first._ The terminal owns the session and its commands.
+  `/observability` is a separate, read-only dashboard. Check the UI
+  that changed (`.agents/skills/ui-check/SKILL.md`).
+- _Follow it to the edges._ Find what lists or describes the thing you
+  changed and update it: `docs/*.md` (`apps/terminal/src/docs.test.ts`
+  checks commands, settings and their defaults, and `/tools`), the
+  README, the demo tour (`packages/app/src/demo/`), the system
+  prompt's capability text, settings, tests and the changeset.
 
 Caring about the whole is not a licence to widen the task: a problem
 outside the agreed scope is reported or logged as an issue, not fixed
@@ -71,6 +69,6 @@ on the way past.
 - Read the diff as the person who maintains it next. Remove what is
   not needed.
 - Follow the testing guidance in `AGENTS.md`.
-- For UI, check the terminal at narrow and wide widths and `/web` at
-  desktop widths.
+- Check changed terminal UI at narrow and wide widths. For browser
+  changes, check the affected dashboard or website pages.
 - Say what was not done or not checked.

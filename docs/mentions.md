@@ -1,16 +1,15 @@
 ---
 title: '@ mentions'
-description:
-  Search for workspace files and folders in either composer.
+description: Search for workspace files and folders in the composer.
 ---
 
 # @ mentions
 
-Type `@` at the start of a message or after a space. The terminal and
-browser twin show recent mentions and files changed in this
-conversation, then top-level folders and files. Type part of a name:
-`@cmdpick` finds `command-picker.svelte`. A directory narrows the
-search: `@packages/ui/` starts in that folder.
+Type `@` at the start of a message or after a space. The picker shows
+recent mentions and files changed in this conversation, then top-level
+folders and files. Type part of a name: `@cmdpick` finds
+`command-picker.svelte`. A directory narrows the search:
+`@packages/ui/` starts in that folder.
 
 The results unfold when `@` opens the picker, like the `/` menu.
 Typing or moving the selection finishes the animation immediately.
@@ -36,6 +35,6 @@ narrowed by typing a directory. A path that isn't listed can still be
 typed: press Esc to keep the text.
 
 Sources: [discovery](../packages/local/src/mention-files.ts),
-[ranking](../packages/view/src/mention-search.ts),
-[paths](../packages/view/src/mentions.ts),
+[ranking](../packages/presentation/src/mention-search.ts),
+[paths](../packages/presentation/src/mentions.ts),
 [picker](../packages/ui/src/mention-picker.svelte).

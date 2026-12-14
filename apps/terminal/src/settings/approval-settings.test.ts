@@ -1,13 +1,13 @@
 import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { settings_store } from '../test/settings.ts';
 import {
 	approval_fields,
-	themes,
 	type ApprovalKey,
-} from '@svarness/view';
+} from '@svarness/app/settings/approval-fields';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
+import { settings_store } from '../test/settings.ts';
 import SettingsPanel from './panel.svelte';
 
 async function approvals(
@@ -49,7 +49,7 @@ test('a narrow settings panel keeps the selected value beside a clipped label', 
 	expect(frame).toContain('Esc close');
 });
 
-test('approval choices survive reopening and invalid changes leave them alone', async () => {
+test('reopening restores approval choices and ignores invalid saved options', () => {
 	const store = settings_store();
 	const settings = new Settings(store);
 
@@ -61,11 +61,14 @@ test('approval choices survive reopening and invalid changes leave them alone', 
 	};
 
 	for (const { key } of approval_fields)
-		await settings.set_approval(key, choices[key]);
-	await expect(
-		settings.set_approval('ask_user', 'sometimes'),
-	).rejects.toThrow('Unknown approval option.');
-	expect(new Settings(store).approval_values()).toEqual(choices);
+		settings.set(key, choices[key]);
+	expect(new Settings(store)).toMatchObject(choices);
+
+	store.setSetting('ask_user', 'sometimes');
+	expect(new Settings(store)).toMatchObject({
+		...choices,
+		ask_user: new Settings().ask_user,
+	});
 });
 
 test('root F2 search finds each nested approval once by label', () => {

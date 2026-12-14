@@ -1,4 +1,4 @@
-import type { ChatMessage, PinnedWidget } from '@svarness/core';
+import type { ChatMessage, PinnedWidget } from '@svarness/domain';
 import { open_database } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';

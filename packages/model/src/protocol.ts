@@ -13,7 +13,7 @@ import type {
 	ImageAttachment,
 	SteerMessage,
 	WorkspaceTools,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { read_receipt, type AgentContext } from './agent-context.ts';
 import { create_context_view } from './context-breakdown.ts';
 import { without_images } from './images.ts';

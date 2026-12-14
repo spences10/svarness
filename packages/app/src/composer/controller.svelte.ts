@@ -1,10 +1,12 @@
-import type { Conversation, ImageAttachment } from '@svarness/core';
-import { insert_mention, steers } from '@svarness/view';
+import type { Conversation } from '@svarness/core';
+import type { ImageAttachment } from '@svarness/domain';
+import { steers } from '@svarness/rules';
+import { insert_mention } from '@svarness/presentation';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { composer_hint, set_draft } from '../composer.ts';
 import type { Feedback } from '../feedback.svelte.ts';
-import { key_hint } from '../status.ts';
+import { key_hints } from '../status.ts';
 import { apply_completion } from '../watch-completion.ts';
 import {
 	find_image_paths,
@@ -97,12 +99,12 @@ export class Composer<W extends { query: string }> {
 
 	// The key line under the composer.
 	keys(idle: boolean, pins: boolean) {
-		return key_hint(
+		return key_hints({
 			idle,
 			pins,
-			!!this.#deps.chat().suggestion,
-			this.#deps.enter_queues(),
-		);
+			suggestion: !!this.#deps.chat().suggestion,
+			enter_queues: this.#deps.enter_queues(),
+		});
 	}
 
 	switch_recipient() {
@@ -246,8 +248,7 @@ export class Composer<W extends { query: string }> {
 
 		if (this.#deps.panel() || feedback.busy) return;
 
-		// The browser twin may have dismissed a finished agent since we last
-		// navigated. Restore the coordinator draft, never send the agent's.
+		// If the recipient changed, restore its draft before sending.
 		if (this.switch_recipient()) return;
 		const original = input.plainText;
 		const text = original.trim();

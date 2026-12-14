@@ -2,19 +2,18 @@
 // terminal. Deliberately left out of --help. It runs tour steps 1, 3, 4, 5 and 9 of
 // the offline demo through the real app in OpenTUI's test renderer
 // (components, pins, thinking, an edit, a model-written view compiled at run
-// time), then builds the browser twin's client and a view frame. Prints an OK
+// time), then loads the observability dashboard assets. Prints an OK
 // line per step and exits 0, or throws. Run it with SVARNESS_DB_PATH=:memory:
 // to leave no database behind.
-import { create_demo, tour_view } from '@svarness/app/demo';
+import { create_demo } from '@svarness/app/demo';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import { create_local_sources } from '@svarness/local';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { pinned_widgets_text } from '@svarness/view';
-import { build_client, stylesheet } from '@svarness/web/build';
-import { build_view } from '@svarness/web/views';
+import { pinned_widgets_text } from '@svarness/presentation';
+import { build_dashboard, stylesheet } from '@svarness/web/build';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
@@ -146,20 +145,13 @@ export async function smoke() {
 			chat.dispose();
 		}
 
-		const client = await build_client();
+		const dashboard = await build_dashboard();
 		const css = await stylesheet();
 
-		if (client.length < 1000 || !css.length)
-			throw new Error('Client bundle is empty.');
+		if (dashboard.length < 1000 || !css.length)
+			throw new Error('Dashboard bundle is empty.');
 		console.log(
-			`OK web client: ${(client.length / 1024).toFixed(0)} KiB script, ${(css.length / 1024).toFixed(0)} KiB CSS`,
-		);
-		const view = await build_view(tour_view.template);
-
-		if (!view.includes('svarness.frame-start'))
-			throw new Error('View frame is missing its component.');
-		console.log(
-			`OK web view frame: ${(view.length / 1024).toFixed(0)} KiB`,
+			`OK observability dashboard: ${(dashboard.length / 1024).toFixed(0)} KiB script, ${(css.length / 1024).toFixed(0)} KiB CSS`,
 		);
 	} finally {
 		db.close();

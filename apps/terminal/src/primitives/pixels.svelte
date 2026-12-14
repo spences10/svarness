@@ -9,11 +9,10 @@
 		art_cell,
 		halve_rows,
 		type CellSize,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getRenderer, onAnimationTick } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 
-	// `columns` is the source's to fit: it sizes itself by it.
 	let { source, animate, more, ontick }: PixelsProps = $props();
 
 	const renderer = getRenderer();

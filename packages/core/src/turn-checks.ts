@@ -1,4 +1,4 @@
-import type { ChatMessage } from './contracts.ts';
+import type { ChatMessage } from '@svarness/domain';
 
 // Markdown about the files a turn changed, or undefined for nothing to say.
 export type ChangeReporter = (

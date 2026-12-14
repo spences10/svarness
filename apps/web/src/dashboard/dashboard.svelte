@@ -1,39 +1,21 @@
 <script lang="ts">
-	import { set_primitives } from '@svarness/ui';
 	import {
 		pause_text,
 		resume_text,
 		trace_live_text,
 		trace_paused_text,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { onMount } from 'svelte';
-	import { set_app } from '../client/context.ts';
 	import Reports from '../client/observability/page.svelte';
-	import { web_primitives } from '../client/primitives/index.ts';
-	import { trace_client } from '../client/trace/client.ts';
 	import { parse_trace_route } from '../client/trace/model.ts';
 	import TracePage from '../client/trace/page.svelte';
 
-	let { reduced }: { reduced: boolean } = $props();
 	let hash = $state(location.hash);
 	let revision = $state(0);
 	let paused = $state(false);
 	let connected = $state(false);
 	let now = $state(Date.now());
 	const route = $derived(parse_trace_route(hash));
-
-	set_primitives(web_primitives(() => reduced));
-
-	set_app({
-		dashboard: true,
-		...trace_client,
-		now: () => now,
-		revision: () => revision,
-		pulse: () => revision,
-		usage: async () => {
-			throw new Error('Usage is not a dashboard route.');
-		},
-	});
 
 	onMount(() => {
 		const stream = new EventSource('/events');
@@ -89,7 +71,7 @@
 	onhashchange={() => (hash = location.hash)}
 	onkeydown={shortcut}
 />
-<div class="app dashboard">
+<div class="dashboard">
 	<header class="status">
 		<strong class="brand">svarness</strong>
 		<a
@@ -117,7 +99,12 @@
 		>
 	</header>
 	{#if route}
-		{#key route.session}<TracePage {route} name="" {paused} />{/key}
+		{#key route.session}<TracePage
+				{route}
+				{now}
+				{revision}
+				{paused}
+			/>{/key}
 	{:else}
 		<Reports {hash} {revision} />
 	{/if}

@@ -1,5 +1,6 @@
-import type { Conversation, ImageAttachment } from '@svarness/core';
-import type { RewindChoice } from '@svarness/view';
+import type { Conversation } from '@svarness/core';
+import type { ImageAttachment } from '@svarness/domain';
+import type { RewindChoice } from '@svarness/presentation';
 import type { Feedback } from '../feedback.svelte.ts';
 import type { AppServices } from '../services.ts';
 import { rewind_to } from './session-commands.ts';

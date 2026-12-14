@@ -1,6 +1,9 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import { max_script_chars, type ViewPort } from '@svarness/core';
-import { max_template_bytes } from '@svarness/views';
+import {
+	max_script_chars,
+	max_template_bytes,
+	type ViewPort,
+} from '@svarness/domain';
 import { tool_result } from './workspace.ts';
 
 const name_limit = 64;

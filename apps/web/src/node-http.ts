@@ -1,42 +1,17 @@
-// Serves a Fetch-style handler (a Request in, a Response out) with
-// node:http, and hands WebSocket upgrades to `ws`. The browser twin's
-// routes are written once as Request to Response; this is the only place
-// that knows about Node's req and res.
 import {
 	createServer,
-	ServerResponse,
 	type IncomingMessage,
+	type ServerResponse,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { Readable, type Duplex } from 'node:stream';
+import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadable } from 'node:stream/web';
-import { WebSocketServer, type WebSocket } from 'ws';
 
-// Takes over the connection for a WebSocket: `accept` gets the socket once
-// the handshake is done. False when the request was not an upgrade.
-export type Upgrade = (
-	accept: (socket: WebSocket) => void,
-) => boolean;
-
-// A Response to send, or nothing once an upgrade took the connection.
-export type Handler = (
-	req: Request,
-	upgrade: Upgrade,
-) => Response | undefined | Promise<Response | undefined>;
-
-export type HttpServer = {
-	port: number;
-	// Closes every connection, streams included.
-	stop(): Promise<void>;
-};
-
-// The request's own Host header is kept for the handler to check.
 function to_request(
 	req: IncomingMessage,
-	port: number,
+	host: string,
 	signal: AbortSignal,
 ) {
-	const host = req.headers.host ?? `127.0.0.1:${port}`;
 	const headers = new Headers();
 
 	for (const [name, value] of Object.entries(req.headers))
@@ -50,7 +25,6 @@ function to_request(
 
 	// SAFETY: Node's web stream type and the DOM's differ only in name, and
 	// `duplex` is the field Node's fetch needs for a streamed body.
-
 	return new Request(new URL(req.url ?? '/', `http://${host}`), {
 		method: req.method,
 		headers,
@@ -64,14 +38,10 @@ function to_request(
 
 // Writes `response`, streaming its body until the client goes.
 function write_response(res: ServerResponse, response: Response) {
-	const headers: Record<string, string | string[]> = {};
-
-	for (const [name, value] of response.headers) headers[name] = value;
-
-	const cookies = response.headers.getSetCookie();
-
-	if (cookies.length) headers['set-cookie'] = cookies;
-	res.writeHead(response.status, headers);
+	res.writeHead(
+		response.status,
+		Object.fromEntries(response.headers),
+	);
 
 	if (!response.body) {
 		res.end();
@@ -89,92 +59,56 @@ function write_response(res: ServerResponse, response: Response) {
 }
 
 export async function listen(
-	handler: Handler,
-	options: { hostname: string; max_frame: number },
-): Promise<HttpServer> {
-	const sockets = new WebSocketServer({
-		noServer: true,
-		maxPayload: options.max_frame,
-	});
+	handler: (req: Request) => Promise<Response>,
+) {
+	const server = createServer(async (req, res) => {
+		// A rebinding request can reach loopback with an unrelated Host.
+		const host = req.headers.host?.toLowerCase();
+		const port = req.socket.localPort;
 
-	// SAFETY: the server listens on a TCP port, so its address is not a pipe.
-	const port = () => (server.address() as AddressInfo).port;
+		if (
+			host !== `127.0.0.1:${port}` &&
+			host !== `localhost:${port}`
+		) {
+			res.writeHead(403).end();
 
-	const server = createServer((req, res) => {
+			return;
+		}
+
 		const abort = new AbortController();
-
 		res.on('close', () => abort.abort());
+		let request: Request;
 
-		void (async () => {
-			let request: Request;
+		try {
+			request = to_request(req, host, abort.signal);
+		} catch {
+			res.writeHead(400).end();
 
-			try {
-				request = to_request(req, port(), abort.signal);
-			} catch {
-				res.writeHead(400).end();
+			return;
+		}
 
-				return;
-			}
-
-			try {
-				const response = await handler(request, () => false);
-
-				if (response) write_response(res, response);
-			} catch {
-				if (res.headersSent) res.destroy();
-				else res.writeHead(500).end();
-			}
-		})();
-	});
-
-	// An upgrade runs the same handler. A refusal is written to the raw
-	// socket as an ordinary response.
-	server.on('upgrade', (req, socket: Duplex, head) => {
-		const abort = new AbortController();
-		const res = new ServerResponse(req);
-
-		socket.on('close', () => abort.abort());
-		// SAFETY: a socket given with an upgrade is a net.Socket.
-		res.assignSocket(socket as never);
-
-		void (async () => {
-			try {
-				const response = await handler(
-					to_request(req, port(), abort.signal),
-					(accept) => {
-						sockets.handleUpgrade(req, socket, head, accept);
-
-						return true;
-					},
-				);
-
-				if (response) {
-					res.on('finish', () => socket.end());
-					write_response(res, response);
-				}
-			} catch {
-				socket.destroy();
-			}
-		})();
+		try {
+			write_response(res, await handler(request));
+		} catch {
+			if (res.headersSent) res.destroy();
+			else res.writeHead(500).end();
+		}
 	});
 
 	await new Promise<void>((resolve, reject) => {
 		server.once('error', reject);
-		server.listen(0, options.hostname, () => {
+		server.listen(0, '127.0.0.1', () => {
 			server.off('error', reject);
 			resolve();
 		});
 	});
 
 	return {
-		port: port(),
+		// SAFETY: the server listens on a TCP port, so its address is not a pipe.
+		port: (server.address() as AddressInfo).port,
 		stop() {
-			for (const socket of sockets.clients) socket.close();
-
-			return new Promise<void>((resolve) => {
-				server.close(() => resolve());
-				server.closeAllConnections();
-			});
+			server.close();
+			server.closeAllConnections();
 		},
 	};
 }

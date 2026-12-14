@@ -32,7 +32,6 @@ Handler: `onKeyPress` in
 | Drag to select text          | Copy the selection to the clipboard                                              |
 | Right-click                  | Paste clipboard text into the focused input without sending                      |
 | Left-click outside a panel   | Esc: settings, pickers and the other panels float over the conversation          |
-| F2 (browser twin)            | Open Approvals and Activity; F2 or Esc returns to chat                           |
 | `/agents`                    | Open the agent picker                                                            |
 | Up / Down in the panel       | Move the selection without opening a conversation                                |
 | Enter in the panel           | Open the selected agent or return to its parent on the Back row                  |
@@ -70,10 +69,4 @@ Ctrl+Enter needs the kitty keyboard protocol (kitty, WezTerm, Ghostty,
 foot, recent iTerm2); Alt+Enter does the same, for terminals without
 it.
 
-The agents panel's keys are in [agents](agents.md). The same keys work
-in the browser twin's composer.
-
-In the browser twin, Enter sends (steers during a reply), Ctrl+Enter
-queues and Shift+Enter adds a line; Tab on an empty composer takes the
-suggested next prompt. Esc stops a reply and Ctrl+Z on an empty
-composer undoes the last turn.
+The agents panel's keys are in [agents](agents.md).

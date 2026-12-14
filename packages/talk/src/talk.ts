@@ -1,4 +1,5 @@
 import { AuthFileError } from '@svarness/model/auth-file';
+import { mic_level } from './level.ts';
 import {
 	destination,
 	is_local,
@@ -7,7 +8,6 @@ import {
 	type SpeechSession,
 } from './provider.ts';
 import { speech_providers } from './providers/index.ts';
-import { mic_level } from './level.ts';
 import { pw_record, type Recorder } from './recorder.ts';
 import {
 	read_talk_file,
@@ -153,8 +153,6 @@ export class Talk {
 		return had;
 	}
 
-	// A session with the chosen provider, for audio recorded elsewhere
-	// (the browser twin).
 	listen(on: SpeechHandlers): SpeechSession {
 		const file = this.#read();
 		const r = this.#resolve(file);

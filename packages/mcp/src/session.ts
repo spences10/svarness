@@ -15,7 +15,7 @@ import {
 	type McpAuthProvider,
 	type OAuthChallenge,
 } from '@earendil-works/pi-mcp/oauth';
-import type { ExtraTool } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {

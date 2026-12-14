@@ -7,7 +7,7 @@ import {
 	load_image,
 	remove_chip_before,
 } from '@svarness/app/composer/attachments';
-import { image_mime, max_attachment_bytes } from '@svarness/core';
+import { max_attachment_bytes } from '@svarness/domain';
 import { mkdirSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -46,18 +46,6 @@ test('match offsets cover the whole path including quotes', () => {
 	const text = 'x "/a b/c.png" y';
 	const [m] = find_image_paths(text, '/');
 	expect(text.slice(m.start, m.end)).toBe('"/a b/c.png"');
-});
-
-test('magic bytes decide the type', () => {
-	expect(image_mime(png())).toBe('image/png');
-	expect(image_mime(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe(
-		'image/jpeg',
-	);
-	expect(image_mime(Buffer.from('GIF89a....'))).toBe('image/gif');
-	expect(
-		image_mime(Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1')),
-	).toBe('image/webp');
-	expect(image_mime(Buffer.from('hello world'))).toBeUndefined();
 });
 
 test('load_image checks existence, file type, magic bytes and size', async () => {

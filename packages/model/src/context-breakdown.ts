@@ -3,14 +3,15 @@
 import type { Tool } from '@earendil-works/pi-ai';
 import {
 	last_compaction,
-	last_request,
 	model_message,
-	request_context,
 	summary_text,
-	type ChatMessage,
-	type ContextBreakdown,
-	type ContextPart,
 } from '@svarness/core';
+import type {
+	ChatMessage,
+	ContextBreakdown,
+	ContextPart,
+} from '@svarness/domain';
+import { last_request, request_context } from '@svarness/rules';
 import {
 	file_block,
 	skills_block,

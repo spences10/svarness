@@ -32,11 +32,10 @@ Template rules
 - Limits: 8 KiB template, 32 levels deep. `Link` accepts http(s) only.
 - A view over those limits is cut, not refused: items past them are
   not drawn and a line under the view says
-  `View cut short: it had too many rows to show.` (same in the
-  terminal and the browser twin). The `create_view` result tells the
-  model "The view was cut", so it can call again with a smaller view.
-  Every list draws everything it holds while the lists together fit in
-  2000 (`max_render_items` in
+  `View cut short: it had too many rows to show.` The `create_view`
+  result tells the model "The view was cut", so it can call again with
+  a smaller view. Every list draws everything it holds while the lists
+  together fit in 2000 (`max_render_items` in
   [packages/views/src/runtime.ts](../packages/views/src/runtime.ts));
   past that the shortest lists keep all of theirs and the longer ones
   share the rest evenly. Top-level lists are shared out first, and the
@@ -59,7 +58,6 @@ Safety:
   loaded; nothing is imported from disk.
 - Saved sessions keep each view's name, template and data. The model
   sees `_View "name" (template + data recorded)_` in its place.
-- The browser twin draws each view in a sandboxed iframe (see web).
 
 Source: [packages/views/src](../packages/views/src),
 [packages/model/src/tools/view.ts](../packages/model/src/tools/view.ts).

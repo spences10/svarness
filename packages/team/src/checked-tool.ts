@@ -2,7 +2,7 @@ import type {
 	ExtraTool,
 	ExtraToolResult,
 	JsonObject,
-} from '@svarness/core';
+} from '@svarness/domain';
 import * as v from 'valibot';
 
 const tool_error = (text: string): ExtraToolResult => ({

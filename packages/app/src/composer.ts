@@ -1,5 +1,7 @@
-import { hidden_lines_text, ready_text } from '@svarness/view';
-import { clip_label } from './status.ts';
+import { clip_label, ready_text } from './status.ts';
+
+const hidden_lines_text = (count: number, above: boolean) =>
+	`${above ? '↑' : '↓'} ${count} more ${count === 1 ? 'line' : 'lines'}`;
 
 // The composer's placeholder, or the suggested prompt in its place. A
 // textarea only shows a placeholder while it is empty, so the ghost text

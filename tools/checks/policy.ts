@@ -11,6 +11,8 @@ export type PackagePolicy = {
 	readonly packages: readonly string[];
 	/** No runtime built-ins outside tests: the code must run anywhere. */
 	readonly runtime_agnostic?: boolean;
+	/** Production code has no dependencies outside the workspace. */
+	readonly no_external_dependencies?: boolean;
 	/** Apps whose public exports it may import. No other app is an API. */
 	readonly apps?: readonly string[];
 };
@@ -19,10 +21,25 @@ export const package_policy = {
 	// Repository tooling (tools/, root *.config.ts).
 	'svarness-monorepo': { packages: [] },
 
-	// Conversation state, messages and tools. Only the view source
-	// types come from elsewhere.
+	// Shared contracts and limits, then deterministic decisions over them.
+	'@svarness/domain': {
+		packages: [],
+		runtime_agnostic: true,
+		no_external_dependencies: true,
+	},
+	'@svarness/rules': {
+		packages: ['@svarness/domain'],
+		runtime_agnostic: true,
+		no_external_dependencies: true,
+	},
+	// Conversation state, messages and tools.
 	'@svarness/core': {
-		packages: ['@svarness/test-support', '@svarness/views'],
+		packages: [
+			'@svarness/domain',
+			'@svarness/rules',
+			'@svarness/test-support',
+			'@svarness/views',
+		],
 		runtime_agnostic: true,
 	},
 	// Directive parsing for markdown, no dependencies.
@@ -37,45 +54,52 @@ export const package_policy = {
 	'@svarness/test-support': { packages: [] },
 	// Model-written view source and its validation. Reads files, so it
 	// is not runtime-agnostic.
-	'@svarness/views': { packages: [] },
+	'@svarness/views': { packages: ['@svarness/domain'] },
 	// Rendering helpers shared by the terminal and the browser.
-	'@svarness/view': {
+	'@svarness/presentation': {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/markdown',
 		],
 		runtime_agnostic: true,
 	},
-	// Svelte components shared by both renderers.
+	// Svelte components drawn with the terminal's primitives.
 	'@svarness/ui': {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/markdown',
-			'@svarness/view',
+			'@svarness/presentation',
 			'@svarness/views',
 		],
 		runtime_agnostic: true,
 	},
 	// Persistence over @svarness/sqlite.
 	'@svarness/history': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
 	'@svarness/settings': { packages: ['@svarness/sqlite'] },
 	'@svarness/telemetry': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
 	'@svarness/observability': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: [
+			'@svarness/core',
+			'@svarness/domain',
+			'@svarness/sqlite',
+		],
 	},
 	'@svarness/context': {
-		packages: ['@svarness/core', '@svarness/sqlite'],
+		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
 	// Tools that run on the user's machine.
 	'@svarness/local': {
 		packages: [
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/http',
 			'@svarness/test-support',
 		],
@@ -86,6 +110,7 @@ export const package_policy = {
 	'@svarness/sandbox': {
 		packages: [
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/http',
 			'@svarness/local',
 			'@svarness/model',
@@ -96,8 +121,10 @@ export const package_policy = {
 		packages: [
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/http',
 			'@svarness/markdown',
+			'@svarness/rules',
 			'@svarness/views',
 		],
 	},
@@ -112,6 +139,7 @@ export const package_policy = {
 	'@svarness/eval': {
 		packages: [
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/eval-case',
 			'@svarness/local',
 			'@svarness/model',
@@ -120,27 +148,31 @@ export const package_policy = {
 		],
 	},
 
-	// The ask_user tool: the question the model waits on and its socket.
+	// The ask_user tool and its queue of questions.
 	'@svarness/ask-user': {
-		packages: ['@svarness/core'],
+		packages: ['@svarness/domain'],
 		runtime_agnostic: true,
 	},
 
 	// Agents: each one a conversation built from the parent's ports.
 	'@svarness/team': {
-		packages: ['@svarness/core', '@svarness/test-support'],
+		packages: [
+			'@svarness/core',
+			'@svarness/domain',
+			'@svarness/test-support',
+		],
 		runtime_agnostic: true,
 	},
 
 	// Language-server client, and the tools and report built on it.
 	'@svarness/lsp': {
-		packages: ['@svarness/core'],
+		packages: ['@svarness/core', '@svarness/domain'],
 	},
 
 	// MCP client: config files, connections, and the tools built on them.
 	// Its sign-ins file follows @svarness/model's credential-file rules.
 	'@svarness/mcp': {
-		packages: ['@svarness/core', '@svarness/model'],
+		packages: ['@svarness/domain', '@svarness/model'],
 	},
 
 	// Voice input: speech-provider adapters, their keys and the recorder.
@@ -149,12 +181,13 @@ export const package_policy = {
 	},
 
 	// What the app does, with no renderer: settings, commands, status and
-	// session handling that the terminal draws and the browser twin calls.
+	// session handling for the terminal.
 	'@svarness/app': {
 		packages: [
 			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
+			'@svarness/domain',
 			'@svarness/eval-case',
 			'@svarness/history',
 			'@svarness/local',
@@ -162,43 +195,34 @@ export const package_policy = {
 			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
+			'@svarness/rules',
 			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
-			'@svarness/team',
 			'@svarness/talk',
+			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
-			'@svarness/view',
+			'@svarness/presentation',
 		],
 	},
 
-	// Apps stay thin: they wire packages together.
-	// The browser twin of the terminal, started by the terminal.
+	// Read-only observability dashboard launched from the terminal.
 	'@svarness/web': {
 		packages: [
-			'@svarness/ask-user',
-			'@svarness/core',
-			'@svarness/directives',
-			'@svarness/markdown',
-			'@svarness/talk',
-			'@svarness/ui',
-			'@svarness/view',
-			'@svarness/views',
+			'@svarness/domain',
+			'@svarness/rules',
+			'@svarness/presentation',
 		],
 	},
 	// svarness.com: the landing page and the docs, built ahead as
-	// static files. Reads the themes and text bars from @svarness/view.
+	// static files. Reads the themes and text bars from @svarness/presentation.
 	'@svarness/site': {
-		packages: ['@svarness/reels', '@svarness/view'],
+		packages: ['@svarness/reels', '@svarness/presentation'],
 		apps: ['@svarness/reels'],
 	},
-	// The site's live reels: the browser twin's client, played by a
-	// script against a fake server (apps/reels/README.md).
-	'@svarness/reels': {
-		packages: ['@svarness/core', '@svarness/view', '@svarness/web'],
-		apps: ['@svarness/web'],
-	},
+	// Canvas playback of recorded OpenTUI frames, with site themes.
+	'@svarness/reels': { packages: ['@svarness/presentation'] },
 	// The published terminal app.
 	svarness: {
 		packages: [
@@ -207,23 +231,23 @@ export const package_policy = {
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/directives',
+			'@svarness/domain',
 			'@svarness/eval',
-			'@svarness/history',
 			'@svarness/local',
 			'@svarness/lsp',
 			'@svarness/markdown',
 			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
+			'@svarness/rules',
 			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/talk',
 			'@svarness/team',
-			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/ui',
-			'@svarness/view',
+			'@svarness/presentation',
 			'@svarness/views',
 			'@svarness/web',
 		],
@@ -315,11 +339,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'flexShrink',
 	'alignItems',
 	'justifyContent',
-	// The page's KeyboardEvent (packages/view/src/keys.ts)
-	'ctrlKey',
-	'shiftKey',
-	'altKey',
-	'metaKey',
 	// The component names a view's template uses as tags
 	// (packages/ui/src/primitives.ts)
 	'Box',
@@ -345,7 +364,7 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'isDestroyed',
 	// opentui's key event (apps/terminal/src/extensions/talk/dictation.svelte.ts)
 	'eventType',
-	// The process result of a command (packages/core/src/contracts.ts)
+	// The process result of a command (packages/domain/src/command-contracts.ts)
 	'exitCode',
 	// opentype.js 2's variable font API (scripts/logo-kit.ts)
 	'getTransform',
@@ -359,13 +378,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	// packages/lsp/src/fake-server.ts
 	'textDocument',
 	'contentChanges',
-	// The EventSource the reels stage stands in for
-	// (apps/reels/src/stage/fake-server.ts)
-	'CONNECTING',
-	'OPEN',
-	'CLOSED',
-	'readyState',
-	'addEventListener',
 ]);
 
 /**
@@ -379,14 +391,6 @@ export const effect_exempt: readonly {
 	readonly reason: string;
 }[] = [
 	{
-		path: 'apps/web/src/client/app.svelte',
-		reason: 'applies the theme to the document element',
-	},
-	{
-		path: 'apps/web/src/client/usage-page.svelte',
-		reason: 'reloads usage when the conversation changes',
-	},
-	{
 		path: 'apps/web/src/client/observability/page.svelte',
 		reason:
 			'keeps the last report visible while the dashboard refreshes it over HTTP',
@@ -395,16 +399,6 @@ export const effect_exempt: readonly {
 		path: 'apps/web/src/client/trace/page.svelte',
 		reason:
 			'reads the trace over the network when the conversation changes, and the selected span when it is chosen',
-	},
-	{
-		path: 'apps/web/src/client/directives/view-frame.svelte',
-		reason:
-			'loads the view bundle, and posts data and theme to its frame',
-	},
-	{
-		path: 'apps/web/src/events.svelte.ts',
-		reason:
-			'watches the conversation outside any component and schedules a push to the browser',
 	},
 	{
 		path: 'packages/ui/src/reply.svelte',
@@ -423,26 +417,6 @@ export const effect_exempt: readonly {
 		path: 'packages/app/src/usage-source.svelte.ts',
 		reason:
 			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',
-	},
-	{
-		path: 'packages/ui/src/usage.svelte',
-		reason:
-			'keeps the last value on screen while a refresh is pending',
-	},
-];
-
-/**
- * Buttons kept in the browser composer or an extension's page half
- * (tools/checks/buttons.ts), each with why no key does the same.
- */
-export const composer_button_exempt: readonly {
-	readonly path: string;
-	readonly reason: string;
-}[] = [
-	{
-		path: 'apps/web/src/client/composer.svelte',
-		reason:
-			"the × on an attached image's thumbnail; deleting its [Image #n] from the draft also removes it, so this one is under review",
 	},
 ];
 

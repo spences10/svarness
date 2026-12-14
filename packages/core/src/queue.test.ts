@@ -1,13 +1,12 @@
+import type {
+	ChatModel,
+	QueueMode,
+	ReplyInput,
+} from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
-import {
-	Conversation,
-	MessageQueue,
-	type ChatModel,
-	type QueueMode,
-	type ReplyInput,
-} from './index.ts';
+import { Conversation, MessageQueue } from './index.ts';
 
 const image = {
 	name: 'a.png',

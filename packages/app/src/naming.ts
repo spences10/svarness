@@ -1,8 +1,5 @@
-import type {
-	ChatMessage,
-	Conversation,
-	SideRequests,
-} from '@svarness/core';
+import type { Conversation, SideRequests } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import type { open_history, TitleSource } from '@svarness/history';
 import type { open_telemetry } from '@svarness/telemetry';
 

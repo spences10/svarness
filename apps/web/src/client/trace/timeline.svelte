@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TraceRun } from '@svarness/core';
+	import type { TraceRun } from '@svarness/domain';
 	import {
 		clock_text,
 		compact,
@@ -10,7 +10,7 @@
 		trace_undone_text,
 		type TraceExplorer,
 		type VisiblePrompt,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import TraceWaterfall from '../primitives/trace-waterfall.svelte';
 
 	let {

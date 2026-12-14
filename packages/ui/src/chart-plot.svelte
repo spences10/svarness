@@ -1,6 +1,10 @@
 <script lang="ts">
 	import type { Bar } from '@svarness/directives';
-	import { bar, sparkline, type ThemeColors } from '@svarness/view';
+	import {
+		bar,
+		sparkline,
+		type ThemeColors,
+	} from '@svarness/presentation';
 	import { bar_cells, bar_label } from './bar-labels.ts';
 	import { get_primitives } from './primitives.ts';
 

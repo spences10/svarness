@@ -1,17 +1,10 @@
 <script lang="ts">
-	import { highlight } from '@svarness/view';
+	import { highlight } from '@svarness/presentation';
 
-	let {
-		code,
-		language,
-		streaming = false,
-	}: {
-		code: string;
-		language?: string;
-		streaming?: boolean;
-	} = $props();
+	let { code, language }: { code: string; language?: string } =
+		$props();
 
-	const segments = $derived(highlight(code, language, streaming));
+	const segments = $derived(highlight(code, language));
 </script>
 
 <code

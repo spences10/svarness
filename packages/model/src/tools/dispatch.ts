@@ -4,7 +4,7 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ReplyInput, WorkspaceTools } from '@svarness/core';
+import type { ReplyInput, WorkspaceTools } from '@svarness/domain';
 import {
 	command_tool,
 	command_tool_name,

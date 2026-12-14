@@ -5,7 +5,7 @@
 	"exports": "./src/index.ts",
 	"scripts": {},
 	"dependencies": {
-		"@svarness/core": "workspace:*",
+		"@svarness/domain": "workspace:*",
 		"@svarness/sqlite": "workspace:*"
 	}
 }

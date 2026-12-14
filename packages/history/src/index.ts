@@ -12,7 +12,7 @@ import {
 	type Thinking,
 	type ViewRecord,
 	type WidgetRecord,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';

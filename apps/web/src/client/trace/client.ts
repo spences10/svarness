@@ -1,8 +1,9 @@
 import type {
 	ContextBreakdown,
+	DashboardContext,
 	SessionTrace,
 	TraceSpanDetail,
-} from '@svarness/core';
+} from '@svarness/domain';
 
 async function get<T>(
 	path: string,
@@ -24,8 +25,11 @@ async function get<T>(
 	return response.json();
 }
 
-// No chat, settings, or commands are needed to read observability records.
 export const trace_client = {
+	info: (session: string) =>
+		get<DashboardContext | null>('/api/session', session).catch(
+			() => null,
+		),
 	context: () => get<ContextBreakdown | null>('/api/context'),
 	trace: (session?: string) =>
 		get<SessionTrace>('/api/trace', session),

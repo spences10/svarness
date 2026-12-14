@@ -5,7 +5,6 @@ import { onKeyPress } from 'opentui-svelte';
 import { use_chat_width } from '../dimensions.ts';
 import View from '../directives/view-host.svelte';
 import Box from './box.svelte';
-import Image from './image.svelte';
 import Input from './input.svelte';
 import Link from './link.svelte';
 import Pixels from './pixels.svelte';
@@ -22,7 +21,6 @@ export const terminal_primitives = (
 	Span,
 	Link,
 	View,
-	Image,
 	Pixels,
 	Scroll,
 	Input,

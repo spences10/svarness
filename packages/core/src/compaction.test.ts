@@ -1,15 +1,14 @@
+import type {
+	ChatMessage,
+	ChatModel,
+	CompactionPlanInput,
+	ReplyInput,
+	SideRequest,
+	SummarizeInput,
+} from '@svarness/domain';
+import { context_meter } from '@svarness/rules';
 import { expect, test } from 'vite-plus/test';
-import {
-	context_meter,
-	Conversation,
-	sent_messages,
-	type ChatMessage,
-	type ChatModel,
-	type CompactionPlanInput,
-	type ReplyInput,
-	type SideRequest,
-	type SummarizeInput,
-} from './index.ts';
+import { Conversation, sent_messages } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
 // Conversation state as plain data, outside its proxies.

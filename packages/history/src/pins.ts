@@ -1,4 +1,4 @@
-import type { PinnedWidget } from '@svarness/core';
+import type { PinnedWidget } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 // The widgets pinned to a session, kept as JSON so a resume starts them again.

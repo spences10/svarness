@@ -3,12 +3,13 @@
 	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { clip_label } from '@svarness/app/status';
 	import { string_width } from '@svarness/app/string-width';
-	import { context_meter, type ChatMessage } from '@svarness/core';
+	import type { ChatMessage } from '@svarness/domain';
+	import { context_meter } from '@svarness/rules';
 	import {
 		agents_status_text,
 		meter_text,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';

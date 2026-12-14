@@ -1,8 +1,5 @@
 /** The app's themes on the site: `<html data-theme>`, kept per browser. */
-
-/** `neon-afterglow` from `Neon Afterglow`. */
-export const theme_slug = (name: string) =>
-	name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+export { theme_slug } from '@svarness/reels/frames';
 
 export type SiteTheme = {
 	readonly slug: string;

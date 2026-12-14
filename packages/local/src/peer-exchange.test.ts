@@ -2,7 +2,7 @@ import { expect, test } from 'vite-plus/test';
 import { randomUUID } from 'node:crypto';
 import { until } from '@svarness/test-support';
 import { open_peer_channel } from './peer-channel.ts';
-import type { PeerLetter } from '@svarness/core';
+import type { PeerLetter } from '@svarness/domain';
 
 // Two sessions in one workspace, each on its own real Unix socket.
 test('two peers find each other and exchange a message over Unix sockets', async () => {

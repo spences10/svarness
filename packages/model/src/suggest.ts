@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 
 // The reply the user is most likely to send next, offered as ghost text
 // they can accept with Tab. Two pure functions and the prompt: no

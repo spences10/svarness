@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { commands_summary, type CommandRun } from '@svarness/core';
+	import { commands_summary } from '@svarness/core';
+	import type { CommandRun } from '@svarness/domain';
 	import {
 		team_message_changes,
 		team_message_title,
 		type CodeColors,
 		type TeamMessage,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import ClickRow from './click-row.svelte';
 	import CommandHistory from './command-history.svelte';

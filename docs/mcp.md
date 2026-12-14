@@ -8,9 +8,8 @@ description:
 # MCP servers
 
 The terminal app connects to the MCP servers in two config files and
-offers their tools to the model. It is terminal only: the browser twin
-has no screen for it. Tools are offered in a live session, not in the
-offline demo.
+offers their tools to the model in a live session, not in the offline
+demo.
 
 ## Config files
 
@@ -104,8 +103,8 @@ output row.
 
 Source:
 [packages/core/src/reply-telemetry.ts](../packages/core/src/reply-telemetry.ts),
-[packages/view/src/command-source.ts](../packages/view/src/command-source.ts),
-[packages/view/src/command-fold.svelte.ts](../packages/view/src/command-fold.svelte.ts).
+[packages/presentation/src/command-source.ts](../packages/presentation/src/command-source.ts),
+[packages/presentation/src/command-fold.svelte.ts](../packages/presentation/src/command-fold.svelte.ts).
 
 ## Exposure
 

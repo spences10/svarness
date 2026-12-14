@@ -1,12 +1,14 @@
+import type {
+	WidgetPort,
+	WidgetSource,
+	WidgetValue,
+} from '@svarness/domain';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	Conversation,
 	transcript_text,
 	Widget,
 	widget_text_bytes,
-	type WidgetPort,
-	type WidgetSource,
-	type WidgetValue,
 } from './index.ts';
 
 // A source whose emit function the test drives by hand.

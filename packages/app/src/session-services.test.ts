@@ -1,12 +1,14 @@
 import {
 	Conversation,
-	context_meter,
 	view_marker,
-	type ChatMessage,
-	type ChatModel,
 	type ConversationOptions,
-	type WidgetSource,
 } from '@svarness/core';
+import type {
+	ChatMessage,
+	ChatModel,
+	WidgetSource,
+} from '@svarness/domain';
+import { context_meter } from '@svarness/rules';
 import { memory_writer } from '@svarness/core/testing';
 import type { SavedModel } from '@svarness/history';
 import { open_settings } from '@svarness/settings';

@@ -9,7 +9,7 @@
 	"scripts": {},
 	"dependencies": {
 		"@earendil-works/pi-mcp": "catalog:",
-		"@svarness/core": "workspace:*",
+		"@svarness/domain": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"valibot": "catalog:"
 	}

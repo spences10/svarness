@@ -1,14 +1,12 @@
-/**
- * The live reels: the browser twin's real client playing a script
- * (apps/reels), built into static/reels/build/ before the site.
- */
-import { frames, type ReelName } from '@svarness/reels/frames';
+/** OpenTUI recordings played on a canvas in the site's iframe (apps/reels). */
+import type { ReelName, Shape } from '@svarness/reels/frames';
 
-export type { ReelControl, ReelName } from '@svarness/reels/frames';
-
-export type Shape = keyof typeof frames;
-
-export { frames };
+export {
+	frames,
+	type ReelControl,
+	type ReelName,
+	type Shape,
+} from '@svarness/reels/frames';
 
 /** Below this width the page shows the tall reel, as on a phone. */
 export const tall_below_px = 640;

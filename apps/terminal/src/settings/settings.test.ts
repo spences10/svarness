@@ -9,9 +9,10 @@ import {
 	row_hint,
 } from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
-import { Conversation, type ContextStore } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ContextStore } from '@svarness/domain';
 import { database_location } from '@svarness/sqlite';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

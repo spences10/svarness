@@ -19,7 +19,6 @@ export const thinking: Step = async ({ think, say, head, next }) => {
 			'',
 			'- Click its header, or the chevron, to open or close that block.',
 			'- Ctrl+T opens or closes every thinking block.',
-			'- The browser twin has the same block.',
 			'',
 			'A live model sends its own reasoning, and only if it has any. The Thinking level (Off to Max) is a setting: F2, for reasoning models. This scripted model streams it to show you the block.',
 			'',

@@ -1,13 +1,15 @@
+import {
+	max_output_chars,
+	type ChatModel,
+	type CommandRunner,
+	type ReplyInput,
+} from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
 	commands_summary,
 	Conversation,
-	max_output_chars,
 	report_text,
 	transcript_text,
-	type ChatModel,
-	type CommandRunner,
-	type ReplyInput,
 } from './index.ts';
 
 // A runner that records what ran and streams a fixed output.

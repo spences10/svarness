@@ -2,7 +2,7 @@ import type { Conversation } from '@svarness/core';
 import {
 	no_live_widget_text,
 	no_live_widgets_text,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { parse_watch } from '../watch-completion.ts';
 
 // Where a widget shows: pinned, or inside a reply.

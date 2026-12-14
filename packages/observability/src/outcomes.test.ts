@@ -1,10 +1,10 @@
-import {
-	Conversation,
-	type ChatModel,
-	type ReplyEvent,
-	type TurnOutcome,
-	type WorkspaceWriter,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type {
+	ChatModel,
+	ReplyEvent,
+	TurnOutcome,
+	WorkspaceWriter,
+} from '@svarness/domain';
 import { open_database, type Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { max_payload_chars, open_observability } from './index.ts';

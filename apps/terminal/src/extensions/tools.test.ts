@@ -1,5 +1,5 @@
 import { extension_commands } from '@svarness/app/extensions/commands';
-import type { ExtraTool } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { expect, test } from 'vite-plus/test';
 import type { Extension } from './extension.ts';
@@ -23,7 +23,6 @@ const having = (id: string, tools: ExtraTool[]): Extension => ({
 	commands: [],
 	mount: () => ({}),
 	tools: () => tools,
-	web: { terminal_only: 'a test' },
 });
 
 const slots = (list: Extension[]) => offline_extensions(list);
@@ -74,7 +73,6 @@ test('a tools part is given what the extension started with', () => {
 		start: () => 7,
 		mount: () => ({}),
 		tools: (state) => (seen.push(state), []),
-		web: { terminal_only: 'a test' },
 	};
 
 	const live = start_extensions(
@@ -112,7 +110,6 @@ test('reports run for started extensions and are joined in order', async () => {
 		mount: () => ({}),
 		report: () => async (files) =>
 			text && `${text} ${files.join(',')}`,
-		web: { terminal_only: 'a test' },
 	});
 
 	const live = start_extensions(

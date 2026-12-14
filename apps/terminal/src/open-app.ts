@@ -10,7 +10,6 @@ import {
 	local_ports,
 	local_sources,
 } from '@svarness/app/local-ports';
-import { header_label } from '@svarness/app/model-choices';
 import { log_redactor, prune_events } from '@svarness/app/observe';
 import { open_session_stores } from '@svarness/app/open-stores';
 import { history_recall } from '@svarness/app/recall';
@@ -32,7 +31,7 @@ import {
 	type StorageServices,
 } from '@svarness/app/storage';
 import { create_usage_source } from '@svarness/app/usage-source.svelte';
-import type { ContextStore } from '@svarness/core';
+import type { ContextStore } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
@@ -44,7 +43,6 @@ import {
 	connect_peers,
 	extension_ports,
 	offline_extensions,
-	web_extensions,
 } from './extensions/index.ts';
 import {
 	bind_live_services,
@@ -52,7 +50,6 @@ import {
 	open_live_model,
 } from './live-model.ts';
 import Reloading from './reloading.svelte';
-import { twin_launcher } from './twin.ts';
 
 // What the app is drawn into; /reload draws into the same one again.
 type Mounted = Awaited<ReturnType<typeof render>>;
@@ -212,12 +209,10 @@ function track_agents(
 	);
 }
 
-// Independent browser applications. Neither binds a port until its command runs.
-function bind_browsers(
-	{ stores, settings, workspace, tools, access }: Built,
+// The dashboard binds a port only when /observability opens it.
+function bind_services(
+	{ stores, settings, workspace, tools }: Built,
 	conversation: ReturnType<typeof open_conversation>,
-	slots: ReturnType<typeof offline_extensions>,
-	run_label: string,
 ) {
 	const session_stores = {
 		...stores,
@@ -229,12 +224,6 @@ function bind_browsers(
 		session_stores,
 		workspace,
 		tools,
-		twin_launcher({
-			settings,
-			extensions: web_extensions(slots),
-			run: { settings, models: access },
-			model_name: () => header_label(access, settings, run_label),
-		}),
 	);
 
 	const stop_dashboard = bind_dashboard(
@@ -292,11 +281,9 @@ function start_app(built: Built) {
 		{ stores, workspace, session: () => current?.() },
 	);
 
-	const { session, stop_dashboard } = bind_browsers(
+	const { session, stop_dashboard } = bind_services(
 		built,
 		conversation,
-		slots,
-		run_label,
 	);
 
 	const { services } = session;

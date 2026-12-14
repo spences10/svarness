@@ -1,6 +1,6 @@
 // The model's writes in a sandbox: the `WorkspaceWriter` a Conversation
 // takes, compare-and-swap as on the user's machine.
-import type { WorkspaceWriter } from '@svarness/core';
+import type { WorkspaceWriter } from '@svarness/domain';
 import { file_error, write_bytes } from '@svarness/local';
 import { createHash, randomUUID } from 'node:crypto';
 import { posix } from 'node:path';

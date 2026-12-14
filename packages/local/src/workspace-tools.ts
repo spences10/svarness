@@ -1,8 +1,8 @@
-import {
-	ToolFailure,
-	type WorkspaceTools,
-	type WorkspaceWriter,
-} from '@svarness/core';
+import { ToolFailure } from '@svarness/core';
+import type {
+	WorkspaceTools,
+	WorkspaceWriter,
+} from '@svarness/domain';
 import { randomUUID } from 'node:crypto';
 import {
 	link,

@@ -3,32 +3,22 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/server.svelte.ts",
 		"./build": "./src/build.ts",
-		"./dashboard": "./src/dashboard/server.ts",
-		"./views": "./src/views.ts",
-		"./wire": "./src/wire/index.ts"
+		"./dashboard": "./src/dashboard/server.ts"
 	},
 	"scripts": {
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
-		"@svarness/ask-user": "workspace:*",
-		"@svarness/core": "workspace:*",
-		"@svarness/markdown": "workspace:*",
-		"@svarness/talk": "workspace:*",
-		"@svarness/ui": "workspace:*",
-		"@svarness/view": "workspace:*",
-		"@svarness/views": "workspace:*",
+		"@svarness/domain": "workspace:*",
+		"@svarness/presentation": "workspace:*",
+		"@svarness/rules": "workspace:*",
 		"bits-ui": "catalog:",
-		"es-module-lexer": "catalog:",
 		"layerchart": "catalog:",
 		"svelte": "catalog:",
-		"valibot": "catalog:",
-		"ws": "catalog:"
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
-		"@types/ws": "catalog:",
 		"svelte-check": "catalog:",
 		"typescript": "catalog:typescript6",
 		"vite": "catalog:"

@@ -40,9 +40,4 @@ export const agents: Extension<TeamSlot> = {
 		...(slot?.peers?.tools() ?? []),
 	],
 	mount: (_host, slot) => ({ dispose: () => slot?.team?.dispose() }),
-	// The page lists the team and opens an agent's conversation; its
-	// half is client/extensions/agents (keys) and client/agents-panel.svelte.
-	web: {
-		part: (slot) => ({ id: 'agents', agents: () => slot?.team }),
-	},
 };

@@ -1,17 +1,19 @@
+import type {
+	ObservabilityDay,
+	ObservabilityOverview,
+	ObservabilityRangeName,
+	ObservabilitySessions,
+	ObservabilityTools,
+} from '@svarness/domain';
 import {
 	is_observability_range,
 	observability_range,
-	type ObservabilityDay,
-	type ObservabilityOverview,
-	type ObservabilityRangeName,
-	type ObservabilitySessions,
-	type ObservabilityTools,
-} from '@svarness/core';
+} from '@svarness/rules';
 import {
 	default_observability_range,
 	observability_views,
 	type ObservabilityViewId,
-} from '@svarness/view';
+} from '@svarness/presentation';
 
 // What the URL holds: the view, the range, and the sessions filters.
 export type ObservabilityLocation = {
@@ -22,9 +24,6 @@ export type ObservabilityLocation = {
 };
 
 const prefix = '#/observability';
-
-export const is_observability_hash = (hash: string) =>
-	hash === prefix || /^#\/observability[/?]/.test(hash);
 
 // #/observability/sessions?range=30d&q=abc&workspace=/repo
 export function parse_hash(hash: string): ObservabilityLocation {

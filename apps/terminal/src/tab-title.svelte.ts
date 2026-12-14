@@ -2,7 +2,7 @@ import type { AppServices } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Conversation } from '@svarness/core';
 import { get_primitives, ticker } from '@svarness/ui';
-import { tab_state, tab_title } from '@svarness/view';
+import { tab_state, tab_title } from '@svarness/presentation';
 import { getRenderer } from 'opentui-svelte';
 import type { MountedExtensions } from './extensions/index.ts';
 

@@ -1,33 +1,19 @@
 import * as v from 'valibot';
 import { markup_nodes } from './source.ts';
 
-/**
- * Each app is one app with a thin view layer (docs/web.md): shared
- * components live in packages/ui and are written against the Box, Text,
- * Span and Link primitives, and the only place an app writes a raw
- * renderer element (OpenTUI's `box`, `text`, `span`, `scrollbox`,
- * `input`; HTML's `div`, `button`, `p`) is its own `primitives/` folder.
- */
-const raw_scopes = [
-	'apps/terminal/src/',
-	'apps/web/src/client/',
-] as const;
-
 export const raw_tag_message =
-	"A raw renderer element outside the app's primitives/ folder. Write the component in packages/ui against Box, Text, Span and Link (packages/ui/src/primitives.ts), or add the primitive it needs to both apps' primitives/ folders; one that cannot be shared goes in raw_tag_exempt with the reason.";
+	"A raw OpenTUI element outside the terminal's primitives/ folder. Use a terminal primitive, or add one there. List exceptions in raw_tag_exempt with the reason.";
 
-/** Whether a component is one the raw-tag check reads. */
+/** Only the terminal draws through OpenTUI primitives. */
 export function in_raw_tag_scope(path: string) {
-	const scope = raw_scopes.find((prefix) => path.startsWith(prefix));
-
 	return (
-		scope !== undefined &&
+		path.startsWith('apps/terminal/src/') &&
 		path.endsWith('.svelte') &&
-		!path.startsWith(`${scope}primitives/`)
+		!path.startsWith('apps/terminal/src/primitives/')
 	);
 }
 
-/** A lowercase element (OpenTUI's or HTML's) or `<svelte:element>`. */
+/** A lowercase element or `<svelte:element>`. */
 const raw_element = v.looseObject({
 	type: v.picklist(['RegularElement', 'SvelteElement']),
 });

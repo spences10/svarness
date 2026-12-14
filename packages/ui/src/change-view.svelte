@@ -8,10 +8,12 @@
 		is_created,
 		path_language,
 		token_style,
-		type ActivityChange,
 		type CodeColors,
-	} from '@svarness/view';
-	import { diff_lines, line_color } from '@svarness/view/diff';
+	} from '@svarness/presentation';
+	import {
+		diff_lines,
+		line_color,
+	} from '@svarness/presentation/diff';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
 	import { reveal_rows } from './reveal-rows.svelte.ts';
@@ -21,16 +23,12 @@
 
 	const { Box, Text, Span, text_room, text_width } = get_primitives();
 	const room = text_room();
-	const parts = reply_parts<ActivityChange>();
+	const parts = reply_parts();
 	const change = $derived(parts?.changes()?.[Number(args.index)]);
 
-	const lines = $derived.by(() => {
-		if (!change) return [];
-
-		return 'diff' in change
-			? change.diff
-			: diff_lines(change.before ?? '', change.after);
-	});
+	const lines = $derived(
+		change ? diff_lines(change.before ?? '', change.after) : [],
+	);
 
 	const added = $derived(
 		lines.filter((l) => l.startsWith('+ ')).length,
@@ -40,7 +38,6 @@
 		lines.filter((l) => l.startsWith('- ')).length,
 	);
 
-	// The Inline diff setting, or what the page sets.
 	const limit = $derived(parts?.diff_lines() ?? 12);
 
 	const foldable = $derived(
@@ -62,26 +59,18 @@
 
 	const count = $derived(reveal());
 
-	// Longer code ends in an ellipsis where the app knows its room.
 	const shown = $derived(
 		diff_rows(
 			lines.slice(0, limit),
 			path_language(change?.path ?? ''),
-		).map((row) => {
-			const cells = room();
-
-			return {
-				marker: row.marker,
-				segments:
-					cells === undefined
-						? row.segments
-						: clip_segments(
-								row.segments,
-								Math.max(4, cells - text_width(row.marker)),
-								text_width,
-							),
-			};
-		}),
+		).map(({ marker, segments }) => ({
+			marker,
+			segments: clip_segments(
+				segments,
+				Math.max(4, room() - text_width(marker)),
+				text_width,
+			),
+		})),
 	);
 
 	const color = $derived.by(() => {
@@ -110,7 +99,6 @@
 		<Text
 			fg={color}
 			onclick={foldable ? () => (flipped = !flipped) : undefined}
-			expanded={foldable ? open : undefined}
 			>{#if foldable}{open ? '▾ ' : '▸ '}{/if}<Span bold
 				>{change_label(change.status, is_created(change))}</Span
 			>
@@ -130,7 +118,7 @@
 		{#if change.omitted}
 			<Text fg={theme.muted} content={diff_not_saved_text} />
 		{:else if count && change.status !== 'declined' && change.status !== 'reverted'}
-			<Box flexShrink={0} scroll_x>
+			<Box flexShrink={0}>
 				{#each shown.slice(0, count) as row, i (i)}
 					<Text fg={theme.text} pre
 						><Span fg={line_color(row.marker || lines[i], theme)}

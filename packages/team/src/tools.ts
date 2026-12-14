@@ -1,6 +1,6 @@
 // The tools of a team: the coordinator's agent_* tools, and post and
 // agent_read for each agent.
-import type { ExtraTool, JsonObject } from '@svarness/core';
+import type { ExtraTool, JsonObject } from '@svarness/domain';
 import * as v from 'valibot';
 import { agent_tools } from './agent-options.ts';
 import {

@@ -1,6 +1,5 @@
 <script lang="ts" module>
 	import Book from '@lucide/svelte/icons/book-open';
-	import Chart from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -11,9 +10,6 @@
 	import List from '@lucide/svelte/icons/list';
 	import Maximize from '@lucide/svelte/icons/maximize';
 	import Minimize from '@lucide/svelte/icons/minimize';
-	import Network from '@lucide/svelte/icons/network';
-	import PanelRight from '@lucide/svelte/icons/panel-right';
-	import Panels from '@lucide/svelte/icons/panels-top-left';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
 	import Rotate from '@lucide/svelte/icons/rotate-ccw';
@@ -23,7 +19,6 @@
 
 	const icons = {
 		book: Book,
-		views: Chart,
 		check: Check,
 		disclose: ChevronDown,
 		previous: ChevronLeft,
@@ -34,9 +29,6 @@
 		index: List,
 		expand: Maximize,
 		shrink: Minimize,
-		agents: Network,
-		widgets: PanelRight,
-		twin: Panels,
 		pause: Pause,
 		play: Play,
 		replay: Rotate,

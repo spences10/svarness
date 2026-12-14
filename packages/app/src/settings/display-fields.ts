@@ -1,18 +1,16 @@
 import {
-	activity_field,
-	reduce_motion_field,
 	spinner_speeds,
 	spinners,
 	splash_choices,
 	themes,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { widget_widths } from '../widgets/pins.ts';
 
 export const theme_field = (palettes = themes) =>
 	({
 		key: 'theme',
 		label: 'Theme',
-		hint: 'Colours and syntax styles on both screens, and the browser font.',
+		hint: 'Colours and syntax styles.',
 		kind: 'choice',
 		options: palettes.map(({ name }) => ({
 			value: name,
@@ -21,7 +19,16 @@ export const theme_field = (palettes = themes) =>
 	}) as const;
 
 export const display_fields = [
-	activity_field,
+	{
+		key: 'activity_display',
+		label: 'Activity',
+		kind: 'choice',
+		hint: 'Show diffs, checks and diagnostics in full or open them individually. Commands, reads and skills stay visible.',
+		options: [
+			{ value: 'compact', label: 'Compact' },
+			{ value: 'expanded', label: 'Expanded' },
+		],
+	},
 	{
 		key: 'widget_width',
 		label: 'Widget width',
@@ -32,7 +39,16 @@ export const display_fields = [
 			label: width + ' cols',
 		})),
 	},
-	reduce_motion_field,
+	{
+		key: 'reduce_motion',
+		label: 'Reduce motion',
+		kind: 'choice',
+		hint: 'Skip animations without changing the splash or spinner settings.',
+		options: [
+			{ value: 'off', label: 'Off' },
+			{ value: 'on', label: 'On' },
+		],
+	},
 	{
 		key: 'splash',
 		label: 'Splash',
@@ -43,7 +59,7 @@ export const display_fields = [
 	{
 		key: 'tab_title',
 		label: 'Tab title',
-		hint: 'Set the terminal tab and browser tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',
+		hint: 'Set the terminal tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',
 		kind: 'choice',
 		options: [
 			{ value: 'on', label: 'On' },

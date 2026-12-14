@@ -3,7 +3,7 @@ import {
 	type FauxResponseStep,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import type { RequestRecord } from '@svarness/core';
+import type { RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { faux_model } from './test/live-model.ts';
 

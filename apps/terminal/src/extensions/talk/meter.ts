@@ -1,5 +1,5 @@
 import { level_bars } from '@svarness/talk';
-import type { Theme } from '@svarness/view';
+import type { Theme } from '@svarness/presentation';
 import {
 	parseColor,
 	type CliRenderer,

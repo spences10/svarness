@@ -1,13 +1,13 @@
-import type { SessionTrace, TraceSpan } from '@svarness/core';
+import type { SessionTrace, TraceSpan } from '@svarness/domain';
 import {
 	failure_after,
 	live_trace,
-	trace_activity,
 	output_language,
 	span_time_text,
 	time_bar,
+	trace_activity,
 	trace_hash,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { parse_trace_route } from './model.ts';
 
@@ -90,7 +90,7 @@ test('the address names a session and a span', () => {
 	expect(
 		parse_trace_route('#/session/abc?span=x')?.span,
 	).toBeUndefined();
-	expect(parse_trace_route('#/usage')).toBeUndefined();
+	expect(parse_trace_route('#/observability')).toBeUndefined();
 	expect(parse_trace_route('#/sessions')).toBeUndefined();
 	expect(parse_trace_route('#/session/%E0%A4%A')).toBeUndefined();
 	expect(parse_trace_route('')).toBeUndefined();

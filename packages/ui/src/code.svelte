@@ -4,7 +4,7 @@
 		language_of,
 		token_style,
 		type CodeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	let {
@@ -37,7 +37,6 @@
 	backgroundColor={theme.surface}
 	border={['left']}
 	borderColor={theme.border}
-	scroll_x
 >
 	{#if label}<Text fg={theme.muted} content={label} />{/if}
 	<Text fg={theme.text} pre

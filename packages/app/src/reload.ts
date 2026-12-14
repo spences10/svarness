@@ -2,11 +2,8 @@
 // and everything svarness opened at startup is opened again. So, waiting on
 // the app ends when the reader closes it or when /reload asks for a new one.
 
-import {
-	transcript_text,
-	type ChatMessage,
-	type Conversation,
-} from '@svarness/core';
+import { transcript_text, type Conversation } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import type { open_history } from '@svarness/history';
 import type { ExtensionResult } from './extensions/types.ts';
 import type { AppServices } from './services.ts';

@@ -3,7 +3,7 @@
 		notice_parts,
 		type CodeColors,
 		type NoticeContent,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { notice_column, set_bar_column } from './bar-labels.ts';
 	import Directive from './directive.svelte';
 	import { notice_node } from './notice-node.ts';
@@ -30,7 +30,7 @@
 </script>
 
 {#if lines.length}
-	<Box marginTop={margin_top} flexShrink={0} scroll_x>
+	<Box marginTop={margin_top} flexShrink={0}>
 		{#each lines as parts, l (l)}
 			{#if Array.isArray(parts)}
 				<Text fg={theme.text} pre>

@@ -8,7 +8,7 @@
 		split_message,
 		type CodeColors,
 		type MessageBlock,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import Code from './code.svelte';
 	import { get_primitives } from './primitives.ts';
 

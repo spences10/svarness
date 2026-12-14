@@ -1,4 +1,4 @@
-import type { ReplyEvent } from '@svarness/core';
+import type { ReplyEvent } from '@svarness/domain';
 import { open_database, type Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import {

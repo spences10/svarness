@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 
 // ↑/↓ recall of earlier prompts in the composer. Entries are oldest first.
 export class PromptHistory {

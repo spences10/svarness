@@ -2,7 +2,6 @@
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
 	import { site } from '#lib/site.ts';
-	import { resolve } from '$app/paths';
 
 	const title = 'Why I built svarness';
 </script>
@@ -10,7 +9,7 @@
 <Seo
 	{title}
 	path="/about"
-	description="Scott Spence on rendering Svelte components in a terminal, and why a terminal coding agent has a browser twin."
+	description="Scott Spence on using Svelte and OpenTUI to draw charts and show live files inside a terminal coding agent."
 />
 
 <main
@@ -36,23 +35,6 @@
 			The name is a contraction of <strong>Sv</strong>elte and h<strong
 				>arness</strong
 			>.
-		</p>
-
-		<h2>Why build a browser version?</h2>
-		<p>
-			I built the <a href={resolve('/browser')}>browser twin</a> to help
-			work out which components we could render in the terminal. With the
-			same reply on both screens, I could see what happened to a table,
-			a file tree or a diff when it had to fit into a grid of characters.
-		</p>
-
-		<p>
-			It turned out to be handy in its own right. You can open <code
-				>/web</code
-			>
-			for a wider look at a diff or to dig through a session’s
-			<a href={doc_path('observability')}>trace</a>. The session still
-			runs in the terminal.
 		</p>
 
 		<h2>What a reply can do</h2>

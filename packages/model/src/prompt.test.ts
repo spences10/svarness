@@ -1,4 +1,4 @@
-import type { ExtraTool } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { prompt_sections, reply_parts } from './prompt.ts';
 

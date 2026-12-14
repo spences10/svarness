@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ObservabilityTools } from '@svarness/core';
+	import type { ObservabilityTools } from '@svarness/domain';
 	import {
 		ago,
 		compact,
@@ -9,7 +9,7 @@
 		observability_empty,
 		percent_text,
 		trace_hash,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import ToolChart from '../primitives/tool-chart.svelte';

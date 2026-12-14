@@ -9,7 +9,8 @@ import {
 	safe_href,
 	take,
 } from './runtime.ts';
-import { max_template_bytes, validate_template } from './validate.ts';
+import { max_template_bytes } from '@svarness/domain';
+import { validate_template } from './validate.ts';
 
 const accepted: [string, string][] = [
 	['empty', ''],

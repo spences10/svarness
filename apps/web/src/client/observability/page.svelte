@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { observability_ranges } from '@svarness/core';
+	import { observability_ranges } from '@svarness/domain';
 	import {
 		observability_hash,
 		observability_range_labels,
 		observability_title,
 		observability_unavailable,
 		observability_views,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import Tooltips from '../primitives/tooltips.svelte';
 	import Overview from './overview.svelte';
@@ -18,7 +18,7 @@
 	import Sessions from './sessions.svelte';
 	import Tools from './tools.svelte';
 
-	let { hash, revision = 0 }: { hash: string; revision?: number } =
+	let { hash, revision }: { hash: string; revision: number } =
 		$props();
 
 	const where = $derived(parse_hash(hash));
@@ -69,7 +69,7 @@
 	});
 </script>
 
-<main class="usage-page observability">
+<main class="observability">
 	<h1>{observability_title}</h1>
 	<nav class="tabs" aria-label="Observability views">
 		{#each observability_views as v (v.id)}

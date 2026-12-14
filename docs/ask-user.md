@@ -1,8 +1,7 @@
 ---
 title: Ask the user (ask_user)
 description:
-  The model offers a short list to choose from, answered in the
-  terminal or the browser twin.
+  The model offers a short list to choose from in the terminal.
 ---
 
 # ask_user
@@ -27,20 +26,16 @@ for itself.
 
 ## Answering
 
-The question opens in both screens; whichever answers first wins and
-the other closes. In the terminal, if another panel (settings,
-history, a picker) is open, the question waits until it closes.
+The question opens in a picker. If another panel (settings, history, a
+picker) is open, the question waits until it closes.
 
-- Terminal: a picker over the app. Type to filter, ↑/↓ to move, Enter
-  to choose, Esc to dismiss. With `multi_select`, Space ticks a choice
-  while the filter is empty and Enter answers the ticked choices (or
-  the highlighted one if none is ticked). `Other…` opens a line to
-  type your own words; Esc there goes back to the list.
-- Browser twin: a form above the composer with radio buttons or
-  checkboxes and an optional text field. Space ticks a checkbox, Enter
-  answers, Esc dismisses.
+Type to filter, ↑/↓ to move, Enter to choose, Esc to dismiss. With
+`multi_select`, Space ticks a choice while the filter is empty and
+Enter answers the ticked choices (or the highlighted one if none is
+ticked). `Other…` opens a line to type your own words; Esc there goes
+back to the list.
 
-Both screens trim typed answers. If the text exceeds the
+The picker trims typed answers. If the text exceeds the
 [answer limit](../packages/ask-user/src/questions.ts), the question
 stays open with the length and limit shown. Shorten the text and press
 Enter.
@@ -50,18 +45,15 @@ the chosen labels and any typed text.
 
 The project trust question (see trust) and the question whether to
 merge an agent's branch (see [agents](agents.md#landing-a-branch)) use
-the same panel and form, so only one question waits at a time. While
-one waits, a question from the model fails and the model is told why;
-the merge question and an extension's `ui.confirm` wait their turn
-instead.
+the same panel, so only one question waits at a time. While one waits,
+a question from the model fails and the model is told why; the merge
+question and an extension's `ui.confirm` wait their turn instead.
 
 ## Code
 
-- The tool, the pending question and the socket protocol:
+- The tool and the pending question:
   [packages/ask-user/src](../packages/ask-user/src/index.ts).
 - Terminal panel:
   [apps/terminal/src/extensions/ask-user](../apps/terminal/src/extensions/ask-user/index.ts).
-- Browser form:
-  [apps/web/src/client/extensions/ask-user](../apps/web/src/client/extensions/ask-user/index.ts).
 - Built as an extension with a `tools` part (docs/extensions.md in the
   repository).

@@ -26,10 +26,4 @@ export { LiveTranscript } from './live-transcript.ts';
 
 export { level_bars, mic_level } from './level.ts';
 
-export {
-	open_talk_socket,
-	type TalkSocketEvent,
-	type TalkWebState,
-} from './socket.ts';
-
 export { talk_keys } from './store.ts';

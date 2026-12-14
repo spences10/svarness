@@ -2,7 +2,7 @@
 	import type {
 		ObservabilityOverview,
 		ObservabilityRangeName,
-	} from '@svarness/core';
+	} from '@svarness/domain';
 	import {
 		compact,
 		duration_text,
@@ -11,7 +11,7 @@
 		observability_hash,
 		percent_text,
 		tokens_text,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import ToolChart from '../primitives/tool-chart.svelte';
 	import DayBars from './day-bars.svelte';

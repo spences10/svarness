@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { Turn } from '@svarness/core';
+	import type { Turn } from '@svarness/domain';
 	import {
 		clip_line,
 		rewind_actions,
 		type RewindChoice,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 	import PickerFrame from './picker-frame.svelte';
 

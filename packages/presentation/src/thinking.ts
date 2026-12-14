@@ -1,0 +1,30 @@
+import { inline_plain } from '@svarness/markdown';
+import { cut_to } from './command.ts';
+import { format_elapsed } from './format.ts';
+
+export const thinking_label = (active: boolean, ms: number) =>
+	(active ? 'Thinking… ' : 'Thought for ') + format_elapsed(ms);
+
+// The last non-empty line of the reasoning, on one line, without its inline markdown.
+export function latest_line(text: string) {
+	return inline_plain(
+		text.split('\n').findLast((line) => line.trim()) ?? '',
+	);
+}
+
+// The transcript only mounts a thinking row once it has text.
+export function thinking_header(
+	text: string,
+	elapsed: number,
+	active: boolean,
+	open: boolean,
+	width: number,
+) {
+	const header = `${open ? '▾' : '▸'} ${thinking_label(active, elapsed)}`;
+	const room = width - header.length - 3;
+
+	if (open || room < 2) return header;
+	const tail = cut_to(latest_line(text), room);
+
+	return tail ? `${header} · ${tail}` : header;
+}

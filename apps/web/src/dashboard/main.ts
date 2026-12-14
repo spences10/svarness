@@ -1,6 +1,6 @@
+import type { ThemeData } from '@svarness/presentation';
 import { mount } from 'svelte';
 import { apply_theme } from '../client/theme.ts';
-import type { WebTheme } from '../wire/index.ts';
 import Dashboard from './dashboard.svelte';
 
 // A launch link carries its credential in the fragment, never the HTTP URL.
@@ -19,7 +19,7 @@ async function boot(target: HTMLElement) {
 
 	if (!response.ok) throw new Error('Dashboard unavailable');
 
-	const { theme, reduced }: { theme: WebTheme; reduced: boolean } =
+	const { theme, reduced }: { theme: ThemeData; reduced: boolean } =
 		await response.json();
 
 	apply_theme(theme, document.documentElement);
@@ -27,7 +27,7 @@ async function boot(target: HTMLElement) {
 		'data-reduced-motion',
 		reduced,
 	);
-	mount(Dashboard, { target, props: { reduced } });
+	mount(Dashboard, { target });
 }
 
 const dashboard_root = document.getElementById('app')!;

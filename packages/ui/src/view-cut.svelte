@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { view_cut_text } from '@svarness/view';
+	import { view_cut_text } from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 	import { view_theme } from './views.ts';
 

@@ -1,5 +1,5 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
-import type { AgentInfo, ReplyEvent } from '@svarness/core';
+import type { AgentInfo, ReplyEvent } from '@svarness/domain';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { folder_skills, type AgentSkill } from './agent-skills.ts';

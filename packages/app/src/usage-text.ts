@@ -1,11 +1,10 @@
-import {
-	context_meter,
-	last_request,
-	type ChatMessage,
-	type ToolUsage,
-	type UsageSummary,
-	type UsageTotals,
-} from '@svarness/core';
+import type {
+	ChatMessage,
+	ToolUsage,
+	UsageSummary,
+	UsageTotals,
+} from '@svarness/domain';
+import { context_meter, last_request } from '@svarness/rules';
 import {
 	agent_usage_text,
 	compact,
@@ -14,7 +13,7 @@ import {
 	usage_totals_text,
 	type NoticeLine,
 	type NoticePart,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { AppServices } from './services.ts';
 
 const tool_parts = (tools: ToolUsage[]): NoticePart[] =>

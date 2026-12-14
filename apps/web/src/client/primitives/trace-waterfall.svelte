@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TraceRun } from '@svarness/core';
+	import type { TraceRun } from '@svarness/domain';
 	import {
 		clock_text,
 		money,
@@ -8,7 +8,7 @@
 		trace_hash,
 		trace_ticks,
 		type VisiblePrompt,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 
 	import Tooltips from './tooltips.svelte';
 

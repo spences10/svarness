@@ -2,7 +2,7 @@ import type {
 	AgentUsage,
 	UsageSummary,
 	UsageTotals,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { AppServices } from '../services.ts';
 import type { SessionStores } from '../session-services.svelte.ts';
 

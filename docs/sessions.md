@@ -21,9 +21,8 @@ question or reply. Its receipt means the other session accepted the
 message, not that anyone read or answered it. If a connection is lost
 before the receipt, delivery is not confirmed.
 
-Click the unread peer count below the conversation in the terminal or
-browser twin to read messages as plain text. Opening the row does not
-clear the inbox
+Click the unread peer count below the conversation to read messages as
+plain text. Opening the row does not clear the inbox
 ([peer-notice.svelte](../packages/ui/src/peer-notice.svelte)).
 Messages do not start an idle turn or steer a running one. On the next
 user turn the model can read `session_inbox`, then reply to the sender
@@ -49,17 +48,14 @@ workspace. It is not available in the offline demo. See
   `/history`; the first message only suggests a title, so it changes
   when an earlier turn is rewritten. `/name` works before the first
   message and while a reply is running.
-- The name shows muted at the right of the composer's top border, in
-  the terminal and at the top right of the composer in the browser
-  twin. It is cut with an ellipsis when the status and the count of
-  the draft's hidden lines on the left need the room, hidden when
-  there is none, and absent before the session has a title. A narrow
-  terminal cuts the status and the count from their end to fit the
-  border, giving up the count before the status and leaving the name
-  no room.
+- The name shows muted at the right of the composer's top border. It
+  is cut with an ellipsis when the status and the count of the draft's
+  hidden lines on the left need the room, hidden when there is none,
+  and absent before the session has a title. A narrow terminal cuts
+  the status and the count from their end to fit the border, giving up
+  the count before the status and leaving the name no room.
   [apps/terminal/src/composer/name.svelte](../apps/terminal/src/composer/name.svelte),
-  [packages/app/src/composer.ts](../packages/app/src/composer.ts),
-  [apps/web/src/client/composer.svelte](../apps/web/src/client/composer.svelte).
+  [packages/app/src/composer.ts](../packages/app/src/composer.ts).
   `/name` changes it; it also follows automatic naming and `/history`.
 - After the first exchange of a new session settles, one request names
   it (2-5 words, lowercase with hyphens, at most 50 characters) from
@@ -77,8 +73,7 @@ workspace. It is not available in the offline demo. See
   nested agent to read its saved transcript without switching
   sessions. Hidden agents are listed too; Esc returns to history.
   Opening or searching does not run the model.
-- `/resume` opens the same list as `/history`. It is a terminal
-  command; the browser twin has no slash commands.
+- `/resume` opens the same list as `/history`.
 - `/reload` builds the app again in the terminal it is in and reopens
   the session you were in: the screen and the process stay, and
   everything svarness opened at startup is opened again — the
@@ -87,8 +82,7 @@ workspace. It is not available in the offline demo. See
   callout confirms the conversation was restored or warns that a new
   one started because no saved conversation was found. `AGENTS.md`,
   skills and the role file are read at each reply anyway. It waits for
-  a running turn to end and saves the session first. The browser twin
-  stops with the old app, so `/web` starts a new one. Code is not
+  a running turn to end and saves the session first. Code is not
   reloaded: a new version of svarness, or an edit to its own source,
   needs a restart.
   [apps/terminal/src/open-app.ts](../apps/terminal/src/open-app.ts).
@@ -101,8 +95,7 @@ workspace. It is not available in the offline demo. See
   session title, date, turn and who wrote it. Agent sessions are
   searched too; their hits read `title (agent name)`
   ([packages/history/src/search.ts](../packages/history/src/search.ts)).
-  The result shows in the reply like other tool results, in the
-  terminal and in the browser twin.
+  The result shows in the reply like other tool results.
 - An agent can be saved as a session of its own, linked to its
   coordinator's session in the same workspace by `agent_of` and
   `agent_name` (not `parent_id`, which means a branch). `agents` lists
@@ -169,7 +162,7 @@ it is not given. Settings are global except the
   Quitting during a reply saves the text so far marked _Stopped._ Each
   save writes changes to the transcript, initial model selection, turn
   usage and pinned widgets in one transaction. If it fails, the
-  previous snapshot stays intact. Both screens show the error and the
+  previous snapshot stays intact. The terminal shows the error and the
   next save retries the changes. A failed final save prints an error
   on exit.
   [session-services.svelte.ts](../packages/app/src/session-services.svelte.ts),

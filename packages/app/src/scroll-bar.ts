@@ -1,4 +1,4 @@
-import type { ThemeColors } from '@svarness/view';
+import type { ThemeColors } from '@svarness/presentation';
 
 // OpenTUI paints a scroll box's bar in its own greys. These keep it in the
 // theme: the track is the colour the box already paints, so only the thumb

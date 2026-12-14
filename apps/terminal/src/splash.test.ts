@@ -4,7 +4,7 @@ import {
 	SplashScene,
 	themes,
 	typed_facts,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import PixelsHost from './test/pixels-host.svelte';
@@ -135,7 +135,7 @@ test('the mouse over the picture stirs its source at that pixel, unless it is no
 		const ui = await testRender(PixelsHost, {
 			width: 40,
 			height: 10,
-			props: { columns: 10, animate, source },
+			props: { animate, source },
 		});
 
 		try {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TraceRawEvent } from '@svarness/core';
+	import type { TraceRawEvent } from '@svarness/domain';
 	import { getAbortSignal } from 'svelte';
 	import EventJson from './event-json.svelte';
 	import Sheet from './sheet.svelte';

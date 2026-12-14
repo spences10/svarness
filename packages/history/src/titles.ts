@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 // Long enough for a sentence, short enough for the history picker.

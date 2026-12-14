@@ -1,4 +1,4 @@
-import type { ReplyEvent } from '@svarness/core';
+import type { ReplyEvent } from '@svarness/domain';
 import { run_codemode } from '@svarness/local';
 import { bind_model, type ModelReply } from '@svarness/model';
 import {

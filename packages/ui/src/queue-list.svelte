@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { QueueKind } from '@svarness/core';
+	import type { QueueKind } from '@svarness/domain';
 	import {
 		queue_hint,
 		queue_when,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	type Item = {
@@ -19,16 +19,12 @@
 		items,
 		theme,
 		width,
-		edit_key = '↑',
 		onedit,
 		onremove,
 	}: {
 		items: readonly Item[];
 		theme: ThemeColors;
-		// Cells to cut a line to; the page lets the line wrap.
-		width?: number;
-		// The key that also edits the last item; '' where the app has none.
-		edit_key?: string;
+		width: number;
 		// Takes the item back into the composer when it is empty.
 		onedit: (id: number) => void;
 		onremove: (id: number) => void;
@@ -44,8 +40,6 @@
 
 		const head = `${queue_when(item.kind)} · `;
 		const text = item.text.split('\n')[0] + images;
-
-		if (width === undefined) return head + text;
 
 		const room = Math.max(8, width - head.length - 4);
 
@@ -73,6 +67,6 @@
 				/>
 			</Box>
 		{/each}
-		<Text fg={theme.muted} content={queue_hint(edit_key)} />
+		<Text fg={theme.muted} content={queue_hint} />
 	</Box>
 {/if}

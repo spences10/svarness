@@ -1,7 +1,7 @@
 import { Conversation, team_header } from '@svarness/core';
 import { PeerInbox, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import { frame_with } from '../test/frames.ts';

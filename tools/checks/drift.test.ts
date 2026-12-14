@@ -10,7 +10,7 @@ import {
 import { test_copy_findings, test_windows } from './test-copies.ts';
 
 const finding = (key: string, file = 'a.ts'): DriftFinding => ({
-	check: 'shared_text',
+	check: 'declarations',
 	key,
 	file,
 	line: 1,
@@ -18,33 +18,33 @@ const finding = (key: string, file = 'a.ts'): DriftFinding => ({
 });
 
 const baseline = (
-	shared_text: Record<string, number> = {},
+	declarations: Record<string, number> = {},
 ): DriftBaseline => ({
 	button_keys: {},
 	raw_tags: {},
 	renderer_only: {},
 	test_copies: {},
-	shared_text,
-	declarations: {},
+	declarations,
 });
 
 test('a finding the baseline does not list fails, with its advice', () => {
 	assert.deepEqual(
-		drift_issues([finding('Check passed')], baseline()).map(
+		drift_issues([finding('format')], baseline()).map(
 			(issue) => issue.message,
 		),
-		['"Check passed" is copied.'],
+		['"format" is copied.'],
 	);
 });
+
+const copies_of_format = ['a.ts', 'b.ts', 'c.ts'].map((file) =>
+	finding('format', file),
+);
 
 test('a baselined finding passes', () => {
 	assert.deepEqual(
 		drift_issues(
-			[
-				finding('Check passed', 'a.ts'),
-				finding('Check passed', 'b.ts'),
-			],
-			baseline({ 'Check passed': 2 }),
+			copies_of_format.slice(0, 2),
+			baseline({ format: 2 }),
 		),
 		[],
 	);
@@ -52,12 +52,8 @@ test('a baselined finding passes', () => {
 
 test('a baselined key found in more places fails', () => {
 	const issues = drift_issues(
-		[
-			finding('Check passed', 'a.ts'),
-			finding('Check passed', 'b.ts'),
-			finding('Check passed', 'c.ts'),
-		],
-		baseline({ 'Check passed': 2 }),
+		copies_of_format,
+		baseline({ format: 2 }),
 	);
 
 	assert.equal(issues.length, 3);
@@ -66,15 +62,15 @@ test('a baselined key found in more places fails', () => {
 
 test('a baselined key found in fewer places fails until lowered', () => {
 	const issues = drift_issues(
-		[finding('Check passed')],
-		baseline({ 'Check passed': 2, 'Review because:': 2 }),
+		[finding('format')],
+		baseline({ format: 2, label: 2 }),
 	);
 
 	assert.deepEqual(
 		issues.map((issue) => issue.message),
 		[
-			'shared_text "Check passed" is found in 1 places, down from 2. Run `pnpm run check:drift:lower` to record it.',
-			'shared_text "Review because:" is found in 0 places, down from 2. Run `pnpm run check:drift:lower` to record it.',
+			'declarations "format" is found in 1 places, down from 2. Run `pnpm run check:drift:lower` to record it.',
+			'declarations "label" is found in 0 places, down from 2. Run `pnpm run check:drift:lower` to record it.',
 		],
 	);
 });
@@ -82,39 +78,32 @@ test('a baselined key found in fewer places fails until lowered', () => {
 test('lowering drops fixed entries, lowers counts and never adds one', () => {
 	assert.deepEqual(
 		lowered_drift(
-			[
-				finding('Check passed'),
-				finding('Pinned widgets', 'a.ts'),
-				finding('Pinned widgets', 'b.ts'),
-				finding('Pinned widgets', 'c.ts'),
-				finding('New copy'),
-			],
-			baseline({
-				'Check passed': 2,
-				'Pinned widgets': 2,
-				'Review because:': 2,
-			}),
+			[finding('render'), ...copies_of_format, finding('parse')],
+			baseline({ render: 2, format: 2, label: 2 }),
 		),
-		baseline({ 'Check passed': 1, 'Pinned widgets': 2 }),
+		baseline({ render: 1, format: 2 }),
 	);
 });
 
 test('recording sets the raw tag and renderer-only counts and leaves the rest', () => {
 	const found: DriftFinding[] = [
-		{ ...finding('apps/web/src/client/a.svelte'), check: 'raw_tags' },
-		{ ...finding('apps/web/src/client/a.svelte'), check: 'raw_tags' },
-		{ ...finding('apps/terminal/src/b.ts'), check: 'renderer_only' },
+		{ ...finding('apps/terminal/src/a.svelte'), check: 'raw_tags' },
+		{ ...finding('apps/terminal/src/a.svelte'), check: 'raw_tags' },
+		{
+			...finding('apps/web/src/client/b.ts'),
+			check: 'renderer_only',
+		},
 	];
 
 	assert.deepEqual(
 		recorded_drift(found, {
-			...baseline({ 'Check passed': 1 }),
+			...baseline({ format: 1 }),
 			raw_tags: { 'old.svelte': 9 },
 		}),
 		{
-			...baseline({ 'Check passed': 1 }),
-			raw_tags: { 'apps/web/src/client/a.svelte': 2 },
-			renderer_only: { 'apps/terminal/src/b.ts': 1 },
+			...baseline({ format: 1 }),
+			raw_tags: { 'apps/terminal/src/a.svelte': 2 },
+			renderer_only: { 'apps/web/src/client/b.ts': 1 },
 		},
 	);
 });

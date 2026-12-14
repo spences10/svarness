@@ -1,5 +1,5 @@
 @layer components {
-	/* mdsvex emits Twinkleplop tokens. Group them as in packages/view/src/highlight.ts. */
+	/* mdsvex emits Twinkleplop tokens. Group them as in packages/presentation/src/highlight.ts. */
 	.prose pre.twinkleplop .tok {
 		&:is(.keyword, .builtin, .decorator, .boolean, .null) {
 			color: var(--syntax-keyword);

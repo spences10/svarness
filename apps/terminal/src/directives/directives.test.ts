@@ -1,7 +1,7 @@
 import { Conversation } from '@svarness/core';
 import { MarkdownDocument } from '@svarness/markdown';
 import type { DirectiveData } from '@svarness/ui';
-import { themes } from '@svarness/view';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
@@ -208,8 +208,17 @@ test('usage reads the app data from context and again when the revision changes'
 		await chat.send('hi');
 		await ui.renderOnce();
 		expect(frame()).toContain('1 turn · 2 requests');
+
+		data.usage = () => {
+			throw new Error('Usage history unavailable.');
+		};
+
+		await chat.send('again');
+		await ui.renderOnce();
+		expect(frame()).toBe('Usage is not available.');
 	} finally {
 		await ui.dispose();
+		chat.dispose();
 	}
 
 	expect(await frame_of('::usage(scope=session)\n')).toBe(
@@ -441,9 +450,7 @@ test('a command shows its status, command and the end of its output; one saved w
 	).toContain('Awaiting review $ pnpm test');
 });
 
-// Callout and chart are the shared @svarness/ui components; the web test in
-// apps/web/src/client/components.test.ts draws the same source as DOM.
-test('callout and chart from @svarness/ui draw the same frame as before they were shared', async () => {
+test('callout and chart from @svarness/ui render in the transcript', async () => {
 	expect(
 		await frame_of(
 			[

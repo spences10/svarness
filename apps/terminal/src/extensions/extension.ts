@@ -4,9 +4,9 @@ import type {
 	ExtensionResult,
 	LiveContext,
 } from '@svarness/app/extensions/types';
-import type { ChangeReporter, ExtraTool } from '@svarness/core';
-import type { Theme } from '@svarness/view';
-import type { WebExtension } from '@svarness/web';
+import type { ChangeReporter } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
+import type { Theme } from '@svarness/presentation';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
 
@@ -90,9 +90,4 @@ export type Extension<State = unknown> = {
 	// changed files (paths), or undefined for nothing to say. `state` is
 	// undefined in the offline demo, where it is not called.
 	report?(state: State): ChangeReporter;
-	// Its part in the browser twin, or why it has none. Required, so an
-	// extension that only works in the terminal says why.
-	web:
-		| { part(state: State | undefined): WebExtension }
-		| { terminal_only: string };
 };

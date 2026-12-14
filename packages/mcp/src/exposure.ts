@@ -1,6 +1,6 @@
 // How the model reaches a server's tools: the entry's `exposure` and
 // `toolExposure`, as in Pi's mcp.json (docs/mcp.md).
-import type { ExtraTool } from '@svarness/core';
+import type { ExtraTool } from '@svarness/domain';
 import * as v from 'valibot';
 
 export type McpExposure =

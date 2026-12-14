@@ -13,7 +13,7 @@
 		trace_title_text,
 		trace_unavailable_text,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { use_dimensions } from '../dimensions.ts';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import Detail from './detail.svelte';

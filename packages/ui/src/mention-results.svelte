@@ -15,7 +15,7 @@
 		type MentionListing,
 		type MentionMessage,
 		type MentionSource,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import { get_primitives } from './primitives.ts';
 	import { opening_rows, reveal_rows } from './reveal-rows.svelte.ts';

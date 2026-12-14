@@ -1,21 +1,25 @@
+import {
+	default_agent_limit,
+	default_queue_modes,
+} from '@svarness/domain';
 import { default_hidden_env, merge_list } from '@svarness/local';
 import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
 import {
-	approval_field,
-	approval_fields,
 	spinners,
 	theme_named,
 	themes,
-	type ApprovalKey,
-	type ApprovalValues,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { basename } from 'node:path';
 import {
 	thinking_levels,
 	type ModelCatalog,
 } from '../model-catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
+import {
+	approval_fields,
+	type ApprovalKey,
+} from './approval-fields.ts';
 import {
 	compaction_fields,
 	type CompactionChoice,
@@ -256,9 +260,9 @@ export class Settings {
 	diff_lines = $state('12');
 	widget_width = $state('60');
 	enter_reply = $state('steer');
-	steering_mode = $state('all');
-	follow_up_mode = $state('one-at-a-time');
-	agent_limit = $state('4');
+	steering_mode = $state<string>(default_queue_modes.steering);
+	follow_up_mode = $state<string>(default_queue_modes.follow_up);
+	agent_limit = $state(String(default_agent_limit));
 	readonly windows: ReturnType<typeof context_windows>;
 	get context_window() {
 		return this.windows.shown(
@@ -309,22 +313,6 @@ export class Settings {
 	branch_prompt = $state('on');
 	ask_user = $state('on');
 	sandbox_prompt = $state('on');
-	// The Approvals values, as the browser twin's page reads them.
-	approval_values(): ApprovalValues {
-		return {
-			branch_prompt: this.branch_prompt,
-			project_trust: this.project_trust,
-			ask_user: this.ask_user,
-			sandbox_prompt: this.sandbox_prompt,
-		};
-	}
-	// Saves an Approvals choice the browser twin sent; throws for a value
-	// the field does not offer.
-	async set_approval(key: ApprovalKey, value: string) {
-		if (!approval_field(key)?.options.some((o) => o.value === value))
-			throw new Error('Unknown approval option.');
-		this.set(key, value);
-	}
 	// The folded sections of the panel's first screen.
 	folds = new SectionFolds();
 	shell_env = $state('');
@@ -365,7 +353,7 @@ export class Settings {
 	add_themes(registered: typeof themes) {
 		this.palettes = [...this.palettes, ...registered];
 	}
-	// Browsing changes both screens without replacing the saved name.
+	// Browsing previews the theme without replacing the saved name.
 	preview_theme = $state<string>();
 	get active_theme() {
 		return theme_named(

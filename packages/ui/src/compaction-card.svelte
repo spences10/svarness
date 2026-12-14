@@ -1,7 +1,10 @@
 <script lang="ts">
-	import type { Compaction } from '@svarness/core';
+	import type { Compaction } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { compaction_label, type CodeColors } from '@svarness/view';
+	import {
+		compaction_label,
+		type CodeColors,
+	} from '@svarness/presentation';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 
@@ -39,7 +42,6 @@
 	<Text
 		fg={theme.muted}
 		content={`${shown ? '▾' : '▸'} ${compaction_label(compaction)}${shown ? '' : ' · click to read the summary'}`}
-		expanded={shown}
 		onclick={() => (flipped = !flipped)}
 	/>
 	{#if doc}

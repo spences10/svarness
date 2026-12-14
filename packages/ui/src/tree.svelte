@@ -5,7 +5,7 @@
 		nodes_of,
 		tree_entries,
 		type ThemeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import TreeList from './tree-list.svelte';
 
 	let {

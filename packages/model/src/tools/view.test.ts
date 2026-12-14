@@ -1,5 +1,5 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
-import type { ViewPort } from '@svarness/core';
+import type { ViewPort } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { tool_call as call, tool_reply } from '../test/tool-reply.ts';
 

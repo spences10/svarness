@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { duration_text, type TraceActivity } from '@svarness/view';
+	import {
+		duration_text,
+		type TraceActivity,
+	} from '@svarness/presentation';
 	import { defaultChartPadding } from 'layerchart';
 	import { BarChart } from 'layerchart/svg';
 

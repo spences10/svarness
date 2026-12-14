@@ -1,4 +1,5 @@
-import { Conversation, type AgentInfo } from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { AgentInfo } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { command_of } from '../commands/commands.ts';
 import { run_command } from '../commands/run.ts';

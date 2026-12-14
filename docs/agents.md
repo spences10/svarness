@@ -106,11 +106,10 @@ its branch `agents/<name>`
    nothing is pushed and you are asked once whether to merge it, with
    its diffstat, labelled with the agent. The question is on the same
    channel as `ask_user` and project trust (see
-   [ask-user](ask-user.md)), in the terminal and in the browser twin,
-   and waits its turn if another question is open. The choices are
-   Merge, which merges into the checkout's current branch, and Not
-   now, which leaves the branch as it is; ↑ and ↓ choose, Enter
-   answers, and Esc leaves the branch.
+   [ask-user](ask-user.md)) and waits its turn if another question is
+   open. The choices are Merge, which merges into the checkout's
+   current branch, and Not now, which leaves the branch as it is; ↑
+   and ↓ choose, Enter answers, and Esc leaves the branch.
 
 To have neither, choose F2 → Approvals → Finished branch → Keep the
 branch. `git branch --list 'agents/*'` lists kept branches and
@@ -197,10 +196,9 @@ time
 - What is delivered names the sender, says it is not from the user and
   carries no more authority than the user's request, and is cut at
   1,500 characters with the id for `agent_read`.
-- In the terminal and browser twin, click a result to read it, then
-  its command count to list commands and outcomes such as
-  `pnpm run test - exit 0`. This runs nothing. In the terminal Ctrl+T
-  toggles the rows together
+- Click a result to read it, then its command count to list commands
+  and outcomes such as `pnpm run test - exit 0`. This runs nothing.
+  Ctrl+T toggles the rows together
   ([packages/ui/src/team-message.svelte](../packages/ui/src/team-message.svelte)).
 - Even when the queue joins several messages for the model, each
   report has its own row. Questions and user text stay outside those
@@ -208,7 +206,7 @@ time
   text ([steering.ts](../packages/core/src/steering.ts)). If a saved
   report has multiple paragraphs but no boundaries, the transcript
   shows the text instead of folding it
-  ([team-message.ts](../packages/view/src/team-message.ts)).
+  ([team-message.ts](../packages/presentation/src/team-message.ts)).
 
 The mailbox is kept in memory for the session; it is not saved yet.
 
@@ -221,10 +219,7 @@ footer. The picker shows each agent's name, status, current tool or
 latest update, and branch. Agents waiting for user input appear first.
 The rows come from `Team.listed`
 ([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts))
-through `agent_row`
-([packages/view/src/agents.ts](../packages/view/src/agents.ts)); the
-words are in
-[packages/view/src/wording/agents.ts](../packages/view/src/wording/agents.ts).
+through [agent_row](../packages/presentation/src/agents.ts).
 
 - Rows of agents that are done, failed or stopped stay until the
   user's next message to the coordinator (`Team.user_sent`); queued,
@@ -234,7 +229,7 @@ words are in
   stay when the user sends a message. A live agent of the same name
   hides the ended one. `with_ended` builds this port from the team and
   the ended agents
-  ([packages/view/src/agents.ts](../packages/view/src/agents.ts)).
+  ([packages/presentation/src/agents.ts](../packages/presentation/src/agents.ts)).
 
 From a live or resumed agent, `/agents` highlights
 `Back to parent session` above the agent rows. Press Enter or click
@@ -250,11 +245,9 @@ without switching sessions.
 | `x`       | Stops the selected agent                                     |
 | Esc       | Returns to the agent's row; from the picker, returns to chat |
 
-A click on a row opens it (terminal and page). `/agents <name>` opens
-an agent directly; Tab completes names in the terminal
+Click a row or use `/agents <name>` to open an agent directly. Tab
+completes names
 ([packages/app/src/agent/slash.ts](../packages/app/src/agent/slash.ts)).
-The page's keys are in
-[apps/web/src/client/extensions/agents/](../apps/web/src/client/extensions/agents/index.ts).
 
 ### An agent's view
 
@@ -266,27 +259,19 @@ tinted background on the composer's top border. In the view:
   turn. A finished agent refuses with the reason. Text only: images
   are not sent.
 - The coordinator's queue, pins and undo (Ctrl+Z) are not shown or
-  reachable from the view. In the page they are left out of the state
-  while an agent is open
-  ([apps/web/src/state.svelte.ts](../apps/web/src/state.svelte.ts)).
+  reachable from the view.
 - Esc returns to the agent's row in the picker. Press `x` there to
   stop the agent, or Esc to close the picker. The coordinator keeps
   running while an agent's view is open.
 
-An ended agent has no live conversation, so Enter on its row (or
-`/agents <name>`, or a click in the page) resumes its saved session as
-the conversation, as `/history` does (see [sessions](sessions.md)):
-you can prompt it like any session. It refuses while the agent is
-still running. A message sent to an ended agent by name is refused
-with that reason, and `x` on its row does nothing. Press `h` on a
-selected ended row to hide it, including after resume. Its session
-stays in [history](sessions.md) and searchable by recall. An idle
-agent is still live: `h` does not hide it.
-
-The page keeps its own choice of agent: the terminal's view and the
-page's are independent. Its actions are `agent_view`, `agent_hide`,
-`resume`, `agent_stop` and `send` with an `agent` name
-([apps/web/src/wire/index.ts](../apps/web/src/wire/index.ts)).
+An ended agent has no live conversation. Press Enter on its row or use
+`/agents <name>` to resume its saved [session](sessions.md). You can
+prompt it like any session. It refuses while the agent is still
+running. A message sent to an ended agent by name is refused with that
+reason, and `x` on its row does nothing. Press `h` on a selected ended
+row to hide it, including after resume. Its session stays in
+[history](sessions.md) and searchable by recall. An idle agent is
+still live: `h` does not hide it.
 
 ## Sessions and usage
 
@@ -298,5 +283,5 @@ page's are independent. Its actions are `agent_view`, `agent_hide`,
 - An agent's requests and tool calls are recorded in the
   [observability log](observability.md) under the agent's session, not
   the coordinator's.
-- The coordinator's `/usage` and `#/usage` include its agents (see
+- The coordinator's `/usage` includes its agents (see
   [usage](usage.md)).

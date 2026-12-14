@@ -1,4 +1,4 @@
-import type { WidgetSource, WidgetValue } from '@svarness/core';
+import type { WidgetSource, WidgetValue } from '@svarness/domain';
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { basename, dirname } from 'node:path';

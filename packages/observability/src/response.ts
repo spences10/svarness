@@ -1,9 +1,9 @@
-import {
-	transcript_text,
-	type ChatMessage,
-	type JsonValue,
-	type ReplyEvent,
-} from '@svarness/core';
+import { transcript_text } from '@svarness/core';
+import type {
+	ChatMessage,
+	JsonValue,
+	ReplyEvent,
+} from '@svarness/domain';
 import { createHash } from 'node:crypto';
 import * as v from 'valibot';
 import type { Redact } from './payload.ts';

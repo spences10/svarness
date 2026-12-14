@@ -2,7 +2,7 @@ import {
 	agent_completions,
 	agents_usage_text,
 	type AgentRow,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import type { Choice } from '../commands/commands.ts';
 import type { AgentNav } from './nav.svelte.ts';
 

@@ -8,7 +8,7 @@ import {
 	max_script_chars,
 	type ContextStore,
 	type ReplyInput,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { bounded_result, tool_result } from './workspace.ts';
 
 export const command_tool_name = 'run_command';

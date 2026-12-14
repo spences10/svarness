@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@svarness/core';
+import type { ChatMessage } from '@svarness/domain';
 import { describe, expect, test } from 'vite-plus/test';
 import {
 	clean_name,

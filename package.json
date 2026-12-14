@@ -14,6 +14,7 @@
 		"sync": "pnpm --filter @svarness/site run sync",
 		"site": "pnpm --filter @svarness/site run dev",
 		"site:build": "pnpm --filter @svarness/site run build",
+		"reels:capture": "pnpm --filter svarness run reels:capture",
 		"reels:build": "pnpm --filter @svarness/reels run build",
 		"reels:stills": "pnpm --filter @svarness/reels run stills",
 		"reels:play": "pnpm --filter @svarness/reels run play",

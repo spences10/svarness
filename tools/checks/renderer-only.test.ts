@@ -5,7 +5,7 @@ import {
 	touches_renderer,
 } from './renderer-only.ts';
 
-test('app .ts files outside primitives/ are read, tests and types too', () => {
+test('checks terminal and dashboard client TypeScript, not declarations or terminal primitives', () => {
 	assert.equal(
 		renderer_only_app('apps/terminal/src/status.ts'),
 		'terminal',
@@ -15,7 +15,7 @@ test('app .ts files outside primitives/ are read, tests and types too', () => {
 		'terminal',
 	);
 	assert.equal(
-		renderer_only_app('apps/web/src/client/context.ts'),
+		renderer_only_app('apps/web/src/client/primitives/context.ts'),
 		'web',
 	);
 	assert.equal(
@@ -60,7 +60,7 @@ test('a terminal file with logic only is reported', () => {
 
 	assert.ok(
 		!touches(
-			"import { wrap } from '@svarness/view';\nexport const a = { process: 1 }.process;\nexport const b = 'process';",
+			"import { wrap } from '@svarness/presentation';\nexport const a = { process: 1 }.process;\nexport const b = 'process';",
 		),
 	);
 	assert.ok(!touches("import { s } from './store.svelte.ts';"));

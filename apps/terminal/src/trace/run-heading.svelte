@@ -7,7 +7,7 @@
 		span_time_text,
 		type Theme,
 		type VisiblePrompt,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 
 	let {
 		prompt,

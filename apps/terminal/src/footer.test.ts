@@ -1,11 +1,11 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import {
-	Conversation,
-	type ChatMessage,
-	type ChatModel,
-	type RequestRecord,
-} from '@svarness/core';
-import { themes } from '@svarness/view';
+import { Conversation } from '@svarness/core';
+import type {
+	ChatMessage,
+	ChatModel,
+	RequestRecord,
+} from '@svarness/domain';
+import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';

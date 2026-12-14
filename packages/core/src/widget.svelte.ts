@@ -1,4 +1,4 @@
-import type { WidgetSource, WidgetValue } from './contracts.ts';
+import type { WidgetSource, WidgetValue } from '@svarness/domain';
 
 export const widget_text_bytes = 16_384;
 const data_bytes = 65_536;

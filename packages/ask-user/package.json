@@ -3,12 +3,11 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts",
-		"./socket": "./src/socket.ts"
+		".": "./src/index.ts"
 	},
 	"scripts": {},
 	"dependencies": {
-		"@svarness/core": "workspace:*",
+		"@svarness/domain": "workspace:*",
 		"valibot": "catalog:"
 	}
 }

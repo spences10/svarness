@@ -5,10 +5,11 @@ import type {
 	ObservabilityRange,
 	ObservabilityReports,
 	ObservabilitySession,
+	ObservabilitySessions,
 	ObservabilityTool,
 	ObservabilityTotals,
 	SessionsFilter,
-} from '@svarness/core';
+} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 const day_ms = 86_400_000;
@@ -210,25 +211,19 @@ function days(
 		.map(([, value]) => value);
 }
 
+type SessionQuery = Pick<SessionsFilter, 'workspace' | 'limit'>;
+
 function sessions(
 	db: Database,
 	range: ObservabilityRange,
-	filter: SessionsFilter = {},
+	filter: SessionQuery = {},
 ) {
-	const search = filter.search?.trim();
-	const where = [in_range('ts')];
+	let where = in_range('ts');
 	const params: Params = bounds(range);
 
 	if (filter.workspace) {
-		where.push('workspace = $workspace');
+		where += ' AND workspace = $workspace';
 		params.$workspace = filter.workspace;
-	}
-
-	if (search) {
-		where.push(
-			`(session_id LIKE $search ESCAPE '\\' OR workspace LIKE $search ESCAPE '\\')`,
-		);
-		params.$search = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
 	}
 
 	const limit = Math.max(
@@ -238,7 +233,7 @@ function sessions(
 
 	const rows = db
 		.prepare<ObservabilitySession, Params>(
-			`SELECT ${session_columns} FROM events WHERE ${where.join(' AND ')}
+			`SELECT ${session_columns} FROM events WHERE ${where}
 			GROUP BY workspace, session_id ORDER BY last_at DESC LIMIT ${limit}`,
 		)
 		.all(params);
@@ -269,9 +264,14 @@ function overview(
 }
 
 // Aggregates over the events table, for the views that read the log.
-export function observability_queries(
-	db: Database,
-): ObservabilityReports & {
+export function observability_queries(db: Database): Pick<
+	ObservabilityReports,
+	'overview' | 'tools'
+> & {
+	sessions(
+		range: ObservabilityRange,
+		filter?: SessionQuery,
+	): ObservabilitySessions;
 	failures(range: ObservabilityRange): ObservabilityFailure[];
 } {
 	return {

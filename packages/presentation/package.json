@@ -1,0 +1,34 @@
+{
+	"name": "@svarness/presentation",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./diff": "./src/diff.ts",
+		"./reels": "./src/reels.ts"
+	},
+	"scripts": {},
+	"dependencies": {
+		"@svarness/core": "workspace:*",
+		"@svarness/directives": "workspace:*",
+		"@svarness/domain": "workspace:*",
+		"@svarness/markdown": "workspace:*",
+		"@twinkleplop/bash": "catalog:",
+		"@twinkleplop/core": "catalog:",
+		"@twinkleplop/css": "catalog:",
+		"@twinkleplop/diff-basic": "catalog:",
+		"@twinkleplop/html": "catalog:",
+		"@twinkleplop/javascript": "catalog:",
+		"@twinkleplop/json": "catalog:",
+		"@twinkleplop/markdown": "catalog:",
+		"@twinkleplop/python": "catalog:",
+		"@twinkleplop/rust": "catalog:",
+		"@twinkleplop/sql": "catalog:",
+		"@twinkleplop/svelte": "catalog:",
+		"@twinkleplop/typescript": "catalog:",
+		"@twinkleplop/yaml": "catalog:",
+		"ansi-regex": "catalog:",
+		"svelte": "catalog:",
+		"valibot": "catalog:"
+	}
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { WidgetRecord } from '@svarness/core';
+	import type { WidgetRecord } from '@svarness/domain';
 	import {
 		ago_short,
 		check_widget_data,
@@ -17,7 +17,7 @@
 		widget_tone,
 		type CodeColors,
 		type Segment,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import CheckOutput from './check-output.svelte';
 	import { directive_data } from './data.ts';
 	import { get_primitives } from './primitives.ts';
@@ -49,10 +49,7 @@
 
 	const app_room = text_room();
 
-	// Where the app gives no room to fit text in, headers and code keep to this.
-	const fallback_room = 40;
-
-	const room = $derived(width ?? app_room() ?? fallback_room);
+	const room = $derived(width ?? app_room());
 
 	const data = directive_data();
 	const clock = ticker(1000);
@@ -165,7 +162,7 @@
 	{:else if widget.source === 'file'}
 		{#if file}
 			<Text pre fg={theme.muted} content={file_title} />
-			<Box flexShrink={0} scroll_x>
+			<Box flexShrink={0}>
 				{#each file_lines.slice(0, widget_file_lines) as row, i (i)}
 					{@const lead = String(i + 1).padStart(gutter) + ' │ '}
 					<Text pre fg={theme.text}

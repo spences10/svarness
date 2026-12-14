@@ -1,6 +1,6 @@
 import { find_spec } from '@svarness/directives';
 import { MarkdownNode } from '@svarness/markdown';
-import type { NoticeDirective } from '@svarness/view';
+import type { NoticeDirective } from '@svarness/presentation';
 
 // Build the same nodes the reply renderer consumes, without interpreting
 // command output as Markdown or allowing reply-only record markers.

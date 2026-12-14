@@ -1,6 +1,5 @@
 export {
 	Agent,
-	type AgentStatus,
 	type AgentWorkspace,
 	type BranchState,
 	type WorkspaceResult,
@@ -42,7 +41,6 @@ export {
 } from './mailbox.svelte.ts';
 
 export {
-	default_agent_limit,
 	Team,
 	type AgentPlace,
 	type AgentSpec,

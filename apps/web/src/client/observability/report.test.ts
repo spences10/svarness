@@ -1,4 +1,4 @@
-import { observability_hash } from '@svarness/view';
+import { observability_hash } from '@svarness/presentation';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
 import { parse_hash, report_days } from './report.ts';

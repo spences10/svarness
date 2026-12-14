@@ -14,7 +14,7 @@
 		token_style,
 		type CodeColors,
 		type SourceRow,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import Code from './code.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
@@ -50,20 +50,16 @@
 	});
 
 	function segments(row: SourceRow) {
-		const cells = room();
-
 		// Tool results can be a single line of JSON. Wrap it rather than
 		// clipping everything after the first few fields.
-		if (run?.tool || cells === undefined) return row.segments;
-		const width = Math.max(4, cells - text_width(row.gutter));
+		if (run?.tool) return row.segments;
+		const width = Math.max(4, room() - text_width(row.gutter));
 
 		return clip_segments(row.segments, width, text_width);
 	}
 
 	const plain = $derived.by(() => {
 		const cells = room();
-
-		if (cells === undefined) return tail.lines;
 
 		return tail.lines.map((line) =>
 			clip_unbroken(line, cells, text_width),
@@ -85,7 +81,6 @@
 			pre={open}
 			wrap={open}
 			content={output_toggle(run, open, room())}
-			expanded={open}
 			onclick={() => flip(run)}
 		/>
 		{#if run.error || count}
@@ -106,7 +101,7 @@
 						/>
 					{/if}
 					{#if run.output}
-						<Box flexShrink={0} scroll_x>
+						<Box flexShrink={0}>
 							{#if highlighted}
 								{#each highlighted.slice(0, count) as row, i (i)}
 									<Text fg={theme.text} pre wrap={!!run.tool}

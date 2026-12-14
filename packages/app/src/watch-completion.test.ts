@@ -1,4 +1,4 @@
-import type { WidgetSourceInfo } from '@svarness/core';
+import type { WidgetSourceInfo } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
 	apply_completion,

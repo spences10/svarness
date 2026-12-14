@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatModel } from '@svarness/core';
+import type { ChatMessage, ChatModel } from '@svarness/domain';
 import type { ObservabilityStore } from './index.ts';
 import { response_ranges } from './response.ts';
 

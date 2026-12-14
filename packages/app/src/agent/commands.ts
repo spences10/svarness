@@ -1,10 +1,10 @@
-import {
-	loaded_skills,
-	type AgentInfo,
-	type ChatMessage,
-	type ContextBreakdown,
-} from '@svarness/core';
-import { bar, compact } from '@svarness/view';
+import { loaded_skills } from '@svarness/core';
+import type {
+	AgentInfo,
+	ChatMessage,
+	ContextBreakdown,
+} from '@svarness/domain';
+import { bar, compact } from '@svarness/presentation';
 
 const none =
 	'Project context and skills are unavailable in this mode.';

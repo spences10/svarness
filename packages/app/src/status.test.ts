@@ -1,19 +1,19 @@
 import type { Conversation } from '@svarness/core';
-import { key_hints } from '@svarness/view';
 import { expect, test } from 'vite-plus/test';
-import { key_hint, status_text } from './status.ts';
+import { key_hints, status_text } from './status.ts';
 
-test('the key line is the shared list for the terminal', () => {
-	expect(key_hint(true, false)).toBe(
-		key_hints('terminal', { idle: true }),
+test('the composer hints follow the current turn and Enter setting', () => {
+	expect(key_hints({ idle: true })).toBe(
+		'/ commands · ^T thinking · ^Z undo · F2 settings · ^C ^C quit',
 	);
-
-	expect(key_hint(false, true)).toBe(
-		key_hints('terminal', { idle: false, pins: true }),
+	expect(
+		key_hints({ idle: true, suggestion: true, pins: true }),
+	).toStartWith('Tab take suggestion · ^X unpin · / commands');
+	expect(key_hints({ idle: false })).toBe(
+		'Enter steer · ^Enter queue · Esc stop · / commands · ^T thinking · F2 settings',
 	);
-
-	expect(key_hint(true, false, true)).toStartWith(
-		'Tab take suggestion · / commands',
+	expect(key_hints({ idle: false, enter_queues: true })).toBe(
+		'Enter queue · ^Enter steer · Esc stop · / commands · ^T thinking · F2 settings',
 	);
 });
 

@@ -7,7 +7,7 @@
 		typed_facts,
 		type SplashFact,
 		type ThemeData,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
 
 	let {
@@ -59,7 +59,6 @@
 	flexDirection="column"
 >
 	<Pixels
-		columns={width}
 		animate={moves}
 		more={typing < facts_typed_in(facts)}
 		ontick={(seconds) => (typing += seconds)}

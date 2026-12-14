@@ -8,7 +8,7 @@ import type {
 	CommandRequest,
 	ContextStore,
 	ReplyInput,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { bind_model } from '../protocol.ts';
 

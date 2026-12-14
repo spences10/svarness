@@ -1,9 +1,10 @@
-import type { Conversation, WidgetSource } from '@svarness/core';
+import type { Conversation } from '@svarness/core';
+import type { WidgetSource } from '@svarness/domain';
 import {
 	scope_label,
 	usage_totals_text,
 	usage_unavailable,
-} from '@svarness/view';
+} from '@svarness/presentation';
 import { untrack } from 'svelte';
 import type { AppServices } from './services.ts';
 

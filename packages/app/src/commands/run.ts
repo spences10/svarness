@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import type { NoticeContent } from '@svarness/view';
+import type { NoticeContent } from '@svarness/presentation';
 import { context_text, skills_text } from '../agent/commands.ts';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import { agents_command } from '../agent/slash.ts';
@@ -25,7 +25,6 @@ import {
 	rewind_command,
 	session_command,
 	undo_command,
-	web_command,
 } from './session-commands.ts';
 import { suggest_command } from './setting-commands.ts';
 import { storage_notice } from './storage-command.ts';
@@ -84,7 +83,7 @@ type CommandParts<Panel> = {
 	agents?: AgentNav;
 };
 
-export function split_slash(text: string) {
+function split_slash(text: string) {
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
@@ -180,9 +179,6 @@ export async function run_command<Panel = never>(
 
 		case 'agents':
 			return agents_command(args, parts.agents);
-
-		case 'web':
-			return web_command(services);
 
 		default:
 			throw new Error(

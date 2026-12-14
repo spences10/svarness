@@ -9,7 +9,7 @@
 		Settings,
 	} from '@svarness/app/settings/settings.svelte';
 	import { clip_label } from '@svarness/app/status';
-	import type { Theme } from '@svarness/view';
+	import type { Theme } from '@svarness/presentation';
 
 	// One row of the settings panel: its label and its value.
 	let {

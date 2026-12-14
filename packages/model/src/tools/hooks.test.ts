@@ -3,7 +3,7 @@ import type {
 	HookedCall,
 	ReplyInput,
 	WorkspaceTools,
-} from '@svarness/core';
+} from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { run_call } from './dispatch.ts';
 

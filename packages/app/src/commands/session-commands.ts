@@ -1,6 +1,10 @@
-import type { Conversation, ImageAttachment } from '@svarness/core';
+import type { Conversation } from '@svarness/core';
+import type { ImageAttachment } from '@svarness/domain';
 import type { TitleSource } from '@svarness/history';
-import { compaction_label, type RewindChoice } from '@svarness/view';
+import {
+	compaction_label,
+	type RewindChoice,
+} from '@svarness/presentation';
 import { history_options } from '../history-options.ts';
 import { revert_text } from '../revert-text.ts';
 import type { AppServices } from '../services.ts';
@@ -74,7 +78,7 @@ export function new_session_command(services?: AppServices) {
 	};
 }
 
-// Keep the full address on a line of its own for selection on either screen.
+// Keep the full address on a line of its own for selection.
 export function session_command(services: AppServices) {
 	const name = services.session_name?.() || 'Untitled';
 
@@ -156,21 +160,5 @@ export async function rewind_to(
 			action === 'files'
 				? `Rewound to ${place} · ${revert_text(result.summary)}${dropped}`
 				: `Rewound to ${place} · files left as they are${dropped}.`,
-	};
-}
-
-// /web: opens this session in the browser twin.
-export async function web_command(services?: AppServices) {
-	if (!services) throw new Error('The browser twin is unavailable.');
-	const url = await services.web();
-	const opened = await services.open_url(url);
-
-	return {
-		kind: 'message' as const,
-		text:
-			(opened
-				? `Opened the browser twin · ${url}`
-				: `Browser twin · ${url}\nNo browser opener found: click or select the link to copy it.`) +
-			'\nThe link carries a private token and stops working when you exit.',
 	};
 }

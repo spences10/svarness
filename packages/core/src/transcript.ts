@@ -1,17 +1,17 @@
 // What a reply's text becomes in a saved or replayed transcript, and back.
-import { untrack } from 'svelte';
-import {
-	command_marker,
-	command_note,
-	commands_summary,
-} from './command-run.ts';
 import type {
 	ChatMessage,
 	CheckResult,
 	FileChange,
 	ViewRecord,
 	WidgetRecord,
-} from './contracts.ts';
+} from '@svarness/domain';
+import { untrack } from 'svelte';
+import {
+	command_marker,
+	command_note,
+	commands_summary,
+} from './command-run.ts';
 import {
 	change_marker,
 	check_marker,

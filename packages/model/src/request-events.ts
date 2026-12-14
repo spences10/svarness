@@ -3,7 +3,7 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ReplyEvent, RequestRecord } from '@svarness/core';
+import type { ReplyEvent, RequestRecord } from '@svarness/domain';
 import * as v from 'valibot';
 import { workspace_input } from './tools/workspace.ts';
 

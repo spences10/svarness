@@ -1,13 +1,12 @@
+import type {
+	ChangeRequest,
+	ChatModel,
+	ContextStore,
+	ReplyInput,
+} from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import { expect, test, vi } from 'vite-plus/test';
-import {
-	Conversation,
-	transcript_text,
-	type ChangeRequest,
-	type ChatModel,
-	type ContextStore,
-	type ReplyInput,
-} from './index.ts';
+import { Conversation, transcript_text } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
 // A model that streams, then performs the given change requests in order.

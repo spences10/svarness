@@ -1,4 +1,4 @@
-import type { ChatMessage, UserInput } from './contracts.ts';
+import type { ChatMessage, UserInput } from '@svarness/domain';
 import { team_header_pattern } from './team-header.ts';
 
 // The model gets one message. Only the queue knows which pieces came from
@@ -29,14 +29,6 @@ export function joined_message(
 
 	return user;
 }
-
-// text_end indexes the original marker text, not the readable notes in
-// the searchable transcript. Only the saved copy needs marker_text.
-export type ToolContext = {
-	messages: unknown[];
-	text_end: number;
-	marker_text?: string;
-};
 
 // Attach a complete round to the reply it belongs to before steering
 // advances to a new one.

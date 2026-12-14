@@ -1,8 +1,5 @@
-import {
-	Conversation,
-	type ChatModel,
-	type ReplyEvent,
-} from '@svarness/core';
+import { Conversation } from '@svarness/core';
+import type { ChatModel, ReplyEvent } from '@svarness/domain';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';

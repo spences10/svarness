@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AppServices } from '@svarness/app/services';
-	import type { TraceSpan } from '@svarness/core';
+	import type { TraceSpan } from '@svarness/domain';
 	import { get_primitives } from '@svarness/ui';
 	import {
 		clock_text,
@@ -12,7 +12,7 @@
 		span_unfinished_text,
 		tokens_text,
 		type Theme,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import SourceText from '../primitives/source-text.svelte';
 
@@ -39,7 +39,7 @@
 		void ended;
 
 		try {
-			return services?.trace_span?.(undefined, id);
+			return services?.trace_span?.(id);
 		} catch {
 			return undefined;
 		}

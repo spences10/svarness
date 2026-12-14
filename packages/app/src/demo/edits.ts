@@ -26,7 +26,7 @@ export const edit: Step = async (ctx) => {
 			: `${result}\n\n`,
 	);
 	await say(
-		'Try `@grt` in either composer. Ctrl+G previews the file, Enter inserts its path, and Esc closes the picker.\n\n',
+		'Try `@grt` in the composer. Ctrl+G previews the file, Enter inserts its path, and Esc closes the picker.\n\n',
 	);
 	await say(next());
 };

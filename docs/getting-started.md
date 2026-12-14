@@ -2,7 +2,7 @@
 title: Getting started
 description:
   Install with npx, check Node.js, try the offline demo and run your
-  first edit and test in the terminal or browser.
+  first edit and test in the terminal.
 ---
 
 # Getting started
@@ -93,13 +93,6 @@ Click the edited file to see the diff. Click the command to check its
 output and exit status. Esc stops a running reply; it doesn't roll
 back work already done.
 
-### Open the browser twin with /web
-
-Run `/web` in the terminal. The [browser twin](web.md) shows the same
-session, including the diff and test output. Keep the terminal running
-and the link private: anyone who can use it can send messages and
-change settings.
-
 ### Undo the edit or return later
 
 - `/undo` reverts recorded edits from the latest turn with changes,
@@ -119,5 +112,3 @@ change settings.
   [check credentials](providers.md).
 - _Wrong files:_ quit and restart with `--workspace` followed by the
   project path. Type `@` to [browse the workspace](mentions.md).
-- _No browser tab:_ open the full link printed by `/web` on the same
-  machine. After restarting svarness, run `/web` for a new link.

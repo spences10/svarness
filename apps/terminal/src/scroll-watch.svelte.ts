@@ -1,7 +1,10 @@
 import { scroll_options } from '@svarness/app/scroll-bar';
 import { get_primitives } from '@svarness/ui';
-import type { Theme } from '@svarness/view';
-import { notice_box_id, type NoticeContent } from '@svarness/view';
+import type { Theme } from '@svarness/presentation';
+import {
+	notice_box_id,
+	type NoticeContent,
+} from '@svarness/presentation';
 import {
 	MouseButton,
 	type ScrollBoxRenderable,

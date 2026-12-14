@@ -54,8 +54,4 @@ export const sandbox: Extension<SandboxSetup> = {
 			dispose: () => void (closed = true),
 		};
 	},
-	web: {
-		terminal_only:
-			'keys are entered, sandboxes deleted and images probed in the terminal, which holds the keys; the browser twin never sees one',
-	},
 };

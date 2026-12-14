@@ -1,16 +1,15 @@
 <script lang="ts">
-	import { chip_label } from '@svarness/core/image-limits';
+	import { chip_label } from '@svarness/core';
+	import type { ChatMessage } from '@svarness/domain';
 	import {
-		seconds,
 		usage_line,
 		user_message_parts,
 		type CodeColors,
-	} from '@svarness/view';
+	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './command-history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import { get_primitives } from './primitives.ts';
-	import type { TranscriptMessage } from './reply-parts.ts';
 	import Reply from './reply.svelte';
 	import TeamMessage from './team-message.svelte';
 	import Thinking from './thinking.svelte';
@@ -20,39 +19,36 @@
 		messages,
 		replying,
 		theme,
-		width = 80,
-		max_lines = Infinity,
-		user_lines = max_lines,
+		width,
+		max_lines,
 		welcome,
-		open = false,
+		open,
 		compact = true,
 		onpin = () => {},
 		empty,
 	}: {
-		messages: readonly TranscriptMessage[];
+		messages: readonly ChatMessage[];
 		replying: boolean;
 		theme: CodeColors;
-		width?: number;
-		max_lines?: number;
-		user_lines?: number;
+		width: number;
+		max_lines: number;
 		welcome?: string;
-		// Ctrl+T in the terminal: open team messages and reply activity.
-		open?: boolean;
+		// Ctrl+T: open team messages and reply activity.
+		open: boolean;
 		compact?: boolean;
 		onpin?: (id: number) => void;
 		// What an empty conversation shows before the welcome.
 		empty?: Snippet;
 	} = $props();
 
-	const { Box, Text, Image } = get_primitives();
+	const { Box, Text } = get_primitives();
 </script>
 
 {#snippet body(text: string)}
-	<UserText {text} {theme} {open} max_lines={user_lines} />
+	<UserText {text} {theme} {open} {max_lines} />
 {/snippet}
 
-<!-- The terminal mutates a message in place; the twin replaces it under the same key. -->
-{#each messages as message, i (message.key ?? message)}
+{#each messages as message, i (message)}
 	{@const streaming = replying && i === messages.length - 1}
 	{#if message.compaction}
 		<CompactionCard
@@ -88,11 +84,7 @@
 				{/if}
 			{/each}
 			{#each message.images ?? [] as image, n (n)}
-				<Image
-					hash={image.hash}
-					fg={theme.muted}
-					label={chip_label(n, image.name)}
-				/>
+				<Text fg={theme.muted} content={chip_label(n, image.name)} />
 			{/each}
 		</Box>
 	{:else}
@@ -117,18 +109,8 @@
 			/>
 		{/if}
 	{/if}
-	{#if !streaming}
-		{#if message.telemetry}
-			<Text
-				fg={theme.muted}
-				content={usage_line(message.telemetry)}
-			/>
-		{:else if message.took_ms}
-			<Text
-				fg={theme.muted}
-				content={`Took ${seconds(message.took_ms)}`}
-			/>
-		{/if}
+	{#if !streaming && message.telemetry}
+		<Text fg={theme.muted} content={usage_line(message.telemetry)} />
 	{/if}
 {:else}
 	{@render empty?.()}

@@ -1,13 +1,10 @@
 <script lang="ts">
-	import type { ObservabilitySessions } from '@svarness/core';
-	import { get_app } from '../context.ts';
+	import type { ObservabilitySessions } from '@svarness/domain';
 	import {
 		project_label,
 		type ObservabilityLocation,
 	} from './report.ts';
 	import SessionTable from './session-table.svelte';
-
-	const { dashboard } = get_app();
 
 	let {
 		data,
@@ -40,9 +37,7 @@
 >
 	<input
 		type="search"
-		placeholder={dashboard
-			? 'Search name, ID, path or model (Enter)'
-			: 'Search session ID or path (Enter)'}
+		placeholder="Search name, ID, path or model (Enter)"
 		aria-label="Search sessions"
 		bind:value={typed}
 	/>

@@ -2,7 +2,7 @@
 // document versions, and diagnostics pushed or pulled.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import type { JsonObject } from '@svarness/core';
+import type { JsonObject } from '@svarness/domain';
 import * as v from 'valibot';
 import {
 	hover_schema,

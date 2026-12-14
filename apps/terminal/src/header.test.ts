@@ -1,4 +1,4 @@
-import { brand_text, themes } from '@svarness/view';
+import { brand_text, themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import Header from './header.svelte';
