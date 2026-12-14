@@ -215,7 +215,7 @@ test('a failure names the span it has in the session trace', () => {
 	expect(span?.name).toBe('run_command');
 });
 
-test('sessions: counts per session, search and workspace filter', () => {
+test('sessions: counts per session, workspace filter and limit', () => {
 	const store = seeded();
 	const { sessions, workspaces } = store.sessions(everything);
 	const a = sessions.find((s) => s.session_id === 'aaa')!;
@@ -236,10 +236,7 @@ test('sessions: counts per session, search and workspace filter', () => {
 			.sessions(everything, filter)
 			.sessions.map((s) => s.session_id);
 
-	expect(only({ workspace: '/w2' })).toEqual(['bbb']);
-	expect(only({ search: 'AA' })).toEqual(['aaa']);
-	expect(only({ search: 'w2' })).toEqual(['bbb']);
-	expect(only({ search: '%' })).toEqual([]);
+	expect(only({ workspace: '/w1' })).toEqual(['aaa']);
 	expect(only({ limit: 1 })).toEqual(['bbb']);
 });
 

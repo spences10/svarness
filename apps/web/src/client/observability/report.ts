@@ -25,9 +25,6 @@ export type ObservabilityLocation = {
 
 const prefix = '#/observability';
 
-export const is_observability_hash = (hash: string) =>
-	hash === prefix || /^#\/observability[/?]/.test(hash);
-
 // #/observability/sessions?range=30d&q=abc&workspace=/repo
 export function parse_hash(hash: string): ObservabilityLocation {
 	const [path, query = ''] = hash.slice(prefix.length).split('?');

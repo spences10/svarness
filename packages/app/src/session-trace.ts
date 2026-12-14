@@ -17,14 +17,15 @@ export function observability_services(
 		}),
 	);
 
-	return {
-		observability,
-		trace(session) {
-			if (session === undefined) follow();
+	const { overview, tools } = observability;
 
-			return observability.trace(session ?? current());
+	return {
+		observability: { overview, tools },
+		trace() {
+			follow();
+
+			return observability.trace(current());
 		},
-		trace_span: (session, id) =>
-			observability.span(session ?? current(), id),
+		trace_span: (id) => observability.span(current(), id),
 	};
 }

@@ -99,14 +99,8 @@ export type AppServices = {
 	// The database's size and row counts, and compacting it, for /storage.
 	// Absent in the offline demo.
 	storage?: StorageServices;
-	// Aggregates over the observability log. Absent when it is not recorded.
-	observability?: ObservabilityReports;
-	// The observability log's trace of a session of any workspace (the
-	// current one without an id), and one of its spans. Absent when the log
-	// is not recorded.
-	trace?(session: string | undefined): SessionTrace;
-	trace_span?(
-		session: string | undefined,
-		id: number,
-	): TraceSpanDetail | undefined;
+	// Summary reports and the current session's trace. Absent without a log.
+	observability?: Pick<ObservabilityReports, 'overview' | 'tools'>;
+	trace?(): SessionTrace;
+	trace_span?(id: number): TraceSpanDetail | undefined;
 };

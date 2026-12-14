@@ -9,7 +9,7 @@ import type { AppServices } from './services.ts';
 
 export function current_trace(services?: AppServices) {
 	try {
-		return services?.trace?.(undefined);
+		return services?.trace?.();
 	} catch {
 		return undefined;
 	}

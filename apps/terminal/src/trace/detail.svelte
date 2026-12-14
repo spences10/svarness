@@ -39,7 +39,7 @@
 		void ended;
 
 		try {
-			return services?.trace_span?.(undefined, id);
+			return services?.trace_span?.(id);
 		} catch {
 			return undefined;
 		}
