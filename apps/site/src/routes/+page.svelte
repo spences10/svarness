@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { brand } from '#lib/brand.ts';
 	import Icon from '#lib/components/icon.svelte';
+	import ModelComparison from '#lib/components/landing/model-comparison.svelte';
 	import QuickStart from '#lib/components/landing/quick-start.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
@@ -73,10 +74,12 @@
 			>
 				{product.summary}
 			</p>
-			<a
-				class="mt-4 inline-block font-mono text-sm"
-				href={doc_path('getting-started')}>Getting started</a
+			<div
+				class="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm"
 			>
+				<a href={doc_path('getting-started')}>Getting started</a>
+				<a href="#comparison">Compare real runs ↓</a>
+			</div>
 		</div>
 		<QuickStart node={data.minimum_node} />
 	</section>
@@ -86,12 +89,66 @@
 	<div
 		class="mx-auto max-w-272 divide-y py-5 text-[1.0625rem] leading-relaxed text-secondary-foreground [&_h2]:text-foreground [&_code]:text-code [&_section]:grid [&_section]:gap-x-12 [&_section]:gap-y-4 [&_section]:py-[clamp(2rem,4vw,3.5rem)] md:[&_section]:grid-cols-[1fr_2fr] [&_p+p]:mt-4"
 	>
+		<section id="comparison">
+			<div>
+				{@render entry('Which model would you pick?')}
+				<p class="mt-4">
+					We ran three TypeScript tasks through two endpoints. Both
+					passed all nine attempts. The cheaper one wasn’t the faster
+					one.
+				</p>
+			</div>
+			<ModelComparison />
+		</section>
+		<section>
+			{@render entry('Ask in plain English')}
+			<div>
+				<dl class="grid gap-6">
+					<div>
+						<dt class="font-mono text-base text-foreground">
+							“What went wrong?”
+						</dt>
+						<dd class="mt-1">
+							Inspect the <a href={doc_path('observability')}
+								>session trace</a
+							> for the first failed call, its exit code and what the agent
+							tried next.
+						</dd>
+					</div>
+					<div>
+						<dt class="font-mono text-base text-foreground">
+							“Could a cheaper model do this?”
+						</dt>
+						<dd class="mt-1">
+							Check saved results first. If you need a comparison, <a
+								href={doc_path('workflows') + '#save-a-replay'}
+								>save the task as a replay</a
+							> and try both models against the same checks.
+						</dd>
+					</div>
+					<div>
+						<dt class="font-mono text-base text-foreground">
+							“Always do it that way for migrations.”
+						</dt>
+						<dd class="mt-1">
+							Save the steps as a <a
+								href={doc_path('skills') +
+									'#set-a-project-preference'}>project skill</a
+							>. It’s Markdown you can edit, review and commit
+							alongside your code.
+						</dd>
+					</div>
+				</dl>
+			</div>
+		</section>
 		<section>
 			{@render entry('Try the cart fix yourself')}
 			<div>
 				<p>
-					The recordings use a sample shop. To reproduce the file
-					edit,
+					To try the <a href="?demo=showreel#showcase"
+						>file edit demo</a
+					>
+					on your machine,
 					<a href={doc_path('examples') + '#fix-a-failing-test'}
 						>set up the two cart files</a
 					>. Start svarness without <code>--demo</code>, connect a
