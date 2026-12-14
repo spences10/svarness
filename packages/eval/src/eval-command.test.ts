@@ -2,6 +2,8 @@ import {
 	eval_workspace,
 	fixture_git as git,
 } from '@svarness/eval-case/testing';
+import { open_observability } from '@svarness/observability';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import {
 	mkdir,
@@ -36,8 +38,25 @@ const defaults = (
 	...extra,
 });
 
-test('eval run, with a scripted model and cases outside the project, writes results there', async () => {
+test('eval run writes project results without pruning earlier sessions', async () => {
 	const root = await repo({ 'answer.txt': 'old\n' });
+	const path = join(scratch, 'events.db');
+	using db = open_database(path);
+
+	// Older than the default 14 days, still within the terminal's limit.
+	const log_store = open_observability(db, {
+		redact: (text) => text,
+		days: 365,
+		now: () => Date.now() - 30 * 86_400_000,
+	});
+
+	log_store.record({ workspace: root, session_id: 'earlier' }, 0, {
+		type: 'tool_start',
+		call_id: 'read-1',
+		name: 'read',
+	});
+	log_store.end_turn();
+
 	const commit = git(root, 'rev-parse', 'HEAD');
 	const cases = await mkdtemp(join(scratch, 'cases-'));
 	const dir = join(cases, 'change-answer');
@@ -69,14 +88,7 @@ test('eval run, with a scripted model and cases outside the project, writes resu
 
 	try {
 		await run_eval(
-			[
-				'--model',
-				'script/one',
-				'--attempts',
-				'2',
-				'--db',
-				join(scratch, 'events.db'),
-			],
+			['--model', 'script/one', '--attempts', '2', '--db', path],
 			root,
 			defaults(cases),
 			'help',
@@ -84,6 +96,8 @@ test('eval run, with a scripted model and cases outside the project, writes resu
 	} finally {
 		console.log = log;
 	}
+
+	expect(log_store.trace('earlier').prompts).toHaveLength(1);
 
 	const results_dir = join(root, '.svarness', 'eval-results');
 	const [file] = await readdir(results_dir);
