@@ -3,11 +3,9 @@ import {
 	type MarkdownNode,
 } from '@svarness/markdown';
 import { expect, test } from 'vite-plus/test';
-import {
-	fit_widths,
-	link_target,
-	shown_text,
-} from './markdown-text.ts';
+import { cell_pieces } from './markdown-cells.ts';
+import { fit_widths, link_target } from './markdown-text.ts';
+import { markup_colors, themes } from './theme.ts';
 
 function link(source: string): MarkdownNode {
 	// SAFETY: the sources below are one paragraph that starts with a link.
@@ -37,16 +35,27 @@ test('a file link shows no path suffix, a web link keeps its target', () => {
 	).toBe('');
 });
 
-test('shown_text is what a cell draws on one line', () => {
-	// SAFETY: the source is one paragraph.
-	const paragraph = MarkdownDocument.parse('a [b](https://x.y) `c`')
-		.root.children[0] as MarkdownNode;
+test('cell text includes the link target and the selected badge decoration', () => {
+	const [paragraph] = MarkdownDocument.parse(
+		'a [b](https://x.y) `c` :status[Done](kind=success)',
+	).blocks;
 
-	expect(
-		paragraph.children
-			.map((c) => shown_text(c, paragraph, resolve))
-			.join(''),
-	).toBe('a b (https://x.y) c');
+	const colors = {
+		...themes[0],
+		...markup_colors(themes[0]),
+		badge_style: 'quiet',
+	};
+
+	const pieces = cell_pieces(
+		paragraph.children,
+		paragraph,
+		colors,
+		resolve,
+	);
+
+	expect(pieces.map((piece) => piece.text).join('')).toBe(
+		'a b (https://x.y) c ✓ Done',
+	);
 });
 
 test('fit_widths shrinks the widest column first and stops at the minimum', () => {

@@ -1,4 +1,5 @@
 import {
+	badge_styles,
 	spinner_speeds,
 	spinners,
 	splash_choices,
@@ -28,6 +29,13 @@ export const display_fields = [
 			{ value: 'compact', label: 'Compact' },
 			{ value: 'expanded', label: 'Expanded' },
 		],
+	},
+	{
+		key: 'badge_style',
+		label: 'Status badges',
+		kind: 'choice',
+		hint: 'Choose how inline statuses look in replies. Quiet uses muted text and a symbol instead of a fill.',
+		options: badge_styles,
 	},
 	{
 		key: 'widget_width',

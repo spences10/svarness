@@ -11,7 +11,7 @@ export function provide_ui_contexts(
 	app: () => {
 		chat: Pick<Conversation, 'phase' | 'messages'>;
 		services: AppServices | undefined;
-		settings: { reduce_motion: string };
+		settings: { reduce_motion: string; badge_style: string };
 	},
 ) {
 	set_primitives(
@@ -19,6 +19,7 @@ export function provide_ui_contexts(
 	);
 
 	set_directive_data({
+		badge_style: () => app().settings.badge_style,
 		usage(scope) {
 			const current = app().services;
 

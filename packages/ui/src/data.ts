@@ -8,6 +8,7 @@ import { getContext, setContext } from 'svelte';
 export type UsageData = { totals: ShownTotals };
 
 export type DirectiveData = {
+	badge_style?(): string;
 	// An absent or throwing provider means usage is unavailable.
 	usage?(scope: UsageScope): UsageData;
 	// Reads something that changes when a turn finishes; a component that

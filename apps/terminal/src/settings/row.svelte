@@ -9,7 +9,10 @@
 		Settings,
 	} from '@svarness/app/settings/settings.svelte';
 	import { clip_label } from '@svarness/app/status';
-	import type { Theme } from '@svarness/presentation';
+	import { status_badge, type Theme } from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
+
+	const { Text } = get_primitives();
 
 	// One row of the settings panel: its label and its value.
 	let {
@@ -95,6 +98,14 @@
 		fg={active ? theme.text : theme.muted}
 		content={f.kind === 'action' ? 'Enter' : '›'}
 	></text>
+{:else if active && f.key === 'badge_style'}
+	{@const preview = status_badge(
+		settings.shown(f),
+		'info',
+		theme,
+		settings.badge_style,
+	)}
+	<Text pre {...preview.style} content={preview.text} />
 {:else}
 	{@const bright = f.kind === 'choice' ? active : settings.get(f.key)}
 	<text

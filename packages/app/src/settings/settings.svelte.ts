@@ -3,13 +3,14 @@ import {
 	default_queue_modes,
 } from '@svarness/domain';
 import { default_hidden_env, merge_list } from '@svarness/local';
-import { parse_sandbox_images } from '@svarness/sandbox';
-import type { SettingsStore } from '@svarness/settings';
 import {
+	default_badge_style,
 	spinners,
 	theme_named,
 	themes,
 } from '@svarness/presentation';
+import { parse_sandbox_images } from '@svarness/sandbox';
+import type { SettingsStore } from '@svarness/settings';
 import { basename } from 'node:path';
 import {
 	thinking_levels,
@@ -72,6 +73,7 @@ export type Field =
 				| 'theme'
 				| ApprovalKey
 				| 'activity_display'
+				| 'badge_style'
 				| 'diff_lines'
 				| 'widget_width'
 				| QueueChoice
@@ -257,6 +259,7 @@ export class Settings {
 		this.#chosen = name;
 	}
 	activity_display = $state('compact');
+	badge_style = $state<string>(default_badge_style);
 	diff_lines = $state('12');
 	widget_width = $state('60');
 	enter_reply = $state('steer');

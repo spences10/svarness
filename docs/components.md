@@ -21,6 +21,12 @@ Use `:name[label](args)` within a sentence. The label is plain text.
 | `Press :key[Ctrl+P] to pin.`                | A highlighted key combination.                                         |
 | `Open :file[config](path="src/config.ts").` | Click the label to preview a workspace file.                           |
 
+In [F2 → Appearance](settings.md#appearance), select Status badges and
+use ←/→ to preview the styles. Solid and Padded fill the badge with
+the status colour. Soft colours the text instead. Quiet shows a symbol
+and muted text without a background. Keyboard hints and file links
+stay the same.
+
 Unknown names, invalid arguments and paths outside the workspace leave
 just the label. See
 [inline styles](../packages/presentation/src/markdown-cells.ts).

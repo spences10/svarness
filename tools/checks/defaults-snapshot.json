@@ -20,6 +20,7 @@
 		"suggest": "off",
 		"auto_name": "on",
 		"activity_display": "compact",
+		"badge_style": "solid",
 		"widget_width": "60",
 		"reduce_motion": "off",
 		"splash": "on",

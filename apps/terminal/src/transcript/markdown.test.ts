@@ -6,6 +6,7 @@ import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import MarkdownHost from '../directives/test-host.svelte';
+import { render_transcript } from './test-transcript.ts';
 
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();
@@ -215,6 +216,56 @@ test('plain and task list items start their text in the same column', async () =
 		await ui.dispose();
 	}
 });
+
+test.each([48, 120])(
+	'changing badge style redraws existing replies and tables at %i columns',
+	async (width) => {
+		const text = [
+			'Build :status[Passed](kind=success).',
+			'',
+			'| State | Action |',
+			'|---|---|',
+			'| :status[Busy](kind=warning) | Press :key[Esc] to stop the current command and return to the prompt |',
+		].join('\n');
+
+		await using ui = await render_transcript({
+			width,
+			messages: [{ role: 'assistant', text }],
+		});
+
+		await ui.frame('Build Passed.');
+		const keys = ui.mockInput;
+		keys.pressKey('F2');
+		await ui.frame('Settings');
+		await keys.typeText('badge');
+		await ui.frame('› Status badges');
+		keys.pressArrow('right');
+		keys.pressArrow('right');
+		await ui.frame('Soft');
+		keys.pressEscape();
+		keys.pressEscape();
+		await ui.gone('Settings');
+		const frame = await ui.frame('Build  Passed .');
+
+		const spans = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans);
+
+		const badge = spans.find((span) => span.text === ' Busy ');
+		expect(badge?.fg.toInts()).toEqual(rgb(theme.warning));
+		expect(badge?.bg.toInts()).toEqual(rgb(theme.surface));
+
+		const grid = frame
+			.slice(frame.indexOf('┌'), frame.indexOf('┘') + 1)
+			.split('\n')
+			.map((line) => line.trim());
+
+		expect(grid.length).toBeGreaterThanOrEqual(5);
+		expect(new Set(grid.map((line) => string_width(line))).size).toBe(
+			1,
+		);
+	},
+);
 
 test.each([32, 100])(
 	'inline badges and keys survive table layout at %i columns',

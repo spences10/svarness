@@ -125,6 +125,8 @@ export {
 	type DiffRow,
 } from './code-lines.ts';
 
+export * from './status-badge.ts';
+
 export * from './tab-title.ts';
 
 export * from './splash/index.ts';
@@ -151,7 +153,7 @@ export * from './hash.ts';
 export {
 	cell_padding,
 	cell_pieces,
-	inline_directive_style,
+	inline_directive,
 	table_layout,
 	table_rule,
 	wrap_pieces,
@@ -168,7 +170,6 @@ export {
 	link_target,
 	linked_path,
 	nodes_of,
-	shown_text,
 	type LinkResolver,
 	type TextWidth,
 } from './markdown-text.ts';

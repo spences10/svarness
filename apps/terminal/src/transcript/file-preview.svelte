@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { preview_path } from '@svarness/app/transcript/link-href';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { get_primitives, set_directive_data } from '@svarness/ui';
-	import Markdown from '@svarness/ui/markdown.svelte';
 	import { path_language } from '@svarness/presentation';
+	import {
+		directive_data,
+		get_primitives,
+		set_directive_data,
+	} from '@svarness/ui';
+	import Markdown from '@svarness/ui/markdown.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { PanelProps } from '../extensions/extension.ts';
 	import SidePanel from '../primitives/side-panel.svelte';
@@ -22,7 +26,7 @@
 	const { Text } = get_primitives();
 
 	// Files are documents, not replies with access to session data.
-	set_directive_data({});
+	set_directive_data({ badge_style: directive_data().badge_style });
 
 	const language = $derived(path_language(href.split(/[?#]/, 1)[0]));
 	const markdown = $derived(language === 'markdown');

@@ -1,9 +1,4 @@
-import {
-	inline_role,
-	plain_text,
-	type MarkdownChild,
-	type MarkdownNode,
-} from '@svarness/markdown';
+import { plain_text, type MarkdownNode } from '@svarness/markdown';
 
 // Where a link goes in the app: its own URL for a web link, a file URL or file
 // view for a workspace path, an empty string for nowhere.
@@ -62,43 +57,6 @@ export function link_target(
 	const text = plain_text(node).trim();
 
 	return text === href || 'mailto:' + text === href ? '' : href;
-}
-
-// What an inline child shows, one line, for measuring table columns.
-export function shown_text(
-	child: MarkdownChild,
-	parent: MarkdownNode | undefined,
-	resolve: LinkResolver,
-): string {
-	if (typeof child === 'string') return child;
-
-	const inner = () =>
-		child.children.map((c) => shown_text(c, child, resolve)).join('');
-
-	switch (inline_role(child, parent)) {
-		case 'break':
-		case 'soft_break':
-			return ' ';
-		case 'image':
-			return `[image: ${plain_text(child)}]`;
-		case 'link': {
-			const href = link_target(child, resolve);
-
-			return inner() + (href ? ` (${href})` : '');
-		}
-
-		case 'directive':
-		case 'literal':
-		case 'code':
-			return plain_text(child);
-		default:
-			if (child.kind === 'html_comment') return '';
-
-			if (child.kind === 'footnote_reference')
-				return `[^${String(child.attrs.label)}]`;
-
-			return inner();
-	}
 }
 
 // Shrink table columns, widest first, until the table (borders and padding included) fits.

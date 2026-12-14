@@ -10,7 +10,7 @@
 	import {
 		cell_padding,
 		href_of,
-		inline_directive_style,
+		inline_directive,
 		link_target,
 		markup_colors,
 		nodes_of,
@@ -21,6 +21,7 @@
 	import CalloutBox from './callout-box.svelte';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
+	import { directive_data } from './data.ts';
 	import Directive from './directive.svelte';
 	import {
 		markdown_groups,
@@ -60,7 +61,13 @@
 
 	const available = $derived(width ?? room());
 
-	const colors = $derived({ ...theme, ...markup_colors(theme) });
+	const data = directive_data();
+
+	const colors = $derived({
+		...theme,
+		...markup_colors(theme),
+		badge_style: data.badge_style?.(),
+	});
 
 	const groups = $derived(markdown_groups(node, display));
 
@@ -102,12 +109,12 @@
 	{:else if role === 'link'}
 		{@render inline_link(n, flat)}
 	{:else if role === 'directive'}
-		{@const style = inline_directive_style(n, colors, link_href)}
+		{@const { text, style } = inline_directive(n, colors, link_href)}
 		{#if style.href}
-			<Link href={style.href} fg={style.fg}>{plain_text(n)}</Link>
+			<Link href={style.href} fg={style.fg}>{text}</Link>
 		{:else}
 			<Span fg={style.fg} bg={style.bg} bold={style.bold}>
-				{plain_text(n)}
+				{text}
 			</Span>
 		{/if}
 	{:else if role === 'code'}
@@ -151,6 +158,7 @@
 {#snippet table_row(
 	cells: MarkdownNode[],
 	widths: number[],
+	used: ReadonlyMap<MarkdownNode, number>,
 	alignments: unknown[],
 	bold: boolean,
 )}
@@ -158,11 +166,9 @@
 		><Span fg={theme.border}>│</Span
 		>{#each widths as width, c (c)}{@const cell =
 				cells[c]}{@const pad = cell_padding(
-				cell,
+				used.get(cell) ?? 0,
 				width,
 				alignments[c],
-				link_href,
-				text_width,
 			)}{pad[0]}{#if cell}{#if bold}<Span bold
 						>{@render inline(cell.children, cell, true)}</Span
 					>{:else}{@render inline(
@@ -175,7 +181,13 @@
 {/snippet}
 
 {#snippet table(n: MarkdownNode)}
-	{@const layout = table_layout(n, available, link_href, text_width)}
+	{@const layout = table_layout(
+		n,
+		available,
+		colors,
+		link_href,
+		text_width,
+	)}
 	{@const alignments = Array.isArray(n.attrs.alignments)
 		? n.attrs.alignments
 		: []}
@@ -186,14 +198,26 @@
 				content={table_rule('┌', '┬', '┐', layout.widths)}
 			/>
 			{#each layout.head as cells, r (r)}
-				{@render table_row(cells, layout.widths, alignments, true)}
+				{@render table_row(
+					cells,
+					layout.widths,
+					layout.used,
+					alignments,
+					true,
+				)}
 				<Text
 					fg={theme.border}
 					content={table_rule('├', '┼', '┤', layout.widths)}
 				/>
 			{/each}
 			{#each layout.body as cells, r (r)}
-				{@render table_row(cells, layout.widths, alignments, false)}
+				{@render table_row(
+					cells,
+					layout.widths,
+					layout.used,
+					alignments,
+					false,
+				)}
 			{/each}
 			<Text
 				fg={theme.border}

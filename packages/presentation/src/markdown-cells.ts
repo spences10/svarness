@@ -11,10 +11,10 @@ import {
 	href_of,
 	link_target,
 	nodes_of,
-	shown_text,
 	type LinkResolver,
 	type TextWidth,
 } from './markdown-text.ts';
+import { status_badge } from './status-badge.ts';
 import type { ThemeColors } from './theme.ts';
 
 export type CellStyle = {
@@ -32,41 +32,42 @@ export type Piece = { text: string; style: CellStyle };
 export type CellColors = ThemeColors & {
 	code: string;
 	link: string;
+	badge_style?: string;
 };
 
-// Inline directives change the style, never the width of the label.
 // Unknown or incomplete directives keep their label without decoration.
-export function inline_directive_style(
+export function inline_directive(
 	node: MarkdownNode,
 	colors: CellColors,
 	resolve: LinkResolver,
-): CellStyle {
+): Piece {
 	const { name, checked } = read_directive(node);
+	const text = plain_text(node);
 
-	if (!checked.ok) return {};
+	if (!checked.ok || !text) return { text, style: {} };
 
 	if (name === 'key')
-		return { fg: colors.text, bg: colors.surface, bold: true };
+		return {
+			text,
+			style: { fg: colors.text, bg: colors.surface, bold: true },
+		};
 
-	if (name === 'status') {
-		const { kind } = checked.args;
-
-		const bg =
-			kind === 'success' || kind === 'warning' || kind === 'danger'
-				? colors[kind]
-				: colors.accent;
-
-		return { fg: colors.surface, bg, bold: true };
-	}
+	if (name === 'status')
+		return status_badge(
+			text,
+			checked.args.kind,
+			colors,
+			colors.badge_style,
+		);
 
 	if (name === 'file') {
 		const path = String(checked.args.path);
 		const href = !has_scheme(path) && resolve(path, 'path');
 
-		if (href) return { fg: colors.link, href };
+		if (href) return { text, style: { fg: colors.link, href } };
 	}
 
-	return {};
+	return { text, style: {} };
 }
 
 // Flatten a cell's inline nodes into styled runs on one line.
@@ -104,15 +105,15 @@ export function cell_pieces(
 			case 'strikethrough':
 				next({ strike: true });
 				break;
-			case 'directive':
+			case 'directive': {
+				const piece = inline_directive(child, colors, resolve);
 				out.push({
-					text: plain_text(child),
-					style: {
-						...style,
-						...inline_directive_style(child, colors, resolve),
-					},
+					text: piece.text,
+					style: { ...style, ...piece.style },
 				});
 				break;
+			}
+
 			case 'code':
 				out.push({
 					text: plain_text(child),
@@ -173,7 +174,8 @@ export function wrap_pieces(
 
 	for (const { text, style } of pieces)
 		for (const ch of text) {
-			if (/\s/.test(ch)) {
+			// Keep the space on each side of a filled badge.
+			if (/\s/.test(ch) && !style.bg) {
 				if (word.length) words.push(word);
 				word = [];
 			} else word.push({ ch, style });
@@ -247,49 +249,52 @@ export type TableLayout = {
 	// Column widths fitted to the room, and as the text asks for them.
 	widths: number[];
 	natural: number[];
+	used: ReadonlyMap<MarkdownNode, number>;
 };
 
-// The rows of a table and the width of each column in cells, fitted to `available`.
+// Measure the rendered runs, including badge padding and link targets.
 export function table_layout(
 	table: MarkdownNode,
 	available: number,
+	colors: CellColors,
 	resolve: LinkResolver,
 	text_width: TextWidth,
 ): TableLayout {
 	const head = nodes_of(table, 'table_header').map(cells_of);
 	const body = nodes_of(table, 'table_row').map(cells_of);
-	const rows = [...head, ...body];
-	const columns = Math.max(0, ...rows.map((r) => r.length));
+	const natural: number[] = [];
+	const used = new Map<MarkdownNode, number>();
 
-	const natural = Array.from({ length: columns }, (_, c) =>
-		Math.max(
-			1,
-			...rows.map((row) =>
-				row[c] ? text_width(cell_text(row[c], resolve)) : 0,
-			),
-		),
-	);
+	for (const row of [...head, ...body]) {
+		for (const [column, cell] of row.entries()) {
+			const pieces = cell_pieces(
+				cell.children,
+				cell,
+				colors,
+				resolve,
+			);
+
+			const width = text_width(pieces.map((p) => p.text).join(''));
+			used.set(cell, width);
+			natural[column] = Math.max(natural[column] ?? 1, width);
+		}
+	}
 
 	return {
 		head,
 		body,
 		widths: fit_widths(natural, available),
 		natural,
+		used,
 	};
 }
 
-const cell_text = (cell: MarkdownNode, resolve: LinkResolver) =>
-	cell.children.map((x) => shown_text(x, cell, resolve)).join('');
-
 // The spaces either side of a cell's text in a column `width` wide, by the column's alignment.
 export function cell_padding(
-	cell: MarkdownNode | undefined,
+	used: number,
 	width: number,
 	align: unknown,
-	resolve: LinkResolver,
-	text_width: TextWidth,
 ): [string, string] {
-	const used = cell ? text_width(cell_text(cell, resolve)) : 0;
 	const spare = width - used;
 	let before = 0;
 

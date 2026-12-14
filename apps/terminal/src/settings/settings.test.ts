@@ -11,8 +11,8 @@ import {
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation } from '@svarness/core';
 import type { ContextStore } from '@svarness/domain';
-import { database_location } from '@svarness/sqlite';
 import { themes } from '@svarness/presentation';
+import { database_location } from '@svarness/sqlite';
 import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -79,6 +79,31 @@ test('preferences survive changing workspace', () => {
 	expect(b.activity_display).toBe('expanded');
 	expect(b.auto_name).toBe('off');
 });
+
+test.each([48, 120])(
+	'F2 previews and saves the badge style at %i columns',
+	async (width) => {
+		const store = memory();
+
+		const { keys, wait, ui } = await open_panel(
+			new Settings(store),
+			width,
+		);
+
+		await keys.typeText('badge');
+		expect(await wait('› Status badges')).toContain('‹ Solid ›');
+		keys.pressArrow('right');
+		await wait('‹  Padded  ›');
+		keys.pressArrow('right');
+		await wait('‹  Soft  ›');
+		keys.pressArrow('right');
+		await wait('‹ ○ Quiet ›');
+		keys.pressEscape();
+		keys.pressEscape();
+		await ui.waitForFrame((s) => !s.includes('Settings'));
+		expect(new Settings(store).badge_style).toBe('quiet');
+	},
+);
 
 test('compaction uses the saved token budget only while enabled', () => {
 	const store = memory();
@@ -252,16 +277,14 @@ test('the context sidecar follows the setting on each turn', async () => {
 });
 
 test('at 24 rows the settings title and the selected last row stay on screen', async () => {
-	const { keys, wait, first } = await open_panel(
-		new Settings(),
-		84,
-		24,
-	);
+	const settings = new Settings();
+	settings.set('reduce_motion', 'on');
+	const { keys, wait, first } = await open_panel(settings, 84, 24);
 
 	expect(first).toContain('Settings');
 	keys.pressKey(page_up);
 	keys.pressEnter();
-	await wait('Spinner speed');
+	await wait('› ▾ Appearance');
 	keys.pressKey(page_down);
 	await wait('› ▸ Model');
 	keys.pressArrow('up');

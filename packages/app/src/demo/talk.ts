@@ -13,7 +13,7 @@ export const components: Step = async ({ say, head, next, num }) => {
 			'}',
 			'```',
 			'',
-			'A _directive_ can sit inside a sentence, like :status[Ready](kind=success), or take a whole block, like the chart below. Directives only carry data, never code.',
+			'A _directive_ can sit inside a sentence, like :status[Ready](kind=success), or take a whole block, like the chart below. Try :key[F2] → Appearance → Status badges to change the badge style.',
 			'',
 			':::callout(kind=tip)',
 			'This callout, the chart, tree and progress bar below are all live components.',
