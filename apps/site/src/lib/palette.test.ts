@@ -12,11 +12,13 @@ it('offers the current launcher, demo scenes and each theme as commands', () => 
 	expect(matches('demo copy')).toMatchObject([
 		{ command: 'pnpx svarness --demo' },
 	]);
-	expect(matches('file edits demo')).toMatchObject([
-		{ href: '/?demo=showreel#showcase' },
-	]);
-	expect(matches('widgets demo')).toMatchObject([
-		{ href: '/browser?demo=widgets#showcase' },
+	expect(
+		matches('demo').filter((item) => item.kind === 'demo'),
+	).toMatchObject([
+		{ label: 'File edits demo', href: '/?demo=showreel#showcase' },
+		{ label: 'Components demo', href: '/?demo=components#showcase' },
+		{ label: 'Views demo', href: '/?demo=views#showcase' },
+		{ label: 'Agents demo', href: '/?demo=agents#showcase' },
 	]);
 	expect(matches('theme').map((item) => item.label)).toEqual(
 		site_themes.map((theme) => theme.name),

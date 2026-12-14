@@ -439,19 +439,16 @@ importers:
 
   apps/reels:
     dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@svarness/view':
         specifier: workspace:*
         version: link:../../packages/view
-      '@svarness/web':
-        specifier: workspace:*
-        version: link:../web
     devDependencies:
       playwright:
         specifier: 'catalog:'
         version: 1.66.0
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
 
   apps/site:
     dependencies:

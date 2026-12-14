@@ -39,6 +39,7 @@
 	},
 	"scripts": {
 		"build": "node build.ts",
+		"reels:capture": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register capture.ts",
 		"prepack": "node pack.ts strip",
 		"postpack": "node pack.ts restore",
 		"test:browser": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register --test src/browser/*.ts",

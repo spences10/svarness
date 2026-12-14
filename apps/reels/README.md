@@ -1,33 +1,32 @@
-# Reels
+# Homepage reels
 
-The browser twin's real client (`apps/web`, built by
-`@svarness/web/build`) played by a script, for the site to show in an
-iframe. No terminal and no model: a fake server stands in for both.
+`apps/terminal/capture.ts` runs scripted conversations in the terminal
+app offline. `recordings/` contains the resulting OpenTUI cell changes
+and cursor positions for each scene in `src/frames.ts`. Capture and
+playback share the
+[recording format and sizes](../../packages/view/src/reels.ts).
 
-- `src/scenes/index.ts` lists the scenes. Each script implements
-  `Scene` from `src/stage/types.ts`. The `twin` scene mirrors the
-  scripted conversation into a terminal illustration beside the real
-  browser client. The `views` scene loads a prebuilt view from
-  `apps/site/static/views/` (`build.ts`).
-- `src/stage/fake-server.ts` replaces the page's `EventSource` and
-  `fetch`: the page's `/events` stream and `POST /action`.
-- `src/stage/director.ts` is what a script can do: `ask` (types into
-  the real composer and presses Enter), `reply` (streams text in),
-  `wait`, `clear`. With `?still` it shows the end and stops. The site
-  pauses and resumes a reel by posting a `ReelControl`
-  (`src/stage/frames.ts`) to its frame, and owns reduced motion: it
-  shows the still and plays a reel only when asked.
-- `src/stage/main.ts` plays `?scene=<name>&theme=<theme>` in a loop.
+`src/main.ts` loads one recording and loops it in a canvas.
+`src/render.ts` draws the cells using the selected palette from
+`src/palette.ts`. The site posts `ReelControl` to pause or resume. For
+reduced motion it displays the last frame as a WebP until the visitor
+presses play.
+
+From the repository root:
 
 ```sh
-pnpm run --filter @svarness/reels build   # into apps/site/static/reels/build/
+pnpm run reels:capture  # regenerate recordings/
+pnpm run reels:build    # build into apps/site/static/reels/build/
+pnpm run reels:stills   # write WebPs to apps/site/src/lib/reels/
+pnpm run reels:play     # check playback in both shapes
 ```
 
-The site's `build` runs it first. Open
-`/reels/build/index.html?scene=components&theme=midnight` on the
-site's dev or preview server to watch one.
+The site builds the player before building the page
+(`apps/site/package.json`). The last two commands use Playwright
+Chromium. To see a recording on the site, open
+`/reels/build/index.html?scene=components&shape=wide&theme=midnight`.
 
-`src/stage/types.ts` uses the browser snapshot from
-`@svarness/web/wire`. From the repository root, `pnpm run reels:play`
-checks playback, and `pnpm run reels:stills` writes the scene images
-for both shapes and all built-in themes to `apps/site/src/lib/reels/`.
+`public/fonts/` contains WOFF2 subsets of the site's
+[JetBrains Mono fonts](../site/src/lib/server/og/fonts/), covering
+printable ASCII and the recordings' glyphs.
+[SIL Open Font License 1.1](public/fonts/ofl.txt).

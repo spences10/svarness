@@ -81,7 +81,7 @@
 		<QuickStart node={data.minimum_node} />
 	</section>
 
-	<LiveReel home />
+	<LiveReel />
 
 	<div
 		class="mx-auto max-w-[68rem] divide-y py-5 text-[1.0625rem] leading-relaxed text-secondary-foreground [&_h2]:text-foreground [&_code]:text-code [&_section]:grid [&_section]:gap-x-12 [&_section]:gap-y-4 [&_section]:py-[clamp(2rem,4vw,3.5rem)] md:[&_section]:grid-cols-[1fr_2fr] [&_p+p]:mt-4"
@@ -143,17 +143,6 @@
 					> to add a tool, change the colours or ask before a shell command
 					runs.
 				</p>
-			</div>
-		</section>
-		<section>
-			{@render entry('A second screen, if you want it')}
-			<div>
-				<p>
-					Type <code>/web</code> for a local browser tab with the same session.
-					It’s handy for a wide diff or a closer look at a tool call. Close
-					the tab and carry on in the terminal.
-				</p>
-				<p><a href={resolve('/browser')}>See the browser twin</a></p>
 			</div>
 		</section>
 		<section>

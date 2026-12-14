@@ -7,28 +7,6 @@ type SiteDemo = {
 	doc: string;
 };
 
-const edits_demo = {
-	name: 'showreel',
-	label: 'File edits',
-	caption:
-		'Open the diff for a new function and check the test output.',
-	doc: 'file-edits',
-} as const;
-
-const views_demo = {
-	name: 'views',
-	label: 'Views',
-	caption: 'Compare the timings from two CI runs in a chart.',
-	doc: 'views',
-} as const;
-
-const agents_demo = {
-	name: 'agents',
-	label: 'Agents',
-	caption: 'Follow two background agents as they report back.',
-	doc: 'agents',
-} as const;
-
 export const landing_copy = {
 	headline: 'Yes, another coding harness.',
 	manager_label: 'Package manager',
@@ -42,34 +20,31 @@ export const landing_copy = {
 		expand: 'Full screen',
 		shrink: 'Exit full screen',
 	},
-	reel_note: 'Scripted demo · Sample data',
+	reel_note: 'Terminal recording · Sample data',
 	home_demos: [
-		edits_demo,
+		{
+			name: 'showreel',
+			label: 'File edits',
+			caption: 'See the greeting fix in the diff for greet.ts.',
+			doc: 'file-edits',
+		},
 		{
 			name: 'components',
 			label: 'Components',
 			caption: 'See a file tree, chart and tip appear in a reply.',
 			doc: 'components',
 		},
-		views_demo,
-		agents_demo,
-	] satisfies SiteDemo[],
-	browser_demos: [
 		{
-			name: 'twin',
-			label: 'Terminal + browser',
-			caption:
-				'Send a message from the browser and see the reply in the terminal.',
-			doc: 'web',
+			name: 'views',
+			label: 'Views',
+			caption: 'Compare the timings from two CI runs in a chart.',
+			doc: 'views',
 		},
-		{ ...edits_demo, label: 'Code' },
 		{
-			name: 'widgets',
-			label: 'Widgets',
-			caption: 'Pin a file and Git status beside the conversation.',
-			doc: 'widgets',
+			name: 'agents',
+			label: 'Agents',
+			caption: 'Follow two background agents as they report back.',
+			doc: 'agents',
 		},
-		views_demo,
-		agents_demo,
-	] satisfies SiteDemo[],
+	] as const satisfies readonly SiteDemo[],
 } as const;

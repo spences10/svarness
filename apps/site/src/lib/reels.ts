@@ -1,7 +1,4 @@
-/**
- * The live reels: the browser twin's real client playing a script
- * (apps/reels), built into static/reels/build/ before the site.
- */
+/** OpenTUI recordings played on a canvas in the site's iframe (apps/reels). */
 import { frames, type ReelName } from '@svarness/reels/frames';
 
 export type { ReelControl, ReelName } from '@svarness/reels/frames';

@@ -19,18 +19,9 @@
 	import Button from './ui/button/button.svelte';
 	import * as Tabs from './ui/tabs/index.ts';
 
-	let { home = false }: { home?: boolean } = $props();
-	const { reel_controls: controls } = landing_copy;
-
-	const demos = $derived(
-		home ? landing_copy.home_demos : landing_copy.browser_demos,
-	);
-
-	let selected = $state('');
-
-	const scene = $derived(
-		demos.find((demo) => demo.name === selected) ?? demos[0],
-	);
+	const { home_demos: demos, reel_controls: controls } = landing_copy;
+	let selected = $state(0);
+	const scene = $derived(demos[selected] ?? demos[0]);
 
 	let theme = $state(default_theme);
 	let available = $state(0);
@@ -66,17 +57,16 @@
 	const still = $derived(reel_still(scene.name, shape, theme));
 
 	function select(name: string) {
-		selected = name;
+		const index = demos.findIndex((demo) => demo.name === name);
+
+		selected = index < 0 ? 0 : index;
 		chosen = null;
 	}
 
 	afterNavigate(({ to }) => {
 		const name = to?.url.searchParams.get('demo');
 
-		// Earlier homepage links used the pinned file as the edit demo.
-		if (home && name === 'widgets') select('showreel');
-		else if (name && demos.some((demo) => demo.name === name))
-			select(name);
+		if (name) select(name);
 	});
 
 	function playback() {
@@ -170,31 +160,18 @@
 		>
 			<Tabs.List
 				aria-label={landing_copy.reel_label}
-				class={home
-					? 'grid grid-cols-4 gap-(--gap) [--gap:0.25rem] max-sm:w-full max-sm:[--gap:0.125rem]'
-					: 'max-[44rem]:w-full max-[44rem]:justify-center'}
+				class="grid grid-cols-4 gap-(--gap) [--gap:0.25rem] max-sm:w-full max-sm:[--gap:0.125rem]"
 			>
-				{#if home}
-					<SelectionPill
-						selected={demos.findIndex(
-							(demo) => demo.name === scene.name,
-						)}
-						class="rounded-[0.625rem] bg-background inset-ring-link"
-					/>
-				{/if}
+				<SelectionPill
+					{selected}
+					class="rounded-[0.625rem] bg-background inset-ring-link"
+				/>
 				{#each demos as demo, index (demo.name)}
 					<Tabs.Trigger
 						value={demo.name}
-						style={home ? `grid-column: ${index + 1}` : undefined}
-						class={home
-							? 'relative row-start-1 hover:bg-transparent aria-selected:border-transparent aria-selected:bg-transparent max-sm:px-0 max-sm:text-[clamp(0.625rem,3.3vw,0.875rem)]'
-							: 'max-[44rem]:px-2 max-[44rem]:text-[0.8125rem] max-[55rem]:[&_svg]:hidden'}
+						style={`grid-column: ${index + 1}`}
+						class="relative row-start-1 hover:bg-transparent aria-selected:border-transparent aria-selected:bg-transparent max-sm:px-0 max-sm:text-[clamp(0.625rem,3.3vw,0.875rem)]"
 					>
-						{#if !home && demo.name !== 'components'}
-							<Icon
-								name={demo.name === 'showreel' ? 'code' : demo.name}
-							/>
-						{/if}
 						{demo.label}
 					</Tabs.Trigger>
 				{/each}

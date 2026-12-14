@@ -59,15 +59,17 @@ the generated files before replacing local variants. Dependencies in
 - `src/routes/layout.css` sets Victor Mono with ligatures;
   `src/routes/syntax.css` maps mdsvex tokens to the app’s syntax
   colours and styles.
-- The homepage and `/browser` use
-  `src/lib/components/live-reel.svelte`. Each page lists its scenes in
-  `src/lib/messaging/landing.ts`. When visible, the selected scene
-  runs the browser twin’s real client against the scripted server in
-  `apps/reels`. With reduced motion it shows a still until the visitor
-  presses play. `build` builds the reels first; run
-  `pnpm run reels:build` from the repository root before `dev`, and
-  `pnpm run reels:stills` to refresh the images after a scene or
-  browser UI change.
+- The homepage lists its demos in `src/lib/messaging/landing.ts`.
+  `src/lib/components/live-reel.svelte` plays the selected OpenTUI
+  recording on a canvas when visible. The frame matches the available
+  width and site theme. With reduced motion, the still stays on screen
+  until the visitor presses play.
+- `build` builds the player in `apps/reels` from the checked-in JSON
+  recordings. Before `dev`, run `pnpm run reels:build` from the
+  repository root. After a scene or terminal UI change, run
+  `pnpm run reels:capture` to refresh the recordings, then
+  `pnpm run reels:build` and `pnpm run reels:stills` to refresh the
+  player and stills.
 - Machine files: `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
   `/robots.txt`, and each doc as markdown at `/docs/<page>.md`
   (`src/lib/server/machine-files.ts`). Every page links to `/llms.txt`
