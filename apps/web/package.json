@@ -22,6 +22,7 @@
 		"@svarness/views": "workspace:*",
 		"bits-ui": "catalog:",
 		"es-module-lexer": "catalog:",
+		"layerchart": "catalog:",
 		"svelte": "catalog:",
 		"valibot": "catalog:",
 		"ws": "catalog:"

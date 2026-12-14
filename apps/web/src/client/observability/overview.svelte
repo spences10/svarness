@@ -13,7 +13,7 @@
 		tokens_text,
 	} from '@svarness/view';
 	import StatTiles from '../primitives/stat-tiles.svelte';
-	import ToolBars from '../tool-bars.svelte';
+	import ToolChart from '../primitives/tool-chart.svelte';
 	import DayBars from './day-bars.svelte';
 	import { report_days } from './report.ts';
 	import SessionTable from './session-table.svelte';
@@ -65,15 +65,6 @@
 				: 'No timed requests',
 		},
 	]);
-
-	const bars = $derived(
-		data.slowest_tools.map((tool) => ({
-			name: tool.name,
-			calls: tool.calls,
-			errors: tool.errors,
-			avg_ms: tool.total_ms / tool.calls,
-		})),
-	);
 </script>
 
 {#if !t.sessions}
@@ -98,7 +89,7 @@
 					>All tools →</a
 				>
 			</header>
-			<ToolBars tools={bars} />
+			<ToolChart tools={data.slowest_tools} field="total_ms" />
 		</section>
 		<section class="card">
 			<header>

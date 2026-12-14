@@ -1,4 +1,10 @@
+/* LayerChart's scoped component styles use this layer order. */
+@layer theme, base, components, utilities;
 :root {
+	--color-surface-100: var(--surface);
+	--color-surface-200: var(--border);
+	--color-surface-300: var(--surface);
+	--color-surface-content: var(--text);
 	--bg: #101724;
 	--surface: #1b2638;
 	--text: #eef3fa;

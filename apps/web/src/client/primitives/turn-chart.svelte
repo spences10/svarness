@@ -1,84 +1,94 @@
 <script lang="ts">
-	import {
-		duration_text,
-		trace_ticks,
-		type TraceActivity,
-	} from '@svarness/view';
+	import { duration_text, type TraceActivity } from '@svarness/view';
+	import { defaultChartPadding } from 'layerchart';
+	import { BarChart } from 'layerchart/svg';
 
 	let { turns }: { turns: TraceActivity['turns'] } = $props();
 
-	const peak = $derived(
-		Math.max(0, ...turns.map((t) => t.elapsed_ms)),
-	);
-
 	const series = [
-		{ field: 'model_elapsed_ms', label: 'Model' },
-		{ field: 'tool_elapsed_ms', label: 'Tools' },
-		{ field: 'check_elapsed_ms', label: 'Checks' },
-		{ field: 'overlap_ms', label: 'Overlap' },
-		{ field: 'unattributed_ms', label: 'Unattributed' },
+		{ key: 'model_elapsed_ms', label: 'Model', color: 'var(--user)' },
+		{
+			key: 'tool_elapsed_ms',
+			label: 'Tools',
+			color: 'var(--accent)',
+		},
+		{
+			key: 'check_elapsed_ms',
+			label: 'Checks',
+			color: 'var(--warning)',
+		},
+		{ key: 'overlap_ms', label: 'Overlap', color: 'var(--success)' },
+		{
+			key: 'unattributed_ms',
+			label: 'Unattributed',
+			color: 'color-mix(in srgb, var(--muted) 60%, transparent)',
+		},
 	] as const;
 
 	const visible = $derived(
 		series.filter(
-			({ field }) =>
-				field !== 'overlap_ms' || turns.some((t) => t.overlap_ms > 0),
+			({ key }) =>
+				key !== 'overlap_ms' || turns.some((t) => t.overlap_ms > 0),
 		),
 	);
 
-	function describe(turn: TraceActivity['turns'][number]) {
-		return [
-			`Turn ${turn.label}`,
-			turn.interrupted && 'Interrupted',
-			turn.unfinished && 'No end event',
-			`${duration_text(turn.elapsed_ms)} elapsed`,
-			...visible.map(
-				({ field, label }) =>
-					`${label} ${duration_text(turn[field])}`,
-			),
-		]
-			.filter(Boolean)
-			.join(' · ');
-	}
+	const headers = $derived(
+		new Map(
+			turns.map((turn) => [
+				turn.label,
+				[
+					`Turn ${turn.label}`,
+					turn.interrupted && 'Interrupted',
+					turn.unfinished && 'No end event',
+					`${duration_text(turn.elapsed_ms)} elapsed`,
+				]
+					.filter(Boolean)
+					.join(' · '),
+			]),
+		),
+	);
 </script>
 
 <section class="turn-chart" aria-label="Elapsed time by turn">
 	<header>
 		<h2>Elapsed time by turn</h2>
-		{#each visible as item (item.field)}
-			<small class={item.field}>{item.label}</small>
+		{#each visible as item (item.key)}
+			<small style:--series={item.color}>{item.label}</small>
 		{/each}
 	</header>
 	<div class="turn-plot">
-		<div class="turn-axis muted" aria-hidden="true">
-			{#each trace_ticks(peak) as tick (tick.percent)}
-				<small>{tick.label}</small>
-			{/each}
-		</div>
-		<div class="turn-bars">
-			{#each turns as turn (turn.run.turn_id)}
-				{@const label = describe(turn)}
-				<div
-					class="turn-stack"
-					role="img"
-					aria-label={label}
-					title={label}
-				>
-					{#each visible as item (item.field)}
-						<span
-							class={item.field}
-							style:height="{peak
-								? (100 * turn[item.field]) / peak
-								: 0}%"
-						></span>
-					{/each}
-					<small class={{ warning: turn.interrupted }}
-						>{turn.label}{turn.interrupted ? '!' : ''}</small
-					>
-				</div>
-			{/each}
-		</div>
+		<BarChart
+			data={turns}
+			x="label"
+			seriesLayout="stack"
+			series={visible}
+			bandPadding={turns.length > 15 ? 0.25 : 0.5}
+			props={{
+				bars: { radius: 2, strokeWidth: 0 },
+				yAxis: { format: duration_text, ticks: 4 },
+				tooltip: {
+					header: {
+						format: (label: string) => headers.get(label) ?? label,
+					},
+					item: { format: duration_text },
+					hideTotal: true,
+				},
+			}}
+			padding={defaultChartPadding({ left: 62, bottom: 24 })}
+		/>
 	</div>
+	<ul class="chart-values">
+		{#each turns as turn (turn.run.turn_id)}
+			<li>
+				{headers.get(turn.label)} · {visible
+					.map(
+						({ key, label }) =>
+							`${label} ${duration_text(turn[key])}`,
+					)
+					.join(' · ')}
+			</li>
+		{/each}
+	</ul>
 	<small class="muted"
 		>Parallel calls count once. Unattributed time falls outside
 		completed calls.</small

@@ -18,7 +18,8 @@ const frame_entry = fileURLToPath(
 const module_path = (id: string) => id.split('?')[0] ?? id;
 
 // Svelte for the browser: components, and rune modules once Vite has
-// stripped their types. Styles are external (app.css).
+// stripped their types. LayerChart ships scoped styles with its components;
+// the app's own styles are external (app.css).
 export const svelte_client_plugins: Plugin[] = [
 	{
 		name: 'svelte-client',
@@ -32,7 +33,9 @@ export const svelte_client_plugins: Plugin[] = [
 				code: compile(await readFile(path, 'utf8'), {
 					filename: path,
 					generate: 'client',
-					css: 'external',
+					css: path.includes('/layerchart/')
+						? 'injected'
+						: 'external',
 				}).js.code,
 				map: null,
 			};
@@ -97,6 +100,8 @@ export async function bundle_script(
 			write: false,
 			minify: true,
 			emptyOutDir: false,
+			// Each server exposes just one script, including LayerChart's lazy imports.
+			rolldownOptions: { output: { codeSplitting: false } },
 			lib: { entry: input, formats: [format], name: 'svarness' },
 		},
 	});

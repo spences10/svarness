@@ -2,7 +2,6 @@
 	import type { ObservabilityTools } from '@svarness/core';
 	import {
 		ago,
-		bar_widths,
 		compact,
 		duration_text,
 		failures_title,
@@ -13,6 +12,7 @@
 	} from '@svarness/view';
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import StatTiles from '../primitives/stat-tiles.svelte';
+	import ToolChart from '../primitives/tool-chart.svelte';
 	import { project_label } from './report.ts';
 
 	let { data }: { data: ObservabilityTools } = $props();
@@ -37,10 +37,6 @@
 
 	const slowest = $derived(
 		tools.toSorted((a, b) => b.p95_ms - a.p95_ms).slice(0, 12),
-	);
-
-	const widths = $derived(
-		bar_widths(slowest.map((tool) => tool.p95_ms)),
 	);
 
 	const calls_label = $derived(calls === 1 ? 'call' : 'calls');
@@ -175,15 +171,7 @@
 		</section>
 		<section class="card">
 			<h2>Slowest tools · p95</h2>
-			<ol class="tool-latency">
-				{#each slowest as tool, i (tool.name)}
-					<li>
-						<span title={tool.name}>{tool.name}</span>
-						<span class="bar" style:width="{widths[i] * 100}%"></span>
-						{duration_text(tool.p95_ms)}
-					</li>
-				{/each}
-			</ol>
+			<ToolChart tools={slowest} field="p95_ms" />
 		</section>
 	</div>
 	<section class="card tool-table">

@@ -5,23 +5,14 @@
 .turn-chart h2 {
 	margin-right: auto;
 }
-.turn-chart .tool_elapsed_ms,
 .trace-span.tool {
 	--series: var(--accent);
 }
-.turn-chart .model_elapsed_ms,
 .trace-span.request {
 	--series: var(--user);
 }
-.turn-chart .check_elapsed_ms,
 .trace-span.check {
 	--series: var(--warning);
-}
-.turn-chart .overlap_ms {
-	--series: var(--success);
-}
-.turn-chart .unattributed_ms {
-	--series: color-mix(in srgb, var(--muted) 60%, transparent);
 }
 .turn-chart header small::before {
 	content: '';
@@ -33,52 +24,8 @@
 	margin-right: 0.4rem;
 }
 .turn-plot {
-	--height: 8rem;
+	height: 12rem;
 	margin-top: 0.7rem;
-	display: grid;
-	grid-template-columns: max-content minmax(0, 1fr);
-	gap: 0.7rem;
-}
-.turn-axis {
-	display: flex;
-	flex-direction: column-reverse;
-	justify-content: space-between;
-	text-align: right;
-	line-height: 0;
-	height: var(--height);
-}
-.turn-bars {
-	display: flex;
-	gap: 0.45rem;
-	overflow-x: auto;
-	padding: 0 0.3rem 1.5rem;
-	background: repeating-linear-gradient(
-		var(--line) 0 1px,
-		transparent 1px calc(var(--height) / 4)
-	);
-}
-.turn-stack {
-	display: flex;
-	flex-direction: column-reverse;
-	flex: 1 0 3rem;
-	max-width: 5rem;
-	height: var(--height);
-	position: relative;
-}
-.turn-stack:hover {
-	background: var(--line);
-}
-.turn-stack span {
-	background: var(--series);
-}
-.turn-stack small {
-	position: absolute;
-	top: 100%;
-	width: 100%;
-	text-align: center;
-}
-.turn-stack small:not(.warning) {
-	color: var(--muted);
 }
 
 .trace-prompt h2 {

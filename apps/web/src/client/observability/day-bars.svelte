@@ -1,43 +1,54 @@
 <script lang="ts">
 	import type { ObservabilityDay } from '@svarness/core';
-	import { bar_widths, money } from '@svarness/view';
+	import { money } from '@svarness/view';
+	import { defaultChartPadding } from 'layerchart';
+	import { BarChart } from 'layerchart/svg';
 
 	let {
 		days,
 		field,
 		label,
 	}: {
-		days: readonly ObservabilityDay[];
+		days: ObservabilityDay[];
 		field: 'cost_usd' | 'turns';
 		label: string;
 	} = $props();
 
-	const values = $derived(days.map((d) => d[field]));
-	const heights = $derived(bar_widths(values));
-	const dense = $derived(days.length > 8);
-	const peak = $derived(heights.indexOf(1));
+	const format = $derived(field === 'cost_usd' ? money : String);
 
-	const shown = (value: number) =>
-		field === 'cost_usd' ? money(value) : String(value);
+	// Counts have no fractional ticks, even on a single-turn day.
+	const axis_label = (value: number) =>
+		field === 'turns' && !Number.isInteger(value)
+			? ''
+			: format(value);
+
+	const color = $derived(
+		field === 'cost_usd' ? 'var(--accent)' : 'var(--user)',
+	);
 </script>
 
-<div
-	class={['day-bars', { dense, turns: field === 'turns' }]}
-	role="group"
-	aria-label={label}
->
-	{#each days as d, i (d.day)}
-		{@const title = `${d.day}: ${shown(values[i])}`}
-		<div role="img" aria-label={title} {title}>
-			<span style:height="{heights[i] * 100}%"></span>
-			{#if !dense || i === peak}
-				<small>{shown(values[i])}</small>
-			{/if}
-			{#if !dense || i === 0 || i === days.length - 1 || (i % 7 === 0 && i < days.length - 4)}
-				<time datetime={d.day}>{d.day.slice(5)}</time>
-			{/if}
-		</div>
-	{:else}
-		No daily activity.
-	{/each}
-</div>
+{#if days.length}
+	<div class="daily-chart" role="group" aria-label={label}>
+		<BarChart
+			data={days}
+			x="day"
+			y={field}
+			series={[{ key: field, label, color }]}
+			bandPadding={days.length > 10 ? 0.3 : 0.5}
+			props={{
+				bars: { radius: 4, strokeWidth: 0 },
+				xAxis: { format: (day: string) => day.slice(5), ticks: 7 },
+				yAxis: { format: axis_label, ticks: 4 },
+				tooltip: { item: { format } },
+			}}
+			padding={defaultChartPadding({ left: 64, bottom: 24 })}
+		/>
+		<ul class="chart-values">
+			{#each days as row (row.day)}<li>
+					{row.day}: {format(row[field])}
+				</li>{/each}
+		</ul>
+	</div>
+{:else}
+	No daily activity.
+{/if}

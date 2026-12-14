@@ -117,56 +117,17 @@
 .observability .failures a:hover strong {
 	text-decoration: underline;
 }
-.observability .day-bars {
-	display: flex;
-	justify-content: space-around;
-	padding: 1.6rem 0 1.8rem;
-	overflow-x: auto;
-	color: var(--muted);
-	font-size: 0.8rem;
+.daily-chart {
+	height: 14rem;
 }
-.day-bars > div {
-	display: flex;
-	flex-direction: column-reverse;
-	align-items: center;
-	position: relative;
-	flex: 1 0 4rem;
-	height: 9rem;
-	border-bottom: 1px solid var(--line);
-	background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 /
-		100% 3rem;
-}
-.day-bars.dense > div {
-	flex-basis: 0.9rem;
-}
-.day-bars > div:hover {
-	background-color: var(--surface);
-}
-.day-bars span {
-	background: var(--accent);
-	border-radius: 0.2rem 0.2rem 0 0;
-	width: 66%;
-	max-width: 3rem;
-	flex: none;
-}
-.day-bars.turns span {
-	background: var(--user);
-}
-.day-bars small {
-	color: var(--text);
-	font-size: 0.75rem;
-}
-.day-bars time {
+.chart-values {
 	position: absolute;
-	top: calc(100% + 0.3rem);
-	white-space: nowrap;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
-.day-bars.dense > div:first-child,
-.day-bars.dense > div:last-child {
-	min-width: 3rem;
-}
-.observability .failures,
-.tool-latency {
+.observability .failures {
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -202,24 +163,6 @@
 	-webkit-line-clamp: 3;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-}
-.tool-latency li {
-	display: grid;
-	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 6rem;
-	align-items: center;
-	gap: 0.8rem;
-	text-align: right;
-	line-height: 2rem;
-}
-.tool-latency span {
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	overflow: hidden;
-}
-.tool-latency .bar {
-	background: var(--accent);
-	border-radius: 0.2rem;
-	height: 0.85rem;
 }
 .tool-table .trace-controls {
 	margin-bottom: 1rem;
