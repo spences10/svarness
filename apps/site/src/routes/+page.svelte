@@ -84,41 +84,38 @@
 	<LiveReel />
 
 	<div
-		class="mx-auto max-w-[68rem] divide-y py-5 text-[1.0625rem] leading-relaxed text-secondary-foreground [&_h2]:text-foreground [&_code]:text-code [&_section]:grid [&_section]:gap-x-12 [&_section]:gap-y-4 [&_section]:py-[clamp(2rem,4vw,3.5rem)] md:[&_section]:grid-cols-[1fr_2fr] [&_p+p]:mt-4"
+		class="mx-auto max-w-272 divide-y py-5 text-[1.0625rem] leading-relaxed text-secondary-foreground [&_h2]:text-foreground [&_code]:text-code [&_section]:grid [&_section]:gap-x-12 [&_section]:gap-y-4 [&_section]:py-[clamp(2rem,4vw,3.5rem)] md:[&_section]:grid-cols-[1fr_2fr] [&_p+p]:mt-4"
 	>
 		<section>
-			{@render entry('Try the edit yourself')}
+			{@render entry('Try the cart fix yourself')}
 			<div>
 				<p>
-					Start the <a
-						href={doc_path('getting-started') +
-							'#try-the-offline-demo'}>offline tour</a
-					>. The model is scripted, but it edits real files in a
-					temporary folder. Type these in svarness, one at a time.
+					The recordings use a sample shop. To reproduce the file
+					edit,
+					<a href={doc_path('examples') + '#fix-a-failing-test'}
+						>set up the two cart files</a
+					>. Start svarness without <code>--demo</code>, connect a
+					<a href={doc_path('providers')}>provider</a> and choose a model.
 				</p>
 				<dl
 					class="my-6 grid items-baseline gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr] sm:gap-y-4 [&_dt]:font-mono [&_dt]:text-base [&_dt]:text-code [&_dd]:max-sm:mb-3"
 				>
-					<dt>/watch file greet.ts</dt>
+					<dt>/watch file total.mjs</dt>
+					<dd>Pin the function that adds up the prices.</dd>
+					<dt>Fix the empty cart failure.</dt>
 					<dd>
-						Pin the file. The function takes a name but ignores it.
-					</dd>
-					<dt>fix the greeting</dt>
-					<dd>
-						Watch the return value change. Click the edited file in
-						the reply to open the diff.
+						Ask the model to change only <code>total.mjs</code> and rerun
+						the tests. Click the edited file to see the diff.
 					</dd>
 					<dt>/undo</dt>
-					<dd>The original line comes back in the pinned file.</dd>
+					<dd>Watch the original line return in the pinned file.</dd>
 				</dl>
 				<p>
-					For a live project, start without <code>--demo</code>. Use
-					<a href={doc_path('providers')}><code>/login</code></a>
-					to connect a provider and <code>/model</code> to choose a
-					model.
-					<a href={doc_path('examples') + '#fix-a-failing-test'}
-						>Try it on a failing test</a
-					>.
+					No API key? The <a
+						href={doc_path('examples') + '#watch-a-file-change'}
+						>offline tour</a
+					>
+					uses a separate greeting example in a temporary folder.
 				</p>
 			</div>
 		</section>

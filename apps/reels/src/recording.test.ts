@@ -23,7 +23,29 @@ for (const scene of reel_names) {
 			expect(timeline[0].splash).toBeDefined();
 			expect(timeline[1].splash).toEqual(timeline[0].splash);
 			expect(timeline.at(-1)?.splash).toBeUndefined();
-			expect(timeline.at(-1)?.tick).toBeLessThan(tape.ticks);
+			// The last frame doubles as the reduced-motion poster. Keep the
+			// outcome visible for three seconds, without a pointer or overlay.
+			const poster = timeline.at(-1)!;
+			expect(tape.ticks - poster.tick).toBeGreaterThanOrEqual(
+				3 * tape.fps,
+			);
+			expect(poster.mouse).toBeNull();
+
+			const text = poster.rows
+				.map((row) => row.map(([, value]) => value).join(''))
+				.join('\n');
+
+			expect(text).not.toMatch(
+				/File preview|Review answers|Working…/,
+			);
+			expect(text).toContain(
+				{
+					showreel: '2 passed',
+					components: 'Release blocked',
+					views: '28s → 88s',
+					agents: 'rerun both tests',
+				}[scene],
+			);
 
 			const full_rows = Array(tape.rows).fill(tape.cols);
 

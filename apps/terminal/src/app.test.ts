@@ -5,6 +5,7 @@ import { take_reload } from '@svarness/app/reload';
 import { revert_text } from '@svarness/app/revert-text';
 import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import { test_services as services } from '@svarness/app/test/services';
 import { open_test_session } from '@svarness/app/test/session';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { open_context } from '@svarness/context';
@@ -73,43 +74,6 @@ for (const width of [48, 120])
 			await ui.dispose();
 		}
 	});
-
-function services(overrides: Partial<AppServices> = {}): AppServices {
-	return {
-		workspace: '/work',
-		list_sessions: () => [],
-		resume_session() {},
-		new_session() {},
-		current_session: () => 'current',
-		session_title: () => undefined,
-		rename_session: (title) => title.trim(),
-		branch_session: () => ({ draft: '', images: [] }),
-		async list_files() {
-			return { entries: [], omitted: false };
-		},
-		async read_file() {
-			return '';
-		},
-		open_url: async () => false,
-		copy_text: async () => true,
-		read_clipboard: async () => undefined,
-		usage: () => ({
-			totals: {
-				turns: 0,
-				requests: 0,
-				tools: 0,
-				tool_errors: 0,
-				input_tokens: 0,
-				output_tokens: 0,
-				cache_read_tokens: 0,
-				cost_usd: 0,
-				duration_ms: 0,
-			},
-			tools: [],
-		}),
-		...overrides,
-	};
-}
 
 type MountOptions = {
 	services?: AppServices;
