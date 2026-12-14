@@ -7,20 +7,21 @@ description:
 
 # Project trust
 
-A trusted folder may load its own files that start programs. Today
-that is two things: MCP servers added by
-`<workspace>/.svarness/mcp.json` (see mcp), and the extension files in
-`<workspace>/.svarness/extensions/` (see
+A trusted folder may load its own files that start programs: MCP
+servers added by `<workspace>/.svarness/mcp.json` (see mcp), and the
+extension files in `<workspace>/.svarness/extensions/` (see
 [custom extensions](custom-extensions.md); `/extensions` lists what
 loaded). Until the folder is trusted, `mcp.json` may only set
 `enabled` and `timeout` on servers from your user file, and no project
 extension loads.
 
-`svarness eval run` applies the same decision to the cases in
-`<workspace>/.svarness/evals/`, which run commands as you (see
-[evals](evals.md#run-on-your-own-project)); it decides by steps 2 to 4
-below, and has no question, so an undecided folder needs `--approve`,
-a saved answer from `/trust` or the setting.
+Verifying or running a [replay in chat](workflows.md#save-a-replay)
+requires project trust because setup and checks run as you. If trust
+is undecided, svarness asks then. In the shell, `svarness eval verify`
+and `svarness eval run` check trust for
+[cases inside the project](evals.md#run-on-your-own-project) using
+steps 2 to 4 below. They can't ask, so an undecided folder needs
+`--approve`, a saved answer from `/trust` or the setting.
 
 Trust does not limit what the model's tools do. It decides which
 project files load.

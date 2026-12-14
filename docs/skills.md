@@ -45,18 +45,19 @@ When saving, reuse an existing matching skill rather than creating a
 second one. Leave out transcripts, credentials, one-off paths and
 unverified steps. Saving does not require running the workflow again.
 
-## Compare or simplify a workflow
+## Set a project preference
 
-Ask “Which model was cheapest on my last bug fix?” The model can use
-`workflow_advice` to read the same evidence as `/eval recommend`.
-Without results there is no measured winner.
+After a successful migration, ask “Always use that approach for
+migrations in this project.” Ask to see the skill it saved. Its
+`description` tells the model when to use it; the body gives the steps
+and checks. The [preference](../packages/model/src/agent-context.ts)
+guides future replies without changing your default model.
 
-Ask “Does a separate reviewer help? Try it both ways.” A
-[strategy](evals.md#compare-workflows) assigns models, instructions
-and tools to roles. The runner can test removing the reviewer or
-changing just one model. A winning strategy can become an editable
-project skill. It only runs when requested; change its description to
-match the tasks you want it to cover.
+To narrow it, say “Use this only for database migrations.” To remove
+the preference but keep the skill, say “Only use it when I ask by
+name.” You can also edit the description yourself. To test a different
+approach on the original task,
+[save a replay](workflows.md#save-a-replay).
 
 ## Where it reads
 

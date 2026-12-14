@@ -66,6 +66,11 @@ files, system faults) is hidden and the model gets a generic failure.
 Source:
 [packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
 
+In a live session, ask the main agent to
+[save a replay or compare models](workflows.md). `workflow_advice`
+reads existing results. `workflow` can inspect, save, verify, preview
+or run a replay.
+
 ## Codemode
 
 The model's `codemode` tool runs JavaScript in a QuickJS VM with only

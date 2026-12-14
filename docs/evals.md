@@ -7,19 +7,15 @@ description:
 
 # Evals
 
-Ask “Which model worked best on this project?” or type `/eval`.
-`/eval recommend [case]` and the model's `workflow_advice` tool show
-saved comparisons and workspace history separately. They don't run
-benchmarks or switch models. To create a comparison,
-[save a task](#save-a-case-from-a-session) then
-[try a skill](#try-a-skill) or
-[compare workflows](#compare-workflows). The `improve` command is only
-for this repository.
+To save a task or compare models in chat, start with
+[Workflows and replays](workflows.md). For terminal commands, type
+`/eval` in chat or use [`svarness eval`](#run-on-your-own-project) in
+your shell. The `improve` command is only for this repository.
 
-**Real runs call your model providers and bill your account.** Each
-run is a full tool loop with several model requests, and there is one
-run per case, attempt and model. Start with one case, one attempt and
-a cheap model.
+_Real runs call your model providers and bill your account._ Each run
+is a full tool loop with several model requests, and there is one run
+per case, attempt and model. Start with one case, one attempt and a
+cheap model.
 
 ## Run
 
@@ -126,24 +122,10 @@ or team tools. Use a self-contained skill for this comparison
 
 ## Compare workflows
 
-Ask “Compare one model with a team on the pagination fix.” Start with
-an existing case and a plain model. A strategy is a JSON file, for
-example `.svarness/strategies/bug-team.json`. Replace the model IDs
-with ones from `/model`:
-
-```json
-{
-	"name": "bug-team",
-	"steps": [
-		{ "role": "implement", "model": "provider/fast" },
-		{
-			"role": "rescue",
-			"model": "provider/strong",
-			"thinking": "high"
-		}
-	]
-}
-```
+Start with an existing case and a plain model. Save the
+[example strategy](workflows.md#optimize-a-workflow) as
+`.svarness/strategies/bug-team.json` and replace the model IDs with
+ones from `/model`:
 
 ```sh
 svarness eval verify --case pagination
@@ -395,9 +377,9 @@ case format and the writing are in `packages/eval-case`, which
 - It refuses, naming the reason, when the workspace is not in a git
   repository, the repository has no commits, no turn changed files, a
   recorded change was over 256 KiB and was not kept
-  ([undo-rewind-branch](undo-rewind-branch.md)), the name is not one
-  lowercase word, or a case of that name exists. A turn still running
-  waits: the command is queued after the reply.
+  ([undo-rewind-branch](undo-rewind-branch.md)), or the
+  [case name](../packages/eval-case/src/write-case.ts) is invalid or
+  taken. During a reply, `/eval save` waits until the reply ends.
 - `svarness eval run` rejects the case until you add a check to
   `case.json`. Use `--case other` to run a different case.
 - The result names the folder and
