@@ -94,7 +94,7 @@ export const commands: readonly Choice[] = [
 		id: 'eval',
 		label: '/eval',
 		description:
-			'Turn the latest turn that changed files into an eval case · save',
+			'Compare models and save eval cases · recommend, save, turns, help',
 		changes: true,
 	},
 	{
@@ -117,7 +117,8 @@ export const commands: readonly Choice[] = [
 	{
 		id: 'skills',
 		label: '/skills',
-		description: 'List agent skills and which were loaded',
+		description:
+			'Browse reusable workflows and see which skills loaded',
 	},
 	{
 		id: 'context',

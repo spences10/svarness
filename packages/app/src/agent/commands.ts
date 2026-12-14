@@ -26,6 +26,9 @@ export function skills_text(
 		info.skills.length
 			? `Skills · ${info.skills.length} found, ${loaded.length} loaded this session`
 			: 'No skills found. Add .agents/skills/<name>/SKILL.md here or in ~/.agents/skills.',
+		loaded.length === 1
+			? `Ask “Can we simplify the skill ${loaded[0]}?”`
+			: 'Ask “Save what we just did as a workflow” to make a reusable skill.',
 		...lines,
 		...info.warnings.map((w) => `Warning · ${w}`),
 	].join('\n');

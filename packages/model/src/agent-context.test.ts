@@ -371,6 +371,19 @@ test('the prompt lists the skill and reading its SKILL.md announces it, by any p
 	expect(skill_names(tilde.events)).toEqual(['deploy']);
 });
 
+test('a workflow saved during a session is discoverable on the next turn without a reload', async () => {
+	const { home, cwd, skills } = project_fixture();
+	const agent = create_agent_source(cwd, () => true, home);
+	expect(agent.info().skills).toEqual([]);
+	const path = join(skills, 'check-fix', 'SKILL.md');
+	write(path, skill('check-fix', 'Use when fixing a failing test.'));
+	const { requests, events } = await read_turn(agent, path);
+	expect(requests[0].systemPrompt).toContain(
+		'<name>check-fix</name>',
+	);
+	expect(skill_names(events)).toEqual(['check-fix']);
+});
+
 test('other reads, failed reads and hidden skills show no marker', async () => {
 	const { home, cwd, skills } = project_fixture();
 	write(

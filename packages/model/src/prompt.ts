@@ -1,5 +1,9 @@
-import type { ExtraTool, ReplyInput } from '@svarness/domain';
 import { directives_prompt } from '@svarness/directives/prompt';
+import {
+	workflow_advice_name,
+	type ExtraTool,
+	type ReplyInput,
+} from '@svarness/domain';
 import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
 import { agent_prompt, type AgentContext } from './agent-context.ts';
@@ -22,6 +26,7 @@ export type PromptParts = {
 	views: boolean;
 	recall: boolean;
 	capabilities?: string;
+	workflow_advice?: boolean;
 	docs: boolean;
 	// Groups of tools only codemode scripts call, such as MCP servers.
 	script_groups?: readonly ScriptGroup[];
@@ -38,6 +43,22 @@ type ScriptGroup = NonNullable<ExtraTool['group']>;
 // One named piece of the system prompt. The text includes the space that
 // separates it from the next piece, so the pieces join into the prompt.
 export type PromptSection = { name: string; text: string };
+
+function workflow_hint(parts: PromptParts) {
+	if (
+		!parts.tools ||
+		!parts.change ||
+		!parts.docs ||
+		parts.role_remote
+	)
+		return '';
+
+	const advice = parts.workflow_advice
+		? ` For model or workflow choices, call ${workflow_advice_name} without arguments first. Use relevant measured results, not guesses or unrelated session history.`
+		: '';
+
+	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${advice} For replay, optimization or experiments read "evals". Use the simplest matching case and show the user any /eval command they need to type. Only run paid trials when requested. `;
+}
 
 // The prompt in its pieces, in order. Project files and the skill list are
 // not here: they come from the agent context (`agent_prompt`).
@@ -120,6 +141,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 					? " Your personal role is a file on the user's machine, which you cannot edit from here; if they ask to change it, tell them to edit it themselves. "
 					: '',
 		},
+		{ name: 'Workflows', text: workflow_hint(parts) },
 		{
 			name: 'Extensions',
 			text:
@@ -224,6 +246,11 @@ export function reply_parts(
 			loaded?.role ??
 			(loaded?.role_file ? read_role(loaded.role_file) : undefined),
 		change: !!input.on_change,
+		workflow_advice: input.extra_tools?.some(
+			(tool) =>
+				tool.name === workflow_advice_name &&
+				tool.codemode !== 'only',
+		),
 		command: !!input.on_command,
 		context: !!input.context,
 		widgets: !!input.widgets,

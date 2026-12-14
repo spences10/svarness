@@ -76,6 +76,11 @@ Each line links to the page that describes it.
 - Model-written views: [views](docs/views.md).
 - The model offers a list to choose from:
   [ask_user](docs/ask-user.md).
+- Ask “Save what we just did as a workflow” to create a reusable
+  [skill](docs/skills.md). Ask “Would a cheaper model handle this?” to
+  see project evidence.
+  [Compare workflows](docs/evals.md#compare-workflows) on the same
+  tasks, remove steps one at a time and save the winner.
 - [Background agents](docs/agents.md) report through a team mailbox.
   Use `/agents` to open an agent's conversation and watch it live.
 - Sandbox providers (Docker Cloud, Daytona) for agents, with keys,

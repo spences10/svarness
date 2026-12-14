@@ -7,7 +7,10 @@ import { context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import { command_options } from '@svarness/app/local-ports';
 import { merge_asker } from '@svarness/app/merge-question';
-import type { AppServices } from '@svarness/app/services';
+import type {
+	AdviceServices,
+	AppServices,
+} from '@svarness/app/services';
 import { image_policy } from '@svarness/app/settings/image-fields';
 import { sandbox_settings } from '@svarness/app/settings/sandbox-fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
@@ -28,7 +31,10 @@ import type {
 	ModelAccess,
 	Selection,
 } from '@svarness/model';
-import { observe_model } from '@svarness/observability';
+import {
+	model_history_text,
+	observe_model,
+} from '@svarness/observability';
 import type { ReadTools, SandboxPlace } from '@svarness/team';
 import {
 	bind_team,
@@ -77,10 +83,13 @@ function start_session(
 		setting: () => settings.project_trust,
 	});
 
+	const advice = eval_services(cwd);
+
 	// Extensions' keys sit beside the model's.
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
+		advice,
 		session: session.id,
 		questions,
 		...extension_settings(settings),
@@ -89,7 +98,19 @@ function start_session(
 		extension_files: flags?.extensions,
 	});
 
-	return { trust, extensions, questions };
+	return { trust, extensions, questions, advice };
+}
+
+// The conversation adds workspace history if it has an observability log.
+function eval_services(workspace: string): AdviceServices {
+	return {
+		async eval_advice(case_name) {
+			const { project_advice } =
+				await import('@svarness/eval/command');
+
+			return project_advice(workspace, case_name);
+		},
+	};
 }
 
 // The model for a live session, and the source of its context files and
@@ -149,13 +170,16 @@ export function open_live_model(
 		() => settings.suggest === 'on',
 	);
 
-	const { trust, extensions, questions } = start_session(live, {
-		cwd,
-		access,
-		settings,
-		flags,
-		id: () => agent_sessions.session?.(),
-	});
+	const { trust, extensions, questions, advice } = start_session(
+		live,
+		{
+			cwd,
+			access,
+			settings,
+			flags,
+			id: () => agent_sessions.session?.(),
+		},
+	);
 
 	user_extensions = () => user_extensions_of(extensions);
 
@@ -167,6 +191,7 @@ export function open_live_model(
 
 	return {
 		model,
+		advice,
 		agent,
 		extensions,
 		trust,
@@ -199,6 +224,7 @@ export function bind_live_services(
 	on_saved(() => opened.agent_sessions.saves?.saved_coordinator());
 	services.agent_info = opened.agent.info;
 	services.trust = opened.trust;
+	Object.assign(services, opened.advice);
 	const usage = services.usage.bind(services);
 
 	services.usage = (scope) => {
@@ -244,6 +270,12 @@ export function open_conversation(
 	const chat: Conversation = new Conversation(parent);
 
 	if (opened) {
+		const log = record.stores.observability;
+
+		if (log)
+			opened.advice.model_history = () =>
+				model_history_text(log.model_history(record.workspace));
+
 		const agents = create_agent_sessions(record, (name) =>
 			team_of(opened.extensions)?.agent(name),
 		);

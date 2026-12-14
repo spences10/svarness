@@ -31,12 +31,12 @@ once.
 | `/reload`        | Build the app again in place, reopening this session                                        | sessions           |
 | `/undo`          | Revert the last turn's file changes (Ctrl+Z)                                                | undo-rewind-branch |
 | `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                                             | undo-rewind-branch |
-| `/eval`          | Save the latest turn that changed files as an eval case: `save`                             | evals              |
+| `/eval`          | Show workflow comparisons · `recommend`, `save`, `turns`, `help`                            | evals              |
 | `/compact`       | Summarise older turns to free context; text is focus                                        | compaction         |
 | `/usage`         | Show model and tool usage                                                                   | usage              |
 | `/observability` | Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports | observability      |
 | `/storage`       | Show the database file, its size and row counts; `compact` shrinks it                       | sessions           |
-| `/skills`        | List agent skills and which were loaded                                                     | skills             |
+| `/skills`        | List reusable workflows, skills and which were loaded                                       | skills             |
 | `/context`       | Show what fills the context, and its AGENTS.md files                                        | skills             |
 | `/trust`         | Decide whether this folder may start its own MCP servers                                    | trust              |
 | `/extensions`    | List your own extensions and any that failed                                                | custom-extensions  |

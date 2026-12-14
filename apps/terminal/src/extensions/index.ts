@@ -1,3 +1,4 @@
+import { workflow_tool } from '@svarness/app/commands/eval-advice';
 import { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
 import type {
 	ExtensionCommand,
@@ -24,6 +25,14 @@ import { sandbox } from './sandbox/index.ts';
 import { talk } from './talk/index.ts';
 import { user, UserSlot } from './user/index.ts';
 
+const workflow: Extension<ExtraTool | undefined> = {
+	id: 'workflow',
+	commands: [],
+	start: ({ advice }) => advice && workflow_tool(advice),
+	tools: (tool) => (tool ? [tool] : []),
+	mount: () => ({}),
+};
+
 // Every extension the terminal app has. Adding one is a folder under
 // extensions/ and a line here; the app and commands.ts read only this file.
 export const extensions: readonly Extension[] = [
@@ -33,6 +42,7 @@ export const extensions: readonly Extension[] = [
 	mcp,
 	sandbox,
 	talk,
+	workflow,
 	user,
 ];
 

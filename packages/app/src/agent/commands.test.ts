@@ -59,6 +59,7 @@ test('/skills lists skills, their source and which were loaded this session', as
 	await chat.send('go');
 	const text = await ask('/skills', chat);
 	expect(text).toContain('2 found, 1 loaded this session');
+	expect(text).toContain('simplify the skill release');
 	expect(text).toContain(
 		'release · project · loaded\n  Cut a release.',
 	);

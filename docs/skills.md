@@ -12,6 +12,52 @@ disk at each reply. Turn Project context off in F2 to load only your
 `~/.agents` files. The default is On. [Project trust](trust.md) does
 not control these files.
 
+## Save a workflow
+
+After a useful turn, ask “Save what we just did as a workflow called
+check-fix.” The model writes a project skill in
+`.agents/skills/check-fix/SKILL.md`. Ask for a personal skill instead
+for use across projects. Check `/skills` on the next turn; no reload
+is needed. With Project context off, project skills won't appear.
+
+A skill describes when to use the procedure, what varies between runs,
+the steps that worked and how to check the result. For example:
+
+```markdown
+---
+name: check-fix
+description: Use when fixing a bug with a reproducible failure.
+---
+
+1. Reproduce the reported failure with a focused test. If it passes,
+   report what is missing before changing production code.
+2. Make the smallest fix and rerun the same test.
+3. Report the failing and passing results and any checks not run.
+```
+
+Ask “Use check-fix on the empty search result bug.” The model follows
+instructions rather than replaying recorded shell commands. A skill
+can also describe when to ask a [reviewer](agents.md) for a second
+opinion or use a tool supplied by an
+[extension](custom-extensions.md).
+
+When saving, reuse an existing matching skill rather than creating a
+second one. Leave out transcripts, credentials, one-off paths and
+unverified steps. Saving does not require running the workflow again.
+
+## Compare or simplify a workflow
+
+Ask “Which model was cheapest on my last bug fix?” The model can use
+`workflow_advice` to read the same evidence as `/eval recommend`.
+Without results there is no measured winner.
+
+Ask “Does a separate reviewer help? Try it both ways.” A
+[strategy](evals.md#compare-workflows) assigns models, instructions
+and tools to roles. The runner can test removing the reviewer or
+changing just one model. A winning strategy can become an editable
+project skill. It only runs when requested; change its description to
+match the tasks you want it to cover.
+
 ## Where it reads
 
 [Instructions](../packages/model/src/instruction-files.ts) come first
