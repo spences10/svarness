@@ -19,12 +19,17 @@
 		onclose,
 		title,
 		footer,
+		onmove,
+		onback,
 		children,
 	}: {
 		theme: Theme;
 		onclose: () => void;
 		title: string;
-		footer: string;
+		footer?: string;
+		// A windowed list moves its selection instead of scrolling the frame.
+		onmove?: (delta: number) => void;
+		onback?: () => boolean;
 		children: Snippet<[number]>;
 	} = $props();
 
@@ -84,18 +89,28 @@
 	function wheel(event: MouseEvent) {
 		const direction = event.scroll?.direction;
 
-		if (!scroll || reduced_motion() || event.modifiers.shift) return;
+		if (event.modifiers.shift) return;
 
 		if (direction !== 'up' && direction !== 'down') return;
-		event.stopPropagation();
 		const delta = direction === 'up' ? -1 : 1;
+
+		if (onmove) {
+			event.stopPropagation();
+
+			return onmove(delta);
+		}
+
+		if (!scroll || reduced_motion()) return;
+		event.stopPropagation();
 
 		if (!pending) scroll.afterLayout(step);
 		pending = pending * delta < 0 ? delta : pending + delta;
 	}
 
 	onKeyPress((key) => {
-		if (key.name === 'escape') void close();
+		if (key.name === 'escape') {
+			if (!onback?.()) void close();
+		} else if (onmove) return;
 		else if (key.name === 'pageup') scroll?.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') scroll?.scrollBy(1, 'viewport');
 		else if (key.name === 'up') scroll?.scrollBy(-1);
@@ -114,19 +129,25 @@
 	height="100%"
 >
 	<PickerFrame {title} {theme} {width} height="100%" {footer}>
-		<scrollbox
-			flexGrow={1}
-			minHeight={1}
-			scrollX={false}
-			scrollbarOptions={scroll_options(theme)}
-			{@attach (el) => {
-				scroll = el.renderable;
-			}}
-		>
-			<box flexShrink={0} onMouseScroll={wheel}>
-				<!-- Two borders, four padding cells and the scrollbar. -->
-				{@render children(Math.max(1, width - 7))}
+		{#if onmove}
+			<box flexGrow={1} minHeight={1} onMouseScroll={wheel}>
+				{@render children(Math.max(1, width - 6))}
 			</box>
-		</scrollbox>
+		{:else}
+			<scrollbox
+				flexGrow={1}
+				minHeight={1}
+				scrollX={false}
+				scrollbarOptions={scroll_options(theme)}
+				{@attach (el) => {
+					scroll = el.renderable;
+				}}
+			>
+				<box flexShrink={0} onMouseScroll={wheel}>
+					<!-- Two borders, four padding cells and the scrollbar. -->
+					{@render children(Math.max(1, width - 7))}
+				</box>
+			</scrollbox>
+		{/if}
 	</PickerFrame>
 </box>

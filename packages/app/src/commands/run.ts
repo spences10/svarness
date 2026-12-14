@@ -11,7 +11,7 @@ import { trust_command } from '../trust.ts';
 import { usage_notice } from '../usage-text.ts';
 import { tools_help, type Choice } from './commands.ts';
 import { eval_command } from './eval-command.ts';
-import { observability_notice } from './observability-command.ts';
+import { observability_command } from './observability-command.ts';
 import {
 	login_command,
 	logout_command,
@@ -41,6 +41,7 @@ const app_panels = [
 	'theme',
 	'settings',
 	'rewind',
+	'trace',
 	'login',
 ] as const;
 
@@ -152,9 +153,7 @@ export async function run_command<Panel = never>(
 		}
 
 		case 'observability':
-			return message(
-				observability_notice(needed(services, 'Observability'), args),
-			);
+			return observability_command(services, args, chat.phase);
 		case 'storage':
 			return message(storage_notice(services, args));
 		case 'skills':

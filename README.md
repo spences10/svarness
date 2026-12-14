@@ -93,8 +93,9 @@ Each line links to the page that describes it.
 - Messages between live sessions across workspaces, saved sessions and
   history: [sessions](docs/sessions.md).
 - Usage and telemetry: [usage](docs/usage.md).
-- Tool arguments, results and errors kept for diagnosis:
-  [observability](docs/observability.md).
+- [Observability](docs/observability.md): `/observability` opens a
+  standalone browser dashboard; `/observability tui` opens the live
+  trace in the terminal.
 - Context sidecar for oversized tool output:
   [context sidecar](docs/context-sidecar.md).
 - Browser twin (`/web`): [web](docs/web.md).

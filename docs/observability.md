@@ -11,8 +11,8 @@ The numbers behind `/usage` are in [usage](usage.md) and say that a
 tool failed. This log says what it was given and what it returned. It
 is a table, `events`, in the same `state.db` as sessions and telemetry
 ([packages/observability/src/schema.sql](../packages/observability/src/schema.sql)).
-The browser twin reads it (see Views below); query it directly with
-`sqlite3`.
+`/observability` opens its standalone browser dashboard. The browser
+twin and terminal can also read the log.
 
 ## What is recorded
 
@@ -79,31 +79,76 @@ sqlite3 ~/.local/state/svarness/state.db \
 
 ## Views
 
-The browser twin shows aggregates over the log at `#/observability`
-(linked from `#/usage`). The terminal shows the overview and tools
-with `/observability`.
+`/observability` opens a
+[read-only dashboard](../apps/web/src/dashboard/server.ts) in the
+default browser. It opens the current session during a reply, or the
+overview when idle. Current session opens the live trace. The terminal
+prints the private link if a browser cannot open.
+
+The dashboard has its own loopback port, client and access token. It
+does not start `/web` and has no chat, settings or tool actions. The
+[client](../apps/web/src/dashboard/main.ts) removes the token from the
+URL fragment and exchanges it for an HttpOnly cookie. The server stops
+on exit or reload. A change to the local database refreshes the open
+report or trace. `p` pauses or resumes updates.
+
+The browser twin also shows reports at `#/observability` (linked from
+`#/usage`). Both use these addresses:
 
 - `#/observability/overview`: cost, turns, tool calls, tool error
   rate, tokens and model request latency (p50, p95); cost and turns
   per day; tools by total time; recent sessions.
 - `#/observability/sessions`: each session with turns, tool errors,
-  tokens and cost. `q` searches the session id and workspace path;
-  `workspace` filters to one.
+  tokens and cost. `q` searches the session ID and workspace path; the
+  dashboard also searches assigned names and model IDs. `workspace`
+  filters to one.
 - `#/observability/tools`: calls, errors, p50, p95, max and total time
   per tool, and the 50 most recent failures with their error text,
   session, turn and call ID. The IDs are what a link to the span will
   use.
 
-### In the terminal
+### Live trace in the terminal
 
-`/observability [24h|7d|30d|all]` (default `7d`; Tab completes the
-range) prints, from the same queries as the browser pages:
+`/observability tui` opens the current session’s trace in the terminal
+without starting a browser. `/observability trace` is an alias.
+
+Each prompt has one or more runs. The latest run, unfinished calls and
+runs with failures open automatically. Bars show when requests, tools
+and checks ran relative to the other calls in the prompt. Sorting or
+filtering leaves the time axis in place.
+
+- ↑/↓ or the mouse wheel moves the selection. Enter or a click toggles
+  a run or opens a call’s details. ← goes to the run heading, then
+  collapses it. → opens a run. `a` folds or expands all runs.
+- `s` cycles through start time, longest duration and highest cost
+  within each run. `t` cycles through all, requests, tools and checks.
+- `/` searches names, kinds, providers and errors. Enter keeps the
+  filter; Esc clears it. `f` shows only failures; `n` selects the
+  next.
+- `p` pauses or resumes updates. End follows the newest matching call.
+  `?` shows the keys. Esc backs out without stopping the reply.
+- Ctrl+P pins the latest activity and returns focus to the composer.
+  The [pin](../apps/terminal/src/trace/pinned.svelte) sits beside the
+  transcript at 110 columns or more, above the composer otherwise.
+  Click it or use `/observability trace`
+  to inspect. Ctrl+X removes it.
+
+[The panel](../apps/terminal/src/trace/panel.svelte) reads the log
+through [session-trace.ts](../packages/app/src/session-trace.ts).
+Svelte subscribes to the current session’s trace events while the list
+is live. Text deltas do not trigger a read.
+
+### Summary report
+
+`/observability 24h|7d|30d|all` prints a terminal report without
+starting the dashboard. Tab completes the argument. The report
+includes:
 
 - the overview: turns, requests, tool calls, failures and error rate,
   cost, tokens, and model request latency (p50, p95);
-- links to Overview and Tools for the same range and to the traces for
-  up to three sessions with recent failures. When the twin is not
-  running, the report shows how to start it with `/web`;
+- a Live trace link for the current session, Overview and Tools links
+  for the same range, and traces for up to three sessions with recent
+  failures when the dashboard is running;
 - calls, errors, p50, p95 and max for the five most-called tools. A
   `+K more` line points to the full Tools page;
 - the five most recent failures, with the tool, age and an error

@@ -4,6 +4,7 @@
 	import Messages from '@svarness/ui/messages.svelte';
 	import Splash from '@svarness/ui/splash.svelte';
 	import { splash_facts, type Theme } from '@svarness/view';
+	import { use_chat_width } from '../dimensions.ts';
 	import { version } from '../version.ts';
 
 	let {
@@ -11,7 +12,6 @@
 		theme,
 		welcome,
 		thinking_open,
-		width,
 		settings,
 	}: {
 		chat: {
@@ -23,7 +23,6 @@
 		// Shown as a reply while the conversation is empty.
 		welcome?: string;
 		thinking_open: boolean;
-		width: number;
 		// Transcript preferences and the workspace name for the splash.
 		settings: Pick<
 			Settings,
@@ -31,6 +30,8 @@
 		>;
 	} = $props();
 
+	const chat_width = use_chat_width();
+	const width = $derived(chat_width());
 	const max_lines = $derived(Number(settings.diff_lines) || Infinity);
 
 	const facts = $derived(

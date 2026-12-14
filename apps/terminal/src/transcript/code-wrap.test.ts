@@ -60,7 +60,12 @@ test('a pinned file widget keeps one line per code line, with indentation, a com
 		await testRender(PinnedColumn, {
 			width: 43,
 			height: 16,
-			props: { widgets: [widget], theme, onclose: () => {} },
+			props: {
+				width: 42,
+				widgets: [widget],
+				theme,
+				onclose: () => {},
+			},
 		}),
 	);
 

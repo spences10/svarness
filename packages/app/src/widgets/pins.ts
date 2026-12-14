@@ -1,10 +1,22 @@
 // Terminals at least this wide pin widgets in a column on the right; narrower
 // ones show a compact strip above the composer, so neither covers the reply.
 export const pin_column_min_width = 110;
-export const pin_column_width = 42;
 
-// Columns for text inside a pinned widget: the column less its border, padding and scrollbar.
-export const pin_column_text_width = pin_column_width - 4;
+export const widget_widths = [42, 60, 72, 90] as const;
+
+// Keep the chat space available at the breakpoint with the smallest pin.
+// Every extra column can go to the pin until it reaches the preferred width.
+export function pin_column_width(width: number, preferred: number) {
+	if (pin_layout(width) === 'strip') return 0;
+
+	return Math.min(
+		preferred,
+		widget_widths[0] + width - pin_column_min_width,
+	);
+}
+
+// Widget border, padding and scrollbar, or trace borders and padding.
+export const pin_column_text_width = (width: number) => width - 4;
 
 // Strip rows shown before the rest fold into one "+N more" row.
 export const pin_strip_rows = 3;

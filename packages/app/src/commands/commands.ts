@@ -137,7 +137,8 @@ export const core_commands: readonly CoreCommand[] = [
 	{
 		id: 'observability',
 		label: '/observability',
-		description: 'Show the tool and request log: 24h, 7d, 30d, all',
+		description:
+			'Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports',
 		web: { action: 'command' },
 	},
 	{

@@ -4,6 +4,7 @@
 
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import type { parse_launch } from '@svarness/app/args';
+import { bind_dashboard } from '@svarness/app/dashboard';
 import type { create_demo } from '@svarness/app/demo';
 import {
 	local_ports,
@@ -211,19 +212,61 @@ function track_agents(
 	);
 }
 
+// Independent browser applications. Neither binds a port until its command runs.
+function bind_browsers(
+	{ stores, settings, workspace, tools, access }: Built,
+	conversation: ReturnType<typeof open_conversation>,
+	slots: ReturnType<typeof offline_extensions>,
+	run_label: string,
+) {
+	const session_stores = {
+		...stores,
+		session_model: settings.session_model,
+	};
+
+	const session = bind_session_services(
+		conversation,
+		session_stores,
+		workspace,
+		tools,
+		twin_launcher({
+			settings,
+			extensions: web_extensions(slots),
+			run: { settings, models: access },
+			model_name: () => header_label(access, settings, run_label),
+		}),
+	);
+
+	const stop_dashboard = bind_dashboard(
+		conversation,
+		session.services,
+		session_stores,
+		async (readers) => {
+			const { start_dashboard } =
+				await import('@svarness/web/dashboard');
+
+			return start_dashboard(readers, settings);
+		},
+	);
+
+	return { session, stop_dashboard };
+}
+
 // The conversation and services of one app, and what its component shows.
-function start_app({
-	input,
-	workspace,
-	tools,
-	settings,
-	stores,
-	live,
-	access,
-	storage,
-	database,
-	resume,
-}: Built) {
+function start_app(built: Built) {
+	const {
+		input,
+		workspace,
+		tools,
+		settings,
+		stores,
+		live,
+		access,
+		storage,
+		database,
+		resume,
+	} = built;
+
 	let sidecar: (() => ContextStore) | undefined;
 	let current: (() => string) | undefined;
 	const slots = live ? live.extensions : offline_extensions();
@@ -249,21 +292,16 @@ function start_app({
 		{ stores, workspace, session: () => current?.() },
 	);
 
-	const session = bind_session_services(
+	const { session, stop_dashboard } = bind_browsers(
+		built,
 		conversation,
-		{ ...stores, session_model: settings.session_model },
-		workspace,
-		tools,
-		twin_launcher({
-			settings,
-			extensions: web_extensions(slots),
-			run: { settings, models: access },
-			model_name: () => header_label(access, settings, run_label),
-		}),
+		slots,
+		run_label,
 	);
 
 	const { services } = session;
 	services.storage = storage;
+
 	sidecar = session.context;
 	current = () => services.current_session();
 
@@ -296,6 +334,7 @@ function start_app({
 		session: () => capture_reload(app),
 		close() {
 			try {
+				stop_dashboard();
 				session.dispose();
 			} finally {
 				conversation.dispose();

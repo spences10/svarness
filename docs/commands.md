@@ -40,42 +40,42 @@ resumed with the page's resume action. `/help` in the page opens the
 terminal. The page opens its own [agents picker](agents.md) for
 `/agents`.
 
-| Command          | Does                                                                  | Page               |
-| ---------------- | --------------------------------------------------------------------- | ------------------ |
-| `/help`          | Browse commands                                                       | this page          |
-| `/settings`      | Open settings (F2)                                                    | settings           |
-| `/theme`         | Choose a color theme (F6)                                             | settings           |
-| `/suggest`       | Next-prompt suggestion: on, off, or empty to show it                  | settings           |
-| `/tools`         | Show workspace tools and limits                                       | this page          |
-| `/history`       | Resume a saved session in this workspace                              | sessions           |
-| `/resume`        | Same as `/history`                                                    | sessions           |
-| `/new`           | Start a fresh workspace session                                       | sessions           |
-| `/session`       | Show this session’s ID, name and workspace                            | sessions           |
-| `/name`          | Name this session; empty shows the current name                       | sessions           |
-| `/reload`        | Build the app again in place, reopening this session                  | sessions           |
-| `/undo`          | Revert the last turn's file changes (Ctrl+Z)                          | undo-rewind-branch |
-| `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                       | undo-rewind-branch |
-| `/eval`          | Save the latest turn that changed files as an eval case: `save`       | evals              |
-| `/compact`       | Summarise older turns to free context; text is focus                  | compaction         |
-| `/usage`         | Show model and tool usage                                             | usage              |
-| `/observability` | Show the tool and request log: 24h, 7d, 30d, all                      | observability      |
-| `/storage`       | Show the database file, its size and row counts; `compact` shrinks it | sessions           |
-| `/skills`        | List agent skills and which were loaded                               | skills             |
-| `/context`       | Show what fills the context, and its AGENTS.md files                  | skills             |
-| `/trust`         | Decide whether this folder may start its own MCP servers              | trust              |
-| `/extensions`    | List your own extensions and any that failed                          | custom-extensions  |
-| `/watch`         | Pin a live widget; Tab lists the sources                              | widgets            |
-| `/widgets`       | List live widgets                                                     | widgets            |
-| `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                    | widgets            |
-| `/pin`           | Move a live widget from a reply to the pinned area                    | widgets            |
-| `/agents`        | Browse agents, or open one by name                                    | agents             |
-| `/web`           | Open this session in your browser                                     | web                |
-| `/model`         | Choose the session model; `/model default` saves it for new sessions  | providers          |
-| `/login`         | Add an API key or sign in to a provider                               | providers          |
-| `/logout`        | Remove stored provider credentials                                    | providers          |
-| `/mcp`           | MCP servers: list, reconnect, enable, disable, login, logout          | mcp                |
-| `/talk`          | Dictate into the composer; setup, on, off, forget, status             | talk               |
-| `/sandbox`       | Sandbox providers for agents: key, forget, clean, probe, status       | sandboxes          |
+| Command          | Does                                                                                        | Page               |
+| ---------------- | ------------------------------------------------------------------------------------------- | ------------------ |
+| `/help`          | Browse commands                                                                             | this page          |
+| `/settings`      | Open settings (F2)                                                                          | settings           |
+| `/theme`         | Choose a color theme (F6)                                                                   | settings           |
+| `/suggest`       | Next-prompt suggestion: on, off, or empty to show it                                        | settings           |
+| `/tools`         | Show workspace tools and limits                                                             | this page          |
+| `/history`       | Resume a saved session in this workspace                                                    | sessions           |
+| `/resume`        | Same as `/history`                                                                          | sessions           |
+| `/new`           | Start a fresh workspace session                                                             | sessions           |
+| `/session`       | Show this session’s ID, name and workspace                                                  | sessions           |
+| `/name`          | Name this session; empty shows the current name                                             | sessions           |
+| `/reload`        | Build the app again in place, reopening this session                                        | sessions           |
+| `/undo`          | Revert the last turn's file changes (Ctrl+Z)                                                | undo-rewind-branch |
+| `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                                             | undo-rewind-branch |
+| `/eval`          | Save the latest turn that changed files as an eval case: `save`                             | evals              |
+| `/compact`       | Summarise older turns to free context; text is focus                                        | compaction         |
+| `/usage`         | Show model and tool usage                                                                   | usage              |
+| `/observability` | Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports | observability      |
+| `/storage`       | Show the database file, its size and row counts; `compact` shrinks it                       | sessions           |
+| `/skills`        | List agent skills and which were loaded                                                     | skills             |
+| `/context`       | Show what fills the context, and its AGENTS.md files                                        | skills             |
+| `/trust`         | Decide whether this folder may start its own MCP servers                                    | trust              |
+| `/extensions`    | List your own extensions and any that failed                                                | custom-extensions  |
+| `/watch`         | Pin a live widget; Tab lists the sources                                                    | widgets            |
+| `/widgets`       | List live widgets                                                                           | widgets            |
+| `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                                          | widgets            |
+| `/pin`           | Move a live widget from a reply to the pinned area                                          | widgets            |
+| `/agents`        | Browse agents, or open one by name                                                          | agents             |
+| `/web`           | Open this session in your browser                                                           | web                |
+| `/model`         | Choose the session model; `/model default` saves it for new sessions                        | providers          |
+| `/login`         | Add an API key or sign in to a provider                                                     | providers          |
+| `/logout`        | Remove stored provider credentials                                                          | providers          |
+| `/mcp`           | MCP servers: list, reconnect, enable, disable, login, logout                                | mcp                |
+| `/talk`          | Dictate into the composer; setup, on, off, forget, status                                   | talk               |
+| `/sandbox`       | Sandbox providers for agents: key, forget, clean, probe, status                             | sandboxes          |
 
 ## /tools
 

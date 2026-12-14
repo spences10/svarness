@@ -459,7 +459,6 @@ export function bind_session_services(
 		},
 		...tool_services(tools, desktop, controller.signal),
 		web: () => twin.open(),
-		web_url: () => twin.url(),
 		...observability_services(stores.observability, () => id),
 		...usage_services(stores, workspace, () => id, flush),
 	};

@@ -2,7 +2,7 @@ import { string_width } from '@svarness/app/string-width';
 import { link_href } from '@svarness/app/transcript/link-href';
 import type { Primitives } from '@svarness/ui';
 import { onKeyPress } from 'opentui-svelte';
-import { text_room, use_dimensions } from '../dimensions.ts';
+import { use_chat_width } from '../dimensions.ts';
 import View from '../directives/view-host.svelte';
 import Box from './box.svelte';
 import Image from './image.svelte';
@@ -30,9 +30,10 @@ export const terminal_primitives = (
 	text_width: (text) => string_width(text),
 	link_href,
 	text_room: () => {
-		const dimensions = use_dimensions();
+		const width = use_chat_width();
 
-		return () => text_room(dimensions);
+		// Less the scrollbar, card border and padding.
+		return () => Math.max(10, width() - 5);
 	},
 	on_key: (handler) =>
 		onKeyPress((key) => {
@@ -53,9 +54,9 @@ export const terminal_primitives = (
 			if (used) key.preventDefault();
 		}),
 	block_room: () => {
-		const dimensions = use_dimensions();
+		const width = use_chat_width();
 
-		// The terminal less the app's padding.
-		return () => Math.max(10, dimensions.width - 5);
+		// Leave one cell for the scrollbar.
+		return () => Math.max(10, width() - 1);
 	},
 });
