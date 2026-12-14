@@ -8,7 +8,9 @@ import { improve_command } from './improve-command.ts';
 import { repo_tokens } from './run.ts';
 
 const help_text = `Usage:
+  pnpm run eval verify [--case name] [--cases dir]
   pnpm run eval run --model provider/model [--model ...] [options]
+  pnpm run eval run --strategy file.json [--optimize] [--preview]
   pnpm run eval compare baseline.json candidate.json
   pnpm run eval improve --model provider/model [options]
 
@@ -41,8 +43,14 @@ const [command, ...rest] = process.argv.slice(2);
 const start_dir = process.env.PWD ?? process.cwd();
 
 try {
-	if (command === 'run')
-		await run_eval(rest, start_dir, repo_defaults, help_text);
+	if (command === 'run' || command === 'verify')
+		await run_eval(
+			rest,
+			start_dir,
+			repo_defaults,
+			help_text,
+			command,
+		);
 	else if (command === 'compare')
 		await compare_command(rest, start_dir, help_text);
 	else if (command === 'improve')

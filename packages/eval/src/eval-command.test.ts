@@ -4,7 +4,6 @@ import {
 } from '@svarness/eval-case/testing';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { expect, test } from 'vite-plus/test';
 import {
 	mkdir,
 	mkdtemp,
@@ -13,13 +12,18 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
+import * as v from 'valibot';
+import { expect, test } from 'vite-plus/test';
 import { bundled_checks_dir } from './command.ts';
-import { run_eval, type EvalDefaults } from './eval-command.ts';
+import {
+	compare_command,
+	run_eval,
+	type EvalDefaults,
+} from './eval-command.ts';
 import { results_schema } from './results.ts';
 import { repo_tokens } from './run.ts';
 import { scripted_source } from './scripted.ts';
 import { done, writes } from './solutions.ts';
-import * as v from 'valibot';
 
 const { scratch, repo } = await eval_workspace();
 
@@ -114,6 +118,176 @@ test('eval run writes project results without pruning earlier sessions', async (
 	expect(lines.join('\n')).toContain('script/one');
 	// The attempts' worktrees are gone from the project's repository.
 	expect(git(root, 'worktree', 'list').split('\n')).toHaveLength(1);
+});
+
+test('eval run sends only the selected skill and fingerprints it without changing the saved case', async () => {
+	const skill = '---\ndescription: Fix the answer.\n---\nWrite 42.';
+
+	const root = await repo({
+		'.agents/skills/answer/SKILL.md': skill,
+		'.agents/skills/private/SKILL.md':
+			'---\ndescription: Hidden.\ndisable-model-invocation: true\n---\nPrivate text.',
+		'cases/question/fixture/input.txt': 'question',
+		'cases/question/case.json': JSON.stringify({
+			prompt: 'Solve it.',
+			checks: [
+				{
+					name: 'reply',
+					argv: [
+						process.execPath,
+						'{checks}/file-text.js',
+						'--reply',
+						'--has',
+						'42',
+					],
+				},
+			],
+		}),
+	});
+
+	const prompts: string[] = [];
+
+	const config = defaults(join(root, 'cases'), {
+		sources: async ([name]) => [
+			{
+				name,
+				create: () => ({
+					async reply({ messages, on_event }) {
+						prompts.push(messages[0].text);
+						on_event({ type: 'text', delta: '42' });
+					},
+				}),
+			},
+		],
+	});
+
+	const run = (...flags: string[]) =>
+		run_eval(
+			[
+				'--model',
+				'script/only',
+				'--attempts',
+				'1',
+				'--db',
+				'run.db',
+				'--out',
+				'out.json',
+				...flags,
+			],
+			root,
+			config,
+			'help',
+		);
+
+	await expect(run('--skill', 'private')).rejects.toThrow(
+		'No visible skill',
+	);
+	await run('--skill', 'answer');
+	const output = await readFile(join(root, 'out.json'), 'utf8');
+	expect(v.parse(results_schema, JSON.parse(output)).skill).toEqual({
+		name: 'answer',
+		sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
+	});
+	expect(output).not.toContain('Write 42.');
+	await run();
+	expect(prompts).toHaveLength(2);
+	expect(prompts[0]).toContain(skill);
+	expect(prompts[0]).toEndWith('Solve it.');
+	expect(prompts[0]).not.toContain('Private text.');
+	expect(prompts[1]).toBe('Solve it.');
+
+	const candidate = join(root, 'candidate.json');
+
+	const compare = () =>
+		compare_command(['out.json', candidate], root, 'help');
+
+	await writeFile(candidate, output);
+	await compare();
+	await writeFile(
+		candidate,
+		output.replace('"question"', '"another"'),
+	);
+	await expect(compare()).rejects.toThrow(
+		'same models, cases, checks and attempts',
+	);
+});
+
+test('preview is offline; optimization measures each variant and saves only the selected procedure', async () => {
+	const root = await repo({
+		'cases/task/fixture/answer.txt': 'old',
+		'cases/task/case.json': JSON.stringify({
+			prompt: 'Update the answer.',
+			checks: [
+				{
+					name: 'correct',
+					argv: ['grep', '-q', 'new', 'answer.txt'],
+				},
+			],
+		}),
+		'review.json': JSON.stringify({
+			name: 'reviewed',
+			steps: [
+				{ role: 'implement', model: 'script/one', tools: 'edit' },
+				{ role: 'review', model: 'script/two', tools: 'edit' },
+			],
+		}),
+	});
+
+	let loads = 0;
+
+	const config = defaults(join(root, 'cases'), {
+		sources: async (names) => {
+			loads++;
+
+			return names.map((name) =>
+				scripted_source(name, [writes(['answer.txt', 'new']), done]),
+			);
+		},
+	});
+
+	const args = [
+		'--strategy',
+		'review.json',
+		'--attempts',
+		'1',
+		'--optimize',
+		'--save-best',
+		'shorter',
+		'--db',
+		'log.db',
+	];
+
+	await run_eval([...args, '--preview'], root, config, 'help');
+	expect(loads).toBe(0);
+	expect(await readdir(root)).not.toContain('.agents');
+	await run_eval(args, root, config, 'help');
+	const dir = config.results(root);
+	const [file] = await readdir(dir);
+
+	const data = v.parse(
+		results_schema,
+		JSON.parse(await readFile(join(dir, file), 'utf8')),
+	);
+
+	expect(
+		data.runs.map((r) => [
+			r.model,
+			r.passed,
+			r.steps?.length,
+			r.rounds,
+		]),
+	).toEqual([
+		['reviewed', true, 2, 4],
+		['reviewed-no-review', true, 1, 2],
+	]);
+
+	const saved = await readFile(
+		join(root, '.agents/skills/shorter/SKILL.md'),
+		'utf8',
+	);
+
+	expect(saved).toContain('script/one');
+	expect(saved).not.toContain('script/two');
 });
 
 test('eval run needs at least one model', async () => {
