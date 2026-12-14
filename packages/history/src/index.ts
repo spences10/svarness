@@ -71,7 +71,12 @@ type StoredWidget = Omit<WidgetRecord, 'live'>;
 
 type Parts = Pick<
 	ChatMessage,
-	'images' | 'commands' | 'delivery' | 'compaction'
+	| 'images'
+	| 'commands'
+	| 'delivery'
+	| 'compaction'
+	| 'tool_context'
+	| 'saved_request'
 > & {
 	changes?: StoredChange[];
 	check?: CheckResult;
@@ -152,6 +157,8 @@ function parts_of({
 	commands,
 	delivery,
 	compaction,
+	tool_context,
+	saved_request,
 }: ChatMessage) {
 	const parts: Parts = {};
 
@@ -168,16 +175,9 @@ function parts_of({
 		return Object.keys(parts).length ? JSON.stringify(parts) : null;
 	}
 
-	if (
-		role !== 'assistant' ||
-		(!changes?.length &&
-			!check &&
-			!widgets?.length &&
-			!views?.length &&
-			!commands?.length &&
-			!thinking)
-	)
-		return null;
+	if (tool_context) parts.tool_context = tool_context;
+
+	if (saved_request) parts.saved_request = saved_request;
 
 	if (thinking)
 		parts.thinking = {
@@ -232,7 +232,7 @@ function parts_of({
 			output: c.output.slice(-max_output_chars),
 		}));
 
-	return JSON.stringify(parts);
+	return Object.keys(parts).length ? JSON.stringify(parts) : null;
 }
 
 // What a stored change replaced: nothing for a created file.
@@ -284,6 +284,11 @@ function restored_message(row: StoredMessage): ChatMessage {
 	if (parts.delivery) message.delivery = parts.delivery;
 
 	if (parts.compaction) message.compaction = parts.compaction;
+
+	if (parts.tool_context) message.tool_context = parts.tool_context;
+
+	if (parts.saved_request)
+		message.saved_request = parts.saved_request;
 
 	return message;
 }

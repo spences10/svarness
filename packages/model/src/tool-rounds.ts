@@ -8,7 +8,7 @@ import { content_tokens } from './token-estimates.ts';
 export type RoundMessage = AssistantMessage | ToolResultMessage;
 
 // SAFETY: protocol.ts supplies only complete Pi rounds to on_round.
-// Core and /reload forward them in memory, never from saved history.
+// History round-trips those messages as JSON, masking secrets on save.
 export const tool_messages = (message: ChatMessage) =>
 	(message.tool_context?.messages ?? []) as readonly RoundMessage[];
 

@@ -150,9 +150,38 @@ export const report_text = (message: ChatMessage) =>
 		.join('\n')
 		.trim();
 
-// The inverse for a restored message: its notes become markers again, so the
-// diffs and check reappear where they happened. A note that is gone gets its
-// marker at the end.
+export function restore_transcript(saved: readonly ChatMessage[]) {
+	const messages = saved.map(anchored);
+
+	const used = messages.flatMap(
+		(m) => m.widgets?.map((w) => w.id) ?? [],
+	);
+
+	return { messages, next_widget: Math.max(0, ...used) + 1 };
+}
+
+// Without the original marker text, turn notes back into markers. Identical
+// notes consume their markers in order; missing ones go at the end.
+function marker_text(message: ChatMessage) {
+	const notes = transcript_notes(message);
+
+	if (!notes.size) return message.text;
+	const by_note = Map.groupBy(notes, ([, note]) => note);
+
+	const lines = transcript_lines(message.text).map((line) => {
+		const entry = by_note.get(line)?.shift();
+
+		if (!entry) return line;
+		notes.delete(entry[0]);
+
+		return entry[0];
+	});
+
+	for (const key of notes.keys()) lines.push('', key, '');
+
+	return lines.join('\n');
+}
+
 export function anchored(message: ChatMessage): ChatMessage {
 	const {
 		role,
@@ -182,31 +211,16 @@ export function anchored(message: ChatMessage): ChatMessage {
 			}),
 		};
 
-	const notes = transcript_notes(message);
-
-	if (role !== 'assistant' || !notes.size)
-		return thinking
-			? { role, text, thinking: { ...thinking } }
-			: { role, text };
-
-	// Records of different kinds can interleave. Identical notes still
-	// consume their markers in order, one per occurrence.
-	const by_note = Map.groupBy(notes, ([, note]) => note);
-
-	const lines = transcript_lines(text).map((line) => {
-		const entry = by_note.get(line)?.shift();
-
-		if (!entry) return line;
-		notes.delete(entry[0]);
-
-		return entry[0];
-	});
-
-	for (const key of notes.keys()) lines.push('', key, '');
+	const { tool_context, saved_request } = message;
 
 	return {
 		role,
-		text: lines.join('\n'),
+		text: tool_context?.marker_text ?? marker_text(message),
+		saved_request,
+		tool_context: tool_context && {
+			messages: tool_context.messages,
+			text_end: tool_context.text_end,
+		},
 		changes: changes?.map((c) => ({ ...c })),
 		check: check && { ...check },
 		// A restored widget is over: it keeps its last value and does not run.

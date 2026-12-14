@@ -13,6 +13,7 @@ import {
 	write_compaction,
 	type CompactionSettings,
 } from './compaction.ts';
+import { last_request } from './context-meter.ts';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -47,7 +48,7 @@ import {
 } from './steering.ts';
 import { Suggestion } from './suggest.svelte.ts';
 import { end_thinking } from './thinking-time.ts';
-import { anchored } from './transcript.ts';
+import { restore_transcript } from './transcript.ts';
 import { append_report, applied_paths } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
@@ -107,7 +108,7 @@ export class Conversation {
 	#extra: () => readonly ExtraTool[];
 	#hooks: () => ToolHooks | undefined;
 	#next_widget = 1;
-	#redact: ConversationOptions['redact'];
+	readonly redact: ConversationOptions['redact'];
 	// The reply record of each widget a reply started.
 	#records = new Map<number, WidgetRecord>();
 	// The reply a widget pinned now would belong to.
@@ -115,7 +116,7 @@ export class Conversation {
 
 	constructor(options: ConversationOptions) {
 		this.#model = options.model;
-		this.#redact = options.redact;
+		this.redact = options.redact;
 		this.side = new SideRequests(options.model);
 		this.#suggestion = new Suggestion(
 			options.model,
@@ -216,9 +217,14 @@ export class Conversation {
 		this.#settle(turn);
 	}
 
-	// Replaces the turns before the recent ones with a summary the model
-	// writes (compaction.ts). Forced by /compact; otherwise only when the
-	// context is nearly full. Undefined when there was nothing to compact.
+	context_breakdown() {
+		return (
+			last_request(this.messages)?.breakdown ??
+			this.#model.breakdown?.(this.messages)
+		);
+	}
+
+	// Forced by /compact; otherwise only when the context is nearly full.
 	async compact(focus?: string, force = true) {
 		this.require_idle('compacting');
 		const messages: ChatMessage[] = $state.snapshot(this.messages);
@@ -304,7 +310,7 @@ export class Conversation {
 			this.activity = event.name;
 		else if (event.type === 'skill' || event.type === 'read')
 			record_read(reply, event);
-		else record_telemetry(reply, event, this.#redact);
+		else record_telemetry(reply, event, this.redact);
 
 		if (event.type === 'tool_end') this.activity = undefined;
 	}
@@ -429,8 +435,7 @@ export class Conversation {
 		return this.widgets.filter((w) => w.pinned);
 	}
 
-	// The prompt the user is most likely to send next, as ghost text in the
-	// composer. Empty while a turn runs, and after any send.
+	// Ghost text in the composer. Empty while a turn runs, and after a send.
 	get suggestion(): string {
 		return this.#suggestion.text;
 	}
@@ -620,14 +625,9 @@ export class Conversation {
 		this.require_idle('changing sessions');
 		this.error = undefined;
 		this.#stop_widgets();
-		this.messages = messages.map(anchored);
-
-		const used = this.messages.flatMap(
-			(m) => m.widgets?.map((w) => w.id) ?? [],
-		);
-
-		this.#next_widget = Math.max(0, ...used) + 1;
-
+		const restored = restore_transcript(messages);
+		this.messages = restored.messages;
+		this.#next_widget = restored.next_widget;
 		restart_pins(this, pins, this.#records);
 	}
 
