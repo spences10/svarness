@@ -11,6 +11,7 @@ export type InlineRole =
 	| 'superscript'
 	| 'subscript'
 	| 'code'
+	| 'directive'
 	| 'link'
 	| 'image'
 	| 'break'
@@ -56,6 +57,8 @@ export function inline_role(
 		case 'link':
 		case 'image':
 			return node.kind;
+		case 'directive_inline':
+			return 'directive';
 		case 'code_span':
 			return 'code';
 		case 'hard_break':

@@ -6,7 +6,7 @@ import {
 	type Validation,
 } from '@svarness/directives';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
-import { nodes_of as nodes } from './markdown-cells.ts';
+import { nodes_of as nodes } from './markdown-text.ts';
 
 export const skill_loaded_text = 'Skill loaded';
 
@@ -32,11 +32,14 @@ export function read_directive(node: MarkdownNode) {
 	let checked: Validation;
 
 	if (!spec) checked = { ok: false, error: 'unknown directive' };
-	else if (spec.kind !== (container ? 'container' : 'leaf')) {
+	else if (node.kind !== `directive_${spec.kind}`) {
 		const marker = spec.kind === 'leaf' ? '::' : ':::';
 		checked = {
 			ok: false,
-			error: `is a ${spec.kind} directive; write it as ${marker}${name}`,
+			error:
+				spec.kind === 'inline'
+					? `is an inline directive; write it as ${spec.example}`
+					: `is a ${spec.kind} directive; write it as ${marker}${name}`,
 		};
 	} else {
 		// SAFETY: the Markdown parser supplies a record; validate checks each field.

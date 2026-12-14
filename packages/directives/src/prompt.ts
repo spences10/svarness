@@ -30,7 +30,9 @@ export const directives_prompt =
 	'You can place small components in a reply with directives. ' +
 	'Quote values that contain spaces. Arguments in [brackets] are optional. ' +
 	'Components only show data: never put code or HTML in them. Use them when they make the answer clearer, not on every reply.\n' +
-	'Containers (three colons): :::name(key=value, ...) on its own line, the body, then ::: on its own line. Never open a container with only two colons.\n' +
+	'Inline (one colon): :name[label](key=value) inside a sentence. Use a short plain label.\n' +
+	group('inline') +
+	'\nContainers (three colons): :::name(key=value, ...) on its own line, the body, then ::: on its own line. Never open a container with only two colons.\n' +
 	group('container') +
 	'\nLeaves (two colons): ::name(key=value, ...) on one line, no body or closing marker.\n' +
 	group('leaf') +

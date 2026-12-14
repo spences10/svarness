@@ -1,7 +1,7 @@
 import { Conversation } from '@svarness/core';
 import { MarkdownDocument } from '@svarness/markdown';
-import type { DirectiveData } from '@svarness/ui';
 import { themes } from '@svarness/presentation';
+import type { DirectiveData } from '@svarness/ui';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
@@ -86,6 +86,37 @@ test('a chart draws bars from a table or a list and counts skipped rows', async 
 	);
 
 	expect(list).toBe('▁█▃ 1–4');
+});
+
+test('an inline status gains its colour as its arguments finish streaming', async () => {
+	const doc = new MarkdownDocument();
+	doc.feed('Build :status[Failed](kind=dan');
+	const { ui, frame } = await mount(doc.root, { streaming: true });
+
+	try {
+		doc.feed('ger). Press :key[Enter] to retry.\n');
+		doc.finish();
+		await ui.renderOnce();
+		expect(frame()).toBe('Build Failed. Press Enter to retry.');
+
+		const spans = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans);
+
+		expect(
+			spans.find((s) => s.text === 'Failed')?.bg.toInts(),
+		).toEqual(rgb(theme.danger));
+	} finally {
+		await ui.dispose();
+	}
+});
+
+test('bad inline directives keep their labels; code stays literal', async () => {
+	expect(
+		await frame_of(
+			':status[No](kind=loud) :unknown[what] :file[missing] `:key[X]`',
+		),
+	).toBe('No what missing :key[X]');
 });
 
 test('a chart grows while its body streams', async () => {
@@ -242,6 +273,9 @@ test('invalid arguments, unknown names and the wrong kind warn and keep the body
 	expect(await frame_of(':::progress(value=1)\nbody\n:::\n')).toBe(
 		'⚠ ::progress: is a leaf directive; write it as ::progress\nbody',
 	);
+	expect(await frame_of('::key\n')).toContain(
+		'write it as :key[Ctrl+P]',
+	);
 	expect(await frame_of(':::details\nbody\n:::\n')).toContain(
 		'missing required argument "summary"',
 	);
@@ -307,7 +341,7 @@ test('a skill marker shows which skill was loaded', async () => {
 });
 
 const sample = [
-	'Here is everything.',
+	'Build :status[Passed](kind=success). Press :key[Ctrl+P].',
 	'',
 	':::callout(kind=tip)',
 	'Run the *tests* first.',
@@ -369,7 +403,18 @@ test('every directive renders in all four themes', async () => {
 			await ui.renderOnce();
 			const text = tidy(ui.captureCharFrame());
 
+			const spans = ui
+				.captureSpans()
+				.lines.flatMap((line) => line.spans);
+
+			const background = (label: string) =>
+				spans.find((span) => span.text === label)?.bg.toInts();
+
+			expect(background('Passed')).toEqual(rgb(t.success));
+			expect(background('Ctrl+P')).toEqual(rgb(t.surface));
+
 			for (const word of [
+				'Build Passed. Press Ctrl+P.',
 				'Tip',
 				'Tests per package',
 				'└─ main.ts',

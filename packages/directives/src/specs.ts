@@ -11,8 +11,8 @@ export type ArgSpec = {
 
 export type DirectiveSpec = {
 	name: string;
-	// leaf: `::name(args)`. container: `:::name(args)` ... `:::`.
-	kind: 'leaf' | 'container';
+	// Inline wraps a label; leaves and containers are separate blocks.
+	kind: 'inline' | 'leaf' | 'container';
 	description: string;
 	args: Record<string, ArgSpec>;
 	// What a container body holds.
@@ -24,6 +24,33 @@ export type DirectiveSpec = {
 };
 
 export const specs: readonly DirectiveSpec[] = [
+	{
+		name: 'status',
+		kind: 'inline',
+		description: 'A coloured status badge.',
+		args: {
+			kind: {
+				type: 'enum',
+				values: ['info', 'success', 'warning', 'danger'],
+				default: 'info',
+			},
+		},
+		example: ':status[Passed](kind=success)',
+	},
+	{
+		name: 'key',
+		kind: 'inline',
+		description: 'A key or keyboard shortcut.',
+		args: {},
+		example: ':key[Ctrl+P]',
+	},
+	{
+		name: 'file',
+		kind: 'inline',
+		description: 'A link to preview a workspace file.',
+		args: { path: { type: 'string', required: true } },
+		example: ':file[config](path="src/config.ts")',
+	},
 	{
 		name: 'callout',
 		kind: 'container',

@@ -7,7 +7,14 @@ import {
 
 // Where a link goes in the app: its own URL for a web link, a file URL or file
 // view for a workspace path, an empty string for nowhere.
-export type LinkResolver = (href: string) => string;
+export type LinkResolver = (href: string, kind?: 'path') => string;
+
+export function nodes_of(parent: MarkdownNode, kind: string) {
+	return parent.children.filter(
+		(c): c is MarkdownNode =>
+			typeof c !== 'string' && c.kind === kind,
+	);
+}
 
 // How many cells a string occupies.
 export type TextWidth = (text: string) => number;
@@ -80,6 +87,7 @@ export function shown_text(
 			return inner() + (href ? ` (${href})` : '');
 		}
 
+		case 'directive':
 		case 'literal':
 		case 'code':
 			return plain_text(child);

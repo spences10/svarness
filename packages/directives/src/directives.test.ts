@@ -50,11 +50,13 @@ test('validate reports the first problem', () => {
 });
 
 test('the prompt groups public examples by colon count and omits internal ones', () => {
-	const [containers, leaves] = directives_prompt.split(
-		'Leaves (two colons)',
+	const [inline, blocks] = directives_prompt.split(
+		'Containers (three colons)',
 	);
 
-	expect(containers).toContain('Containers (three colons)');
+	const [container, leaf] = blocks.split('Leaves (two colons)');
+	const sections = { inline, container, leaf };
+	expect(inline).toContain('Inline (one colon)');
 
 	for (const spec of specs) {
 		if (spec.internal) {
@@ -62,10 +64,9 @@ test('the prompt groups public examples by colon count and omits internal ones',
 			continue;
 		}
 
-		const container = spec.kind === 'container';
-		const section = container ? containers : leaves;
-		const marker = container ? ':::' : '::';
-		expect(section).toContain(`\n    ${marker}${spec.name}(`);
+		expect(sections[spec.kind]).toContain(
+			`\n    ${spec.example.split('\n')[0]}`,
+		);
 	}
 
 	expect(directives_prompt).toContain(

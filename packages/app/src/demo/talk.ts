@@ -5,7 +5,7 @@ export const components: Step = async ({ say, head, next, num }) => {
 	await head();
 	await say(
 		[
-			'Replies are Markdown: _emphasis_, *strong*, `inline code` and highlighted code. Click [Svelte](https://svelte.dev) to open the browser or [greet.ts](greet.ts) to preview a file. In the terminal, [README.md](README.md) opens rendered; Tab shows its source.',
+			'Replies are Markdown: _emphasis_, *strong*, `inline code` and highlighted code. Click [Svelte](https://svelte.dev) to open the browser or :file[greet.ts](path="greet.ts") to preview a file. [README.md](README.md) opens rendered; :key[Tab] shows its source.',
 			'',
 			'```ts',
 			'export function greet(name: string) {',
@@ -13,7 +13,7 @@ export const components: Step = async ({ say, head, next, num }) => {
 			'}',
 			'```',
 			'',
-			'Components are _directives_ the model writes inline. They only carry data, never code. If the model opens a chart with `::chart` instead of `:::chart`, the closing `:::` still turns it into a chart.',
+			'A _directive_ can sit inside a sentence, like :status[Ready](kind=success), or take a whole block, like the chart below. Directives only carry data, never code.',
 			'',
 			':::callout(kind=tip)',
 			'This callout, the chart, tree and progress bar below are all live components.',

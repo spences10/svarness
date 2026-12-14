@@ -151,7 +151,7 @@ export * from './hash.ts';
 export {
 	cell_padding,
 	cell_pieces,
-	nodes_of,
+	inline_directive_style,
 	table_layout,
 	table_rule,
 	wrap_pieces,
@@ -167,6 +167,7 @@ export {
 	href_of,
 	link_target,
 	linked_path,
+	nodes_of,
 	shown_text,
 	type LinkResolver,
 	type TextWidth,

@@ -15,9 +15,9 @@ import type {
 	WidgetSource,
 } from '@svarness/domain';
 import { create_local_sources } from '@svarness/local';
+import { ended_agent, themes } from '@svarness/presentation';
 import { open_database } from '@svarness/sqlite';
 import { until } from '@svarness/test-support';
-import { ended_agent, themes } from '@svarness/presentation';
 import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -304,7 +304,9 @@ test('Tab switches a rendered Markdown preview to source and back without reread
 	set_link_root(process.cwd());
 	onTestFinished(() => set_link_root(''));
 	const chat = new Conversation({ model: answer });
-	chat.restore([{ role: 'assistant', text: '[guide](README.md)' }]);
+	chat.restore([
+		{ role: 'assistant', text: ':file[guide](path="README.md")' },
+	]);
 	let reads = 0;
 
 	const ui = await mount(chat, {

@@ -1,17 +1,34 @@
 ---
 title: Components in replies
 description:
-  Directives (callout, chart, tree, progress, details, usage) a reply
-  can contain.
+  Inline status badges, key hints, file links and block components in
+  replies.
 ---
 
 # Components in replies
 
 Replies are Markdown (Penguin-Flavoured: `_emphasis_`, `*strong*`,
 fenced code, ATX headings, `<https://…>` links). The model can also
-place small live components with directives. A leaf is one line,
-`::name(key=value)`. A container wraps a Markdown body between
-`:::name(key=value)` and `:::`. Quote values with spaces.
+place small components with directives.
+
+## Inline directives
+
+Use `:name[label](args)` within a sentence. The label is plain text.
+
+| Example                                     | Appearance                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| `Build :status[Passed](kind=success).`      | A badge. `kind` is `info` (default), `success`, `warning` or `danger`. |
+| `Press :key[Ctrl+P] to pin.`                | A highlighted key combination.                                         |
+| `Open :file[config](path="src/config.ts").` | Click the label to preview a workspace file.                           |
+
+Unknown names, invalid arguments and paths outside the workspace leave
+just the label. See
+[inline styles](../packages/presentation/src/markdown-cells.ts).
+
+## Block directives
+
+A leaf is one line, `::name(key=value)`. A container wraps a Markdown
+body between `:::name(key=value)` and `:::`. Quote values with spaces.
 
 | Directive                                     | Example                                           |
 | --------------------------------------------- | ------------------------------------------------- |
@@ -38,7 +55,7 @@ place small live components with directives. A leaf is one line,
 
 ## Built-in commands
 
-Command results can use the same public directives as replies. A
+Command results can use the same public block directives as replies. A
 [notice](../packages/presentation/src/notice.ts) can mix text lines
 with blocks containing `directive`, `args` and an optional `body`
 (literal text or a list of strings).

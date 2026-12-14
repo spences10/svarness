@@ -4,17 +4,22 @@ import {
 	plain_text,
 	type MarkdownChild,
 } from '@svarness/markdown';
+import { read_directive } from './directive-data.ts';
 import {
 	fit_widths,
+	has_scheme,
 	href_of,
 	link_target,
+	nodes_of,
 	shown_text,
 	type LinkResolver,
 	type TextWidth,
 } from './markdown-text.ts';
+import type { ThemeColors } from './theme.ts';
 
 export type CellStyle = {
 	fg?: string;
+	bg?: string;
 	bold?: boolean;
 	italic?: boolean;
 	strike?: boolean;
@@ -24,11 +29,45 @@ export type CellStyle = {
 // A run of cell text with one style.
 export type Piece = { text: string; style: CellStyle };
 
-export type CellColors = {
+export type CellColors = ThemeColors & {
 	code: string;
 	link: string;
-	muted: string;
 };
+
+// Inline directives change the style, never the width of the label.
+// Unknown or incomplete directives keep their label without decoration.
+export function inline_directive_style(
+	node: MarkdownNode,
+	colors: CellColors,
+	resolve: LinkResolver,
+): CellStyle {
+	const { name, checked } = read_directive(node);
+
+	if (!checked.ok) return {};
+
+	if (name === 'key')
+		return { fg: colors.text, bg: colors.surface, bold: true };
+
+	if (name === 'status') {
+		const { kind } = checked.args;
+
+		const bg =
+			kind === 'success' || kind === 'warning' || kind === 'danger'
+				? colors[kind]
+				: colors.accent;
+
+		return { fg: colors.surface, bg, bold: true };
+	}
+
+	if (name === 'file') {
+		const path = String(checked.args.path);
+		const href = !has_scheme(path) && resolve(path, 'path');
+
+		if (href) return { fg: colors.link, href };
+	}
+
+	return {};
+}
 
 // Flatten a cell's inline nodes into styled runs on one line.
 export function cell_pieces(
@@ -64,6 +103,15 @@ export function cell_pieces(
 				break;
 			case 'strikethrough':
 				next({ strike: true });
+				break;
+			case 'directive':
+				out.push({
+					text: plain_text(child),
+					style: {
+						...style,
+						...inline_directive_style(child, colors, resolve),
+					},
+				});
 				break;
 			case 'code':
 				out.push({
@@ -164,13 +212,12 @@ export function wrap_pieces(
 		if (!rest.length) continue;
 
 		if (!line.length) line = rest;
-		else if (wide(line) + 1 + wide(rest) <= width)
-			line = [
-				...line,
-				{ ch: ' ', style: line[line.length - 1].style },
-				...rest,
-			];
-		else {
+		else if (wide(line) + 1 + wide(rest) <= width) {
+			// Only spaces within the same run share its background or link.
+			const last = line[line.length - 1].style;
+			const style = last === rest[0].style ? last : {};
+			line = [...line, { ch: ' ', style }, ...rest];
+		} else {
 			flush();
 			line = rest;
 		}
@@ -190,13 +237,6 @@ export function wrap_pieces(
 
 		return { pieces: out, used: wide(chars) };
 	});
-}
-
-export function nodes_of(parent: MarkdownNode, kind: string) {
-	return parent.children.filter(
-		(c): c is MarkdownNode =>
-			typeof c !== 'string' && c.kind === kind,
-	);
 }
 
 const cells_of = (row: MarkdownNode) => nodes_of(row, 'table_cell');

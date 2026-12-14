@@ -216,6 +216,36 @@ test('plain and task list items start their text in the same column', async () =
 	}
 });
 
+test.each([32, 100])(
+	'inline badges and keys survive table layout at %i columns',
+	async (width) => {
+		const { ui, text, spans } = await render(
+			'| State | Action |\n|---|---|\n| :status[Busy](kind=warning) | Press :key[Esc] to stop the current command |',
+			12,
+			width,
+		);
+
+		try {
+			expect(text).toContain('Busy');
+			expect(
+				spans.find((s) => s.text.trim() === 'Busy')?.bg.toInts(),
+			).toEqual(rgb(theme.warning));
+			expect(
+				spans.find((s) => s.text === 'Esc')?.bg.toInts(),
+			).toEqual(rgb(theme.surface));
+
+			const widths = text
+				.split('\n')
+				.map((line) => string_width(line));
+
+			expect(new Set(widths).size).toBe(1);
+			expect(widths[0]).toBeLessThanOrEqual(width);
+		} finally {
+			await ui.dispose();
+		}
+	},
+);
+
 test('a table wider than the terminal shrinks its columns and wraps cells', async () => {
 	const { ui, text } = await render(
 		[
@@ -271,13 +301,24 @@ test('a shrunk table keeps the border model of a fitted one', async () => {
 test('file links show only their text and open an absolute file URL', async () => {
 	set_link_root('/work/project');
 
-	const { ui, text } = await render(
-		'[README](README.md) and [site](https://x.y/a) and [doc](docs/a%20b.md#c)',
+	const { ui, text, spans } = await render(
+		'[README](README.md) and [site](https://x.y/a) and [doc](docs/a%20b.md#c)\n\n:file[local](path="a b.md") :file[other](path="../outside") :file[web](path="https://x.y")',
 	);
 
 	try {
-		expect(text).toBe('README and site (https://x.y/a) and doc');
+		expect(text).toBe(
+			'README and site (https://x.y/a) and doc\n\nlocal other web',
+		);
+
+		const underlined = spans
+			.filter((s) => s.attributes & 8)
+			.map((s) => s.text)
+			.join('');
+
+		expect(underlined).toContain('local');
+		expect(underlined).not.toMatch(/other|web/);
 	} finally {
+		set_link_root('');
 		await ui.dispose();
 	}
 });

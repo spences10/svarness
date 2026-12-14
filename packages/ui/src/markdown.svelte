@@ -10,6 +10,7 @@
 	import {
 		cell_padding,
 		href_of,
+		inline_directive_style,
 		link_target,
 		markup_colors,
 		nodes_of,
@@ -59,7 +60,7 @@
 
 	const available = $derived(width ?? room());
 
-	const colors = $derived(markup_colors(theme));
+	const colors = $derived({ ...theme, ...markup_colors(theme) });
 
 	const groups = $derived(markdown_groups(node, display));
 
@@ -100,6 +101,15 @@
 		{@render styled_text(n, role, flat)}
 	{:else if role === 'link'}
 		{@render inline_link(n, flat)}
+	{:else if role === 'directive'}
+		{@const style = inline_directive_style(n, colors, link_href)}
+		{#if style.href}
+			<Link href={style.href} fg={style.fg}>{plain_text(n)}</Link>
+		{:else}
+			<Span fg={style.fg} bg={style.bg} bold={style.bold}>
+				{plain_text(n)}
+			</Span>
+		{/if}
 	{:else if role === 'code'}
 		<Span fg={colors.code}>{plain_text(n)}</Span>
 	{:else if role === 'image'}
@@ -197,11 +207,7 @@
 			widths={layout.widths}
 			border={theme.border}
 			text={theme.text}
-			colors={{
-				code: colors.code,
-				link: colors.link,
-				muted: theme.muted,
-			}}
+			{colors}
 		/>
 	{/if}
 {/snippet}
