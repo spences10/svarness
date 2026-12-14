@@ -194,6 +194,12 @@ track the colour of the box it scrolls, instead of OpenTUI's greys
 ([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
 The next-prompt suggestion is also `/suggest on` and `/suggest off`.
 
+If the terminal reports its background colour, svarness uses OSC 11 to
+match it to the active theme, including previews, and restores the
+original colour on exit. This also colours the padding in terminals
+that paint it with the background
+([terminal-background.svelte.ts](../apps/terminal/src/terminal-background.svelte.ts)).
+
 All [built-in themes](../packages/presentation/src/theme.ts) italicise
 keywords and comments and show function names in bold. The terminal
 emulator controls its own font and ligatures.

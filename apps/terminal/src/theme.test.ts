@@ -4,6 +4,7 @@ import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
+import { sync_terminal_background } from './terminal-background.svelte.ts';
 
 async function render_chooser(
 	saved: string,
@@ -31,6 +32,7 @@ async function render_chooser(
 	return {
 		settings,
 		writes,
+		renderer: ui.renderer,
 		keys: ui.mockInput,
 		mouse: ui.mockMouse,
 		selected: (name: string) =>
@@ -70,14 +72,74 @@ test('F6 previews without saving; Escape restores the personal theme and Enter k
 	expect(ui.writes).toEqual([themes[2].name]);
 });
 
-test('Escape preserves an unavailable saved theme until its extension returns', async () => {
-	await using ui = await render_chooser('Desk', 120);
+function terminal_colors(
+	ui: Awaited<ReturnType<typeof render_chooser>>,
+	original: string | null,
+) {
+	const output: string[] = [];
+	ui.renderer.getPalette = async () => ({
+		palette: [],
+		defaultBackground: original,
+		defaultForeground: null,
+		cursorColor: null,
+		mouseForeground: null,
+		mouseBackground: null,
+		tekForeground: null,
+		tekBackground: null,
+		highlightBackground: null,
+		highlightForeground: null,
+	});
+	ui.renderer.nativeScene.driver.write = (bytes) => {
+		output.push(Buffer.from(bytes).toString());
+
+		return true;
+	};
+
+	const close = sync_terminal_background(ui.renderer, ui.settings);
+
+	return { output, close };
+}
+
+async function cancel_preview(
+	ui: Awaited<ReturnType<typeof render_chooser>>,
+) {
 	ui.keys.pressKey('F6');
 	await ui.selected(themes[0].name);
 	ui.keys.pressArrow('down');
 	await ui.selected(themes[1].name);
 	ui.keys.pressEscape();
 	await ui.closed();
+}
+
+test('the terminal background follows previews, Escape and quit', async () => {
+	await using ui = await render_chooser(themes[0].name, 120);
+	const { output } = terminal_colors(ui, '#123456');
+	await cancel_preview(ui);
+	ui.renderer.destroy();
+	expect(output).toEqual([
+		`\x1b]11;${themes[0].background}\x07`,
+		`\x1b]11;${themes[1].background}\x07`,
+		`\x1b]11;${themes[0].background}\x07`,
+		'\x1b]11;#123456\x07',
+	]);
+});
+
+test.each([null, '#123456'])(
+	'no background write if the original colour is missing or arrives after reload (%s)',
+	async (original) => {
+		await using ui = await render_chooser(themes[0].name);
+		const { output, close } = terminal_colors(ui, original);
+
+		if (original) close();
+
+		await cancel_preview(ui);
+		expect(output).toEqual([]);
+	},
+);
+
+test('Escape preserves an unavailable saved theme until its extension returns', async () => {
+	await using ui = await render_chooser('Desk', 120);
+	await cancel_preview(ui);
 	expect(ui.settings.active_theme).toBe(themes[0]);
 	expect(ui.writes).toEqual([]);
 	ui.settings.add_themes([{ ...themes[0], name: 'Desk' }]);

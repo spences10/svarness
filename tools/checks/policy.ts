@@ -414,6 +414,11 @@ export const effect_exempt: readonly {
 			'writes the terminal tab title, which Svelte does not track',
 	},
 	{
+		path: 'apps/terminal/src/terminal-background.svelte.ts',
+		reason:
+			'updates the terminal emulator background as the theme changes',
+	},
+	{
 		path: 'packages/app/src/usage-source.svelte.ts',
 		reason:
 			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',

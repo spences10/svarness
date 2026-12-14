@@ -50,6 +50,7 @@ import {
 	open_live_model,
 } from './live-model.ts';
 import Reloading from './reloading.svelte';
+import { sync_terminal_background } from './terminal-background.svelte.ts';
 
 // What the app is drawn into; /reload draws into the same one again.
 type Mounted = Awaited<ReturnType<typeof render>>;
@@ -419,6 +420,11 @@ export async function open_app({
 		});
 
 		opened.push(mounted.unmount);
+
+		if (process.stdout.isTTY)
+			opened.push(
+				sync_terminal_background(mounted.renderer, settings),
+			);
 
 		return {
 			renderer: mounted.renderer,
