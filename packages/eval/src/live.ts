@@ -2,6 +2,7 @@ import {
 	create_live_model,
 	env_selection,
 	open_model_access,
+	type ModelAccess,
 } from '@svarness/model';
 import type { ModelSource } from './run.ts';
 
@@ -14,10 +15,9 @@ import type { ModelSource } from './run.ts';
 export async function live_sources(
 	specs: readonly string[],
 	thinking?: string,
+	access?: ModelAccess,
 ): Promise<ModelSource[]> {
-	// SVARNESS_MODEL would override every model chosen here.
-	delete process.env.SVARNESS_MODEL;
-	const access = open_model_access();
+	const models = access ?? (await open_model_access());
 
 	const sources: ModelSource[] = [];
 
@@ -28,7 +28,7 @@ export async function live_sources(
 			throw new Error(`Expected provider/model, got "${spec}".`);
 		const selection = { ...chosen, thinking };
 
-		await (await access).resolve(selection);
+		await models.resolve(selection);
 
 		sources.push({
 			name: spec,
@@ -36,10 +36,10 @@ export async function live_sources(
 				create_live_model(
 					tools,
 					() => selection,
-					access,
+					Promise.resolve(models),
 					undefined,
 					undefined,
-					{ suggesting: () => false },
+					{ env_override: false, suggesting: () => false },
 				),
 		});
 	}

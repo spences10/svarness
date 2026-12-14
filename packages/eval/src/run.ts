@@ -5,12 +5,15 @@ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { CaseStart, EvalCase } from './cases.ts';
+import type { CheckpointRecorder } from './checkpoint.ts';
 import type { CheckOutcome, RunRecord } from './results.ts';
-import { headless_turn, type RequestReply } from './turn.ts';
+import { strategy_turn, type ActiveStep } from './strategy-turn.ts';
+import { request_totals } from './turn.ts';
 
 /** A model under test: its name in the results, and how to build it. */
 export type ModelSource = {
 	name: string;
+	strategy?: ActiveStep[];
 	// Called once per attempt with that attempt's workspace tools.
 	create(tools: WorkspaceTools): ChatModel;
 };
@@ -24,8 +27,12 @@ export type EvalObservation = {
 };
 
 export type RunOptions = {
+	// Cancel the entire run, not just the current command or turn.
+	signal?: AbortSignal;
 	// Record each attempt's events and label its session.
 	observation?: EvalObservation;
+	checkpoint?: CheckpointRecorder;
+	notice?: (text: string) => void;
 	// Tool rounds a turn may make before it is ended.
 	rounds: number;
 	// Wall-clock limit for the turn, and for each check.
@@ -79,21 +86,27 @@ const expand_tokens = (
 		.replaceAll('{checks}', tokens.checks)
 		.replaceAll('{bin}', tokens.bin);
 
+function command_signal({ timeout_ms, signal }: RunOptions) {
+	const timeout = AbortSignal.timeout(timeout_ms);
+
+	return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 async function run_checks(
 	dir: string,
 	eval_case: EvalCase,
-	timeout_ms: number,
+	options: RunOptions,
 	env: Readonly<Record<string, string>>,
-	tokens: CheckTokens,
 ): Promise<CheckOutcome[]> {
 	const outcomes: CheckOutcome[] = [];
+	const tokens = options.tokens ?? repo_tokens;
 
 	for (const { name, argv } of eval_case.checks) {
 		try {
 			const result = await run_check(
 				dir,
 				argv.map((arg) => expand_tokens(arg, eval_case, tokens)),
-				AbortSignal.timeout(timeout_ms),
+				command_signal(options),
 				env,
 			);
 
@@ -106,6 +119,9 @@ async function run_checks(
 			// The command could not start.
 			outcomes.push({ name, passed: false, exit_code: null });
 		}
+
+		// A killed command resolves with a null exit code. Cancellation rejects.
+		options.signal?.throwIfAborted();
 	}
 
 	return outcomes;
@@ -114,17 +130,15 @@ async function run_checks(
 async function must_run(
 	dir: string,
 	argv: readonly string[],
-	timeout_ms: number,
+	options: RunOptions,
 	what: string,
 ) {
-	const result = await run_check(
-		dir,
-		argv,
-		AbortSignal.timeout(timeout_ms),
-	);
+	const result = await run_check(dir, argv, command_signal(options));
 
 	if (result.exitCode !== 0)
 		throw new Error(`${what}: ${result.command}\n${result.output}`);
+
+	return result.output;
 }
 
 /**
@@ -137,21 +151,23 @@ async function must_run(
 async function check_out_base(
 	tree: string,
 	start: Extract<CaseStart, { kind: 'base' }>,
-	repo: string | undefined,
-	timeout_ms: number,
+	options: RunOptions,
 ) {
+	const { repo } = options;
+
 	if (!repo) throw new Error('A base case needs a project folder.');
 
-	const prefix = await run_check(
+	const prefix = await must_run(
 		repo,
 		['git', 'rev-parse', '--show-prefix'],
-		AbortSignal.timeout(timeout_ms),
+		options,
+		'Checkout failed',
 	);
 
 	await must_run(
 		repo,
 		['git', 'worktree', 'add', '-q', '--detach', tree, start.commit],
-		timeout_ms,
+		options,
 		'Checkout failed',
 	);
 
@@ -160,11 +176,11 @@ async function check_out_base(
 		await must_run(
 			tree,
 			['git', 'apply', start.patch],
-			timeout_ms,
+			options,
 			'Patch failed',
 		);
 
-	return join(tree, prefix.output.trim());
+	return join(tree, prefix.trim());
 }
 
 /**
@@ -184,22 +200,26 @@ async function prepare_workspace(
 	let dir = join(root, 'workspace');
 
 	if (start.kind === 'fixture') {
-		await cp(start.dir, dir, { recursive: true });
+		await cp(start.dir, dir, {
+			recursive: true,
+			filter:
+				options.signal &&
+				(() => {
+					options.signal?.throwIfAborted();
+
+					return true;
+				}),
+		});
 		made(dir);
 	} else {
 		const tree = join(root, 'tree');
 		made(tree, tree);
-		dir = await check_out_base(
-			tree,
-			start,
-			options.repo,
-			options.timeout_ms,
-		);
+		dir = await check_out_base(tree, start, options);
 		made(dir, tree);
 	}
 
 	for (const argv of eval_case.setup)
-		await must_run(dir, argv, options.timeout_ms, 'Setup failed');
+		await must_run(dir, argv, options, 'Setup failed');
 
 	return dir;
 }
@@ -208,35 +228,16 @@ async function prepare_workspace(
 async function run_checks_on_turn(
 	dir: string,
 	eval_case: EvalCase,
-	timeout_ms: number,
+	options: RunOptions,
 	reply: { path: string; text: string },
-	tokens: CheckTokens,
 ) {
+	options.signal?.throwIfAborted();
 	await writeFile(reply.path, reply.text);
 
-	return run_checks(
-		dir,
-		eval_case,
-		timeout_ms,
-		{ [reply_env]: reply.path },
-		tokens,
-	);
+	return run_checks(dir, eval_case, options, {
+		[reply_env]: reply.path,
+	});
 }
-
-const total = (
-	requests: readonly RequestReply[],
-	field: (request: RequestReply) => number,
-) => requests.reduce((sum, request) => sum + field(request), 0);
-
-/** What a turn's model requests used and cost. */
-const request_totals = (requests: readonly RequestReply[]) => ({
-	rounds: requests.length,
-	input_tokens: total(requests, (r) => r.input_tokens),
-	output_tokens: total(requests, (r) => r.output_tokens),
-	cache_read_tokens: total(requests, (r) => r.cache_read_tokens),
-	cache_write_tokens: total(requests, (r) => r.cache_write_tokens),
-	cost_usd: total(requests, (r) => r.cost_usd),
-});
 
 /** Unregisters the worktree from the repository; a no-op when it never was made. */
 async function remove_worktree(repo: string, dir: string) {
@@ -245,110 +246,145 @@ async function remove_worktree(repo: string, dir: string) {
 		'worktree',
 		'remove',
 		'--force',
+		// An interrupted `worktree add` can leave our temporary tree locked.
+		'--force',
 		dir,
 	]).catch(() => undefined);
 }
 
-/**
- * One attempt: copy the fixture (or check out the base commit) to a
- * fresh directory, run the prompt
- * through the conversation loop, then run every check
- * there. A turn that throws is recorded and its checks still run, so
- * this does not reject for a model or provider failure.
- */
-export async function run_attempt(
+/** Check a fresh workspace. Without a turn, checks see the start state and an empty reply. */
+export async function run_case(
 	eval_case: EvalCase,
-	attempt: number,
-	source: ModelSource,
-	options: RunOptions = default_run_options,
-): Promise<RunRecord> {
+	options: RunOptions,
+	run_turn?: (
+		dir: string,
+		check: (reply: string) => Promise<CheckOutcome[]>,
+	) => ReturnType<typeof strategy_turn>,
+) {
+	const { signal } = options;
+	signal?.throwIfAborted();
+
 	const root = await mkdtemp(
 		join(options.tmp ?? tmpdir(), `svarness-eval-${eval_case.name}-`),
 	);
 
-	// The reply file sits beside the workspace, not in it, so checks on
-	// the files do not see it.
 	let dir = join(root, 'workspace');
 	// The worktree of a `base` case, registered in the project's repository.
 	let worktree: string | undefined;
-	const reply_path = join(root, 'reply.txt');
-	let reply = '';
+
+	// Keep the reply outside the workspace, so checks on the files do not see it.
+	const check = (text: string) =>
+		run_checks_on_turn(dir, eval_case, options, {
+			path: join(root, 'reply.txt'),
+			text,
+		});
+
 	const started = Date.now();
-	const session_id = crypto.randomUUID();
-	const requests: RequestReply[] = [];
+	let turn: Awaited<ReturnType<typeof strategy_turn>> | undefined;
 	let error: string | undefined;
 
 	try {
-		dir = await prepare_workspace(
-			root,
-			eval_case,
-			options,
-			(made, tree) => {
-				dir = made;
-				worktree = tree;
-			},
-		);
-		const { observation } = options;
+		try {
+			dir = await prepare_workspace(
+				root,
+				eval_case,
+				options,
+				(made, tree) => {
+					dir = made;
+					worktree = tree;
+				},
+			);
+			signal?.throwIfAborted();
+			turn = await run_turn?.(dir, check);
+			error = turn?.error;
+		} catch (thrown) {
+			signal?.throwIfAborted();
 
-		observation?.store.label_eval_run({
-			session_id,
-			eval_run_id: observation.eval_run_id,
-			suite: observation.suite,
-			case_name: eval_case.name,
-			attempt,
-			model: source.name,
-		});
+			// A run scores what was left. Verification needs a valid start.
+			if (!run_turn) throw thrown;
+			error =
+				thrown instanceof Error ? thrown.message : String(thrown);
+		}
 
-		const turn = await headless_turn(dir, eval_case.prompt, source, {
-			rounds: options.rounds,
-			timeout_ms: options.timeout_ms,
-			session_id,
-			...(observation && { store: observation.store }),
-			// Stable across attempts; the temp directory is not.
-			workspace_label:
-				eval_case.start.kind === 'fixture'
-					? eval_case.start.dir
-					: (options.repo ?? eval_case.dir),
-		});
+		const duration_ms = Date.now() - started;
+		const checks = turn?.checked ?? (await check(turn?.reply ?? ''));
 
-		requests.push(...turn.requests);
-		error = turn.error;
-		reply = turn.reply;
-	} catch (thrown) {
-		error = thrown instanceof Error ? thrown.message : String(thrown);
-	}
-
-	const duration_ms = Date.now() - started;
-
-	try {
-		const checks = await run_checks_on_turn(
-			dir,
-			eval_case,
-			options.timeout_ms,
-			{ path: reply_path, text: reply },
-			options.tokens ?? repo_tokens,
-		);
-
-		return {
-			case: eval_case.name,
-			attempt,
-			model: source.name,
-			session_id,
-			checks,
-			passed: checks.every((check) => check.passed),
-			...request_totals(requests),
-			duration_ms,
-			...(error !== undefined && { error }),
-		};
+		return { turn, checks, duration_ms, error };
 	} finally {
-		if (options.keep) options.kept?.({ dir, worktree });
+		if (options.keep && !signal?.aborted)
+			options.kept?.({ dir, worktree });
 		else {
 			if (worktree && options.repo)
 				await remove_worktree(options.repo, worktree);
 
 			await rm(root, { recursive: true, force: true });
 		}
+
+		signal?.throwIfAborted();
 	}
+}
+
+/** One model attempt. A turn that throws is recorded and its checks still run. */
+export async function run_attempt(
+	eval_case: EvalCase,
+	attempt: number,
+	source: ModelSource,
+	options: RunOptions = default_run_options,
+): Promise<RunRecord> {
+	const session_id = crypto.randomUUID();
+	const { observation, checkpoint } = options;
+
+	const { turn, checks, duration_ms, error } = await run_case(
+		eval_case,
+		options,
+		(dir, check) => {
+			observation?.store.label_eval_run({
+				session_id,
+				eval_run_id: observation.eval_run_id,
+				suite: observation.suite,
+				case_name: eval_case.name,
+				attempt,
+				model: source.name,
+			});
+
+			return strategy_turn(
+				dir,
+				eval_case.prompt,
+				source,
+				{
+					rounds: options.rounds,
+					timeout_ms: options.timeout_ms,
+					signal: options.signal,
+					notice: options.notice,
+					session_id,
+					...(observation && { store: observation.store }),
+					...(checkpoint && {
+						on_round: (round: readonly unknown[]) =>
+							checkpoint(eval_case, dir, round, session_id),
+					}),
+					// Stable across attempts; the temp directory is not.
+					workspace_label:
+						eval_case.start.kind === 'fixture'
+							? eval_case.start.dir
+							: (options.repo ?? eval_case.dir),
+				},
+				check,
+			);
+		},
+	);
+
+	return {
+		case: eval_case.name,
+		attempt,
+		model: source.name,
+		session_id,
+		checks,
+		passed: checks.every((check) => check.passed),
+		...request_totals(turn?.requests ?? []),
+		duration_ms,
+		...(turn?.steps && { steps: turn.steps }),
+		...(error !== undefined && { error }),
+	};
 }
 
 /**
@@ -378,6 +414,8 @@ export async function run_all(
 				records.push(record);
 				on_run?.(record);
 			}
+
+	options.signal?.throwIfAborted();
 
 	return records;
 }

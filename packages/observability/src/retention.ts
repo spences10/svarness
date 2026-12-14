@@ -17,10 +17,11 @@ export function pruner(
 ) {
 	const drop_old = db.prepare('DELETE FROM events WHERE ts < ?');
 
-	// Eval labels age out with their events; the count limit does not apply.
-	const drop_labels = db.prepare(
-		'DELETE FROM eval_runs WHERE started_at < ?',
-	);
+	// A run can straddle the cutoff. Keep its label until its last event
+	// expires so its surviving requests never look like live sessions.
+	const drop_labels =
+		db.prepare(`DELETE FROM eval_runs WHERE started_at < ?
+		AND session_id NOT IN (SELECT session_id FROM events)`);
 
 	const drop_excess = db.prepare(`DELETE FROM events WHERE id <= (
 		SELECT id FROM events ORDER BY id DESC LIMIT 1 OFFSET ?)`);

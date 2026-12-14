@@ -1,3 +1,4 @@
+import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
 import {
 	compare,
@@ -8,7 +9,6 @@ import {
 	type Results,
 	type RunRecord,
 } from './results.ts';
-import * as v from 'valibot';
 
 function run(
 	model: string,
@@ -62,6 +62,25 @@ test('all-pass counts runs; the check rate pools every check', () => {
 	expect(summary.check_pass_rate).toBeCloseTo(0.6);
 	expect(summary.mean_input_tokens).toBe(200);
 	expect(summary.mean_cost_usd).toBe(1);
+	expect(summary.cost_per_pass_usd).toBe(2);
+});
+
+test('the lowest cost suggestion excludes errors and missed tasks, not just expensive runs', () => {
+	const rows = [
+		run('fast', [true]),
+		run('costly', [true], { cost_usd: 1 }),
+		run('miss', [false], { cost_usd: 0.01 }),
+		run('broken', [true], { cost_usd: 0.02, error: 'timeout' }),
+	];
+
+	const table = summary_table(summarize_runs(rows));
+	expect(table).toContain('every attempt: fast ($0.5000/pass)');
+	expect(summarize_runs(rows)[2].cost_per_pass_usd).toBeUndefined();
+
+	const unknown = run('unknown', [true], { cost_usd: 0 });
+	expect(summary_table(summarize_runs([...rows, unknown]))).toContain(
+		'Cannot rank',
+	);
 });
 
 test('models are summarized separately, in order', () => {
@@ -107,6 +126,17 @@ test('adopt when no model got worse, reject when one did', () => {
 
 	expect(hurts.none_worse).toBe(false);
 	expect(comparison_text(hurts)).toContain('Do not adopt');
+});
+
+test('equal scores show what the extra workflow cost instead of advising adoption', () => {
+	const before = file([run('a/m', [true])]);
+	const after = file([run('a/m', [true], { cost_usd: 0.84 })]);
+	expect(comparison_text(compare(before, after))).toContain(
+		'Cost per pass rose 68%',
+	);
+	expect(comparison_text(compare(after, before))).toContain(
+		'Cost per pass fell 40%',
+	);
 });
 
 test('the check rate breaks a tie in whole-task passes', () => {

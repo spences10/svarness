@@ -31,6 +31,8 @@ function create_live_model(
 	capabilities?: string,
 	agent?: () => AgentContext,
 	read?: {
+		// Set false for an explicit choice that SVARNESS_MODEL must not replace.
+		env_override?: boolean;
 		// Read at each ask: false offers no suggestion, so no request is made.
 		suggesting?: () => boolean;
 		// Read at each request, so a changed setting or a new session applies.
@@ -63,7 +65,7 @@ function create_live_model(
 
 		const { model, reasoning } = await models.resolve({
 			...selection?.(),
-			...env_selection(),
+			...(read?.env_override !== false && env_selection()),
 		});
 
 		// Pi budgets output against this same window. Keep its catalogue unchanged.

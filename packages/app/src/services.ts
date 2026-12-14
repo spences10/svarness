@@ -1,10 +1,10 @@
 import type { TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
-import type { ModelUsage } from '@svarness/telemetry';
 import type {
 	AgentArchive,
 	EndedAgent,
 } from '@svarness/presentation';
+import type { ModelUsage } from '@svarness/telemetry';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 
@@ -102,8 +102,16 @@ export type AppServices = {
 	// The database's size and row counts, and compacting it, for /storage.
 	// Absent in the offline demo.
 	storage?: StorageServices;
+	// /eval reads saved project results and real workspace sessions separately.
+	eval_advice?(case_name?: string): Promise<string>;
+	model_history?(): string;
 	// Summary reports and the current session's trace. Absent without a log.
 	observability?: Pick<ObservabilityReports, 'overview' | 'tools'>;
 	trace?(): SessionTrace;
 	trace_span?(id: number): TraceSpanDetail | undefined;
 };
+
+export type AdviceServices = Pick<
+	AppServices,
+	'eval_advice' | 'model_history'
+>;

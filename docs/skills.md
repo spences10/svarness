@@ -12,6 +12,53 @@ disk at each reply. Turn Project context off in F2 to load only your
 `~/.agents` files. The default is On. [Project trust](trust.md) does
 not control these files.
 
+## Save a workflow
+
+After a useful turn, ask “Save what we just did as a workflow called
+check-fix.” The model writes a project skill in
+`.agents/skills/check-fix/SKILL.md`. Ask for a personal skill instead
+for use across projects. Check `/skills` on the next turn; no reload
+is needed. With Project context off, project skills won't appear.
+
+A skill describes when to use the procedure, what varies between runs,
+the steps that worked and how to check the result. For example:
+
+```markdown
+---
+name: check-fix
+description: Use when fixing a bug with a reproducible failure.
+---
+
+1. Reproduce the reported failure with a focused test. If it passes,
+   report what is missing before changing production code.
+2. Make the smallest fix and rerun the same test.
+3. Report the failing and passing results and any checks not run.
+```
+
+Ask “Use check-fix on the empty search result bug.” The model follows
+instructions rather than replaying recorded shell commands. A skill
+can also describe when to ask a [reviewer](agents.md) for a second
+opinion or use a tool supplied by an
+[extension](custom-extensions.md).
+
+When saving, reuse an existing matching skill rather than creating a
+second one. Leave out transcripts, credentials, one-off paths and
+unverified steps. Saving does not require running the workflow again.
+
+## Set a project preference
+
+After a successful migration, ask “Always use that approach for
+migrations in this project.” Ask to see the skill it saved. Its
+`description` tells the model when to use it; the body gives the steps
+and checks. The [preference](../packages/model/src/agent-context.ts)
+guides future replies without changing your default model.
+
+To narrow it, say “Use this only for database migrations.” To remove
+the preference but keep the skill, say “Only use it when I ask by
+name.” You can also edit the description yourself. To test a different
+approach on the original task,
+[save a replay](workflows.md#save-a-replay).
+
 ## Where it reads
 
 [Instructions](../packages/model/src/instruction-files.ts) come first

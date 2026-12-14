@@ -10,7 +10,7 @@ import type { Settings } from '../settings/settings.svelte.ts';
 import { trust_command } from '../trust.ts';
 import { usage_notice } from '../usage-text.ts';
 import { tools_help, type Choice } from './commands.ts';
-import { eval_command } from './eval-command.ts';
+import { eval_request } from './eval-advice.ts';
 import { observability_command } from './observability-command.ts';
 import {
 	login_command,
@@ -144,7 +144,7 @@ export async function run_command<Panel = never>(
 		case 'rewind':
 			return rewind_command(chat);
 		case 'eval':
-			return eval_command(args, chat, services);
+			return eval_request(args, chat, services);
 		case 'usage': {
 			const source = needed(services, 'Usage history');
 

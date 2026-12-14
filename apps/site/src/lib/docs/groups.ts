@@ -20,6 +20,7 @@ export const doc_groups: readonly {
 		slugs: [
 			'sessions',
 			'agents',
+			'workflows',
 			'ask-user',
 			'compaction',
 			'context-sidecar',

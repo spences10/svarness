@@ -1,7 +1,9 @@
 import type { Questions } from '@svarness/ask-user';
-import type { SandboxSettings } from '@svarness/sandbox';
+import type { ExtraTool } from '@svarness/domain';
 import type { Theme } from '@svarness/presentation';
+import type { SandboxSettings } from '@svarness/sandbox';
 import type { Choice } from '../commands/commands.ts';
+import type { AdviceServices } from '../services.ts';
 import type { ProjectTrust } from '../trust.ts';
 
 // A slash command an extension adds. The picker, /help, the system prompt
@@ -34,6 +36,9 @@ export type LiveContext = {
 	session?: () => string | undefined;
 	// The workspace folder.
 	cwd: string;
+	// Read-only evidence for workflow recommendations in this workspace.
+	advice?: AdviceServices;
+	experiment?: ExtraTool;
 	// The sandbox settings (F2), read at each use. Absent in tests.
 	sandbox?: () => SandboxSettings;
 	// Whether to open the panel for sandboxes left over from an earlier

@@ -3,6 +3,7 @@ import type { AgentInfo, ReplyEvent } from '@svarness/domain';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { folder_skills, type AgentSkill } from './agent-skills.ts';
+import { path_key } from './context-paths.ts';
 import type { ExtensionsInfo } from './extensions-prompt.ts';
 import { instruction_files } from './instruction-files.ts';
 import { role_path } from './role-file.ts';
@@ -16,6 +17,8 @@ export type AgentContext = {
 	role_remote?: boolean;
 	// The user's own extensions, when the app has them (docs/extensions.md).
 	extensions?: ExtensionsInfo;
+	// An empty skill list doesn't tell us whether project discovery is on.
+	project?: boolean;
 	files: { path: string; content: string }[];
 	skills: AgentSkill[];
 	warnings: string[];
@@ -23,6 +26,9 @@ export type AgentContext = {
 	cwd: string;
 	home: string;
 };
+
+const project_skills = (cwd: string) =>
+	resolve(cwd, '.agents', 'skills');
 
 // Read only the documented places: `~/.agents/{AGENTS.md,CLAUDE.md,skills}` for
 // the user, and for the project the AGENTS.md or CLAUDE.md of the workspace
@@ -56,9 +62,34 @@ export function load_agent_context(options: {
 
 	add(join(agent_dir, 'skills'), 'user');
 
-	if (project) add(resolve(cwd, '.agents', 'skills'), 'project');
+	if (project) add(project_skills(cwd), 'project');
 
-	return { files, skills: [...found.values()], warnings, cwd, home };
+	return {
+		files,
+		skills: [...found.values()],
+		warnings,
+		cwd,
+		home,
+		project,
+	};
+}
+
+export function workflow_preference_hint(
+	context: AgentContext,
+): string {
+	const { project, cwd, home } = context;
+
+	if (project === undefined) return '';
+
+	if (!project)
+		return 'Project context is off. For project workflow preferences, tell the user to turn it on in F2. Do not save a personal skill instead.';
+
+	if (path_key(cwd) === path_key(home))
+		return 'No separate project skills folder here. Do not save project workflow preferences as personal skills.';
+
+	const path = join(project_skills(cwd), '<name>', 'SKILL.md');
+
+	return `For a project workflow preference ("always use this for …"), edit the matching project skill or create ${JSON.stringify(path)}, never a personal skill. Use YAML frontmatter with "name: <name>" and a narrow "description: Use when …". Give steps and checks or reference an existing skill. Edit the description to change the preference. To remove it, use "Use when explicitly requested by name."`;
 }
 
 // For /context and /skills: where things came from, never their text.

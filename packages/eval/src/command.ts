@@ -1,7 +1,6 @@
-// `svarness eval`: the part of the eval runner the published package
-// ships (run and compare, on your own project). `improve` is not here:
-// it edits this repository and stays in cli.ts.
+// Project evals. The repository-only `improve` command stays in cli.ts.
 import { cases_folder } from '@svarness/eval-case';
+import type { ModelAccess } from '@svarness/model';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -9,13 +8,20 @@ import {
 	run_eval,
 	run_help,
 } from './eval-command.ts';
+import { live_sources } from './live.ts';
+import { project_results } from './project-advice.ts';
+import { experiment_tool, type WorkflowHost } from './workflow.ts';
+
+export { project_advice } from './project-advice.ts';
 
 export const eval_usage = `Usage:
+  svarness eval verify [--case name] [--cases dir]
   svarness eval run --model provider/model [--model ...] [options]
+  svarness eval run --strategy file.json [--optimize] [--preview]
   svarness eval compare baseline.json candidate.json
 
-Runs the cases in .svarness/evals/ of the project folder against real
-models and compares two results files. No UI is started.
+Cases live in .svarness/evals/. Verify runs setup and checks without a
+model. Run --preview lists the experiment without executing it.
 
 ${run_help('svarness')}
   Defaults: --cases .svarness/evals, --out
@@ -35,10 +41,9 @@ export function bundled_checks_dir(
 	);
 }
 
-const project_defaults = (setting: string) => ({
+const project_defaults = () => ({
 	cases: cases_folder,
-	results: (workspace: string) =>
-		join(workspace, '.svarness', 'eval-results'),
+	results: project_results,
 	tokens: (workspace: string) => {
 		const checks = bundled_checks_dir();
 
@@ -47,8 +52,19 @@ const project_defaults = (setting: string) => ({
 
 		return { checks, bin: join(workspace, 'node_modules', '.bin') };
 	},
-	trust: { setting },
 });
+
+// Chat checks the session's live project trust before handing the selected
+// case to the same runner. No provider credentials or CLI switches in chat.
+export function session_workflow(
+	host: WorkflowHost,
+	access: ModelAccess,
+) {
+	return experiment_tool(host, {
+		...project_defaults(),
+		sources: (ids, thinking) => live_sources(ids, thinking, access),
+	});
+}
 
 /** Runs `svarness eval <args>`; rejects with what to print. */
 export async function eval_main(
@@ -61,12 +77,13 @@ export async function eval_main(
 
 	if (command === '--help' || command === '-h')
 		console.log(eval_usage);
-	else if (command === 'run')
+	else if (command === 'run' || command === 'verify')
 		await run_eval(
 			rest,
 			start,
-			project_defaults(trust_setting),
+			{ ...project_defaults(), trust: { setting: trust_setting } },
 			eval_usage,
+			command,
 		);
 	else if (command === 'compare')
 		await compare_command(rest, start, eval_usage);

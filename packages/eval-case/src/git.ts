@@ -15,7 +15,9 @@ export function git_output(
 	options: {
 		// Set over the process environment, such as `GIT_INDEX_FILE`.
 		env?: Readonly<Record<string, string>>;
-		input?: string;
+		input?: string | Buffer;
+		// `check-ignore` exits 1 when none of the paths are ignored.
+		allow_no_match?: boolean;
 	} = {},
 ): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
@@ -40,7 +42,7 @@ export function git_output(
 		child.once('error', reject);
 
 		child.once('close', (code) =>
-			code === 0
+			code === 0 || (options.allow_no_match && code === 1)
 				? resolve(Buffer.concat(out))
 				: reject(
 						new Error(

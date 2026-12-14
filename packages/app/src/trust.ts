@@ -1,5 +1,5 @@
 // Project trust: whether files in the workspace that start programs may
-// load (docs/trust.md). Today that is servers added by .svarness/mcp.json.
+// load (docs/trust.md).
 // Ask once per folder. The closest saved parent decides for a folder below.
 import type { AskOption, Questions } from '@svarness/ask-user';
 import {
@@ -8,6 +8,7 @@ import {
 	type TrustStore,
 } from '@svarness/model';
 import { dirname } from 'node:path';
+import { aborted } from 'node:util';
 
 export type TrustOptions = {
 	// The workspace folder, already a real path.
@@ -34,7 +35,7 @@ export class ProjectTrust {
 	readonly #listeners = new Set<() => void>();
 	// The answer given in this session, which wins over everything else.
 	#answer?: boolean;
-	#asking = false;
+	#asking?: Promise<void>;
 	// Why the last save failed.
 	#error?: string;
 
@@ -101,11 +102,34 @@ export class ProjectTrust {
 		if (!again && this.trusted() !== undefined) return true;
 
 		if (this.#options.questions.pending) return false;
-		const choices = this.#choices();
-		this.#asking = true;
 
-		void this.#options.questions
-			.ask(
+		void this.#question(why, new AbortController().signal);
+
+		return true;
+	}
+
+	// Wait for trust without cancelling a question someone else started.
+	async allow(why: string, signal: AbortSignal): Promise<boolean> {
+		if (signal.aborted) return false;
+
+		const trusted = this.trusted();
+
+		if (trusted !== undefined) return trusted;
+
+		const pending = this.#asking;
+
+		if (pending)
+			await Promise.race([pending, aborted(signal, pending)]);
+		else await this.#question(why, signal);
+
+		return !signal.aborted && this.trusted() === true;
+	}
+
+	#question(why: string, signal: AbortSignal) {
+		const choices = this.#choices();
+
+		this.#asking = this.#options.questions
+			.ask_in_turn(
 				{
 					question: `Trust this folder? ${why}`,
 					options: choices.map(({ label, description }) => ({
@@ -115,10 +139,12 @@ export class ProjectTrust {
 					multiple: false,
 					free_text: false,
 				},
-				new AbortController().signal,
+				signal,
 			)
 			.then((answer) => {
-				this.#asking = false;
+				this.#asking = undefined;
+
+				if (answer.kind === 'stopped') return;
 
 				const picked =
 					answer.kind === 'answered'
@@ -128,7 +154,7 @@ export class ProjectTrust {
 				this.#settle(picked);
 			});
 
-		return true;
+		return this.#asking;
 	}
 
 	#settle(choice: TrustChoice | undefined) {

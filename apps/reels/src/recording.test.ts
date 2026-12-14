@@ -44,6 +44,7 @@ for (const scene of reel_names) {
 					components: 'Release blocked',
 					views: '28s → 88s',
 					agents: 'rerun both tests',
+					workflows: '88% less',
 				}[scene],
 			);
 

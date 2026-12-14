@@ -1,9 +1,9 @@
-import { spawn } from 'node:child_process';
-import type { Readable } from 'node:stream';
 import type { ObservabilityStore } from '@svarness/observability';
+import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Readable } from 'node:stream';
 import * as v from 'valibot';
 import type { EvalFailure } from './gate.ts';
 import type {
@@ -143,7 +143,7 @@ async function run_suite(
 		'results.json',
 	);
 
-	const argv = ['node', 'packages/eval/src/cli.ts', 'run'];
+	const argv = ['pnpm', 'run', 'eval', 'run'];
 	const cases = `packages/eval/cases/${suite}`;
 	const flags = ['--model', model, '--cases', cases, '--out', out];
 

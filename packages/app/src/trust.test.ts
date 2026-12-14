@@ -58,6 +58,18 @@ function answer(questions: Questions, label: string) {
 	});
 }
 
+function other_question(questions: Questions) {
+	return questions.ask(
+		{
+			question: 'model?',
+			options: [{ label: 'a' }],
+			multiple: false,
+			free_text: false,
+		},
+		new AbortController().signal,
+	);
+}
+
 const settled = () => new Promise((r) => setTimeout(r, 0));
 
 test('the setting decides when nothing is saved; a saved decision wins', () => {
@@ -125,6 +137,80 @@ test('a dismissed question is not trusted for this session and not saved', async
 	expect(store.data).toEqual({});
 });
 
+test.each([
+	[{ override: false }, false],
+	[{ saved: { '/code/app': false }, setting: 'always' }, false],
+	[{ setting: 'always' }, true],
+] as const)(
+	'allow uses the existing decision for %j without asking',
+	async (options, expected) => {
+		const { trust, questions } = trust_with(options);
+
+		const allowed = trust.allow(
+			'Run checks.',
+			new AbortController().signal,
+		);
+
+		expect(questions.pending).toBeUndefined();
+		expect(await allowed).toBe(expected);
+	},
+);
+
+test('allow waits behind another question and remembers a session-only answer', async () => {
+	const { trust, questions, store } = trust_with();
+	const { signal } = new AbortController();
+	const first = other_question(questions);
+	const allowed = trust.allow('Run checks.', signal);
+
+	answer(questions, 'a');
+	await first;
+	expect(questions.pending?.items[0].question).toBe(
+		'Trust this folder? Run checks.',
+	);
+	answer(questions, 'Trust this session');
+	expect(await allowed).toBe(true);
+	expect(store.data).toEqual({});
+	expect(await trust.allow('Run again.', signal)).toBe(true);
+});
+
+test('allow shares an existing trust question without cancelling it when a waiter stops', async () => {
+	const { trust, questions } = trust_with();
+	const stop = new AbortController();
+	trust.ask();
+	const pending = questions.pending;
+	const stopped = trust.allow('Run checks.', stop.signal);
+
+	const allowed = trust.allow(
+		'Run checks.',
+		new AbortController().signal,
+	);
+
+	stop.abort();
+	expect(await stopped).toBe(false);
+	expect(questions.pending).toBe(pending);
+	answer(questions, 'Trust');
+	expect(await allowed).toBe(true);
+	expect(questions.pending).toBeUndefined();
+});
+
+test('stopping the turn cancels its own trust question without deciding', async () => {
+	const { trust, questions, store } = trust_with();
+	const stop = new AbortController();
+	const allowed = trust.allow('Run checks.', stop.signal);
+	expect(questions.pending).toBeDefined();
+	stop.abort();
+
+	expect(await allowed).toBe(false);
+	expect(questions.pending).toBeUndefined();
+	expect(trust.trusted()).toBeUndefined();
+	expect(store.data).toEqual({});
+
+	const retry = trust.allow('Retry.', new AbortController().signal);
+	answer(questions, 'Do not trust');
+	expect(await retry).toBe(false);
+	expect(store.data).toEqual({ '/code/app': false });
+});
+
 test('/trust asks again even when decided, and waits for another question', async () => {
 	const { trust, questions, store } = trust_with({
 		saved: { '/code/app': true },
@@ -138,15 +224,7 @@ test('/trust asks again even when decided, and waits for another question', asyn
 	expect(store.data).toEqual({ '/code/app': false });
 	expect(trust.trusted()).toBe(false);
 
-	void questions.ask(
-		{
-			question: 'model?',
-			options: [{ label: 'a' }],
-			multiple: false,
-			free_text: false,
-		},
-		new AbortController().signal,
-	);
+	void other_question(questions);
 	expect(trust_command(trust)).toContain(
 		'Answer the waiting question first',
 	);

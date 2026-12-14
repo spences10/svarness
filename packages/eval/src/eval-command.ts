@@ -1,3 +1,4 @@
+import { thinking_values } from '@svarness/domain';
 import { default_auth_path, open_trust_store } from '@svarness/model';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
@@ -10,8 +11,17 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
+import { check_skill_name } from './adopt.ts';
 import { load_cases } from './cases.ts';
+import { create_checkpoints } from './checkpoint.ts';
 import { cases_trust_problem } from './eval-trust.ts';
+import {
+	experiment_plan,
+	experiment_sources,
+	preview_plan,
+	save_choice,
+	suite_hash,
+} from './experiment.ts';
 import { live_sources } from './live.ts';
 import { eval_redactor } from './observe.ts';
 import {
@@ -27,6 +37,12 @@ import {
 	run_all,
 	type CheckTokens,
 } from './run.ts';
+import {
+	skill_label,
+	skill_trials,
+	with_eval_skill,
+} from './skill.ts';
+import { verify_cases } from './verify.ts';
 
 /** Where `run` looks and writes when a flag does not say. */
 export type EvalDefaults = {
@@ -40,10 +56,19 @@ export type EvalDefaults = {
 	trust?: { setting: string };
 	// The models to run; real ones from their names unless a test says.
 	sources?: typeof live_sources;
+	// Live chat owns its output and cancellation, unlike a standalone CLI.
+	report?: (text: string) => void;
+	signal?: AbortSignal;
 };
 
 export const run_help = (command: string) => `Options for run:
-  --model       provider/model to test; repeat for several (required)
+  --model       provider/model to test; repeat or combine with --strategy
+  --strategy    JSON file of roles and models; repeat to compare workflows
+  --preview     show attempts and roles; no commands or model calls
+  --optimize    test one change at a time to each strategy
+  --cheaper     provider/model to try for each role with --optimize
+  --save-best   write the winning strategy as a new project skill by name
+  --checkpoints new suite directory for snapshots after failed tool rounds
   --attempts    attempts per case and model (default 3)
   --case        run only this case; repeat for several
   --cases       directory of cases
@@ -52,6 +77,7 @@ export const run_help = (command: string) => `Options for run:
   --rounds      tool rounds per turn (default ${default_run_options.rounds})
   --timeout     seconds per turn and per check (default ${default_run_options.timeout_ms / 1000})
   --thinking    thinking level for every model
+  --skill       include one visible skill by name in every task prompt
   --suite       suite label on the run's events (default: the cases directory's name)
   --db          database file for the run's events (default: the database svarness uses)
   --keep        keep each run's temp directory
@@ -77,6 +103,12 @@ const parse_run = (args: string[]) =>
 		args,
 		options: {
 			model: { type: 'string', multiple: true },
+			strategy: { type: 'string', multiple: true },
+			preview: { type: 'boolean' },
+			optimize: { type: 'boolean' },
+			cheaper: { type: 'string' },
+			'save-best': { type: 'string' },
+			checkpoints: { type: 'string' },
 			attempts: { type: 'string', default: '3' },
 			case: { type: 'string', multiple: true },
 			cases: { type: 'string' },
@@ -85,6 +117,7 @@ const parse_run = (args: string[]) =>
 			rounds: { type: 'string' },
 			timeout: { type: 'string' },
 			thinking: { type: 'string' },
+			skill: { type: 'string' },
 			suite: { type: 'string' },
 			db: { type: 'string' },
 			keep: { type: 'boolean', default: false },
@@ -109,7 +142,7 @@ async function run_target(
 		? from_start(start, values.cases)
 		: defaults.cases(workspace);
 
-	if (defaults.trust) {
+	if (defaults.trust && !values.preview) {
 		const problem = cases_trust_problem({
 			workspace,
 			cases: cases_dir,
@@ -123,78 +156,12 @@ async function run_target(
 		if (problem) throw new Error(problem);
 	}
 
-	return { workspace, cases_dir };
-}
-
-async function write_results(
-	results: Results,
-	out: string,
-	table: string,
-) {
-	await mkdir(dirname(out), { recursive: true });
-	await writeFile(out, JSON.stringify(results, null, '\t') + '\n');
-	console.log(table);
-	console.log(`Results: ${out}`);
-}
-
-/**
- * `eval run`: every case, attempt and model, results to a file and a
- * table on stdout. `start` is where relative paths begin.
- */
-export async function run_eval(
-	args: string[],
-	start: string,
-	defaults: EvalDefaults,
-	help: string,
-) {
-	const values = parse_run(args);
-	const models = values.model ?? [];
-	const attempts = Number(values.attempts);
-
-	if (
-		!models.length ||
-		!Number.isInteger(attempts) ||
-		attempts < 1 ||
-		(values.approve && values['no-approve'])
-	)
-		throw new Error(help);
-
-	const { workspace, cases_dir } = await run_target(
-		values,
-		start,
-		defaults,
-	);
-
 	const cases = await load_cases(cases_dir, values.case);
-
-	const sources = await (defaults.sources ?? live_sources)(
-		models,
-		values.thinking,
-	);
-
-	const started_at = new Date().toISOString();
-
-	console.error(
-		`${cases.length * attempts * models.length} runs against real models; this bills your providers.`,
-	);
-
-	// The same file the terminal writes, unless --db names another. The
-	// events are redacted as the terminal's are.
-	using db = open_database(values.db && from_start(start, values.db));
-
-	const store = open_observability(db, {
-		redact: eval_redactor(default_auth_path()),
-		on_error: (message) =>
-			console.error(`Observability write failed: ${message}`),
-	});
 
 	const options = {
 		...default_run_options,
-		observation: {
-			store,
-			eval_run_id: crypto.randomUUID(),
-			suite: values.suite ?? basename(cases_dir),
-		},
+		signal: defaults.signal,
+		notice: defaults.report,
 		repo: workspace,
 		tokens: defaults.tokens(workspace),
 		...(values.rounds && { rounds: Number(values.rounds) }),
@@ -210,33 +177,224 @@ export async function run_eval(
 			),
 	};
 
+	return { workspace, cases_dir, cases, options };
+}
+
+function validate_options(
+	values: RunValues,
+	command: string,
+	help: string,
+) {
+	const { model, strategy, optimize, cheaper, thinking } = values;
+
+	if (values.approve && values['no-approve']) throw new Error(help);
+
+	for (const n of [values.attempts, values.rounds, values.timeout])
+		if (
+			n !== undefined &&
+			(!Number.isSafeInteger(Number(n)) || Number(n) < 1)
+		)
+			throw new Error(help);
+
+	if (command === 'verify') {
+		if (values.preview)
+			throw new Error(
+				'Use verify for checks or run --preview for a plan.',
+			);
+
+		return;
+	}
+
+	if (!strategy && !model) throw new Error(help);
+
+	if (values['save-best'] !== undefined)
+		check_skill_name(values['save-best']);
+
+	if (thinking !== undefined)
+		v.parse(v.picklist(thinking_values), thinking);
+
+	if (strategy && values.skill !== undefined)
+		throw new Error(
+			'Set skill in the strategy file instead of --skill.',
+		);
+
+	if (optimize && !strategy)
+		throw new Error('--optimize needs --strategy.');
+
+	if (cheaper !== undefined && !optimize)
+		throw new Error('--cheaper needs --optimize.');
+}
+
+async function write_results(results: Results, out: string) {
+	await mkdir(dirname(out), { recursive: true });
+	await writeFile(out, JSON.stringify(results, null, '\t') + '\n');
+}
+
+/**
+ * `eval run`: every case, attempt and model, results to a file and a
+ * table on stdout. `start` is where relative paths begin.
+ */
+export async function run_eval(
+	args: string[],
+	start: string,
+	defaults: EvalDefaults,
+	help: string,
+	command: 'run' | 'verify' = 'run',
+) {
+	const report = defaults.report ?? console.log;
+	defaults.signal?.throwIfAborted();
+	const values = parse_run(args);
+	validate_options(values, command, help);
+	const target = await run_target(values, start, defaults);
+
+	if (command === 'verify') {
+		report(await verify_cases(target.cases, target.options));
+
+		return;
+	}
+
+	const { cases, skill } = await with_eval_skill(
+		target.cases,
+		target.workspace,
+		values.skill,
+	);
+
+	const plan = await experiment_plan(start, target.workspace, values);
+
+	if (skill) report(`Skill: ${skill_label(skill)}`);
+	report(preview_plan(plan, cases.length * Number(values.attempts)));
+
+	if (values.preview) return;
+	await run_prepared({
+		target,
+		cases,
+		skill,
+		plan,
+		start,
+		defaults,
+		values,
+	});
+}
+
+type PreparedTrial = {
+	target: Awaited<ReturnType<typeof run_target>>;
+	cases: Awaited<ReturnType<typeof load_cases>>;
+	skill: Results['skill'];
+	plan: Awaited<ReturnType<typeof experiment_plan>>;
+	start: string;
+	defaults: EvalDefaults;
+	values: RunValues;
+};
+
+function results_path(
+	{ values, start, defaults, target }: PreparedTrial,
+	started_at: string,
+) {
+	return values.out
+		? from_start(start, values.out)
+		: join(
+				defaults.results(target.workspace),
+				`${started_at.replaceAll(':', '-')}.json`,
+			);
+}
+
+async function run_prepared(trial: PreparedTrial) {
+	const { target, cases, skill, plan, start, defaults, values } =
+		trial;
+
+	const { workspace, cases_dir } = target;
+	const report = defaults.report ?? console.log;
+	const progress = defaults.report ?? console.error;
+	const attempts = Number(values.attempts);
+	const models = plan.labels;
+
+	const sources = await experiment_sources(
+		plan,
+		defaults.sources ?? live_sources,
+	);
+
+	const started_at = new Date().toISOString();
+
+	const checkpoint = values.checkpoints
+		? create_checkpoints(
+				from_start(start, values.checkpoints),
+				target.cases,
+			)
+		: undefined;
+
+	if (!defaults.sources)
+		progress('Real model calls bill your providers.');
+
+	// The same file the terminal writes, unless --db names another. The
+	// events are redacted as the terminal's are.
+	using db = open_database(values.db && from_start(start, values.db));
+
+	const store = open_observability(db, {
+		redact: eval_redactor(default_auth_path()),
+		on_error: (message) =>
+			progress(`Observability write failed: ${message}`),
+	});
+
+	const options = {
+		...target.options,
+		checkpoint,
+		observation: {
+			store,
+			eval_run_id: crypto.randomUUID(),
+			suite: values.suite ?? basename(cases_dir),
+		},
+	};
+
 	const runs = await run_all(
 		cases,
 		sources,
 		attempts,
 		options,
 		(run) =>
-			console.error(
+			progress(
 				`${run.model} ${run.case}#${run.attempt}: ${run.passed ? 'pass' : 'fail'}${run.error ? ` (${run.error})` : ''}`,
 			),
 	);
 
-	const out = values.out
-		? from_start(start, values.out)
-		: join(
-				defaults.results(workspace),
-				`${started_at.replaceAll(':', '-')}.json`,
-			);
-
+	const out = results_path(trial, started_at);
+	defaults.signal?.throwIfAborted();
 	await write_results(
-		{ version: 1, started_at, attempts, models, runs },
+		{
+			version: 1,
+			started_at,
+			attempts,
+			models,
+			runs,
+			skill,
+			thinking: values.thinking,
+			suite_hash: suite_hash(target.cases),
+			...(plan.fingerprints.length && {
+				strategies: plan.fingerprints,
+			}),
+		},
 		out,
-		summary_table(summarize_runs(runs)),
 	);
+	const summaries = summarize_runs(runs);
+	report(summary_table(summaries));
+	report(`Results: ${out}`);
 
-	console.log(
-		`Events: ${db.filename} (run ${options.observation.eval_run_id})`,
-	);
+	if (values['save-best']) {
+		defaults.signal?.throwIfAborted();
+		report(
+			await save_choice(
+				workspace,
+				values['save-best'],
+				plan,
+				summaries,
+				values.skill,
+			),
+		);
+	}
+
+	if (!defaults.report)
+		report(
+			`Events: ${db.filename} (run ${options.observation.eval_run_id})`,
+		);
 }
 
 /** `eval compare baseline.json candidate.json`. */
@@ -250,12 +408,28 @@ export async function compare_command(
 	if (!baseline || !candidate || args.length !== 2)
 		throw new Error(help);
 
-	console.log(
-		comparison_text(
-			compare(
-				await read_results(start, baseline),
-				await read_results(start, candidate),
-			),
-		),
-	);
+	const before = await read_results(start, baseline);
+	const after = await read_results(start, candidate);
+
+	if (
+		before.suite_hash &&
+		after.suite_hash &&
+		before.suite_hash !== after.suite_hash
+	)
+		throw new Error(
+			'Case definitions differ. Compare the same prompts, setup, commits and checks.',
+		);
+
+	if (before.skill || after.skill) {
+		if (skill_trials(before) !== skill_trials(after))
+			throw new Error(
+				'Skill comparisons need the same models, cases, checks and attempts.',
+			);
+
+		console.log(
+			`Skill: ${skill_label(before.skill)} -> ${skill_label(after.skill)}`,
+		);
+	}
+
+	console.log(comparison_text(compare(before, after)));
 }

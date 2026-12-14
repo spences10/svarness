@@ -7,17 +7,15 @@ description:
 
 # Evals
 
-`packages/eval` measures a harness change. The model stays fixed, the
-harness changes, and each side is judged over repeated runs: which
-checks passed, whether the whole task passed, and what it cost in
-tokens and dollars. `svarness eval run` and `svarness eval compare`
-work on your own project from an installed `svarness` (see Run on your
-own project); `improve` is for this repository only.
+To save a task or compare models in chat, start with
+[Workflows and replays](workflows.md). For terminal commands, type
+`/eval` in chat or use [`svarness eval`](#run-on-your-own-project) in
+your shell. The `improve` command is only for this repository.
 
-**Real runs call your model providers and bill your account.** Each
-run is a full tool loop with several model requests, and there is one
-run per case, attempt and model. Start with one case, one attempt and
-a cheap model.
+_Real runs call your model providers and bill your account._ Each run
+is a full tool loop with several model requests, and there is one run
+per case, attempt and model. Start with one case, one attempt and a
+cheap model.
 
 ## Run
 
@@ -90,6 +88,107 @@ a saved decision for the folder or its closest parent (`/trust`), then
 the Project trust setting (F2). Undecided means the command stops and
 says so, as it has no question to ask. Cases from a directory outside
 the project, named by `--cases`, need no decision.
+
+## Try a skill
+
+`--skill <name>` adds one [saved workflow](skills.md#save-a-workflow)
+to every case prompt. To capture the original task, use `/eval save`
+before asking the model to write the skill: saving a skill is itself a
+file change. Add checks to the case, then try both versions:
+
+```sh
+svarness eval run --case empty-search --model provider/model --out baseline.json
+svarness eval run --case empty-search --model provider/model --skill check-fix --out candidate.json
+svarness eval compare baseline.json candidate.json
+```
+
+Both runs bill the provider. Repeat `--model` on each run to try more
+models. To test a shorter procedure, run both sides with `--skill`,
+editing the skill between runs. Keep the case, checks, models,
+thinking level and attempt count the same. For a skill comparison,
+`compare` rejects different models, case names, check names or attempt
+numbers. New files also record a hash of the case prompts, setup,
+starting commits and check arguments. Changes inside fixtures, patch
+files and external scripts are not detected.
+
+The runner reads the named skill once from the current workspace or
+`~/.agents/skills`, with project skills taking precedence. A missing
+or hidden skill stops the run before model access. It sends the file
+text to each model, even for a case based on an older commit. The
+results identify the skill by name and SHA-256, not its contents. Only
+the selected file is added: no support files, chat history, extensions
+or team tools. Use a self-contained skill for this comparison
+(`packages/eval/src/skill.ts`).
+
+## Compare workflows
+
+Start with an existing case and a plain model. Save the
+[example strategy](workflows.md#optimize-a-workflow) as
+`.svarness/strategies/bug-team.json` and replace the model IDs with
+ones from `/model`:
+
+```sh
+svarness eval verify --case pagination
+svarness eval run --case pagination --model provider/fast --strategy .svarness/strategies/bug-team.json --attempts 1 --preview
+```
+
+`verify` runs setup and checks on the starting files with an empty
+reply and no model. If all pass, the case cannot distinguish a fix
+from doing nothing. Check setup and command errors before spending.
+`--preview` prints the experiment size and roles without running
+commands or calling providers. Remove it to run the comparison.
+
+- Repeat `--strategy` or `--model` to compare more setups. Use a
+  different name for each. Strategy and skill names use lowercase
+  letters, digits and single hyphens. An optional top-level `skill`
+  supplies the implementer's instructions instead of `--skill`.
+- Each role gets a fresh conversation, the same attempt's files, the
+  task and the preceding agent's report. In order: optional `plan`
+  (read only), `implement`, optional `review` (can fix defects), then
+  optional `rescue` (only after failed checks). Rescue sees failed
+  check names, not verifier output. The checks run again after repair.
+- Each step takes a `model` and optional `instructions`, `thinking`
+  and `tools`. Except for `plan`, `tools` defaults to `full`; `edit`
+  excludes shell access. Round and time limits apply per role.
+  [Strategy format](../packages/eval/src/strategy.ts) ·
+  [execution](../packages/eval/src/strategy-turn.ts).
+
+### Try a simpler version
+
+Add `--optimize` to a strategy run. It measures the original and
+variants that each remove one optional role, skill, instruction block
+or shell tool. `--cheaper provider/model` also substitutes that model
+in one role at a time. Preview first: each variant adds attempts.
+Revise the JSON or the [checks](#add-a-case) to try other changes.
+
+Add `--save-best pagination-helper` to write an editable project skill
+for the sole passing setup or the cheapest clear winner. No winner
+means no file. Existing skill folders are not overwritten. Ask “Use
+pagination-helper on this bug.” The live model coordinates agents
+using the [saved instructions](../packages/eval/src/adopt.ts); this is
+not deterministic execution. No default changes. Test on another task
+before relying on a small difference.
+
+### Resume after a failed tool round
+
+`--checkpoints path` asks a run to create a new suite directory. The
+first round with a tool error in each attempt saves a case, even if
+the model later recovers. Inspect the files, then try another model:
+
+```sh
+svarness eval verify --cases path --case checkpoint-0001
+svarness eval run --cases path --case checkpoint-0001 --model provider/other
+```
+
+A fresh conversation starts from the copied text files, task and
+failed tool names, not the old transcript. Setup and earlier tool
+calls are not replayed. Shell side effects outside the copy and
+external services are not restored. Treat snapshots as private.
+[Capture](../packages/eval/src/checkpoint.ts) supports fixtures and
+Git-root cases without `{case}` check arguments. It skips links,
+ignored untracked files, dependency directories and common secret
+files. Binary files, detected secrets and oversized trees can prevent
+capture; the attempt continues.
 
 ## Suites
 
@@ -232,13 +331,18 @@ lint can still fail.
 
 ## Save a case from a session
 
-`/eval save [name]` turns the latest turn that changed files into a
-case in `.svarness/evals/<name>/`. It writes files and runs nothing.
-With no name, one is made from the session name, or from the prompt.
-The code is `eval_command` in
-`packages/app/src/commands/eval-command.ts`; the case format and the
-writing are in `packages/eval-case`, which `packages/eval` reads cases
-with.
+`/eval turns` lists turns with applied file edits. To replay a turn,
+use `/eval save fix --turn 2 -- node --test`. This writes a case in
+`.svarness/evals/fix/`, not a live undo. No check or model runs.
+`/eval help` explains quoting: after `--`, whitespace separates
+arguments unless inside single or double quotes. No shell expansion.
+
+`/eval save [name]` without `--turn` picks the last eligible turn.
+Without a check, add one to the saved case before running it. With no
+name, one is made from the session name, or from the prompt. The code
+is `eval_command` in `packages/app/src/commands/eval-command.ts`; the
+case format and the writing are in `packages/eval-case`, which
+`packages/eval` reads cases with.
 
 - `case.json`: `prompt` is that turn's message, `base.commit` is the
   repository's `HEAD` now and `base.patch` names `start.patch` if
@@ -273,9 +377,9 @@ with.
 - It refuses, naming the reason, when the workspace is not in a git
   repository, the repository has no commits, no turn changed files, a
   recorded change was over 256 KiB and was not kept
-  ([undo-rewind-branch](undo-rewind-branch.md)), the name is not one
-  lowercase word, or a case of that name exists. A turn still running
-  waits: the command is queued after the reply.
+  ([undo-rewind-branch](undo-rewind-branch.md)), or the
+  [case name](../packages/eval-case/src/write-case.ts) is invalid or
+  taken. During a reply, `/eval save` waits until the reply ends.
 - `svarness eval run` rejects the case until you add a check to
   `case.json`. Use `--case other` to run a different case.
 - The result names the folder and
@@ -285,13 +389,29 @@ with.
 
 ## Read the results
 
-The console prints one row per model; the JSON file keeps every run.
+The console prints one row per model or strategy. The JSON file keeps
+every attempt, including usage and time per role. The setup name in
+`model` matches the strategy fingerprint for a team. `steps` lists the
+actual model for each role that ran.
+
+`/eval recommend [case]` reads the latest matching multi-setup file in
+`.svarness/eval-results/` by start time. It compares the same named
+checks and attempts, never pooling files. The optional case only
+filters evals. Workspace history uses retained single-model turns and
+excludes eval attempts. An unchecked turn is not a pass. See
+[project advice](../packages/eval/src/project-advice.ts) and
+[workspace history](../packages/observability/src/model-history.ts).
 
 - `all-pass`: share of runs where every check passed.
 - `checks`: share of all checks, pooled across runs, that passed.
 - `rounds`, `input tok`, `output tok`, `cost`: means per run. Cost is
   the provider's price as the model layer reports it (`RequestRecord`
   in `packages/domain/src/contracts.ts`).
+- `cost/pass`: total cost including failed attempts divided by the
+  number of all-pass attempts. A dash means no passes or an attempt
+  with no positive cost. With multiple models the summary identifies
+  the lowest reported cost among models passing every attempt without
+  errors, when prices are available. It never switches your model.
 
 Per run, the file has the case, attempt, model, each check's outcome,
 `passed` (all checks), rounds, input, output, cache read and cache

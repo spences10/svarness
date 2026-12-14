@@ -1,4 +1,23 @@
 import * as v from 'valibot';
+import { role_schema } from './strategy.ts';
+
+const eval_fingerprint = v.object({
+	name: v.string(),
+	sha256: v.string(),
+});
+
+const usage_fields = {
+	model: v.string(),
+	rounds: v.number(),
+	input_tokens: v.number(),
+	output_tokens: v.number(),
+	cache_read_tokens: v.number(),
+	cache_write_tokens: v.number(),
+	cost_usd: v.number(),
+	duration_ms: v.number(),
+};
+
+const step_record = v.object({ ...usage_fields, role: role_schema });
 
 const check_result = v.object({
 	name: v.string(),
@@ -9,21 +28,14 @@ const check_result = v.object({
 const run_record = v.object({
 	case: v.string(),
 	attempt: v.number(),
-	model: v.string(),
+	...usage_fields,
+	steps: v.optional(v.array(step_record)),
 	// The observability session of this attempt's trace. Absent in
 	// results written before eval runs were recorded.
 	session_id: v.optional(v.string()),
 	checks: v.array(check_result),
 	// Every check passed.
 	passed: v.boolean(),
-	// Model requests the turn made.
-	rounds: v.number(),
-	input_tokens: v.number(),
-	output_tokens: v.number(),
-	cache_read_tokens: v.number(),
-	cache_write_tokens: v.number(),
-	cost_usd: v.number(),
-	duration_ms: v.number(),
 	// Why the turn threw; the checks still ran on what it left.
 	error: v.optional(v.string()),
 });
@@ -31,6 +43,17 @@ const run_record = v.object({
 export const results_schema = v.object({
 	version: v.literal(1),
 	started_at: v.string(),
+	skill: v.optional(eval_fingerprint),
+	strategies: v.optional(
+		v.array(
+			v.object({
+				...eval_fingerprint.entries,
+				skill: v.optional(eval_fingerprint),
+			}),
+		),
+	),
+	thinking: v.optional(v.string()),
+	suite_hash: v.optional(v.string()),
 	attempts: v.number(),
 	models: v.array(v.string()),
 	runs: v.array(run_record),
@@ -55,6 +78,8 @@ export type ModelSummary = {
 	mean_output_tokens: number;
 	mean_cache_read_tokens: number;
 	mean_cost_usd: number;
+	// Includes failed attempts. A zero can mean no price was reported.
+	cost_per_pass_usd?: number;
 	mean_duration_ms: number;
 };
 
@@ -68,12 +93,14 @@ function summarize_model(
 	runs: readonly RunRecord[],
 ): ModelSummary {
 	const checks = runs.flatMap((run) => run.checks);
+	const passes = runs.filter((run) => run.passed).length;
+	const cost = runs.reduce((sum, run) => sum + run.cost_usd, 0);
 
 	return {
 		model,
 		runs: runs.length,
 		errors: runs.filter((run) => run.error !== undefined).length,
-		all_pass_rate: mean(runs.map((run) => Number(run.passed))),
+		all_pass_rate: passes / runs.length,
 		check_pass_rate: mean(checks.map((c) => Number(c.passed))),
 		mean_rounds: mean(runs.map((run) => run.rounds)),
 		mean_input_tokens: mean(runs.map((run) => run.input_tokens)),
@@ -81,7 +108,15 @@ function summarize_model(
 		mean_cache_read_tokens: mean(
 			runs.map((run) => run.cache_read_tokens),
 		),
-		mean_cost_usd: mean(runs.map((run) => run.cost_usd)),
+		mean_cost_usd: cost / runs.length,
+		...(passes > 0 &&
+			runs.every(
+				(run) =>
+					run.cost_usd > 0 &&
+					!run.steps?.some((step) => step.cost_usd <= 0),
+			) && {
+				cost_per_pass_usd: cost / passes,
+			}),
 		mean_duration_ms: mean(runs.map((run) => run.duration_ms)),
 	};
 }
@@ -201,11 +236,54 @@ function table(rows: readonly (readonly string[])[]) {
 		.join('\n');
 }
 
+export const per_pass = (s: ModelSummary) =>
+	s.cost_per_pass_usd === undefined
+		? '—'
+		: dollars(s.cost_per_pass_usd);
+
+// Only rank models tried together. Never trade a failed case for lower cost.
+export function observed_pick(rows: readonly ModelSummary[]) {
+	if (rows.length < 2)
+		return { text: 'Only one setup tested. No comparison yet.' };
+
+	const passed = rows.filter(
+		(s) => !s.errors && s.all_pass_rate === 1,
+	);
+
+	if (!passed.length)
+		return { text: 'No setup passed every attempt without errors.' };
+
+	if (passed.length === 1)
+		return {
+			choice: passed[0],
+			text: `Only ${passed[0].model} passed every attempt without errors.`,
+		};
+
+	if (passed.some((s) => s.cost_per_pass_usd === undefined))
+		return {
+			text: 'Cannot rank passing setups: some attempts have no reported cost.',
+		};
+
+	const [first, second] = passed.sort(
+		(a, b) => a.mean_cost_usd - b.mean_cost_usd,
+	);
+
+	if (per_pass(first) === per_pass(second))
+		return {
+			text: 'Passing setups tied for the lowest reported cost.',
+		};
+
+	return {
+		choice: first,
+		text: `Lowest reported cost among setups passing every attempt: ${first.model} (${per_pass(first)}/pass).`,
+	};
+}
+
 /** The console table: one row per model. */
 export function summary_table(
 	summaries: readonly ModelSummary[],
 ): string {
-	return table([
+	const rows = table([
 		[
 			'model',
 			'runs',
@@ -213,9 +291,11 @@ export function summary_table(
 			'all-pass',
 			'checks',
 			'rounds',
+			'sec',
 			'input tok',
 			'output tok',
 			'cost',
+			'cost/pass',
 		],
 		...summaries.map((s) => [
 			s.model,
@@ -224,11 +304,17 @@ export function summary_table(
 			percent(s.all_pass_rate),
 			percent(s.check_pass_rate),
 			s.mean_rounds.toFixed(1),
+			(s.mean_duration_ms / 1000).toFixed(1),
 			whole(s.mean_input_tokens),
 			whole(s.mean_output_tokens),
 			dollars(s.mean_cost_usd),
+			per_pass(s),
 		]),
 	]);
+
+	return summaries.length > 1
+		? `${rows}\n${observed_pick(summaries).text}`
+		: rows;
 }
 
 function verdict(result: Comparison) {
@@ -238,9 +324,29 @@ function verdict(result: Comparison) {
 	if (!result.none_worse)
 		return 'Do not adopt: at least one model got worse.';
 
-	return result.all_better
-		? 'Adopt: every model got better.'
-		: 'No model got worse. Adopt if at least one got better or cost fell.';
+	if (
+		result.models.some((m) => m.baseline.errors || m.candidate.errors)
+	)
+		return 'Check the run errors before deciding.';
+
+	if (result.all_better) return 'Adopt: every model got better.';
+
+	if (result.models.length === 1) {
+		const [{ baseline, candidate }] = result.models;
+		const a = baseline.cost_per_pass_usd;
+		const b = candidate.cost_per_pass_usd;
+
+		if (a !== undefined && b !== undefined) {
+			const delta = (b - a) / a;
+
+			if (Math.round(Math.abs(delta) * 100) === 0)
+				return 'Same pass rates and similar cost per pass.';
+
+			return `Same pass rates. Cost per pass ${delta > 0 ? 'rose' : 'fell'} ${percent(Math.abs(delta))}.`;
+		}
+	}
+
+	return 'No model got worse. Adopt if at least one got better or cost fell.';
 }
 
 /** The compare output: per model, then the verdict. */
@@ -253,6 +359,7 @@ export function comparison_text(result: Comparison): string {
 			'input tok',
 			'output tok',
 			'cost',
+			'cost/pass',
 			'change',
 		],
 		...result.models.map(
@@ -266,6 +373,7 @@ export function comparison_text(result: Comparison): string {
 					whole(b.mean_output_tokens),
 				),
 				arrow(dollars(a.mean_cost_usd), dollars(b.mean_cost_usd)),
+				arrow(per_pass(a), per_pass(b)),
 				change,
 			],
 		),

@@ -1,3 +1,6 @@
+export const workflow_advice_name = 'workflow_advice';
+export const workflow_tool_name = 'workflow';
+
 // A tool an extension gives the model, beyond the built-in ones.
 export type ExtraTool = {
 	name: string;

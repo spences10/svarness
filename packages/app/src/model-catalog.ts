@@ -1,3 +1,5 @@
+import { thinking_values } from '@svarness/domain';
+
 // What settings need from pi's catalogue. Never credentials.
 export type ModelCatalog = {
 	provider_name(id: string): string;
@@ -9,12 +11,10 @@ export type ModelCatalog = {
 		| undefined;
 };
 
-export const thinking_levels = [
-	{ value: 'off', label: 'Off' },
-	{ value: 'minimal', label: 'Minimal' },
-	{ value: 'low', label: 'Low' },
-	{ value: 'medium', label: 'Medium' },
-	{ value: 'high', label: 'High' },
-	{ value: 'xhigh', label: 'Extra high' },
-	{ value: 'max', label: 'Max' },
-] as const;
+export const thinking_levels = thinking_values.map((value) => ({
+	value,
+	label:
+		value === 'xhigh'
+			? 'Extra high'
+			: value.charAt(0).toUpperCase() + value.slice(1),
+}));

@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 export const usage = `Usage:
   svarness [--workspace DIR] [--approve | --no-approve] [-e FILE]...
   svarness --demo                 offline guided tour
-  svarness eval run|compare ...   measure models on your project's eval
-                                  cases (svarness eval --help)
+  svarness eval verify|run|compare ...
+                                  test models and workflows (svarness eval --help)
 
 The assistant reads and edits files and runs commands in the workspace.
 Edits apply immediately and show as diffs; /undo reverts a turn's edits.

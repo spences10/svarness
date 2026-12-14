@@ -265,7 +265,11 @@ test('agents get post and agent_read, never the coordinator tools', async () => 
 	};
 
 	const { team, agents } = make({
-		extra_tools: () => [extension, ...coordinator_tools(team)],
+		extra_tools: () => [
+			extension,
+			{ ...extension, name: 'workflow' },
+			...coordinator_tools(team),
+		],
 	});
 
 	team.spawn({ name: 'a', task: 'look' });
