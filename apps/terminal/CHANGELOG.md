@@ -1,5 +1,41 @@
 # svarness
 
+## 0.12.0
+
+### Minor Changes
+
+- deb393c: Session traces show nested codemode calls and keep
+  concurrent agent runs separate.
+- 1a4c8f2: Use `/session` to get the ID another live session can
+  message across workspaces.
+- 534c963: `/observability` opens a standalone, read-only browser
+  dashboard. `/observability tui` opens a pinnable live terminal
+  trace.
+- 216f9ed: Explore live session traces in the browser with waterfall
+  charts, sortable tables and searchable events.
+- a23cdeb: Built-in commands can show directives. `/usage` charts
+  tokens, tool calls and costs by model.
+- 1409679: Choose the width of pinned widgets and the live trace in F2
+  → Appearance.
+
+### Patch Changes
+
+- 357fba1: Save the transcript, initial model, usage and pinned
+  widgets together so a failure leaves the previous session intact.
+- 4d2850e: `/name` now shows or changes the session name immediately,
+  even while a reply is running.
+- 2ce9d90: Hover over dashboard charts to see daily activity, tool
+  timings and elapsed time by turn.
+- c1ee89f: Active browser traces update elapsed time every second,
+  even between tool calls. Press `p` to pause.
+- defb044: Dashboard cards use squircle corners. Hover or focus labels
+  to see full names and timestamps.
+- c2eff12: Restore the context meter, `/context` breakdown and
+  unsummarised tool calls and results when reopening a saved session.
+  Tool rounds are stored locally with detected secrets masked.
+- dfc3b63: Smooth rapid mouse wheel scrolling in the terminal
+  transcript unless Reduce motion is on.
+
 ## 0.11.0
 
 ### Minor Changes
