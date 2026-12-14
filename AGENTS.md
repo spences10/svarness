@@ -8,6 +8,18 @@ dashboard. `apps/reels` plays recorded terminal frames on `apps/site`.
 Start with `README.md` and `docs/*.md`; treat them as descriptions,
 not rules (`docs-not-rules`).
 
+## Package boundaries
+
+`packages/domain` owns shared contracts and limits and has no
+production dependencies. `packages/rules` owns pure decisions and can
+depend only on `@svarness/domain`. Neither imports runtime built-ins
+or external packages outside tests (`tools/checks/policy.ts`,
+`boundaries.ts`, `externals.ts`).
+
+The terminal and dashboard render different interfaces. Share the
+facts and decisions they use, not necessarily the words or controls.
+See `.agents/skills/one-source/SKILL.md`.
+
 ## Checks
 
 `pnpm run check` runs lint, format, type checks and the deterministic
@@ -16,17 +28,12 @@ checks in `tools/checks` (file and symbol naming, nested ternaries,
 
 - every dashboard `<button>` in `apps/web/src` names its key with
   `aria-keyshortcuts` (`buttons.ts`);
-- no text of 12 or more characters written in both `apps/terminal` and
-  `apps/web` (`shared-text.ts`); words both apps show go in
-  `packages/view/src/wording/`;
-- no raw renderer element (OpenTUI's `box`, `text`, `scrollbox`;
-  HTML's `div`, `button`) in a `.svelte` file of `apps/terminal/src`
-  or `apps/web/src/client` outside that app's `primitives/` folder
-  (`raw-tags.ts`);
-- no `.ts` file in `apps/terminal/src` that imports no OpenTUI or host
-  (`node:*`, `process`, `Bun`) code, and none in `apps/web/src/client`
-  that uses no DOM or browser API and no `.svelte` component: that is
-  logic, and belongs in a package (`renderer-only.ts`);
+- raw OpenTUI elements in `apps/terminal/src` belong in `primitives/`;
+  dashboard HTML is outside this check (`raw-tags.ts`);
+- production `.ts` files in `apps/terminal/src` and
+  `apps/web/src/client` use their renderer, host or a `.svelte`
+  component. Declarations and terminal primitives are excluded. Logic
+  that needs none of these belongs in a package (`renderer-only.ts`);
 - no name declared in two packages, or exported from two files
   (`declarations.ts`);
 - no new copies of 50 or more tokens in consecutive statements inside
@@ -59,6 +66,7 @@ skill before the work:
 | Task                                                 | Skill             |
 | ---------------------------------------------------- | ----------------- |
 | Write, plan or assess any code                       | `whole-project`   |
+| Add or move a shared type, limit, decision or label  | `one-source`      |
 | Simplify tests or remove duplicate test setup        | `test-cleanup`    |
 | Check for drift after a large feature, or on request | `drift-audit`     |
 | Commit work                                          | `commit-groups`   |

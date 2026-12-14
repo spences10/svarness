@@ -11,6 +11,8 @@ export type PackagePolicy = {
 	readonly packages: readonly string[];
 	/** No runtime built-ins outside tests: the code must run anywhere. */
 	readonly runtime_agnostic?: boolean;
+	/** Production code has no dependencies outside the workspace. */
+	readonly no_external_dependencies?: boolean;
 	/** Apps whose public exports it may import. No other app is an API. */
 	readonly apps?: readonly string[];
 };
@@ -19,10 +21,25 @@ export const package_policy = {
 	// Repository tooling (tools/, root *.config.ts).
 	'svarness-monorepo': { packages: [] },
 
-	// Conversation state, messages and tools. Only the view source
-	// types come from elsewhere.
+	// Shared contracts and limits, then deterministic decisions over them.
+	'@svarness/domain': {
+		packages: [],
+		runtime_agnostic: true,
+		no_external_dependencies: true,
+	},
+	'@svarness/rules': {
+		packages: ['@svarness/domain'],
+		runtime_agnostic: true,
+		no_external_dependencies: true,
+	},
+	// Conversation state, messages and tools.
 	'@svarness/core': {
-		packages: ['@svarness/test-support', '@svarness/views'],
+		packages: [
+			'@svarness/domain',
+			'@svarness/rules',
+			'@svarness/test-support',
+			'@svarness/views',
+		],
 		runtime_agnostic: true,
 	},
 	// Directive parsing for markdown, no dependencies.

@@ -6,32 +6,28 @@ description: Use after a large feature or when asked to check svarness for drift
 
 # Finding drift
 
-A rule, limit or piece of text should live in one place and be
-imported or generated everywhere else. This finds the places where it
-is not. Report first; fix what the user picks.
+Look for facts or decisions maintained independently in several places
+(`.agents/skills/one-source/SKILL.md`). Identical labels alone do not
+establish a shared rule. Report first; fix what the user picks.
 
 ## What the checks already catch
 
-`pnpm run check` fails on exact copies: the same text in both apps
-(`tools/checks/shared-text.ts`), the same name declared in two
-packages or exported from two files (`tools/checks/declarations.ts`),
-dashboard buttons without a key (`tools/checks/buttons.ts`), raw
-OpenTUI or HTML elements outside an app's `primitives/` folder
-(`tools/checks/raw-tags.ts`), app `.ts` files with no renderer or host
-code in them (`tools/checks/renderer-only.ts`), copied test statements
-(`tools/checks/test-copies.ts`) and changed defaults
-(`tools/checks/defaults-snapshot.json`). Their known debt is in
-`tools/checks/drift-baseline.json`. An audit looks past them: copies
-under different names, wording that already differs, and the entries
-in that baseline and in `tools/checks/drift-policy.ts`.
+`AGENTS.md` lists the checks and their scopes. The raw element check
+covers terminal OpenTUI, not dashboard HTML. The dashboard has a
+button key check. Both clients have a renderer-only check for
+TypeScript. Look past these checks for equivalent logic under
+different names and for conflicting values that come from separate
+sources.
 
 ## What to look for
 
 - **Comments admitting a copy:** "keep in step", "same as", "mirrors",
   "duplicated because".
-- **Terminal and dashboard:** compare the same trace filters, labels
-  and report figures in `apps/terminal` and `apps/web` with the shared
-  logic in `packages/view/src/`.
+- _Contracts, limits and decisions:_ compare callers with
+  `packages/domain` and `packages/rules`. Trace a filter or report
+  figure from its source to `apps/terminal` and `apps/web`. Check
+  whether they recompute the same result, not whether the controls or
+  words match.
 - **What the model is told versus what the code does:** tool
   descriptions in `packages/model/src/tools/*.ts`, the system prompt
   in `packages/model/src/prompt.ts`, and capability text against the
@@ -65,7 +61,6 @@ the current state.
 
 ## Report
 
-file:line for each place. Rank copies that already differ first (they
-are bugs), then ones that can drift, then naming. Say whether merging
-removes lines or adds them, and which package should own the single
-source.
+Give `file:line` for each place. Rank conflicting answers to the same
+question first, then copies that can drift, then naming. Say whether
+merging removes lines or adds them, and which package owns the rule.

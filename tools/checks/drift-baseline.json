@@ -1,6 +1,5 @@
 {
 	"button_keys": {},
-	"shared_text": {},
 	"declarations": {
 		"aliases": 2,
 		"args_schema": 2,
@@ -53,17 +52,7 @@
 		"apps/terminal/src/theme-selector.svelte": 1,
 		"apps/terminal/src/transcript/jump-pill.svelte": 2,
 		"apps/terminal/src/transcript/notice-box.svelte": 2,
-		"apps/terminal/src/widgets/pinned-strip.svelte": 7,
-		"apps/web/src/client/highlighted-code.svelte": 2,
-		"apps/web/src/client/observability/day-bars.svelte": 3,
-		"apps/web/src/client/observability/overview.svelte": 15,
-		"apps/web/src/client/observability/page.svelte": 8,
-		"apps/web/src/client/observability/session-table.svelte": 22,
-		"apps/web/src/client/observability/sessions.svelte": 6,
-		"apps/web/src/client/observability/tools.svelte": 19,
-		"apps/web/src/client/trace/detail.svelte": 33,
-		"apps/web/src/client/trace/page.svelte": 15,
-		"apps/web/src/client/trace/timeline.svelte": 13
+		"apps/terminal/src/widgets/pinned-strip.svelte": 7
 	},
 	"renderer_only": {
 		"apps/terminal/src/extensions/agents/index.ts": 1,

@@ -41,23 +41,24 @@ with what you would do instead.
 
 ## While building
 
-- **Fit, don't bolt on.** Another project is a reference for ideas.
-  Use svarness's components (`packages/ui`, `packages/view`), theme
-  and wording.
-- **Put it where it belongs**, in the package that owns it, even when
-  another place is quicker. `pnpm run check` enforces the package
-  boundaries.
-- **Replace, don't sit beside.** If it supersedes something, remove
-  that or name it in the plan as staying.
-- **Terminal first.** The terminal owns the session and its commands.
+- _Fit, don't bolt on._ Reuse the terminal components in `packages/ui`
+  and presentation helpers in `packages/view` where they fit. The
+  dashboard uses HTML and its own controls.
+- _Put it where it belongs._ Look for a contract or limit in
+  `packages/domain` and a pure decision in `packages/rules` before
+  adding either to a caller. Keep renderer and host details out of
+  both. See `AGENTS.md` for the package boundaries and
+  `.agents/skills/one-source/SKILL.md` for choosing an owner.
+- _Replace, don't sit beside._ If it supersedes something, remove that
+  or name it in the plan as staying.
+- _Terminal first._ The terminal owns the session and its commands.
   `/observability` is a separate, read-only dashboard. Check the UI
   that changed (`.agents/skills/ui-check/SKILL.md`).
-- **Follow it to the edges.** Find what lists or describes the thing
-  you changed and update it: `docs/*.md`
-  (`apps/terminal/src/docs.test.ts` checks commands, settings and
-  their defaults, and `/tools`), the README, the demo tour
-  (`packages/app/src/demo/`), the system prompt's capability text,
-  settings, tests and the changeset.
+- _Follow it to the edges._ Find what lists or describes the thing you
+  changed and update it: `docs/*.md` (`apps/terminal/src/docs.test.ts`
+  checks commands, settings and their defaults, and `/tools`), the
+  README, the demo tour (`packages/app/src/demo/`), the system
+  prompt's capability text, settings, tests and the changeset.
 
 Caring about the whole is not a licence to widen the task: a problem
 outside the agreed scope is reported or logged as an issue, not fixed

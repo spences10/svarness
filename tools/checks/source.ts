@@ -121,7 +121,7 @@ const markup_node = v.looseObject({
 	start: v.optional(v.number()),
 });
 
-export type MarkupNode = v.InferOutput<typeof markup_node>;
+type MarkupNode = v.InferOutput<typeof markup_node>;
 
 /** The nodes directly inside one, in its properties or their arrays. */
 const children_of = (node: MarkupNode): MarkupNode[] =>
@@ -132,20 +132,16 @@ const children_of = (node: MarkupNode): MarkupNode[] =>
 /**
  * Every node of a component's markup with its 1-based line: elements,
  * attributes, text and the expressions inside them. Scripts and styles
- * are not markup. A node `skip` returns true for is left out, with
- * everything inside it.
+ * are not markup.
  */
 export function markup_nodes(
 	file: string,
 	source: string,
-	skip: (node: MarkupNode) => boolean = () => false,
 ): { node: MarkupNode; line: number }[] {
 	const root = parse(source, { modern: true, filename: file });
 	const found: { node: MarkupNode; line: number }[] = [];
 
 	const visit = (node: MarkupNode, line: number) => {
-		if (skip(node)) return;
-
 		const at =
 			node.start === undefined
 				? line

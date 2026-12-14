@@ -1,30 +1,19 @@
 import * as v from 'valibot';
 import { markup_nodes } from './source.ts';
 
-/**
- * Keep raw OpenTUI and dashboard HTML elements in the respective
- * renderer's primitives/ folder.
- */
-const raw_scopes = [
-	'apps/terminal/src/',
-	'apps/web/src/client/',
-] as const;
-
 export const raw_tag_message =
-	"A raw renderer element outside the app's primitives/ folder. Use the renderer's primitives, or add the primitive it needs there. List exceptions in raw_tag_exempt with the reason.";
+	"A raw OpenTUI element outside the terminal's primitives/ folder. Use a terminal primitive, or add one there. List exceptions in raw_tag_exempt with the reason.";
 
-/** Whether a component is one the raw-tag check reads. */
+/** Only the terminal draws through OpenTUI primitives. */
 export function in_raw_tag_scope(path: string) {
-	const scope = raw_scopes.find((prefix) => path.startsWith(prefix));
-
 	return (
-		scope !== undefined &&
+		path.startsWith('apps/terminal/src/') &&
 		path.endsWith('.svelte') &&
-		!path.startsWith(`${scope}primitives/`)
+		!path.startsWith('apps/terminal/src/primitives/')
 	);
 }
 
-/** A lowercase element (OpenTUI's or HTML's) or `<svelte:element>`. */
+/** A lowercase element or `<svelte:element>`. */
 const raw_element = v.looseObject({
 	type: v.picklist(['RegularElement', 'SvelteElement']),
 });

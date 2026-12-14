@@ -14,7 +14,6 @@ import {
 	declaration_exempt,
 	raw_tag_exempt,
 	renderer_only_exempt,
-	shared_text_exempt,
 } from './drift-policy.ts';
 import { vendored_paths } from './policy.ts';
 import {
@@ -28,12 +27,6 @@ import {
 	touches_renderer,
 } from './renderer-only.ts';
 import {
-	shared_text_findings,
-	text_pieces,
-	wording_root,
-	type TextPiece,
-} from './shared-text.ts';
-import {
 	test_copy_findings,
 	type TestWindow,
 } from './test-copies.ts';
@@ -42,11 +35,10 @@ import {
  * Checks for the same thing kept in two places, or a key it should name
  * and does not. Each existing case is debt recorded in
  * `tools/checks/drift-baseline.json`, which may only shrink; a case
- * kept on purpose goes in that check's exempt list in policy.ts.
+ * kept on purpose goes in that check's exempt list in drift-policy.ts.
  */
 export const drift_checks = [
 	'button_keys',
-	'shared_text',
 	'declarations',
 	'test_copies',
 	'raw_tags',
@@ -58,7 +50,7 @@ export type DriftCheck = (typeof drift_checks)[number];
 /** One case a drift check found, at one place in the code. */
 export type DriftFinding = {
 	check: DriftCheck;
-	/** What the baseline records: a file, text, name or code fingerprint. */
+	/** What the baseline records: a file, name or code fingerprint. */
 	key: string;
 	/** Overlapping windows count separately but share a diagnostic. */
 	span?: { start: number; end: number };
@@ -85,7 +77,6 @@ const counts_schema = v.optional(
 
 export const drift_baseline_schema = v.object({
 	button_keys: counts_schema,
-	shared_text: counts_schema,
 	declarations: counts_schema,
 	test_copies: counts_schema,
 	raw_tags: counts_schema,
@@ -188,7 +179,6 @@ export function lowered_drift(
 
 	return {
 		button_keys: lower('button_keys'),
-		shared_text: lower('shared_text'),
 		declarations: lower('declarations'),
 		test_copies: lower('test_copies'),
 		raw_tags: lower('raw_tags'),
@@ -238,8 +228,6 @@ export type DriftSources = {
 	buttons: DriftFinding[];
 	/** Raw renderer elements and renderer-free app files, likewise. */
 	apps: DriftFinding[];
-	/** Text from the terminal and dashboard, compared afterwards. */
-	texts: (TextPiece & { file: string })[];
 	/** Top-level names, compared across packages afterwards. */
 	declared: (Declared & { file: string; owner: string })[];
 };
@@ -299,11 +287,6 @@ export function collect_drift(
 			message: renderer_only_message(app),
 		});
 
-	if (wording_root(file)) {
-		for (const piece of text_pieces(file, text))
-			into.texts.push({ ...piece, file });
-	}
-
 	if (!vendored_paths.some((prefix) => file.startsWith(prefix))) {
 		for (const declared of top_level_names(file, text))
 			into.declared.push({ ...declared, file, owner });
@@ -318,10 +301,6 @@ export function drift_findings(
 		...sources.buttons,
 		...sources.apps,
 		...test_copy_findings(sources.tests),
-		...shared_text_findings(
-			sources.texts,
-			new Set(shared_text_exempt.map((entry) => entry.text)),
-		),
 		...declaration_findings(
 			sources.declared,
 			new Map(

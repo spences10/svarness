@@ -14,7 +14,9 @@ dead click target or an overlapping box. Say what you could not check.
 Use `pnpm run start --demo` or OpenTUI test renders at narrow and wide
 widths (`apps/terminal/src/demo-tour.test.ts`).
 
-- Chevrons expand, pin controls act, links open and paths resolve.
+- Use the terminal's OpenTUI primitives
+  (`apps/terminal/src/primitives/`, `tools/checks/raw-tags.ts`).
+  Chevrons expand, pin controls act, links open and paths resolve.
 - Markdown renders without stray markers in headers, thinking or tool
   output. Tables and borders survive wrapping. Long output clears the
   scrollbar; scrolling up pauses following and offers a way back.
@@ -29,7 +31,13 @@ widths (`apps/terminal/src/demo-tour.test.ts`).
 Open `/observability` in a new tab and close it afterwards, or run
 `pnpm --filter svarness run test:browser`. Check the affected reports
 or trace, including keyboard controls and live updates. The dashboard
-reads the log; it does not operate the session.
+reads the log; it does not operate the session. Use native HTML and
+verify each button's `aria-keyshortcuts` matches the key that works
+(`tools/checks/buttons.ts` checks the attribute, not the behaviour).
+
+If both interfaces show a figure, compare it for the same recorded
+input. Check the underlying contract or calculation, not identical
+phrasing or layout (`.agents/skills/one-source/SKILL.md`).
 
 ## Website reels
 
