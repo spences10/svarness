@@ -4,6 +4,8 @@ import { response_ranges } from './response.ts';
 
 export type ObservedScope = {
 	workspace: string;
+	// Fresh conversations handed the same trace (one per strategy role).
+	ordinal_offset?: number;
 	// The session a reply belongs to.
 	session: () => string | undefined;
 	// The conversation as the reply starts, the new user message included.
@@ -16,7 +18,7 @@ export type ObservedScope = {
 export function observe_model(
 	model: ChatModel,
 	{ observability: store }: { observability?: ObservabilityStore },
-	{ workspace, session, messages }: ObservedScope,
+	{ workspace, session, messages, ordinal_offset = 0 }: ObservedScope,
 ): ChatModel {
 	if (!store) return model;
 
@@ -38,6 +40,7 @@ export function observe_model(
 			// Read per event: a steering message adds a user message mid-reply,
 			// and telemetry files what follows it under the next ordinal.
 			const turn_ordinal = () =>
+				ordinal_offset +
 				Math.max(
 					0,
 					messages().filter((m) => m.role === 'user').length - 1,

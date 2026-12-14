@@ -5,12 +5,15 @@ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { CaseStart, EvalCase } from './cases.ts';
+import type { CheckpointRecorder } from './checkpoint.ts';
 import type { CheckOutcome, RunRecord } from './results.ts';
-import { headless_turn, type RequestReply } from './turn.ts';
+import { strategy_turn, type ActiveStep } from './strategy-turn.ts';
+import { request_totals } from './turn.ts';
 
 /** A model under test: its name in the results, and how to build it. */
 export type ModelSource = {
 	name: string;
+	strategy?: ActiveStep[];
 	// Called once per attempt with that attempt's workspace tools.
 	create(tools: WorkspaceTools): ChatModel;
 };
@@ -26,6 +29,7 @@ export type EvalObservation = {
 export type RunOptions = {
 	// Record each attempt's events and label its session.
 	observation?: EvalObservation;
+	checkpoint?: CheckpointRecorder;
 	// Tool rounds a turn may make before it is ended.
 	rounds: number;
 	// Wall-clock limit for the turn, and for each check.
@@ -223,21 +227,6 @@ async function run_checks_on_turn(
 	);
 }
 
-const total = (
-	requests: readonly RequestReply[],
-	field: (request: RequestReply) => number,
-) => requests.reduce((sum, request) => sum + field(request), 0);
-
-/** What a turn's model requests used and cost. */
-const request_totals = (requests: readonly RequestReply[]) => ({
-	rounds: requests.length,
-	input_tokens: total(requests, (r) => r.input_tokens),
-	output_tokens: total(requests, (r) => r.output_tokens),
-	cache_read_tokens: total(requests, (r) => r.cache_read_tokens),
-	cache_write_tokens: total(requests, (r) => r.cache_write_tokens),
-	cost_usd: total(requests, (r) => r.cost_usd),
-});
-
 /** Unregisters the worktree from the repository; a no-op when it never was made. */
 async function remove_worktree(repo: string, dir: string) {
 	await run_check(repo, [
@@ -249,97 +238,61 @@ async function remove_worktree(repo: string, dir: string) {
 	]).catch(() => undefined);
 }
 
-/**
- * One attempt: copy the fixture (or check out the base commit) to a
- * fresh directory, run the prompt
- * through the conversation loop, then run every check
- * there. A turn that throws is recorded and its checks still run, so
- * this does not reject for a model or provider failure.
- */
-export async function run_attempt(
+/** Check a fresh workspace. Without a turn, checks see the start state and an empty reply. */
+export async function run_case(
 	eval_case: EvalCase,
-	attempt: number,
-	source: ModelSource,
-	options: RunOptions = default_run_options,
-): Promise<RunRecord> {
+	options: RunOptions,
+	run_turn?: (
+		dir: string,
+		check: (reply: string) => Promise<CheckOutcome[]>,
+	) => ReturnType<typeof strategy_turn>,
+) {
 	const root = await mkdtemp(
 		join(options.tmp ?? tmpdir(), `svarness-eval-${eval_case.name}-`),
 	);
 
-	// The reply file sits beside the workspace, not in it, so checks on
-	// the files do not see it.
 	let dir = join(root, 'workspace');
 	// The worktree of a `base` case, registered in the project's repository.
 	let worktree: string | undefined;
-	const reply_path = join(root, 'reply.txt');
-	let reply = '';
-	const started = Date.now();
-	const session_id = crypto.randomUUID();
-	const requests: RequestReply[] = [];
-	let error: string | undefined;
 
-	try {
-		dir = await prepare_workspace(
-			root,
-			eval_case,
-			options,
-			(made, tree) => {
-				dir = made;
-				worktree = tree;
-			},
-		);
-		const { observation } = options;
-
-		observation?.store.label_eval_run({
-			session_id,
-			eval_run_id: observation.eval_run_id,
-			suite: observation.suite,
-			case_name: eval_case.name,
-			attempt,
-			model: source.name,
-		});
-
-		const turn = await headless_turn(dir, eval_case.prompt, source, {
-			rounds: options.rounds,
-			timeout_ms: options.timeout_ms,
-			session_id,
-			...(observation && { store: observation.store }),
-			// Stable across attempts; the temp directory is not.
-			workspace_label:
-				eval_case.start.kind === 'fixture'
-					? eval_case.start.dir
-					: (options.repo ?? eval_case.dir),
-		});
-
-		requests.push(...turn.requests);
-		error = turn.error;
-		reply = turn.reply;
-	} catch (thrown) {
-		error = thrown instanceof Error ? thrown.message : String(thrown);
-	}
-
-	const duration_ms = Date.now() - started;
-
-	try {
-		const checks = await run_checks_on_turn(
+	// Keep the reply outside the workspace, so checks on the files do not see it.
+	const check = (text: string) =>
+		run_checks_on_turn(
 			dir,
 			eval_case,
 			options.timeout_ms,
-			{ path: reply_path, text: reply },
+			{ path: join(root, 'reply.txt'), text },
 			options.tokens ?? repo_tokens,
 		);
 
-		return {
-			case: eval_case.name,
-			attempt,
-			model: source.name,
-			session_id,
-			checks,
-			passed: checks.every((check) => check.passed),
-			...request_totals(requests),
-			duration_ms,
-			...(error !== undefined && { error }),
-		};
+	const started = Date.now();
+	let turn: Awaited<ReturnType<typeof strategy_turn>> | undefined;
+	let error: string | undefined;
+
+	try {
+		try {
+			dir = await prepare_workspace(
+				root,
+				eval_case,
+				options,
+				(made, tree) => {
+					dir = made;
+					worktree = tree;
+				},
+			);
+			turn = await run_turn?.(dir, check);
+			error = turn?.error;
+		} catch (thrown) {
+			// A run scores what was left. Verification needs a valid start.
+			if (!run_turn) throw thrown;
+			error =
+				thrown instanceof Error ? thrown.message : String(thrown);
+		}
+
+		const duration_ms = Date.now() - started;
+		const checks = turn?.checked ?? (await check(turn?.reply ?? ''));
+
+		return { turn, checks, duration_ms, error };
 	} finally {
 		if (options.keep) options.kept?.({ dir, worktree });
 		else {
@@ -349,6 +302,67 @@ export async function run_attempt(
 			await rm(root, { recursive: true, force: true });
 		}
 	}
+}
+
+/** One model attempt. A turn that throws is recorded and its checks still run. */
+export async function run_attempt(
+	eval_case: EvalCase,
+	attempt: number,
+	source: ModelSource,
+	options: RunOptions = default_run_options,
+): Promise<RunRecord> {
+	const session_id = crypto.randomUUID();
+	const { observation, checkpoint } = options;
+
+	const { turn, checks, duration_ms, error } = await run_case(
+		eval_case,
+		options,
+		(dir, check) => {
+			observation?.store.label_eval_run({
+				session_id,
+				eval_run_id: observation.eval_run_id,
+				suite: observation.suite,
+				case_name: eval_case.name,
+				attempt,
+				model: source.name,
+			});
+
+			return strategy_turn(
+				dir,
+				eval_case.prompt,
+				source,
+				{
+					rounds: options.rounds,
+					timeout_ms: options.timeout_ms,
+					session_id,
+					...(observation && { store: observation.store }),
+					...(checkpoint && {
+						on_round: (round: readonly unknown[]) =>
+							checkpoint(eval_case, dir, round, session_id),
+					}),
+					// Stable across attempts; the temp directory is not.
+					workspace_label:
+						eval_case.start.kind === 'fixture'
+							? eval_case.start.dir
+							: (options.repo ?? eval_case.dir),
+				},
+				check,
+			);
+		},
+	);
+
+	return {
+		case: eval_case.name,
+		attempt,
+		model: source.name,
+		session_id,
+		checks,
+		passed: checks.every((check) => check.passed),
+		...request_totals(turn?.requests ?? []),
+		duration_ms,
+		...(turn?.steps && { steps: turn.steps }),
+		...(error !== undefined && { error }),
+	};
 }
 
 /**

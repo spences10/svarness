@@ -12,12 +12,32 @@ import type { ModelSource } from './run.ts';
 
 export type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
 
+const total = (
+	requests: readonly RequestReply[],
+	field: (request: RequestReply) => number,
+) => requests.reduce((sum, request) => sum + field(request), 0);
+
+/** What a turn's model requests used and cost. */
+export const request_totals = (
+	requests: readonly RequestReply[],
+) => ({
+	rounds: requests.length,
+	input_tokens: total(requests, (r) => r.input_tokens),
+	output_tokens: total(requests, (r) => r.output_tokens),
+	cache_read_tokens: total(requests, (r) => r.cache_read_tokens),
+	cache_write_tokens: total(requests, (r) => r.cache_write_tokens),
+	cost_usd: total(requests, (r) => r.cost_usd),
+});
+
 export type TurnOptions = {
+	tools?: 'read' | 'edit' | 'full';
+	on_round?: (round: readonly unknown[]) => string | undefined;
 	// Tool rounds the turn may make before it is ended.
 	rounds: number;
 	// Wall-clock limit for the turn.
 	timeout_ms: number;
 	session_id: string;
+	ordinal_offset?: number;
 	// Where its events go; the workspace label they carry.
 	store?: ObservabilityStore;
 	workspace_label: string;
@@ -38,7 +58,7 @@ export type TurnResult = {
 function recording(
 	model: ChatModel,
 	requests: RequestReply[],
-	rounds: number,
+	{ rounds, on_round }: TurnOptions,
 ): ChatModel {
 	return {
 		reply: (input) => {
@@ -46,6 +66,22 @@ function recording(
 
 			return model.reply({
 				...input,
+				on_round(round) {
+					input.on_round?.(round);
+
+					if (!on_round) return;
+
+					try {
+						const saved = on_round(round);
+
+						if (saved) console.error(`Saved checkpoint: ${saved}`);
+					} catch (error) {
+						console.error(
+							'Checkpoint not saved:',
+							error instanceof Error ? error.message : String(error),
+						);
+					}
+				},
 				on_event: (event) => {
 					if (event.type === 'request') requests.push(event);
 
@@ -87,31 +123,36 @@ export async function headless_turn(
 				{ observability: options.store },
 				{
 					workspace: options.workspace_label,
+					ordinal_offset: options.ordinal_offset,
 					session: () => options.session_id,
 					messages: () => conversation.messages,
 				},
 			),
 			requests,
-			options.rounds,
+			options,
 		),
-		writer: tools.writer,
-		shell: create_command_runner({ cwd: dir }),
+		writer: options.tools === 'read' ? undefined : tools.writer,
+		shell:
+			(options.tools ?? 'full') === 'full'
+				? create_command_runner({ cwd: dir })
+				: undefined,
 	});
 
-	const timer = setTimeout(
-		() => conversation.stop(),
-		options.timeout_ms,
-	);
+	let timed_out = false;
+
+	const timer = setTimeout(() => {
+		timed_out = true;
+		conversation.stop();
+	}, options.timeout_ms);
 
 	try {
 		await conversation.send(prompt);
+		const error = timed_out ? 'Turn timed out.' : conversation.error;
 
 		return {
 			reply: conversation.messages.at(-1)?.text ?? '',
 			requests,
-			...(conversation.error !== undefined && {
-				error: conversation.error,
-			}),
+			...(error !== undefined && { error }),
 		};
 	} finally {
 		clearTimeout(timer);
