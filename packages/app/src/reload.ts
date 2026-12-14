@@ -3,10 +3,8 @@
 // the app ends when the reader closes it or when /reload asks for a new one.
 
 import {
-	last_request,
 	transcript_text,
 	type ChatMessage,
-	type ContextBreakdown,
 	type Conversation,
 } from '@svarness/core';
 import type { open_history } from '@svarness/history';
@@ -91,10 +89,7 @@ type ReloadApp = {
 	conversation: Pick<Conversation, 'messages'>;
 	services: Pick<
 		AppServices,
-		| 'workspace'
-		| 'current_session'
-		| 'resume_session'
-		| 'context_breakdown'
+		'workspace' | 'current_session' | 'resume_session'
 	>;
 };
 
@@ -109,27 +104,10 @@ export function capture_reload({
 		workspace: services.workspace,
 		database,
 		messages: conversation.messages,
-		breakdown: services.context_breakdown?.(),
 	};
 }
 
 export type ReloadSession = ReturnType<typeof capture_reload>;
-
-// The new model has no prompt snapshot yet. A rewind, session switch or
-// new request must not show the breakdown of the request we carried over.
-function carry_breakdown(
-	{ conversation, services }: ReloadApp,
-	breakdown: ContextBreakdown,
-) {
-	const request = last_request(conversation.messages);
-	const current = services.context_breakdown;
-
-	if (request)
-		services.context_breakdown = () =>
-			last_request(conversation.messages) === request
-				? breakdown
-				: current?.();
-}
 
 function same_message(before: ChatMessage, after: ChatMessage) {
 	return (
@@ -165,19 +143,13 @@ export function reopen_session(
 	)
 		return true;
 
+	// Resume already restored model context. Keep the full live timing and
+	// usage records for individual replies across an in-place reload.
 	messages.forEach((message, i) => {
-		const { text, tool_context, telemetry } = resume.messages[i];
+		const { telemetry } = resume.messages[i];
 
 		if (telemetry) message.telemetry = telemetry;
-
-		if (tool_context) {
-			// text_end indexes the original marker text, not the saved notes.
-			message.text = text;
-			message.tool_context = tool_context;
-		}
 	});
-
-	if (resume.breakdown) carry_breakdown(app, resume.breakdown);
 
 	return true;
 }

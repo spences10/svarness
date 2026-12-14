@@ -188,8 +188,7 @@ export function open_live_model(
 }
 
 // Adds to the session's own services what only a live session has: its
-// context files and skills, the size of what the last request sent, and
-// each agent's sandbox time in /usage.
+// context files and skills, and each agent's sandbox time in /usage.
 // The browser twin reads the same object, so it sees them too.
 export function bind_live_services(
 	{
@@ -197,14 +196,11 @@ export function bind_live_services(
 		on_saved,
 	}: { services: AppServices; on_saved: (hook: () => void) => void },
 	opened: ReturnType<typeof open_live_model>,
-	chat: Pick<Conversation, 'messages'>,
 ) {
 	// An agent waits for its coordinator's session to be saved.
 	on_saved(() => opened.agent_sessions.saves?.saved_coordinator());
 	services.agent_info = opened.agent.info;
 	services.trust = opened.trust;
-	services.context_breakdown = () =>
-		opened.model.breakdown?.(chat.messages);
 	const usage = services.usage.bind(services);
 
 	services.usage = (scope) => {
