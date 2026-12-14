@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import { launch_command } from './messaging.ts';
+import { doc_commands, launch_command } from './messaging.ts';
 import {
 	choose_package_manager,
 	is_package_manager,
@@ -29,6 +29,32 @@ describe('launch_command', () => {
 		['pnpm', '--demo', 'pnpx svarness --demo'],
 	] as const)('%s %s', (manager, args, expected) => {
 		expect(launch_command(manager, args)).toBe(expected);
+	});
+});
+
+describe('documentation commands', () => {
+	it.each([
+		['npm', 'npx', 'npm install -g'],
+		['pnpm', 'pnpx', 'pnpm add -g'],
+		['bun', 'bunx', 'bun add -g'],
+	] as const)(
+		'keeps the version and arguments for %s',
+		(manager, runner, install) => {
+			const code =
+				'node --version\nnpx svarness@latest --help\nnpx svarness@latest -e confirm-shell.mts';
+
+			expect(doc_commands(code, manager)).toBe(
+				`node --version\n${runner} svarness@latest --help\n${runner} svarness@latest -e confirm-shell.mts`,
+			);
+			expect(doc_commands('npm install -g svarness', manager)).toBe(
+				`${install} svarness`,
+			);
+		},
+	);
+
+	it('leaves other packages, project scripts and MCP configuration alone', () => {
+		const code = 'npx prettier\npnpm run check\n"command": "npx"';
+		expect(doc_commands(code, 'bun')).toBe(code);
 	});
 });
 

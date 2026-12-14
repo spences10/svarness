@@ -1,8 +1,8 @@
 ---
 title: Getting started
 description:
-  Install with npx, check Node.js, try the offline demo and run your
-  first edit and test in the terminal.
+  Check Node.js, run svarness without a global install, try the
+  offline demo and make your first edit in the terminal.
 ---
 
 # Getting started
@@ -11,7 +11,7 @@ description:
 
 The [svarness launcher](../apps/terminal/cli.js) needs
 [Node.js](https://nodejs.org/) 26.4 or later. Check the version in
-your terminal, then run the npm package without a global install:
+your terminal, then run svarness without a global install:
 
 ```sh
 node --version
@@ -28,7 +28,7 @@ you prefer a global install, run `npm install -g svarness` and use
 npx svarness@latest --demo
 ```
 
-`npx` may need to download the package. The
+Your package manager may need to download svarness. The
 [tour](../packages/app/src/demo.ts) itself needs no network, account
 or API key. A scripted model works on real files in a temporary
 folder, not your project.
@@ -105,8 +105,8 @@ back work already done.
 
 ## Troubleshooting
 
-- _Node version error:_ run `node --version` in the same shell as
-  `npx`. Switch to a supported version before trying again.
+- _Node version error:_ run `node --version` in the shell where you
+  start svarness. Switch to a supported version before trying again.
 - _Model providers unavailable:_ exit the offline demo. If `/model`
   lists no models in a live session,
   [check credentials](providers.md).

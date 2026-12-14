@@ -1,3 +1,5 @@
+import { doc_commands } from '#lib/messaging.ts';
+import { package_manager } from '#lib/package-manager.svelte.ts';
 import { resolve } from '$app/paths';
 import type { DocSection } from './search.ts';
 
@@ -6,7 +8,15 @@ import type { DocSection } from './search.ts';
  * time anything searches.
  */
 class DocSections {
-	all = $state.raw<readonly DocSection[]>([]);
+	#source = $state.raw<readonly DocSection[]>([]);
+
+	all = $derived(
+		this.#source.map((section) => ({
+			...section,
+			heading: doc_commands(section.heading, package_manager.current),
+			text: doc_commands(section.text, package_manager.current),
+		})),
+	);
 
 	progress = $state<'unread' | 'loading' | 'ready' | 'failed'>(
 		'unread',
@@ -21,7 +31,7 @@ class DocSections {
 			const response = await fetch(resolve('/docs/search.json'));
 
 			if (!response.ok) throw new Error(response.statusText);
-			this.all = await response.json();
+			this.#source = await response.json();
 			this.progress = 'ready';
 		} catch {
 			this.progress = 'failed';

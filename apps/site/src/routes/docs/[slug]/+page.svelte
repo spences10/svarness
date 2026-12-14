@@ -11,8 +11,9 @@
 		doc_path,
 		find_parameter,
 	} from '#lib/docs/links.ts';
-	import { docs_copy } from '#lib/messaging.ts';
+	import { doc_commands, docs_copy } from '#lib/messaging.ts';
 	import { doc_card } from '#lib/og/cards.ts';
+	import { package_manager } from '#lib/package-manager.svelte.ts';
 	import { site } from '#lib/site.ts';
 	import { doc_data } from '#lib/structured-data.ts';
 	import { beforeNavigate } from '$app/navigation';
@@ -68,6 +69,41 @@
 		return () => {
 			for (const details of folded)
 				details.replaceWith(details.lastElementChild!);
+		};
+	}
+
+	/** mdsvex highlights shell commands at build time. Change the text
+	 * inside the tokens without replacing the markup or heading ids. */
+	function show_commands(article: HTMLElement) {
+		const manager = package_manager.current;
+		const changed: [Text, string][] = [];
+
+		for (const element of article.querySelectorAll('h2, code')) {
+			const original = element.textContent;
+
+			if (doc_commands(original, manager) === original) continue;
+
+			const texts = document.createTreeWalker(
+				element,
+				NodeFilter.SHOW_TEXT,
+			);
+
+			for (
+				let node = texts.nextNode();
+				node;
+				node = texts.nextNode()
+			) {
+				if (!(node instanceof Text)) continue;
+				const shown = doc_commands(node.data, manager);
+
+				if (shown === node.data) continue;
+				changed.push([node, node.data]);
+				node.data = shown;
+			}
+		}
+
+		return () => {
+			for (const [node, original] of changed) node.data = original;
 		};
 	}
 
@@ -161,6 +197,7 @@
 			<article
 				class="prose"
 				{@attach fold_sources}
+				{@attach show_commands}
 				{@attach show_found}
 			>
 				<data.document />

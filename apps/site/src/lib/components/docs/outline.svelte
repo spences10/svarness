@@ -1,7 +1,8 @@
 <!-- "On this page": the doc's headings, marking the one being read. -->
 <script lang="ts">
 	import type { DocHeading } from '#lib/docs/types.ts';
-	import { docs_copy } from '#lib/messaging.ts';
+	import { doc_commands, docs_copy } from '#lib/messaging.ts';
+	import { package_manager } from '#lib/package-manager.svelte.ts';
 
 	let { headings }: { headings: readonly DocHeading[] } = $props();
 
@@ -55,7 +56,7 @@
 						? 'location'
 						: undefined}
 				>
-					{heading.text}
+					{doc_commands(heading.text, package_manager.current)}
 				</a>
 			</li>
 		{/each}
