@@ -1,4 +1,5 @@
 import { Conversation } from '@svarness/core';
+import { memory_writer } from '@svarness/core/testing';
 import type {
 	ChatMessage,
 	ChatModel,
@@ -17,7 +18,12 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vite-plus/test';
-import { case_name_of, eval_command } from './eval-command.ts';
+import {
+	capture_turn,
+	case_name_of,
+	eval_command,
+	replay_turns,
+} from './eval-command.ts';
 
 const scratch = await realpath(
 	await mkdtemp(join(tmpdir(), 'svarness-eval-command-')),
@@ -366,6 +372,87 @@ test('it refuses a repository with no commits, and a turn still running', async 
 	await expect(eval_command('save', busy, at(root))).rejects.toThrow(
 		'Finish the current turn',
 	);
+});
+
+test('a model can inspect and capture completed edits until it edits in the live reply', async () => {
+	const root = await project();
+	const argv = ['node', 'private test.js', '--turn 3', '', 'a\\b'];
+	const prompt = 'Fix secret';
+	await writeFile(join(root, 'secret.txt'), 'not in the receipt');
+
+	const chat = new Conversation({
+		writer: memory_writer().writer,
+		redact: (text) => text.replace('secret', 'hidden'),
+		model: {
+			async reply({ on_change }) {
+				const saved = await capture_turn(chat, root, {
+					name: 'fix',
+					turn: 2,
+					argv,
+				});
+
+				expect(saved).toContain('Check saved, not run.');
+				expect(saved).toContain('hidden.txt');
+				expect(saved).not.toContain('Fix ');
+				expect(saved).not.toContain('secret.txt');
+				expect(saved).not.toContain('private');
+				await expect(
+					capture_turn(chat, root, { name: 'latest' }),
+				).resolves.toContain('turn 3,');
+				await expect(
+					capture_turn(chat, root, { name: 'current', turn: 4 }),
+				).rejects.toThrow('Turn 4');
+
+				await on_change!({ path: 'b.txt', contents: 'live edit' });
+				expect(replay_turns(chat).split('\n').slice(1)).toEqual([
+					'2 · Fix hidden',
+					'3 · Follow-up',
+				]);
+				await expect(
+					capture_turn(chat, root, { name: 'mixed', turn: 2 }),
+				).rejects.toThrow('already changed files');
+			},
+		},
+	});
+
+	chat.restore(
+		session(
+			['discussion', []],
+			[prompt, [change('mine\n', 'one\n')]],
+			['Follow-up', [change('one\n', 'two\n')]],
+		).messages,
+	);
+	await chat.send('Save the case');
+	expect(chat.error).toBeUndefined();
+	const dir = join(root, '.svarness', 'evals', 'fix');
+	expect(
+		JSON.parse(await readFile(join(dir, 'case.json'), 'utf8')),
+	).toMatchObject({
+		prompt,
+		checks: [{ name: 'test', argv }],
+	});
+	expect(await readFile(join(dir, 'start.patch'), 'utf8')).toContain(
+		'+mine',
+	);
+});
+
+test('capture requires an explicit case name and rejects malformed options without echoing them', async () => {
+	const root = await project();
+	const chat = session(['secret prompt', [change('old', 'new')]]);
+
+	for (const options of [
+		{ name: '' },
+		{ name: 'private --turn 1' },
+		{ name: 'fix', turn: 1.5 },
+		{ name: 'fix', argv: [] },
+		{ name: 'fix', argv: [' ', 'private'] },
+		{ name: 'fix', argv: ['node', 'private\0'] },
+	])
+		await expect(
+			capture_turn(chat, root, options),
+		).rejects.not.toThrow('private');
+
+	expect(await readdir(root)).not.toContain('.svarness');
 });
 
 test('other arguments get the usage', async () => {

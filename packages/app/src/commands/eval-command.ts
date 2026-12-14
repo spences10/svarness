@@ -1,5 +1,8 @@
 import type { Conversation } from '@svarness/core';
+import type { Turn } from '@svarness/domain';
 import {
+	argv_schema,
+	case_name_pattern,
 	cases_folder,
 	start_patch,
 	write_case,
@@ -9,6 +12,7 @@ import { redact_text } from '@svarness/local';
 import type { Redact } from '@svarness/observability';
 import { clip_line } from '@svarness/presentation';
 import { relative } from 'node:path';
+import * as v from 'valibot';
 import type { AppServices } from '../services.ts';
 
 export const eval_guide = [
@@ -113,8 +117,8 @@ function case_label(text: string, redact?: Redact) {
 	}
 }
 
-function eval_turns(chat: Conversation, redact?: Redact) {
-	const turns = chat.turns.filter((turn) => turn.changes_applied);
+function eval_turns(history: readonly Turn[], redact?: Redact) {
+	const turns = history.filter((turn) => turn.changes_applied);
 
 	if (!turns.length) return no_changes;
 
@@ -134,11 +138,11 @@ function eval_turns(chat: Conversation, redact?: Redact) {
 	}
 }
 
-function selected_turn(chat: Conversation, number?: number) {
+function selected_turn(turns: readonly Turn[], number?: number) {
 	const turn =
 		number === undefined
-			? chat.turns.findLast((t) => t.changes_applied)
-			: chat.turns[number - 1];
+			? turns.findLast((t) => t.changes_applied)
+			: turns[number - 1];
 
 	if (turn?.changes_applied) return turn;
 
@@ -152,8 +156,58 @@ function selected_turn(chat: Conversation, number?: number) {
 const untracked_shown = 8;
 const result = (text: string) => ({ kind: 'message' as const, text });
 
-/** Save one prompt, not its conversation. Reconstruct the start from
- * this and all later recorded writes, including those since reverted. */
+// A tool sees the user message that started its own reply, too.
+const completed_turns = (chat: Conversation) =>
+	chat.phase === 'replying' ? chat.turns.slice(0, -1) : chat.turns;
+
+export function replay_turns(chat: Conversation): string {
+	return eval_turns(completed_turns(chat), chat.redact);
+}
+
+export async function capture_turn(
+	chat: Conversation,
+	workspace: string,
+	options: { name: string; turn?: number; argv?: string[] },
+): Promise<string> {
+	const { name, turn, argv } = options;
+
+	if (!v.is(v.string(), name) || !case_name_pattern.test(name))
+		throw new Error('Supply a valid case name.');
+
+	if (turn !== undefined && (!Number.isSafeInteger(turn) || turn < 1))
+		throw new Error('Choose a turn number from /eval turns.');
+
+	if (
+		argv !== undefined &&
+		(!v.is(argv_schema, argv) ||
+			!argv[0].trim() ||
+			argv.some((arg) => arg.includes('\0')))
+	)
+		throw new Error('Supply a check command with no NULs in argv.');
+
+	if (chat.phase === 'replying' && chat.turns.at(-1)?.changes_applied)
+		throw new Error(
+			'This turn already changed files. Save the case in a new turn.',
+		);
+
+	const selected = selected_turn(completed_turns(chat), turn);
+
+	try {
+		const saved = await save_case(chat, selected, options, {
+			workspace,
+		});
+
+		return case_label(saved.text, chat.redact);
+	} catch (error) {
+		const message =
+			error instanceof Error
+				? error.message
+				: 'Could not save the case.';
+
+		throw new Error(case_label(message, chat.redact));
+	}
+}
+
 export async function eval_command(
 	args: string,
 	chat: Conversation,
@@ -162,7 +216,7 @@ export async function eval_command(
 	const command = args.trim();
 
 	if (command === 'turns')
-		return result(eval_turns(chat, chat.redact));
+		return result(eval_turns(chat.turns, chat.redact));
 
 	if (command === 'help') return result(save_help);
 
@@ -175,7 +229,22 @@ export async function eval_command(
 	if (chat.phase !== 'idle')
 		throw new Error('Finish the current turn before saving a case.');
 
-	const turn = selected_turn(chat, options.turn);
+	const turn = selected_turn(chat.turns, options.turn);
+
+	return save_case(chat, turn, options, services);
+}
+
+/** Save one prompt, not its conversation. Reconstruct the start from
+ * this and all later recorded writes, including those since reverted. */
+async function save_case(
+	chat: Conversation,
+	turn: Turn,
+	options: { name?: string; argv?: string[] },
+	services: {
+		workspace: string;
+		session_title?: AppServices['session_title'];
+	},
+) {
 	const later = chat.messages.slice(turn.at_message);
 
 	const changes = later
@@ -188,7 +257,7 @@ export async function eval_command(
 	const name =
 		options.name ??
 		case_name_of(
-			services.session_title()?.title ?? turn.user_text,
+			services.session_title?.()?.title ?? turn.user_text,
 			chat.redact,
 		);
 
