@@ -34,7 +34,8 @@
 	const toggle = $derived(source ? 'Tab render' : 'Tab source');
 
 	onKeyPress((key) => {
-		if (!markdown || key.name !== 'tab') return;
+		// Esc can already have closed the panel and cleared its props.
+		if (key.name !== 'tab' || !markdown) return;
 		source = !source;
 		key.preventDefault();
 	});
