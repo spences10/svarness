@@ -17,6 +17,9 @@ for (const scene of reel_names) {
 
 			expect(tape).toMatchObject(frames[shape]);
 			expect(timeline[0].tick).toBe(0);
+			expect(timeline[0].splash).toBeDefined();
+			expect(timeline[1].splash).toEqual(timeline[0].splash);
+			expect(timeline.at(-1)?.splash).toBeUndefined();
 			expect(timeline.at(-1)?.tick).toBeLessThan(tape.ticks);
 
 			const full_rows = Array(tape.rows).fill(tape.cols);

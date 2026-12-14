@@ -110,11 +110,42 @@ function draw_pointer(
 	ctx.restore();
 }
 
+function cell_painter(
+	ctx: CanvasRenderingContext2D,
+	{ cw, ch }: ReelRecording,
+	ratio: number,
+	baseline: number,
+) {
+	const mid_x = Math.round((cw * ratio) / 2) / ratio;
+	const mid_y = Math.round((ch * ratio) / 2) / ratio;
+
+	return (char: string, left: number, top: number) => {
+		if (char === ' ') return;
+		const mask = blocks.get(char);
+
+		if (!mask) {
+			ctx.fillText(char, left, top + baseline);
+
+			return;
+		}
+
+		if (mask & 1) ctx.fillRect(left, top, mid_x, mid_y);
+
+		if (mask & 2) ctx.fillRect(left + mid_x, top, cw - mid_x, mid_y);
+
+		if (mask & 4) ctx.fillRect(left, top + mid_y, mid_x, ch - mid_y);
+
+		if (mask & 8)
+			ctx.fillRect(left + mid_x, top + mid_y, cw - mid_x, ch - mid_y);
+	};
+}
+
 export function renderer(
 	ctx: CanvasRenderingContext2D,
 	recording: ReelRecording,
 	theme: ReelPalette,
 	original: ReelPalette,
+	logo?: HTMLImageElement,
 ) {
 	const { width, height, cols, rows, cw, ch } = recording;
 	const x = (width - cols * cw) / 2;
@@ -135,28 +166,7 @@ export function renderer(
 	ctx.canvas.width = width * ratio;
 	ctx.canvas.height = height * ratio;
 	ctx.scale(ratio, ratio);
-	const mid_x = Math.round((cw * ratio) / 2) / ratio;
-	const mid_y = Math.round((ch * ratio) / 2) / ratio;
-
-	function draw_char(char: string, left: number, top: number) {
-		if (char === ' ') return;
-		const mask = blocks.get(char);
-
-		if (!mask) {
-			ctx.fillText(char, left, top + baseline);
-
-			return;
-		}
-
-		if (mask & 1) ctx.fillRect(left, top, mid_x, mid_y);
-
-		if (mask & 2) ctx.fillRect(left + mid_x, top, cw - mid_x, mid_y);
-
-		if (mask & 4) ctx.fillRect(left, top + mid_y, mid_x, ch - mid_y);
-
-		if (mask & 8)
-			ctx.fillRect(left + mid_x, top + mid_y, cw - mid_x, ch - mid_y);
-	}
+	const draw_char = cell_painter(ctx, recording, ratio, baseline);
 
 	function draw_row(row: ReelRow, index: number) {
 		let left = x;
@@ -183,7 +193,16 @@ export function renderer(
 	return (picture: ReelPicture) => {
 		ctx.fillStyle = background;
 		ctx.fillRect(0, 0, width, height);
-		picture.rows.forEach(draw_row);
+		const splash = logo && picture.splash;
+		picture.rows.forEach((row, i) => {
+			if (!splash?.sign.some((line) => line.index === i))
+				draw_row(row, i);
+		});
+
+		if (logo && splash) {
+			const { left, top, side } = splash;
+			ctx.drawImage(logo, left, top, side, side);
+		}
 
 		// OpenTUI counts cursor positions from one, mouse cells from zero.
 		if (picture.cursor) {

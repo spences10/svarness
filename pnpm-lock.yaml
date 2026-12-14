@@ -443,6 +443,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/view
     devDependencies:
+      '@silvia-odwyer/photon-node':
+        specifier: 'catalog:'
+        version: 0.3.4
       playwright:
         specifier: 'catalog:'
         version: 1.66.0

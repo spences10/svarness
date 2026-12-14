@@ -53,6 +53,21 @@ addEventListener(
 	},
 );
 
+async function load_splash() {
+	if (params.has('still')) return;
+	const image = new Image();
+	image.src = `splash-${theme.slug}-${shape}.png`;
+
+	try {
+		await image.decode();
+
+		return image;
+	} catch {
+		// The recording includes the terminal's block fallback.
+		return undefined;
+	}
+}
+
 async function play() {
 	const ctx = document
 		.querySelector('canvas')
@@ -60,13 +75,14 @@ async function play() {
 
 	if (!ctx) throw new Error('Canvas 2D unavailable');
 
-	const [recording] = await Promise.all([
+	const [recording, logo] = await Promise.all([
 		recordings[`../recordings/${scene}-${shape}.json`](),
+		load_splash(),
 		document.fonts.load('400 16px ReelMono'),
 		document.fonts.load('800 16px ReelMono'),
 	]);
 
-	const draw = renderer(ctx, recording, theme, reel_themes[0]);
+	const draw = renderer(ctx, recording, theme, reel_themes[0], logo);
 	const frames = pictures(recording);
 
 	// The parent shows a WebP for reduced motion and only mounts this

@@ -8,9 +8,12 @@ playback share the
 
 `src/main.ts` loads one recording and loops it in a canvas.
 `src/render.ts` draws the cells using the selected palette from
-`src/palette.ts`. The site posts `ReelControl` to pause or resume. For
-reduced motion it displays the last frame as a WebP until the visitor
-presses play.
+`src/palette.ts`. At build time `vite.config.ts` renders the
+terminal’s `SplashScene` at twice the display resolution for each
+theme and shape. The recording’s block characters remain the fallback
+if the image fails to load. The site posts `ReelControl` to pause or
+resume. For reduced motion it displays the last frame as a WebP until
+the visitor presses play.
 
 From the repository root:
 
