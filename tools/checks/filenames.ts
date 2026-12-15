@@ -31,7 +31,7 @@ export function kebab_file_name(name: string) {
 }
 
 /**
- * Every file under apps, packages and tools is named in kebab-case,
+ * Files under apps, extensions, packages and tools use kebab-case,
  * with any suffixes (`.svelte.ts`, `.test.ts`, `.d.ts`) after the
  * first dot. Exempt: SvelteKit route files (`+page.svelte`), dotfiles,
  * conventional upper-case docs and vendored code.

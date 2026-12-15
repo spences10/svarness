@@ -179,9 +179,7 @@ test('asked to amend a rule, the agent edits the file, which still loads, and th
 
 	expect(prompt).toContain(user_extensions_folder(auth_path()));
 	expect(prompt).toContain(`no-secrets (${file})`);
-	expect(prompt).toContain(
-		'do not edit the extension to get past it',
-	);
+	expect(prompt).toContain('do not edit it to get past the block');
 
 	expect(readFileSync(file, 'utf8')).toContain("'secrets.txt'");
 	expect(done.result).toContain(`${file} still loads`);

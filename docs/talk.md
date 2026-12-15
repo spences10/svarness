@@ -6,7 +6,10 @@ description:
 
 # Talk
 
-Dictate into the composer instead of typing. Off until `/talk setup`.
+Dictate into the composer instead of typing. The Talk extension is on
+by default, but dictation is off until `/talk setup`. To disable both
+`/talk` and its shortcut, use
+[F2 → Extensions](settings.md#extensions).
 
 - Hold Space for 300 ms to record; release to stop. A quick tap is
   still a space. Terminals with the kitty keyboard protocol report the
@@ -34,7 +37,7 @@ Dictate into the composer instead of typing. Off until `/talk setup`.
 ## Providers
 
 Each provider is an adapter for one wire protocol, in
-[packages/talk/src/providers](../packages/talk/src/providers). Any
+[extensions/talk/src/providers](../extensions/talk/src/providers). Any
 service that speaks a protocol is reached by changing the endpoint in
 `/talk setup`.
 
@@ -49,27 +52,28 @@ is optional; a `localhost` or `127.0.0.1` endpoint keeps audio on this
 machine.
 
 A new protocol is one file implementing `SpeechProvider`
-([packages/talk/src/provider.ts](../packages/talk/src/provider.ts))
+([extensions/talk/src/provider.ts](../extensions/talk/src/provider.ts))
 and one line in the list in
-[providers/index.ts](../packages/talk/src/providers/index.ts).
+[providers/index.ts](../extensions/talk/src/providers/index.ts).
 
 ## Keys
 
 Keys typed in `/talk setup` are masked and stored in `talk.json`
 beside `auth.json` (`$XDG_CONFIG_HOME/svarness`, default `~/.config`),
 with the same rules: directory 0700, file 0600, not a symlink, owned
-by you ([packages/talk/src/store.ts](../packages/talk/src/store.ts)).
-A stored key is used before an environment key. `/talk status` names
+by you
+([extensions/talk/src/store.ts](../extensions/talk/src/store.ts)). A
+stored key is used before an environment key. `/talk status` names
 where the key comes from and never shows it.
 
 ## Recording
 
 The terminal records with PipeWire's `pw-record` (mono, 16-bit, 16
 kHz), so it needs Linux with PipeWire
-([packages/talk/src/recorder.ts](../packages/talk/src/recorder.ts)).
+([extensions/talk/src/recorder.ts](../extensions/talk/src/recorder.ts)).
 It runs under coreutils' `stdbuf -o0` when that is installed, so audio
 arrives every ~10 ms instead of every 128 ms.
 
-Source: [packages/talk/src/talk.ts](../packages/talk/src/talk.ts),
+Source: [extensions/talk/src/talk.ts](../extensions/talk/src/talk.ts),
 [apps/terminal/src/extensions/talk/dictation.svelte.ts](../apps/terminal/src/extensions/talk/dictation.svelte.ts),
-[packages/app/src/extensions/talk/commands.ts](../packages/app/src/extensions/talk/commands.ts).
+[extensions/talk/src/commands.ts](../extensions/talk/src/commands.ts).

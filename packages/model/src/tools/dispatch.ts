@@ -46,12 +46,18 @@ type ToolGroup = {
 		tools?: WorkspaceTools,
 		docs_dir?: string,
 	) => boolean;
-	tools: (input: Pick<ReplyInput, 'widgets'>) => Tool[];
+	tools: (
+		input: Pick<ReplyInput, 'widgets' | 'extra_tools'>,
+	) => Tool[];
 };
 
 // Every built-in tool, by what a reply needs to offer it.
 const tool_groups: readonly ToolGroup[] = [
-	{ on: (_, tools) => Boolean(tools), tools: () => workspace_tools },
+	{
+		on: (_, tools) => Boolean(tools),
+		tools: ({ extra_tools }) =>
+			workspace_tools(extra_tools?.some(scriptable)),
+	},
 	{
 		on: (input) => Boolean(input.on_change),
 		tools: () => change_tools,
@@ -149,13 +155,13 @@ function dispatch(
 		!own_tools(input, tools, docs_dir).some(
 			(t) => t.name === call.name,
 		) &&
-		declared(extra_tools ?? []).find((t) => t.name === call.name);
+		extra_tools?.find((t) => t.name === call.name && declared(t));
 
 	if (extra) return run_extra(call, extra, signal, on_tool);
 
 	if (tools)
 		return run_tool(tools, call, signal, on_tool, context, {
-			extra_tools: scriptable(extra_tools ?? []),
+			extra_tools: (extra_tools ?? []).filter(scriptable),
 			trace_script: input.trace_script,
 		});
 

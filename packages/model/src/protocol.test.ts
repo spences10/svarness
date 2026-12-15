@@ -110,6 +110,47 @@ function answering(text: string): AssistantMessage {
 	return { ...answer, content: [{ type: 'text', text }] };
 }
 
+test('each reply takes one command snapshot for all its requests and the breakdown', async () => {
+	let commands = '';
+	const requests: Context[] = [];
+
+	const model = bind_model(
+		async (build) => {
+			requests.push(build(model_info));
+
+			if (requests.length === 1) {
+				commands = '/late-command';
+
+				return asking(tool_call('list', 'list', { path: '.' }));
+			}
+
+			return { ...answer, usage: { ...answer.usage, input: 5000 } };
+		},
+		fixture(),
+		() => commands,
+	);
+
+	const chat = new Conversation({ model });
+
+	const labels = () =>
+		model.breakdown?.(chat.messages)?.parts.map((p) => p.label);
+
+	await chat.send('first');
+	expect(requests[0].tools?.map((t) => t.name)).not.toContain(
+		'svarness_docs',
+	);
+	expect(requests[1].systemPrompt).toBe(requests[0].systemPrompt);
+	expect(labels()).not.toContain('System prompt · Capabilities');
+
+	await chat.send('second');
+	expect(requests[2].systemPrompt).toContain('/late-command');
+	expect(requests[2].tools?.map((t) => t.name)).toContain(
+		'svarness_docs',
+	);
+	commands = '';
+	expect(labels()).toContain('System prompt · Capabilities');
+});
+
 test('each turn replaces only the role, falling back when missing or blank', async () => {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-role-'));
 	const path = join(dir, 'config', 'role.md');

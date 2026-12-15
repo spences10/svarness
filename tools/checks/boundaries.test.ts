@@ -242,6 +242,28 @@ test('rejects relative source imports across packages', () => {
 	expect(messages(root)[0]).toMatch(/Cross-package source import/);
 });
 
+test('checks bundled extensions as packages under their manifest names', () => {
+	const root = fixture(
+		{
+			'extensions/agents/package.json': JSON.stringify({
+				name: '@svarness/team',
+			}),
+			'extensions/agents/src/BadName.ts': "import 'node:fs';",
+		},
+		{
+			'packages/core': {
+				dependencies: { '@svarness/team': 'workspace:*' },
+			},
+		},
+	);
+
+	expect(messages(root).sort()).toEqual([
+		'@svarness/core must not depend on @svarness/team.',
+		expect.stringMatching(/@svarness\/team is runtime-agnostic/),
+		expect.stringMatching(/kebab-case \(BadName.ts\)/),
+	]);
+});
+
 test('packages cannot import application packages', () => {
 	const root = fixture({
 		'packages/core/src/index.ts': "import {} from '@svarness/web';",

@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
-	import type { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
-	import type { ProviderEntry } from '@svarness/sandbox';
+	import type { Theme } from '@svarness/presentation';
+	import type {
+		ProviderEntry,
+		SandboxSetup,
+	} from '@svarness/sandbox';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import type { Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import CommandPicker from '../../composer/command-picker.svelte';

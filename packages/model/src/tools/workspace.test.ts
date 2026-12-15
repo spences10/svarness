@@ -57,7 +57,7 @@ test('any other codemode exception stays hidden from the model', async () => {
 });
 
 test('the codemode description says what list returns and the call limit', () => {
-	const tool = workspace_tools.find((t) => t.name === 'codemode');
+	const tool = workspace_tools().find((t) => t.name === 'codemode');
 
 	expect(tool?.description).toContain('one string');
 	expect(tool?.description).toContain('16');

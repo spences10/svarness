@@ -2,7 +2,9 @@
 	"extends": "../../tsconfig.json",
 	"compilerOptions": {
 		// An extension file imports its types from the published package.
-		"paths": { "svarness": ["./src/extensions/user/api.ts"] }
+		"paths": {
+			"svarness": ["../../packages/domain/src/extension-api.ts"]
+		}
 	},
 	"include": ["src", "../../tools/vitest/matchers.ts"]
 }

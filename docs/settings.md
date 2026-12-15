@@ -8,20 +8,20 @@ description: The settings panel, its fields and the theme selector.
 F2 or `/settings` opens the panel. Rows sit under section headings:
 Model, Approvals, Turns and agents, Context and compaction, Requests
 and caching, Observability log, Storage, Shell, Sandboxes and MCP,
-Appearance (the tables below). Up / Down move, Left / Right change a
-choice, Enter edits text, Esc closes. The sections start folded, and
-one is open at a time: on a heading, Enter or Left / Right folds or
-unfolds its section, unfolding one folds the one that was open, and
-PageUp / PageDown jump to the previous or next heading; a click on a
-heading folds it too. The rows of a section come and go a row at a
-time. The open section stays open until the app exits. Typing filters
-the rows by label across all sections, folded ones and the Approvals
-and Sandbox fields included, without headings (Space types a space;
-Esc clears the filter first). The Approvals section holds the prompt
-settings listed below as rows. Choices save immediately. The Sandbox
-row opens a panel of the sandbox fields (Sandbox providers to Sandbox
-probe below), titled Settings · Sandbox, with each image's probe
-result; Esc goes back. The MCP servers row opens Settings · MCP
+Appearance and [Extensions](#extensions). Up / Down move, Left / Right
+change a choice, Enter edits text, Esc closes. The sections start
+folded, and one is open at a time: on a heading, Enter or Left / Right
+folds or unfolds its section, unfolding one folds the one that was
+open, and PageUp / PageDown jump to the previous or next heading; a
+click on a heading folds it too. The rows of a section come and go a
+row at a time. The open section stays open until the app exits. Typing
+filters the rows by label across all sections, folded ones and the
+Approvals and Sandbox fields included, without headings (Space types a
+space; Esc clears the filter first). The Approvals section holds the
+prompt settings listed below as rows. Choices save immediately. The
+Sandbox row opens a panel of the sandbox fields (Sandbox providers to
+Sandbox probe below), titled Settings · Sandbox, with each image's
+probe result; Esc goes back. The MCP servers row opens Settings · MCP
 servers: each server with its state and tool count; Enter or Left /
 Right turns it on or off and saves `enabled` in the file that supplied
 the active entry or override (see [MCP](mcp.md)). Fields:
@@ -61,14 +61,13 @@ immediately.
 | ---------------------------------------------------- | --------------------------------------- |
 | Pull request or merge question for a finished branch | Finished branch: Keep the branch        |
 | Project trust question                               | Project trust: Always or Never          |
-| `ask_user` question from the model                   | Questions from the model: Do not ask    |
 | Clean-up panel for left-over sandboxes at start      | Left-over sandbox prompt: Do not prompt |
 
 | Setting                  | Values                                  | Default                | Notes                                                                                                                                                   |
 | ------------------------ | --------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finished branch          | Pull request, else ask; Keep the branch | Pull request, else ask | Approvals: what happens when an agent finishes with a branch. See [landing a branch](agents.md#landing-a-branch).                                       |
-| Project trust            | Ask, Always, Never                      | Ask                    | Approvals: whether a folder may start its own MCP servers; a saved `/trust` decision wins; see trust                                                    |
-| Questions from the model | Ask me, Do not ask                      | Ask me                 | Approvals: off, the model is not offered `ask_user`. See [ask-user](ask-user.md).                                                                       |
+| Project trust            | Ask, Always, Never                      | Ask                    | Whether the folder may load extensions or add MCP servers. A saved [trust](trust.md) decision wins.                                                     |
+| Questions from the model | Ask me, Do not ask                      | Ask me                 | In live sessions this appears under [Extensions](#extensions) as On / Off.                                                                              |
 | Left-over sandbox prompt | Prompt, Do not prompt                   | Prompt                 | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
 
 ### Turns and agents
@@ -203,6 +202,33 @@ that paint it with the background
 All [built-in themes](../packages/presentation/src/theme.ts) italicise
 keywords and comments and show function names in bold. The terminal
 emulator controls its own font and ligatures.
+
+### Extensions
+
+In a live session, F2 → Extensions lists the bundled switches and the
+[extension files](custom-extensions.md#turn-extensions-on-or-off)
+svarness finds. All default to On. Left / Right changes a switch. A
+`*` means the change is saved but pending: run `/reload` or restart.
+Off skips startup, including the extension's commands and tools.
+`/extensions` shows both the current and pending states.
+
+| Switch                                  | Controls                                                                                                              |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Agents                                  | [Background agents](agents.md), `/agents` and [messages between sessions](sessions.md#messages-between-live-sessions) |
+| [Questions from the model](ask-user.md) | `ask_user` only. Applies without `/reload`.                                                                           |
+| Language servers                        | [Code navigation and diagnostics](lsp.md), including checks after edits                                               |
+| MCP                                     | [Server connections](mcp.md), tools and `/mcp`                                                                        |
+| Sandboxes                               | [Remote workspaces](sandboxes.md) and `/sandbox`                                                                      |
+| Talk                                    | [Voice input](talk.md), `/talk` and hold-Space                                                                        |
+| Workflows                               | [Replay and advice tools](workflows.md) and `/eval`                                                                   |
+
+Questions from the model uses the saved `ask_user` choice on the next
+turn. Trust and other prompts still use the question panel.
+
+Source:
+[switches](../packages/app/src/settings/extension-settings.svelte.ts),
+[rows](../packages/app/src/settings/rows.ts) and
+[startup](../apps/terminal/src/extensions/index.ts).
 
 ### Personal themes
 

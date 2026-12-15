@@ -99,7 +99,15 @@ export const settings_sections = [
 	},
 ] as const;
 
+export const extensions_section = {
+	id: 'extensions',
+	title: 'Extensions',
+	hint: 'Turn extensions on or off. Changes marked * take effect on /reload.',
+} as const;
+
 // The section a row key is in.
 export function section_of(key?: string) {
+	if (key?.startsWith('extension:')) return extensions_section;
+
 	return settings_sections.find((s) => s.keys.some((k) => k === key));
 }

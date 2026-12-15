@@ -1,8 +1,26 @@
 import { user_commands } from '@svarness/app/extensions/commands';
+import type {
+	ExtensionCommand,
+	LiveContext,
+} from '@svarness/app/extensions/types';
+import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import type { Questions } from '@svarness/ask-user';
-import type { HookedCall, ToolHooks } from '@svarness/domain';
+import type {
+	ExtensionResult,
+	HookedCall,
+	ToolHooks,
+} from '@svarness/domain';
+import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type { ExtensionsInfo } from '@svarness/model';
 import { homedir } from 'node:os';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import {
+	basename,
+	dirname,
+	join,
+	relative,
+	resolve,
+	sep,
+} from 'node:path';
 import * as v from 'valibot';
 import type { Extension } from '../extension.ts';
 import {
@@ -10,82 +28,84 @@ import {
 	load_error,
 	load_extensions,
 } from './load.ts';
-import { UserExtensions, type UserUi } from './registry.ts';
+import { UserExtensions } from './registry.ts';
 
 const yes = 'Yes';
-const no = 'No';
 
-// Yes or no on the shared question channel, after any question already
-// waiting has been answered.
-async function confirm(
+// An omitted option list is a text input. A selection always has choices.
+async function ask(
 	questions: Questions | undefined,
-	question: string,
-	detail: string | undefined,
 	signal: AbortSignal,
+	question: string,
+	options?: readonly string[],
 ) {
-	if (!questions) return false;
+	if (!questions || signal.aborted) return undefined;
 
-	while (questions.pending && !signal.aborted)
-		await new Promise<void>((free) => {
-			const stop = questions.listen(() => {
-				stop();
-				free();
-			});
-		});
+	if (
+		options &&
+		(!options.length ||
+			options.some((label) => !label.trim()) ||
+			new Set(options).size !== options.length)
+	)
+		throw new Error('Provide distinct, non-empty options.');
 
-	const answer = await questions.ask(
+	const answer = await questions.ask_in_turn(
 		{
-			question: detail ? `${question}\n\n${detail}` : question,
-			options: [{ label: yes }, { label: no }],
+			question,
+			options: (options ?? []).map((label) => ({ label })),
 			multiple: false,
-			free_text: false,
+			free_text: options === undefined,
 		},
 		signal,
 	);
 
-	return answer.kind === 'answered' && answer.picked[0] === yes;
+	return answer.kind === 'answered'
+		? (answer.picked[0] ?? answer.text)
+		: undefined;
 }
 
-// The folders extensions load from, and what loaded from them.
-export type UserExtensionsInfo = {
-	folders: { path: string; scope: 'user' | 'project' }[];
-	loaded: string[];
-	failed: { file: string; error: string }[];
-};
+type FileScope = ExtensionsInfo['folders'][number]['scope'] | '-e';
 
 const edit_tools = ['edit_file', 'write_file'];
 
+/** Where the user's own extensions live, beside their other svarness files. */
+export const user_extensions_folder = (auth_path: string) =>
+	join(dirname(auth_path), 'extensions');
+
+/** Where a project's extensions live. They load only in a trusted folder. */
+export const project_extensions_folder = (cwd: string) =>
+	join(cwd, '.svarness', 'extensions');
+
 // The user's extensions in one live session.
 export class UserSlot {
-	readonly found = new UserExtensions();
+	readonly found: UserExtensions;
 	// Settles when the files found so far have loaded.
 	ready: Promise<void> = Promise.resolve();
-	// Set once the app is mounted; until then a notice is dropped.
-	notify: (text: string) => void = () => {};
 	readonly hooks: ToolHooks;
 	readonly #cwd: string;
-	readonly #folders: { user: string; project: string };
+	readonly #questions?: Questions;
+	readonly #settings: ExtensionSettings;
+	readonly #named: string[];
+	readonly #personal: string;
+	readonly #project: string;
 	readonly #trusted: () => boolean;
 
-	constructor(
-		cwd: string,
-		questions: Questions | undefined,
-		folders: { user: string; project: string },
-		trusted: () => boolean = () => false,
-	) {
-		this.#cwd = cwd;
-		this.#folders = folders;
-		this.#trusted = trusted;
-
-		const ui = (signal: AbortSignal): UserUi => ({
-			confirm: (question, detail) =>
-				confirm(questions, question, detail, signal),
-			notify: (text) => this.notify(text),
-		});
+	constructor(live: LiveContext) {
+		this.#cwd = live.cwd;
+		this.#questions = live.questions;
+		this.#settings = live.extensions ?? new ExtensionSettings();
+		this.#personal = user_extensions_folder(live.auth_path);
+		this.#project = project_extensions_folder(live.cwd);
+		this.#trusted = () => live.trust?.trusted() === true;
+		this.#named = (live.extension_files ?? []).map((file) =>
+			resolve(live.cwd, file),
+		);
+		this.found = new UserExtensions(live.cwd, this.#settings);
+		this.found.add_themes = live.add_themes;
 
 		const hooks = this.found.hooks(
 			() => this.ready,
-			(signal) => ({ cwd, signal, ui: ui(signal) }),
+			(signal) => this.context(signal),
 		);
 
 		this.hooks = {
@@ -95,6 +115,42 @@ export class UserSlot {
 				const note = await this.#edit_note(call, result.is_error);
 
 				return note ? `${text ?? result.text}\n\n${note}` : text;
+			},
+		};
+	}
+
+	set notify(report: (text: string) => void) {
+		this.found.notify = report;
+	}
+
+	get commands(): readonly ExtensionCommand[] {
+		return this.found.commands;
+	}
+
+	context(turn?: AbortSignal): ExtensionContext {
+		const lifetime = this.found.signal;
+
+		const signal = turn
+			? AbortSignal.any([turn, lifetime])
+			: lifetime;
+
+		const question = (text: string, options?: readonly string[]) =>
+			ask(this.#questions, signal, text, options);
+
+		return {
+			cwd: this.#cwd,
+			signal,
+			ui: {
+				confirm: async (text, detail) =>
+					(await question(detail ? `${text}\n\n${detail}` : text, [
+						yes,
+						'No',
+					])) === yes,
+				select: question,
+				input: (text) => question(text),
+				notify: (text) => {
+					if (!signal.aborted) this.found.notify(text);
+				},
 			},
 		};
 	}
@@ -109,15 +165,10 @@ export class UserSlot {
 				: path,
 		);
 
-		const { loaded, failed } = this.found;
+		if (this.#named.includes(file))
+			return { file, scope: '-e' as const };
 
-		if (loaded.includes(file) || failed.some((f) => f.file === file))
-			return file;
-
-		for (const folder of [
-			this.#folders.user,
-			this.#folders.project,
-		]) {
+		for (const { path: folder, scope } of this.info().folders) {
 			const [top, ...rest] = relative(folder, file).split(sep);
 
 			if (!top || top === '..' || rest.includes('..')) continue;
@@ -128,29 +179,41 @@ export class UserSlot {
 					: found === file,
 			);
 
-			if (entry) return entry;
+			if (entry) return { file: entry, scope };
 		}
 
 		return undefined;
 	}
 
-	// After the model edits an extension file: tell the user which, and
-	// tell the model whether it still loads. The running session keeps the
-	// version it loaded until /reload, which rebuilds the whole app and so
-	// is the user's to run, not something to do in the middle of a turn.
+	// Test edited files without replacing the running version. A probe imports
+	// code too, so it must respect both trust and the switch in F2.
 	async #edit_note(call: HookedCall, is_error: boolean) {
-		if (is_error || !edit_tools.includes(call.name)) return undefined;
+		if (
+			is_error ||
+			this.found.signal.aborted ||
+			!edit_tools.includes(call.name)
+		)
+			return undefined;
 		const { path } = call.input;
 
-		const file = v.is(v.string(), path)
+		const entry = v.is(v.string(), path)
 			? this.#entry(path)
 			: undefined;
 
-		if (!file) return undefined;
+		if (!entry) return undefined;
+		const { file, scope } = entry;
 
-		const error = await load_error(file);
+		if (
+			!this.#active(file, scope) ||
+			this.#settings.list.some(
+				(row) => row.id === file && !row.enabled,
+			)
+		)
+			return undefined;
 
-		this.notify(
+		const error = await load_error(file, this.#cwd);
+
+		this.found.notify(
 			error === undefined
 				? `Extension changed: ${file}. /reload applies it.`
 				: `Extension changed: ${file}, and it does not load. /extensions shows why after /reload.`,
@@ -162,19 +225,14 @@ export class UserSlot {
 	}
 
 	// The folders and files the model is told about.
-	info(): UserExtensionsInfo {
+	info(): ExtensionsInfo {
 		const { loaded, failed } = this.found;
 
 		return {
 			folders: [
-				{ path: this.#folders.user, scope: 'user' },
+				{ path: this.#personal, scope: 'user' },
 				...(this.#trusted()
-					? [
-							{
-								path: this.#folders.project,
-								scope: 'project' as const,
-							},
-						]
+					? [{ path: this.#project, scope: 'project' as const }]
 					: []),
 			],
 			loaded: [...loaded],
@@ -182,17 +240,64 @@ export class UserSlot {
 		};
 	}
 
-	load(files: readonly string[]) {
+	#active(file: string, scope: FileScope) {
+		const name = /^index\.[jt]s$/.test(basename(file))
+			? basename(dirname(file))
+			: basename(file);
+
+		return this.#settings.add(file, `${name} (${scope})`, file);
+	}
+
+	#load(files: readonly string[], scope: FileScope) {
+		const active = files.flatMap((path) => {
+			const file = resolve(path);
+
+			return this.#active(file, scope) ? [file] : [];
+		});
+
 		this.ready = this.ready.then(() =>
-			load_extensions(this.found, files),
+			load_extensions(this.found, active),
 		);
+	}
+
+	load(trust: LiveContext['trust']) {
+		this.#load(extension_files(this.#personal), 'user');
+		this.#load(this.#named, '-e');
+
+		// Project files are code from whoever wrote the repository.
+		const trusted = () => {
+			if (this.#trusted())
+				this.#load(extension_files(this.#project), 'project');
+		};
+
+		trusted();
+
+		if (trust) {
+			const stop = trust.listen(trusted);
+			this.found.signal.addEventListener('abort', stop, {
+				once: true,
+			});
+
+			if (extension_files(this.#project).length)
+				trust.ask('.svarness/extensions adds extensions.');
+		}
 	}
 
 	// What /extensions shows.
 	describe() {
 		const { loaded, failed } = this.found;
+		const state = (on: boolean) => (on ? 'On' : 'Off');
 
 		return [
+			...this.#settings.list.map(({ label, active, enabled }) => {
+				const pending =
+					active === enabled
+						? ''
+						: ` → ${state(enabled)} after /reload`;
+
+				return `${label}: ${state(active)}${pending}`;
+			}),
+			'Change extensions in F2. Run /reload to apply changes.',
 			loaded.length
 				? `Loaded:\n${loaded.map((file) => `- ${file}`).join('\n')}`
 				: 'No extensions of your own are loaded.',
@@ -201,54 +306,46 @@ export class UserSlot {
 			),
 		].join('\n');
 	}
+
+	async run(name: string, args: string): Promise<ExtensionResult> {
+		await this.ready;
+
+		if (name === 'extensions')
+			return { kind: 'message', text: this.describe() };
+		const command = this.found.command(name);
+
+		if (!command) return { kind: 'done' };
+
+		try {
+			const text = await command.run(args, this.context());
+
+			if (!this.found.signal.aborted && v.is(v.string(), text))
+				return { kind: 'message', text };
+		} catch (error) {
+			this.found.notify(`/${name} failed: ${String(error)}`);
+		}
+
+		return { kind: 'done' };
+	}
 }
 
-/** Where the user's own extensions live, beside their other svarness files. */
-export const user_extensions_folder = (auth_path: string) =>
-	join(dirname(auth_path), 'extensions');
-
-/** Where a project's extensions live. They load only in a trusted folder. */
-export const project_extensions_folder = (cwd: string) =>
-	join(cwd, '.svarness', 'extensions');
-
-// The user's own extensions, as Pi has them: files in a folder, each a
-// function that registers handlers and tools (docs/extensions.md).
 export const user: Extension<UserSlot> = {
 	id: 'user',
 	commands: user_commands,
+	additional_commands: (slot) => slot?.commands ?? [],
 	start(live) {
-		const project = project_extensions_folder(live.cwd);
+		const slot = new UserSlot(live);
 
-		const slot = new UserSlot(
-			live.cwd,
-			live.questions,
-			{ user: user_extensions_folder(live.auth_path), project },
-			() => live.trust?.trusted() === true,
-		);
-
-		slot.found.add_themes = live.add_themes;
-		slot.load([
-			...extension_files(user_extensions_folder(live.auth_path)),
-			...(live.extension_files ?? []).map((file) =>
-				resolve(live.cwd, file),
-			),
-		]);
-
-		// A project's extensions are code from whoever wrote the repository.
-		const trusted = () => {
-			if (live.trust?.trusted() === true)
-				slot.load(extension_files(project));
-		};
-
-		trusted();
-		live.trust?.listen(trusted);
-
-		if (extension_files(project).length)
-			live.trust?.ask('.svarness/extensions adds extensions.');
+		slot.load(live.trust);
 
 		return slot;
 	},
 	tools: (slot) => slot?.found.tools ?? [],
+	report: (slot) => async (files, signal) => {
+		await slot.ready;
+
+		return slot.found.report(files, slot.context(signal));
+	},
 	mount(host, slot) {
 		if (!slot) return {};
 		slot.notify = host.report;
@@ -257,17 +354,14 @@ export const user: Extension<UserSlot> = {
 			const { failed } = slot.found;
 
 			if (failed.length)
-				host.report(
+				slot.found.notify(
 					`${failed.length} extension${failed.length === 1 ? '' : 's'} failed to load. /extensions shows why.`,
 				);
 		});
 
 		return {
-			run: async () => {
-				await slot.ready;
-
-				return { kind: 'message', text: slot.describe() };
-			},
+			run: (name, args) => slot.run(name, args),
+			dispose: () => slot.found.dispose(),
 		};
 	},
 };

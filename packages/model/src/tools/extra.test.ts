@@ -132,6 +132,25 @@ const running_scripts = (): WorkspaceTools => ({
 		),
 });
 
+test('codemode describes extension calls only when scripts can make them', async () => {
+	const description = async (extra_tools: ExtraTool[]) => {
+		const { requests } = await tool_reply('Done.', {
+			tools: running_scripts(),
+			extra_tools,
+		});
+
+		return requests[0].tools?.find((t) => t.name === 'codemode')
+			?.description;
+	};
+
+	expect(await description([echo])).not.toMatch(
+		/MCP|extension tools/,
+	);
+	expect(await description([scripted])).toContain(
+		'await tools[name](args)',
+	);
+});
+
 test('a codemode-only tool is not declared, cannot be called directly, and its group is in the system prompt', async () => {
 	const { requests, results } = await run(
 		[call('mcp__docs__find', { text: 'hi' })],

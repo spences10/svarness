@@ -4,7 +4,7 @@ import { docs_tool_name } from './tools/docs.ts';
 /**
  * The user's own extensions as the model is told of them: where they load
  * from, which loaded and which did not. The terminal app knows these; the
- * agent context carries them here (docs/extensions.md).
+ * agent context carries them here (docs/custom-extensions.md).
  */
 export type ExtensionsInfo = {
 	folders: { path: string; scope: 'user' | 'project' }[];
@@ -39,7 +39,7 @@ export function extensions_text(
 	];
 
 	return [
-		'The user can write extensions of their own: files that block or change tool calls, add tools, or register personal themes for /theme. They load from ' +
+		'User extensions can block or change tool calls, add tools, themes and settings, and register slash commands with api.register_command. Handlers can ask for a choice with ctx.ui.select or text with ctx.ui.input. Extensions load from ' +
 			folders
 				.map(
 					({ path, scope }) =>
@@ -51,9 +51,9 @@ export function extensions_text(
 			? `Extensions now: ${list.join('; ')}.`
 			: 'No extension is loaded now.',
 		options.docs
-			? `For the API read the page "extensions" with ${docs_tool_name}; do not guess it.`
+			? `For the API read "custom-extensions" with ${docs_tool_name}; do not guess it.`
 			: '',
-		'When the user asks to fix or amend an extension (a guardrail, a coding preference), change its file with edit_file or write_file. The user applies it with /reload, and you are told if the edited file does not load. When a tool call is blocked by an extension and the user did not ask to lift that rule, say which extension blocked it and ask; do not edit the extension to get past it.',
+		'When asked to change an extension, edit its file with edit_file or write_file. You are told if it fails to load. File edits and F2 extension toggles take effect on the next /reload. If an extension blocks a call and the user did not ask to lift that rule, name the extension and ask; do not edit it to get past the block.',
 	]
 		.filter(Boolean)
 		.join(' ');

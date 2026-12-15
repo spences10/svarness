@@ -9,7 +9,9 @@ description:
 
 A _replay_ saves a task to try again. A
 [skill](skills.md#save-a-workflow) saves an approach for new tasks.
-Ask in the main conversation of a live session.
+Ask in the main conversation of a live session. The
+[workflow extension](settings.md#extensions) provides the replay tools
+and `/eval`.
 
 ## Could a cheaper model do this?
 

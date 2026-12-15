@@ -177,7 +177,7 @@ export const package_policy = {
 
 	// Voice input: speech-provider adapters, their keys and the recorder.
 	'@svarness/talk': {
-		packages: ['@svarness/model'],
+		packages: ['@svarness/domain', '@svarness/model'],
 	},
 
 	// What the app does, with no renderer: settings, commands, status and
@@ -368,14 +368,14 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'exitCode',
 	// opentype.js 2's variable font API (scripts/logo-kit.ts)
 	'getTransform',
-	// Daytona's REST API (packages/sandbox/src/providers/daytona/)
+	// Daytona's REST API (extensions/sandbox/src/providers/daytona/)
 	'autoStopInterval',
 	'networkBlockAll',
 	'domainAllowList',
 	'toolboxProxyUrl',
 	'errorReason',
 	// The Language Server Protocol's message keys, read in
-	// packages/lsp/src/fake-server.ts
+	// extensions/lsp/src/fake-server.ts
 	'textDocument',
 	'contentChanges',
 ]);

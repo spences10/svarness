@@ -15,6 +15,7 @@ import {
 import { extensions_text } from './extensions-prompt.ts';
 import { default_role, read_role } from './role-file.ts';
 import { docs_tool_name } from './tools/docs.ts';
+import { declared } from './tools/extra.ts';
 import { recall_tool_name } from './tools/recall.ts';
 
 // Which tools this reply offers, so the system prompt names only those.
@@ -65,10 +66,14 @@ function workflow_hint(parts: PromptParts) {
 		: '';
 
 	const actions = parts.workflow_actions
-		? ` Use ${workflow_tool_name} directly for replays, trace failures, comparisons and optimization. Inspect for actual turn, case, strategy and model IDs instead of searching the shell. Preview without running; run paid trials only when requested. Read "workflows" for examples and "evals" for strategy details. `
+		? ` Use ${workflow_tool_name} directly for replays, trace failures, comparisons and optimization. Inspect for actual turn, case, strategy and model IDs instead of searching the shell. Preview without running; run paid trials only when requested. Read "workflows" for examples and "evals" for strategy details.`
 		: '';
 
-	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${advice}${actions}${parts.preference_hint ?? ''} `;
+	const preference = parts.preference_hint
+		? ` ${parts.preference_hint}`
+		: '';
+
+	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${advice}${actions}${preference} `;
 }
 
 // The prompt in its pieces, in order. Project files and the skill list are
@@ -259,13 +264,10 @@ export function reply_parts(
 		change: !!input.on_change,
 		preference_hint: loaded && workflow_preference_hint(loaded),
 		workflow_actions: input.extra_tools?.some(
-			(tool) =>
-				tool.name === workflow_tool_name && tool.codemode !== 'only',
+			(tool) => tool.name === workflow_tool_name && declared(tool),
 		),
 		workflow_advice: input.extra_tools?.some(
-			(tool) =>
-				tool.name === workflow_advice_name &&
-				tool.codemode !== 'only',
+			(tool) => tool.name === workflow_advice_name && declared(tool),
 		),
 		command: !!input.on_command,
 		context: !!input.context,

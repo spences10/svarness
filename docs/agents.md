@@ -10,16 +10,18 @@ description:
 The model in a live session (the coordinator) can start agents with
 `agent_spawn`. Each agent is a second conversation in the same
 process, built from the session's tools and settings
-([packages/team/src/agent-options.ts](../packages/team/src/agent-options.ts)).
+([extensions/agents/src/agent-options.ts](../extensions/agents/src/agent-options.ts)).
 Agents run in the background and report through the team's mailbox.
-The tools come from the agents extension
-([apps/terminal/src/extensions/agents/](../apps/terminal/src/extensions/agents/index.ts));
-the offline demo has none.
+The
+[Agents extension](../apps/terminal/src/extensions/agents/index.ts)
+provides the tools and `/agents`. Turn it off in
+[F2 → Extensions](settings.md#extensions). The offline demo has no
+agent tools.
 
 ## Tools for the coordinator
 
 Defined in
-[packages/team/src/tools.ts](../packages/team/src/tools.ts).
+[extensions/agents/src/tools.ts](../extensions/agents/src/tools.ts).
 
 | Tool          | Arguments                                                     | What it does                                                                             |
 | ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -75,16 +77,16 @@ Defined in
   work once that is closed: the branch and its diffstat, that it made
   no changes, or that the changes did not come back and the sandbox is
   kept for `/sandbox clean`
-  ([packages/team/src/failure-text.ts](../packages/team/src/failure-text.ts)).
+  ([extensions/agents/src/failure-text.ts](../extensions/agents/src/failure-text.ts)).
   The result waits for the checkout to close, at most 30 seconds
-  ([failure-notices.ts](../packages/team/src/failure-notices.ts)); if
-  it is still closing it says so, and the outcome follows as a message
-  from the system. `agent_wait` waits for it. A failed agent's
+  ([failure-notices.ts](../extensions/agents/src/failure-notices.ts));
+  if it is still closing it says so, and the outcome follows as a
+  message from the system. `agent_wait` waits for it. A failed agent's
   checkout closes by itself, so there is no stop to send, and
   `agent_send` to it gives the same account. The result's text is the
   written reply, with no command markers. The commands the agent ran
   travel beside it
-  ([packages/team/src/agent.svelte.ts](../packages/team/src/agent.svelte.ts)).
+  ([extensions/agents/src/agent.svelte.ts](../extensions/agents/src/agent.svelte.ts)).
 
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 `agent_stop`, so they cannot start agents of their own.
@@ -93,7 +95,7 @@ Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 
 When a worktree or sandbox agent finishes with commits, svarness lands
 its branch `agents/<name>`
-([packages/team/src/branch-desk.svelte.ts](../packages/team/src/branch-desk.svelte.ts)):
+([extensions/agents/src/branch-desk.svelte.ts](../extensions/agents/src/branch-desk.svelte.ts)):
 
 1. It pushes the branch to the remote your current branch follows and
    opens a pull request into that branch with `gh`
@@ -139,14 +141,14 @@ ancestor with your checkout.
 
 `agent_spawn` with a provider id opens a sandbox named
 `<workspace id>-<agent>`
-([packages/sandbox/src/agent-workspace.ts](../packages/sandbox/src/agent-workspace.ts),
+([extensions/sandbox/src/agent-workspace.ts](../extensions/sandbox/src/agent-workspace.ts),
 opened by
-[packages/app/src/extensions/sandbox/setup.ts](../packages/app/src/extensions/sandbox/setup.ts)):
+[extensions/sandbox/src/setup/session.ts](../extensions/sandbox/src/setup/session.ts)):
 
 1. It refuses before opening one when branch `agents/<name>` exists or
    a sandbox of that name is left at the provider.
 2. The repository goes in as you have it, uncommitted changes included
-   ([hand-in.ts](../packages/sandbox/src/hand-in.ts)). The sandbox's
+   ([hand-in.ts](../extensions/sandbox/src/hand-in.ts)). The sandbox's
    repository has your git history up to HEAD and the default branch,
    with your uncommitted changes as one commit on top, unless the
    history is withheld ([sandboxes](sandboxes.md#git-history)); the
@@ -162,16 +164,17 @@ opened by
    repository) are copied, when Sandbox user files is on, into
    `.svarness-user/` under the root, which the sandbox's git ignores,
    so they are not in the agent's diff
-   ([user-context.ts](../packages/sandbox/src/user-context.ts)); the
+   ([user-context.ts](../extensions/sandbox/src/user-context.ts)); the
    role file stays on this machine. A worktree agent gets the paths of
    this checkout, which its read tools can read.
 4. When the agent is stopped (`agent_stop`) or the team shuts down,
    its changes come back as one commit on `agents/<name>`
-   ([hand-back.ts](../packages/sandbox/src/hand-back.ts)); the sandbox
-   is deleted only after the branch exists. With no changes, no branch
-   is left. The agent's `result` names the branch, the commit count
-   and the diffstat, and the coordinator gets a message from the
-   system with the branch and diffstat (or that nothing changed).
+   ([hand-back.ts](../extensions/sandbox/src/hand-back.ts)); the
+   sandbox is deleted only after the branch exists. With no changes,
+   no branch is left. The agent's `result` names the branch, the
+   commit count and the diffstat, and the coordinator gets a message
+   from the system with the branch and diffstat (or that nothing
+   changed).
 5. If the changes cannot come back, or svarness exits first, the
    sandbox is kept; the agent records why (`workspace_error`), and
    `/sandbox clean` tries again ([sandboxes](sandboxes.md#clean-up)).
@@ -181,12 +184,12 @@ opened by
 
 Messages have an id (`m1`, `m2`, …), sender, recipient, kind, text and
 time
-([packages/team/src/mailbox.svelte.ts](../packages/team/src/mailbox.svelte.ts)).
+([extensions/agents/src/mailbox.svelte.ts](../extensions/agents/src/mailbox.svelte.ts)).
 
 - `status` wakes nobody. It sets the agent's latest status, which
   `agent_wait` lists beside each agent.
 - `result` and `question` wake the recipient, once each
-  ([packages/team/src/coordinator-inbox.ts](../packages/team/src/coordinator-inbox.ts)):
+  ([extensions/agents/src/coordinator-inbox.ts](../extensions/agents/src/coordinator-inbox.ts)):
   - to an `agent_wait` call waiting on the sender, as its result;
   - otherwise into the recipient's queue: while it replies, as
     steering that joins the turn after the current tool calls (see
@@ -218,7 +221,7 @@ picker closed, only a status count and the command appear in the
 footer. The picker shows each agent's name, status, current tool or
 latest update, and branch. Agents waiting for user input appear first.
 The rows come from `Team.listed`
-([packages/team/src/team.svelte.ts](../packages/team/src/team.svelte.ts))
+([extensions/agents/src/team.svelte.ts](../extensions/agents/src/team.svelte.ts))
 through [agent_row](../packages/presentation/src/agents.ts).
 
 - Rows of agents that are done, failed or stopped stay until the

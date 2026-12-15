@@ -39,11 +39,11 @@ JS
 - Keep focused tests for complex logic, permissions, persistence,
   failure and cancellation. Check what must _not_ happen too: a
   worktree write leaves the parent untouched
-  (`packages/team/src/worktree.test.ts`).
+  (`extensions/agents/src/worktree.test.ts`).
 - Share setup up to the point where behaviour differs. For example,
-  `queued_result()` in `packages/team/src/mailbox.test.ts` feeds two
-  tests: the next tool round takes the result, or `agent_wait` takes
-  it first. Neither path proves the other.
+  `queued_result()` in `extensions/agents/src/mailbox.test.ts` feeds
+  two tests: the next tool round takes the result, or `agent_wait`
+  takes it first. Neither path proves the other.
 - Combine successive observations of one interaction. Use `test.each`
   when only inputs and expected results change. Keep separate tests if
   combining them would make one case depend on another's state.

@@ -1,7 +1,7 @@
 import type { ServerStatus } from '@svarness/mcp';
 
 // What the MCP panel in settings (F2) needs of the servers
-// (extensions/mcp/servers.svelte.ts).
+// (extensions/mcp/src/servers.svelte.ts).
 export type McpServersView = {
 	readonly list: ServerStatus[];
 	readonly error: string;

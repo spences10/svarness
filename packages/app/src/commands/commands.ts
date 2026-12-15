@@ -1,10 +1,7 @@
-import {
-	workflow_advice_name,
-	workflow_tool_name,
-	type PickerOption,
-} from '@svarness/domain';
+import type { PickerOption } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
 import { extension_commands } from '../extensions/commands.ts';
+import type { ExtensionCommand } from '../extensions/types.ts';
 
 export type Choice = PickerOption & {
 	// Changes or reads the conversation as it stands, so it waits for the
@@ -12,7 +9,7 @@ export type Choice = PickerOption & {
 	changes?: boolean;
 };
 
-export const commands: readonly Choice[] = [
+const core_commands: readonly ExtensionCommand[] = [
 	{
 		id: 'help',
 		label: '/help',
@@ -66,6 +63,7 @@ export const commands: readonly Choice[] = [
 	{
 		id: 'name',
 		label: '/name',
+		takes_args: true,
 		description: 'Name this session; empty shows the current name',
 	},
 	{
@@ -92,13 +90,6 @@ export const commands: readonly Choice[] = [
 		label: '/compact',
 		description:
 			'Summarise older turns to free context; text after it is the focus',
-		changes: true,
-	},
-	{
-		id: 'eval',
-		label: '/eval',
-		description:
-			'Compare models and save eval cases · recommend, save, turns, help',
 		changes: true,
 	},
 	{
@@ -134,11 +125,12 @@ export const commands: readonly Choice[] = [
 		id: 'trust',
 		label: '/trust',
 		description:
-			'Decide whether this folder may start its own MCP servers',
+			'Decide whether to load this folder’s extensions and MCP servers',
 	},
 	{
 		id: 'watch',
 		label: '/watch',
+		takes_args: true,
 		description: 'Pin a live widget; Tab lists the sources',
 	},
 	{
@@ -149,17 +141,14 @@ export const commands: readonly Choice[] = [
 	{
 		id: 'pin',
 		label: '/pin',
+		takes_args: true,
 		description: 'Move a live widget from a reply to the pinned area',
 	},
 	{
 		id: 'unwatch',
 		label: '/unwatch',
+		takes_args: true,
 		description: 'Stop and unpin a widget by id (^X: the newest pin)',
-	},
-	{
-		id: 'agents',
-		label: '/agents',
-		description: 'Browse agents, or open one by name',
 	},
 	{
 		id: 'model',
@@ -179,23 +168,27 @@ export const commands: readonly Choice[] = [
 		description: 'Remove stored provider credentials',
 		changes: true,
 	},
-	...extension_commands,
 ];
 
-// The command a slash text names, if any.
-export const command_of = (text: string) =>
-	commands.find((c) => c.label === text.trim().split(/\s/)[0]);
+export const commands_with = (added: readonly ExtensionCommand[]) => [
+	...core_commands,
+	...added,
+];
 
-// Commands that need arguments: choosing one completes it instead.
-export const takes_args = (id: string) =>
-	['watch', 'pin', 'unwatch', 'name', 'eval'].includes(id) ||
-	extension_commands.some((c) => c.id === id && c.takes_args);
+// Full bundled set for documentation, reserved names and the offline demo.
+export const commands: readonly ExtensionCommand[] = commands_with(
+	extension_commands,
+);
+
+// The command a slash text names, if any.
+export const command_of = (text: string, list = commands) =>
+	list.find((c) => c.label === text.trim().split(/\s/)[0]);
 
 // While a turn runs, commands that change the conversation say they wait.
-export const commands_now = (idle: boolean): readonly Choice[] =>
+export const commands_now = (idle: boolean, list = commands) =>
 	idle
-		? commands
-		: commands.map((c) =>
+		? list
+		: list.map((c) =>
 				c.changes
 					? {
 							...c,
@@ -206,10 +199,9 @@ export const commands_now = (idle: boolean): readonly Choice[] =>
 
 export const tools_help = [
 	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,
-	`Live workflows · ${workflow_advice_name} reads existing results. ${workflow_tool_name} can inspect, capture, verify, preview or run a replay.`,
 	'read · Read a file in the workspace.',
 	'list · List entries in a workspace directory.',
-	'codemode · Run bounded JavaScript with read/list. No shell, network or writes of its own; it can call the tools of connected MCP servers (docs/mcp.md).',
+	'codemode · Run bounded JavaScript with read/list and tools exposed to scripts. No shell, network or writes of its own.',
 	'edit_file / write_file / run_command · Change files or run shell commands. Each change is written and each command runs at once; /undo reverts the file changes of the last turn.',
 ].join('\n');
 

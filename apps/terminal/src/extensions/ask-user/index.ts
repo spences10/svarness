@@ -13,17 +13,28 @@ import AskPanel from './panel.svelte';
 
 const waiting_title = 'Question waiting · close this to answer';
 
-// The questions, and whether the model may ask them (F2 Approvals).
+// The shared questions and the model's own switch (F2 Extensions).
 type AskState = { questions: Questions; enabled: () => boolean };
 
 // The ask_user tool and the app's own questions (project trust) share a panel.
 export const ask_user: Extension<AskState> = {
 	id: 'ask-user',
 	commands: [],
-	start: (live) => ({
-		questions: live.questions ?? new Questions(),
-		enabled: live.ask_user ?? (() => true),
-	}),
+	start(live) {
+		// Only the model tool is optional. Trust and extension prompts share the panel.
+		live.extensions?.add(
+			'ask-user',
+			'Questions from the model',
+			'Let the model ask you a question during a reply.',
+		);
+
+		return {
+			questions: live.questions ?? new Questions(),
+			enabled:
+				live.ask_user ??
+				(() => live.extensions?.active('ask-user') ?? true),
+		};
+	},
 	// Read at the start of each turn: off, the model is not offered it.
 	owns_tool: (name) => name === ask_user_name,
 	tools: (state) =>

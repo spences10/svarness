@@ -25,9 +25,10 @@ its tab. A follow-up that depends on an earlier answer belongs in a
 separate call.
 
 The tool call waits for your answer. Stopping the turn cancels it. The
-Questions from the model setting (F2 Approvals) turns it off: the
-model is then not offered `ask_user` from the next turn, so it chooses
-for itself.
+Questions from the model switch in
+[F2 → Extensions](settings.md#extensions) controls only `ask_user`.
+Turn it off and the model won't get the tool on the next turn.
+[Other prompts](#other-prompts) still work.
 
 ## Answering
 
@@ -68,7 +69,8 @@ The project trust question (see trust) and the question whether to
 merge an agent's branch (see [agents](agents.md#landing-a-branch)) use
 the same panel. Only one request can wait at a time. A second request
 from the model fails and the model is told why; the merge question and
-an extension's `ui.confirm` wait their turn instead.
+[extension prompts](custom-extensions.md#ask-a-question) wait their
+turn instead.
 
 ## Code
 
@@ -76,5 +78,4 @@ an extension's `ui.confirm` wait their turn instead.
   [packages/ask-user/src](../packages/ask-user/src/index.ts).
 - Terminal panel:
   [apps/terminal/src/extensions/ask-user](../apps/terminal/src/extensions/ask-user/index.ts).
-- Built as an extension with a `tools` part (docs/extensions.md in the
-  repository).
+- [How the terminal loads extensions](extensions.md).

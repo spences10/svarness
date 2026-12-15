@@ -8,6 +8,8 @@ description:
 
 ## Messages between live sessions
 
+Both sessions need [Agents](settings.md#extensions) enabled.
+
 Run [`/session`](../packages/app/src/commands/session-commands.ts) in
 the receiving session. Copy the ID shown on its own line. In another
 workspace on the same machine under the same account, ask: “Send ‘What
@@ -36,7 +38,7 @@ Discovery uses a private Unix socket directory per user, not per
 workspace. It is not available in the offline demo. See
 [peer-sockets.ts](../packages/local/src/peer-sockets.ts),
 [peer-channel.ts](../packages/local/src/peer-channel.ts) and
-[peer-inbox.svelte.ts](../packages/team/src/peer-inbox.svelte.ts).
+[peer-inbox.svelte.ts](../extensions/agents/src/peer-inbox.svelte.ts).
 
 ## Saved sessions
 

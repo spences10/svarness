@@ -1,6 +1,6 @@
 import {
-	mkdtempSync,
 	mkdirSync,
+	mkdtempSync,
 	rmSync,
 	writeFileSync,
 } from 'node:fs';
@@ -9,8 +9,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { agents } from './agents/index.ts';
 import { ask_user } from './ask-user/index.ts';
-import { extension_tools, start_extensions } from './index.ts';
-import { lsp } from './lsp/index.ts';
+import { extension_tools, lsp, start_extensions } from './index.ts';
 import { user, UserSlot } from './user/index.ts';
 
 // A file written against the public API, loaded from the user's extensions folder.
@@ -70,6 +69,9 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 
 		if (!(slot instanceof UserSlot))
 			throw new Error('Missing user extensions');
+		// Bundled registrations are present before the first file is imported.
+		const bundled = slot.found.tools.map((tool) => tool.name);
+		expect(bundled).toContain('lsp_hover');
 		await slot.ready;
 
 		for (const name of clashes)
@@ -77,6 +79,7 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 				`Failed: ${join(folder, `b-${name}.ts`)}\n  Tool name "${name}" is already taken.`,
 			);
 		expect(slot.found.tools.map((tool) => tool.name)).toEqual([
+			...bundled,
 			'theme_preview',
 			'unused',
 		]);

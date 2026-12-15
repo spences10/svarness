@@ -46,7 +46,7 @@ function define_tool(
 	};
 }
 
-export const workspace_tools = [
+const file_tools = [
 	define_tool(
 		'read',
 		'Read a UTF-8 file. The path is relative to the workspace, absolute, or starts with ~/.',
@@ -59,13 +59,23 @@ export const workspace_tools = [
 		'path',
 		path_limit,
 	),
-	define_tool(
-		'codemode',
-		"Run a JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array. Tools of connected MCP servers are callable too, as await tools.mcp__server__tool({...}), resolving to the result text and rejecting with it on a tool error; ALL_TOOLS lists every tool and await describeTool(name) shows its arguments. Use return or text(value) for output. At most 16 tool calls and 2 seconds of script time per run (waiting on MCP tools does not count). The script has no shell, network or file writes of its own; an MCP tool does what its server does. A failed run returns the error message.",
-		'code',
-		max_script_chars,
-	),
 ];
+
+export function workspace_tools(extensions = false) {
+	const extra = extensions
+		? ' Call extension tools with await tools[name](args). They resolve to the result text and reject with it on a tool error. Waiting on them does not count against script time. They can have side effects.'
+		: '';
+
+	return [
+		...file_tools,
+		define_tool(
+			'codemode',
+			`Run a JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} ALL_TOOLS lists every script tool and await describeTool(name) shows its arguments. Use return or text(value) for output. At most 16 tool calls and 2 seconds of script time per run. The script has no shell, network or file writes of its own. A failed run returns the error message.`,
+			'code',
+			max_script_chars,
+		),
+	];
+}
 
 export function tool_result(
 	call: ToolCall,

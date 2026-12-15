@@ -7,13 +7,14 @@ description:
 
 # Project trust
 
-A trusted folder may load its own files that start programs: MCP
-servers added by `<workspace>/.svarness/mcp.json` (see mcp), and the
-extension files in `<workspace>/.svarness/extensions/` (see
-[custom extensions](custom-extensions.md); `/extensions` lists what
-loaded). Until the folder is trusted, `mcp.json` may only set
-`enabled` and `timeout` on servers from your user file, and no project
-extension loads.
+Trust allows the workspace to add [MCP servers](mcp.md) from
+`.svarness/mcp.json` and load [extensions](custom-extensions.md) from
+`.svarness/extensions/`. Until then, the project can only set
+`enabled` and `timeout` on servers in your user file. Trust does not
+turn on anything disabled in
+[F2 → Extensions](settings.md#extensions). Naming a file with `-e`
+loads it independently of project trust, but still respects its
+switch.
 
 Verifying or running a [replay in chat](workflows.md#save-a-replay)
 requires project trust because setup and checks run as you. If trust
@@ -58,10 +59,10 @@ svarness asks once. It uses the same picker as a
 | Do not trust            | Saved for this folder                           |
 | Esc                     | Not trusted this session; asked again next time |
 
-There is no parent choice when the parent is the filesystem root. Once
-the answer trusts the folder, the MCP servers reload with the project
-servers added and the project extensions load; a later answer that
-takes trust away reloads them without.
+There is no parent choice when the parent is the filesystem root.
+Granting trust loads enabled project extensions. Revoking it does not
+unload code already running: use `/reload` to restart without those
+files. MCP updates its servers when the decision changes.
 
 ## /trust
 
@@ -70,13 +71,13 @@ question again. If another question is waiting, answer it first.
 
 ## Files that are not covered
 
-These load whatever the decision, because they do not start programs:
+Project trust does not control these:
 
 - [Project instructions and skills](skills.md) are text for the model.
   The Project context setting (F2) turns off the project's files.
 - The language servers are fixed commands in
-  [packages/lsp/src/servers.ts](../packages/lsp/src/servers.ts), not
-  set by a project file.
+  [extensions/lsp/src/servers.ts](../extensions/lsp/src/servers.ts),
+  not set by a project file.
 
 ## Code
 
@@ -88,4 +89,5 @@ These load whatever the decision, because they do not start programs:
 - The eval cases' check:
   [packages/eval/src/eval-trust.ts](../packages/eval/src/eval-trust.ts).
 - What a trusted project file may add:
-  [packages/mcp/src/config.ts](../packages/mcp/src/config.ts).
+  [extensions/mcp/src/config.ts](../extensions/mcp/src/config.ts) and
+  [extension loading](../apps/terminal/src/extensions/user/index.ts).

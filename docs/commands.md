@@ -7,8 +7,11 @@ description: Every slash command, what it does and where it lives.
 
 Type `/` in the composer to open the command list. The rows unfold
 unless [Reduce motion](settings.md) is on. Typing filters immediately.
-Tab completes without running; Enter runs. Registry and handlers:
-[packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts).
+Tab completes without running; Enter runs. The table lists the
+[default commands](../packages/app/src/commands/commands.ts). Turning
+off a [bundled extension](settings.md#extensions) removes its commands
+after `/reload`. [Custom extensions](custom-extensions.md) can add
+commands. Bundled command names stay reserved even when off.
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
@@ -28,7 +31,7 @@ once.
 | `/new`           | Start a fresh workspace session                                                             | sessions           |
 | `/session`       | Show this session’s ID, name and workspace                                                  | sessions           |
 | `/name`          | Name this session; empty shows the current name                                             | sessions           |
-| `/reload`        | Build the app again in place, reopening this session                                        | sessions           |
+| `/reload`        | Reopen this session in place, applying extension edits and pending switches                 | sessions           |
 | `/undo`          | Revert the last turn's file changes (Ctrl+Z)                                                | undo-rewind-branch |
 | `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                                             | undo-rewind-branch |
 | `/eval`          | Show workflow comparisons · `recommend`, `save`, `turns`, `help`                            | evals              |
@@ -38,8 +41,8 @@ once.
 | `/storage`       | Show the database file, its size and row counts; `compact` shrinks it                       | sessions           |
 | `/skills`        | List reusable workflows, skills and which were loaded                                       | skills             |
 | `/context`       | Show what fills the context, and its AGENTS.md files                                        | skills             |
-| `/trust`         | Decide whether this folder may start its own MCP servers                                    | trust              |
-| `/extensions`    | List your own extensions and any that failed                                                | custom-extensions  |
+| `/trust`         | Decide whether this folder may add MCP servers and load extensions                          | trust              |
+| `/extensions`    | Show current and pending switches, loaded files and errors                                  | custom-extensions  |
 | `/watch`         | Pin a live widget; Tab lists the sources                                                    | widgets            |
 | `/widgets`       | List live widgets                                                                           | widgets            |
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                                          | widgets            |
@@ -66,7 +69,7 @@ files, system faults) is hidden and the model gets a generic failure.
 Source:
 [packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
 
-In a live session, ask the main agent to
+With Workflows enabled, ask the main agent to
 [save a replay or compare models](workflows.md). `workflow_advice`
 reads existing results. `workflow` can inspect, save, verify, preview
 or run a replay.
@@ -95,5 +98,6 @@ masked for secrets before being shown and saved. See
 
 ## Unknown commands
 
-`/name` with no handler fails with "Unknown command"; `/` alone is
-`/help`.
+A command outside the
+[session list](../apps/terminal/src/extensions/index.ts) is unknown.
+`/` alone is `/help`.

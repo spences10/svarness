@@ -4,8 +4,6 @@
 	import {
 		command_of,
 		commands_now,
-		takes_args,
-		type Choice,
 	} from '@svarness/app/commands/commands';
 	import { rewind_flow } from '@svarness/app/commands/rewind-flow';
 	import {
@@ -22,6 +20,7 @@
 		PromptHistory,
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
+	import type { ExtensionCommand } from '@svarness/app/extensions/types';
 	import { Feedback } from '@svarness/app/feedback.svelte';
 	import { HistoryFlow } from '@svarness/app/history-flow.svelte';
 	import { header_label } from '@svarness/app/model-choices';
@@ -30,13 +29,13 @@
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { completion_at } from '@svarness/app/watch-completion';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
-	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import {
 		output_key,
 		panel_theme,
 		track_messages,
 		type RewindChoice,
 	} from '@svarness/presentation';
+	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { onDestroy, untrack } from 'svelte';
@@ -139,7 +138,7 @@
 
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
-	let listed = $derived(commands_now(idle));
+
 	let shown = $derived(agents.conversation ?? chat);
 
 	const clipboard = use_clipboard(get_services, () => ({
@@ -159,6 +158,8 @@
 			open_panel: queued.open,
 		},
 	);
+
+	const listed = $derived(commands_now(idle, mounted.commands));
 
 	let status = $derived(
 		mounted.title ||
@@ -219,7 +220,7 @@
 		feedback.clear();
 
 		// It would change the conversation under the turn: run it after.
-		if (!idle && command_of(text)?.changes) {
+		if (!idle && command_of(text, listed)?.changes) {
 			chat.enqueue(text, [], 'command', composer.back.take());
 
 			if (input.plainText === original) input.clear();
@@ -246,14 +247,10 @@
 				if (opens_panel(result)) panel = result.kind;
 				else if (result.kind === 'open') panel = result.panel;
 				else if (result.kind === 'done') result.after?.();
-				else if (result.kind === 'pick')
-					pick.open({
-						kind: result.pick,
-						title: result.title,
-						options: result.options,
-						back: false,
-					});
-				else if (result.kind === 'history') {
+				else if (result.kind === 'pick') {
+					const { pick: kind, title, options } = result;
+					pick.open({ kind, title, options, back: false });
+				} else if (result.kind === 'history') {
 					history.sessions = result.options;
 					panel = 'history';
 				} else if (result.kind === 'message') {
@@ -265,11 +262,11 @@
 		);
 	}
 
-	function choose(option: Choice) {
+	function choose(option: ExtensionCommand) {
 		const original = input.plainText;
 		panel = undefined;
 
-		if (takes_args(option.id)) composer.complete_command(option);
+		if (option.takes_args) composer.complete_command(option);
 		else void command(option.label, original);
 	}
 

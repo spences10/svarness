@@ -44,7 +44,10 @@
 	}
 
 	const arrows = $derived(
-		active && (f.kind === 'choice' || f.kind === 'server'),
+		active &&
+			(f.kind === 'choice' ||
+				f.kind === 'server' ||
+				f.kind === 'extension'),
 	);
 
 	const editor = $derived(
@@ -93,6 +96,8 @@
 	<text fg={theme.muted} content={`${f.count}`}></text>
 {:else if f.kind === 'server'}
 	<text fg={server_color(f)} content={server_value(f.status)}></text>
+{:else if f.kind === 'extension'}
+	<Text fg={active ? theme.text : theme.muted} content={f.value} />
 {:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}
 	<text
 		fg={active ? theme.text : theme.muted}

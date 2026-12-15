@@ -1,17 +1,23 @@
 // The rows of the settings panel (panel.svelte): which show in
 // each of its panels and under a filter, and the key hint for one.
+import type { ExtensionChoiceRow } from './extension-choices.svelte.ts';
 import {
 	mcp_row,
 	server_row,
 	type McpServerRow,
 } from './mcp-fields.ts';
 import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';
-import { settings_sections } from './sections.ts';
+import {
+	extensions_section,
+	section_of,
+	settings_sections,
+} from './sections.ts';
 import {
 	fields,
 	type Field,
 	type Settings,
 } from './settings.svelte.ts';
+import { row_hint } from './storage-fields.ts';
 
 const default_row = {
 	kind: 'action',
@@ -41,6 +47,7 @@ export type SectionRow = {
 
 export type SettingsRow =
 	| SectionRow
+	| ExtensionChoiceRow
 	| typeof role_row
 	| typeof default_row
 	| Field
@@ -55,14 +62,44 @@ const widest_label = Math.max(
 	...settings_sections.map((s) => s.title.length + 2),
 );
 
+// Reserve the longest hint so moving the selection doesn't shift the panel.
+export function longest_settings_hint(settings: Settings) {
+	const rows = [
+		...fields,
+		sandbox_row,
+		mcp_row,
+		...settings_sections,
+		extensions_section,
+	];
+
+	return Math.max(
+		...rows.map((f) => row_hint(f, settings.database).length),
+	);
+}
+
 // Leave four cells for the row markers and eight for the value.
 export const settings_label_width = (room: number) =>
 	Math.min(widest_label + 2, Math.max(1, room - 12));
 
-export function initial_section(key?: Field['key']): SettingsSection {
-	return sandbox_fields.some((f) => f.key === key)
-		? 'sandbox'
-		: undefined;
+// A row asked for by key shows even when its section was folded.
+export function initial_section(
+	settings: Settings,
+	initial?: Field['key'],
+) {
+	const key =
+		initial === 'ask_user'
+			? settings.extensions.ask_user_key
+			: initial;
+
+	const opened = section_of(key);
+
+	if (opened) settings.folds.set(opened.id, false);
+
+	const sandbox =
+		sandbox_fields.some((f) => f.key === key) &&
+		settings.extensions.active('sandbox');
+
+	return { key, section: sandbox ? ('sandbox' as const) : undefined };
 }
 
 // The sandbox fields and the MCP servers sit behind one row each, in a
@@ -83,26 +120,49 @@ export function settings_rows(
 	section: SettingsSection,
 	search: string,
 ): SettingsRow[] {
+	const { extensions } = settings;
+
 	const matching = (() => {
 		if (section === 'mcp')
 			return (settings.mcp?.list ?? []).map(server_row);
 
 		if (section) return sandbox_fields;
 
-		return search ? [...general, ...sandbox_fields] : general;
+		return [
+			...general,
+			...extensions.rows,
+			...(search ? sandbox_fields : []),
+		];
 	})();
 
 	const rows = matching.filter((f) => {
+		if (f.kind === 'extension')
+			return (
+				search === extensions_section.title.toLowerCase() ||
+				f.id.toLowerCase().includes(search) ||
+				f.label.toLowerCase().includes(search)
+			);
+
 		if (search && !f.label.toLowerCase().includes(search))
 			return false;
 
+		if (f.kind === 'group') return extensions.active(f.key);
+
 		if (
 			f.kind === 'heading' ||
-			f.kind === 'group' ||
 			f.kind === 'server' ||
 			f.kind === 'file'
 		)
 			return true;
+
+		if (f.key === 'ask_user')
+			return f.key === extensions.ask_user_key;
+
+		if (f.key.startsWith('sandbox_'))
+			return extensions.active('sandbox');
+
+		if (f.key === 'agent_limit' || f.key === 'branch_prompt')
+			return extensions.active('agents');
 
 		return f.kind === 'pick' || f.kind === 'action'
 			? !!settings.catalog
@@ -118,10 +178,13 @@ function with_headings(
 	rows: SettingsRow[],
 	settings: Settings,
 ): SettingsRow[] {
-	return settings_sections.flatMap<SettingsRow>((s) => {
-		const own = s.keys.flatMap((key) =>
-			rows.filter((r) => r.key === key),
-		);
+	const sections = [...settings_sections, extensions_section];
+
+	return sections.flatMap<SettingsRow>((s) => {
+		const own =
+			s.id === 'extensions'
+				? rows.filter((r) => r.kind === 'extension')
+				: s.keys.flatMap((key) => rows.filter((r) => r.key === key));
 
 		if (!own.length) return [];
 		const folded = settings.folds.has(s.id);

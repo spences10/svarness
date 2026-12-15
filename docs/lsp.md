@@ -9,7 +9,9 @@ description:
 # Language servers
 
 The model has five tools backed by a language server on your machine.
-They are offered in a live session, not in the offline demo.
+They are offered in a live session, not in the offline demo. To skip
+both the tools and the checks after edits, turn off Language servers
+in [F2 → Extensions](settings.md#extensions).
 
 | Tool                   | Answers                                               |
 | ---------------------- | ----------------------------------------------------- |
@@ -35,7 +37,7 @@ Servers are found on `PATH`, one per language:
 | `.rs`                                                 | `rust-analyzer`                      |
 
 The list is `servers` in
-[packages/lsp/src/servers.ts](../packages/lsp/src/servers.ts).
+[extensions/lsp/src/servers.ts](../extensions/lsp/src/servers.ts).
 `typescript-language-server` needs `typescript` installed in the
 workspace.
 
@@ -48,8 +50,8 @@ workspace.
   "reported earlier" answer.
 - A server runs as your account with a short allowlist of your
   environment variables, `kept_env` in
-  [packages/lsp/src/session.ts](../packages/lsp/src/session.ts), and
-  any `LC_*`.
+  [extensions/lsp/src/session.ts](../extensions/lsp/src/session.ts),
+  and any `LC_*`.
 
 ## A result is clean only when the server says so
 
@@ -72,8 +74,8 @@ Each path counts once. A server that cannot start has one warning
 listing all the files it could not check. If a turn has only
 previously reported startup failures, there is no report. Otherwise
 those files count as failed too. See
-[report.ts](../packages/lsp/src/report.ts) and
-[diagnostics.ts](../packages/lsp/src/diagnostics.ts).
+[report.ts](../extensions/lsp/src/report.ts) and
+[diagnostics.ts](../extensions/lsp/src/diagnostics.ts).
 
 Files changed by a shell command are not tracked. A reply with no
 changed file that has a server shows nothing.
@@ -81,9 +83,10 @@ changed file that has a server shows nothing.
 ## Code
 
 - The client, tools and report:
-  [packages/lsp/src](../packages/lsp/src/index.ts).
-- The extension:
-  [apps/terminal/src/extensions/lsp](../apps/terminal/src/extensions/lsp/index.ts).
+  [extensions/lsp/src](../extensions/lsp/src/index.ts).
+- The [bundled extension](../extensions/lsp/src/extension.ts) uses the
+  [public API](custom-extensions.md) to register tools, report changed
+  files and stop servers on unload.
 - The turn-end hook:
   [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts).
 - Transcript display:
