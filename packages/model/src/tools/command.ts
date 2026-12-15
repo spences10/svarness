@@ -4,6 +4,7 @@ import {
 	type ToolCall,
 } from '@earendil-works/pi-ai';
 import {
+	default_timeout_seconds,
 	max_output_chars,
 	max_script_chars,
 	type ContextStore,
@@ -12,7 +13,6 @@ import {
 import { bounded_result, tool_result } from './workspace.ts';
 
 export const command_tool_name = 'run_command';
-export const default_timeout_seconds = 120;
 export const max_timeout_seconds = 600;
 
 // One object, so the argument validator is compiled once.

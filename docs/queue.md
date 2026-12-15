@@ -6,6 +6,9 @@ description: Send messages and commands while the model is replying.
 # Queue and steering
 
 The composer stays open while a reply runs.
+[Shell commands](shell.md#from-the-composer) run immediately, even
+during a reply or another command. If only shell commands are running,
+Enter and Ctrl+Enter both queue ordinary messages until they finish.
 
 - **Enter** steers: the message, with its image attachments, joins the
   running turn at its next tool step, as a user message after the tool
@@ -33,7 +36,8 @@ The composer stays open while a reply runs.
   the composer to edit; clicking an item's text does the same for that
   item. Enter queues it again in its old place (first, if the items
   after it have already gone out). **×** removes an item.
-- **Esc** stops the reply; the queue then goes out.
+- _Esc_ stops the newest running composer command, or the reply if no
+  command is running. The queue continues once both have finished.
 - If a queued message fails to send (the model request errors before
   anything happened), it stays at the front of the queue and sending
   pauses until a turn ends without an error.

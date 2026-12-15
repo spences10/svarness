@@ -66,7 +66,7 @@ export const change_label = (
 // The command as a line: after a prompt, or a tool call's name and
 // arguments as they are.
 export const command_line = (run: CommandRun, text = run.command) =>
-	run.tool ? text : `$ ${text}`;
+	run.tool ? text : `${run.bang ?? '$'} ${text}`;
 
 // "exit 0 · 1.2s", or less while it is still going. A tool call has no
 // exit code to show.
@@ -134,7 +134,10 @@ export function fit_command(run: CommandRun, room?: number) {
 	const detail = command_detail(run);
 
 	const used =
-		command_label(run).length + 3 + (detail ? detail.length + 1 : 0);
+		command_label(run).length +
+		1 +
+		command_line(run, '').length +
+		(detail ? detail.length + 1 : 0);
 
 	return command_line(run, cut_to(line, Math.max(1, room - used)));
 }

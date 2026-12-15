@@ -29,6 +29,11 @@ export {
 	summary_text,
 } from './compaction.ts';
 
+export {
+	composer_command,
+	shell_prefix,
+} from './composer-shell.svelte.ts';
+
 export { Conversation } from './conversation.svelte.ts';
 
 export type { ConversationOptions } from './conversation-options.ts';

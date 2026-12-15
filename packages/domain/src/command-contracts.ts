@@ -16,6 +16,8 @@ export type CommandStatus =
 // One shell command or tool output card in a reply.
 export type CommandRun = {
 	command: string;
+	// A shell command submitted in the composer. !! is display-only.
+	bang?: '!' | '!!';
 	// The folder it runs in; empty for a tool call.
 	cwd: string;
 	// For tools, command is a label, not a shell command.

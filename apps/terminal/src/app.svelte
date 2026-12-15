@@ -135,7 +135,6 @@
 
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
-
 	let shown = $derived(agents.conversation ?? chat);
 
 	const clipboard = use_clipboard(get_services, () => ({
@@ -144,7 +143,7 @@
 		input,
 	}));
 
-	track_messages(() => shown.messages);
+	track_messages(() => shown.display_messages);
 
 	let input: TextareaRenderable;
 	const blocked = () => !!panel || agents.picking;
@@ -202,7 +201,7 @@
 		feedback,
 		prompts: new PromptHistory(() =>
 			session_prompts(
-				shown.messages,
+				shown.display_messages,
 				agents.viewed ? undefined : earlier_prompts,
 			),
 		),
@@ -309,7 +308,7 @@
 			ctrl_enter: ctrl_enter_key(key),
 			remove_chip: () => composer.remove_chip(),
 			recall: (d) => composer.recall(d),
-			scrolled: (k) => scroll.key(k) || output_key(k, shown),
+			scrolled: (k) => scroll.key(k) || output_key(k),
 			ready,
 			idle,
 			draft: composer.draft,
@@ -431,6 +430,7 @@
 					services?.saved_agent_name?.()}
 				focused={!blocked()}
 				active={ready}
+				shell={composer.shell}
 				placeholder={composer.hint(idle, shown.suggestion)}
 				onchange={() => composer.sync()}
 				onready={(el) => (input = el)}

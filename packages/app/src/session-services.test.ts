@@ -3,14 +3,14 @@ import {
 	view_marker,
 	type ConversationOptions,
 } from '@svarness/core';
+import { memory_writer } from '@svarness/core/testing';
 import type {
 	ChatMessage,
 	ChatModel,
 	WidgetSource,
 } from '@svarness/domain';
-import { context_meter } from '@svarness/rules';
-import { memory_writer } from '@svarness/core/testing';
 import type { SavedModel } from '@svarness/history';
+import { context_meter } from '@svarness/rules';
 import { open_settings } from '@svarness/settings';
 import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -494,10 +494,19 @@ test('a reply and its steered edit are saved while the extension report is still
 	expect(saved()?.at(-1)?.text).toContain('No diagnostics.');
 });
 
-test('quitting mid-reply saves the visible text as stopped without waiting for the model', async () => {
+test('quitting mid-reply saves the reply and shared command as stopped, never the local command', async () => {
 	const gate = Promise.withResolvers<void>();
 
 	const { chat, close, saved } = recording_session({
+		shell: {
+			cwd: '/project',
+			run: (_, { signal }) =>
+				new Promise((_, reject) => {
+					signal.addEventListener('abort', () =>
+						reject(signal.reason),
+					);
+				}),
+		},
 		model: {
 			async reply({ on_event }) {
 				on_event({ type: 'text', delta: 'Partial' });
@@ -508,14 +517,18 @@ test('quitting mid-reply saves the visible text as stopped without waiting for t
 	});
 
 	const turn = chat.send('hello');
+	const shared = chat.run_bang('! shared');
+	const local = chat.run_bang('!! local');
 	close();
 	const stopped = saved();
 	expect(stopped?.map((m) => m.text)).toEqual([
 		'hello',
 		'Partial\n\n_Stopped._',
+		'! shared',
 	]);
+	expect(stopped?.[2].commands?.[0].status).toBe('stopped');
 	gate.resolve();
-	await turn;
+	await Promise.all([turn, shared, local]);
 	expect(saved()).toEqual(stopped);
 });
 

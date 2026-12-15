@@ -4,7 +4,8 @@ import {
 	type CommandRunner,
 	type ReplyInput,
 } from '@svarness/domain';
-import { expect, test } from 'vite-plus/test';
+import { until } from '@svarness/test-support';
+import { expect, test, vi } from 'vite-plus/test';
 import {
 	commands_summary,
 	Conversation,
@@ -70,13 +71,80 @@ function commanding(...commands: string[]) {
 
 const ticks = () => new Promise((r) => setTimeout(r, 5));
 
-function chat_for(commands: string[]) {
+function chat_for(
+	commands: string[],
+	suggest?: ChatModel['suggest'],
+) {
 	const { runner, ran } = fake_runner();
 	const { model, results, inputs } = commanding(...commands);
-	const chat = new Conversation({ model, shell: runner });
+
+	const chat = new Conversation({
+		model: { ...model, suggest },
+		shell: runner,
+	});
 
 	return { chat, ran, results, inputs };
 }
+
+test('shell commands do not call the model, even for suggestions, and only ! goes into the next request', async () => {
+	const suggest = vi.fn(async () => 'again');
+	const { chat, ran, inputs } = chat_for([], suggest);
+
+	await chat.run_bang('!! local-only');
+	await chat.run_bang('!false');
+	await ticks();
+	expect(ran).toEqual(['local-only', 'false']);
+	expect(inputs).toHaveLength(0);
+	expect(suggest).not.toHaveBeenCalled();
+	expect(chat.display_messages).toHaveLength(2);
+	expect(transcript_text(chat.display_messages[0])).toBe('');
+	await chat.send('explain');
+	expect(inputs[0].messages).toHaveLength(2);
+	expect(inputs[0].messages[0].text).toContain('exit code 1');
+	expect(inputs[0].messages[0].text).toContain('line 1\nline 2');
+	expect(JSON.stringify(inputs[0].messages)).not.toContain(
+		'local-only',
+	);
+	chat.dispose();
+});
+
+test('a shared command does not count as delivery of a failed queued prompt', async () => {
+	const { runner } = fake_runner();
+	const reply = Promise.withResolvers<void>();
+
+	const chat = new Conversation({
+		model: { reply: () => reply.promise },
+		shell: runner,
+	});
+
+	chat.enqueue('retry me');
+	await until(() => chat.phase === 'replying');
+	await chat.run_bang('! ls');
+	reply.reject(new Error('offline'));
+	await until(() => chat.queue.items.length === 1);
+	expect(chat.queue.items[0].text).toBe('retry me');
+	expect(chat.messages.map((m) => m.text)).toEqual(['! ls']);
+	chat.dispose();
+});
+
+test('commands run independently and queued chat stays literal', async () => {
+	const { chat, ran, inputs } = chat_for([]);
+	const running = chat.run_bang('!!hang');
+	await chat.run_bang('! slow');
+	expect(chat.phase).toBe('shell');
+	chat.enqueue('!!literal');
+	chat.stop();
+	await running;
+	expect(chat.phase).toBe('idle');
+	await until(() => inputs.length === 1);
+	expect(ran).toEqual(['hang', 'slow']);
+	expect(chat.display_messages[0].commands?.[0].status).toBe(
+		'stopped',
+	);
+	expect(inputs[0].messages[0].text).toContain('timed out');
+	expect(inputs[0].messages.at(-1)?.text).toBe('!!literal');
+	chat.dispose();
+});
 
 test('codemode masks source and result, leaving only a note in transcript text and no shell telemetry', async () => {
 	const chat = new Conversation({

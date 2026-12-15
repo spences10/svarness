@@ -1,5 +1,9 @@
 import { Conversation } from '@svarness/core';
-import type { ChatModel, WidgetSource } from '@svarness/domain';
+import type {
+	ChatModel,
+	CommandRunner,
+	WidgetSource,
+} from '@svarness/domain';
 import { open_database } from '@svarness/sqlite';
 import { open_session_stores } from '../open-stores.ts';
 import { bind_session_services } from '../session-services.svelte.ts';
@@ -11,6 +15,7 @@ async function unexpected_tool(): Promise<never> {
 export function open_test_session(
 	model: ChatModel = { async reply() {} },
 	auto_name = () => true,
+	shell?: CommandRunner,
 ) {
 	const db = open_database(':memory:');
 	const stores = open_session_stores(db, auto_name, (text) => text);
@@ -20,7 +25,7 @@ export function open_test_session(
 		throw new Error('Expected an observability log');
 
 	const sources: WidgetSource[] = [];
-	const chat = new Conversation({ model, sources });
+	const chat = new Conversation({ model, sources, shell });
 
 	const session = bind_session_services(chat, stores, '/project', {
 		list_files: unexpected_tool,

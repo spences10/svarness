@@ -1,4 +1,5 @@
-// Output stays closed unless the user opens it or the command fails.
+// Composer commands and failures open automatically.
+import { composer_command } from '@svarness/core';
 import type { ChatMessage, CommandRun } from '@svarness/domain';
 import { fromStore, writable } from 'svelte/store';
 import {
@@ -29,7 +30,7 @@ function fold_for(run: CommandRun) {
 
 // A click also reveals the full command when there is no output.
 export const is_open = (run: CommandRun) =>
-	fold_for(run).current ?? opens_failed(run);
+	fold_for(run).current ?? (!!run.bang || opens_failed(run));
 
 export function flip(run: CommandRun) {
 	fold_for(run).current = !is_open(run);
@@ -60,7 +61,8 @@ function newest_run(messages: readonly WithCommands[]) {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const message = messages[i];
 
-		if (message.role !== 'assistant') continue;
+		if (message.role !== 'assistant' && !composer_command(message))
+			continue;
 
 		const run = message.commands?.findLast(
 			(c) => c.status === 'running' || c.output,
@@ -70,12 +72,9 @@ function newest_run(messages: readonly WithCommands[]) {
 	}
 }
 
-export function output_key(
-	key: { ctrl: boolean; name: string },
-	chat: { messages: readonly WithCommands[] },
-) {
+export function output_key(key: { ctrl: boolean; name: string }) {
 	if (!key.ctrl || key.name !== 'o') return false;
-	const run = newest_run(chat.messages);
+	const run = newest_run(source());
 
 	if (run) flip(run);
 
