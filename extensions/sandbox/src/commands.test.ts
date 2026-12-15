@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
 import type { ProviderEntry } from './providers/index.ts';
+import { save_sandbox_key } from './setup/keys.ts';
 import { SandboxSetup } from './setup/session.ts';
 import { parse_sandbox_settings } from './setup/settings.ts';
 import { offline_test_entry } from './testing/offline-provider.ts';
@@ -33,15 +34,19 @@ const probe = async (
 	note: null,
 });
 
+function auth_path() {
+	const dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-cmd-'));
+	roots.push(dir);
+
+	return join(dir, 'auth.json');
+}
+
 function setup(
 	text: Partial<typeof stored> = {},
 	providers?: readonly ProviderEntry[],
 ) {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-cmd-'));
-	roots.push(dir);
-
 	return new SandboxSetup({
-		auth_path: join(dir, 'auth.json'),
+		auth_path: auth_path(),
 		cwd: '/work',
 		sandbox: () => parse_sandbox_settings({ ...stored, ...text }),
 		probe,
@@ -145,6 +150,91 @@ test('a provider with no default image is shown as needing one', () => {
 	expect(text(sandbox_command('', named))).toContain(
 		'Docker Cloud Sandboxes (docker-cloud) · ready',
 	);
+});
+
+test('invalid or duplicate sandbox providers reject the entire file', () => {
+	const s = setup({ providers: 'offline-test' });
+	const entry = offline_test_entry;
+
+	for (const id of [
+		'daytona',
+		'here',
+		'worktree',
+		'../bad',
+		'constructor',
+		entry.id,
+	])
+		expect(() =>
+			s.add_providers([entry, { ...entry, id }]),
+		).toThrow();
+
+	for (const invalid of [
+		{ key: { format: 'secret' } },
+		{ load: false },
+		{ networks: [] },
+	])
+		// SAFETY: an untyped JavaScript extension can submit these values.
+		expect(() =>
+			s.add_providers([{ ...entry, ...invalid } as never]),
+		).toThrow('Invalid sandbox provider');
+	expect(s.places().providers()).toEqual([]);
+	const candidate = { ...entry };
+	s.add_providers([candidate]);
+	candidate.id = 'daytona';
+	expect(s.places().providers()).toEqual([entry.id]);
+	expect(() => s.add_providers([entry])).toThrow('already taken');
+});
+
+test('only explicit selection enables a keyless provider, never an old stored key', async () => {
+	const { id } = offline_test_entry;
+	const seen: (string | undefined)[] = [];
+
+	const settings = parse_sandbox_settings({
+		...stored,
+		images: `${id}=base`,
+	});
+
+	const s = new SandboxSetup({
+		auth_path: auth_path(),
+		cwd: '/work',
+		sandbox: () => settings,
+		probe: async (entry, options) => {
+			seen.push(options.key);
+
+			return probe(entry, options);
+		},
+	});
+
+	save_sandbox_key(s.path, id, 'stale');
+	s.add_providers([
+		{
+			...offline_test_entry,
+			load: async () => {
+				const create = await offline_test_entry.load();
+
+				return (options) => {
+					seen.push(options.key);
+
+					return create(options);
+				};
+			},
+		},
+	]);
+	expect(s.places().providers()).toEqual([]);
+	expect(text(sandbox_command('', s))).toContain(
+		`add ${id} to Sandbox providers (F2)`,
+	);
+	expect(await s.probes.run()).toBe(0);
+	await s.left_over();
+	expect(seen).toEqual([]);
+	settings.providers = [id];
+	expect(() => sandbox_command(`key ${id}`, s)).toThrow(
+		'No sandbox provider',
+	);
+	expect(s.plan()?.ready[0].options.key).toBeUndefined();
+	expect(await s.probes.run()).toBe(1);
+	await s.left_over();
+	expect(seen).toEqual([undefined, undefined]);
 });
 
 test('clean-up with no keys asks no provider', async () => {

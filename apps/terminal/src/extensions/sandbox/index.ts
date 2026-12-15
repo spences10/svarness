@@ -18,30 +18,43 @@ export const sandbox: Extension<SandboxSetup> = {
 	mount(host, setup) {
 		let closed = false;
 
-		// Images due a probe are probed in the background.
-		setup?.probes.soon();
-
 		const session = setup?.session();
 
-		if (setup && session && setup.prompt_left_over())
-			setup.left_over(session).then(
-				(found) => {
-					if (
-						!closed &&
-						setup.session() === session &&
-						found.sandboxes.length
-					)
-						host.open_panel(
-							extension_panel(CleanPanel, { setup, found }),
-						);
-				},
-				// A provider that cannot be reached now is not worth an error
-				// at start; /sandbox clean reports it.
-				() => undefined,
-			);
+		async function start() {
+			if (!setup) return;
+
+			if (setup.ready) await setup.ready;
+
+			if (closed) return;
+			setup.probes.soon();
+
+			if (
+				!session ||
+				setup.session() !== session ||
+				!setup.prompt_left_over()
+			)
+				return;
+			const found = await setup.left_over(session);
+
+			if (
+				!closed &&
+				setup.session() === session &&
+				found.sandboxes.length
+			)
+				host.open_panel(
+					extension_panel(CleanPanel, { setup, found }),
+				);
+		}
+
+		// A provider that cannot be reached now is reported by /sandbox clean.
+		start().catch(() => undefined);
 
 		return {
-			run: (_command, args) => sandbox_command(args, setup),
+			async run(_command, args) {
+				await setup?.ready;
+
+				return sandbox_command(args, setup);
+			},
 			panel(id) {
 				if (!setup) return undefined;
 

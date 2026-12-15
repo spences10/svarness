@@ -1,3 +1,4 @@
+import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
 import { box_context, type AgentContext } from '@svarness/model';
 import { dirname, join } from 'node:path';
 import {
@@ -12,6 +13,7 @@ import {
 	sandbox_providers,
 	type ProviderEntry,
 } from '../providers/index.ts';
+import { validate_sandbox_providers } from '../providers/registered.ts';
 import { sandbox_text } from './describe.ts';
 import {
 	forget_sandbox_key,
@@ -23,10 +25,11 @@ import { SandboxLimits } from './managed.ts';
 import { claim_owner, other_owner } from './owners.ts';
 import {
 	build_providers,
-	keyed_providers,
+	cleanup_providers,
 	sandbox_plan,
 	type BuiltProvider,
 	type SandboxPlan,
+	type SkippedProvider,
 } from './plan.ts';
 import type { SandboxSettings } from './settings.ts';
 import {
@@ -58,7 +61,9 @@ export class SandboxSetup {
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings;
-	readonly providers: readonly ProviderEntry[];
+	readonly #providers: ProviderEntry[];
+	// Settles after the initial extension files have registered.
+	ready?: Promise<void>;
 	// Whether start offers to clean up the sandboxes left over.
 	readonly prompt_left_over: () => boolean;
 
@@ -75,7 +80,7 @@ export class SandboxSetup {
 		// uses the registry.
 		providers?: readonly ProviderEntry[];
 	}) {
-		this.providers = live.providers ?? sandbox_providers;
+		this.#providers = [...(live.providers ?? sandbox_providers)];
 		this.path = sandbox_keys_path(live.auth_path);
 		this.folder = join(dirname(live.auth_path), 'sandboxes');
 		this.owners = join(dirname(live.auth_path), 'sandbox-owners');
@@ -104,6 +109,23 @@ export class SandboxSetup {
 				(this.#closed.get(agent) ?? 0) + time.ms,
 			);
 		});
+	}
+
+	get providers(): readonly ProviderEntry[] {
+		return this.#providers;
+	}
+
+	add_providers(inputs: readonly ExtensionSandboxProvider[]) {
+		const added = validate_sandbox_providers(inputs, this.providers);
+		this.#providers.push(...added);
+
+		return () => {
+			for (const entry of added) {
+				const at = this.#providers.indexOf(entry);
+
+				if (at !== -1) this.#providers.splice(at, 1);
+			}
+		};
 	}
 
 	// Probes of the listed images: results beside the keys, run in the
@@ -261,16 +283,20 @@ export class SandboxSetup {
 	#in_other_window = (name: string) =>
 		other_owner(this.owners, name) !== undefined;
 
-	// This workspace's sandboxes at every provider with a key, except
-	// those of this session's live agents and other windows' (owners.ts).
+	#cleanup() {
+		return cleanup_providers(
+			this.keys(),
+			this.folder,
+			this.providers,
+			this.settings(),
+		);
+	}
+
+	// This workspace's sandboxes except those of this session's live
+	// agents and other windows' (owners.ts).
 	async left_over(session?: string): Promise<LeftOver> {
-		const keys = this.keys();
-
-		if (!Object.keys(keys).length)
-			return { sandboxes: [], failed: [] };
-
 		return left_over(
-			await keyed_providers(keys, this.folder, this.providers),
+			await this.#cleanup(),
 			this.#cwd,
 			this.live(),
 			this.#in_other_window,
@@ -281,14 +307,20 @@ export class SandboxSetup {
 
 	// A probe's sandbox holds no work: deleted without bringing back.
 	async #recover(
-		built: BuiltProvider | undefined,
+		built: BuiltProvider | SkippedProvider | undefined,
 		sandbox: LeftSandbox,
 	): Promise<Recovered> {
 		if (!built)
 			return {
 				ok: false,
-				error: `no ${sandbox.label} key: /sandbox key ${sandbox.provider}`,
+				error: this.keyed_entries().some(
+					(entry) => entry.id === sandbox.provider,
+				)
+					? `no ${sandbox.label} key: /sandbox key ${sandbox.provider}`
+					: `Sandbox provider ${sandbox.provider} is unavailable.`,
 			};
+
+		if ('reason' in built) return { ok: false, error: built.reason };
 
 		if (!sandbox.probe)
 			return recover_sandbox(this.#cwd, built.provider, sandbox);
@@ -308,7 +340,7 @@ export class SandboxSetup {
 	// Brings each one's changes back as a branch, then deletes it. One
 	// whose changes cannot come back is kept, never deleted.
 	async remove(sandboxes: readonly LeftSandbox[]): Promise<Removed> {
-		const providers = await keyed_providers(this.keys(), this.folder);
+		const providers = await this.#cleanup();
 		const removed: Removed = { deleted: 0, branches: [], kept: [] };
 
 		await Promise.all(

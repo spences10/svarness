@@ -10,6 +10,8 @@ export { sandbox_command } from './commands.ts';
 
 export { SandboxSetup } from './setup/session.ts';
 
+export { validate_sandbox_providers } from './providers/registered.ts';
+
 export { shell_read_file } from './files.ts';
 
 export {
@@ -66,7 +68,7 @@ export {
 
 export {
 	build_providers,
-	keyed_providers,
+	cleanup_providers,
 	provider_allowed,
 	sandbox_plan,
 	type BuiltProvider,

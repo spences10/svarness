@@ -52,6 +52,12 @@ const sites_reason = (
 		? undefined
 		: entry.check_sites(network.allow);
 
+// Extension providers are keyless even if their id occurs in a keys file.
+export const provider_key = (
+	entry: ProviderEntry,
+	keys: SandboxKeys,
+) => (entry.key ? keys[entry.id] : undefined);
+
 export function provider_allowed(
 	entry: ProviderEntry,
 	settings: SandboxSettings,
@@ -129,7 +135,7 @@ export function sandbox_plan(
 	const kind = network_kind(settings.network);
 
 	for (const entry of entries) {
-		const key = keys[entry.id];
+		const key = provider_key(entry, keys);
 		const listed = settings.images[entry.id] ?? [];
 		const chosen = choose_image(listed, results[entry.id] ?? {});
 		let reason: string | undefined;
@@ -194,27 +200,39 @@ export async function build_providers(
 	);
 }
 
-/**
- * Every provider with a stored key, whatever the settings say, built
- * with the key alone: for listing and deleting svarness's sandboxes.
- */
-export async function keyed_providers(
+/** Every provider with a stored key, plus explicitly enabled keyless providers. */
+export async function cleanup_providers(
 	keys: SandboxKeys,
 	folder: string,
-	entries: readonly ProviderEntry[] = sandbox_providers,
-): Promise<BuiltProvider[]> {
-	return Promise.all(
-		entries.flatMap((entry) => {
-			const key = keys[entry.id];
+	entries: readonly ProviderEntry[],
+	settings?: SandboxSettings,
+): Promise<(BuiltProvider | SkippedProvider)[]> {
+	const enabled = entries.filter((entry) =>
+		entry.key
+			? provider_key(entry, keys)
+			: settings && provider_allowed(entry, settings),
+	);
 
-			return entry.key && key
-				? [
-						entry.load().then((create) => ({
-							entry,
-							provider: create({ folder, key }),
-						})),
-					]
-				: [];
+	return Promise.all(
+		enabled.map(async (entry) => {
+			try {
+				const create = await entry.load();
+
+				return {
+					entry,
+					provider: create({
+						folder,
+						key: provider_key(entry, keys),
+					}),
+				};
+			} catch (cause) {
+				// One broken extension must not prevent another provider's clean-up.
+				return {
+					entry,
+					reason:
+						cause instanceof Error ? cause.message : String(cause),
+				};
+			}
 		}),
 	);
 }

@@ -4,6 +4,7 @@
 // folder under `folder`, and its commands run on this machine with a
 // bare environment (no keys, no user Git config). Not isolation: nothing
 // stops a command leaving its folder.
+import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
 import { spawn } from 'node:child_process';
 import {
 	mkdir,
@@ -16,10 +17,7 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { shell_read_file } from '../files.ts';
-import type {
-	ProviderEntry,
-	ProviderOptions,
-} from '../providers/index.ts';
+import type { ProviderOptions } from '../providers/index.ts';
 import type {
 	Sandbox,
 	SandboxProvider,
@@ -157,11 +155,8 @@ export function create_offline_test_provider(
 	};
 }
 
-/**
- * The provider as a registry entry, as if it took a key and could keep
- * any network, for tests that pass entries to the plan or the setup.
- */
-export const offline_test_entry: ProviderEntry = {
+/** A keyless provider for tests that pass entries to the plan or the setup. */
+export const offline_test_entry: ExtensionSandboxProvider = {
 	id: 'offline-test',
 	label: 'Offline test provider',
 	needs: 'Nothing; tests only.',

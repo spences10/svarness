@@ -10,7 +10,7 @@ import {
 } from '../providers/index.ts';
 import type { SandboxKeys } from '../setup/keys.ts';
 import { managed, SandboxLimits } from '../setup/managed.ts';
-import { provider_allowed } from '../setup/plan.ts';
+import { provider_allowed, provider_key } from '../setup/plan.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
 import { probe_sandbox_prefix } from '../setup/workspace.ts';
 import type {
@@ -186,7 +186,7 @@ export async function run_probes(run: ProbeRun) {
 	let count = 0;
 
 	for (const entry of entries) {
-		const key = keys[entry.id];
+		const key = provider_key(entry, keys);
 
 		if (!provider_allowed(entry, settings) || (entry.key && !key))
 			continue;

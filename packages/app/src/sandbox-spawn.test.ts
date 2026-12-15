@@ -46,8 +46,9 @@ const setup = new SandboxSetup({
 	auth_path: join(base, 'config', 'auth.json'),
 	cwd: repo,
 	sandbox: () => parse_sandbox_settings(stored),
-	providers: [offline_test_entry],
 });
+
+setup.add_providers([offline_test_entry]);
 
 // The parent's own ports; an agent in a sandbox must not touch them.
 const refused = () => {
@@ -209,6 +210,51 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	expect(existsSync(join(repo, 'a.txt'))).toBe(false);
 	expect(git('status', '--porcelain')).toBe('');
 	team.dispose();
+});
+
+test('reload can recover a registered provider after hand-back failed, without a key', async () => {
+	const workspace = await setup.places().open('offline-test', 'cy');
+	await workspace.ports.writer.write('cy.txt', null, 'cy\n', signal);
+	git('branch', 'agents/cy', 'main');
+	await rejects(workspace.close(), /did not come back/);
+	git('branch', '-D', 'agents/cy');
+
+	const reloaded = new SandboxSetup({
+		auth_path: join(base, 'config', 'auth.json'),
+		cwd: repo,
+		sandbox: () =>
+			parse_sandbox_settings({
+				...stored,
+				providers: 'offline-test, broken',
+			}),
+	});
+
+	const places = reloaded.places();
+	expect(places.providers()).toEqual([]);
+	reloaded.add_providers([offline_test_entry]);
+	expect(places.providers()).toEqual(['offline-test']);
+	reloaded.add_providers([
+		{
+			...offline_test_entry,
+			id: 'broken',
+			label: 'Broken',
+			load: async () => {
+				throw new Error('Missing SDK');
+			},
+		},
+	]);
+	const { sandboxes, failed } = await reloaded.left_over();
+	expect(failed).toEqual([{ label: 'Broken', error: 'Missing SDK' }]);
+	expect(sandboxes).toMatchObject([
+		{ provider: 'offline-test', agent: 'cy' },
+	]);
+	expect(await reloaded.remove(sandboxes)).toEqual({
+		deleted: 1,
+		branches: ['agents/cy'],
+		kept: [],
+	});
+	expect(git('show', 'agents/cy:cy.txt')).toBe('cy\n');
+	expect((await reloaded.left_over()).sandboxes).toEqual([]);
 });
 
 test('a provider that is not ready is refused, and none is offered without one', async () => {
