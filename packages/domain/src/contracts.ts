@@ -295,7 +295,13 @@ export type ReplyEvent =
 	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 
+export type AudioTarget = { provider?: string; model?: string };
+
+export type TurnAudio = { provider: string; base64(): string };
+
 export type ReplyInput = {
+	// Only on this reply, never a message, queue item or tool result.
+	audio?: TurnAudio;
 	// The assembled system prompt, before the first request of a reply.
 	on_prompt?: (prompt: string) => void;
 	messages: readonly ChatMessage[];
@@ -305,8 +311,7 @@ export type ReplyInput = {
 	on_round?: (round: readonly unknown[]) => void;
 	// Resolves to the result text the model sees. Absent: no write tools.
 	on_change?: (request: ChangeRequest) => Promise<string>;
-	// Present: the model can run shell commands. Resolves to the full result
-	// text; the model layer bounds it.
+	// Run a shell command. The model layer bounds the full result text.
 	on_command?: (
 		request: CommandRequest,
 	) => Promise<{ text: string; is_error: boolean }>;
@@ -468,6 +473,7 @@ export type TurnOutcome =
 	  };
 
 export type ChatModel = {
+	prepare_audio?(wav: Uint8Array, target: AudioTarget): TurnAudio;
 	reply(input: ReplyInput): Promise<void>;
 	// Records what became of the turn with this ordinal (user messages
 	// before it) once its reply ended. Absent: not recorded.

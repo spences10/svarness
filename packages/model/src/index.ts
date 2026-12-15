@@ -5,6 +5,7 @@ import {
 	type Selection,
 } from './access.ts';
 import type { AgentContext } from './agent-context.ts';
+import { audio_options, prepare_audio } from './audio.ts';
 import { compaction_plan } from './compaction.ts';
 import { with_resized_images, type ResizeCache } from './images.ts';
 import {
@@ -27,6 +28,21 @@ export function env_selection(value = process.env.SVARNESS_MODEL) {
 	return match ? { provider: match[1], model: match[2] } : undefined;
 }
 
+type LiveModelSettings = {
+	// Set false for an explicit choice that SVARNESS_MODEL must not replace.
+	env_override?: boolean;
+	// Read at each ask: false offers no suggestion, so no request is made.
+	suggesting?: () => boolean;
+	// Read at each request, so a changed setting or a new session applies.
+	caching?: () => Caching;
+	// Read at each request: timeout, retries, reply length and proxy.
+	requests?: () => RequestSettings;
+	context_window?: (
+		provider: string,
+		model: string,
+	) => number | undefined;
+};
+
 // selection: the saved provider, model and thinking level.
 function create_live_model(
 	tools?: WorkspaceTools,
@@ -34,20 +50,7 @@ function create_live_model(
 	access?: Promise<ModelAccess>,
 	capabilities?: ModelCapabilities,
 	agent?: () => AgentContext,
-	read?: {
-		// Set false for an explicit choice that SVARNESS_MODEL must not replace.
-		env_override?: boolean;
-		// Read at each ask: false offers no suggestion, so no request is made.
-		suggesting?: () => boolean;
-		// Read at each request, so a changed setting or a new session applies.
-		caching?: () => Caching;
-		// Read at each request: timeout, retries, reply length and proxy.
-		requests?: () => RequestSettings;
-		context_window?: (
-			provider: string,
-			model: string,
-		) => number | undefined;
-	},
+	read?: LiveModelSettings,
 ): ChatModel {
 	const { suggesting } = read ?? {};
 
@@ -60,17 +63,19 @@ function create_live_model(
 		return opened;
 	};
 
+	const active = () => ({
+		...selection?.(),
+		...(read?.env_override !== false && env_selection()),
+	});
+
 	// The opened access and the chosen model, for a reply or a suggestion.
-	const resolve = async () => {
+	const resolve = async (audio = false) => {
 		const models = with_request_settings(
 			await models_now(),
-			read ?? {},
+			audio ? { requests: read?.requests } : (read ?? {}),
 		);
 
-		const { model, reasoning } = await models.resolve({
-			...selection?.(),
-			...(read?.env_override !== false && env_selection()),
-		});
+		const { model, reasoning } = await models.resolve(active());
 
 		// Pi budgets output against this same window. Keep its catalogue unchanged.
 		const window = read?.context_window?.(model.provider, model.id);
@@ -86,8 +91,8 @@ function create_live_model(
 	const resized_images: ResizeCache = new Map();
 
 	const model = bind_model(
-		async (context, signal, on_text, on_thinking) => {
-			const { models, chosen, reasoning } = await resolve();
+		async (context, signal, on_text, on_thinking, audio) => {
+			const { models, chosen, reasoning } = await resolve(!!audio);
 
 			signal.throwIfAborted();
 
@@ -103,6 +108,7 @@ function create_live_model(
 					toolChoice: 'auto',
 					reasoning,
 					onPayload: (payload) => request_reasoning_summary(payload),
+					...(audio && audio_options(chosen, audio, active)),
 				},
 			);
 
@@ -122,6 +128,8 @@ function create_live_model(
 	);
 
 	return {
+		prepare_audio: (wav, target) =>
+			prepare_audio(wav, target, active()),
 		reply: (input) => model.reply(input),
 		breakdown: (messages) => model.breakdown?.(messages),
 		plan_compaction: compaction_plan,
@@ -130,6 +138,8 @@ function create_live_model(
 }
 
 export { create_live_model };
+
+export { supports_audio } from './audio.ts';
 
 export type { Caching, RequestSettings } from './request-options.ts';
 
