@@ -42,7 +42,9 @@ test('the section gives resolved folders, each extension by name and file, and t
 	expect(text).toContain(
 		'old (/home/u/.config/svarness/extensions/old.js) failed to load: boom',
 	);
-	expect(text).toContain('"custom-extensions" with svarness_docs');
+	expect(text).toContain('"custom-extensions"');
+	expect(text).toContain('"extension-api"');
+	expect(text).toContain('svarness_docs');
 	expect(text).toContain('api.register_command');
 	expect(text).toContain('ctx.ui.select');
 	expect(text).toContain('ctx.ui.input');

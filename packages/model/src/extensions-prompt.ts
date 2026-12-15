@@ -39,7 +39,7 @@ export function extensions_text(
 	];
 
 	return [
-		'Extensions can handle keys, edit drafts, add tools, sandbox providers, settings, themes and commands (api.register_command), and block or change tool calls. Use ctx.ui.select, ctx.ui.input, ctx.ui.secret, ctx.ui.form or ctx.ui.panel for prompts. Extensions load from ' +
+		'Extensions handle keys, drafts, tools, hooks, sandbox providers, settings, themes and commands (api.register_command). Prompt with ctx.ui.select, ctx.ui.input, ctx.ui.secret, ctx.ui.form or ctx.ui.panel. Install in ' +
 			folders
 				.map(
 					({ path, scope }) =>
@@ -51,7 +51,7 @@ export function extensions_text(
 			? `Extensions now: ${list.join('; ')}.`
 			: 'No extension is loaded now.',
 		options.docs
-			? `For the API read "custom-extensions" with ${docs_tool_name}; do not guess it.`
+			? `For extensions, use ${docs_tool_name}: start with "custom-extensions" for behaviour and examples. Check "extension-api" for exact signatures and supported features in this running version. If the public API cannot do what the user asks, explain the limit rather than guessing.`
 			: '',
 		'When asked to change an extension, edit its file with edit_file or write_file. You are told if it fails to load. File edits and F2 extension toggles take effect on the next /reload. If an extension blocks a call and the user did not ask to lift that rule, name the extension and ask; do not edit it to get past the block.',
 	]

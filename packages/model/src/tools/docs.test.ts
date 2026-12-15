@@ -58,6 +58,18 @@ test('the bundled docs are found from source and have descriptions', () => {
 	for (const p of pages) expect(p.description).toBeTruthy();
 });
 
+test('the docs tool lists and returns the running extension API and sandbox types', () => {
+	const dir = bundled_docs_dir();
+	expect(text(run_docs(call(''), dir))).toContain('extension-api ·');
+	const result = run_docs(call('extension-api'), dir);
+	expect(result.isError).toBe(false);
+	expect(text(result)).toContain('export type ExtensionApi =');
+	expect(text(result)).toContain(
+		'export type ExtensionSandboxProvider =',
+	);
+	expect(text(result)).not.toContain('[truncated]');
+});
+
 test('lists pages that have a description, with titles', () => {
 	const { dir } = fixture();
 	const result = run_docs(call(''), dir);

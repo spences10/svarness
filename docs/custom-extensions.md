@@ -9,11 +9,15 @@ description:
 # Custom extensions
 
 An extension is a JavaScript or TypeScript file that runs as you in
-svarness. Read it before loading it. The package exports the
-[public types](../packages/domain/src/extension-api.ts), including the
-[sandbox contract](../packages/domain/src/extension-sandbox.ts).
-Bundled extensions use the same API. Extensions can describe prompts
-and edit the draft. The terminal renders the panels.
+svarness. Read it before loading it. For the exact signatures in the
+running version, ask the agent to read `extension-api` with
+`svarness_docs`. It returns the
+[public types](../packages/domain/src/extension-api.ts) and
+[sandbox contract](../packages/domain/src/extension-sandbox.ts). No
+package download or source checkout is needed. A user extension passes
+plain data to `ctx.ui`; the terminal renders it. It cannot mount a
+Svelte component, render a custom panel or register panel key
+handlers.
 
 ## Ask before a shell command
 
@@ -66,9 +70,10 @@ Use `.ts`, `.mts`, `.js` or `.mjs`, or a folder with an `index.ts` or
 `index.js`. Export a function as the default. Node removes the
 `import type` line above, so the example needs no build or local
 install. Setup can be async. `api.cwd` is the workspace folder.
-`api.config_dir` is the svarness configuration folder containing
-`auth.json`. [Talk](../extensions/talk/src/store.ts) stores
-`talk.json` there.
+`api.config_dir` is the active svarness configuration folder. For
+persistent state outside the project, use a file of your own under
+that folder, as [Talk](../extensions/talk/src/store.ts) does with
+`talk.json`. Use `ctx.secrets` for credentials, not `auth.json`.
 
 ## Turn extensions on or off
 
@@ -223,6 +228,24 @@ abort signal to close just this panel, even while queued.
 - `busy` shows progress until dismissed or cancelled. Closing it does
   not stop the work itself.
 
+In a `pick` panel, type to
+[filter labels](../packages/presentation/src/command-picker.ts), move
+with ↑ and ↓, and press Enter to select. Each
+[panel](../apps/terminal/src/extensions/prompt.svelte) starts with a
+fresh filter. For example, inside an async command handler:
+
+```ts
+const format = await ctx.ui.panel({
+	kind: 'pick',
+	title: 'Export format',
+	options: [
+		{ id: 'md', label: 'Markdown' },
+		{ id: 'txt', label: 'Plain text' },
+	],
+});
+if (format === undefined) return;
+```
+
 See [Talk setup](../extensions/talk/src/setup.ts) and
 [MCP sign-in](../extensions/mcp/src/commands.ts).
 
@@ -274,6 +297,11 @@ export default function (api: ExtensionApi) {
   `String.slice`. A retained handle cannot edit a panel or an
   unfocused draft. `ctx.set_status(text)` supplies a composer title;
   clear it with `ctx.set_status('')`.
+- A panel takes focus while open. To edit the draft after a slash
+  command, use `ctx.after_command(() => ctx.composer?.insert(text))`.
+  The [command handler](../apps/terminal/src/app.svelte) clears the
+  unchanged command first. Returning text from `run` shows a notice
+  instead of editing the draft.
 - Keys include `name`, `ctrl`, `meta`, `shift` and `kind`. Return
   `true` synchronously to consume a `press` or `repeat`. The first
   handler to claim it owns subsequent repeats and the `release`. Blur

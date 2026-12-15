@@ -13,6 +13,37 @@ export const docs_tool_name = 'svarness_docs';
 const page_pattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const page_limit = 32_768;
 
+const extension_reference = {
+	page: 'extension-api',
+	title: 'Extension API',
+	description:
+		'Public TypeScript declarations for this version of svarness.',
+};
+
+// The launcher ships the public declarations beside main.js. In a source
+// run, read the same two files build.ts copies, never paths from a caller.
+function extension_declarations() {
+	const here = import.meta.dirname;
+	const source = join(here, '../../../domain/src');
+
+	const files = existsSync(join(here, 'extension.d.ts'))
+		? [
+				join(here, 'extension.d.ts'),
+				join(here, 'extension-sandbox.d.ts'),
+			]
+		: [
+				join(source, 'extension-api.ts'),
+				join(source, 'extension-sandbox.ts'),
+			];
+
+	return files
+		.map(
+			(file) =>
+				'```ts\n' + readFileSync(file, 'utf8').trimEnd() + '\n```',
+		)
+		.join('\n\n');
+}
+
 // The bundled build copies docs/ next to main.js (dist/docs); from source the
 // pages are the repository's docs/. Never the user's workspace.
 export function bundled_docs_dir(
@@ -93,11 +124,16 @@ export function list_docs(dir: string) {
 			});
 	}
 
+	if (dir === bundled_docs_dir()) pages.push(extension_reference);
+
 	return pages;
 }
 
 // Returns the page text, or undefined for any name that is not a listed page.
 export function read_doc(dir: string, page: string) {
+	if (page === extension_reference.page && dir === bundled_docs_dir())
+		return extension_declarations();
+
 	if (!page_pattern.test(page)) return undefined;
 
 	if (!list_docs(dir).some((p) => p.page === page)) return undefined;
