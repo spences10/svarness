@@ -68,7 +68,8 @@ Each line links to the page that describes it.
 - Image attachments: [images](docs/images.md).
 - File edits the model makes, applied at once as diffs:
   [file edits](docs/file-edits.md).
-- Shell commands the model can run: [shell](docs/shell.md).
+- [Shell commands](docs/shell.md): type `! git status` to share the
+  result with the model or `!! git status` to keep it local.
 - [Install or publish npm extensions](docs/custom-extensions.md#install-an-npm-extension).
   Turn packages, individual files and bundled features on or off in
   [F2 → Extensions](docs/settings.md#extensions). They use the same

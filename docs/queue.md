@@ -6,6 +6,10 @@ description: Send messages and commands while the model is replying.
 # Queue and steering
 
 The composer stays open while a reply runs.
+[Shell commands](shell.md#from-the-composer) starting with `!` or `!!`
+always queue behind a running turn. While a shell command runs, Enter
+and Ctrl+Enter both queue. Esc stops the command and the queue
+continues.
 
 - **Enter** steers: the message, with its image attachments, joins the
   running turn at its next tool step, as a user message after the tool

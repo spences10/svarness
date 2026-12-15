@@ -14,6 +14,7 @@ Handler: `onKeyPress` in
 | Enter while replying         | Steer: add the message to the turn at its next tool step (see queue)             |
 | Ctrl+Enter while replying    | Queue the message for after the turn; a setting swaps the two                    |
 | `@` / `/`                    | Search workspace files / browse slash commands                                   |
+| `!` / `!!` then Enter        | [Run a command](shell.md#from-the-composer) and share the result / keep it local |
 | Tab / Enter in `@`           | Browse a folder / insert its path. Both keys insert a file path.                 |
 | Ctrl+G in `@`                | Show or hide a preview of the selected file                                      |
 | Tab in a picker              | Complete the highlighted entry without sending                                   |

@@ -1,11 +1,33 @@
 ---
-title: Shell commands (run_command)
+title: Shell commands (!, !! and run_command)
 description:
-  How the model runs shell commands, and what the environment and
-  limits are.
+  Run a command in the composer, choose whether to share the output
+  and check the shell environment and limits.
 ---
 
 # Shell commands
+
+## From the composer
+
+In the main chat, type a command and press Enter. A space after the
+prefix is optional. The composer border changes colour and shows
+whether the output will be shared with the model or kept local.
+Neither command asks the model for a reply.
+
+| Example           | Where the result goes                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `! pnpm run test` | The command, exit status and output tail are saved in the session and included with your next prompt.                      |
+| `!! git status`   | The command and output appear only in the current terminal session. Switching sessions, reloading or quitting clears them. |
+
+[Composer commands](../packages/app/src/composer/controller.svelte.ts)
+run in the workspace, not in an agent's directory. Output opens as it
+arrives. Ctrl+O toggles it, Esc stops the command. A command sent
+while busy [queues](queue.md) instead of steering a reply. Both
+prefixes use the same shell environment and 120-second timeout. `!!`
+keeps the command out of the conversation, not its effects: files it
+changes are still on disk. `/undo` does not revert shell edits.
+
+## From the model
 
 The model runs commands with
 `run_command {command, timeout_seconds?}`. Tool:
@@ -14,9 +36,11 @@ Runner: [packages/local/src/shell.ts](../packages/local/src/shell.ts).
 Run flow:
 [packages/core/src/command-run.ts](../packages/core/src/command-run.ts).
 
-Every command runs at once. To stop or ask before one, add an
-extension that handles `tool_call` (see
+To stop or ask before a model command, add an extension that handles
+`tool_call` (see
 [custom extensions](custom-extensions.md#ask-before-a-shell-command)).
+Commands you type with `!` or `!!` are not model tool calls and do not
+trigger these hooks.
 
 ## Running
 
