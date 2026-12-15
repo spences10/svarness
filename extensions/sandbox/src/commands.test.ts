@@ -58,19 +58,24 @@ afterEach(() => {
 	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
 });
 
-const text = (result: ReturnType<typeof sandbox_command>) =>
-	result.kind === 'message' ? result.text : '';
+const run = (
+	args: string,
+	s: SandboxSetup | undefined,
+	panel: Parameters<typeof sandbox_command>[2] = async () => {
+		throw new Error('Unexpected panel');
+	},
+) => sandbox_command(args, s, panel, new AbortController().signal);
 
 test('/sandbox says which providers agents may use, never a key', () => {
 	const s = setup();
 
-	expect(text(sandbox_command('', s))).toContain(
+	expect(run('', s)).toContain(
 		'Daytona (daytona) · no key: /sandbox key daytona',
 	);
 
 	s.save('daytona', 'dtn_secret');
 
-	const status = text(sandbox_command('status', s));
+	const status = run('status', s);
 
 	expect(status).toContain(
 		"Daytona (daytona) · ready · network: open (the provider's default access)",
@@ -79,18 +84,26 @@ test('/sandbox says which providers agents may use, never a key', () => {
 	expect(status).not.toContain('dtn_secret');
 });
 
-test('/sandbox key opens the key panel, for one provider or to choose', () => {
+test('/sandbox key chooses a provider and retries without exposing the key', async () => {
 	const s = setup();
+	const prompts: string[] = [];
 
-	expect(sandbox_command('key', s)).toEqual({
-		kind: 'panel',
-		panel: 'key',
+	const result = await run('key', s, async (spec) => {
+		prompts.push(spec.kind);
+
+		if (spec.kind === 'pick') return 'docker-cloud';
+
+		if (!spec.error) return 'invalid-secret';
+		expect(spec.error).toContain('A Docker Cloud key');
+		expect(JSON.stringify(spec)).not.toContain('invalid-secret');
+
+		return 'person:example';
 	});
-	expect(sandbox_command('key daytona', s)).toEqual({
-		kind: 'panel',
-		panel: 'key:daytona',
-	});
-	expect(() => sandbox_command('key fake', s)).toThrow(
+
+	expect(prompts).toEqual(['pick', 'secret', 'secret']);
+	expect(result).not.toContain('person:example');
+	expect(s.keys()).toEqual({ 'docker-cloud': 'person:example' });
+	await expect(run('key fake', s)).rejects.toThrow(
 		'No sandbox provider fake',
 	);
 	expect(() => s.save('daytona', '')).toThrow('Daytona needs a key.');
@@ -100,13 +113,11 @@ test('/sandbox forget removes the stored key', () => {
 	const s = setup();
 
 	s.save('daytona', 'dtn_secret');
-	expect(text(sandbox_command('forget daytona', s))).toStartWith(
+	expect(run('forget daytona', s)).toStartWith(
 		'Removed the stored daytona key',
 	);
 	expect(s.keys()).toEqual({});
-	expect(text(sandbox_command('forget daytona', s))).toBe(
-		'No daytona key was stored.',
-	);
+	expect(run('forget daytona', s)).toBe('No daytona key was stored.');
 });
 
 test('a network the provider cannot keep is shown as the reason', () => {
@@ -114,7 +125,7 @@ test('a network the provider cannot keep is shown as the reason', () => {
 		offline_test_entry,
 	]);
 
-	expect(text(sandbox_command('', s))).toContain(
+	expect(run('', s)).toContain(
 		'Offline test provider (offline-test) · cannot keep the Sandbox network setting (none)',
 	);
 });
@@ -124,7 +135,7 @@ test('a provider id that no longer exists in the settings is ignored and named',
 
 	s.save('daytona', 'dtn_secret');
 
-	const status = text(sandbox_command('', s));
+	const status = run('', s);
 
 	expect(status).toContain('Daytona (daytona) · ready');
 	expect(status).toContain(
@@ -139,7 +150,7 @@ test('a provider with no default image is shown as needing one', () => {
 
 	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
-	expect(text(sandbox_command('', s))).toContain(
+	expect(run('', s)).toContain(
 		'Docker Cloud Sandboxes (docker-cloud) · no image: Sandbox images (F2)',
 	);
 
@@ -147,7 +158,7 @@ test('a provider with no default image is shown as needing one', () => {
 
 	named.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
-	expect(text(sandbox_command('', named))).toContain(
+	expect(run('', named)).toContain(
 		'Docker Cloud Sandboxes (docker-cloud) · ready',
 	);
 });
@@ -221,14 +232,12 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 		},
 	]);
 	expect(s.places().providers()).toEqual([]);
-	expect(text(sandbox_command('', s))).toContain(
-		`add ${id} to Sandbox providers (F2)`,
-	);
+	expect(run('', s)).toContain(`add ${id} to Sandbox providers (F2)`);
 	expect(await s.probes.run()).toBe(0);
 	await s.left_over();
 	expect(seen).toEqual([]);
 	settings.providers = [id];
-	expect(() => sandbox_command(`key ${id}`, s)).toThrow(
+	await expect(run(`key ${id}`, s)).rejects.toThrow(
 		'No sandbox provider',
 	);
 	expect(s.plan()?.ready[0].options.key).toBeUndefined();
@@ -242,14 +251,17 @@ test('clean-up with no keys asks no provider', async () => {
 		sandboxes: [],
 		failed: [],
 	});
-	expect(sandbox_command('clean', setup())).toEqual({
-		kind: 'panel',
-		panel: 'clean',
-	});
-	expect(() => sandbox_command('nope', setup())).toThrow('Usage:');
-	expect(() => sandbox_command('', undefined)).toThrow(
-		'offline demo',
-	);
+	expect(
+		await run('clean', setup(), async (spec, signal) => {
+			expect(spec.kind).toBe('busy');
+
+			return new Promise((resolve) =>
+				signal?.addEventListener('abort', () => resolve(undefined)),
+			);
+		}),
+	).toBe('No sandboxes left from this workspace.');
+	expect(() => run('nope', setup())).toThrow('Usage:');
+	expect(() => run('', undefined)).toThrow('offline demo');
 });
 
 async function idle(s: SandboxSetup) {
@@ -257,16 +269,14 @@ async function idle(s: SandboxSetup) {
 }
 
 test('/sandbox probe needs listed images, and saving a key probes them in the background', async () => {
-	expect(() => sandbox_command('probe', setup())).toThrow(
-		'No images to probe',
-	);
+	expect(() => run('probe', setup())).toThrow('No images to probe');
 
 	const s = setup({ images: 'docker-cloud=bare, docker-cloud=good' });
 
 	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 	await idle(s);
 
-	const status = text(sandbox_command('', s));
+	const status = run('', s);
 
 	expect(status).toContain(
 		'docker-cloud bare · not used · no git, which the hand-in runs',
@@ -290,9 +300,7 @@ test('/sandbox probe probes again what On change would leave', async () => {
 	const before = s.probes.results['docker-cloud'].good.at;
 
 	await sleep(5);
-	expect(text(sandbox_command('probe', s))).toContain(
-		'in the background',
-	);
+	expect(run('probe', s)).toContain('in the background');
 	await idle(s);
 	expect(s.probes.results['docker-cloud'].good.at).toBeGreaterThan(
 		before,

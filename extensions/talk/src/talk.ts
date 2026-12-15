@@ -60,17 +60,17 @@ export class Talk {
 	readonly #recorder: Recorder;
 
 	constructor({
-		auth_path,
+		config_dir,
 		env = process.env,
 		providers = speech_providers,
 		recorder = pw_record,
 	}: {
-		auth_path: string;
+		config_dir: string;
 		env?: Record<string, string | undefined>;
 		providers?: readonly SpeechProvider[];
 		recorder?: Recorder;
 	}) {
-		this.path = talk_path(auth_path);
+		this.path = talk_path(config_dir);
 		this.#env = env;
 		this.#providers = providers;
 		this.#recorder = recorder;

@@ -1,12 +1,13 @@
 import { extension_session } from '@svarness/app/extensions/session';
+import { create_workflow } from '@svarness/app/extensions/workflow';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel, ToolHooks } from '@svarness/domain';
+import * as evals from '@svarness/eval/command';
 import { run_call } from '@svarness/model';
 import { dirname } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { test_models } from '../../test/settings.ts';
-import { workflow } from '../index.ts';
 import { TeamSlot } from './index.ts';
 
 function command_host(hooks?: ToolHooks) {
@@ -29,7 +30,7 @@ function command_host(hooks?: ToolHooks) {
 		team,
 		services,
 		settings,
-		open: (workflows?: ReturnType<typeof workflow.start>) =>
+		open: (workflows?: ReturnType<typeof create_workflow>) =>
 			extension_session(
 				{
 					chat,
@@ -154,7 +155,7 @@ test('workflow commands allow inspection and advice but enforce trust and reject
 	const access = await test_models();
 	const { auth_path } = access;
 
-	const state = workflow.start({
+	const state = create_workflow(evals, {
 		auth_path,
 		cwd: dirname(auth_path),
 		workflow: { access, settings },

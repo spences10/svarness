@@ -49,7 +49,7 @@ const local: SpeechProvider = {
 
 function talk(env: Record<string, string> = {}, recorder?: Recorder) {
 	return new Talk({
-		auth_path: join(dir, 'svarness', 'auth.json'),
+		config_dir: join(dir, 'svarness'),
 		env,
 		providers: [echo, local],
 		recorder,
@@ -77,6 +77,7 @@ test('setup stores the key in a private file and reports only its source', () =>
 	expect(status).toMatchObject({ enabled: true, ready: true });
 	expect(status.key_source).toBe('stored');
 	expect(JSON.stringify(status)).not.toContain('secret-key');
+	expect(t.path).toBe(join(dir, 'svarness', 'talk.json'));
 	expect(statSync(t.path).mode & 0o777).toBe(0o600);
 	expect(readFileSync(t.path, 'utf8')).toContain('secret-key');
 });

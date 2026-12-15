@@ -1,3 +1,8 @@
+import { commands } from '@svarness/app/commands/commands';
+import {
+	command_info,
+	workflow_commands,
+} from '@svarness/app/extensions/commands';
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
 import type { ExtraTool } from '@svarness/domain';
@@ -18,11 +23,11 @@ const offered = (name: string): ExtraTool => ({
 
 test('a dynamic tool list replaces only its owner and rejects the whole update on a clash', async () => {
 	const registry = new UserExtensions();
-	registry.extension_owns = (name) => name === 'reserved';
 	let active!: ExtensionApi;
-	await registry.register((api) =>
-		api.register_tool(offered('other')),
-	);
+	await registry.register((api) => {
+		api.register_tool_source(['reserved'], () => []);
+		api.register_tool(offered('other'));
+	});
 	await registry.register((api) => {
 		active = api;
 		api.register_tool(offered('default'));
@@ -46,6 +51,200 @@ test('a dynamic tool list replaces only its owner and rejects the whole update o
 	expect(names()).toEqual(['other', 'old', 'new', 'extra']);
 	active.register_tools([]);
 	expect(names()).toEqual(['other']);
+});
+
+test('a source reserves names without reading, then offers a fresh, complete snapshot or nothing', async () => {
+	const registry = new UserExtensions();
+	const messages: string[] = [];
+	registry.notify = (message) => messages.push(message);
+	const reserved = ['first', 'second'];
+	let current: ExtraTool[] = [];
+	let reads = 0;
+	let live!: ExtensionApi;
+	await registry.register((api) => {
+		live = api;
+		api.register_tool_source(reserved, () => {
+			reads++;
+
+			return current;
+		});
+	}, 'service');
+	reserved.push('undeclared');
+	live.register_tools([offered('fixed')]);
+	expect(() => live.register_tool(offered('first'))).toThrow(
+		'already taken',
+	);
+
+	for (const clash of ['read', 'second', 'fixed', 'fresh'])
+		await expect(
+			registry.register((api) =>
+				api.register_tool_source(['fresh', clash], () => []),
+			),
+		).rejects.toThrow(`Tool name "${clash}" is already taken.`);
+	expect(reads).toBe(0);
+	const names = () => registry.tools.map((tool) => tool.name);
+	expect(names()).toEqual(['fixed']);
+	current = [offered('first')];
+	const turn = registry.tools;
+	current[0].name = 'second';
+	expect(turn.map((tool) => tool.name)).toEqual(['fixed', 'first']);
+	expect(names()).toEqual(['fixed', 'second']);
+
+	for (const invalid of ['second', 'undeclared', 'read']) {
+		current = [offered('second'), offered(invalid)];
+		expect(names()).toEqual(['fixed']);
+		expect(messages.at(-1)).toContain('service');
+		expect(messages.at(-1)).toContain(invalid);
+	}
+
+	current = [offered('first')];
+	expect(names()).toEqual(['fixed', 'first']);
+});
+
+test('an async source rechecks reservations at publication', async () => {
+	const registry = new UserExtensions();
+	const setup = Promise.withResolvers<void>();
+
+	const pending = registry.register((api) => {
+		api.register_tool_source(['fresh', 'late'], () => []);
+
+		return setup.promise;
+	});
+
+	await registry.register((api) =>
+		api.register_tool(offered('late')),
+	);
+	setup.resolve();
+	await expect(pending).rejects.toThrow('already taken');
+	await registry.register((api) =>
+		api.register_tool(offered('fresh')),
+	);
+	expect(registry.tools.map((tool) => tool.name)).toEqual([
+		'late',
+		'fresh',
+	]);
+});
+
+test('only matching bundled declarations fill reserved command names, keeping their wait flags', async () => {
+	const registry = new UserExtensions();
+	const metadata = workflow_commands[0];
+	const command = { ...command_info(metadata), run: () => 'done' };
+	const setup = (api: ExtensionApi) => api.register_command(command);
+	await expect(registry.register(setup, 'file')).rejects.toThrow(
+		'already taken',
+	);
+	const help = commands.find(({ id }) => id === 'help')!;
+	await expect(
+		registry.register(
+			(api) =>
+				api.register_command({ ...command, ...command_info(help) }),
+			'help',
+			[help],
+		),
+	).rejects.toThrow('already taken');
+
+	for (const mismatch of [
+		{ description: 'wrong' },
+		{ changes: false },
+		{ takes_args: false },
+	])
+		await expect(
+			registry.register(
+				(api) => api.register_command({ ...command, ...mismatch }),
+				'workflow',
+				workflow_commands,
+			),
+		).rejects.toThrow('already taken');
+	await registry.register(setup, 'workflow', workflow_commands);
+	expect(registry.commands).toEqual(workflow_commands);
+	expect(registry.command(metadata.id)?.file).toBe('workflow');
+	await expect(
+		registry.register(setup, 'again', workflow_commands),
+	).rejects.toThrow('already taken');
+});
+
+test('ready waits for mount and successful publication, including late setups, and isolates errors', async () => {
+	const slot = new UserSlot({ cwd: '.', auth_path: 'auth.json' });
+	const { found } = slot;
+	const context = (source: string) => slot.context(undefined, source);
+	const errors: string[] = [];
+	slot.notify = (message) => errors.push(message);
+	const ready: string[] = [];
+
+	const register = (api: ExtensionApi) => {
+		api.on('ready', (ctx) => {
+			ready.push(ctx.cwd);
+			ctx.set_status('ready');
+		});
+	};
+
+	await found.register((api) => {
+		api.on('ready', async () => {
+			throw new Error('failed ready');
+		});
+		register(api);
+	}, 'first');
+	const setup = Promise.withResolvers<void>();
+
+	const pending = found.register((api) => {
+		register(api);
+
+		return setup.promise;
+	}, 'late');
+
+	expect(ready).toEqual([]);
+	found.ready(context);
+	found.ready(context);
+	expect(ready).toEqual(['.']);
+	expect(slot.status.get('first')).toBe('ready');
+	setup.resolve();
+	await pending;
+	expect(slot.status.get('late')).toBe('ready');
+	expect(errors[0]).toContain('failed ready');
+	await expect(
+		found.register((api) => {
+			register(api);
+			throw new Error('setup failed');
+		}, 'bad'),
+	).rejects.toThrow('setup failed');
+	const scratch = new UserExtensions();
+	await scratch.register(register);
+	scratch.dispose();
+	scratch.ready(context);
+	expect(ready).toEqual(['.', '.']);
+});
+
+test('tool UI is scoped to a published extension and requires a live signal', async () => {
+	const slot = new UserSlot({ cwd: '.', auth_path: 'auth.json' });
+
+	const registry = new UserExtensions(
+		'/workspace',
+		undefined,
+		undefined,
+		'/config',
+	);
+
+	const { signal } = new AbortController();
+	const ui = slot.context(signal, 'owner').ui;
+	const calls: string[] = [];
+	registry.ui = (source, turn) => {
+		calls.push(source);
+		expect(turn).toBe(signal);
+
+		return ui;
+	};
+
+	let live!: ExtensionApi;
+	await registry.register((api) => {
+		live = api;
+		expect(api.config_dir).toBe('/config');
+		expect(() => api.ui(signal)).toThrow('unavailable');
+	}, 'owner');
+	expect(live.ui(signal)).toBe(ui);
+	expect(() => live.ui(AbortSignal.abort())).toThrow();
+	registry.dispose();
+	expect(() => live.ui(signal)).toThrow('unavailable');
+	expect(calls).toEqual(['owner']);
 });
 
 function trust_registry() {
@@ -141,6 +340,53 @@ test('a late setup rechecks names before publishing, then cannot change live too
 	expect(registry.tools.map((tool) => tool.name)).toEqual(['clash']);
 });
 
+test('an unclaimed tap reaches only press listeners, and blur clears the press even if a handler fails', async () => {
+	const slot = new UserSlot({ cwd: '.', auth_path: 'auth.json' });
+	const { found } = slot;
+	const seen: string[] = [];
+	slot.notify = (message) => seen.push(message);
+
+	const key = (kind: ExtensionKeyEvent['kind']) =>
+		found.key(
+			{ kind, name: 'space', ctrl: false, meta: false, shift: false },
+			(source) => slot.context(undefined, source),
+		);
+
+	await found.register((api) => {
+		api.on('key', ({ kind }) => {
+			seen.push(kind);
+		});
+		api.on('blur', () => {
+			throw new Error('blur failed');
+		});
+		api.on('blur', () => seen.push('blur'));
+		api.on_dispose(() => seen.push('cleanup'));
+	});
+	expect(key('release')).toBe(false);
+	expect(key('press')).toBe(false);
+	await found.register((api) =>
+		api.on('key', () => {
+			seen.push('late');
+		}),
+	);
+	expect(key('repeat')).toBe(false);
+	expect(key('release')).toBe(false);
+	expect(key('release')).toBe(false);
+	expect(seen).toEqual(['press', 'repeat', 'release']);
+	key('press');
+	found.blur();
+	expect(key('repeat')).toBe(false);
+	expect(key('release')).toBe(false);
+	expect(seen.slice(3)).toEqual([
+		'press',
+		'late',
+		expect.stringContaining('blur failed'),
+		'blur',
+	]);
+	found.dispose();
+	expect(seen.at(-1)).toBe('cleanup');
+});
+
 test('key repeats and release go only to the handler that took the press, until blur or unload', async () => {
 	const slot = new UserSlot({ cwd: '.', auth_path: 'auth.json' });
 	const seen: string[] = [];
@@ -187,6 +433,11 @@ test('key repeats and release go only to the handler that took the press, until 
 	expect(key('press')).toBe(false);
 	expect(key('repeat')).toBe(true);
 	expect(slot.status.get('owner')).toBe('repeat');
+	seen.length = 0;
+	expect(key('release')).toBe(true);
+	expect(seen).toEqual(['release']);
+	key('press');
+	key('repeat');
 	slot.found.dispose();
 	expect(key('release')).toBe(false);
 	expect(slot.status.get('owner')).toBe('repeat');

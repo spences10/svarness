@@ -34,22 +34,20 @@ type State =
 	// Started by /talk: the next Space press stops.
 	| { name: 'toggled' };
 
-export class HoldSpace {
-	#state: State = { name: 'idle' };
+type HoldHandlers<Context> = {
+	// Starts recording. `typed`: how many spaces the hold already put
+	// in the draft, to take back out. False when it could not start.
+	start(typed: number, context: Context): boolean;
+	stop(): void;
+};
 
-	readonly #on: {
-		// Starts recording. `typed`: how many spaces the hold already put
-		// in the draft, to take back out. False when it could not start.
-		start(typed: number): boolean;
-		stop(): void;
-	};
+export class HoldSpace<Context = void> {
+	#state: State = { name: 'idle' };
+	readonly #on: HoldHandlers<Context>;
 	readonly #schedule: Schedule;
 
 	constructor(
-		on: {
-			start(typed: number): boolean;
-			stop(): void;
-		},
+		on: HoldHandlers<Context>,
 		schedule: Schedule = timeout,
 	) {
 		this.#on = on;
@@ -62,7 +60,7 @@ export class HoldSpace {
 
 	// A Space event. Returns true when the event is consumed, so the space
 	// is not typed.
-	space(event: SpaceEvent): boolean {
+	space(event: SpaceEvent, context: Context): boolean {
 		const state = this.#state;
 
 		switch (state.name) {
@@ -84,7 +82,7 @@ export class HoldSpace {
 				return true;
 			case 'pending':
 				if (this.#continues(state, event))
-					return this.#pending(state, event);
+					return this.#pending(state, event, context);
 		}
 
 		this.reset();
@@ -132,6 +130,7 @@ export class HoldSpace {
 	#pending(
 		state: Extract<State, { name: 'pending' }>,
 		event: SpaceEvent,
+		context: Context,
 	) {
 		state.last = event.at;
 
@@ -148,7 +147,7 @@ export class HoldSpace {
 			return false;
 		}
 
-		if (!this.#on.start(state.typed)) {
+		if (!this.#on.start(state.typed, context)) {
 			this.reset();
 
 			return false;

@@ -1,12 +1,4 @@
-// What an extension command asks the app to do next.
+// The terminal clears the submitted command before running `after`.
 export type ExtensionResult =
-	| { kind: 'message'; text: string }
-	// Opens a panel the extension returns from `panel(id)`.
-	| { kind: 'panel'; panel: string }
-	// `after` runs once the app has cleared the command from the composer.
+	| { kind: 'message'; text: string; after?: () => void }
 	| { kind: 'done'; after?: () => void };
-
-export const extension_message = (text: string): ExtensionResult => ({
-	kind: 'message',
-	text,
-});

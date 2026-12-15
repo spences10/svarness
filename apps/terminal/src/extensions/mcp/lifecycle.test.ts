@@ -1,7 +1,6 @@
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
-import { themes } from '@svarness/presentation';
 import {
 	existsSync,
 	mkdirSync,
@@ -15,10 +14,10 @@ import { expect, test } from 'vite-plus/test';
 import { settings_store } from '../../test/settings.ts';
 import {
 	extension_tools,
+	mcp,
 	MountedExtensions,
 	start_extensions,
 } from '../index.ts';
-import { mcp } from './index.ts';
 
 // A real stdio child marks both launch and EOF in its workspace.
 const server = `
@@ -86,8 +85,6 @@ function local_mcp(cwd: string) {
 			);
 
 			const mounted = new MountedExtensions(slots, {
-				composer: () => undefined,
-				theme: () => themes[0],
 				report: () => {},
 				open_panel: () => {
 					throw new Error('Unexpected panel');

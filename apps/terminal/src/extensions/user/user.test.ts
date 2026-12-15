@@ -19,8 +19,8 @@ import { flushSync } from 'svelte';
 import { toStore } from 'svelte/store';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
+	load_user_extensions,
 	project_extensions_folder,
-	user,
 	user_extensions_folder,
 } from './index.ts';
 import { extension_files } from './load.ts';
@@ -82,7 +82,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 
 	write(guard_file, guard);
 
-	const slot = user.start!({
+	const slot = load_user_extensions({
 		auth_path: auth_path(),
 		cwd,
 		questions,
@@ -95,7 +95,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 		blocked_reason('No reading .env.', guard_file),
 	);
 	expect(await before('read', { path: 'a.md' })).toBeUndefined();
-	expect(user.tools!(slot).map((tool) => tool.name)).toEqual([
+	expect(slot.found.tools.map((tool) => tool.name)).toEqual([
 		'greet',
 	]);
 
@@ -143,7 +143,7 @@ test('a file that fails is named with the reason, and the others still load', as
 	);
 	write(join(folder, 'notes.md'), 'not an extension');
 
-	const slot = user.start!({ auth_path: auth_path(), cwd });
+	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
 
 	await slot.ready;
 	expect(slot.found.loaded).toEqual([
@@ -173,7 +173,7 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 	);
 	write(named, 'export default () => {};');
 
-	const slot = user.start!({
+	const slot = load_user_extensions({
 		auth_path: auth_path(),
 		cwd,
 		extension_files: ['named.ts'],
@@ -194,9 +194,7 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 
 	const labels: string[] = [];
 
-	const stop = toStore(() =>
-		user.additional_commands!(slot),
-	).subscribe((list) => {
+	const stop = toStore(() => slot.commands).subscribe((list) => {
 		labels.push(...list.map((command) => command.label));
 	});
 
@@ -236,7 +234,7 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 
 	const extensions = new ExtensionSettings(store);
 
-	const slot = user.start!({
+	const slot = load_user_extensions({
 		auth_path: auth_path(),
 		cwd,
 		extensions,
@@ -274,26 +272,28 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 
 test('an edit check uses the same workspace and releases its temporary resources', async () => {
 	const path = join(user_extensions_folder(auth_path()), 'probe.mjs');
-	const slot = user.start!({ auth_path: auth_path(), cwd });
+	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
 	await slot.ready;
 	write(
 		path,
 		`import { writeFileSync } from 'node:fs';
-		export default api => api.on_dispose(() => writeFileSync(api.cwd + '/probe', 'released'));`,
+		export default api => api.on_dispose(() => writeFileSync(api.cwd + '/probe', api.config_dir));`,
 	);
 	await slot.hooks.after!(
 		{ name: 'edit_file', input: { path } },
 		{ text: 'ok', is_error: false },
 		signal(),
 	);
-	expect(readFileSync(join(cwd, 'probe'), 'utf8')).toBe('released');
+	expect(readFileSync(join(cwd, 'probe'), 'utf8')).toBe(
+		dirname(auth_path()),
+	);
 });
 
 test('the shipped examples load and do what they say', async () => {
 	const examples = join(import.meta.dirname, 'examples');
 	const questions = new Questions();
 
-	const slot = user.start!({
+	const slot = load_user_extensions({
 		auth_path: auth_path(),
 		cwd,
 		questions,
@@ -350,7 +350,7 @@ test('the shipped examples load and do what they say', async () => {
 });
 
 test('the coding-preferences example blocks what its rules name and lets the rest through', async () => {
-	const slot = user.start!({
+	const slot = load_user_extensions({
 		auth_path: auth_path(),
 		cwd,
 		extension_files: [
@@ -432,7 +432,10 @@ test('an edited file loads as edited the next time, in the same process (/reload
 	const file = join(user_extensions_folder(auth_path()), 'say.ts');
 
 	const reason = async () => {
-		const slot = user.start!({ auth_path: auth_path(), cwd });
+		const slot = load_user_extensions({
+			auth_path: auth_path(),
+			cwd,
+		});
 
 		return slot.hooks.before!({ name: 'read', input: {} }, signal());
 	};

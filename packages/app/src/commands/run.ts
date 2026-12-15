@@ -1,16 +1,13 @@
 import type { Conversation } from '@svarness/core';
+import type { ExtensionResult } from '@svarness/domain';
 import type { NoticeContent } from '@svarness/presentation';
 import { context_text, skills_text } from '../agent/commands.ts';
-import type { AgentNav } from '../agent/nav.svelte.ts';
-import { agents_command } from '../agent/slash.ts';
-import type { ExtensionRun } from '../extensions/types.ts';
 import { reload_command } from '../reload.ts';
 import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { trust_command } from '../trust.ts';
 import { usage_notice } from '../usage-text.ts';
 import { tools_help, type Choice } from './commands.ts';
-import { eval_request } from './eval-advice.ts';
 import { observability_command } from './observability-command.ts';
 import {
 	login_command,
@@ -44,9 +41,9 @@ const app_panels = [
 	'login',
 ] as const;
 
-type Result<Panel> =
+type Result =
 	| { kind: (typeof app_panels)[number] }
-	| ExtensionRun<Panel>
+	| ExtensionResult
 	| { kind: 'message'; text: NoticeContent }
 	| { kind: 'history'; options: Choice[] }
 	| {
@@ -61,7 +58,7 @@ const message = (text: NoticeContent) =>
 
 // A result that opens one of the app's own panels.
 export const opens_panel = (
-	result: Result<unknown>,
+	result: Result,
 ): result is { kind: (typeof app_panels)[number] } =>
 	app_panels.some((kind) => kind === result.kind);
 
@@ -72,16 +69,12 @@ function needed(services: AppServices | undefined, what: string) {
 	return services;
 }
 
-// What the app mounts beside the core: extensions, and the agents panel.
-type CommandParts<Panel> = {
-	extensions?: {
-		readonly commands: readonly Choice[];
-		run(
-			name: string,
-			args: string,
-		): Promise<ExtensionRun<Panel>> | undefined;
-	};
-	agents?: AgentNav;
+type CommandExtensions = {
+	readonly commands: readonly Choice[];
+	run(
+		name: string,
+		args: string,
+	): Promise<ExtensionResult> | undefined;
 };
 
 function split_slash(text: string, available?: readonly Choice[]) {
@@ -96,20 +89,16 @@ function split_slash(text: string, available?: readonly Choice[]) {
 	return { name, args };
 }
 
-export async function run_command<Panel = never>(
+export async function run_command(
 	text: string,
 	chat: Conversation,
 	settings: Settings,
 	services?: AppServices,
 	models?: ModelServices,
-	parts: CommandParts<Panel> = {},
-): Promise<Result<Panel>> {
-	const { name, args } = split_slash(
-		text,
-		parts.extensions?.commands,
-	);
-
-	const own = parts.extensions?.run(name, args);
+	extensions?: CommandExtensions,
+): Promise<Result> {
+	const { name, args } = split_slash(text, extensions?.commands);
+	const own = extensions?.run(name, args);
 
 	if (own) return own;
 
@@ -152,8 +141,6 @@ export async function run_command<Panel = never>(
 
 		case 'rewind':
 			return rewind_command(chat);
-		case 'eval':
-			return eval_request(args, chat, services);
 		case 'usage': {
 			const source = needed(services, 'Usage history');
 
@@ -185,9 +172,6 @@ export async function run_command<Panel = never>(
 
 		case 'unwatch':
 			return unwatch_command(args, chat);
-
-		case 'agents':
-			return agents_command(args, parts.agents);
 
 		default:
 			throw unknown_command(name);

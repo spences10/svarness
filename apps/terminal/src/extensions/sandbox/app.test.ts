@@ -8,7 +8,7 @@ import { testRender } from 'opentui-svelte';
 import { afterEach, expect, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
-import { sandbox as sandbox_extension } from './index.ts';
+import { sandbox, start_extensions } from '../index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 let dir: string;
@@ -24,7 +24,11 @@ async function screen(setup: SandboxSetup, width: number) {
 			props: {
 				conversation: new Conversation({ model: quiet }),
 				mode: 'Offline fixture',
-				extensions: [{ extension: sandbox_extension, state: setup }],
+				extensions: start_extensions(
+					{ auth_path: join(dir, 'auth.json'), cwd: dir },
+					[sandbox],
+					{ sandbox: setup },
+				),
 			},
 		}),
 	);
@@ -60,6 +64,17 @@ for (const width of [60, 120])
 			};
 		};
 
+		const deleted: string[] = [];
+		setup.remove = async (selected) => {
+			deleted.push(...selected.map((s) => s.agent));
+
+			return {
+				deleted: selected.length,
+				branches: ['agents/theirs'],
+				kept: [],
+			};
+		};
+
 		const ui = await screen(setup, width);
 
 		try {
@@ -69,7 +84,12 @@ for (const width of [60, 120])
 			await ui.mockInput.typeText('/sandbox clean');
 			ui.mockInput.pressEnter();
 			await ui.waitForFrame((f) => f.includes('delete theirs'));
+			ui.mockInput.pressEnter();
+			await ui.waitForFrame((f) =>
+				f.includes('Deleted 1 sandbox; changes on agents/theirs.'),
+			);
 			expect(scans).toEqual(['one', undefined]);
+			expect(deleted).toEqual(['theirs']);
 		} finally {
 			ui.renderer.destroy();
 		}
@@ -79,7 +99,7 @@ test('the Left-over sandbox prompt setting stops the panel at start', async () =
 	dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-app-'));
 	let scans = 0;
 
-	const mounted = (prompt: boolean) => {
+	const mounted = async (prompt: boolean) => {
 		const setup = new SandboxSetup({
 			auth_path: join(dir, 'auth.json'),
 			cwd: dir,
@@ -93,14 +113,13 @@ test('the Left-over sandbox prompt setting stops the panel at start', async () =
 			return { sandboxes: [], failed: [] };
 		};
 
-		// SAFETY: mount only opens a panel through the host, which the
-		// empty left-over list never reaches.
-		sandbox_extension.mount({} as never, setup).dispose?.();
+		const ui = await screen(setup, 80);
+		ui.renderer.destroy();
 	};
 
-	mounted(false);
+	await mounted(false);
 	expect(scans).toBe(0);
-	mounted(true);
+	await mounted(true);
 	expect(scans).toBe(1);
 });
 

@@ -1,6 +1,12 @@
 import { set_draft } from '@svarness/app/composer';
 import type { ExtensionComposer } from '@svarness/domain/extension-api';
-import { onBlur, onFocus, onKeyRelease } from 'opentui-svelte';
+import type { Theme } from '@svarness/presentation';
+import {
+	getRenderer,
+	onBlur,
+	onFocus,
+	onKeyRelease,
+} from 'opentui-svelte';
 import {
 	RenderableEvents,
 	type KeyEvent,
@@ -8,31 +14,20 @@ import {
 } from 'opentui-svelte/core';
 import { onDestroy, onMount } from 'svelte';
 import type { ExtensionHost } from './extension.ts';
-import { MountedExtensions, type ExtensionSlot } from './index.ts';
+import { MountedExtensions, type ExtensionRuntime } from './index.ts';
+import { cursor_meter } from './meter.ts';
 
-// Track presses even if no handler claimed them. A hold can be recognised
-// on a repeat, but a key pressed in another field never belongs here.
+// Translate renderer events. The registry owns key pairing and blur.
 function composer_keys(
 	mounted: MountedExtensions,
 	focused: () => boolean,
 ) {
-	const down = new Set<string>();
-
-	function blur() {
-		down.clear();
-		mounted.blur();
-	}
-
 	function key(event: KeyEvent) {
 		if (!focused()) return false;
 		const { name, ctrl, meta, shift } = event;
 		let kind = event.eventType;
 
 		if (kind === 'press' && event.repeated) kind = 'repeat';
-
-		if (kind === 'press') down.add(name);
-		else if (!down.has(name)) return false;
-		else if (kind === 'release') down.delete(name);
 
 		return mounted.key({ name, ctrl, meta, shift, kind });
 	}
@@ -41,7 +36,7 @@ function composer_keys(
 		if (key(event)) event.preventDefault();
 	});
 
-	return { key, blur };
+	return key;
 }
 
 // Only the main input has the draft. Never follow the renderer's current
@@ -50,9 +45,10 @@ export function use_composer(
 	input: () => TextareaRenderable,
 	blocked: () => boolean,
 	viewing_agent: () => boolean,
-	slots: readonly ExtensionSlot[],
-	host: Omit<ExtensionHost, 'composer' | 'draft' | 'main'>,
+	slots: ExtensionRuntime,
+	host: ExtensionHost & { theme: () => Theme },
 ) {
+	const meter = cursor_meter(getRenderer(), input, host.theme);
 	let active = false;
 	let edits = 0;
 
@@ -72,6 +68,7 @@ export function use_composer(
 		if (!current()) return;
 
 		return {
+			meter: () => (current() ? meter.start(signal) : undefined),
 			text: () => (current() ? input().plainText : ''),
 			caret: () => (current() ? caret_index() : 0),
 			set(text, caret) {
@@ -89,12 +86,16 @@ export function use_composer(
 
 	const mounted = new MountedExtensions(slots, {
 		...host,
-		composer: input,
 		draft,
 		main: () => focused() && !viewing_agent(),
 	});
 
-	const { key, blur } = composer_keys(mounted, focused);
+	const key = composer_keys(mounted, focused);
+
+	const blur = () => {
+		meter.stop();
+		mounted.blur();
+	};
 
 	onBlur(() => {
 		active = false;
@@ -112,6 +113,7 @@ export function use_composer(
 
 	onDestroy(() => {
 		active = false;
+		meter.stop();
 		mounted.dispose();
 	});
 

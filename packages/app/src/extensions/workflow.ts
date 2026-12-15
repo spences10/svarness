@@ -1,17 +1,28 @@
 import type { Conversation } from '@svarness/core';
-import type { ExtraTool } from '@svarness/domain';
+import {
+	workflow_advice_name,
+	workflow_tool_name,
+} from '@svarness/domain';
+import type {
+	ExtensionApi,
+	ExtensionTool,
+} from '@svarness/domain/extension-api';
 import type { ModelAccess } from '@svarness/model';
 import {
 	model_history_text,
 	type ObservabilityStore,
 } from '@svarness/observability';
-import { workflow_tool } from '../commands/eval-advice.ts';
+import {
+	eval_request,
+	workflow_tool,
+} from '../commands/eval-advice.ts';
 import {
 	capture_turn,
 	replay_turns,
 } from '../commands/eval-command.ts';
 import { workflow_trace } from '../commands/workflow-trace.ts';
 import type { AdviceServices, AppServices } from '../services.ts';
+import { command_info, workflow_commands } from './commands.ts';
 import type { LiveContext } from './types.ts';
 
 async function available_models(access: ModelAccess, query: string) {
@@ -85,46 +96,64 @@ function workflow_host(
 }
 
 // The terminal supplies the same project reader and runner as its eval CLI.
-export function workflow_extension(evals: {
-	project_advice(workspace: string, name?: string): Promise<string>;
-	session_workflow(
-		host: ReturnType<typeof workflow_host>,
-		access: ModelAccess,
-	): ExtraTool;
-}) {
-	function start(live: LiveContext) {
-		if (!live.workflow) return;
-		const session: WorkflowSession = {};
-		const host = workflow_host(live, live.workflow, session);
+export function create_workflow(
+	evals: {
+		project_advice(workspace: string, name?: string): Promise<string>;
+		session_workflow(
+			host: ReturnType<typeof workflow_host>,
+			access: ModelAccess,
+		): ExtensionTool;
+	},
+	live: LiveContext,
+) {
+	if (!live.workflow) return;
+	const session: WorkflowSession = {};
+	const host = workflow_host(live, live.workflow, session);
 
-		const advice: AdviceServices = {
-			eval_advice: (name) =>
-				evals.project_advice(host.workspace, name),
-		};
-
-		return {
-			tools: [
-				workflow_tool(advice),
-				evals.session_workflow(host, live.workflow.access),
-			],
-			bind_chat(chat: Conversation, log?: ObservabilityStore) {
-				session.chat = chat;
-
-				if (log)
-					advice.model_history = () =>
-						model_history_text(log.model_history(host.workspace));
-			},
-			bind_services(services: AppServices) {
-				Object.assign(services, advice);
-				session.trace = services.trace?.bind(services);
-			},
-		};
-	}
+	const advice: AdviceServices = {
+		eval_advice: (name) => evals.project_advice(host.workspace, name),
+	};
 
 	return {
-		id: 'workflow',
-		start,
-		tools: (state: ReturnType<typeof start>) => state?.tools ?? [],
-		mount: () => ({}),
+		tools: [
+			workflow_tool(advice),
+			evals.session_workflow(host, live.workflow.access),
+		],
+		bind_chat(chat: Conversation, log?: ObservabilityStore) {
+			session.chat = chat;
+
+			if (log)
+				advice.model_history = () =>
+					model_history_text(log.model_history(host.workspace));
+		},
+		bind_services(services: AppServices) {
+			Object.assign(services, advice);
+			session.trace = services.trace?.bind(services);
+		},
+	};
+}
+
+export function workflow_registration(
+	service: ReturnType<typeof create_workflow>,
+	current: () =>
+		| { chat: Conversation; services?: AppServices }
+		| undefined,
+) {
+	return (api: ExtensionApi) => {
+		api.register_tool_source(
+			[workflow_advice_name, workflow_tool_name],
+			() => service?.tools ?? [],
+		);
+		api.register_command({
+			...command_info(workflow_commands[0]),
+			async run(args) {
+				const session = current();
+
+				if (!session) throw new Error('Evals are unavailable.');
+				const { chat, services } = session;
+
+				return (await eval_request(args, chat, services)).text;
+			},
+		});
 	};
 }

@@ -7,15 +7,17 @@ import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import { frame_with } from '../test/frames.ts';
-import { user, UserSlot } from './user/index.ts';
+import { ask_user, start_extensions } from './index.ts';
 
 test.each([44, 110])(
 	'public command and key handlers edit a focused draft at %i columns',
 	async (width) => {
-		const slot = new UserSlot({
-			cwd: process.cwd(),
-			auth_path: 'auth.json',
-		});
+		const extensions = start_extensions(
+			{ cwd: process.cwd(), auth_path: 'auth.json' },
+			[ask_user],
+		);
+
+		const slot = extensions.user;
 
 		const session = new AbortController();
 		slot.session_signal = () => session.signal;
@@ -56,7 +58,7 @@ test.each([44, 110])(
 			props: {
 				conversation,
 				mode: 'Test',
-				extensions: [{ extension: user, state: slot }],
+				extensions,
 			},
 		});
 

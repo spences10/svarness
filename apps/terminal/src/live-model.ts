@@ -17,15 +17,8 @@ import type { ModelAccess, Selection } from '@svarness/model';
 import { observe_model } from '@svarness/observability';
 import type { ReadTools, SandboxPlace } from '@svarness/team';
 import {
-	extension_state,
-	mcp_servers_of,
-	sandbox_setup_of,
 	session_commands,
 	start_extensions,
-	team_slot,
-	user_extensions_of,
-	user_slot,
-	workflow,
 } from './extensions/index.ts';
 
 type LaunchFlags = {
@@ -66,9 +59,9 @@ function start_session(
 		add_themes: (registered) => settings.add_themes(registered),
 	});
 
-	const sandbox = sandbox_setup_of(extensions);
+	const { sandbox, mcp } = extensions;
 	settings.sandbox = sandbox;
-	settings.mcp = mcp_servers_of(extensions);
+	settings.mcp = mcp?.servers;
 
 	return { extensions, questions, trust, sandbox };
 }
@@ -94,14 +87,13 @@ export function open_live_model(
 		flags,
 	);
 
-	const team = team_slot(extensions);
-	const workflows = extension_state(extensions, workflow);
+	const { team, workflows, user: registry } = extensions;
 
 	const agent = live.create_agent_source(
 		cwd,
 		() => settings.project_context === 'on',
 		undefined,
-		() => user_extensions_of(extensions),
+		() => registry.info(),
 	);
 
 	// A separate checkout or sandbox supplies its own read tools and paths.
@@ -143,18 +135,15 @@ export function open_live_model(
 			record: AgentRecording,
 		) {
 			current = record.session;
-			const registry = user_slot(extensions);
-
-			if (registry)
-				registry.command_host = {
-					session,
-					chat,
-					settings,
-					team,
-					workflows,
-					hooks: parent.hooks,
-					run_call: live.run_call,
-				};
+			registry.command_host = {
+				session,
+				chat,
+				settings,
+				team,
+				workflows,
+				hooks: parent.hooks,
+				run_call: live.run_call,
+			};
 
 			workflows?.bind_chat(chat, record.stores.observability);
 			team?.start(record, {
@@ -182,11 +171,9 @@ export function bind_live_services(
 	opened: ReturnType<typeof open_live_model>,
 ) {
 	const { team, sandbox, workflows } = opened;
-	const registry = user_slot(opened.extensions);
-
-	if (registry)
-		registry.session_signal = () =>
-			services.session_signal?.() ?? registry.found.signal;
+	const registry = opened.extensions.user;
+	registry.session_signal = () =>
+		services.session_signal?.() ?? registry.found.signal;
 
 	if (team) on_saved(() => team.saves?.saved_coordinator());
 	services.agent_info = opened.agent.info;

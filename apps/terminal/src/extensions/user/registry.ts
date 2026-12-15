@@ -1,25 +1,28 @@
 // Everything the loaded files registered. The public contract is in extension-api.ts.
-import { commands } from '@svarness/app/commands/commands';
+import { ExtensionKeys } from '@svarness/app/extensions/keys';
+import {
+	duplicate_command,
+	registered_command,
+} from '@svarness/app/extensions/registered-command';
+import { RegisteredTools } from '@svarness/app/extensions/registered-tools';
 import type {
 	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { registered_theme } from '@svarness/app/settings/registered-theme';
-import type { ExtraTool, ToolHooks } from '@svarness/domain';
+import type { ToolHooks } from '@svarness/domain';
 import type {
 	ExtensionApi,
 	ExtensionContext,
 	ExtensionKeyEvent,
 	ExtensionKeyHandler,
-	ExtensionSlashCommand,
 	FilesChangedHandler,
 	ToolCallHandler,
 	ToolResultHandler,
 } from '@svarness/domain/extension-api';
 import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
 import { destructive_reason, redact_text } from '@svarness/local';
-import { built_in_tool_names } from '@svarness/model';
 import { themes, type Theme } from '@svarness/presentation';
 import { validate_sandbox_providers } from '@svarness/sandbox';
 import { createSubscriber } from 'svelte/reactivity';
@@ -32,35 +35,20 @@ const default_reason = 'Blocked by an extension.';
 export const blocked_reason = (reason: string, file: string) =>
 	`${reason} (blocked by the extension ${file})`;
 
-const duplicate_command = (name: string) =>
-	new Error(`Command name "${name}" is already taken.`);
-
-const command_spec = v.object({
-	name: v.pipe(v.string(), v.regex(/^[\p{L}\p{N}_-]+$/u)),
-	description: v.pipe(v.string(), v.trim(), v.nonEmpty()),
-	takes_args: v.optional(v.boolean()),
-	run: v.function(),
-});
-
-// Snapshot the offered name without losing rich results or a method's receiver.
-const offered_tool = (tool: ExtraTool): ExtraTool => ({
-	...tool,
-	name: tool.name,
-	run: tool.run.bind(tool),
-});
-
-type KeyOwner = { file: string; handler: ExtensionKeyHandler };
+type ExtensionContextFor = (source: string) => ExtensionContext;
 
 type FileRegistrations = {
 	file: string;
-	tools: ExtraTool[];
+	tools: RegisteredTools;
+	ready: ((ctx: ExtensionContext) => void | Promise<void>)[];
+	blur: (() => void)[];
 	keys: ExtensionKeyHandler[];
 	trust: ((trusted: boolean) => void)[];
 	request?: string;
 	decision?: boolean;
 	providers: ExtensionSandboxProvider[];
 	palettes: Theme[];
-	commands: ExtensionSlashCommand[];
+	commands: ReturnType<typeof registered_command>[];
 	calls: ToolCallHandler[];
 	results: ToolResultHandler[];
 	reports: FilesChangedHandler[];
@@ -71,11 +59,12 @@ export class UserExtensions {
 	readonly #files: FileRegistrations[] = [];
 	readonly #starting = new Set<FileRegistrations>();
 	readonly #cwd: string;
+	readonly #config_dir: string;
 	readonly #settings: ExtensionSettings;
 	readonly #trust: LiveContext['trust'];
-	// An unclaimed press is still available to a hold handler on repeat.
-	readonly #held = new Map<string, KeyOwner | undefined>();
+	readonly #keys = new ExtensionKeys();
 	readonly #lifetime = new AbortController();
+	#context?: ExtensionContextFor;
 	#update?: () => void;
 	readonly #subscribe = createSubscriber((update) => {
 		this.#update = update;
@@ -88,7 +77,10 @@ export class UserExtensions {
 	add_providers?: (
 		entries: readonly ExtensionSandboxProvider[],
 	) => () => void;
-	extension_owns: (name: string) => boolean = () => false;
+	ui?: (
+		source: string,
+		signal: AbortSignal,
+	) => ExtensionContext['ui'];
 	notify: (text: string) => void = () => {};
 
 	// The files that loaded, and why each of the others did not.
@@ -99,8 +91,10 @@ export class UserExtensions {
 		cwd = process.cwd(),
 		settings = new ExtensionSettings(),
 		trust?: LiveContext['trust'],
+		config_dir = cwd,
 	) {
 		this.#cwd = cwd;
+		this.#config_dir = config_dir;
 		this.#settings = settings;
 		this.#trust = trust;
 
@@ -126,49 +120,56 @@ export class UserExtensions {
 	get tools() {
 		this.#subscribe();
 
-		return this.#files.flatMap((file) => file.tools);
+		return this.#files.flatMap(({ file, tools }) =>
+			tools.read((error) =>
+				this.notify(
+					`Extension tool source failed: ${file}: ${error}`,
+				),
+			),
+		);
 	}
 
 	get commands(): readonly ExtensionCommand[] {
 		this.#subscribe();
 
 		return this.#files.flatMap((file) =>
-			file.commands.map(({ name, description, takes_args }) => ({
-				id: name,
-				label: `/${name}`,
-				description,
-				takes_args,
-			})),
+			file.commands.map(({ metadata }) => metadata),
 		);
 	}
 
 	command(name: string) {
 		for (const { file, commands } of this.#files) {
-			const command = commands.find((c) => c.name === name);
+			const entry = commands.find(
+				({ command }) => command.name === name,
+			);
 
-			if (command) return { file, command };
+			if (entry) return { file, command: entry.command };
 		}
 
 		return undefined;
 	}
 
-	// Keep disposal independent: one broken handler must not leave others running.
-	#release({ file, cleanup }: FileRegistrations) {
-		const release = async (stop: () => void) => {
-			try {
-				await Promise.resolve(stop());
-			} catch (error) {
-				this.notify(
-					`Extension cleanup failed: ${file}: ${String(error)}`,
-				);
-			}
-		};
+	// A broken lifecycle handler must not prevent the others from running.
+	async #deliver(file: string, label: string, run: () => void) {
+		try {
+			await Promise.resolve(run());
+		} catch (error) {
+			this.notify(
+				`Extension ${label} failed: ${file}: ${String(error)}`,
+			);
+		}
+	}
 
-		for (const stop of cleanup.splice(0)) void release(stop);
+	#release({ file, cleanup }: FileRegistrations) {
+		for (const stop of cleanup.splice(0))
+			void this.#deliver(file, 'cleanup', stop);
 	}
 
 	dispose() {
+		if (this.signal.aborted) return;
 		this.#lifetime.abort();
+		this.#context = undefined;
+		this.ui = undefined;
 		this.blur();
 
 		for (const file of this.#starting) this.#release(file);
@@ -178,16 +179,40 @@ export class UserExtensions {
 		this.notify = () => {};
 	}
 
+	// Only the mounted terminal supplies a context. Scratch loads never do.
+	ready(context: ExtensionContextFor) {
+		if (this.#context || this.signal.aborted) return;
+		this.#context = context;
+
+		for (const file of this.#files) this.#start(file);
+	}
+
+	#start({ file, ready }: FileRegistrations) {
+		const context = this.#context;
+
+		if (!context) return;
+
+		for (const handler of ready.splice(0)) {
+			if (this.signal.aborted) return;
+			void this.#deliver(file, 'ready handler', () =>
+				handler(context(file)),
+			);
+		}
+	}
+
 	// Publish all contributions together, only after setup succeeds.
 	async register(
 		setup: (api: ExtensionApi) => void | Promise<void>,
 		source = '',
+		owned: readonly ExtensionCommand[] = [],
 	) {
 		if (this.signal.aborted) return;
 
 		const file: FileRegistrations = {
 			file: source,
-			tools: [],
+			tools: new RegisteredTools(this.#files),
+			ready: [],
+			blur: [],
 			keys: [],
 			trust: [],
 			providers: [],
@@ -203,16 +228,17 @@ export class UserExtensions {
 		this.#starting.add(file);
 
 		try {
-			const result = setup(this.#api(file, choices.register));
+			const result = setup(this.#api(file, choices.register, owned));
 
 			if (result) await result;
 
 			if (this.signal.aborted) return;
 
 			// A different async setup may have published while this one waited.
-			for (const { name } of file.commands)
-				if (this.command(name)) throw duplicate_command(name);
-			this.#check_tools(file, file.tools);
+			for (const { command } of file.commands)
+				if (this.command(command.name))
+					throw duplicate_command(command.name);
+			file.tools.check();
 
 			if (file.providers.length) {
 				if (this.add_providers)
@@ -224,7 +250,7 @@ export class UserExtensions {
 			choices.publish();
 			this.#files.push(file);
 
-			if (file.commands.length || file.tools.length) this.#update?.();
+			if (file.commands.length || !file.tools.empty) this.#update?.();
 		} finally {
 			this.#starting.delete(file);
 
@@ -235,49 +261,42 @@ export class UserExtensions {
 			this.#project_trust(file, file.decision);
 
 		if (file.request) this.#trust?.ask(file.request);
-	}
-
-	#check_tools(
-		owner: FileRegistrations,
-		tools: readonly ExtraTool[],
-	) {
-		const taken = new Set(built_in_tool_names);
-
-		for (const file of this.#files)
-			if (file !== owner)
-				for (const tool of file.tools) taken.add(tool.name);
-
-		for (const { name } of tools) {
-			if (taken.has(name) || this.extension_owns(name))
-				throw new Error(`Tool name "${name}" is already taken.`);
-			taken.add(name);
-		}
+		this.#start(file);
 	}
 
 	#api(
 		file: FileRegistrations,
 		register_setting: ExtensionApi['register_setting'],
+		owned: readonly ExtensionCommand[],
 	): ExtensionApi {
 		const active = () =>
 			!this.signal.aborted &&
 			(this.#starting.has(file) || this.#files.includes(file));
 
-		const register_tools = (
-			tools: readonly ExtraTool[],
-			append = false,
+		const update = (
+			...args: Parameters<RegisteredTools['update']>
 		) => {
 			if (!active()) return;
-			const next = append ? [...file.tools] : [];
-
-			for (const tool of tools) next.push(offered_tool(tool));
-			this.#check_tools(file, next);
-			file.tools = next;
+			file.tools.update(...args);
 
 			if (this.#files.includes(file)) this.#update?.();
 		};
 
 		return {
 			cwd: this.#cwd,
+			config_dir: this.#config_dir,
+			ui: (signal) => {
+				signal.throwIfAborted();
+
+				if (
+					!this.ui ||
+					!this.#files.includes(file) ||
+					this.signal.aborted
+				)
+					throw new Error('Extension UI is unavailable.');
+
+				return this.ui(file.file, signal);
+			},
 			trusted: () => active() && this.#trust?.trusted() === true,
 			request_trust: (why) => {
 				if (!active()) return;
@@ -296,7 +315,13 @@ export class UserExtensions {
 				else if (event === 'files_changed')
 					file.reports.push(handler);
 				else if (event === 'key') file.keys.push(handler);
-				else if (event === 'project_trust') file.trust.push(handler);
+				else if (event === 'blur') file.blur.push(handler);
+				else if (event === 'ready') {
+					file.ready.push(handler);
+
+					if (this.#files.includes(file)) this.#start(file);
+				} else if (event === 'project_trust')
+					file.trust.push(handler);
 				else throw new Error(`No event named ${event}.`);
 			},
 			on_dispose: (handler) => {
@@ -308,39 +333,22 @@ export class UserExtensions {
 			register_command: (command) => {
 				if (!this.#starting.has(file))
 					throw new Error('Register commands during setup.');
+				const entry = registered_command(command, owned);
+				const { name } = entry.command;
 
-				if (!v.is(command_spec, command))
-					throw new Error('Invalid slash command.');
-				const { name, description, takes_args } = command;
-
-				if (
-					commands.some((c) => c.id === name) ||
-					file.commands.some((c) => c.name === name)
-				)
+				if (file.commands.some((c) => c.command.name === name))
 					throw duplicate_command(name);
-				file.commands.push({
-					name,
-					description,
-					takes_args,
-					run: command.run.bind(command),
-				});
+				file.commands.push(entry);
 			},
-			register_theme: (input) => {
-				const theme = registered_theme(input);
-				const taken = (other: Theme) => other.name === theme.name;
-
-				if (
-					themes.some(taken) ||
-					file.palettes.some(taken) ||
-					this.#files.some((f) => f.palettes.some(taken))
-				)
-					throw new Error(
-						`Theme name "${theme.name}" is already taken.`,
-					);
-				file.palettes.push(theme);
+			register_theme: (input) =>
+				this.#theme(file, registered_theme(input)),
+			register_tool: (tool) => update([tool], true),
+			register_tools: (tools) => update(tools),
+			register_tool_source: (names, read) => {
+				if (!this.#starting.has(file))
+					throw new Error('Register tool sources during setup.');
+				file.tools.reserve(names, read);
 			},
-			register_tool: (tool) => register_tools([tool], true),
-			register_tools: (tools) => register_tools(tools),
 			register_sandbox_provider: (entry) => {
 				if (!this.#starting.has(file))
 					throw new Error('Register sandbox providers during setup.');
@@ -355,74 +363,51 @@ export class UserExtensions {
 		};
 	}
 
+	#theme(file: FileRegistrations, theme: Theme) {
+		const taken = (other: Theme) => other.name === theme.name;
+
+		if (
+			themes.some(taken) ||
+			file.palettes.some(taken) ||
+			this.#files.some((f) => f.palettes.some(taken))
+		)
+			throw new Error(`Theme name "${theme.name}" is already taken.`);
+		file.palettes.push(theme);
+	}
+
 	#project_trust(
 		{ file, trust }: FileRegistrations,
 		trusted: boolean,
 	) {
-		const deliver = async (handler: (trusted: boolean) => void) => {
-			try {
-				await Promise.resolve(handler(trusted));
-			} catch (error) {
-				this.notify(
-					`Extension trust handler failed: ${file}: ${String(error)}`,
-				);
-			}
-		};
-
-		for (const handler of trust.slice()) void deliver(handler);
+		for (const handler of trust.slice())
+			void this.#deliver(file, 'trust handler', () =>
+				handler(trusted),
+			);
 	}
 
 	blur() {
-		this.#held.clear();
+		this.#keys.blur();
+
+		for (const { file, blur } of this.#files)
+			for (const handler of blur.slice())
+				void this.#deliver(file, 'blur handler', handler);
 	}
 
 	key(
 		event: ExtensionKeyEvent,
-		context: (source: string) => ExtensionContext,
+		context: ExtensionContextFor,
 	): boolean {
-		const send = ({ file, handler }: KeyOwner) => {
-			try {
-				return handler(event, context(file)) === true;
-			} catch (error) {
-				this.notify(
-					`Extension key handler failed: ${file}: ${String(error)}`,
-				);
-
-				return false;
-			}
-		};
-
-		if (event.kind === 'press') this.#held.set(event.name, undefined);
-		else if (!this.#held.has(event.name)) return false;
-
-		const owner = this.#held.get(event.name);
-
-		if (event.kind === 'release') this.#held.delete(event.name);
-
-		if (owner) {
-			send(owner);
-
-			return true;
-		}
-
-		if (event.kind === 'release') return false;
-
-		for (const { file, keys } of this.#files)
-			for (const handler of keys) {
-				const next = { file, handler };
-
-				if (!send(next)) continue;
-				this.#held.set(event.name, next);
-
-				return true;
-			}
-
-		return false;
+		return this.#keys.dispatch(
+			event,
+			this.#files,
+			context,
+			this.notify,
+		);
 	}
 
 	async report(
 		files: readonly string[],
-		context: (source: string) => ExtensionContext,
+		context: ExtensionContextFor,
 	) {
 		const notes: string[] = [];
 

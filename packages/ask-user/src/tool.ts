@@ -4,12 +4,16 @@ import type {
 	ExtraToolResult,
 	JsonObject,
 } from '@svarness/domain';
+import type {
+	ExtensionApi,
+	ExtensionContext,
+	ExtensionQuestion,
+} from '@svarness/domain/extension-api';
 import * as v from 'valibot';
 import {
 	distinct_labels,
 	type Answer,
 	type AskSpec,
-	type Questions,
 	type SelectionAnswer,
 } from './questions.ts';
 
@@ -90,7 +94,7 @@ const group_schema = v.strictObject({
 
 export function parse_ask(
 	args: JsonObject,
-): { spec: AskSpec[] } | { problem: string } {
+): { spec: ExtensionQuestion[] } | { problem: string } {
 	const parsed = v.safeParse(
 		'questions' in args ? group_schema : question_schema,
 		args,
@@ -99,9 +103,9 @@ export function parse_ask(
 	if (!parsed.success) return { problem: v.summarize(parsed.issues) };
 	const { output } = parsed;
 
-	const items = 'questions' in output ? output.questions : [output];
-
-	return { spec: items.map(to_spec) };
+	return {
+		spec: 'questions' in output ? output.questions : [output],
+	};
 }
 
 const typed_words = (answer: SelectionAnswer) =>
@@ -113,7 +117,7 @@ export const answer_label = (answer: SelectionAnswer) =>
 // A single question keeps its original result. A group is returned in
 // question order, even when the user answered the tabs in a different order.
 export function ask_result(
-	items: readonly AskSpec[],
+	items: readonly ExtensionQuestion[],
 	answer: Answer,
 ): ExtraToolResult {
 	if (answer.kind === 'stopped')
@@ -191,7 +195,18 @@ const question_fields = {
 	},
 };
 
-export function ask_user_tool(questions: Questions): ExtraTool {
+export function ask_registration(enabled: () => boolean) {
+	return (api: ExtensionApi) => {
+		const tool = ask_user_tool((signal) => api.ui(signal));
+		api.register_tool_source([ask_user_name], () =>
+			enabled() ? [tool] : [],
+		);
+	};
+}
+
+export function ask_user_tool(
+	ui: (signal: AbortSignal) => Pick<ExtensionContext['ui'], 'form'>,
+): ExtraTool {
 	return {
 		name: ask_user_name,
 		description: `Offer a short list for a concrete choice only the user can make. Send question and options for one choice, or questions alone for 2 to ${max_questions} independent questions reviewed and submitted together. Ask dependent questions separately. Give the complete list; add descriptions only when labels are unclear. Do not ask for approval of requested work, invent choices or use this for exploratory conversation. On dismissal carry on without an answer.`,
@@ -229,7 +244,21 @@ export function ask_user_tool(questions: Questions): ExtraTool {
 				};
 			const { spec } = parsed;
 
-			return ask_result(spec, await questions.ask(spec, signal));
+			const answers = signal.aborted
+				? undefined
+				: await ui(signal).form(spec, { queue: false });
+
+			if (!answers)
+				return ask_result(spec, {
+					kind: signal.aborted ? 'stopped' : 'dismissed',
+				});
+
+			return ask_result(
+				spec,
+				spec.length === 1
+					? { kind: 'answered', ...answers[0] }
+					: { kind: 'submitted', answers },
+			);
 		},
 	};
 }

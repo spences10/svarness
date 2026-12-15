@@ -17,6 +17,3 @@ export function mic_level(pcm: Uint8Array): number {
 
 	return Math.max(0, Math.min(7, Math.round((db + 54) / 7)));
 }
-
-// The bar for a level, lowest to full.
-export const level_bars = '▁▂▃▄▅▆▇█';

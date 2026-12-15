@@ -1,17 +1,25 @@
-import {
-	extension_message as message,
-	type ExtensionResult,
-} from '@svarness/domain';
-import type { Talk, TalkStatus } from './talk.ts';
+import type {
+	ExtensionApi,
+	ExtensionContext,
+} from '@svarness/domain/extension-api';
+import { TalkInput } from './dictation.ts';
+import { talk_setup } from './setup.ts';
+import { Talk, type TalkStatus } from './talk.ts';
 
-export const talk_usage =
+export const talk_command_info = {
+	name: 'talk',
+	description:
+		'Dictate (hold Space) · setup, on, off, forget, status',
+} as const;
+
+const talk_usage =
 	'/talk starts dictation · /talk setup · /talk on · /talk off · /talk forget · /talk status';
 
 const hold_hint = 'Hold Space to dictate; release to stop.';
 
 // What /talk status says: state, provider, where audio goes and where the
 // key comes from. Never the key.
-export function talk_status_text(s: TalkStatus, error?: string) {
+function talk_status_text(s: TalkStatus, error?: string) {
 	const keyed = s.key_source ? `key: ${s.key_source}` : 'no key';
 
 	let state: string;
@@ -38,53 +46,70 @@ export function talk_status_text(s: TalkStatus, error?: string) {
 		.join('\n');
 }
 
-// `dictate` starts recording, or stops what is recording. It runs once the
-// command has left the composer, so the words go into an empty draft.
-export function talk_command(
+function talk_command(
 	args: string,
-	talk: Talk | undefined,
-	dictate: () => void,
-): ExtensionResult {
-	if (!talk)
-		throw new Error('Talk is unavailable in the offline demo.');
-
+	ctx: ExtensionContext,
+	talk: Talk,
+	input: TalkInput,
+) {
 	switch (args.trim().toLowerCase()) {
 		case '': {
 			const status = talk.status();
 
-			if (!status.ready)
-				return message(talk_status_text(status, talk.error));
+			if (!status.ready) return talk_status_text(status, talk.error);
 
-			return { kind: 'done', after: dictate };
+			// Wait for /talk to leave the draft before dictating into it.
+			return ctx.after_command(() => input.toggle(ctx));
 		}
 
 		case 'setup':
 			if (talk.error) throw new Error(talk.error);
 
-			return { kind: 'panel', panel: 'setup' };
+			return talk_setup(talk, ctx);
 		case 'on': {
 			const status = talk.enable(true);
 
-			return message(
-				status.ready
-					? `Talk is on · audio goes to ${status.destination}. ${hold_hint}`
-					: talk_status_text(status),
-			);
+			return status.ready
+				? `Talk is on · audio goes to ${status.destination}. ${hold_hint}`
+				: talk_status_text(status);
 		}
 
 		case 'off':
 			talk.enable(false);
 
-			return message('Talk is off. Stored keys were kept.');
+			return 'Talk is off. Stored keys were kept.';
 		case 'forget':
-			return message(
-				talk.forget()
-					? `Talk is off and its stored keys were removed from ${talk.path}.`
-					: 'Talk is off. No keys were stored.',
-			);
+			return talk.forget()
+				? `Talk is off and its stored keys were removed from ${talk.path}.`
+				: 'Talk is off. No keys were stored.';
 		case 'status':
-			return message(talk_status_text(talk.status(), talk.error));
+			return talk_status_text(talk.status(), talk.error);
 		default:
 			throw new Error(`Usage: ${talk_usage}`);
 	}
+}
+
+export function talk_registration(talk: Talk | undefined) {
+	return (api: ExtensionApi) => {
+		const input = talk && new TalkInput(talk);
+
+		api.register_command({
+			...talk_command_info,
+			run(args, ctx) {
+				if (!talk || !input)
+					throw new Error('Talk is unavailable in the offline demo.');
+
+				return talk_command(args, ctx, talk, input);
+			},
+		});
+
+		if (!input) return;
+		api.on('key', (event, ctx) => input.key(event, ctx));
+		api.on('blur', () => input.cancel());
+		api.on_dispose(() => input.cancel());
+	};
+}
+
+export function register_talk(api: ExtensionApi) {
+	talk_registration(new Talk({ config_dir: api.config_dir }))(api);
 }

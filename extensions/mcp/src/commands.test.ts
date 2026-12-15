@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { mcp_command } from './commands.ts';
+import { McpSlot } from './servers.svelte.ts';
 import { McpSession } from './session.ts';
 
 let dir: string;
@@ -39,11 +40,15 @@ async function session() {
 	return s;
 }
 
-const text = async (args: string, s?: McpSession) => {
-	const result = await mcp_command(args, s);
-
-	return result.kind === 'message' ? result.text : result.kind;
-};
+const text = (args: string, s?: McpSession) =>
+	mcp_command(
+		args,
+		s && new McpSlot(s, async () => false),
+		async () => {
+			throw new Error('Unexpected panel');
+		},
+		new AbortController().signal,
+	);
 
 test('/mcp lists the servers and the actions', async () => {
 	const report = await text('', await session());
@@ -63,23 +68,13 @@ test('/mcp disable says where it saved the choice', async () => {
 	);
 });
 
-test('/mcp login opens the panel for a remote server only', async () => {
+test('/mcp rejects invalid actions before opening a panel', async () => {
 	const s = await session();
 
-	expect(await mcp_command('login remote', s)).toEqual({
-		kind: 'panel',
-		panel: 'login:remote',
-	});
-	await rejects(
-		mcp_command('login local', s),
-		/local is a local server/,
-	);
-	await rejects(mcp_command('login', s), /Usage: \/mcp/);
-	await rejects(mcp_command('frob remote', s), /Usage: \/mcp/);
-	await rejects(
-		mcp_command('reconnect nope', s),
-		/No MCP server nope/,
-	);
+	await rejects(text('login local', s), /local is a local server/);
+	await rejects(text('login', s), /Usage: \/mcp/);
+	await rejects(text('frob remote', s), /Usage: \/mcp/);
+	await rejects(text('reconnect nope', s), /No MCP server nope/);
 });
 
 test('/mcp logout without a stored sign-in says so', async () => {

@@ -11,11 +11,12 @@ import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import {
 	extensions,
+	MountedExtensions,
+	sandbox,
 	sandbox_setup_of,
 	start_extensions,
 	user_slot,
 } from '../index.ts';
-import { sandbox } from './index.ts';
 
 const offline = JSON.stringify(
 	import.meta.resolve('@svarness/sandbox/testing'),
@@ -57,11 +58,13 @@ test('startup waits for the user provider, skips untrusted files and scopes reco
 	const name = sandbox_name(cwd, 'ada');
 	write_providers(cwd, name);
 
+	let session: string | undefined;
+
 	const slots = start_extensions(
 		{
 			auth_path: join(cwd, 'auth.json'),
 			cwd,
-			session: () => 'mine',
+			session: () => session,
 			sandbox: () => ({
 				providers: ['offline-test', 'project'],
 				network: 'open',
@@ -80,24 +83,20 @@ test('startup waits for the user provider, skips untrusted files and scopes reco
 	const places = setup.places();
 	const panels: object[] = [];
 
-	const part = sandbox.mount(
-		{
-			composer: () => undefined,
-			theme: () => {
-				throw new Error('Unexpected theme request');
-			},
-			report: () => {},
-			open_panel(panel) {
-				panels.push(panel.props);
+	// The live session becomes available between registration and mount.
+	session = 'mine';
 
-				return { close() {}, waiting: () => false };
-			},
+	const part = new MountedExtensions(slots, {
+		report: () => {},
+		open_panel(panel) {
+			panels.push(panel.props);
+
+			return { close() {}, waiting: () => false };
 		},
-		setup,
-	);
+	});
 
 	try {
-		const status = await part.run!('sandbox', '');
+		const status = await part.run('sandbox', '');
 		expect(slot.found.failed).toEqual([]);
 		expect(places.providers()).toEqual(['offline-test']);
 		expect(status).toMatchObject({
@@ -105,13 +104,19 @@ test('startup waits for the user provider, skips untrusted files and scopes reco
 		});
 		await until(() => panels.length === 1);
 		expect(panels[0]).toMatchObject({
-			found: { sandboxes: [{ name, agent: 'ada' }] },
+			spec: {
+				kind: 'pick',
+				options: expect.arrayContaining([
+					expect.objectContaining({
+						id: `offline-test/${name}`,
+						label: 'Bring back and delete ada',
+					}),
+				]),
+			},
 		});
-		slot.found.dispose();
-		expect(places.providers()).toEqual([]);
 	} finally {
-		part.dispose?.();
-		slot.found.dispose();
+		part.dispose();
+		expect(places.providers()).toEqual([]);
 		rmSync(cwd, { recursive: true, force: true });
 	}
 });

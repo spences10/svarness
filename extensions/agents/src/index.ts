@@ -53,6 +53,6 @@ export {
 
 export {
 	agent_own_tools,
-	coordinator_tool_names,
 	coordinator_tools,
+	team_tool_names,
 } from './tools.ts';

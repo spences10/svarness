@@ -97,8 +97,17 @@ export async function load_extensions(
  * Whether a file as it is now would load, tried into a scratch registry
  * that nothing reads. Undefined when it would; otherwise why not.
  */
-export async function load_error(file: string, cwd: string) {
-	const scratch = new UserExtensions(cwd);
+export async function load_error(
+	file: string,
+	cwd: string,
+	config_dir: string,
+) {
+	const scratch = new UserExtensions(
+		cwd,
+		undefined,
+		undefined,
+		config_dir,
+	);
 
 	try {
 		return await try_load(scratch, file);

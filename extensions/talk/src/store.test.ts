@@ -18,7 +18,7 @@ test('talk_keys lists the speech providers’ keys without touching the file', (
 	expect(talk_keys(auth)).toEqual([]);
 
 	writeFileSync(
-		talk_path(auth),
+		talk_path(dir),
 		JSON.stringify({
 			enabled: true,
 			providers: {

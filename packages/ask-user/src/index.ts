@@ -13,8 +13,8 @@ export {
 
 export {
 	answer_label,
+	ask_registration,
 	ask_result,
 	ask_user_name,
-	ask_user_tool,
 	parse_ask,
 } from './tool.ts';

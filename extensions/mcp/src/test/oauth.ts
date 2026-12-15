@@ -19,7 +19,7 @@ export function oauth_dir() {
 }
 
 // Fresh sessions share only this test's config and stored sign-ins.
-export async function oauth_session() {
+export async function oauth_fixture() {
 	const dir = oauth_dir();
 	const auth_path = join(dir, 'auth.json');
 	const user = join(dir, 'mcp.json');
@@ -37,8 +37,8 @@ export async function oauth_session() {
 		}),
 	);
 
-	async function start(trusted = false) {
-		const session = new McpSession({
+	const create = (trusted = false) =>
+		new McpSession({
 			cwd: dir,
 			files: { user, project },
 			env: {},
@@ -46,6 +46,14 @@ export async function oauth_session() {
 			oauth_path: mcp_auth_path(auth_path),
 		});
 
+	return { create, auth_path, project };
+}
+
+export async function oauth_session() {
+	const { create, auth_path, project } = await oauth_fixture();
+
+	async function start(trusted = false) {
+		const session = create(trusted);
 		onTestFinished(() => session.stop());
 		await session.start();
 

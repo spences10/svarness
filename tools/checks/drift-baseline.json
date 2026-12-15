@@ -6,7 +6,6 @@
 		"check_member": 2,
 		"check_node": 2,
 		"cyan": 2,
-		"Dictation": 2,
 		"docs": 2,
 		"documents": 2,
 		"expand": 2,
@@ -54,7 +53,6 @@
 		"apps/terminal/src/widgets/pinned-strip.svelte": 7
 	},
 	"renderer_only": {
-		"apps/terminal/src/extensions/index.ts": 1,
 		"apps/terminal/src/extensions/panel-queue.svelte.ts": 1,
 		"apps/terminal/src/extensions/user/examples/confirm-destructive.ts": 1,
 		"apps/terminal/src/extensions/user/examples/redact.ts": 1,

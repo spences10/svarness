@@ -5,7 +5,6 @@ import { dirname } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { test_models } from '../test/settings.ts';
 import {
-	extension_state,
 	extension_tools,
 	offline_extensions,
 	start_extensions,
@@ -31,7 +30,7 @@ async function live_workflow() {
 	const { chat, stores, session, close } = open_test_session();
 	onTestFinished(close);
 	const { services } = session;
-	const state = extension_state(live, workflow)!;
+	const state = live.workflows!;
 	state.bind_chat(chat, stores.observability);
 	state.bind_services(services);
 	const [advice, experiment] = extension_tools(live);

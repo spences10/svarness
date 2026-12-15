@@ -25,8 +25,8 @@ export type TalkFile = v.InferOutput<typeof file_schema>;
 
 const empty = (): TalkFile => ({ enabled: false, providers: {} });
 
-export const talk_path = (auth_path: string) =>
-	join(dirname(auth_path), 'talk.json');
+export const talk_path = (config_dir: string) =>
+	join(config_dir, 'talk.json');
 
 // An unreadable file counts as empty; the next write replaces it.
 export function parse_talk_file(json: string): TalkFile {
@@ -57,7 +57,7 @@ export function talk_keys(auth_path: string): string[] {
 	let json: string;
 
 	try {
-		json = readFileSync(talk_path(auth_path), 'utf8');
+		json = readFileSync(talk_path(dirname(auth_path)), 'utf8');
 	} catch {
 		return [];
 	}
