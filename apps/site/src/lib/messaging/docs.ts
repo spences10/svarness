@@ -39,6 +39,12 @@ export const docs_copy = {
 			'custom-extensions',
 		],
 		[
+			'Can I add a command without changing my project?',
+			'Yes. Ask the agent to build a personal extension and save it in your svarness config. Review the code, run /reload, then check /extensions to see whether it loaded.',
+			'Custom extensions',
+			'custom-extensions',
+		],
+		[
 			'How can I investigate a failed tool call?',
 			'Type /observability in the terminal to open the local dashboard in your browser. Find the tool call to see its arguments and result.',
 			'Observability log',

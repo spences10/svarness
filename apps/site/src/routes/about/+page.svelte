@@ -99,13 +99,33 @@
 			<a href={doc_path('settings')}>settings</a>.
 		</p>
 		<p>
-			svarness uses Pi’s <code>pi-ai</code> to connect to model
-			providers and takes inspiration from
-			<a href="https://pi.dev/">Pi</a>’s extensions. Ask it to make a
-			theme to match your editor, add a tool or require confirmation
-			before a command runs. Personal
-			<a href={doc_path('custom-extensions')}>extensions</a> live in your
-			config, outside the project.
+			svarness uses <a href="https://pi.dev/">Pi</a>’s
+			<code>pi-ai</code> to connect to model providers. Pi also inspired
+			how extensions work in svarness.
+		</p>
+
+		<h2>Build on the same API as bundled extensions</h2>
+		<p>
+			<a href={doc_path('talk')}>Talk</a> listens for a held key.
+			<a href={doc_path('mcp')}>MCP</a> updates the tools available to the
+			model as servers connect. Your own JavaScript or TypeScript extensions
+			can use those same hooks, open a picker, edit a draft or add a slash
+			command.
+		</p>
+		<p>
+			<a href={doc_path('custom-extensions')}>Write an extension</a>
+			or ask the agent to build one. It can look up the API for the version
+			you’re running. Keep personal extensions in your config or share one
+			with your team in <code>.svarness/extensions/</code>. Project
+			extensions load automatically only in
+			<a href={doc_path('trust')}>trusted projects</a>.
+		</p>
+		<p>
+			Turn bundled features and individual files on or off in
+			<a href={doc_path('settings') + '#extensions'}
+				>F2 → Extensions</a
+			>. Run <code>/reload</code> to apply the changes without leaving your
+			session.
 		</p>
 	</article>
 

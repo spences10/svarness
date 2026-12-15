@@ -187,11 +187,31 @@
 					can see which files change while a
 					<a href={doc_path('agents')}>background agent</a> works.
 				</p>
+			</div>
+		</section>
+		<section>
+			{@render entry('Add your own slash command')}
+			<div>
 				<p>
-					You can also <a href={doc_path('custom-extensions')}
-						>write a TypeScript extension</a
-					> to add a tool, change the colours or ask before a shell command
-					runs.
+					Describe the command you want in chat. For example, try
+					asking for a <a href={doc_path('custom-extensions')}
+						>personal extension</a
+					> you can use across projects:
+				</p>
+				<blockquote
+					class="my-5 border-l-2 border-primary pl-5 font-mono text-base text-foreground"
+				>
+					“Build a personal extension that adds /review to all my
+					projects. Show uncommitted changes one file at a time.
+					Remember what I’ve reviewed on each branch and turn my notes
+					into a draft I can edit before sending.”
+				</blockquote>
+				<p>
+					Extensions run with your permissions, so review the code
+					before loading it. Run <code>/reload</code>, check
+					<code>/extensions</code> for errors, then try
+					<code>/review</code>. Ask for changes in the same
+					conversation.
 				</p>
 			</div>
 		</section>
