@@ -42,7 +42,14 @@ workspace. It is not available in the offline demo. See
 
 ## Saved sessions
 
-- Each launch starts a fresh chat. `/new` starts another.
+- `svarness` starts a fresh chat. `/new` starts another.
+  `svarness --resume` (or `-r`) opens the `/resume` picker.
+  `svarness --resume ID` opens that session in the current workspace.
+  After a saved interactive chat closes, the
+  [launcher](../apps/terminal/src/main.ts) prints the command to
+  reopen it. Use an explicit ID with a prompt, model options or
+  [print mode](getting-started.md#command-line-prompts).
+  `--no-session` and `--resume` cannot be combined.
 - A session is titled from its first message unless you name it:
   `/name <text>` names the session you are in and `/name` alone shows
   the name and where it came from (from the first message, generated,

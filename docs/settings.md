@@ -46,11 +46,11 @@ This runs the same save as [`/model default`](providers.md) in
 [session-model.svelte.ts](../packages/app/src/settings/session-model.svelte.ts).
 Personal role is shared.
 
-| Setting  | Values                                           | Default      | Notes                                                 |
-| -------- | ------------------------------------------------ | ------------ | ----------------------------------------------------- |
-| Provider | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers) |
-| Model    | that provider's model                            | choose one   | Tool-capable models only; `SVARNESS_MODEL` wins       |
-| Thinking | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)          |
+| Setting  | Values                                           | Default      | Notes                                                                                  |
+| -------- | ------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
+| Provider | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers)                                  |
+| Model    | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
+| Thinking | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
 
 ### Approvals
 

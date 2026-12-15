@@ -34,6 +34,12 @@ elsewhere. Add a provider with `/login`, pick this session's model
 with `/model`, and save it for new sessions with `/model default` or
 F2 → Model → Save as default ([providers](docs/providers.md)).
 
+Start with `svarness "Explain this project"`, print one reply with
+`svarness -p "Review my changes"`, or pick a saved chat with
+`svarness --resume`. See
+[command-line prompts](docs/getting-started.md#command-line-prompts)
+for pipes and JSON output.
+
 _Migrating from `/web`:_ For the last release with the browser twin,
 run `npx svarness@0.12.0` and type `/web` in the terminal.
 

@@ -31,11 +31,15 @@ Set the provider's key in the shell that starts svarness, for example
 `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. You can then use `/model`
 without storing the key through `/login`.
 
+`svarness --list-models` prints catalogue IDs, including providers
+without credentials. Pass `--model provider/model` and
+`--thinking LEVEL` to
+[choose for this session](../packages/app/src/settings/launch-model.ts)
+without changing the defaults. Run `svarness --help` for level names.
+
 For scripts and CI, `SVARNESS_MODEL=provider/model` overrides the
-saved provider and model for requests. Use the provider and model IDs,
-not their display names. This selects a model; it doesn't supply
-credentials. Unset `SVARNESS_MODEL` and restart to use the picker
-selection again.
+saved provider and model for requests. An explicit `--model` disables
+that override for the run. Neither supplies credentials.
 
 ## Choose a model and save a default
 
