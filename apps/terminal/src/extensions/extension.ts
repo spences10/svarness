@@ -8,10 +8,13 @@ import type {
 	ExtensionApi,
 	ExtensionComposer,
 	ExtensionKeyEvent,
+	ExtensionPrompt,
 } from '@svarness/domain/extension-api';
 import type { Theme } from '@svarness/presentation';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
+import * as v from 'valibot';
+import Prompt from './prompt.svelte';
 
 // What the app lends a mounted extension.
 export type ExtensionHost = {
@@ -108,3 +111,68 @@ export type Extension<State = unknown> = {
 	// undefined in the offline demo, where it is not called.
 	report?(state: State): ChangeReporter;
 };
+
+// Snapshot data from JS extensions before queueing it. A later mutation
+// must not turn a masked field into a plain one or break the renderer.
+const optional_text = v.optional(v.string());
+
+const panel_text = {
+	title: v.string(),
+	text: optional_text,
+	detail: optional_text,
+	footer: optional_text,
+	error: optional_text,
+};
+
+const prompt_spec = v.variant('kind', [
+	v.object({ ...panel_text, kind: v.literal('busy') }),
+	v.object({
+		...panel_text,
+		kind: v.picklist(['input', 'secret']),
+		value: optional_text,
+		placeholder: optional_text,
+		allow_empty: v.optional(v.boolean()),
+	}),
+	v.object({
+		...panel_text,
+		kind: v.literal('pick'),
+		empty: optional_text,
+		options: v.array(
+			v.object({
+				id: v.string(),
+				label: v.string(),
+				description: optional_text,
+			}),
+		),
+	}),
+]);
+
+// A panel can be removed while queued or closed while visible. A private
+// handle ensures an abort only ever affects the prompt that created it.
+export function prompt_user(
+	open: ExtensionHost['open_panel'],
+	spec: ExtensionPrompt,
+	signal: AbortSignal,
+): Promise<string | undefined> {
+	if (signal.aborted) return Promise.resolve(undefined);
+
+	return new Promise((resolve) => {
+		const abort = () => answer();
+
+		function answer(value?: string) {
+			signal.removeEventListener('abort', abort);
+			panel.close();
+			resolve(value);
+		}
+
+		const parsed = v.safeParse(prompt_spec, spec);
+
+		if (!parsed.success) throw new Error('Invalid extension panel.');
+
+		const panel = open(
+			extension_panel(Prompt, { spec: parsed.output, answer }),
+		);
+
+		signal.addEventListener('abort', abort, { once: true });
+	});
+}

@@ -49,6 +49,32 @@ export type ExtensionSecrets = {
 	delete(name: string): Promise<void>;
 };
 
+// Terminal panels contain data, never renderer objects or executable markup.
+export type ExtensionPrompt = {
+	title: string;
+	text?: string;
+	detail?: string;
+	footer?: string;
+	error?: string;
+} & (
+	| {
+			kind: 'pick';
+			options: readonly {
+				id: string;
+				label: string;
+				description?: string;
+			}[];
+			empty?: string;
+	  }
+	| {
+			kind: 'input' | 'secret';
+			value?: string;
+			placeholder?: string;
+			allow_empty?: boolean;
+	  }
+	| { kind: 'busy' }
+);
+
 // Caret offsets count UTF-16 code units, as in String.slice().
 export type ExtensionComposer = {
 	text(): string;
