@@ -2,10 +2,14 @@ import { Conversation } from '@svarness/core';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { parse_launch } from './args.ts';
+import { parse_launch, usage } from './args.ts';
 import { create_demo, tour } from './demo.ts';
 
-test('live chat accepts an optional --workspace but no trailing command', () => {
+function launch(line: string) {
+	return parse_launch(line.split(' '), '/p');
+}
+
+test('live chat accepts an optional workspace and repeated extensions', () => {
 	expect(parse_launch([], '/project')).toEqual({
 		kind: 'live',
 		cwd: '/project',
@@ -21,12 +25,111 @@ test('live chat accepts an optional --workspace but no trailing command', () => 
 		approve: undefined,
 		extensions: [],
 	});
-	expect(() =>
-		parse_launch(['--', 'pnpm', 'test'], '/project'),
-	).toThrow('Usage');
-	expect(() => parse_launch(['--ask'], '/project')).toThrow('Usage');
-	expect(() => parse_launch(['a.ts'], '/project')).toThrow('Usage');
-	expect(() => parse_launch(['--'], '/project')).toThrow('Usage');
+	expect(launch('-e one.ts --extension two.ts')).toMatchObject({
+		extensions: ['one.ts', 'two.ts'],
+	});
+});
+
+test('a positional prompt starts live chat and -- makes options literal', () => {
+	expect(parse_launch(['explain', 'a.ts'], '/p')).toEqual({
+		kind: 'live',
+		cwd: '/p',
+		extensions: [],
+		prompt: 'explain a.ts',
+	});
+	expect(launch('-- --help and -v')).toMatchObject({
+		prompt: '--help and -v',
+	});
+});
+
+test('model and thinking overrides work with a one-shot prompt', () => {
+	expect(
+		launch(
+			'-p check changes --model provider/org/model --thinking xhigh --no-session',
+		),
+	).toMatchObject({
+		kind: 'live',
+		prompt: 'check changes',
+		print: true,
+		model: 'provider/org/model',
+		thinking: 'xhigh',
+		no_session: true,
+	});
+});
+
+test('print accepts stdin later and either output format implies print', () => {
+	expect(launch('--print')).toMatchObject({ print: true });
+
+	for (const mode of ['json', 'text'])
+		expect(launch(`--mode ${mode}`)).toMatchObject({
+			mode,
+			print: true,
+		});
+});
+
+test('resume opens a picker without an id and can print with one', () => {
+	expect(parse_launch(['-r', '--approve'], '/p')).toMatchObject({
+		resume: true,
+		approve: true,
+	});
+	expect(
+		launch('--resume 123 --model a/b --thinking off -p continue'),
+	).toMatchObject({
+		resume: '123',
+		model: 'a/b',
+		thinking: 'off',
+		print: true,
+		prompt: 'continue',
+	});
+});
+
+test.each([
+	['--version', 'version'],
+	['-v', 'version'],
+	['--list-models', 'list-models'],
+	['--smoke', 'smoke'],
+	['--help', 'help'],
+])('%s runs without opening chat', (arg, kind) => {
+	expect(launch(`--workspace /repo ${arg}`)).toEqual({ kind });
+});
+
+test('help describes prompts, print and resume without exposing smoke', () => {
+	expect(usage).toContain('[prompt');
+	expect(usage).toContain('--mode text|json');
+	expect(usage).toContain('--resume [id]');
+	expect(usage).not.toContain('--smoke');
+});
+
+test.each(['--workspace', '-e', '--model', '--thinking', '--mode'])(
+	'%s needs a value and cannot consume the next option',
+	(flag) => {
+		expect(() => launch(flag)).toThrow('Usage');
+		expect(() => launch(`${flag} --print`)).toThrow('Usage');
+	},
+);
+
+test.each([
+	'--ask',
+	'--',
+	'--model plain',
+	'--model provider/',
+	'--thinking loud',
+	'--mode html',
+	'--no-session --resume abc',
+	'-r --no-session',
+	'-r -- not-an-id',
+	'prompt --resume',
+	'--print -r',
+	'--resume --mode json',
+	'--resume --model a/b',
+	'--thinking off -r',
+	'--resume abc -r',
+	'--demo hello',
+	'-p --demo',
+	'--version --list-models',
+	'--list-models hello',
+])('rejects invalid launch: %s', (args) => {
+	expect(() => launch(args)).toThrow('Usage');
 });
 
 test('--approve and --no-approve decide project trust for the run', () => {
