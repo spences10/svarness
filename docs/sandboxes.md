@@ -239,16 +239,22 @@ The agent's notes say which. Other cases:
 Each sandbox's name starts with an id of the workspace's path (eight
 hex characters of its SHA-256), so the path itself is not sent
 ([setup/workspace.ts](../extensions/sandbox/src/setup/workspace.ts)).
-At startup and on `/reload`, the recovery prompt shows only sandboxes
-in this workspace labelled with the current session ID at creation;
-the Left-over sandbox prompt setting (F2 Approvals) turns that prompt
-off. `/sandbox clean` lists leftovers across workspace sessions,
-including sandboxes without a session label and the image probes
-described above. It also reports providers it could not reach. Esc
-keeps the sandboxes. Sandboxes of this session's running agents are
-not listed, nor are those a running agent of another svarness window
-is using: opening one writes a file named after the sandbox with the
-process id into `sandbox-owners/` beside the sandboxes folder
+At startup and on `/reload`, the
+[recovery prompt](../extensions/sandbox/src/registration.ts) shows
+only sandboxes in this workspace labelled with the current session ID
+at creation. The Left-over sandbox prompt setting (F2 Approvals) turns
+that prompt off.
+
+[`/sandbox clean`](../extensions/sandbox/src/clean.ts) lists leftovers
+across workspace sessions, including sandboxes without a session label
+and the image probes described above. If the list is empty, it reports
+providers it could not reach. Esc leaves the selection untouched. Once
+recovery starts, Esc closes the progress panel but does not cancel it.
+
+Sandboxes of this session's running agents are not listed, nor are
+those a running agent of another svarness window is using: opening one
+writes a file named after the sandbox with the process id into
+`sandbox-owners/` beside the sandboxes folder
 ([setup/owners.ts](../extensions/sandbox/src/setup/owners.ts)),
 removed once its changes are back or the hand-back fails. Clean-up
 skips a sandbox whose file names another running process, again just

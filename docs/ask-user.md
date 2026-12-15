@@ -67,10 +67,10 @@ form. No partial answers are sent. See the
 
 The project trust question (see trust) and the question whether to
 merge an agent's branch (see [agents](agents.md#landing-a-branch)) use
-the same panel. Only one request can wait at a time. A second request
-from the model fails and the model is told why; the merge question and
-[extension prompts](custom-extensions.md#ask-a-question) wait their
-turn instead.
+the same panel. Only one question can be active at a time. A second
+request from the model fails and the model is told why. The merge
+question and [extension forms](custom-extensions.md#forms) wait their
+turn by default.
 
 ## Code
 

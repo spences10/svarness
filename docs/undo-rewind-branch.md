@@ -40,7 +40,8 @@ as a `revert` event
 ([observability](observability.md#what-is-recorded)); a branch writes
 nothing.
 
-Source: `revert_text` in
-[apps/terminal/src/commands/commands.ts](../apps/terminal/src/commands/commands.ts),
+Source:
+[session commands](../packages/app/src/commands/session-commands.ts),
+[revert_text](../packages/app/src/revert-text.ts),
 [apps/terminal/src/rewind-panel.svelte](../apps/terminal/src/rewind-panel.svelte),
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).

@@ -20,14 +20,14 @@ model is an extension API, not a `/talk` mode.
   release; in others, recording stops 180 ms after the key stops
   repeating.
 - `/talk` starts recording without holding; Space or Enter stops it.
-  Esc cancels either way.
+  Esc or losing composer focus cancels either way.
 - Words go in at the caret, spaced from the text around them. Text
   that may still change is replaced in place; confirmed text stays.
   Edits you make to the text being dictated are kept. Nothing is sent:
   the draft waits for Enter.
-- While recording, the cursor becomes a volume bar: low and muted when
-  quiet, taller and brighter as you speak
-  ([apps/terminal/src/extensions/talk/meter.ts](../apps/terminal/src/extensions/talk/meter.ts)).
+- While recording, the cursor becomes a
+  [volume bar](../apps/terminal/src/extensions/meter.ts): low and
+  muted when quiet, taller and brighter as you speak.
 - Audio is not written to disk.
 
 | Command        | Does                                                     |
@@ -78,6 +78,7 @@ kHz), so it needs Linux with PipeWire
 It runs under coreutils' `stdbuf -o0` when that is installed, so audio
 arrives every ~10 ms instead of every 128 ms.
 
-Source: [extensions/talk/src/talk.ts](../extensions/talk/src/talk.ts),
-[apps/terminal/src/extensions/talk/dictation.svelte.ts](../apps/terminal/src/extensions/talk/dictation.svelte.ts),
-[extensions/talk/src/commands.ts](../extensions/talk/src/commands.ts).
+Source: [Talk](../extensions/talk/src/talk.ts),
+[dictation](../extensions/talk/src/dictation.ts),
+[setup prompts](../extensions/talk/src/setup.ts) and
+[command and key handlers](../extensions/talk/src/commands.ts).

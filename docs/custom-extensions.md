@@ -12,8 +12,8 @@ An extension is a JavaScript or TypeScript file that runs as you in
 svarness. Read it before loading it. The package exports the
 [public types](../packages/domain/src/extension-api.ts), including the
 [sandbox contract](../packages/domain/src/extension-sandbox.ts).
-Extensions can use the question panel and edit the draft, but cannot
-mount their own terminal panels through this API.
+Bundled extensions use the same API. Extensions can describe prompts
+and edit the draft. The terminal renders the panels.
 
 ## Ask before a shell command
 
@@ -65,7 +65,10 @@ and
 Use `.ts`, `.mts`, `.js` or `.mjs`, or a folder with an `index.ts` or
 `index.js`. Export a function as the default. Node removes the
 `import type` line above, so the example needs no build or local
-install. `api.cwd` is the workspace folder. Setup can be async.
+install. Setup can be async. `api.cwd` is the workspace folder.
+`api.config_dir` is the svarness configuration folder containing
+`auth.json`. [Talk](../extensions/talk/src/store.ts) stores
+`talk.json` there.
 
 ## Turn extensions on or off
 
@@ -83,6 +86,10 @@ files are not imported. A renamed file gets its own switch.
 - Edit the file or ask the model to amend it. After a file-tool edit,
   svarness tries loading the enabled extension to report errors. The
   running version stays active until `/reload`.
+- Use `api.on('ready', handler)` for work that needs the terminal. The
+  handler receives `ctx` once after setup and mounting, not during
+  edit checks. See
+  [sandbox recovery](../extensions/sandbox/src/registration.ts).
 - Use `api.on_dispose(cleanup)` to release resources on unload, after
   an edit check or if setup fails. Cleanup runs even when another
   cleanup throws. Unload does not wait for promises.
@@ -128,10 +135,17 @@ export default function (api: ExtensionApi) {
 - `register_setting` saves the choice by file path and `key`. Keys
   must be unique within a file. Option values must be distinct and
   include `default`.
-- `register_command` takes the name without `/`. Its `run(args, ctx)`
-  gets the arguments as text. Return a message or nothing. With
-  `takes_args: true`, picking the command puts it in the composer for
-  you to finish.
+- Call `api.register_command` during setup with the name without `/`.
+  `run(args, ctx)` gets the arguments as text. Return a message or
+  nothing. `takes_args: true` puts the command in the composer for you
+  to finish. `changes: true`
+  [queues it](queue.md#commands-during-a-reply) until the current
+  reply ends.
+- `ctx.after_command(callback)` runs the callback after the command
+  returns and the terminal clears the unchanged command text. For
+  example, [Agents](../apps/terminal/src/extensions/agents/index.ts)
+  defers `ctx.ui.open_agents(name)` to switch drafts. Omit `name` to
+  open the picker. Both methods are for commands only.
 
 ## Ask a question
 
@@ -192,8 +206,25 @@ export default function (api: ExtensionApi) {
 Even one question returns an array of `{ picked, text? }`. Each
 `picked` holds labels, not indexes. Dismissal or cancellation returns
 `undefined`, not partial answers. Invalid forms reject before opening.
-See [validation](../packages/ask-user/src/tool.ts) and
-[results](../packages/ask-user/src/extension.ts).
+[Forms](../packages/ask-user/src/extension.ts) wait for a pending
+question by default. Pass `{ queue: false }` as the second argument to
+reject instead, as [`ask_user`](../packages/ask-user/src/tool.ts)
+does.
+
+### Single-step panels
+
+`await ctx.ui.panel(prompt, signal)` queues a panel with a `title` and
+`kind`. Esc or cancellation returns `undefined`. Pass an optional
+abort signal to close just this panel, even while queued.
+
+- `pick` returns the chosen option's `id`, not its `label`.
+- `input` and `secret` return text. `secret` masks it. Set `value` to
+  prefill a field or `allow_empty: true` to accept blank input.
+- `busy` shows progress until dismissed or cancelled. Closing it does
+  not stop the work itself.
+
+See [Talk setup](../extensions/talk/src/setup.ts) and
+[MCP sign-in](../extensions/mcp/src/commands.ts).
 
 ## Use the current session
 
@@ -248,9 +279,16 @@ export default function (api: ExtensionApi) {
   handler to claim it owns subsequent repeats and the `release`. Blur
   or unload clears ownership. Not all terminals report releases.
   Bundled handlers such as [Talk](talk.md) get first choice.
+- `api.on('blur', handler)` runs when the composer or terminal loses
+  focus and on unload. Use it to cancel a held key action.
+- `ctx.composer?.meter()` replaces the cursor with a level bar while
+  focused. If it returns a handle, call `update(level)` with a level
+  from 0 to 7 and `stop()` to restore the cursor. Blur, cancellation
+  or starting another meter stops it too.
 
-See [draft access](../apps/terminal/src/extensions/composer.ts) and
-[key routing](../apps/terminal/src/extensions/index.ts).
+See [draft access](../apps/terminal/src/extensions/composer.ts),
+[meter](../apps/terminal/src/extensions/meter.ts) and
+[key routing](../packages/app/src/extensions/keys.ts).
 
 ## Send native audio
 
@@ -312,6 +350,9 @@ code running as you. The
   [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
   to scripts too (`codemode: 'also'`) or only to scripts
   (`codemode: 'only'`).
+- Inside `run`, `api.ui(signal)` gives the tool the same prompts as
+  `ctx.ui`, tied to the call's cancellation signal. It does not give
+  the tool access to `ctx.session`.
 
 ### Update tools when project trust changes
 
@@ -321,13 +362,22 @@ initial state and use `api.on('project_trust', handler)` for later
 changes. The handler receives a boolean. Revoking trust does not
 unload a running file; use `/reload` for that.
 
-`api.register_tools(tools)` replaces this file's entire tool list,
-even after setup. Pass `[]` to withdraw all of them. A name clash
-rejects the whole update and leaves the previous list intact. Each
-turn takes its own snapshot, so check trust again in `run` for actions
-that depend on it. See
-[MCP](../apps/terminal/src/extensions/mcp/index.ts) for registration,
-trust notifications and cleanup.
+`api.register_tools(tools)` replaces the list set by `register_tool`
+and `register_tools`, even after setup. Pass `[]` to withdraw that
+list. A name clash rejects the whole update. See
+[MCP](../extensions/mcp/src/registration.ts).
+
+For tools that vary by turn, call
+`api.register_tool_source(names, read)` during setup. It reserves the
+names even when `read()` returns `[]`. Return a synchronous list of
+tools using only those names, each at most once. If `read()` fails or
+breaks these conditions, the
+[registry](../packages/app/src/extensions/registered-tools.ts) skips
+that source for this read and reports the error. `register_tools` does
+not replace sources.
+
+Each turn takes a snapshot, so recheck trust in `run` for actions that
+depend on it.
 
 ## Add a sandbox provider
 

@@ -8,16 +8,18 @@ description: Every slash command, what it does and where it lives.
 Type `/` in the composer to open the command list. The rows unfold
 unless [Reduce motion](settings.md) is on. Typing filters immediately.
 Tab completes without running; Enter runs. The table lists the
-[default commands](../packages/app/src/commands/commands.ts). Turning
-off a [bundled extension](settings.md#extensions) removes its commands
-after `/reload`. [Custom extensions](custom-extensions.md) can add
-commands. Bundled command names stay reserved even when off.
+[core commands](../packages/app/src/commands/commands.ts) and
+[bundled commands](../packages/app/src/extensions/commands.ts).
+Turning off a [bundled extension](settings.md#extensions) removes its
+commands after `/reload`. Their names stay reserved.
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
 `/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login` and
-`/logout`. The picker marks them "after the reply". The rest run at
-once.
+`/logout`.
+[Custom commands](custom-extensions.md#add-a-command-and-an-f2-setting)
+can also wait by setting `changes: true`. The picker marks waiting
+commands "after the reply". The rest run at once.
 
 | Command          | Does                                                                                        | Page               |
 | ---------------- | ------------------------------------------------------------------------------------------- | ------------------ |
