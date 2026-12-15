@@ -1,5 +1,4 @@
 import type { Questions } from '@svarness/ask-user';
-import type { ExtensionResult } from '@svarness/domain';
 import type { ModelAccess } from '@svarness/model';
 import type { Theme } from '@svarness/presentation';
 import type { SandboxSettings } from '@svarness/sandbox';
@@ -16,13 +15,7 @@ export type ExtensionCommand = Choice & {
 	takes_args?: boolean;
 };
 
-// An extension command's result with the panel it opens already made.
-// `Panel` is what the app that draws it makes; this package does not know it.
-export type ExtensionRun<Panel> =
-	| Exclude<ExtensionResult, { kind: 'panel' }>
-	| { kind: 'open'; panel: Panel };
-
-// What a live session lends extensions. Not given in the offline demo.
+// Inputs to host services. Never passed to an extension registration.
 export type LiveContext = {
 	// Activation is decided before starting a built-in or importing a file.
 	extensions?: ExtensionSettings;

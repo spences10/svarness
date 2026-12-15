@@ -12,7 +12,9 @@ export {
 	type ServerStatus,
 } from './session.ts';
 
-export { mcp_command, server_now } from './commands.ts';
+export { mcp_command_info } from './commands.ts';
+
+export { mcp_registration } from './registration.ts';
 
 export { McpServers, McpSlot } from './servers.svelte.ts';
 

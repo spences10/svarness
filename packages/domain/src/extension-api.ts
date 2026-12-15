@@ -49,12 +49,40 @@ export type ExtensionSecrets = {
 	delete(name: string): Promise<void>;
 };
 
+// Terminal panels contain data, never renderer objects or executable markup.
+export type ExtensionPrompt = {
+	title: string;
+	text?: string;
+	detail?: string;
+	footer?: string;
+	error?: string;
+} & (
+	| {
+			kind: 'pick';
+			options: readonly {
+				id: string;
+				label: string;
+				description?: string;
+			}[];
+			empty?: string;
+	  }
+	| {
+			kind: 'input' | 'secret';
+			value?: string;
+			placeholder?: string;
+			allow_empty?: boolean;
+	  }
+	| { kind: 'busy' }
+);
+
 // Caret offsets count UTF-16 code units, as in String.slice().
 export type ExtensionComposer = {
 	text(): string;
 	caret(): number;
 	set(text: string, caret?: number): void;
 	insert(text: string): void;
+	// Show a level at the cursor until stopped or the composer loses focus.
+	meter(): { update(level: number): void; stop(): void } | undefined;
 };
 
 export type ExtensionKeyEvent = {
@@ -126,9 +154,17 @@ export type ExtensionContext = {
 		send(wav: Uint8Array, text?: string): Promise<void>;
 	};
 	set_status(text: string): void;
+	// Schedule work once the submitted slash command leaves the draft.
+	after_command(callback: () => void): void;
 	ui: {
+		panel(
+			prompt: ExtensionPrompt,
+			signal?: AbortSignal,
+		): Promise<string | undefined>;
+		open_agents(name?: string): void;
 		form(
 			questions: readonly ExtensionQuestion[],
+			options?: { queue?: boolean },
 		): Promise<readonly ExtensionSelection[] | undefined>;
 		// False when the user says no, dismisses the question or the turn stops.
 		confirm(question: string, detail?: string): Promise<boolean>;
@@ -169,6 +205,8 @@ export type ExtensionSlashCommand = {
 	description: string;
 	// Choosing it in the picker types the command instead of running it.
 	takes_args?: boolean;
+	// Wait for a running turn before executing this command.
+	changes?: boolean;
 	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
 };
 
@@ -252,6 +290,14 @@ export type ExtensionTheme = {
 export type ExtensionApi = {
 	// The workspace folder, available during setup.
 	readonly cwd: string;
+	readonly config_dir: string;
+	// A tool may prompt the user without access to command-only session actions.
+	ui(signal: AbortSignal): ExtensionContext['ui'];
+	on(
+		event: 'ready',
+		handler: (ctx: ExtensionContext) => void | Promise<void>,
+	): void;
+	on(event: 'blur', handler: () => void): void;
 	trusted(): boolean;
 	request_trust(why: string): void;
 	notify(text: string): void;
@@ -274,8 +320,13 @@ export type ExtensionApi = {
 	// Returns a function that reads the current choice.
 	register_setting(setting: ExtensionSetting): () => string;
 	register_tool(tool: ExtensionTool): void;
-	// Replace this extension's entire tool list, including after setup.
+	// Replace directly registered tools, even after setup. Sources stay registered.
 	register_tools(tools: readonly ExtensionTool[]): void;
+	// Reserve names at setup. Read the current tools when a turn starts.
+	register_tool_source(
+		names: readonly string[],
+		read: () => readonly ExtensionTool[],
+	): void;
 	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
 	register_theme(theme: ExtensionTheme): void;
 	// Small things an extension needs often, and detectors svarness ships

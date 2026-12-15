@@ -1,5 +1,6 @@
 import type { JsonObject } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { extension_ui } from './extension.ts';
 import { Questions, type Answer } from './questions.ts';
 import { ask_user_tool } from './tool.ts';
 
@@ -14,16 +15,16 @@ const args: JsonObject = {
 	],
 };
 
-// Starts the tool and waits for the question to be put.
-async function asked(
+function asked(
 	questions: Questions,
 	given: JsonObject,
 	signal = live().signal,
 ) {
-	const result = ask_user_tool(questions).run(given, signal);
-	await Promise.resolve();
+	const tool = ask_user_tool((turn) =>
+		extension_ui(questions, turn, () => {}),
+	);
 
-	return result;
+	return tool.run(given, signal);
 }
 
 test('a single choice comes back as the tool result, and the reply shows both', async () => {
@@ -123,6 +124,19 @@ test('an answer that does not fit, or is late, changes nothing', async () => {
 	expect(questions.answer(id, { kind: 'dismissed' })).toBe(false);
 });
 
+test('a second model question fails instead of queuing behind the first', async () => {
+	const questions = new Questions();
+	const first = asked(questions, args);
+	const id = questions.pending!.id;
+
+	await expect(asked(questions, args)).rejects.toThrow(
+		'Another question',
+	);
+	expect(questions.answer(id, { kind: 'dismissed' })).toBe(true);
+	await first;
+	expect(questions.pending).toBeUndefined();
+});
+
 test('a form waits for one valid answer per tab and releases no answers if stopped', async () => {
 	const questions = new Questions();
 	const turn = live();
@@ -160,8 +174,6 @@ test('a form waits for one valid answer per tab and releases no answers if stopp
 
 test('bad arguments are an error to the model, not a question', async () => {
 	const questions = new Questions();
-	const tool = ask_user_tool(questions);
-	const signal = live().signal;
 
 	const cases: JsonObject[] = [
 		{},
@@ -176,7 +188,7 @@ test('bad arguments are an error to the model, not a question', async () => {
 	];
 
 	for (const bad of cases) {
-		const result = await tool.run(bad, signal);
+		const result = await asked(questions, bad);
 		expect(result.is_error).toBe(true);
 		expect(result.text).toStartWith('Invalid ask_user arguments');
 	}

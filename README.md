@@ -64,8 +64,8 @@ Each line links to the page that describes it.
   [file edits](docs/file-edits.md).
 - Shell commands the model can run: [shell](docs/shell.md).
 - Turn bundled features and individual files on or off in
-  [F2 → Extensions](docs/settings.md#extensions). Use the
-  [extension API](docs/custom-extensions.md) for commands, forms,
+  [F2 → Extensions](docs/settings.md#extensions). Both use the same
+  [extension API](docs/custom-extensions.md) for commands, prompts,
   composer keys, audio, tools, settings, themes and sandbox providers.
 - Undo, rewind and branch:
   [undo-rewind-branch](docs/undo-rewind-branch.md).

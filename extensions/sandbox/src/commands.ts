@@ -1,17 +1,22 @@
-import {
-	extension_message as message,
-	type ExtensionResult,
-} from '@svarness/domain';
+import type { ExtensionContext } from '@svarness/domain/extension-api';
+import { clean_sandboxes } from './clean.ts';
 import { image_report } from './probe/report.ts';
 import { image_text, network_text } from './setup/describe.ts';
 import type { SandboxSetup } from './setup/session.ts';
 
-export const sandbox_usage =
+export const sandbox_command_info = {
+	name: 'sandbox',
+	description:
+		'Sandbox providers for agents · key, forget, clean, probe, status',
+	takes_args: true,
+} as const;
+
+const sandbox_usage =
 	'/sandbox · /sandbox key [provider] · /sandbox forget <provider> · /sandbox clean · /sandbox probe';
 
 // What /sandbox says: each provider, whether agents may use it and why
 // not, and where keys are stored. Never a key.
-export function sandbox_status_text(setup: SandboxSetup) {
+function sandbox_status_text(setup: SandboxSetup) {
 	const plan = setup.plan();
 	const keys = setup.keys();
 
@@ -76,10 +81,70 @@ function probe_now(setup: SandboxSetup) {
 	return 'Probing the listed images in the background. /sandbox shows what each has.';
 }
 
+async function enter_key(
+	setup: SandboxSetup,
+	given: string,
+	panel: ExtensionContext['ui']['panel'],
+	signal: AbortSignal,
+) {
+	const entries = setup.keyed_entries();
+	let id: string | undefined = given;
+
+	if (!id) {
+		const stored = setup.keys();
+		id = await panel({
+			kind: 'pick',
+			title: 'Sandbox key · choose a provider',
+			options: entries.map((e) => ({
+				id: e.id,
+				label: e.label,
+				description: `${stored[e.id] ? 'key stored · ' : ''}${e.needs}`,
+			})),
+		});
+
+		if (!id || signal.aborted) return;
+	}
+
+	const provider = entries.find((e) => e.id === id);
+
+	if (!provider)
+		throw new Error(
+			`No sandbox provider ${id}. Providers: ${entries.map((e) => e.id).join(', ')}.`,
+		);
+
+	let error: string | undefined;
+
+	while (!signal.aborted) {
+		const key = await panel({
+			kind: 'secret',
+			title: `Sandbox key · ${provider.label}`,
+			text: provider.key?.format,
+			detail: `Stored in ${setup.path} (0600). It goes only to ${provider.label}'s API, never into a sandbox or the conversation, and is not shown again.`,
+			footer: 'Enter save · Esc cancel',
+			placeholder: 'paste or type',
+			error,
+		});
+
+		if (key === undefined || signal.aborted)
+			return 'Sandbox key not saved.';
+
+		try {
+			const label = setup.save(provider.id, key.trim());
+
+			return `Saved the ${label} key · stored in ${setup.path}. /sandbox shows what agents may use.`;
+		} catch (cause) {
+			// Save errors never quote the submitted key.
+			error = cause instanceof Error ? cause.message : String(cause);
+		}
+	}
+}
+
 export function sandbox_command(
 	args: string,
 	setup: SandboxSetup | undefined,
-): ExtensionResult {
+	panel: ExtensionContext['ui']['panel'],
+	signal: AbortSignal,
+) {
 	if (!setup)
 		throw new Error('Sandboxes are unavailable in the offline demo.');
 
@@ -88,29 +153,19 @@ export function sandbox_command(
 	switch (action) {
 		case '':
 		case 'status':
-			return message(sandbox_status_text(setup));
+			return sandbox_status_text(setup);
 		case 'key':
-			if (id && !setup.keyed_entries().some((e) => e.id === id))
-				throw new Error(
-					`No sandbox provider ${id}. Providers: ${setup
-						.keyed_entries()
-						.map((e) => e.id)
-						.join(', ')}.`,
-				);
-
-			return { kind: 'panel', panel: id ? `key:${id}` : 'key' };
+			return enter_key(setup, id, panel, signal);
 		case 'forget':
 			if (!id) throw new Error('Usage: /sandbox forget <provider>');
 
-			return message(
-				setup.forget(id)
-					? `Removed the stored ${id} key from ${setup.path}.`
-					: `No ${id} key was stored.`,
-			);
+			return setup.forget(id)
+				? `Removed the stored ${id} key from ${setup.path}.`
+				: `No ${id} key was stored.`;
 		case 'clean':
-			return { kind: 'panel', panel: 'clean' };
+			return clean_sandboxes(setup, panel, signal);
 		case 'probe':
-			return message(probe_now(setup));
+			return probe_now(setup);
 		default:
 			throw new Error(`Usage: ${sandbox_usage}`);
 	}

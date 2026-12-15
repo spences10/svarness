@@ -11,15 +11,13 @@ import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import { retry_frame_waits } from '../test/frames.ts';
 import { settings_store } from '../test/settings.ts';
-import { ask_user } from './ask-user/index.ts';
 import {
-	extension_state,
+	ask_user,
 	extension_tools,
 	MountedExtensions,
 	session_commands,
 	start_extensions,
 } from './index.ts';
-import { user } from './user/index.ts';
 
 const conversation = () =>
 	new Conversation({ model: { async reply() {} } });
@@ -55,7 +53,7 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 	const settings = new Settings(store);
 	const questions = new Questions();
 
-	const slots = start_extensions({
+	const runtime = start_extensions({
 		...live,
 		questions,
 		extensions: settings.extensions,
@@ -64,21 +62,19 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 	expect(
 		settings.extensions.list.map((row) => row.id).sort(),
 	).toEqual(ids);
-	expect(slots.map((slot) => slot.extension.id)).toEqual([
-		'ask-user',
-		'user',
-	]);
-	expect(extension_state(slots, ask_user)?.questions).toBe(questions);
-	expect(extension_tools(slots)).toEqual([]);
+	expect(runtime.team).toBeUndefined();
+	expect(runtime.workflows).toBeUndefined();
+	expect(runtime.mcp).toBeUndefined();
+	expect(runtime.sandbox).toBeUndefined();
+	expect(runtime.questions).toBe(questions);
+	expect(extension_tools(runtime)).toEqual([]);
 	settings.extensions.toggle('ask-user');
-	expect(extension_tools(slots).map((tool) => tool.name)).toEqual([
+	expect(extension_tools(runtime).map((tool) => tool.name)).toEqual([
 		'ask_user',
 	]);
 	const chat = conversation();
 
-	const extensions = new MountedExtensions(slots, {
-		composer: () => undefined,
-		theme: () => settings.active_theme,
+	const extensions = new MountedExtensions(runtime, {
 		open_panel: () => {
 			throw new Error('Unexpected panel');
 		},
@@ -98,7 +94,7 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 					settings,
 					undefined,
 					undefined,
-					{ extensions },
+					extensions,
 				),
 			).rejects.toThrow(`Unknown command /${name}`);
 		}
@@ -123,10 +119,8 @@ test.each([42, 110])(
 				auth_path: join(tmp.path, 'auth.json'),
 				questions: new Questions(),
 			},
-			[ask_user, user],
+			[ask_user],
 		);
-
-		const slot = extension_state(extensions, user)!;
 
 		const ui = retry_frame_waits(
 			await testRender(App, {
@@ -145,7 +139,7 @@ test.each([42, 110])(
 		try {
 			await keys.typeText('/');
 			await frame('› /help');
-			await slot.found.register((api) =>
+			await extensions.user.found.register((api) =>
 				api.register_command({
 					name: 'greet',
 					description: 'Greet someone',

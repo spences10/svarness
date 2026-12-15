@@ -4,7 +4,7 @@ import { expect, test } from 'vite-plus/test';
 import { string_width } from '../string-width.ts';
 import { agent_line, window_start } from './line.ts';
 import { AgentNav, type NavKey } from './nav.svelte.ts';
-import { agent_completion, agents_command } from './slash.ts';
+import { agent_argument, agent_completion } from './slash.ts';
 
 const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
 	name,
@@ -179,20 +179,14 @@ test('the key line names the panel keys while it has them', () => {
 	expect(new AgentNav(() => undefined).keys('rest')).toBe('rest');
 });
 
-test('/agents opens the menu, opens by name and completes names', () => {
+test('/agents accepts one optional name and completes names', () => {
 	const team = fake('fixer', 'docs');
 	team.agents[0]!.tool = 'read';
 	const nav = new AgentNav(() => team.port);
 
-	agents_command('', nav).after();
-	expect(nav.picking).toBe(true);
-	agents_command(' docs ', nav).after();
-	expect(nav.picking).toBe(false);
-	expect(nav.viewed?.name).toBe('docs');
-	expect(() => agents_command('a b', nav)).toThrow('Usage');
-	expect(() => agents_command('x', nav).after()).toThrow(
-		'no agent named x',
-	);
+	expect(agent_argument('')).toBeUndefined();
+	expect(agent_argument(' docs ')).toBe('docs');
+	expect(() => agent_argument('a b')).toThrow('Usage');
 
 	const { options } = agent_completion('/agents f', nav.rows)!;
 	expect(options.map((o) => o.id)).toEqual(['fixer']);

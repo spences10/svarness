@@ -1,4 +1,3 @@
-import { user_commands } from '@svarness/app/extensions/commands';
 import { extension_secrets } from '@svarness/app/extensions/credentials';
 import {
 	extension_audio,
@@ -29,7 +28,7 @@ import {
 } from 'node:path';
 import { SvelteMap } from 'svelte/reactivity';
 import * as v from 'valibot';
-import type { Extension, ExtensionHost } from '../extension.ts';
+import { prompt_user, type ExtensionHost } from '../extension.ts';
 import {
 	extension_files,
 	load_error,
@@ -59,7 +58,7 @@ export class UserSlot {
 	readonly #auth_path: string;
 	readonly status = new SvelteMap<string, string>();
 	#status_session?: AbortSignal;
-	host?: Pick<ExtensionHost, 'draft' | 'main'>;
+	host?: Partial<ExtensionHost>;
 	command_host?: CommandSession;
 	session_signal?: () => AbortSignal;
 	readonly #questions?: Questions;
@@ -84,7 +83,10 @@ export class UserSlot {
 			live.cwd,
 			this.#settings,
 			live.trust,
+			dirname(live.auth_path),
 		);
+		this.found.ui = (source, signal) =>
+			this.context(signal, source).ui;
 		this.found.add_themes = live.add_themes;
 
 		const hooks = this.found.hooks(
@@ -114,7 +116,7 @@ export class UserSlot {
 	context(
 		turn: AbortSignal | undefined,
 		source: string,
-		command = false,
+		after?: (() => void)[],
 	): ExtensionContext {
 		const signals = [this.found.signal];
 
@@ -140,12 +142,34 @@ export class UserSlot {
 						)
 					: undefined,
 			session:
-				command && this.command_host
+				after && this.command_host
 					? extension_session(this.command_host, signal)
 					: undefined,
-			ui: extension_ui(this.#questions, signal, (text) =>
-				this.found.notify(text),
-			),
+			after_command(callback) {
+				if (!after) throw new Error('Only commands can defer work.');
+				after.push(callback);
+			},
+			ui: {
+				...extension_ui(this.#questions, signal, (text) =>
+					this.found.notify(text),
+				),
+				panel: async (spec, cancel) => {
+					if (!this.host?.open_panel) return;
+
+					return prompt_user(
+						this.host.open_panel,
+						spec,
+						cancel ? AbortSignal.any([signal, cancel]) : signal,
+					);
+				},
+				open_agents: (name) => {
+					signal.throwIfAborted();
+
+					if (!after || !this.host?.open_agents)
+						throw new Error('Agents are unavailable.');
+					this.host.open_agents(name);
+				},
+			},
 			set_status: (text) => {
 				if (signal.aborted) return;
 
@@ -220,7 +244,11 @@ export class UserSlot {
 		)
 			return undefined;
 
-		const error = await load_error(file, this.#cwd);
+		const error = await load_error(
+			file,
+			this.#cwd,
+			dirname(this.#auth_path),
+		);
 
 		this.found.notify(
 			error === undefined
@@ -316,21 +344,43 @@ export class UserSlot {
 		].join('\n');
 	}
 
-	async run(name: string, args: string): Promise<ExtensionResult> {
+	async report(files: readonly string[], signal: AbortSignal) {
 		await this.ready;
 
-		if (name === 'extensions')
-			return { kind: 'message', text: this.describe() };
+		return this.found.report(files, (source) =>
+			this.context(signal, source),
+		);
+	}
+
+	async run(name: string, args: string): Promise<ExtensionResult> {
 		const entry = this.found.command(name);
 
 		if (!entry) return { kind: 'done' };
-		const ctx = this.context(undefined, entry.file, true);
+		const callbacks: (() => void)[] = [];
+		const ctx = this.context(undefined, entry.file, callbacks);
 
 		try {
+			await this.ready;
+
+			if (ctx.signal.aborted) return { kind: 'done' };
 			const text = await entry.command.run(args, ctx);
 
-			if (!ctx.signal.aborted && v.is(v.string(), text))
-				return { kind: 'message', text };
+			if (ctx.signal.aborted) return { kind: 'done' };
+
+			const after = () => {
+				for (const run of callbacks.splice(0)) {
+					if (ctx.signal.aborted) break;
+					run();
+				}
+			};
+
+			const result: ExtensionResult = v.is(v.string(), text)
+				? { kind: 'message', text }
+				: { kind: 'done' };
+
+			if (callbacks.length) result.after = after;
+
+			return result;
 		} catch (error) {
 			if (!ctx.signal.aborted)
 				this.found.notify(`/${name} failed: ${String(error)}`);
@@ -340,52 +390,9 @@ export class UserSlot {
 	}
 }
 
-export const user: Extension<UserSlot> = {
-	id: 'user',
-	commands: user_commands,
-	additional_commands: (slot) => slot?.commands ?? [],
-	start(live) {
-		const slot = new UserSlot(live);
+export function load_user_extensions(live: LiveContext) {
+	const slot = new UserSlot(live);
+	slot.load(live.trust);
 
-		slot.load(live.trust);
-
-		return slot;
-	},
-	tools: (slot) => slot?.found.tools ?? [],
-	report: (slot) => async (files, signal) => {
-		await slot.ready;
-
-		return slot.found.report(files, (source) =>
-			slot.context(signal, source),
-		);
-	},
-	mount(host, slot) {
-		if (!slot) return {};
-		slot.notify = host.report;
-		slot.host = host;
-
-		void slot.ready.then(() => {
-			const { failed } = slot.found;
-
-			if (failed.length)
-				slot.found.notify(
-					`${failed.length} extension${failed.length === 1 ? '' : 's'} failed to load. /extensions shows why.`,
-				);
-		});
-
-		return {
-			run: (name, args) => slot.run(name, args),
-			title: () => slot.status.values().next().value ?? '',
-			key: (event) =>
-				slot.found.key(event, (source) =>
-					slot.context(undefined, source),
-				),
-			blur: () => slot.found.blur(),
-			dispose: () => {
-				slot.host = undefined;
-				slot.status.clear();
-				slot.found.dispose();
-			},
-		};
-	},
-};
+	return slot;
+}

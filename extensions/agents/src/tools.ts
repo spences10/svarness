@@ -21,15 +21,19 @@ import {
 import { peer_tool_names } from './peer-inbox.svelte.ts';
 import type { Team } from './team.svelte.ts';
 
-/** Tools only the coordinator has; an agent cannot start agents. */
-export const coordinator_tool_names: ReadonlySet<string> = new Set([
+export const team_tool_names = [
 	...peer_tool_names,
-	workflow_tool_name,
 	'agent_spawn',
 	'agent_send',
 	'agent_wait',
 	'agent_stop',
 	'agent_read',
+] as const;
+
+/** An agent cannot start agents or run workflow trials. */
+export const coordinator_tool_names: ReadonlySet<string> = new Set([
+	...team_tool_names,
+	workflow_tool_name,
 ]);
 
 const default_wait_seconds = 300;

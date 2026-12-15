@@ -4,21 +4,14 @@ import {
 	type AgentRow,
 } from '@svarness/presentation';
 import type { Choice } from '../commands/commands.ts';
-import type { AgentNav } from './nav.svelte.ts';
 
 // /agents opens the picker; a name goes straight to that conversation.
-export function agents_command(args: string, nav?: AgentNav) {
-	if (!nav) throw new Error('Agents are unavailable.');
-
+export function agent_argument(args: string) {
 	const name = args.trim();
 
 	if (/\s/.test(name)) throw new Error(agents_usage_text);
 
-	// Switch after the command leaves the composer, not while it is a draft.
-	return {
-		kind: 'done',
-		after: () => (name ? nav.open(name) : nav.show_picker()),
-	} as const;
+	return name || undefined;
 }
 
 // Agent names after `/agents `, for Tab. Undefined when there is nothing

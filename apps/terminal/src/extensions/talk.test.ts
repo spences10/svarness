@@ -1,23 +1,21 @@
-import { Conversation } from '@svarness/core';
-import type { ChatModel } from '@svarness/domain';
-import type { ExtensionComposer } from '@svarness/domain/extension-api';
+import type {
+	ExtensionApi,
+	ExtensionComposer,
+} from '@svarness/domain/extension-api';
 import {
 	Talk,
+	talk_keys,
 	type Recorder,
 	type SpeechProvider,
 } from '@svarness/talk';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from '../../app.svelte';
-import { frame_with } from '../../test/frames.ts';
-import type { Extension } from '../extension.ts';
-import { talk as talk_extension } from './index.ts';
-
-const quiet: ChatModel = { async reply() {} };
+import {
+	extension_workspace,
+	render_extension,
+} from '../test/extensions.ts';
+import { start_extensions, talk as talk_extension } from './index.ts';
 
 // A loud square wave, every 20 ms, until stopped.
 const loud: Recorder = (on) => {
@@ -51,36 +49,52 @@ function observer() {
 	const seen: string[] = [];
 	let draft: ExtensionComposer | undefined;
 
-	const extension: Extension = {
-		id: 'observer',
-		commands: [],
-		mount: (host) => ({
-			key(event) {
-				draft = host.draft?.();
-				seen.push(`${event.kind}:${event.name}`);
+	function register(api: ExtensionApi) {
+		api.on('key', (event, ctx) => {
+			draft = ctx.composer;
+			seen.push(`${event.kind}:${event.name}`);
+		});
+	}
 
-				return false;
-			},
-		}),
-	};
-
-	return { extension, seen, draft: () => draft };
+	return { register, seen, draft: () => draft };
 }
+
+test('the bundled command reads and forgets the existing key beside auth.json', async () => {
+	const { cwd } = extension_workspace();
+	const config_dir = join(cwd, 'config');
+	const auth_path = join(config_dir, 'auth.json');
+	const talk = new Talk({ config_dir });
+	talk.setup({ provider: 'deepgram', key: 'stored-token' });
+
+	const slot = start_extensions({ cwd, auth_path }, [
+		talk_extension,
+	]).user;
+
+	onTestFinished(() => slot.found.dispose());
+	const status = await slot.run('talk', 'status');
+	expect(status).toMatchObject({
+		text: expect.stringContaining('key: stored'),
+	});
+	expect(JSON.stringify(status)).not.toContain('stored-token');
+	await slot.run('talk', 'forget');
+	expect(talk_keys(auth_path)).toEqual([]);
+});
 
 async function run(
 	command: '/talk' | '/talk setup' | 'hold',
 	width = 84,
 	kitty = true,
 ) {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-talk-app-'));
-	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-
+	const workspace = extension_workspace();
 	const watch = observer();
 	let recording = false;
 
 	const talk = new Talk({
-		auth_path: join(dir, 'auth.json'),
-		providers: [echo],
+		config_dir: workspace.cwd,
+		providers: [
+			echo,
+			{ ...echo, id: 'private', name: 'Private', key: 'required' },
+		],
 		recorder(on) {
 			const mic = loud(on);
 			recording = true;
@@ -96,26 +110,19 @@ async function run(
 
 	if (command !== '/talk setup') talk.setup({ provider: 'echo' });
 
-	const ui = await testRender(App, {
-		width,
-		height: 24,
-		kittyKeyboard: kitty,
-		props: {
-			conversation: new Conversation({ model: quiet }),
-			mode: 'Offline fixture',
-			extensions: [
-				{ extension: watch.extension, state: undefined },
-				{ extension: talk_extension, state: talk },
-			],
-		},
+	const extensions = start_extensions(workspace, [talk_extension], {
+		talk,
 	});
 
-	let cleanup: Promise<void> | undefined;
-	const dispose = () => (cleanup ??= ui.dispose());
-	onTestFinished(dispose);
+	const session = new AbortController();
+	extensions.user.session_signal = () => session.signal;
+	await extensions.user.found.register(watch.register, 'observer');
 
-	const keys = ui.mockInput;
-	const frame = (text: string) => frame_with(ui, text);
+	const { keys, frame, dispose } = await render_extension(
+		extensions,
+		width,
+		kitty,
+	);
 
 	if (command !== 'hold') {
 		await keys.typeText(command);
@@ -127,6 +134,13 @@ async function run(
 
 	return {
 		talk,
+		session,
+		to_key: async () => {
+			for (const prompt of ['Endpoint ·', 'Model', 'paste or type']) {
+				keys.pressEnter();
+				await frame(prompt);
+			}
+		},
 		keys,
 		frame,
 		watch,
@@ -202,26 +216,50 @@ test('Esc cancels; disposal stops recording and revokes the draft', async () => 
 	expect(draft.text()).toBe('');
 });
 
+test('leaving the composer or the session stops the microphone', async () => {
+	const { keys, frame, recording, session } = await run('/talk');
+	keys.pressKey('F2');
+	await frame('Settings');
+	expect(recording()).toBe(false);
+	keys.pressEscape();
+	await frame('Ask a question');
+	await keys.typeText('/talk');
+	keys.pressEnter();
+	await frame('Listening');
+	session.abort();
+	expect(recording()).toBe(false);
+});
+
+test('/talk setup retries a required key, and cancellation saves nothing', async () => {
+	const { keys, frame, to_key, talk } = await run('/talk setup');
+	keys.pressArrow('down');
+	await to_key();
+	keys.pressEnter();
+	await frame('Private needs a key.');
+	keys.pressEscape();
+	await frame('Talk setup cancelled.');
+	expect(talk.status().enabled).toBe(false);
+});
+
 for (const width of [44, 110])
 	test(`/talk setup masks a typed and pasted key (${width} wide)`, async () => {
-		const { talk, keys, frame, watch } = await run(
+		const { talk, keys, frame, watch, to_key } = await run(
 			'/talk setup',
 			width,
 		);
 
 		watch.seen.length = 0;
 		watch.draft()!.set('blocked');
-
-		for (const prompt of ['Endpoint ·', 'Model', 'paste or type']) {
-			keys.pressEnter();
-			await frame(prompt);
-		}
+		await to_key();
 
 		await keys.typeText('tokenX');
 		keys.pressBackspace();
 		await keys.pasteBracketedText(' pasted\nkey ');
 
 		const masked = await frame('••••••••••••');
+		expect(masked).toContain('Audio goes to 127.0.0.1:1');
+		expect(masked).toContain('The key is stored in');
+		expect(masked).toContain('Enter next · Esc cancel');
 		expect(masked).not.toContain('token');
 		expect(masked).not.toContain('pasted');
 		keys.pressEnter();

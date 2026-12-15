@@ -1,12 +1,19 @@
 import { extension_session } from '@svarness/app/extensions/session';
+import { create_workflow } from '@svarness/app/extensions/workflow';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel, ToolHooks } from '@svarness/domain';
+import * as evals from '@svarness/eval/command';
 import { run_call } from '@svarness/model';
 import { dirname } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { test_models } from '../../test/settings.ts';
-import { workflow } from '../index.ts';
+import {
+	agents,
+	extension_tools,
+	start_extensions,
+	workflow,
+} from '../index.ts';
 import { TeamSlot } from './index.ts';
 
 function command_host(hooks?: ToolHooks) {
@@ -29,7 +36,7 @@ function command_host(hooks?: ToolHooks) {
 		team,
 		services,
 		settings,
-		open: (workflows?: ReturnType<typeof workflow.start>) =>
+		open: (workflows?: ReturnType<typeof create_workflow>) =>
 			extension_session(
 				{
 					chat,
@@ -44,6 +51,52 @@ function command_host(hooks?: ToolHooks) {
 			),
 	};
 }
+
+test('tool names are reserved before binding; spawn follows model changes and team shutdown', async () => {
+	const runtime = start_extensions({ cwd: '', auth_path: '' }, [
+		agents,
+		workflow,
+	]);
+
+	const { found } = runtime.user;
+	onTestFinished(() => found.dispose());
+	await runtime.user.ready;
+	expect(found.failed).toEqual([]);
+	expect(extension_tools(runtime)).toEqual([]);
+
+	for (const name of ['session_send', 'workflow', 'workflow_advice'])
+		await expect(
+			found.register((api) =>
+				api.register_tool_source([name], () => []),
+			),
+		).rejects.toThrow(`Tool name "${name}" is already taken.`);
+
+	let choices = 'First model';
+	runtime.team!.bind(
+		{ parent: { model: { async reply() {} } } },
+		() => choices,
+	);
+
+	const spawn = () =>
+		extension_tools(runtime).find(
+			(tool) => tool.name === 'agent_spawn',
+		)!;
+
+	expect(spawn().description).toContain(choices);
+	choices = 'Second model';
+	const current = spawn();
+	expect(current.description).toContain(choices);
+	found.dispose();
+	expect(
+		await current.run(
+			{ name: 'late', task: 'late' },
+			new AbortController().signal,
+		),
+	).toMatchObject({
+		is_error: true,
+		text: expect.stringContaining('shut down'),
+	});
+});
 
 test('agent ports share the team queue, tool checks, mailbox and hooks', async () => {
 	const { team, open } = command_host({
@@ -154,7 +207,7 @@ test('workflow commands allow inspection and advice but enforce trust and reject
 	const access = await test_models();
 	const { auth_path } = access;
 
-	const state = workflow.start({
+	const state = create_workflow(evals, {
 		auth_path,
 		cwd: dirname(auth_path),
 		workflow: { access, settings },

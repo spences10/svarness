@@ -7,10 +7,14 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { agents } from './agents/index.ts';
-import { ask_user } from './ask-user/index.ts';
-import { extension_tools, lsp, start_extensions } from './index.ts';
-import { user, UserSlot } from './user/index.ts';
+import {
+	agents,
+	ask_user,
+	extension_tools,
+	lsp,
+	start_extensions,
+	user,
+} from './index.ts';
 
 // A file written against the public API, loaded from the user's extensions folder.
 const palette = (names: string[], blocked: boolean) => `
@@ -56,7 +60,7 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 
 		writeFileSync(join(folder, 'c.ts'), palette(['unused'], false));
 
-		const slots = start_extensions(
+		const runtime = start_extensions(
 			{
 				auth_path: join(cwd, 'auth.json'),
 				cwd,
@@ -65,10 +69,7 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 			[user, ask_user, agents, lsp],
 		);
 
-		const slot = slots[0]?.state;
-
-		if (!(slot instanceof UserSlot))
-			throw new Error('Missing user extensions');
+		const slot = runtime.user;
 		// Bundled registrations are present before the first file is imported.
 		const bundled = slot.found.tools.map((tool) => tool.name);
 		expect(bundled).toContain('lsp_hover');
@@ -87,7 +88,7 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 		expect(
 			await slot.hooks.before!({ name: 'read', input: {} }, signal),
 		).toBeUndefined();
-		const tools = extension_tools(slots);
+		const tools = extension_tools(runtime);
 		expect(
 			tools.filter((tool) => tool.name === 'lsp_hover'),
 		).toHaveLength(1);

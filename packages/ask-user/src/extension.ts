@@ -7,7 +7,10 @@ export function extension_ui(
 	questions: Questions | undefined,
 	signal: AbortSignal,
 	notify: (text: string) => void,
-): ExtensionContext['ui'] {
+): Pick<
+	ExtensionContext['ui'],
+	'form' | 'select' | 'input' | 'confirm' | 'secret' | 'notify'
+> {
 	const yes = 'Yes';
 
 	// Keep select labels verbatim and allow multiline confirmation details.
@@ -51,7 +54,7 @@ export function extension_ui(
 		select: (text, options) => ask(text, options),
 		input: (text) => ask(text),
 		secret: (text) => ask(text, undefined, true),
-		async form(items) {
+		async form(items, options) {
 			if (!questions || signal.aborted) return undefined;
 			const parsed = v.safeParse(form_schema, items);
 
@@ -60,10 +63,9 @@ export function extension_ui(
 					`Invalid form: ${v.summarize(parsed.issues)}`,
 				);
 
-			const answer = await questions.ask_in_turn(
-				parsed.output,
-				signal,
-			);
+			const answer = await (options?.queue === false
+				? questions.ask(parsed.output, signal)
+				: questions.ask_in_turn(parsed.output, signal));
 
 			if (answer.kind === 'submitted') return answer.answers;
 

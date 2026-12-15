@@ -39,7 +39,7 @@ export function extensions_text(
 	];
 
 	return [
-		'Extensions can handle keys, edit drafts, add tools, sandbox providers, settings, themes and commands (api.register_command), and block or change tool calls. Use ctx.ui.select, ctx.ui.input, ctx.ui.secret or ctx.ui.form for prompts. Extensions load from ' +
+		'Extensions can handle keys, edit drafts, add tools, sandbox providers, settings, themes and commands (api.register_command), and block or change tool calls. Use ctx.ui.select, ctx.ui.input, ctx.ui.secret, ctx.ui.form or ctx.ui.panel for prompts. Extensions load from ' +
 			folders
 				.map(
 					({ path, scope }) =>

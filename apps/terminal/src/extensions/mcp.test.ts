@@ -1,24 +1,78 @@
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
-import { themes } from '@svarness/presentation';
+import { McpSlot } from '@svarness/mcp';
+import { oauth_fixture } from '@svarness/mcp/testing';
 import {
 	existsSync,
 	mkdirSync,
-	mkdtempDisposableSync,
 	readFileSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { settings_store } from '../../test/settings.ts';
+import {
+	extension_workspace,
+	render_extension,
+} from '../test/extensions.ts';
+import { settings_store } from '../test/settings.ts';
 import {
 	extension_tools,
+	mcp,
 	MountedExtensions,
 	start_extensions,
-} from '../index.ts';
-import { mcp } from './index.ts';
+} from './index.ts';
+
+test.each([60, 120])(
+	'/mcp login takes the pasted address and connects (%i wide)',
+	async (width) => {
+		const { create, auth_path } = await oauth_fixture();
+		const session = create();
+		let page = '';
+
+		const open_url = async (url: string) => {
+			page = url;
+
+			return false;
+		};
+
+		const runtime = start_extensions(
+			{ auth_path, cwd: dirname(auth_path) },
+			[mcp],
+			{ mcp: new McpSlot(session, open_url) },
+		);
+
+		const { keys, frame } = await render_extension(runtime, width);
+
+		// The picker types `/mcp `, then Enter runs it.
+		await keys.typeText('/mcp');
+		keys.pressEnter();
+		await frame('/mcp  ');
+		keys.pressEnter();
+		await frame('needs sign-in');
+
+		const login = async () => {
+			await keys.typeText('/mcp login remote');
+			keys.pressEnter();
+			await frame('Enter submit · Esc cancel');
+		};
+
+		await login();
+		keys.pressEscape();
+		await frame('Sign-in cancelled.');
+		expect(session.tools()).toEqual([]);
+		await login();
+
+		// A browser on another machine cannot follow the loopback redirect.
+		const answer = await fetch(page, { redirect: 'manual' });
+		await keys.typeText(answer.headers.get('location')!);
+		keys.pressEnter();
+		await frame('Signed in · remote (user): connected, 1 tool.');
+		expect(session.tools().map((t) => t.name)).toEqual([
+			'mcp__remote__echo',
+		]);
+	},
+);
 
 // A real stdio child marks both launch and EOF in its workspace.
 const server = `
@@ -86,8 +140,6 @@ function local_mcp(cwd: string) {
 			);
 
 			const mounted = new MountedExtensions(slots, {
-				composer: () => undefined,
-				theme: () => themes[0],
 				report: () => {},
 				open_panel: () => {
 					throw new Error('Unexpected panel');
@@ -104,11 +156,7 @@ function local_mcp(cwd: string) {
 }
 
 test('project MCP tools follow trust, commands and reload without leaking a child process', async () => {
-	using tmp = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-stdio-'),
-	);
-
-	const local = local_mcp(tmp.path);
+	const local = local_mcp(extension_workspace().cwd);
 	const { mounted, tools, extensions } = local.open();
 
 	const connected = () =>

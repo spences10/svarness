@@ -247,4 +247,4 @@ the tokens at the authorization server.
 - Config, connections, sign-in and tools:
   [extensions/mcp/src](../extensions/mcp/src/index.ts).
 - [Commands](../extensions/mcp/src/commands.ts) and
-  [terminal integration](../apps/terminal/src/extensions/mcp/index.ts).
+  [extension registration](../extensions/mcp/src/registration.ts).

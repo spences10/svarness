@@ -1,9 +1,12 @@
+import type { Conversation } from '@svarness/core';
+import { onDestroy } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import type { ExtensionHost, ExtensionPanel } from './extension.ts';
 
-// Panels extensions open without a command. One that opens while another
-// panel is up waits for it to close, so the user keeps their place.
+// Panels opened while another is up wait in insertion order. A caller can
+// withdraw its own panel without disturbing the others.
 export class PanelQueue {
-	#waiting = $state.raw<ExtensionPanel>();
+	readonly #waiting = new SvelteSet<ExtensionPanel>();
 	readonly #current: () => string | ExtensionPanel | undefined;
 	readonly #show: (panel: ExtensionPanel | undefined) => void;
 
@@ -16,23 +19,56 @@ export class PanelQueue {
 		this.#show = show;
 	}
 
+	// Queued commands wait until the last panel in their interaction closes.
+	bind(
+		chat: Conversation,
+		command: (text: string, original: string) => Promise<void>,
+	) {
+		let hold = false;
+		chat.run_queued_command = (text) => {
+			hold = true;
+
+			return command(text, '');
+		};
+
+		chat.queue_paused = () => hold && !!this.#current();
+		onDestroy(() => {
+			chat.run_queued_command = chat.queue_paused = undefined;
+		});
+
+		return () => {
+			if (this.next()) return;
+			hold = false;
+			chat.resume_queue();
+		};
+	}
+
 	open: ExtensionHost['open_panel'] = (opened) => {
-		if (this.#current()) this.#waiting = opened;
-		else this.#show(opened);
+		this.#waiting.add(opened);
+
+		if (!this.#current()) this.next();
 
 		return {
 			close: () => {
-				if (this.#waiting === opened) this.#waiting = undefined;
+				if (this.#waiting.delete(opened)) return;
 
-				if (this.#current() === opened) this.#show(undefined);
+				if (this.#current() !== opened) return;
+
+				// Aborts can arrive before a layer mounts to call next().
+				this.next();
 			},
-			waiting: () => this.#waiting === opened,
+			waiting: () => this.#waiting.has(opened),
 		};
 	};
 
-	// A panel closed: shows the one that waited, if any.
+	// A closing layer still sees its previous panel during Svelte cleanup.
+	// The caller knows the slot is free; don't read #current here.
 	next() {
-		this.#show(this.#waiting);
-		this.#waiting = undefined;
+		const [first] = this.#waiting;
+
+		if (first) this.#waiting.delete(first);
+		this.#show(first);
+
+		return !!first;
 	}
 }

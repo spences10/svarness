@@ -6,7 +6,9 @@ export type {
 	ShellResult,
 } from './types.ts';
 
-export { sandbox_command } from './commands.ts';
+export { sandbox_command_info } from './commands.ts';
+
+export { sandbox_registration } from './registration.ts';
 
 export { SandboxSetup } from './setup/session.ts';
 

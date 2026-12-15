@@ -2,26 +2,30 @@ import {
 	create_agent_sessions,
 	type AgentRecording,
 } from '@svarness/app/agent/sessions';
+import { agent_argument } from '@svarness/app/agent/slash';
 import { team_models } from '@svarness/app/agent/team-models';
 import { connect_session_peers } from '@svarness/app/extensions/agents/session-peers';
-import { agent_commands } from '@svarness/app/extensions/commands';
+import {
+	agent_commands,
+	command_info,
+} from '@svarness/app/extensions/commands';
 import { command_options } from '@svarness/app/local-ports';
 import { merge_asker } from '@svarness/app/merge-question';
 import type { AppServices } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Questions } from '@svarness/ask-user';
+import type { ExtensionApi } from '@svarness/domain/extension-api';
 import {
 	create_branch_lander,
 	create_worktree_opener,
 } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import {
-	coordinator_tool_names,
 	coordinator_tools,
 	Team,
+	team_tool_names,
 	type TeamOptions,
 } from '@svarness/team';
-import type { Extension } from '../extension.ts';
 
 // The session's team, made once the coordinator's conversation exists.
 export class TeamSlot {
@@ -102,17 +106,21 @@ export class TeamSlot {
 	}
 }
 
-// The coordinator's agent tools: agents run in the background as their
-// own conversations and report through the team's mailbox (docs/agents.md).
-export const agents: Extension<TeamSlot> = {
-	id: 'agents',
-	switch: {
-		label: 'Agents',
-		hint: 'Run background agents and exchange messages between sessions.',
-	},
-	commands: agent_commands,
-	start: () => new TeamSlot(),
-	owns_tool: (name) => coordinator_tool_names.has(name),
-	tools: (slot) => slot?.tools() ?? [],
-	mount: (_host, slot) => ({ dispose: () => slot?.team?.dispose() }),
-};
+export function agents_registration(slot: TeamSlot | undefined) {
+	return (api: ExtensionApi) => {
+		api.register_tool_source(
+			team_tool_names,
+			() => slot?.tools() ?? [],
+		);
+		api.on_dispose(() => slot?.team?.dispose());
+		api.register_command({
+			...command_info(agent_commands[0]),
+			run(args, ctx) {
+				const name = agent_argument(args);
+
+				// Clear the command before switching to another draft.
+				ctx.after_command(() => ctx.ui.open_agents(name));
+			},
+		});
+	};
+}

@@ -62,8 +62,6 @@ export class SandboxSetup {
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings;
 	readonly #providers: ProviderEntry[];
-	// Settles after the initial extension files have registered.
-	ready?: Promise<void>;
 	// Whether start offers to clean up the sandboxes left over.
 	readonly prompt_left_over: () => boolean;
 

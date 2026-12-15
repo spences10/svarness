@@ -1,52 +1,121 @@
 import { commands_with } from '@svarness/app/commands/commands';
-import { workflow_commands } from '@svarness/app/extensions/commands';
+import {
+	agent_commands,
+	command_info,
+	mcp_commands,
+	sandbox_commands,
+	talk_commands,
+	user_commands,
+	workflow_commands,
+} from '@svarness/app/extensions/commands';
 import type {
-	ExtensionRun,
+	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
-import { workflow_extension } from '@svarness/app/extensions/workflow';
+import {
+	create_workflow,
+	workflow_registration,
+} from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
+import { open_url } from '@svarness/app/system';
+import { ask_registration, Questions } from '@svarness/ask-user';
 import type { ChangeReporter } from '@svarness/core';
-import type { ExtraTool } from '@svarness/domain';
-import type { ExtensionKeyEvent } from '@svarness/domain/extension-api';
+import type {
+	ExtensionApi,
+	ExtensionKeyEvent,
+} from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
 import { register_lsp } from '@svarness/lsp';
+import {
+	mcp_auth_path,
+	mcp_registration,
+	McpSession,
+	McpSlot,
+} from '@svarness/mcp';
 import { with_ended } from '@svarness/presentation';
+import {
+	sandbox_registration,
+	SandboxSetup,
+} from '@svarness/sandbox';
+import {
+	register_talk,
+	talk_registration,
+	type Talk,
+} from '@svarness/talk';
+import { dirname, join } from 'node:path';
 import { untrack } from 'svelte';
-import { agents, type TeamSlot } from './agents/index.ts';
-import { ask_user } from './ask-user/index.ts';
-import type {
-	Extension,
-	ExtensionHost,
-	ExtensionPanel,
-	MountedExtension,
-} from './extension.ts';
-import { mcp } from './mcp/index.ts';
-import { sandbox } from './sandbox/index.ts';
-import { talk } from './talk/index.ts';
-import { user, UserSlot } from './user/index.ts';
+import { agents_registration, TeamSlot } from './agents/index.ts';
+import { mount_questions } from './ask-user/index.ts';
+import type { ExtensionHost } from './extension.ts';
+import { UserSlot } from './user/index.ts';
 
-export const workflow = {
-	...workflow_extension(evals),
-	switch: {
-		label: 'Workflows',
-		hint: 'Compare models, save eval cases and replay turns.',
-	},
-	commands: workflow_commands,
-};
+export type { ExtensionPanel } from './extension.ts';
 
-export const lsp: Extension = {
-	id: 'lsp',
-	switch: {
-		label: 'Language servers',
-		hint: 'Offer code navigation tools and check changed files for diagnostics.',
-	},
-	commands: [],
-	setup: register_lsp,
-	mount: () => ({}),
-};
+// Metadata is available before any extension runs, including for disabled entries.
+function bundled(
+	id: string,
+	label: string,
+	hint: string,
+	commands: readonly ExtensionCommand[] = [],
+) {
+	return { id, label, hint, commands };
+}
 
-export const extensions: readonly Extension[] = [
+export const agents = bundled(
+	'agents',
+	'Agents',
+	'Run background agents and exchange messages between sessions.',
+	agent_commands,
+);
+
+export const ask_user = bundled(
+	'ask-user',
+	'Questions from the model',
+	'Let the model ask you a question during a reply.',
+);
+
+export const lsp = bundled(
+	'lsp',
+	'Language servers',
+	'Offer code navigation tools and check changed files for diagnostics.',
+);
+
+export const mcp = bundled(
+	'mcp',
+	'MCP',
+	'Connect configured servers and offer their tools to the model.',
+	mcp_commands,
+);
+
+export const sandbox = bundled(
+	'sandbox',
+	'Sandboxes',
+	'Manage remote workspaces for agents. Turning this off does not stop running sandboxes.',
+	sandbox_commands,
+);
+
+export const talk = bundled(
+	'talk',
+	'Talk',
+	'Voice input and the hold-Space shortcut. Configure dictation with /talk setup.',
+	talk_commands,
+);
+
+export const workflow = bundled(
+	'workflow',
+	'Workflows',
+	'Compare models, save eval cases and replay turns.',
+	workflow_commands,
+);
+
+export const user = bundled(
+	'user',
+	'Extensions',
+	'Manage extension files.',
+	user_commands,
+);
+
+export const extensions = [
 	agents,
 	ask_user,
 	lsp,
@@ -57,276 +126,278 @@ export const extensions: readonly Extension[] = [
 	user,
 ];
 
-export type { ExtensionPanel } from './extension.ts';
+type Bundle = ReturnType<typeof bundled>;
 
-export type ExtensionSlot<State = unknown> = {
-	extension: Extension<State>;
-	state: State | undefined;
+type Services = {
+	mcp?: McpSlot;
+	sandbox?: SandboxSetup;
+	talk?: Talk;
 };
 
-// Look up the state by the definition that created it, not by its class.
-export function extension_state<State>(
-	slots: readonly ExtensionSlot[],
-	definition: Extension<State>,
-) {
-	return slots.find(
-		(slot): slot is ExtensionSlot<State> =>
-			slot.extension === definition,
-	)?.state;
+// Services also used outside extensions (F2, the agent picker, session storage).
+// Neither bundled modules nor user files get the runtime or the terminal host.
+export type ExtensionRuntime = {
+	user: UserSlot;
+	questions: Questions;
+	team?: TeamSlot;
+	mcp?: McpSlot;
+	sandbox?: SandboxSetup;
+	workflows?: ReturnType<typeof create_workflow>;
+};
+
+function mcp_slot({ auth_path, cwd }: LiveContext) {
+	return new McpSlot(
+		new McpSession({
+			cwd,
+			files: {
+				user: join(dirname(auth_path), 'mcp.json'),
+				project: join(cwd, '.svarness', 'mcp.json'),
+			},
+			oauth_path: mcp_auth_path(auth_path),
+		}),
+		open_url,
+	);
 }
 
-export function start_extensions(
-	live: LiveContext,
-	list: readonly Extension[] = extensions,
-): ExtensionSlot[] {
-	const active = list.filter(
-		({ id, switch: option }) =>
-			!option ||
-			!live.extensions ||
-			live.extensions.add(id, option.label, option.hint),
+function selected_bundles(
+	list: readonly Bundle[],
+	live?: LiveContext,
+) {
+	return new Set(
+		list.filter((bundle) => {
+			if (bundle === user) return true;
+			const { id, label, hint } = bundle;
+			const active = live?.extensions?.add(id, label, hint);
+
+			// The model-question switch is sampled for each turn, not at startup.
+			return bundle === ask_user || active !== false;
+		}),
 	);
+}
 
-	const slots: ExtensionSlot[] = active.map((extension) => ({
-		extension,
-		state: extension.start?.(live),
-	}));
+function start(
+	live: LiveContext | undefined,
+	list: readonly Bundle[],
+	services: Services,
+): ExtensionRuntime {
+	const questions = live?.questions ?? new Questions();
 
-	// Share one registry, even when a test starts just a bundled module.
-	let registry = extension_state(slots, user);
+	const options = live ?? { cwd: '', auth_path: '' };
+	const slot = new UserSlot({ ...options, questions });
 
-	for (const { extension, state } of slots) {
-		if (!extension.setup) continue;
-		const { id } = extension;
+	const runtime: ExtensionRuntime = { user: slot, questions };
+	const pending: Promise<void>[] = [];
 
-		if (!registry) {
-			registry = new UserSlot(live);
-			slots.push({ extension: user, state: registry });
-		}
+	const active = selected_bundles(list, live);
+	const enabled = (bundle: Bundle) => active.has(bundle);
 
-		const { found } = registry;
-
-		const registered = found
-			.register((api) => extension.setup!(api, state), id)
-			.catch((error) => {
-				found.failed.push({ file: id, error: String(error) });
-			});
-
-		registry.ready = Promise.all([registered, registry.ready]).then(
-			() => {},
+	function register(
+		bundle: Bundle,
+		setup: (api: ExtensionApi) => void | Promise<void>,
+	) {
+		pending.push(
+			slot.found
+				.register(setup, bundle.id, bundle.commands)
+				.catch((error) => {
+					slot.found.failed.push({
+						file: bundle.id,
+						error: String(error),
+					});
+				}),
 		);
 	}
 
-	const setup = extension_state(slots, sandbox);
-
-	if (setup && registry) {
-		registry.found.add_providers = (entries) =>
-			setup.add_providers(entries);
-		setup.ready = registry.ready;
+	if (enabled(agents)) {
+		if (live) runtime.team = new TeamSlot();
+		register(agents, agents_registration(runtime.team));
 	}
 
-	return check_tool_names(slots);
+	if (enabled(ask_user) && live)
+		register(
+			ask_user,
+			ask_registration(
+				live.ask_user ??
+					(() => live.extensions?.active(ask_user.id) ?? true),
+			),
+		);
+
+	if (enabled(lsp) && live) register(lsp, register_lsp);
+
+	if (enabled(mcp)) {
+		if (live) runtime.mcp = services.mcp ?? mcp_slot(live);
+		register(mcp, mcp_registration(runtime.mcp));
+	}
+
+	if (enabled(sandbox)) {
+		if (live) {
+			const setup = services.sandbox ?? new SandboxSetup(live);
+			runtime.sandbox = setup;
+			slot.found.add_providers = (entries) =>
+				setup.add_providers(entries);
+		}
+
+		register(sandbox, sandbox_registration(runtime.sandbox));
+	}
+
+	if (enabled(talk))
+		register(
+			talk,
+			live && !services.talk
+				? register_talk
+				: talk_registration(services.talk),
+		);
+
+	if (enabled(workflow)) {
+		if (live) runtime.workflows = create_workflow(evals, live);
+		register(
+			workflow,
+			workflow_registration(runtime.workflows, () =>
+				slot.host?.conversation?.(),
+			),
+		);
+	}
+
+	if (enabled(user))
+		register(user, (api) =>
+			api.register_command({
+				...command_info(user_commands[0]),
+				run: () => slot.describe(),
+			}),
+		);
+
+	slot.ready = Promise.all(pending).then(() => {});
+
+	if (live && list.includes(user)) slot.load(live.trust);
+
+	return runtime;
 }
 
-export const user_slot = (slots: readonly ExtensionSlot[]) =>
-	extension_state(slots, user);
+export const start_extensions = (
+	live: LiveContext,
+	list: readonly Bundle[] = extensions,
+	services: Services = {},
+) => start(live, list, services);
 
-export const team_slot = (slots: readonly ExtensionSlot[]) =>
-	extension_state(slots, agents);
+export const offline_extensions = (
+	list: readonly Bundle[] = extensions,
+) => start(undefined, list, {});
 
-export const team_of = (slots: readonly ExtensionSlot[]) =>
-	team_slot(slots)?.team;
+export const user_slot = (runtime: ExtensionRuntime) => runtime.user;
+
+export const team_of = (runtime: ExtensionRuntime) =>
+	runtime.team?.team;
 
 export const connect_peers = (
-	slots: readonly ExtensionSlot[],
+	runtime: ExtensionRuntime,
 	workspace: string,
 	services: AppServices,
-) => extension_state(slots, agents)?.connect(workspace, services);
+) => runtime.team?.connect(workspace, services);
+
+export const sandbox_setup_of = (runtime: ExtensionRuntime) =>
+	runtime.sandbox;
+
+export function bind_team(
+	runtime: ExtensionRuntime,
+	...args: Parameters<TeamSlot['bind']>
+) {
+	runtime.team?.bind(...args);
+}
 
 export const agents_port = (
-	slots: () => readonly ExtensionSlot[],
+	current: () => ExtensionRuntime,
 	services?: Pick<AppServices, 'ended_agents'>,
 ) => {
-	const team = team_of(untrack(slots));
+	const team = team_of(untrack(current));
 
 	return services?.ended_agents
 		? with_ended(team, () => services.ended_agents?.() ?? [])
 		: team;
 };
 
-export const sandbox_setup_of = (slots: readonly ExtensionSlot[]) =>
-	extension_state(slots, sandbox);
-
-export const user_extensions_of = (slots: readonly ExtensionSlot[]) =>
-	extension_state(slots, user)?.info();
-
-export const mcp_servers_of = (slots: readonly ExtensionSlot[]) =>
-	extension_state(slots, mcp)?.servers;
-
-export function bind_team(
-	slots: readonly ExtensionSlot[],
-	...args: Parameters<TeamSlot['bind']>
-) {
-	extension_state(slots, agents)?.bind(...args);
-}
-
-export const extension_tools = (
-	slots: readonly ExtensionSlot[],
-): ExtraTool[] => slots.flatMap(slot_tools);
+export const extension_tools = (runtime: ExtensionRuntime) =>
+	runtime.user.found.tools;
 
 export const extension_report =
-	(slots: readonly ExtensionSlot[]): ChangeReporter =>
-	async (files, signal) => {
-		const texts: string[] = [];
+	(runtime: ExtensionRuntime): ChangeReporter =>
+	(files, signal) =>
+		runtime.user.report(files, signal);
 
-		for (const { extension, state } of slots) {
-			if (state === undefined || !extension.report) continue;
-			const text = await extension.report(state)(files, signal);
-
-			if (text) texts.push(text);
-		}
-
-		return texts.join('\n\n') || undefined;
-	};
-
-export const extension_ports = (slots: readonly ExtensionSlot[]) => ({
-	extra_tools: () => extension_tools(slots),
-	report: extension_report(slots),
-	hooks: () => extension_state(slots, user)?.hooks,
+export const extension_ports = (runtime: ExtensionRuntime) => ({
+	extra_tools: () => extension_tools(runtime),
+	report: extension_report(runtime),
+	hooks: () => runtime.user.hooks,
 });
 
-const slot_tools = ({ extension, state }: ExtensionSlot) =>
-	extension.tools?.(state) ?? [];
+export const session_commands = (runtime: ExtensionRuntime) =>
+	commands_with(runtime.user.commands);
 
-function check_tool_names(slots: ExtensionSlot[]) {
-	const owners = new Map<string, string>();
-
-	for (const slot of slots)
-		for (const { name } of slot_tools(slot)) {
-			const other = owners.get(name);
-
-			if (other !== undefined)
-				throw new Error(
-					`Extensions "${other}" and "${slot.extension.id}" both offer a tool named ${name}.`,
-				);
-			owners.set(name, slot.extension.id);
-		}
-
-	const registry = extension_state(slots, user);
-
-	if (registry) {
-		const others = slots.filter((slot) => slot.extension !== user);
-		registry.found.extension_owns = (name) =>
-			others.some(
-				(slot) =>
-					slot.extension.owns_tool?.(name) ||
-					slot_tools(slot).some((tool) => tool.name === name),
-			);
-	}
-
-	return slots;
-}
-
-export const offline_extensions = (
-	list: readonly Extension[] = extensions,
-): ExtensionSlot[] =>
-	check_tool_names(
-		list.map((extension) => ({ extension, state: undefined })),
-	);
-
-const slot_commands = ({ extension, state }: ExtensionSlot) => [
-	...extension.commands,
-	...(extension.additional_commands?.(state) ?? []),
-];
-
-// One live list for the picker, /help, typed commands and the model.
-export const session_commands = (slots: readonly ExtensionSlot[]) =>
-	commands_with(slots.flatMap(slot_commands));
-
-async function opened(
-	part: MountedExtension,
-	name: string,
-	args: string,
-): Promise<RunResult> {
-	const result = await part.run!(name, args);
-
-	if (result.kind !== 'panel') return result;
-	const panel = part.panel?.(result.panel);
-
-	if (!panel)
-		throw new Error(`/${name} has no panel ${result.panel}.`);
-
-	return { kind: 'open', panel };
-}
-
-export type RunResult = ExtensionRun<ExtensionPanel>;
-
-// Mount once per app, but read contributions at use time: project trust and
-// asynchronous setup can change the list without remounting the terminal.
+// One terminal attachment per registry. Questions are host UI even when the
+// model's ask_user tool is disabled (trust and other prompts still need it).
 export class MountedExtensions {
-	readonly #slots: readonly ExtensionSlot[];
-	readonly #parts: MountedExtension[];
-	readonly #held = new Map<string, MountedExtension>();
+	readonly #runtime: ExtensionRuntime;
+	readonly #questions: ReturnType<typeof mount_questions>;
 
-	constructor(slots: readonly ExtensionSlot[], host: ExtensionHost) {
-		this.#slots = slots;
-		this.#parts = slots.map(({ extension, state }) =>
-			extension.mount(host, state),
-		);
+	constructor(runtime: ExtensionRuntime, host: ExtensionHost) {
+		this.#runtime = runtime;
+		this.#questions = mount_questions(host, runtime.questions);
+		const slot = runtime.user;
+		slot.host = host;
+		slot.notify = host.report;
+		void slot.ready.then(() => {
+			if (slot.found.signal.aborted) return;
+			slot.found.ready((source) =>
+				slot.context(slot.found.signal, source),
+			);
+			const count = slot.found.failed.length;
+
+			if (count)
+				slot.found.notify(
+					`${count} extension${count === 1 ? '' : 's'} failed to load. /extensions shows why.`,
+				);
+		});
 	}
 
 	get commands() {
-		return session_commands(this.#slots);
+		return session_commands(this.#runtime);
 	}
 
-	run(name: string, args: string): Promise<RunResult> | undefined {
-		const owner = this.#parts.find(
-			(part, i) =>
-				part.run &&
-				slot_commands(this.#slots[i]).some((c) => c.id === name),
-		);
+	run(name: string, args: string) {
+		const slot = this.#runtime.user;
 
-		return owner && opened(owner, name, args);
+		return slot.found.command(name)
+			? slot.run(name, args)
+			: undefined;
 	}
 
-	key(key: ExtensionKeyEvent) {
-		// Once a press or repeat was consumed, keep its tail with that owner.
-		const owner = this.#held.get(key.name);
+	key(event: ExtensionKeyEvent) {
+		const slot = this.#runtime.user;
 
-		if (key.kind !== 'repeat') this.#held.delete(key.name);
-
-		if (owner && key.kind !== 'press') return !!owner.key?.(key);
-
-		const part = this.#parts.find((candidate) =>
-			candidate.key?.(key),
+		return slot.found.key(event, (source) =>
+			slot.context(undefined, source),
 		);
-
-		if (part && key.kind !== 'release')
-			this.#held.set(key.name, part);
-
-		return !!part;
 	}
 
 	blur() {
-		this.#held.clear();
-
-		for (const part of this.#parts) part.blur?.();
+		this.#runtime.user.found.blur();
 	}
 
 	get title() {
-		for (const part of this.#parts) {
-			const title = part.title?.();
-
-			if (title) return title;
-		}
-
-		return '';
+		return (
+			this.#questions.title() ||
+			this.#runtime.user.status.values().next().value ||
+			''
+		);
 	}
 
 	get waiting() {
-		return this.#parts.some((part) => part.waiting?.());
+		return this.#questions.waiting();
 	}
 
 	dispose() {
-		for (const part of this.#parts) part.dispose?.();
+		const slot = this.#runtime.user;
+		slot.found.dispose();
+		slot.host = undefined;
+		slot.status.clear();
+		this.#questions.dispose();
 	}
 }

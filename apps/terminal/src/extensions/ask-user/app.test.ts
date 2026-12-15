@@ -1,6 +1,4 @@
 import {
-	ask_user_tool,
-	extension_ui,
 	max_text,
 	Questions,
 	type AskOption,
@@ -8,13 +6,18 @@ import {
 } from '@svarness/ask-user';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
-import { setTimeout as sleep } from 'node:timers/promises';
+import type { ExtensionApi } from '@svarness/domain/extension-api';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
-import type { Extension } from '../extension.ts';
-import { ask_user } from './index.ts';
+import {
+	ask_user,
+	extension_tools,
+	MountedExtensions,
+	start_extensions,
+	user_slot,
+} from '../index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 const question = 'Which package?';
@@ -39,17 +42,19 @@ function put(
 async function screen(questions = new Questions()) {
 	const seen: string[] = [];
 
-	const observer: Extension = {
-		id: 'observer',
-		commands: [],
-		mount: () => ({
-			key(event) {
-				seen.push(event.name);
+	const runtime = start_extensions(
+		{ cwd: '', auth_path: '', questions },
+		[ask_user],
+	);
 
-				return false;
-			},
-		}),
-	};
+	let observer!: ExtensionApi;
+
+	await user_slot(runtime)!.found.register((api) => {
+		observer = api;
+		api.on('key', (event) => {
+			seen.push(event.name);
+		});
+	});
 
 	const ui = retry_frame_waits(
 		await testRender(App, {
@@ -59,13 +64,7 @@ async function screen(questions = new Questions()) {
 			props: {
 				conversation: new Conversation({ model: quiet }),
 				mode: 'Offline fixture',
-				extensions: [
-					{ extension: observer, state: undefined },
-					{
-						extension: ask_user,
-						state: { questions, enabled: () => true },
-					},
-				],
+				extensions: runtime,
 			},
 		}),
 	);
@@ -84,13 +83,23 @@ async function screen(questions = new Questions()) {
 		await frame('Your answer…');
 	}
 
-	const prompts = extension_ui(
-		questions,
-		new AbortController().signal,
-		() => {},
-	);
+	const ask_group = () =>
+		extension_tools(runtime)[0].run(
+			group,
+			new AbortController().signal,
+		);
 
-	return { ui, questions, keys, frame, closed, other, prompts, seen };
+	return {
+		ui,
+		questions,
+		keys,
+		frame,
+		closed,
+		other,
+		prompts: observer.ui(new AbortController().signal),
+		seen,
+		ask_group,
+	};
 }
 
 const group = {
@@ -108,15 +117,12 @@ const group = {
 test.each([40, 110])(
 	'answer tabs out of order, edit and submit together at %i columns',
 	async (width) => {
-		const { ui, questions, keys, frame, closed, other } =
+		const { ui, questions, keys, frame, closed, other, ask_group } =
 			await screen();
 
 		ui.resize(width, 24);
 
-		const result = ask_user_tool(questions).run(
-			group,
-			new AbortController().signal,
-		);
+		const result = ask_group();
 
 		expect(await frame('1/2')).toContain('Checks');
 		await keys.typeText('mod');
@@ -226,7 +232,7 @@ test.each([40, 110])(
 );
 
 test('click a tab or review row to edit, then dismiss without sending drafts', async () => {
-	const { ui, questions, keys, frame } = await screen();
+	const { ui, questions, keys, frame, ask_group } = await screen();
 
 	async function click(label: string) {
 		const rows = (await frame(label)).split('\n');
@@ -234,10 +240,7 @@ test('click a tab or review row to edit, then dismiss without sending drafts', a
 		await ui.mockMouse.click(rows[y].indexOf(label), y);
 	}
 
-	const result = ask_user_tool(questions).run(
-		group,
-		new AbortController().signal,
-	);
+	const result = ask_group();
 
 	await click('Checks');
 	await frame('2/2');
@@ -421,7 +424,9 @@ test('stopping the turn closes the question panel', async () => {
 
 async function behind_settings(signal?: AbortSignal) {
 	const screen_state = await screen();
-	const { keys, frame, questions } = screen_state;
+	const { ui, keys, frame, questions } = screen_state;
+	// Leave the composer's title visible below settings.
+	ui.resize(110, 46);
 	await keys.typeText('/settings');
 	keys.pressEnter();
 	await frame('Settings');
@@ -430,14 +435,13 @@ async function behind_settings(signal?: AbortSignal) {
 }
 
 test('a question that arrives while settings is open waits for it to close', async () => {
-	const { ui, keys, frame, answer } = await behind_settings();
-	await sleep(100);
-	const during = await ui.waitForFrame(() => true);
+	const { keys, frame, answer } = await behind_settings();
+	const during = await frame('Question waiting');
 	expect(during).toContain('Settings');
 	expect(during).not.toContain(question);
 
 	keys.pressEscape();
-	await frame(question);
+	expect(await frame(question)).not.toContain('Question waiting');
 	keys.pressEnter();
 	expect(await answer).toEqual({
 		kind: 'answered',
@@ -456,35 +460,44 @@ test('a stopped question never opens after settings closes', async () => {
 	expect(await ui.waitForFrame(() => true)).not.toContain(question);
 });
 
-test('a waiting question marks the extension as waiting for the user', async () => {
+test('a host question marks the terminal as waiting even without ask_user', async () => {
 	const questions = new Questions();
 
-	// SAFETY: mount only opens panels through the host.
-	const host = {
-		open_panel: () => ({ close() {}, waiting: () => false }),
-	} as never;
+	const runtime = start_extensions(
+		{ cwd: '', auth_path: '', questions },
+		[],
+	);
 
-	const part = ask_user.mount(host, {
-		questions,
-		enabled: () => true,
+	const mounted = new MountedExtensions(runtime, {
+		report: () => {},
+		open_panel: () => ({ close() {}, waiting: () => false }),
 	});
 
-	expect(part.waiting?.()).toBe(false);
+	onTestFinished(() => mounted.dispose());
+	expect(mounted.waiting).toBe(false);
 	const answer = put(questions);
-	expect(part.waiting?.()).toBe(true);
-	questions.answer(questions.pending?.id ?? 0, { kind: 'dismissed' });
+	expect(mounted.waiting).toBe(true);
+	questions.answer(questions.pending!.id, { kind: 'dismissed' });
 	await answer;
-	expect(part.waiting?.()).toBe(false);
-	part.dispose?.();
+	expect(mounted.waiting).toBe(false);
 });
 
 test('the Questions from the model setting decides whether the model is offered ask_user', () => {
-	const questions = new Questions();
 	let enabled = true;
-	const state = { questions, enabled: () => enabled };
-	expect(ask_user.tools?.(state).map((t) => t.name)).toEqual([
+
+	const runtime = start_extensions(
+		{
+			cwd: '',
+			auth_path: '',
+			questions: new Questions(),
+			ask_user: () => enabled,
+		},
+		[ask_user],
+	);
+
+	expect(extension_tools(runtime).map((t) => t.name)).toEqual([
 		'ask_user',
 	]);
 	enabled = false;
-	expect(ask_user.tools?.(state)).toEqual([]);
+	expect(extension_tools(runtime)).toEqual([]);
 });

@@ -20,7 +20,10 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { user, user_extensions_folder } from './index.ts';
+import {
+	load_user_extensions,
+	user_extensions_folder,
+} from './index.ts';
 
 let home: string;
 let cwd: string;
@@ -97,7 +100,7 @@ const assistant = (step: Step): AssistantMessage => ({
 
 // One turn: the user's message, then the scripted model's steps.
 async function turn(prompt: string, steps: Step[]) {
-	const slot = user.start!({ auth_path: auth_path(), cwd });
+	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
 	const notices: string[] = [];
 
 	slot.notify = (text) => notices.push(text);
@@ -209,7 +212,10 @@ test('after /reload, the amended rule is in force', async () => {
 	]);
 
 	// A reload builds the session again, reading the file again.
-	const reloaded = user.start!({ auth_path: auth_path(), cwd });
+	const reloaded = load_user_extensions({
+		auth_path: auth_path(),
+		cwd,
+	});
 
 	expect(
 		await reloaded.hooks.before!(

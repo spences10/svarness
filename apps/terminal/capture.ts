@@ -4,7 +4,6 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { test_services } from '@svarness/app/test/services';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { pin_layout } from '@svarness/app/widgets/pins';
-import { ask_user_tool, Questions } from '@svarness/ask-user';
 import { Conversation } from '@svarness/core';
 import type { ReplyInput } from '@svarness/domain';
 import {
@@ -28,8 +27,10 @@ import { testRender } from 'opentui-svelte';
 import { capture_tape } from './capture-tape.ts';
 import App from './src/app.svelte';
 import {
+	agents,
+	ask_user,
 	bind_team,
-	extensions,
+	extension_tools,
 	start_extensions,
 	team_of,
 } from './src/extensions/index.ts';
@@ -258,13 +259,9 @@ return {before: total(prev), after: total(next), rows};`,
 }
 
 function offline_team(coordinator: Conversation, cwd: string) {
-	const questions = new Questions();
-
 	const slots = start_extensions(
-		{ cwd, auth_path: join(cwd, 'auth.json'), questions },
-		extensions.filter(
-			({ id }) => id === 'agents' || id === 'ask-user',
-		),
+		{ cwd, auth_path: join(cwd, 'auth.json') },
+		[agents, ask_user],
 	);
 
 	const review = Promise.withResolvers<string>();
@@ -280,7 +277,7 @@ function offline_team(coordinator: Conversation, cwd: string) {
 		}),
 	});
 
-	return { slots, review, tests, coordinator, questions };
+	return { slots, review, tests, coordinator };
 }
 
 async function investigation_scope({
@@ -289,7 +286,13 @@ async function investigation_scope({
 	ui,
 	hold,
 }: ScriptedReply) {
-	const answers = ask_user_tool(actors.questions).run(
+	const ask = extension_tools(actors.slots).find(
+		(tool) => tool.name === 'ask_user',
+	);
+
+	assert.ok(ask);
+
+	const answers = ask.run(
 		{
 			questions: [
 				{

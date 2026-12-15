@@ -38,7 +38,7 @@
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
-	import { onDestroy, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import AgentsPanel from './agent/panel.svelte';
 	import type { AppPanel, AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
@@ -110,19 +110,17 @@
 		close: panel_closed,
 	});
 
-	// Queued slash commands wait until the panel they opened closes.
-	let hold = false;
-	const queued = new PanelQueue(() => panel, show);
+	const queued = new PanelQueue(
+		() => panel ?? (agents.picking ? 'agents' : undefined),
+		show,
+	);
+
+	const onclosed = queued.bind(
+		untrack(() => chat),
+		command,
+	);
+
 	const links = use_links(get_services, queued.open, report);
-
-	untrack(() => {
-		chat.run_queued_command = (t) => ((hold = true), command(t, ''));
-		chat.queue_paused = () => hold && (!!panel || agents.picking);
-	});
-
-	onDestroy(() => {
-		chat.run_queued_command = chat.queue_paused = undefined;
-	});
 
 	// The agents the panel lists, and whose conversation the log shows.
 	const agents = new AgentNav(
@@ -156,7 +154,14 @@
 		blocked,
 		() => !!agents.viewed,
 		untrack(() => extensions),
-		{ theme: () => theme, report, open_panel: queued.open },
+		{
+			theme: () => theme,
+			report,
+			open_panel: queued.open,
+			open_agents: (name) =>
+				name ? agents.open(name) : agents.show_picker(),
+			conversation: () => ({ chat, services }),
+		},
 	);
 
 	const { mounted } = field;
@@ -233,14 +238,13 @@
 					settings,
 					services,
 					models,
-					{ extensions: mounted, agents },
+					mounted,
 				);
 
 				if (input.isDestroyed) return;
 				clear();
 
 				if (opens_panel(result)) panel = result.kind;
-				else if (result.kind === 'open') panel = result.panel;
 				else if (result.kind === 'done') result.after?.();
 				else if (result.kind === 'pick') {
 					const { pick: kind, title, options } = result;
@@ -249,6 +253,7 @@
 					history.sessions = result.options;
 					panel = 'history';
 				} else if (result.kind === 'message') {
+					if ('after' in result) result.after?.();
 					feedback.notice = result.text;
 					await scroll.show_notice(result.text);
 				}
@@ -442,13 +447,7 @@
 		/>
 	</box>
 	{#if panel || agents.picking}
-		<PanelLayer
-			onclosed={() => {
-				hold = false;
-				chat.resume_queue();
-				queued.next();
-			}}
-		>
+		<PanelLayer {onclosed}>
 			{@const theme = framed}
 			{#if !panel && agents.picking}
 				<AgentsPanel {agents} {theme} {feedback} />

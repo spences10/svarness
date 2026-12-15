@@ -2,9 +2,9 @@ import {
 	fields,
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
+import { themes } from '@svarness/presentation';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { themes } from '@svarness/presentation';
 import {
 	mkdirSync,
 	mkdtempDisposableSync,
@@ -14,7 +14,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { user, user_extensions_folder } from './index.ts';
+import {
+	load_user_extensions,
+	user_extensions_folder,
+} from './index.ts';
 import { UserExtensions } from './registry.ts';
 
 // Each open uses the same settings store and a fresh extension slot, as /reload does.
@@ -39,7 +42,7 @@ test('a theme extension can be added, edited and removed without losing the save
 	const open = async () => {
 		const settings = new Settings(store);
 
-		const slot = user.start!({
+		const slot = load_user_extensions({
 			auth_path,
 			cwd: tmp.path,
 			add_themes: (registered) => settings.add_themes(registered),

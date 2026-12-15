@@ -7,7 +7,7 @@ import { Conversation } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import { extensions } from './extensions/index.ts';
+import { ask_user, start_extensions } from './extensions/index.ts';
 import { retry_frame_waits } from './test/frames.ts';
 
 const branch = {
@@ -19,7 +19,6 @@ const branch = {
 };
 
 const never = new AbortController().signal;
-const ask_user = extensions.find((e) => e.id === 'ask-user')!;
 
 test('the question names the agent, the branch, the commits and the diffstat', () => {
 	const ask = merge_question(branch);
@@ -104,7 +103,10 @@ test('it waits behind a question that is up, and only Merge merges', async () =>
 
 for (const width of [52, 100])
 	test(`the app shows the whole question at ${width} columns, and Enter merges`, async () => {
-		const questions = new Questions();
+		const extensions = start_extensions(
+			{ cwd: process.cwd(), auth_path: 'auth.json' },
+			[ask_user],
+		);
 
 		const ui = retry_frame_waits(
 			await testRender(App, {
@@ -116,18 +118,13 @@ for (const width of [52, 100])
 						model: { async reply() {} },
 					}),
 					mode: 'Offline fixture',
-					extensions: [
-						{
-							extension: ask_user,
-							state: { questions, enabled: () => true },
-						},
-					],
+					extensions,
 				},
 			}),
 		);
 
 		try {
-			const merged = merge_asker(questions)(branch);
+			const merged = merge_asker(extensions.questions)(branch);
 
 			const frame = await ui.waitForFrame((f) =>
 				f.includes('Not now'),

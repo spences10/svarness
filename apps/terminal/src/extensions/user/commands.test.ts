@@ -1,9 +1,8 @@
 import { commands } from '@svarness/app/commands/commands';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { Questions } from '@svarness/ask-user';
-import { themes } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
-import { user, UserSlot } from './index.ts';
+import { UserSlot } from './index.ts';
 
 function session() {
 	const extensions = new ExtensionSettings();
@@ -17,25 +16,15 @@ function session() {
 		extensions,
 	});
 
-	const mounted = user.mount(
-		{
-			composer: () => undefined,
-			theme: () => themes[0],
-			report: (message) => errors.push(message),
-			open_panel: () => {
-				throw new Error('Unexpected panel.');
-			},
-		},
-		slot,
-	);
+	slot.notify = (message) => errors.push(message);
 
 	return {
 		slot,
 		extensions,
 		questions,
 		errors,
-		run: (name: string, args: string) => mounted.run!(name, args),
-		dispose: () => mounted.dispose!(),
+		run: (name: string, args: string) => slot.run(name, args),
+		dispose: () => slot.found.dispose(),
 	};
 }
 
@@ -242,12 +231,11 @@ test('file reports use the turn signal, isolate failures and join Markdown in or
 		api.on('files_changed', (_, ctx) => ctx.cwd);
 	});
 	const turn = new AbortController();
-	const report = user.report!(slot);
-	expect(await report(['x', 'y'], turn.signal)).toBe(
+	expect(await slot.report(['x', 'y'], turn.signal)).toBe(
 		`x, y\n\n${process.cwd()}`,
 	);
 	turn.abort();
-	expect(await report(['z'], turn.signal)).toBeUndefined();
+	expect(await slot.report(['z'], turn.signal)).toBeUndefined();
 	expect(errors).toHaveLength(1);
 	expect(errors[0]).toContain('bad reporter');
 });

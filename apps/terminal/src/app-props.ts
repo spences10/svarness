@@ -7,7 +7,7 @@ import type { Conversation } from '@svarness/core';
 import type { StartupNotice } from '@svarness/presentation';
 import type {
 	ExtensionPanel,
-	ExtensionSlot,
+	ExtensionRuntime,
 } from './extensions/index.ts';
 
 export type AppPanel =
@@ -42,5 +42,5 @@ export type AppProps = {
 	// The clock for the double-Esc window; tests inject their own.
 	now?: () => number;
 	// Extensions and what a live session started for them.
-	extensions?: readonly ExtensionSlot[];
+	extensions?: ExtensionRuntime;
 };
