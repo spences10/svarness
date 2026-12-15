@@ -1,10 +1,8 @@
 <script lang="ts">
-	import {
-		mcp_row,
-		no_servers,
-	} from '@svarness/app/settings/mcp-fields';
+	import { no_servers } from '@svarness/app/settings/mcp-fields';
 	import {
 		initial_section,
+		longest_settings_hint,
 		settings_key_hint,
 		settings_label_width,
 		settings_rows,
@@ -15,26 +13,20 @@
 	} from '@svarness/app/settings/rows';
 	import {
 		sandbox_fields,
-		sandbox_row,
 		sandbox_settings,
 	} from '@svarness/app/settings/sandbox-fields';
-	import {
-		section_of,
-		settings_sections,
-	} from '@svarness/app/settings/sections';
-	import {
-		fields,
-		type Field,
-		type Settings,
+	import type {
+		Field,
+		Settings,
 	} from '@svarness/app/settings/settings.svelte';
 	import { row_hint } from '@svarness/app/settings/storage-fields';
 	import { read_role, role_path } from '@svarness/model';
+	import { type Theme } from '@svarness/presentation';
 	import { image_report } from '@svarness/sandbox';
 	import { set_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import { type Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
 	import { terminal_primitives } from '../primitives/index.ts';
 	import RoleEditor from '../role-editor.svelte';
@@ -56,17 +48,8 @@
 		initial?: Field['key'];
 	} = $props();
 
-	// A row asked for by key shows even when its section was folded.
-	function start_section() {
-		const opened = section_of(initial);
-		const start = initial_section(initial);
-
-		if (opened && !start) settings.folds.set(opened.id, false);
-
-		return start;
-	}
-
-	let section = $state<SettingsSection>(start_section());
+	const focus = untrack(() => initial_section(settings, initial));
+	let section = $state<SettingsSection>(focus.section);
 
 	// What is typed to filter the rows by label, as the command picker does.
 	let filter = $state('');
@@ -79,7 +62,7 @@
 	const start = () =>
 		Math.max(
 			0,
-			shown.findIndex((f) => f.key === initial),
+			shown.findIndex((f) => f.key === focus.key),
 		);
 
 	// What the probes found per listed image, for the Sandbox panel.
@@ -118,11 +101,7 @@
 	const width = $derived(Math.min(64, dimensions.width));
 	const room = $derived(Math.max(1, width - 6)); // border and padding
 
-	const longest = Math.max(
-		...[...fields, sandbox_row, mcp_row, ...settings_sections].map(
-			(f) => row_hint(f, settings.database).length,
-		),
-	);
+	const longest = $derived(longest_settings_hint(settings));
 
 	const hint_lines = $derived(Math.ceil(longest / room));
 
@@ -188,13 +167,10 @@
 			selected = (selected + step + shown.length) % shown.length;
 	}
 
-	function save(key: Field['key'], value: string) {
+	function apply(change: () => void) {
 		try {
-			settings.set(key, value);
+			change();
 			error = '';
-
-			if (sandbox_fields.some((f) => f.key === key))
-				settings.sandbox?.probes.soon();
 
 			return true;
 		} catch (e) {
@@ -202,6 +178,15 @@
 
 			return false;
 		}
+	}
+
+	function save(key: Field['key'], value: string) {
+		return apply(() => {
+			settings.set(key, value);
+
+			if (sandbox_fields.some((f) => f.key === key))
+				settings.sandbox?.probes.soon();
+		});
 	}
 
 	// The row with this key stays the selected one while rows above it
@@ -255,6 +240,12 @@
 	function cycle(step: number) {
 		if (field?.kind === 'heading') return turn(field, step < 0);
 
+		if (field?.kind === 'extension') {
+			const row = field;
+
+			return apply(() => row.cycle(step));
+		}
+
 		if (field?.kind === 'server')
 			void settings.mcp?.toggle(field.label);
 
@@ -295,7 +286,6 @@
 				error = e instanceof Error ? e.message : String(e);
 			}
 		} else if (field.kind === 'group') enter(field.key);
-		else if (field.kind === 'server') cycle(1);
 		else if (field.kind === 'text') editing = true;
 		else if (field.kind === 'pick') onpick?.(field.key);
 		else cycle(1);

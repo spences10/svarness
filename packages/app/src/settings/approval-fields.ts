@@ -13,7 +13,7 @@ export const approval_fields = [
 		key: 'project_trust',
 		label: 'Project trust',
 		kind: 'choice',
-		hint: "Whether a folder's own files that start programs load (.svarness/mcp.json servers): ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
+		hint: "Whether a folder's extensions and MCP servers load: ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
 		options: [
 			{ value: 'ask', label: 'Ask' },
 			{ value: 'always', label: 'Always' },
@@ -24,7 +24,7 @@ export const approval_fields = [
 		key: 'ask_user',
 		label: 'Questions from the model',
 		kind: 'choice',
-		hint: 'Off: ask_user answers at once that nobody is available, and the model chooses for itself.',
+		hint: 'Off: the model is not offered the ask_user tool.',
 		options: [
 			{ value: 'on', label: 'Ask me' },
 			{ value: 'off', label: 'Do not ask' },

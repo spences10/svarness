@@ -27,6 +27,7 @@ import {
 } from './compaction-fields.ts';
 import { context_windows } from './context-window.ts';
 import { display_fields, theme_field } from './display-fields.ts';
+import { ExtensionSettings } from './extension-settings.svelte.ts';
 import {
 	image_fields,
 	type ImageSettingKey,
@@ -280,6 +281,7 @@ export class Settings {
 	request_retries = $state('pi');
 	max_reply = $state('pi');
 	http_proxy = $state('');
+	readonly extensions: ExtensionSettings;
 	readonly session_model: SessionModel;
 	readonly model_override?: { provider: string; model: string };
 	get provider() {
@@ -371,6 +373,7 @@ export class Settings {
 		catalog?: ModelCatalog,
 		model_override?: { provider: string; model: string },
 	) {
+		this.extensions = new ExtensionSettings(store, this);
 		this.session_model = new SessionModel(store);
 		this.windows = context_windows(store);
 		this.model_override = model_override;
