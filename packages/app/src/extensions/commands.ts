@@ -1,9 +1,25 @@
 import type { ExtensionCommand } from './types.ts';
 
-// The commands each extension adds. The extensions in
-// apps/terminal/src/extensions say `commands: <list>`, and the picker,
-// /help, the system prompt and the docs test read `extension_commands`.
-// extensions/tools.test.ts checks the two agree.
+// Bundled command names are reserved even when their extension is off.
+export const agent_commands: readonly ExtensionCommand[] = [
+	{
+		id: 'agents',
+		label: '/agents',
+		description: 'Browse agents, or open one by name',
+	},
+];
+
+export const workflow_commands: readonly ExtensionCommand[] = [
+	{
+		id: 'eval',
+		label: '/eval',
+		description:
+			'Compare models and save eval cases · recommend, save, turns, help',
+		changes: true,
+		takes_args: true,
+	},
+];
+
 export const mcp_commands: readonly ExtensionCommand[] = [
 	{
 		id: 'mcp',
@@ -37,14 +53,16 @@ export const user_commands: readonly ExtensionCommand[] = [
 	{
 		id: 'extensions',
 		label: '/extensions',
-		description: 'List your own extensions and any that failed',
+		description: 'Show extension switches, loaded files and failures',
 	},
 ];
 
 // Every command the extensions add, in the order the extensions are listed.
 export const extension_commands: readonly ExtensionCommand[] = [
+	...agent_commands,
 	...mcp_commands,
 	...sandbox_commands,
 	...talk_commands,
+	...workflow_commands,
 	...user_commands,
 ];

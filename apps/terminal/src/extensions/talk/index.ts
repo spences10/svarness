@@ -7,6 +7,10 @@ import TalkPanel from './panel.svelte';
 // Voice input: /talk, hold Space to dictate, and the setup panel.
 export const talk: Extension<Talk> = {
 	id: 'talk',
+	switch: {
+		label: 'Talk',
+		hint: 'Voice input and the hold-Space shortcut. Configure dictation with /talk setup.',
+	},
 	commands: talk_commands,
 	// Its keys sit beside the model credentials.
 	start: (live) => new Talk({ auth_path: live.auth_path }),

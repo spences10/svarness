@@ -13,6 +13,8 @@ export {
 
 export { report_changes } from './report.ts';
 
+export { register_lsp } from './extension.ts';
+
 export {
 	LspSession,
 	type SessionOptions,

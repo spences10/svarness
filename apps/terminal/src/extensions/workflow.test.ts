@@ -1,42 +1,62 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { open_test_session } from '@svarness/app/test/session';
 import type { JsonObject } from '@svarness/domain';
-import { expect, test } from 'vite-plus/test';
+import { dirname } from 'node:path';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { test_models } from '../test/settings.ts';
 import {
+	extension_state,
 	extension_tools,
-	extensions,
 	offline_extensions,
 	start_extensions,
+	workflow,
 } from './index.ts';
 
-test('workflow_advice is live only and cannot change workspaces or run cases', async () => {
-	const names: (string | undefined)[] = [];
+const signal = new AbortController().signal;
+
+async function live_workflow() {
+	const access = await test_models();
+	const settings = new Settings();
+	const { auth_path } = access;
 
 	const live = start_extensions(
 		{
-			auth_path: '',
-			cwd: '/project',
-			advice: {
-				async eval_advice(name) {
-					names.push(name);
-
-					return `Project evals · ${name ?? 'latest'}`;
-				},
-				model_history: () => 'Workspace history: two models',
-			},
+			auth_path,
+			cwd: dirname(auth_path),
+			workflow: { access, settings },
 		},
-		extensions.filter((extension) => extension.id === 'workflow'),
+		[workflow],
 	);
 
-	const [tool] = extension_tools(live);
-	const signal = new AbortController().signal;
-	expect(tool.name).toBe('workflow_advice');
-	expect(
-		extension_tools(offline_extensions()).map((t) => t.name),
-	).not.toContain(tool.name);
-	expect(await tool.run({}, signal)).toEqual({
-		text: 'Project evals · latest\n\nWorkspace history: two models',
+	const { chat, stores, session, close } = open_test_session();
+	onTestFinished(close);
+	const { services } = session;
+	const state = extension_state(live, workflow)!;
+	state.bind_chat(chat, stores.observability);
+	state.bind_services(services);
+	const [advice, experiment] = extension_tools(live);
+
+	return { access, settings, advice, experiment, services };
+}
+
+test('workflow_advice is live only and cannot change workspaces or run cases', async () => {
+	const { advice, services } = await live_workflow();
+	expect(advice.name).toBe('workflow_advice');
+	expect(extension_tools(offline_extensions([workflow]))).toEqual([]);
+
+	const missing = 'Project evals · No matching comparison';
+	const latest = `${missing}.`;
+	const specific = `${missing} for fix-login.`;
+	const history = services.model_history?.();
+	expect(await services.eval_advice?.('fix-login')).toBe(specific);
+	expect(history).toContain('Workspace history:');
+	expect(await advice.run({}, signal)).toEqual({
+		text: `${latest}\n\n${history}`,
 	});
-	expect(await tool.run({ case_name: 'fix-login' }, signal)).toEqual({
-		text: 'Project evals · fix-login\n\nWorkspace history: two models',
+	expect(
+		await advice.run({ case_name: 'fix-login' }, signal),
+	).toEqual({
+		text: `${specific}\n\n${history}`,
 	});
 
 	const invalid: JsonObject[] = [
@@ -47,16 +67,44 @@ test('workflow_advice is live only and cannot change workspaces or run cases', a
 	];
 
 	for (const args of invalid)
-		expect((await tool.run(args, signal)).is_error).toBe(true);
+		expect((await advice.run(args, signal)).is_error).toBe(true);
 
 	for (const case_name of ['', null])
-		expect((await tool.run({ case_name }, signal)).text).toContain(
-			'Project evals · latest',
+		expect((await advice.run({ case_name }, signal)).text).toContain(
+			latest,
 		);
-	expect(names).toEqual([
-		undefined,
-		'fix-login',
-		undefined,
-		undefined,
-	]);
+});
+
+test('workflow reads the live model, trace and replay permissions after startup', async () => {
+	const { access, settings, experiment } = await live_workflow();
+	expect(experiment.name).toBe('workflow');
+	vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+	const model = access.models('openai')[0];
+	settings.session_model.select({
+		provider: 'openai',
+		model: model.id,
+	});
+
+	const { text } = await experiment.run(
+		{ action: 'inspect', model_query: `OPENAI/ ${model.id}` },
+		signal,
+	);
+
+	expect(text).toContain('Live session trace');
+	expect(text).toContain('No turn has changed files yet.');
+	expect(text).toContain(`Current model: openai/${model.id}`);
+	expect(text).toContain(`${model.name}: openai/${model.id}`);
+
+	for (const [action, message] of [
+		['capture', 'Cannot capture changes'],
+		['verify', 'trusted workspace'],
+	]) {
+		const result = await experiment.run(
+			{ action, case_name: 'fix' },
+			signal,
+		);
+
+		expect(result.is_error).toBe(true);
+		expect(result.text).toContain(message);
+	}
 });

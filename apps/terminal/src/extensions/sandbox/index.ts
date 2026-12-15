@@ -8,6 +8,10 @@ import KeyPanel from './key-panel.svelte';
 // sandboxes left by this session at start or the workspace on request.
 export const sandbox: Extension<SandboxSetup> = {
 	id: 'sandbox',
+	switch: {
+		label: 'Sandboxes',
+		hint: 'Manage remote workspaces for agents. Turning this off does not stop running sandboxes.',
+	},
 	commands: sandbox_commands,
 	// Its keys sit beside the model credentials.
 	start: (live) => new SandboxSetup(live),

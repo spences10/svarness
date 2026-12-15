@@ -1,7 +1,11 @@
+import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { Questions } from '@svarness/ask-user';
 import type { HookedCall } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
+import { open_settings } from '@svarness/settings';
+import { open_database } from '@svarness/sqlite';
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -11,6 +15,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { flushSync } from 'svelte';
+import { toStore } from 'svelte/store';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	project_extensions_folder,
@@ -159,7 +165,12 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 	let trusted = false;
 	let changed = () => {};
 
-	write(project, 'export default () => {};');
+	write(
+		project,
+		`export default api => api.register_command({
+		name: 'late', description: 'After trust', run: () => 'Ready'
+	});`,
+	);
 	write(named, 'export default () => {};');
 
 	const slot = user.start!({
@@ -181,11 +192,101 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 	await slot.ready;
 	expect(slot.found.loaded).toEqual([named]);
 
+	const labels: string[] = [];
+
+	const stop = toStore(() =>
+		user.additional_commands!(slot),
+	).subscribe((list) => {
+		labels.push(...list.map((command) => command.label));
+	});
+
+	expect(labels).not.toContain('/late');
 	trusted = true;
 	changed();
 	await slot.ready;
+	flushSync();
+	stop();
+	expect(labels).toContain('/late');
 	expect(slot.found.loaded).toEqual([named, project]);
 	expect(extension_files(join(cwd, 'missing'))).toEqual([]);
+});
+
+test('disabled and untrusted code is never imported, even on fresh edits', async () => {
+	using db = open_database(':memory:');
+	const store = open_settings(db);
+	const saved = new ExtensionSettings(store);
+	const folder = user_extensions_folder(auth_path());
+	const named = join(cwd, 'named.mjs');
+	const personal = join(folder, 'personal.mjs');
+	const fresh = join(folder, 'new', 'index.js');
+	const project = join(project_extensions_folder(cwd), 'project.mjs');
+	const marker = join(cwd, 'imported');
+
+	const script = `import { writeFileSync } from 'node:fs';
+		writeFileSync(${JSON.stringify(marker)}, 'loaded');
+		export default () => {};`;
+
+	for (const file of [named, personal, fresh]) {
+		saved.add(file, file, file);
+		saved.toggle(file);
+	}
+
+	for (const file of [named, personal, project]) write(file, script);
+	write(join(folder, 'failed.ts'), 'export default 1;');
+
+	const extensions = new ExtensionSettings(store);
+
+	const slot = user.start!({
+		auth_path: auth_path(),
+		cwd,
+		extensions,
+		extension_files: [named],
+	});
+
+	await slot.ready;
+	write(fresh, script);
+
+	for (const path of [named, personal, project, fresh]) {
+		const note = await slot.hooks.after!(
+			{ name: 'write_file', input: { path } },
+			{ text: 'saved', is_error: false },
+			signal(),
+		);
+
+		expect(note).toBeUndefined();
+	}
+
+	expect(existsSync(marker)).toBe(false);
+	expect(slot.found.loaded).toEqual([]);
+	expect(extensions.list.map((row) => row.id)).not.toContain(project);
+	expect(extensions.list).toContainEqual(
+		expect.objectContaining({ id: fresh, active: false }),
+	);
+	extensions.toggle(named);
+	const description = slot.describe();
+	expect(description).toContain(
+		'named.mjs (-e): Off → On after /reload',
+	);
+	expect(description).toContain('failed.ts (user): On');
+	expect(description).toContain('Failed:');
+	expect(description).toContain('F2');
+});
+
+test('an edit check uses the same workspace and releases its temporary resources', async () => {
+	const path = join(user_extensions_folder(auth_path()), 'probe.mjs');
+	const slot = user.start!({ auth_path: auth_path(), cwd });
+	await slot.ready;
+	write(
+		path,
+		`import { writeFileSync } from 'node:fs';
+		export default api => api.on_dispose(() => writeFileSync(api.cwd + '/probe', 'released'));`,
+	);
+	await slot.hooks.after!(
+		{ name: 'edit_file', input: { path } },
+		{ text: 'ok', is_error: false },
+		signal(),
+	);
+	expect(readFileSync(join(cwd, 'probe'), 'utf8')).toBe('released');
 });
 
 test('the shipped examples load and do what they say', async () => {
@@ -313,7 +414,7 @@ test('the coding-preferences example blocks what its rules name and lets the res
 
 test('the published types import nothing, so the build can ship the file as it is', () => {
 	const source = readFileSync(
-		join(import.meta.dirname, 'api.ts'),
+		new URL(import.meta.resolve('@svarness/domain/extension-api')),
 		'utf8',
 	);
 

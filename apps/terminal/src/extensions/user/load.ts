@@ -83,7 +83,10 @@ export async function load_extensions(
 	for (const file of files) {
 		if (into.loaded.includes(file)) continue;
 
+		if (into.signal.aborted) break;
 		const error = await try_load(into, file);
+
+		if (into.signal.aborted) break;
 
 		if (error === undefined) into.loaded.push(file);
 		else into.failed.push({ file, error });
@@ -94,5 +97,12 @@ export async function load_extensions(
  * Whether a file as it is now would load, tried into a scratch registry
  * that nothing reads. Undefined when it would; otherwise why not.
  */
-export const load_error = (file: string) =>
-	try_load(new UserExtensions(), file);
+export async function load_error(file: string, cwd: string) {
+	const scratch = new UserExtensions(cwd);
+
+	try {
+		return await try_load(scratch, file);
+	} finally {
+		scratch.dispose();
+	}
+}

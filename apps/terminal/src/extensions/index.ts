@@ -1,17 +1,19 @@
-import { workflow_tool } from '@svarness/app/commands/eval-advice';
-import { SandboxSetup } from '@svarness/sandbox';
+import { commands_with } from '@svarness/app/commands/commands';
+import { workflow_commands } from '@svarness/app/extensions/commands';
 import type {
-	ExtensionCommand,
 	ExtensionKey,
 	ExtensionRun,
 	LiveContext,
 } from '@svarness/app/extensions/types';
+import { workflow_extension } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
 import type { ChangeReporter } from '@svarness/core';
 import type { ExtraTool } from '@svarness/domain';
+import * as evals from '@svarness/eval/command';
+import { register_lsp } from '@svarness/lsp';
 import { with_ended } from '@svarness/presentation';
 import { untrack } from 'svelte';
-import { agents, TeamSlot } from './agents/index.ts';
+import { agents, type TeamSlot } from './agents/index.ts';
 import { ask_user } from './ask-user/index.ts';
 import type {
 	Extension,
@@ -19,26 +21,31 @@ import type {
 	ExtensionPanel,
 	MountedExtension,
 } from './extension.ts';
-import { lsp } from './lsp/index.ts';
-import { McpSlot } from '@svarness/mcp';
 import { mcp } from './mcp/index.ts';
 import { sandbox } from './sandbox/index.ts';
 import { talk } from './talk/index.ts';
 import { user, UserSlot } from './user/index.ts';
 
-const workflow: Extension<ExtraTool[]> = {
-	id: 'workflow',
+export const workflow = {
+	...workflow_extension(evals),
+	switch: {
+		label: 'Workflows',
+		hint: 'Compare models, save eval cases and replay turns.',
+	},
+	commands: workflow_commands,
+};
+
+export const lsp: Extension = {
+	id: 'lsp',
+	switch: {
+		label: 'Language servers',
+		hint: 'Offer code navigation tools and check changed files for diagnostics.',
+	},
 	commands: [],
-	start: ({ advice, experiment }) => [
-		...(advice ? [workflow_tool(advice)] : []),
-		...(experiment ? [experiment] : []),
-	],
-	tools: (tools) => tools ?? [],
+	setup: register_lsp,
 	mount: () => ({}),
 };
 
-// Every extension the terminal app has. Adding one is a folder under
-// extensions/ and a line here; the app and commands.ts read only this file.
 export const extensions: readonly Extension[] = [
 	agents,
 	ask_user,
@@ -52,29 +59,65 @@ export const extensions: readonly Extension[] = [
 
 export type { ExtensionPanel } from './extension.ts';
 
-// An extension with what its start gave it, ready for the app to mount.
-export type ExtensionSlot = {
-	extension: Extension;
-	state: unknown;
+export type ExtensionSlot<State = unknown> = {
+	extension: Extension<State>;
+	state: State | undefined;
 };
 
-// The extensions of a live session.
-export const start_extensions = (
+// Look up the state by the definition that created it, not by its class.
+export function extension_state<State>(
+	slots: readonly ExtensionSlot[],
+	definition: Extension<State>,
+) {
+	return slots.find(
+		(slot): slot is ExtensionSlot<State> =>
+			slot.extension === definition,
+	)?.state;
+}
+
+export function start_extensions(
 	live: LiveContext,
 	list: readonly Extension[] = extensions,
-): ExtensionSlot[] =>
-	check_tool_names(
-		list.map((extension) => ({
-			extension,
-			state: extension.start?.(live),
-		})),
+): ExtensionSlot[] {
+	const active = list.filter(
+		({ id, switch: option }) =>
+			!option ||
+			!live.extensions ||
+			live.extensions.add(id, option.label, option.hint),
 	);
 
-// The team of the agents extension, once it is bound.
-const team_slot = (slots: readonly ExtensionSlot[]) =>
-	slots
-		.map(({ state }) => state)
-		.find((state) => state instanceof TeamSlot);
+	const slots: ExtensionSlot[] = active.map((extension) => ({
+		extension,
+		state: extension.start?.(live),
+	}));
+
+	// Share one registry, even when a test starts just a bundled module.
+	let registry = extension_state(slots, user);
+
+	for (const { id, setup } of active) {
+		if (!setup) continue;
+
+		if (!registry) {
+			registry = new UserSlot(live);
+			slots.push({ extension: user, state: registry });
+		}
+
+		const { found } = registry;
+
+		const registered = found.register(setup, id).catch((error) => {
+			found.failed.push({ file: id, error: String(error) });
+		});
+
+		registry.ready = Promise.all([registered, registry.ready]).then(
+			() => {},
+		);
+	}
+
+	return check_tool_names(slots);
+}
+
+export const team_slot = (slots: readonly ExtensionSlot[]) =>
+	extension_state(slots, agents);
 
 export const team_of = (slots: readonly ExtensionSlot[]) =>
 	team_slot(slots)?.team;
@@ -83,10 +126,8 @@ export const connect_peers = (
 	slots: readonly ExtensionSlot[],
 	workspace: string,
 	services: AppServices,
-) => team_slot(slots)?.connect(workspace, services);
+) => extension_state(slots, agents)?.connect(workspace, services);
 
-// The agents the panel lists: the team's, and after them the agents a
-// resumed session left, ended and read-only.
 export const agents_port = (
 	slots: () => readonly ExtensionSlot[],
 	services?: Pick<AppServices, 'ended_agents'>,
@@ -98,41 +139,26 @@ export const agents_port = (
 		: team;
 };
 
-// The sandbox extension's keys, settings and agent sandboxes.
 export const sandbox_setup_of = (slots: readonly ExtensionSlot[]) =>
-	slots
-		.map(({ state }) => state)
-		.find((state) => state instanceof SandboxSetup);
+	extension_state(slots, sandbox);
 
-// What the model is told of the user's own extensions.
 export const user_extensions_of = (slots: readonly ExtensionSlot[]) =>
-	slots
-		.map(({ state }) => state)
-		.find((state) => state instanceof UserSlot)
-		?.info();
+	extension_state(slots, user)?.info();
 
-// The MCP servers the settings panel (F2) lists and turns on and off.
 export const mcp_servers_of = (slots: readonly ExtensionSlot[]) =>
-	slots
-		.map(({ state }) => state)
-		.find((state) => state instanceof McpSlot)?.servers;
+	extension_state(slots, mcp)?.servers;
 
-// Gives the agents extension its team, once the coordinator's
-// conversation exists. Not called in the offline demo.
 export function bind_team(
 	slots: readonly ExtensionSlot[],
 	...args: Parameters<TeamSlot['bind']>
 ) {
-	for (const { state } of slots)
-		if (state instanceof TeamSlot) state.bind(...args);
+	extension_state(slots, agents)?.bind(...args);
 }
 
-// The tools the extensions offer the model, for each turn.
 export const extension_tools = (
 	slots: readonly ExtensionSlot[],
 ): ExtraTool[] => slots.flatMap(slot_tools);
 
-// What the extensions report about the files a turn changed, in order.
 export const extension_report =
 	(slots: readonly ExtensionSlot[]): ChangeReporter =>
 	async (files, signal) => {
@@ -148,22 +174,15 @@ export const extension_report =
 		return texts.join('\n\n') || undefined;
 	};
 
-// What the conversation takes from the extensions: their tools for each
-// turn, the report after a turn that changed files, and what the user's
-// own extensions do around every tool call.
 export const extension_ports = (slots: readonly ExtensionSlot[]) => ({
 	extra_tools: () => extension_tools(slots),
 	report: extension_report(slots),
-	hooks: () =>
-		slots
-			.map(({ state }) => state)
-			.find((state) => state instanceof UserSlot)?.hooks,
+	hooks: () => extension_state(slots, user)?.hooks,
 });
 
 const slot_tools = ({ extension, state }: ExtensionSlot) =>
 	extension.tools?.(state) ?? [];
 
-// Fails at startup when two extensions offer a tool of one name.
 function check_tool_names(slots: ExtensionSlot[]) {
 	const owners = new Map<string, string>();
 
@@ -178,11 +197,11 @@ function check_tool_names(slots: ExtensionSlot[]) {
 			owners.set(name, slot.extension.id);
 		}
 
-	for (const { state } of slots) {
-		if (!(state instanceof UserSlot)) continue;
-		const others = slots.filter((slot) => slot.state !== state);
+	const registry = extension_state(slots, user);
 
-		state.found.extension_owns = (name) =>
+	if (registry) {
+		const others = slots.filter((slot) => slot.extension !== user);
+		registry.found.extension_owns = (name) =>
 			others.some(
 				(slot) =>
 					slot.extension.owns_tool?.(name) ||
@@ -193,7 +212,6 @@ function check_tool_names(slots: ExtensionSlot[]) {
 	return slots;
 }
 
-// The extensions of the offline demo and tests: nothing started.
 export const offline_extensions = (
 	list: readonly Extension[] = extensions,
 ): ExtensionSlot[] =>
@@ -201,7 +219,15 @@ export const offline_extensions = (
 		list.map((extension) => ({ extension, state: undefined })),
 	);
 
-// Runs a command and makes the panel it asks for, from the same extension.
+const slot_commands = ({ extension, state }: ExtensionSlot) => [
+	...extension.commands,
+	...(extension.additional_commands?.(state) ?? []),
+];
+
+// One live list for the picker, /help, typed commands and the model.
+export const session_commands = (slots: readonly ExtensionSlot[]) =>
+	commands_with(slots.flatMap(slot_commands));
+
 async function opened(
 	part: MountedExtension,
 	name: string,
@@ -218,41 +244,41 @@ async function opened(
 	return { kind: 'open', panel };
 }
 
-// An extension command's result, with a panel it opens already made.
 export type RunResult = ExtensionRun<ExtensionPanel>;
 
-// The extensions inside one running app. Made while the app component
-// starts, so extensions can use Svelte lifecycle hooks.
+// Mount once per app, but read contributions at use time: project trust and
+// asynchronous setup can change the list without remounting the terminal.
 export class MountedExtensions {
-	readonly #parts: {
-		commands: readonly ExtensionCommand[];
-		part: MountedExtension;
-	}[];
+	readonly #slots: readonly ExtensionSlot[];
+	readonly #parts: MountedExtension[];
 
 	constructor(slots: readonly ExtensionSlot[], host: ExtensionHost) {
-		this.#parts = slots.map(({ extension, state }) => ({
-			commands: extension.commands,
-			part: extension.mount(host, state),
-		}));
+		this.#slots = slots;
+		this.#parts = slots.map(({ extension, state }) =>
+			extension.mount(host, state),
+		);
 	}
 
-	// The result of an extension's command, or undefined when no extension has it.
+	get commands() {
+		return session_commands(this.#slots);
+	}
+
 	run(name: string, args: string): Promise<RunResult> | undefined {
-		const owner = this.#parts.find((p) =>
-			p.commands.some((c) => c.id === name),
+		const owner = this.#parts.find(
+			(part, i) =>
+				part.run &&
+				slot_commands(this.#slots[i]).some((c) => c.id === name),
 		);
 
-		return owner?.part.run && opened(owner.part, name, args);
+		return owner && opened(owner, name, args);
 	}
 
-	// True when an extension used the key.
 	key(key: ExtensionKey) {
-		return this.#parts.some(({ part }) => part.key?.(key));
+		return this.#parts.some((part) => part.key?.(key));
 	}
 
-	// The first busy extension's composer title.
 	get title() {
-		for (const { part } of this.#parts) {
+		for (const part of this.#parts) {
 			const title = part.title?.();
 
 			if (title) return title;
@@ -261,12 +287,11 @@ export class MountedExtensions {
 		return '';
 	}
 
-	// True while an extension waits for the user.
 	get waiting() {
-		return this.#parts.some(({ part }) => part.waiting?.());
+		return this.#parts.some((part) => part.waiting?.());
 	}
 
 	dispose() {
-		for (const { part } of this.#parts) part.dispose?.();
+		for (const part of this.#parts) part.dispose?.();
 	}
 }

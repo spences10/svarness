@@ -45,10 +45,10 @@
 	};
 
 	const drafts = $state<Draft[]>(
-		items.map(() => ({
+		items.map((item) => ({
 			filter: '',
 			ticked: new SvelteSet<string>(),
-			typing: false,
+			typing: !item.options.length,
 			text: '',
 		})),
 	);
@@ -134,7 +134,7 @@
 		const text = draft.text.trim();
 
 		if (text) confirm_answer({ picked, text });
-		else draft.typing = false;
+		else if (listed.length) draft.typing = false;
 	}
 
 	function submit() {
@@ -157,7 +157,7 @@
 				items.length + Number(complete),
 			);
 		} else if (key.name === 'escape') {
-			if (review) dismiss();
+			if (review || !listed.length) dismiss();
 			else if (draft.typing) draft.typing = false;
 			else return; // The picker dismisses the form.
 		} else if (
@@ -284,7 +284,7 @@
 					<Text
 						wrap
 						fg={error ? theme.danger : theme.muted}
-						content={`${error || 'Enter answer'} · Esc back to the list`}
+						content={`${error || 'Enter answer'} · Esc ${listed.length ? 'back to the list' : 'dismiss'}`}
 					/>
 				</Box>
 			{:else}

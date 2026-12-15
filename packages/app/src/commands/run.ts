@@ -75,6 +75,7 @@ function needed(services: AppServices | undefined, what: string) {
 // What the app mounts beside the core: extensions, and the agents panel.
 type CommandParts<Panel> = {
 	extensions?: {
+		readonly commands: readonly Choice[];
 		run(
 			name: string,
 			args: string,
@@ -83,10 +84,14 @@ type CommandParts<Panel> = {
 	agents?: AgentNav;
 };
 
-function split_slash(text: string) {
+function split_slash(text: string, available?: readonly Choice[]) {
 	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
 		text.trim(),
 	)!;
+
+	// A disabled command must not be reachable by typing it directly.
+	if (name && available && !available.some((c) => c.id === name))
+		throw unknown_command(name);
 
 	return { name, args };
 }
@@ -99,7 +104,11 @@ export async function run_command<Panel = never>(
 	models?: ModelServices,
 	parts: CommandParts<Panel> = {},
 ): Promise<Result<Panel>> {
-	const { name, args } = split_slash(text);
+	const { name, args } = split_slash(
+		text,
+		parts.extensions?.commands,
+	);
+
 	const own = parts.extensions?.run(name, args);
 
 	if (own) return own;
@@ -181,8 +190,9 @@ export async function run_command<Panel = never>(
 			return agents_command(args, parts.agents);
 
 		default:
-			throw new Error(
-				`Unknown command /${name}. Type /help to browse.`,
-			);
+			throw unknown_command(name);
 	}
 }
+
+const unknown_command = (name: string) =>
+	new Error(`Unknown command /${name}. Type /help to browse.`);

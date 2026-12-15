@@ -206,7 +206,7 @@ function track_agents(
 		services,
 		stores.history,
 		workspace,
-		(id, name) => live?.agent_sessions.saves?.saved_status(id, name),
+		(id, name) => live?.team?.saves?.saved_status(id, name),
 	);
 }
 

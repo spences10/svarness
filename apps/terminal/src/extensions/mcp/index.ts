@@ -14,6 +14,10 @@ import LoginPanel from './login-panel.svelte';
 // connected in the background; their tools go to the model.
 export const mcp: Extension<McpSlot> = {
 	id: 'mcp',
+	switch: {
+		label: 'MCP',
+		hint: 'Connect configured servers and offer their tools to the model.',
+	},
 	commands: mcp_commands,
 	start(live) {
 		const session = new McpSession({

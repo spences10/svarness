@@ -5,7 +5,7 @@
 //     export default function (svarness: ExtensionApi) { … }
 //
 // This file imports nothing, so the build ships it as it is
-// (dist/extension.d.ts). docs/extensions.md describes the API.
+// (dist/extension.d.ts). docs/custom-extensions.md describes the API.
 
 // Any JSON value.
 export type ExtensionJson =
@@ -31,11 +31,17 @@ export type ExtensionToolCall = {
 export type ExtensionContext = {
 	// The workspace folder.
 	cwd: string;
-	// Aborts when the turn is stopped.
+	// Aborts when the turn is stopped or the extension is unloaded.
 	signal: AbortSignal;
 	ui: {
 		// False when the user says no, dismisses the question or the turn stops.
 		confirm(question: string, detail?: string): Promise<boolean>;
+		// Both return undefined on dismissal or cancellation.
+		select(
+			question: string,
+			options: readonly string[],
+		): Promise<string | undefined>;
+		input(question: string): Promise<string | undefined>;
 		// Shows a line under the composer.
 		notify(text: string): void;
 	};
@@ -53,6 +59,29 @@ export type ToolResultHandler = (
 	result: ExtensionToolCall & { text: string; is_error: boolean },
 	ctx: ExtensionContext,
 ) => ExtensionAnswer<{ text: string }>;
+
+export type FilesChangedHandler = (
+	changes: { files: readonly string[] },
+	ctx: ExtensionContext,
+) => ExtensionAnswer<string>;
+
+// A slash command. The name does not include the slash.
+export type ExtensionSlashCommand = {
+	name: string;
+	description: string;
+	// Choosing it in the picker types the command instead of running it.
+	takes_args?: boolean;
+	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
+};
+
+// A choice in F2, keyed within this file.
+export type ExtensionSetting = {
+	key: string;
+	label: string;
+	hint: string;
+	options: readonly { value: string; label: string }[];
+	default: string;
+};
 
 // A tool the model may call.
 export type ExtensionTool = {
@@ -110,11 +139,20 @@ export type ExtensionTheme = {
 
 // What an extension's default export is called with.
 export type ExtensionApi = {
+	// The workspace folder, available during setup.
+	readonly cwd: string;
 	// Before any tool runs: `{ block: true }` stops the call and the model
 	// reads the reason.
 	on(event: 'tool_call', handler: ToolCallHandler): void;
 	// After a tool ran: `{ text }` is what the model reads instead.
 	on(event: 'tool_result', handler: ToolResultHandler): void;
+	// After a turn applied file changes. Return Markdown to append to the reply.
+	on(event: 'files_changed', handler: FilesChangedHandler): void;
+	// Release resources on unload, failed setup or an edit check.
+	on_dispose(handler: () => void): void;
+	register_command(command: ExtensionSlashCommand): void;
+	// Returns a function that reads the current choice.
+	register_setting(setting: ExtensionSetting): () => string;
 	register_tool(tool: ExtensionTool): void;
 	register_theme(theme: ExtensionTheme): void;
 	// Small things an extension needs often, and detectors svarness ships

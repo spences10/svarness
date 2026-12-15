@@ -184,7 +184,7 @@ for (const file of await readdir(eval_checks))
 // the user's own imports. The source imports nothing and declares only
 // types, so it is a declaration file as it stands.
 await copyFile(
-	join(here, 'src/extensions/user/api.ts'),
+	join(here, '../../packages/domain/src/extension-api.ts'),
 	join(dist, 'extension.d.ts'),
 );
 

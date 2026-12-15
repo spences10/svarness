@@ -5,6 +5,7 @@ import type {
 } from '@svarness/app/extensions/types';
 import type { ChangeReporter } from '@svarness/core';
 import type { ExtensionResult, ExtraTool } from '@svarness/domain';
+import type { ExtensionApi } from '@svarness/domain/extension-api';
 import type { Theme } from '@svarness/presentation';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
@@ -71,7 +72,15 @@ export type MountedExtension = {
 // it adds to the app. Listed in extensions/index.ts.
 export type Extension<State = unknown> = {
 	id: string;
+	// A switch in F2. Omit for infrastructure such as the file loader.
+	switch?: { label: string; hint: string };
 	commands: readonly ExtensionCommand[];
+	// File extensions can finish loading after the app is mounted.
+	additional_commands?(
+		state: State | undefined,
+	): readonly ExtensionCommand[];
+	// Bundled modules that use the same API as extension files.
+	setup?: (api: ExtensionApi) => void | Promise<void>;
 	// Called once per live session; the result is passed to mount.
 	start?(live: LiveContext): State;
 	// Called once while the app starts, so Svelte lifecycle hooks work here.
