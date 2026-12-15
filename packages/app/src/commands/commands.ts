@@ -214,5 +214,5 @@ export const capabilities_summary = (
 	'The user can type slash commands (' +
 	list.map((c) => c.label).join(' ') +
 	'), @ to search workspace files and folders (Ctrl+G previews, Enter inserts a path only), drag in image paths, and press F2 for settings. ' +
-	'In the composer ! runs a shell command and shares output on the next turn; !! keeps it local. ' +
+	'In the composer ! and !! run immediately, even during a reply. ! shares output on the next turn; !! keeps it local. ' +
 	'You can suggest them when they fit, for example /watch to pin something live or /observability to open the dashboard.';

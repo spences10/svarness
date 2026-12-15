@@ -23,7 +23,7 @@ Handler: `onKeyPress` in
 | Up (empty composer, queue)   | Take the newest queued item back to edit                                         |
 | Backspace after `[Image #n]` | Remove that image attachment                                                     |
 | Hold Space (Talk on)         | Dictate at the caret; release to stop, Esc cancels (see talk)                    |
-| Esc while replying           | Stop the turn; queue sends                                                       |
+| Esc while busy               | Stop the newest running composer command, otherwise stop the turn                |
 | In `/observability tui`      | ↑/↓ select, Enter expand/inspect, `/` search, `s` sort, `t` type, `?` all keys   |
 | Ctrl+P in the trace          | Pin or unpin the live trace and return to the composer                           |
 | Ctrl+Z (empty composer)      | `/undo`                                                                          |

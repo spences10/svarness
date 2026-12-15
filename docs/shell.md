@@ -21,11 +21,14 @@ Neither command asks the model for a reply.
 
 [Composer commands](../packages/app/src/composer/controller.svelte.ts)
 run in the workspace, not in an agent's directory. Output opens as it
-arrives. Ctrl+O toggles it, Esc stops the command. A command sent
-while busy [queues](queue.md) instead of steering a reply. Both
-prefixes use the same shell environment and 120-second timeout. `!!`
-keeps the command out of the conversation, not its effects: files it
-changes are still on disk. `/undo` does not revert shell edits.
+arrives. Ctrl+O toggles it. Both prefixes run immediately, even while
+the model replies. Esc stops the newest running composer command
+without stopping the reply. `!` adds its result after the current
+turn, not to the request in progress. [Queued messages](queue.md) wait
+for running commands to finish. Both prefixes use the same shell
+environment and 120-second timeout. `!!` keeps the command out of the
+conversation, not its effects: files it changes are still on disk.
+`/undo` does not revert shell edits.
 
 ## From the model
 
