@@ -1,5 +1,5 @@
 // Limits, checks and messages the model's file tools share, here and in
-// a sandbox (packages/sandbox/src/tools.ts).
+// a sandbox (extensions/sandbox/src/tools.ts).
 import { write_bytes } from '@svarness/domain';
 import { relative } from 'node:path';
 

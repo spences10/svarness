@@ -12,7 +12,7 @@
 		"erasableSyntaxOnly": true,
 		"verbatimModuleSyntax": true
 	},
-	"include": ["packages"],
+	"include": ["extensions", "packages"],
 	"exclude": ["**/node_modules", "packages/eval/cases/**/fixture"],
 	"files": ["tools/vitest/matchers.ts"]
 }

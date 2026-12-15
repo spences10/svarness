@@ -1,6 +1,5 @@
 import { talk_commands } from '@svarness/app/extensions/commands';
-import { talk_command } from '@svarness/app/extensions/talk/commands';
-import { Talk } from '@svarness/talk';
+import { Talk, talk_command } from '@svarness/talk';
 import { extension_panel, type Extension } from '../extension.ts';
 import { Dictation } from './dictation.svelte.ts';
 import TalkPanel from './panel.svelte';

@@ -1,16 +1,14 @@
 import { mcp_commands } from '@svarness/app/extensions/commands';
-import { mcp_command } from '@svarness/app/extensions/mcp/commands';
-import { McpSlot } from '@svarness/app/extensions/mcp/servers.svelte';
 import { open_url } from '@svarness/app/system';
-import { mcp_auth_path, McpSession } from '@svarness/mcp';
+import {
+	mcp_auth_path,
+	mcp_command,
+	McpSession,
+	McpSlot,
+} from '@svarness/mcp';
 import { dirname, join } from 'node:path';
 import { extension_panel, type Extension } from '../extension.ts';
 import LoginPanel from './login-panel.svelte';
-
-export {
-	McpServers,
-	McpSlot,
-} from '@svarness/app/extensions/mcp/servers.svelte';
 
 // MCP servers from ~/.config/svarness/mcp.json and .svarness/mcp.json,
 // connected in the background; their tools go to the model.

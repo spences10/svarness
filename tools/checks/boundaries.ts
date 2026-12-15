@@ -97,10 +97,12 @@ function load_package(path: string): Package {
 	};
 }
 
+const package_groups = ['apps', 'extensions', 'packages'];
+
 function packages_in(root: string) {
 	const packages = [load_package(root)];
 
-	for (const group of ['apps', 'packages']) {
+	for (const group of package_groups) {
 		const path = resolve(root, group);
 
 		if (!existsSync(path)) continue;
@@ -453,7 +455,7 @@ export function inspect_boundaries(
 
 	issues.push(
 		...file_name_issues(
-			['apps', 'packages', 'tools'].flatMap((group) =>
+			[...package_groups, 'tools'].flatMap((group) =>
 				all_files(resolve(root, group)).map((file) =>
 					relative(root, file),
 				),

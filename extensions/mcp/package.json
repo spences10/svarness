@@ -1,0 +1,17 @@
+{
+	"name": "@svarness/mcp",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./testing": "./src/test/oauth.ts"
+	},
+	"scripts": {},
+	"dependencies": {
+		"@earendil-works/pi-mcp": "catalog:",
+		"@svarness/domain": "workspace:*",
+		"@svarness/model": "workspace:*",
+		"svelte": "catalog:",
+		"valibot": "catalog:"
+	}
+}

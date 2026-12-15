@@ -1,6 +1,6 @@
-import { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
+import { SandboxSetup } from '@svarness/sandbox';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

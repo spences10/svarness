@@ -10,6 +10,8 @@ export * from './contracts.ts';
 
 export * from './dashboard-context.ts';
 
+export * from './extension-result.ts';
+
 export * from './extra-tools.ts';
 
 export * from './limits.ts';

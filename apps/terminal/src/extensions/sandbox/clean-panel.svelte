@@ -1,8 +1,11 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
-	import type { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
-	import type { LeftOver, LeftSandbox } from '@svarness/sandbox';
 	import type { Theme } from '@svarness/presentation';
+	import type {
+		LeftOver,
+		LeftSandbox,
+		SandboxSetup,
+	} from '@svarness/sandbox';
 	import { onMount, untrack } from 'svelte';
 	import CommandPicker from '../../composer/command-picker.svelte';
 

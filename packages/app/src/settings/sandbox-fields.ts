@@ -5,7 +5,8 @@ import {
 } from '@svarness/sandbox';
 import type { Field, Settings } from './settings.svelte.ts';
 
-// What the Sandbox panel needs of the probes (extensions/sandbox/probes.svelte.ts).
+// What the Sandbox panel needs of the probes
+// (extensions/sandbox/src/probe/probes.svelte.ts).
 export type SandboxProbeView = {
 	probes: {
 		running: boolean;
@@ -28,7 +29,7 @@ export type SandboxText =
 	| 'sandbox_sites';
 
 // The sandbox rows of the settings panel. What they become for the
-// providers: parse_sandbox_settings (packages/sandbox/src/setup/settings.ts).
+// providers: parse_sandbox_settings (extensions/sandbox/src/setup/settings.ts).
 export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_providers',

@@ -1,5 +1,5 @@
 import { workflow_tool } from '@svarness/app/commands/eval-advice';
-import { SandboxSetup } from '@svarness/app/extensions/sandbox/setup';
+import { SandboxSetup } from '@svarness/sandbox';
 import type {
 	ExtensionCommand,
 	ExtensionKey,
@@ -20,7 +20,8 @@ import type {
 	MountedExtension,
 } from './extension.ts';
 import { lsp } from './lsp/index.ts';
-import { mcp, McpSlot } from './mcp/index.ts';
+import { McpSlot } from '@svarness/mcp';
+import { mcp } from './mcp/index.ts';
 import { sandbox } from './sandbox/index.ts';
 import { talk } from './talk/index.ts';
 import { user, UserSlot } from './user/index.ts';

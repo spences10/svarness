@@ -1,5 +1,5 @@
 import type { Questions } from '@svarness/ask-user';
-import type { ExtraTool } from '@svarness/domain';
+import type { ExtensionResult, ExtraTool } from '@svarness/domain';
 import type { Theme } from '@svarness/presentation';
 import type { SandboxSettings } from '@svarness/sandbox';
 import type { Choice } from '../commands/commands.ts';
@@ -13,14 +13,6 @@ export type ExtensionCommand = Choice & {
 	// Choosing it from the picker types `/name ` instead of running it.
 	takes_args?: boolean;
 };
-
-// What an extension command asks the app to do next.
-export type ExtensionResult =
-	| { kind: 'message'; text: string }
-	// Opens a panel the extension returns from `panel(id)`.
-	| { kind: 'panel'; panel: string }
-	// `after` runs once the app has cleared the command from the composer.
-	| { kind: 'done'; after?: () => void };
 
 // An extension command's result with the panel it opens already made.
 // `Panel` is what the app that draws it makes; this package does not know it.

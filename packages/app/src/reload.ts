@@ -3,9 +3,8 @@
 // the app ends when the reader closes it or when /reload asks for a new one.
 
 import { transcript_text, type Conversation } from '@svarness/core';
-import type { ChatMessage } from '@svarness/domain';
+import type { ChatMessage, ExtensionResult } from '@svarness/domain';
 import type { open_history } from '@svarness/history';
-import type { ExtensionResult } from './extensions/types.ts';
 import type { AppServices } from './services.ts';
 
 // What waiting on the app needs of the renderer, which opentui's has: it says
