@@ -1,4 +1,5 @@
-// Output stays closed unless the user opens it or the command fails.
+// Composer commands and failures open automatically.
+import { composer_command } from '@svarness/core';
 import type { ChatMessage, CommandRun } from '@svarness/domain';
 import { fromStore, writable } from 'svelte/store';
 import {
@@ -60,7 +61,7 @@ function newest_run(messages: readonly WithCommands[]) {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const message = messages[i];
 
-		if (message.role !== 'assistant' && !message.commands?.[0]?.bang)
+		if (message.role !== 'assistant' && !composer_command(message))
 			continue;
 
 		const run = message.commands?.findLast(
@@ -71,15 +72,9 @@ function newest_run(messages: readonly WithCommands[]) {
 	}
 }
 
-export function output_key(
-	key: { ctrl: boolean; name: string },
-	chat: {
-		messages: readonly WithCommands[];
-		display_messages?: readonly WithCommands[];
-	},
-) {
+export function output_key(key: { ctrl: boolean; name: string }) {
 	if (!key.ctrl || key.name !== 'o') return false;
-	const run = newest_run(chat.display_messages ?? chat.messages);
+	const run = newest_run(source());
 
 	if (run) flip(run);
 

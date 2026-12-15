@@ -1,5 +1,9 @@
 import type { open_context } from '@svarness/context';
-import { transcript_text, type Conversation } from '@svarness/core';
+import {
+	composer_command,
+	transcript_text,
+	type Conversation,
+} from '@svarness/core';
 import type {
 	ChatMessage,
 	PinnedWidget,
@@ -101,14 +105,11 @@ export function save_telemetry(
 // What is saved of the conversation, as plain data.
 export function snapshot_messages(
 	chat: Conversation,
-	interrupted = false,
+	closing = false,
 ): ChatMessage[] {
-	const last = chat.messages.at(-1);
-
-	const messages =
-		interrupted && last && last === chat.display_messages.at(-1)
-			? chat.messages.with(-1, interrupted_reply(last))
-			: chat.messages;
+	const messages = closing
+		? interrupted_messages(chat)
+		: chat.messages;
 
 	const context = session_context(chat, messages);
 
@@ -237,8 +238,19 @@ function session_identity(
 	};
 }
 
-// A quit can interrupt a reply. Keep the visible work, not a running
-// command or a reply that looks as though it finished normally.
+// A reply and several commands can be interrupted by the same quit.
+function interrupted_messages(chat: Conversation) {
+	const active =
+		chat.phase === 'replying' ? chat.messages.at(-1) : undefined;
+
+	return chat.closing_messages.map((message) =>
+		message === active ||
+		composer_command(message)?.status === 'running'
+			? interrupted_reply(message)
+			: message,
+	);
+}
+
 function interrupted_reply(reply: ChatMessage): ChatMessage {
 	const commands = reply.commands?.map((run) =>
 		run.status === 'running'
@@ -270,11 +282,7 @@ function session_writer(
 	const hooks: (() => void)[] = [];
 
 	function write(closing: boolean) {
-		const messages = snapshot_messages(
-			chat,
-			closing &&
-				(chat.phase === 'replying' || chat.phase === 'shell'),
-		);
+		const messages = snapshot_messages(chat, closing);
 
 		if (!messages.length) return;
 		const id = current();

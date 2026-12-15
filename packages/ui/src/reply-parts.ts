@@ -1,3 +1,4 @@
+import { command_marker, composer_command } from '@svarness/core';
 import type {
 	ChatMessage,
 	CheckResult,
@@ -10,7 +11,11 @@ import { getContext, setContext } from 'svelte';
 
 // Only the display gets read markers. Neither file paths nor markers enter
 // the model's transcript, and the parser still sees an append-only stream.
-export function display_reply({ text, reads }: ChatMessage) {
+export function display_reply(message: ChatMessage) {
+	// Render the card, never the user's shell input as Markdown.
+	if (composer_command(message)) return command_marker(0);
+	const { text, reads } = message;
+
 	if (!reads?.length) return text;
 	let result = '';
 	let start = 0;

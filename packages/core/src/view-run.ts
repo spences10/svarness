@@ -7,9 +7,9 @@ import {
 import {
 	max_items,
 	max_render_items,
-	type ViewData,
 	validate_template,
 	view_is_cut,
+	type ViewData,
 } from '@svarness/views';
 import { view_marker } from './markers.ts';
 
@@ -84,20 +84,13 @@ export async function create_view(
 		: shown;
 }
 
-// The model's way to build views in a reply. A view is taken while `live`
-// is true and `running` is still that reply.
+// Steering can change the current reply while a view is running.
 export function view_port(
 	runner: ViewRunner,
 	at: () => ChatMessage,
-	[live, running]: readonly [
-		() => boolean,
-		() => ChatMessage | undefined,
-	],
+	live: () => boolean,
 	signal: AbortSignal,
 ): ViewPort {
-	const current = (reply: ChatMessage) =>
-		live() && reply === running();
-
 	return {
 		create: (name, template, script) => {
 			const reply = at();
@@ -105,7 +98,7 @@ export function view_port(
 			return create_view(
 				runner,
 				reply,
-				() => current(reply),
+				() => live() && reply === at(),
 				signal,
 				{ name, template, script },
 			);

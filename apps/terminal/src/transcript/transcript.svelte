@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { Conversation } from '@svarness/core';
-	import type { ChatMessage } from '@svarness/domain';
 	import { splash_facts, type Theme } from '@svarness/presentation';
 	import Messages from '@svarness/ui/messages.svelte';
 	import Splash from '@svarness/ui/splash.svelte';
@@ -15,12 +14,7 @@
 		thinking_open,
 		settings,
 	}: {
-		chat: {
-			messages: readonly ChatMessage[];
-			display_messages?: readonly ChatMessage[];
-			phase: Conversation['phase'];
-			pin?: Conversation['pin'];
-		};
+		chat: Conversation;
 		theme: Theme;
 		// Shown as a reply while the conversation is empty.
 		welcome?: string;
@@ -46,7 +40,7 @@
 </script>
 
 <Messages
-	messages={chat.display_messages ?? chat.messages}
+	messages={chat.display_messages}
 	replying={chat.phase === 'replying'}
 	{theme}
 	{width}
@@ -54,7 +48,7 @@
 	{welcome}
 	compact={settings.activity_display === 'compact'}
 	open={thinking_open}
-	onpin={(id) => chat.pin?.(id)}
+	onpin={(id) => chat.pin(id)}
 >
 	{#snippet empty()}
 		{#if settings.splash !== 'off'}

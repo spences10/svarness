@@ -308,7 +308,7 @@
 			ctrl_enter: ctrl_enter_key(key),
 			remove_chip: () => composer.remove_chip(),
 			recall: (d) => composer.recall(d),
-			scrolled: (k) => scroll.key(k) || output_key(k, shown),
+			scrolled: (k) => scroll.key(k) || output_key(k),
 			ready,
 			idle,
 			draft: composer.draft,

@@ -3,7 +3,6 @@ import type {
 	ChatMessage,
 	ChatModel,
 	CommandRun,
-	CompactionSettings,
 	ConversationPhase,
 	ImageAttachment,
 	PinnedWidget,
@@ -12,11 +11,14 @@ import type {
 	UserInput,
 	WidgetRecord,
 	WidgetSource,
-	WidgetSourceInfo,
-	WorkspaceWriter,
 } from '@svarness/domain';
 import { last_request } from '@svarness/rules';
-import { revert_all, type RevertSummary } from './change-run.ts';
+import {
+	revert_all,
+	run_change,
+	type RevertSummary,
+} from './change-run.ts';
+import { run_command } from './command-run.ts';
 import {
 	apply_compaction,
 	model_message,
@@ -25,14 +27,10 @@ import {
 	sent_messages,
 	write_compaction,
 } from './compaction.ts';
-import {
-	composer_shell,
-	with_local_commands,
-	type LocalCommand,
-} from './composer-shell.ts';
+import { ComposerShell } from './composer-shell.svelte.ts';
 import type { ConversationOptions } from './conversation-options.ts';
+import { reply_tools } from './extra-tools.ts';
 import { MessageQueue } from './queue.svelte.ts';
-import { reply_ports } from './reply-ports.ts';
 import { record_reply_event } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
 import {
@@ -47,10 +45,12 @@ import { restore_transcript } from './transcript.ts';
 import { append_report, applied_paths } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
+import { view_port } from './view-run.ts';
 import {
 	add_reply_widget,
 	checked_source,
 	restart_pins,
+	widget_port,
 } from './widget-port.ts';
 import { Widget } from './widget.svelte.ts';
 
@@ -80,21 +80,24 @@ export class Conversation {
 	readonly can_run: boolean;
 
 	#model: ChatModel;
-	#writer?: WorkspaceWriter;
-	#report: ConversationOptions['report'];
+	readonly #options: ConversationOptions;
 	#turn?: AbortController;
 	#disposed = false;
 	#draining = false;
 	#suggestion: Suggestion;
 	// Requests beside the conversation, which usage listens to.
 	readonly side: SideRequests;
-	#compaction: () => CompactionSettings | undefined;
 	#compaction_due = once_per_request();
-	#sources: WidgetSource[];
-	#options: ConversationOptions;
-	#local = $state<LocalCommand[]>([]);
+	readonly sources: readonly WidgetSource[];
+	#shell = new ComposerShell();
 	readonly display_messages = $derived(
-		with_local_commands(this.messages, this.#local),
+		this.#shell.display(this.messages),
+	);
+	readonly shell_running = $derived(
+		this.#shell.started_at !== undefined,
+	);
+	readonly closing_messages = $derived(
+		this.#shell.closing(this.messages),
 	);
 	#next_widget = 1;
 	readonly redact: ConversationOptions['redact'];
@@ -115,12 +118,9 @@ export class Conversation {
 				!this.queue.items.length,
 			this.side.recorder('suggestion'),
 		);
-		this.#writer = options.writer;
-		this.queue = new MessageQueue(options.queue_modes);
-		this.#report = options.report;
-		this.#sources = options.sources ?? [];
 		this.#options = options;
-		this.#compaction = options.compaction ?? (() => undefined);
+		this.queue = new MessageQueue(options.queue_modes);
+		this.sources = options.sources ?? [];
 		this.can_write = !!options.writer;
 		this.can_run = !!options.shell;
 	}
@@ -141,25 +141,25 @@ export class Conversation {
 		const audio = this.#model.prepare_audio(wav, target);
 		const note = `[Voice note]\n${text.trim()}`;
 
-		return this.#send([{ text: note }], audio);
+		return this.send_batch([{ text: note }], audio);
 	}
 
-	send_batch(items: readonly UserInput[]) {
-		return this.#send(items);
-	}
-
-	async #send(items: readonly UserInput[], audio?: TurnAudio) {
+	async send_batch(items: readonly UserInput[], audio?: TurnAudio) {
 		if (this.#disposed || this.phase !== 'idle') return;
 		const user = joined_message(items);
 
 		if (!user.text) return;
 		this.dismiss_suggestion();
 
+		const { writer, shell, views, report, extra_tools } =
+			this.#options;
+
 		const history = sent_messages([...this.messages, user]);
 
 		this.error = undefined;
 		this.messages.push(user, empty_reply());
 		let reply = (this.#reply = this.messages.at(-1)!);
+		const at = () => reply;
 		const replies = [reply];
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
@@ -184,14 +184,22 @@ export class Conversation {
 
 					return [model_message(user)];
 				},
-				...reply_ports(
-					this,
-					this.#options,
-					() => reply,
-					live,
-					() => this.#reply,
-					signal,
-				),
+				context: this.#options.context?.(),
+				hooks: this.#options.hooks?.(),
+				on_change: writer
+					? (request) =>
+							run_change({ writer, reply, request, signal })
+					: undefined,
+				on_command: shell
+					? (request) =>
+							run_command({ runner: shell, reply, request, signal })
+					: undefined,
+				widgets: this.sources.length
+					? widget_port(this, live)
+					: undefined,
+				views: views ? view_port(views, at, live, signal) : undefined,
+				recall: this.#options.recall,
+				extra_tools: reply_tools(extra_tools?.() ?? [], at, live),
 			});
 		} catch (error) {
 			if (!live()) return;
@@ -203,7 +211,9 @@ export class Conversation {
 				this.#prune();
 				this.error = error_text(error);
 
-				return this.#settle(turn);
+				this.#settle(turn);
+
+				return false;
 			} else this.error = error_text(error);
 		}
 
@@ -212,13 +222,15 @@ export class Conversation {
 
 		const files = applied_paths(replies);
 
-		if (this.#report && files.length && !signal.aborted) {
+		if (report && files.length && !signal.aborted) {
 			// The model's reply can be saved while extensions report.
 			this.phase = 'checking';
-			await append_report(this.#report, files, reply, signal, live);
+			await append_report(report, files, reply, signal, live);
 		}
 
 		this.#settle(turn);
+
+		return true;
 	}
 
 	context_breakdown() {
@@ -234,7 +246,7 @@ export class Conversation {
 		const messages: ChatMessage[] = $state.snapshot(this.messages);
 
 		const plan = plan_compaction(messages, this.#model, {
-			settings: this.#compaction(),
+			settings: this.#options.compaction?.(),
 			force,
 		});
 
@@ -261,48 +273,43 @@ export class Conversation {
 		}
 	}
 
-	// Sends what is queued, if idle and not paused.
-	resume_queue() {
-		void this.#drain();
-	}
-
 	async run_bang(text: string) {
-		this.require_idle('running a command');
 		const { shell } = this.#options;
 
 		if (this.#disposed || !shell)
 			throw new Error('Shell commands are unavailable.');
-		const turn = (this.#turn = new AbortController());
-		this.phase = 'shell';
-		this.error = undefined;
-		this.run_started_at = Date.now();
+		this.dismiss_suggestion();
+		const running = this.#shell.run(text, shell);
+
+		if (this.phase === 'idle') {
+			this.phase = 'shell';
+			this.error = undefined;
+			this.run_started_at = this.#shell.started_at;
+		}
 
 		try {
-			await composer_shell(
-				text,
-				shell,
-				this.messages,
-				this.#local,
-				turn.signal,
-			);
+			await running;
 		} catch (error) {
-			if (!turn.signal.aborted) this.error = error_text(error);
+			this.error = error_text(error);
 		} finally {
-			this.#settle(turn);
+			this.#settle();
 		}
 	}
 
-	#settle(turn: AbortController) {
-		if (this.#turn !== turn) return;
+	#settle(turn?: AbortController) {
+		// A side command finishing must not settle a running model turn.
+		if (this.#turn !== turn || this.#disposed) return;
 
 		if (this.#reply) end_thinking(this.#reply);
 		this.#turn = undefined;
 		this.#reply = undefined;
 		this.activity = undefined;
-		this.run_started_at = undefined;
 		this.queue.settle();
-		this.phase = 'idle';
-		void this.#drain();
+		this.#shell.flush(this.messages);
+		this.run_started_at = this.#shell.started_at;
+		this.phase = this.shell_running ? 'shell' : 'idle';
+
+		if (this.phase === 'idle') this.resume_queue();
 	}
 
 	// Drops the suggestion, for instance because the user is sending now.
@@ -340,13 +347,17 @@ export class Conversation {
 
 		const item = this.queue.add(text, images, kind, before, mail);
 
-		if (this.phase === 'idle') void this.#drain();
+		if (this.phase === 'idle') this.resume_queue();
 
 		return item;
 	}
 
 	// Sends queued items in order while idle. A failed send stops it, and
 	// keeps the message for the next try; the next turn that ends restarts it.
+	resume_queue() {
+		void this.#drain();
+	}
+
 	async #drain() {
 		if (this.#draining) return;
 		this.#draining = true;
@@ -364,20 +375,16 @@ export class Conversation {
 				)
 					return;
 
-				// A shell command alone must never start a model request, even
-				// for a suggestion or an automatic summary.
-				if (this.queue.items[0]?.kind === 'shell') {
-					await this.run_bang(this.queue.shift()[0].text);
-					continue;
-				}
-
+				// Only a reply can trigger idle suggestions or compaction.
 				if (
 					!this.queue.items.length &&
-					this.display_messages.at(-1)?.commands?.[0]?.bang
+					this.display_messages.at(-1)?.role !== 'assistant'
 				)
 					return;
 
-				if (this.#compaction_due(this.messages, this.#compaction())) {
+				const settings = this.#options.compaction?.();
+
+				if (this.#compaction_due(this.messages, settings)) {
 					await this.compact(undefined, false).catch((error) => {
 						if (!this.#disposed)
 							this.error = `Compaction failed: ${error_text(error)}`;
@@ -403,21 +410,12 @@ export class Conversation {
 					} catch {
 						/* the app reports its own command errors */
 					}
-				} else {
-					const count = this.messages.length;
-					await this.send_batch(items);
-
-					if (this.messages.length === count)
-						this.queue.put_back(items);
-				}
+				} else if (!(await this.send_batch(items)))
+					this.queue.put_back(items);
 			}
 		} finally {
 			this.#draining = false;
 		}
-	}
-
-	get sources(): readonly WidgetSourceInfo[] {
-		return this.#sources;
 	}
 
 	// Widgets shown in the pinned area, oldest first.
@@ -447,7 +445,7 @@ export class Conversation {
 	watch(source: string, args: Record<string, string> = {}): Widget {
 		if (this.#disposed)
 			throw new Error('The conversation has ended.');
-		const found = checked_source(this.#sources, source, args);
+		const found = checked_source(this.sources, source, args);
 
 		const reply = this.phase === 'replying' ? this.#reply : undefined;
 		const id = this.#next_widget++;
@@ -524,9 +522,9 @@ export class Conversation {
 				this.unwatch(widget.id);
 	}
 
-	// Abort the reply in progress.
+	// Esc stops the newest composer command before the model turn.
 	stop() {
-		this.#turn?.abort();
+		if (!this.#shell.stop()) this.#turn?.abort();
 	}
 
 	// Undo the applied changes of the latest turn that has any. The text stays;
@@ -570,9 +568,7 @@ export class Conversation {
 			report_revert(this.#model, dropped, 'rewind', files, summary);
 			this.error = undefined;
 			this.messages.splice(turn.at_message);
-			this.#local = this.#local.filter(
-				({ at }) => at <= turn.at_message,
-			);
+			this.#shell.rewind(turn.at_message);
 			this.#prune();
 		}
 
@@ -599,13 +595,14 @@ export class Conversation {
 		if (!applied.length)
 			return { reverted: 0, stale: [], failed: [] };
 
-		if (!this.#writer)
-			throw new Error('This session cannot write files.');
+		const { writer } = this.#options;
+
+		if (!writer) throw new Error('This session cannot write files.');
 		const turn = (this.#turn = new AbortController());
 		this.phase = 'reverting';
 
 		try {
-			return await revert_all(this.#writer, applied, turn.signal);
+			return await revert_all(writer, applied, turn.signal);
 		} finally {
 			this.#settle(turn);
 		}
@@ -619,7 +616,7 @@ export class Conversation {
 		this.error = undefined;
 		this.#stop_widgets();
 		const restored = restore_transcript(messages);
-		this.#local = [];
+		this.#shell.rewind(-1);
 		this.messages = restored.messages;
 		this.#next_widget = restored.next_widget;
 		restart_pins(this, pins, this.#records);
@@ -628,6 +625,7 @@ export class Conversation {
 	dispose() {
 		this.#disposed = true;
 		this.#turn?.abort();
+		this.#shell.stop(true);
 		this.dismiss_suggestion();
 		this.#stop_widgets();
 	}

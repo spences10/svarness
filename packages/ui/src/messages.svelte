@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { chip_label } from '@svarness/core';
+	import { chip_label, composer_command } from '@svarness/core';
 	import type { ChatMessage } from '@svarness/domain';
 	import {
 		usage_line,
@@ -8,7 +8,6 @@
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './command-history.svelte';
-	import CommandView from './command-view.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import { get_primitives } from './primitives.ts';
 	import Reply from './reply.svelte';
@@ -43,14 +42,20 @@
 	} = $props();
 
 	const { Box, Text } = get_primitives();
+
+	const active = $derived(
+		replying
+			? messages.findLast((m) => m.role === 'assistant')
+			: undefined,
+	);
 </script>
 
 {#snippet body(text: string)}
 	<UserText {text} {theme} {open} {max_lines} />
 {/snippet}
 
-{#each messages as message, i (message)}
-	{@const streaming = replying && i === messages.length - 1}
+{#each messages as message (message)}
+	{@const streaming = message === active}
 	{#if message.compaction}
 		<CompactionCard
 			compaction={message.compaction}
@@ -59,11 +64,7 @@
 			{width}
 		/>
 	{/if}
-	{#if message.commands?.[0]?.bang}
-		<Box marginTop={1} flexShrink={0}>
-			<CommandView direct={message.commands[0]} {max_lines} {theme} />
-		</Box>
-	{:else if message.role === 'user'}
+	{#if message.role === 'user' && !composer_command(message)}
 		<Box
 			marginTop={1}
 			paddingX={1}

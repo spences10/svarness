@@ -9,7 +9,7 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { retry_frame_waits } from './test/frames.ts';
 
-async function shell_ui(width: number) {
+async function shell_ui(width: number, hold?: Promise<void>) {
 	const dir = mkdtempDisposableSync(join(tmpdir(), 'svarness-bang-'));
 	onTestFinished(() => dir.remove());
 	const sent: string[] = [];
@@ -18,6 +18,8 @@ async function shell_ui(width: number) {
 		{
 			async reply({ messages, on_event }) {
 				sent.push(messages.map((m) => m.text).join('\n'));
+
+				if (hold && sent.length === 1) await hold;
 				on_event({ type: 'text', delta: 'Model response' });
 			},
 		},
@@ -108,23 +110,36 @@ for (const width of [48, 120])
 		expect(sent).toEqual([]);
 	});
 
-test('Esc stops a streaming command and a queued command runs before the next prompt', async () => {
-	const { ui, keys, submit, sent, chat } = await shell_ui(100);
+test('both prefixes run during a reply; Esc stops only the command', async () => {
+	const hold = Promise.withResolvers<void>();
+	onTestFinished(() => hold.resolve());
+
+	const { ui, keys, submit, sent, chat } = await shell_ui(
+		100,
+		hold.promise,
+	);
+
+	await submit('first');
+	await until(() => chat.phase === 'replying');
 	await submit('!! printf $((120+3)); sleep 30');
 	await ui.waitForFrame(
-		(frame) => frame.includes('123') && frame.includes('Esc stop'),
+		(s) => s.includes('123') && s.includes('Esc stop command'),
 	);
-	await submit('! echo queued; exit 7');
-	await submit('why?');
-	await until(() => chat.queue.items.length === 2);
-	keys.pressEscape();
+	await submit('! echo $((20+22)); exit 7');
 	await ui.waitForFrame(
-		(frame) =>
-			frame.includes('Stopped') &&
-			frame.includes('exit 7') &&
-			frame.includes('Model response'),
+		(s) => s.includes('42') && s.includes('exit 7'),
 	);
-	expect(sent).toHaveLength(1);
-	expect(sent[0]).toContain('exit code 7');
-	expect(sent[0]).not.toContain('sleep');
+	expect(chat.queue.items).toEqual([]);
+	keys.pressEscape();
+	await ui.waitForFrame((s) => s.includes('Stopped'));
+	expect(chat.phase).toBe('replying');
+	await submit('why?');
+	await until(() => chat.queue.items.length === 1);
+	hold.resolve();
+	await until(() => sent.length === 2);
+	expect(sent[0]).toBe('first');
+	expect(sent[1]).toContain('Model response');
+	expect(sent[1]).toContain('exit code 7');
+	expect(sent[1]).toContain('42');
+	expect(sent[1]).not.toContain('sleep');
 });

@@ -13,6 +13,10 @@ import {
 	commands_summary,
 } from './command-run.ts';
 import {
+	composer_command,
+	shared_command,
+} from './composer-shell.svelte.ts';
+import {
 	change_marker,
 	check_marker,
 	transcript_lines,
@@ -92,9 +96,11 @@ export function transcript_text(message: ChatMessage) {
 	const { role, text, commands } = message;
 
 	// The user ran this in the workspace. Treat the result as output, not a request.
-	const run = commands?.[0];
+	const run = composer_command(message);
 
-	if (role === 'user' && run?.bang === '!') {
+	if (run) {
+		if (!shared_command(message)) return '';
+
 		const outcome =
 			run.status === 'done'
 				? `exit code ${run.exit_code ?? 'none'}`

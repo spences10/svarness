@@ -86,7 +86,10 @@ export class Composer<W extends { query: string }> {
 			draft: () => this.draft,
 			caret: () => this.caret,
 			dismissed: () => this.dismissed,
-			blocked: () => !!deps.feedback.busy || deps.panel(),
+			blocked: () =>
+				!!deps.feedback.busy ||
+				deps.panel() ||
+				!!shell_prefix(this.draft),
 			watch: deps.watch,
 			files: deps.files,
 		});
@@ -100,13 +103,11 @@ export class Composer<W extends { query: string }> {
 		const prefix = shell_prefix(this.draft);
 
 		if (
-			!prefix ||
-			this.#deps.agents.viewed ||
-			!this.#deps.chat().can_run
+			prefix &&
+			!this.#deps.agents.viewed &&
+			this.#deps.chat().can_run
 		)
-			return;
-
-		return shell_modes[prefix];
+			return shell_modes[prefix];
 	}
 
 	// The placeholder, or the suggested prompt in its place.
@@ -120,15 +121,19 @@ export class Composer<W extends { query: string }> {
 	// The key line under the composer.
 	keys(idle: boolean, pins: boolean) {
 		const mode = this.shell;
+		const chat = this.#deps.chat();
 
 		if (mode)
-			return `Enter ${idle ? 'run' : 'queue'} · ${mode.hint}${idle ? '' : ' · Esc stop'}`;
+			return `Enter run · ${mode.hint}${idle ? '' : ' · Esc stop'}`;
+
+		if (chat.shell_running && chat.phase === 'replying')
+			return 'Esc stop command · model keeps replying';
 
 		return key_hints({
 			idle,
 			pins,
-			shell: this.#deps.chat().phase === 'shell',
-			suggestion: !!this.#deps.chat().suggestion,
+			shell: chat.phase === 'shell',
+			suggestion: !!chat.suggestion,
 			enter_queues: this.#deps.enter_queues(),
 		});
 	}
@@ -307,18 +312,9 @@ export class Composer<W extends { query: string }> {
 					'Remove image attachments before running a command.',
 				);
 			this.attached.restore([]);
+			this.back.take();
 			input.clear();
 			this.#deps.scroll_bottom();
-
-			if (
-				chat.phase !== 'idle' ||
-				this.back.pending ||
-				(!chat.error && chat.queue.items.length)
-			) {
-				chat.enqueue(text, [], 'shell', this.back.take());
-
-				return;
-			}
 
 			return chat.run_bang(text);
 		}
