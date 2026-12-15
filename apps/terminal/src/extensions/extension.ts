@@ -1,18 +1,25 @@
 import type {
 	ExtensionCommand,
-	ExtensionKey,
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import type { ChangeReporter } from '@svarness/core';
 import type { ExtensionResult, ExtraTool } from '@svarness/domain';
-import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type {
+	ExtensionApi,
+	ExtensionComposer,
+	ExtensionKeyEvent,
+} from '@svarness/domain/extension-api';
 import type { Theme } from '@svarness/presentation';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { Component } from 'svelte';
 
 // What the app lends a mounted extension.
 export type ExtensionHost = {
+	// Only the built-in cursor meter needs the renderable.
 	composer: () => TextareaRenderable | undefined;
+	draft?(signal?: AbortSignal): ExtensionComposer | undefined;
+	// False while viewing an agent or outside the composer.
+	main?(): boolean;
 	theme: () => Theme;
 	// Shows an error under the composer.
 	report: (message: string) => void;
@@ -58,8 +65,10 @@ export type MountedExtension = {
 		args: string,
 	): ExtensionResult | Promise<ExtensionResult>;
 	panel?(id: string): ExtensionPanel | undefined;
-	// A key press or repeat while the composer has the keys. True when used.
-	key?(key: ExtensionKey): boolean;
+	// Only while the composer has focus. True when used.
+	key?(key: ExtensionKeyEvent): boolean;
+	// Focus was lost. A held key might not get a release.
+	blur?(): void;
 	// The composer's title while the extension is busy; empty otherwise.
 	title?(): string;
 	// True while it waits for the user, e.g. a question to answer. The tab
@@ -80,7 +89,7 @@ export type Extension<State = unknown> = {
 		state: State | undefined,
 	): readonly ExtensionCommand[];
 	// Bundled modules that use the same API as extension files.
-	setup?: (api: ExtensionApi) => void | Promise<void>;
+	setup?(api: ExtensionApi, state: State): void | Promise<void>;
 	// Called once per live session; the result is passed to mount.
 	start?(live: LiveContext): State;
 	// Called once while the app starts, so Svelte lifecycle hooks work here.

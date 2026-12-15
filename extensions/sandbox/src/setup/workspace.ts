@@ -3,7 +3,7 @@
 // name starts with an id of the workspace's path, so clean-up finds
 // this workspace's sandboxes without sending the path to the provider.
 import { createHash } from 'node:crypto';
-import type { BuiltProvider } from './plan.ts';
+import type { BuiltProvider, SkippedProvider } from './plan.ts';
 
 /** Eight hex characters of the path's SHA-256. */
 export const workspace_id = (cwd: string) =>
@@ -39,7 +39,7 @@ export type LeftOver = {
  * is probing now.
  */
 export async function left_over(
-	providers: readonly BuiltProvider[],
+	providers: readonly (BuiltProvider | SkippedProvider)[],
 	cwd: string,
 	live: ReadonlySet<string> = new Set(),
 	elsewhere: (name: string) => boolean = () => false,
@@ -50,7 +50,18 @@ export async function left_over(
 	const found: LeftOver = { sandboxes: [], failed: [] };
 
 	await Promise.all(
-		providers.map(async ({ entry, provider }) => {
+		providers.map(async (built) => {
+			if ('reason' in built) {
+				found.failed.push({
+					label: built.entry.label,
+					error: built.reason,
+				});
+
+				return;
+			}
+
+			const { entry, provider } = built;
+
 			try {
 				for (const {
 					name,

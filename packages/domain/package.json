@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./extension-api": "./src/extension-api.ts"
+		"./extension-api": "./src/extension-api.ts",
+		"./extension-sandbox": "./src/extension-sandbox.ts"
 	}
 }

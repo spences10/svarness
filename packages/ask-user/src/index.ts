@@ -1,3 +1,5 @@
+export { extension_ui } from './extension.ts';
+
 export {
 	answer_fits,
 	max_text,

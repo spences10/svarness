@@ -427,6 +427,36 @@ test('session: disabled servers are listed and not connected', async () => {
 	expect(s.tools()).toEqual([]);
 });
 
+test.each(['restart', 'reconnect'] as const)(
+	'session: stopping during a %s cannot bring tools back',
+	async (action) => {
+		let connections = 0;
+
+		const s = session({
+			local: () => {
+				connections++;
+
+				return fake_server([sum_tool], () => ({ content: [] }));
+			},
+		});
+
+		let offered: string[] = [];
+		s.listen(() => {
+			offered = s.tools().map((tool) => tool.name);
+		});
+		await s.start();
+		expect(offered).toEqual(['mcp__local__sum']);
+
+		const pending =
+			action === 'restart' ? s.restart() : s.reconnect('local');
+
+		expect(offered).toEqual([]);
+		await Promise.all([pending, s.stop()]);
+		expect(s.tools()).toEqual([]);
+		expect(connections).toBe(1);
+	},
+);
+
 test('session: a restart after trust connects the project servers', async () => {
 	write(files.user, { mcpServers: { u: { command: 'x' } } });
 	write(files.project, { mcpServers: { p: { command: 'y' } } });

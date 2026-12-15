@@ -11,6 +11,10 @@ by default, but dictation is off until `/talk setup`. To disable both
 `/talk` and its shortcut, use
 [F2 → Extensions](settings.md#extensions).
 
+Talk transcribes speech into an editable draft. Sending
+[native audio](custom-extensions.md#send-native-audio) to the chat
+model is an extension API, not a `/talk` mode.
+
 - Hold Space for 300 ms to record; release to stop. A quick tap is
   still a space. Terminals with the kitty keyboard protocol report the
   release; in others, recording stops 180 ms after the key stops

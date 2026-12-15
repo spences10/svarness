@@ -412,14 +412,20 @@ test('the coding-preferences example blocks what its rules name and lets the res
 	);
 });
 
-test('the published types import nothing, so the build can ship the file as it is', () => {
-	const source = readFileSync(
-		new URL(import.meta.resolve('@svarness/domain/extension-api')),
-		'utf8',
-	);
+test('the published declarations only refer to types shipped beside them', () => {
+	for (const name of ['extension-api', 'extension-sandbox']) {
+		const source = readFileSync(
+			new URL(import.meta.resolve(`@svarness/domain/${name}`)),
+			'utf8',
+		);
 
-	expect(source).not.toMatch(/^\s*import\b/m);
-	expect(source).not.toMatch(/^export (?!type\b)/m);
+		expect(source).not.toMatch(/^(?:import|export) (?!type\b)/m);
+
+		for (const [, path] of source.matchAll(
+			/^(?:import|export) type [^;]*?\bfrom ['"]([^'"]+)['"]/gm,
+		))
+			expect(path).toBe('./extension-sandbox.js');
+	}
 });
 
 test('an edited file loads as edited the next time, in the same process (/reload)', async () => {

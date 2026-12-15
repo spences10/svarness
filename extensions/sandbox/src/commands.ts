@@ -15,14 +15,12 @@ export function sandbox_status_text(setup: SandboxSetup) {
 	const plan = setup.plan();
 	const keys = setup.keys();
 
-	const lines = setup.providers.flatMap((entry) => {
+	const lines = setup.providers.map((entry) => {
 		const ready = plan?.ready.find((r) => r.entry.id === entry.id);
 
 		const skipped = plan?.skipped.find(
 			(s) => s.entry.id === entry.id,
 		);
-
-		if (!ready && !skipped && !entry.key) return [];
 
 		let state: string;
 
@@ -31,9 +29,11 @@ export function sandbox_status_text(setup: SandboxSetup) {
 
 			state = `ready · network: ${network_text(ready.options.network)}${image ? ` · ${image}` : ''}`;
 		} else if (skipped) state = skipped.reason;
+		else if (!entry.key)
+			state = `add ${entry.id} to Sandbox providers (F2)`;
 		else state = keys[entry.id] ? 'key stored' : 'no key';
 
-		return [`${entry.label} (${entry.id}) · ${state}`];
+		return `${entry.label} (${entry.id}) · ${state}`;
 	});
 
 	const ignored = plan?.unknown.length

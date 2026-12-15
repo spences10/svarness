@@ -49,6 +49,8 @@ export type AppServices = {
 	}[];
 	// The session the conversation is in now.
 	current_session(): string;
+	// Aborts on any session switch or when the app closes.
+	session_signal?(): AbortSignal;
 	// The current session's name and where it came from; absent until the
 	// session is saved or named.
 	// The current session's title, or '' before it has one. Reactive: it

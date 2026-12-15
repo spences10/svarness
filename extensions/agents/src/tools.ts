@@ -184,12 +184,12 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 			required: ['name', 'task'],
 		},
 		spawn_schema,
-		async (spec, _signal, call) => {
+		async (spec, signal, call) => {
 			if (!choices && (spec.model || spec.thinking))
 				throw new Error(
 					'This session cannot choose a model for an agent.',
 				);
-			const agent = await team.open({ ...spec, call });
+			const agent = await team.open({ ...spec, call }, signal);
 
 			return [
 				`Agent ${agent.name} is ${agent.status}${place_text(agent)}.`,

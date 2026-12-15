@@ -16,7 +16,7 @@ import { sandbox_text } from './describe.ts';
 import { SandboxLimits } from './managed.ts';
 import {
 	build_providers,
-	keyed_providers,
+	cleanup_providers,
 	sandbox_plan,
 } from './plan.ts';
 import type { SandboxSettings } from './settings.ts';
@@ -364,7 +364,7 @@ test('built providers share the limit; clean-up finds only this workspace', asyn
 	await ada.stop();
 	await built.provider.open(sandbox_name('/work/b', 'cy'));
 
-	const providers = await keyed_providers({ keyed: 'k1' }, base, [
+	const providers = await cleanup_providers({ keyed: 'k1' }, base, [
 		keyed,
 	]);
 
@@ -447,7 +447,7 @@ test("clean-up lists image probes' sandboxes, unless this session is probing", a
 	await built.provider.open('svarness-probe-abc12345');
 	await built.provider.open(sandbox_name('/work/a', 'ada'));
 
-	const providers = await keyed_providers({ keyed: 'k1' }, base, [
+	const providers = await cleanup_providers({ keyed: 'k1' }, base, [
 		keyed,
 	]);
 

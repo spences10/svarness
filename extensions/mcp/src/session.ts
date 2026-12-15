@@ -124,18 +124,22 @@ export class McpSession {
 	readonly #taken = new Set<string>();
 	#problems: string[] = [];
 	#untrusted: string[] = [];
-	#started: Promise<void> = Promise.resolve();
+	#settled: Promise<void> = Promise.resolve();
+	#trusted: McpSessionOptions['trusted'];
 	readonly #listeners = new Set<() => void>();
 
 	constructor(options: McpSessionOptions) {
 		this.#options = options;
+		this.#trusted = options.trusted;
 	}
 
 	// Reads the config files and connects the enabled servers in the
 	// background. The promise settles when every server has connected or
-	// failed; the app does not wait for it.
-	start(): Promise<void> {
-		const { cwd, files, env, trusted } = this.#options;
+	// failed; the app does not wait for it. The trust reader supplied at
+	// setup also governs future restarts.
+	start(trusted = this.#trusted): Promise<void> {
+		this.#trusted = trusted;
+		const { cwd, files, env } = this.#options;
 		const loaded = load_mcp(files, cwd, env, trusted?.() ?? false);
 
 		this.#problems = loaded.problems;
@@ -155,7 +159,7 @@ export class McpSession {
 			});
 		this.#changed();
 
-		return (this.#started = Promise.all(
+		return (this.#settled = Promise.all(
 			loaded.servers
 				.filter((server) => server.enabled)
 				.map((server) => this.#connect(server)),
@@ -177,12 +181,11 @@ export class McpSession {
 	// Closes every server and starts again from the config files, for when
 	// the folder's trust changes.
 	async restart(): Promise<void> {
-		await this.stop();
-		await this.#started;
-		this.#servers.clear();
-		this.#taken.clear();
+		const closing = this.stop();
+		await closing;
 
-		return this.start();
+		// A second restart or disposal supersedes this one.
+		if (this.#settled === closing) return this.start();
 	}
 
 	async #connect(server: McpServer) {
@@ -208,6 +211,8 @@ export class McpSession {
 					transport_of(server, live.auth),
 			);
 			const listed = await client.listTools();
+
+			if (live.client !== client) return;
 
 			const group = {
 				name: mcpNamespace(server.name),
@@ -306,10 +311,14 @@ export class McpSession {
 	// session if it was disabled.
 	async reconnect(name: string) {
 		const live = this.#live(name);
+		const server = { ...live.server, enabled: true };
+		live.server = server;
+		const closing = this.#close(live);
+		this.#changed();
+		await closing;
 
-		await this.#close(live);
-		live.server = { ...live.server, enabled: true };
-		await this.#connect(live.server);
+		if (this.#servers.get(name) === live && live.server === server)
+			await this.#connect(server);
 	}
 
 	// Turns a server on or off and keeps it so, as Pi's /mcp does:
@@ -326,11 +335,12 @@ export class McpSession {
 
 		if (enabled) await this.reconnect(name);
 		else {
-			await this.#close(live);
 			live.server = { ...live.server, enabled: false };
 			live.status = { ...live.status, state: 'disabled' };
 			delete live.status.error;
+			const closing = this.#close(live);
 			this.#changed();
+			await closing;
 		}
 
 		return path;
@@ -433,9 +443,23 @@ export class McpSession {
 		];
 	}
 
-	async stop() {
-		await Promise.all(
-			[...this.#servers.values()].map((live) => this.#close(live)),
+	stop(): Promise<void> {
+		// Withdraw tools before waiting for processes to exit. Keep the same
+		// promise for restart to check against a later stop.
+		const closing = [...this.#servers.values()].map((live) =>
+			this.#close(live),
 		);
+
+		this.#servers.clear();
+		this.#taken.clear();
+
+		const settled = Promise.all([this.#settled, ...closing]).then(
+			() => undefined,
+		);
+
+		this.#settled = settled;
+		this.#changed();
+
+		return settled;
 	}
 }

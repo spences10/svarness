@@ -1,4 +1,11 @@
-export type AskOption = { label: string; description?: string };
+import type {
+	ExtensionQuestion,
+	ExtensionSelection,
+} from '@svarness/domain/extension-api';
+
+export type AskOption = NonNullable<
+	ExtensionQuestion['options']
+>[number];
 
 // A question as the model wrote it, or as the app asks one (project trust).
 export type AskSpec = {
@@ -9,15 +16,14 @@ export type AskSpec = {
 	multiple: boolean;
 	// The user may type an answer instead of, or as well as, picking.
 	free_text: boolean;
+	// Only for a single text prompt, never a form with a review screen.
+	masked?: boolean;
 };
 
 // One pending panel, one id, even when the model asks several questions.
 export type Ask = { id: number; items: readonly AskSpec[] };
 
-export type SelectionAnswer = {
-	picked: readonly string[];
-	text?: string;
-};
+export type SelectionAnswer = ExtensionSelection;
 
 export type Answer =
 	| ({ kind: 'answered' } & SelectionAnswer)
@@ -29,6 +35,9 @@ export type Answer =
 
 // The longest typed answer.
 export const max_text = 2000;
+
+export const distinct_labels = (labels: readonly string[]) =>
+	new Set(labels).size === labels.length;
 
 // Whether `answer` fits `ask`: picked labels are options, one for a single
 // choice, and something was chosen or typed.
@@ -42,7 +51,7 @@ export function answer_fits(
 		!picked.every((label) =>
 			ask.options.some((o) => o.label === label),
 		) ||
-		new Set(picked).size !== picked.length ||
+		!distinct_labels(picked) ||
 		(!ask.multiple && picked.length > 1)
 	)
 		return false;
@@ -103,11 +112,19 @@ export class Questions {
 				'Another question is still waiting for an answer.',
 			);
 
+		const items = Array.isArray(spec) ? spec : [spec];
+		const secret = items.find((item) => item.masked);
+
+		if (
+			secret &&
+			(items.length !== 1 ||
+				secret.options.length ||
+				!secret.free_text)
+		)
+			throw new Error('Only a single text prompt can be masked.');
+
 		return new Promise((resolve) => {
-			const ask: Ask = {
-				items: Array.isArray(spec) ? spec : [spec],
-				id: this.#next++,
-			};
+			const ask: Ask = { items, id: this.#next++ };
 
 			const settle = (answer: Answer) => {
 				signal.removeEventListener('abort', stop);
@@ -129,7 +146,7 @@ export class Questions {
 	// asks nothing, then asks once that one is answered. Several callers are
 	// served in the order they came.
 	async ask_in_turn(
-		spec: AskSpec,
+		spec: AskSpec | AskSpec[],
 		signal: AbortSignal,
 	): Promise<Answer> {
 		while (this.#current && !signal.aborted)

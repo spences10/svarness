@@ -12,6 +12,7 @@ import type {
 	ChatModel,
 	ImageAttachment,
 	SteerMessage,
+	TurnAudio,
 	WorkspaceTools,
 } from '@svarness/domain';
 import { read_receipt, type AgentContext } from './agent-context.ts';
@@ -73,11 +74,25 @@ export type ModelReply = AssistantMessage & {
 	context_window?: number;
 };
 
+export type RequestAudio = TurnAudio & { user: number };
+
+// Steering appends more user messages. Keep the note on its original
+// user message, never the last message of a later hop.
+function request_audio(
+	messages: readonly ChatMessage[],
+	note: TurnAudio,
+) {
+	const user = messages.filter((m) => m.role === 'user').length - 1;
+
+	return { ...note, user };
+}
+
 export type Request = (
 	context: ContextFor,
 	signal: AbortSignal,
 	on_text?: (delta: string) => void,
 	on_thinking?: (delta: string) => void,
+	audio?: RequestAudio,
 ) => Promise<ModelReply>;
 
 export class ConfigurationError extends Error {}
@@ -237,23 +252,13 @@ export function bind_model(
 	// Project instructions and skills, read at each reply.
 	agent?: () => AgentContext,
 ): ChatModel {
-	const request: Request = async (
-		context,
-		signal,
-		on_text,
-		on_thinking,
-	) => {
+	const request: Request = async (context, signal, ...stream) => {
 		signal.throwIfAborted();
 
 		const checked = image_checked(context, !!tools?.images?.().block);
 
 		try {
-			const reply = await transport(
-				checked,
-				signal,
-				on_text,
-				on_thinking,
-			);
+			const reply = await transport(checked, signal, ...stream);
 
 			signal.throwIfAborted();
 
@@ -296,6 +301,9 @@ export function bind_model(
 			// Reuse the exact prefix across hops.
 			let base: Message[] | undefined;
 
+			const audio =
+				input.audio && request_audio(messages, input.audio);
+
 			const { text, thinking } = reply_streams(on_event);
 
 			for (;;) {
@@ -315,6 +323,7 @@ export function bind_model(
 						signal,
 						text.write,
 						thinking.write,
+						audio,
 					);
 				} catch (error) {
 					on_event(failed_request(started_at, signal.aborted));

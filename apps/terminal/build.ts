@@ -180,13 +180,15 @@ for (const file of await readdir(eval_checks))
 		join(dist, 'eval-checks', file),
 	);
 
-// dist/extension.d.ts: the package's types, which an extension file of
-// the user's own imports. The source imports nothing and declares only
-// types, so it is a declaration file as it stands.
-await copyFile(
-	join(here, '../../packages/domain/src/extension-api.ts'),
-	join(dist, 'extension.d.ts'),
-);
+// Only types, with relative references. Consumers need no workspace packages.
+for (const [source, target] of [
+	['extension-api', 'extension'],
+	['extension-sandbox', 'extension-sandbox'],
+])
+	await copyFile(
+		join(here, `../../packages/domain/src/${source}.ts`),
+		join(dist, `${target}.d.ts`),
+	);
 
 for (const [name, source] of sql.found) {
 	await mkdir(dirname(join(dist, name)), { recursive: true });

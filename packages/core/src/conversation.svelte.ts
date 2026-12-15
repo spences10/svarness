@@ -1,4 +1,5 @@
 import type {
+	AudioTarget,
 	ChangeRequest,
 	ChatMessage,
 	ChatModel,
@@ -13,8 +14,8 @@ import type {
 	PinnedWidget,
 	QueueKind,
 	RecallPort,
-	ReplyEvent,
 	ToolHooks,
+	TurnAudio,
 	UserInput,
 	ViewRunner,
 	WidgetRecord,
@@ -39,9 +40,8 @@ import {
 } from './compaction.ts';
 import type { ConversationOptions } from './conversation-options.ts';
 import { reply_tools } from './extra-tools.ts';
-import { record_read } from './markers.ts';
 import { MessageQueue } from './queue.svelte.ts';
-import { record_telemetry } from './reply-telemetry.ts';
+import { record_reply_event } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
 import {
 	empty_reply,
@@ -149,7 +149,22 @@ export class Conversation {
 		return this.send_batch([{ text, images, commands }]);
 	}
 
-	async send_batch(items: readonly UserInput[]) {
+	send_audio(wav: Uint8Array, target: AudioTarget, text = '') {
+		this.require_idle('sending audio');
+
+		if (this.#disposed || !this.#model.prepare_audio)
+			throw new Error('This conversation cannot send audio.');
+		const audio = this.#model.prepare_audio(wav, target);
+		const note = `[Voice note]\n${text.trim()}`;
+
+		return this.#send([{ text: note }], audio);
+	}
+
+	send_batch(items: readonly UserInput[]) {
+		return this.#send(items);
+	}
+
+	async #send(items: readonly UserInput[], audio?: TurnAudio) {
 		if (this.#disposed || this.phase !== 'idle') return;
 		const user = joined_message(items);
 
@@ -160,10 +175,8 @@ export class Conversation {
 
 		this.error = undefined;
 		this.messages.push(user, empty_reply());
-		let reply = this.messages.at(-1)!;
-		this.#reply = reply;
+		let reply = (this.#reply = this.messages.at(-1)!);
 		const replies = [reply];
-		const context = this.#context();
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
 		const live = () => this.#turn === turn && !this.#disposed;
@@ -174,9 +187,11 @@ export class Conversation {
 			await this.#model.reply({
 				messages: $state.snapshot(history),
 				on_round: (round) => live() && record_round(reply, round),
+				audio,
 				signal,
-				context,
-				on_event: (event) => live() && this.#on_event(reply, event),
+				context: this.#context(),
+				on_event: (event) =>
+					live() && record_reply_event(this, reply, event),
 				hooks: this.#hooks(),
 				// A steering message starts a new reply after it.
 				steer: () => {
@@ -298,21 +313,6 @@ export class Conversation {
 			recall: this.#recall,
 			extra_tools: reply_tools(this.#extra(), at, live),
 		};
-	}
-
-	#on_event(reply: ChatMessage, event: ReplyEvent) {
-		if (event.type === 'text') {
-			end_thinking(reply);
-			reply.text += event.delta;
-		} else if (event.type === 'thinking') {
-			if (reply.thinking) reply.thinking.text += event.delta;
-		} else if (event.type === 'tool_start')
-			this.activity = event.name;
-		else if (event.type === 'skill' || event.type === 'read')
-			record_read(reply, event);
-		else record_telemetry(reply, event, this.redact);
-
-		if (event.type === 'tool_end') this.activity = undefined;
 	}
 
 	#settle(turn: AbortController) {

@@ -47,9 +47,9 @@
 	import ComposerExtras from './composer/extras.svelte';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
+	import { use_composer } from './extensions/composer.ts';
 	import {
 		agents_port,
-		MountedExtensions,
 		offline_extensions,
 	} from './extensions/index.ts';
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
@@ -121,7 +121,6 @@
 	});
 
 	onDestroy(() => {
-		mounted.dispose();
 		chat.run_queued_command = chat.queue_paused = undefined;
 	});
 
@@ -149,16 +148,18 @@
 
 	track_messages(() => shown.messages);
 
-	const mounted = new MountedExtensions(
+	let input: TextareaRenderable;
+	const blocked = () => !!panel || agents.picking;
+
+	const field = use_composer(
+		() => input,
+		blocked,
+		() => !!agents.viewed,
 		untrack(() => extensions),
-		{
-			composer: () => input,
-			theme: () => theme,
-			report,
-			open_panel: queued.open,
-		},
+		{ theme: () => theme, report, open_panel: queued.open },
 	);
 
+	const { mounted } = field;
 	const listed = $derived(commands_now(idle, mounted.commands));
 
 	let status = $derived(
@@ -186,16 +187,11 @@
 		input?.focus();
 	}
 
-	// Ctrl+T expands or collapses every Thinking block.
 	let thinking_open = $state(false);
-	let input: TextareaRenderable;
 	const scroll = new ScrollWatch();
 
 	const composer = new Composer({
-		input: () => input,
-		caret_index: () =>
-			input.editBuffer.cellOffsetToStringIndex(input.cursorOffset),
-		insert: (text) => input.insertText(text),
+		...field.editor,
 		chat: () => chat,
 		agents,
 		feedback,
@@ -206,7 +202,7 @@
 			),
 		),
 		cwd: () => cwd,
-		panel: () => !!panel || agents.picking,
+		panel: blocked,
 		watch: (text) =>
 			completion_at(text, chat.sources) ??
 			agent_completion(text, agents.rows),
@@ -218,12 +214,12 @@
 
 	async function command(text: string, original: string) {
 		feedback.clear();
+		const clear = field.command(original);
 
 		// It would change the conversation under the turn: run it after.
 		if (!idle && command_of(text, listed)?.changes) {
 			chat.enqueue(text, [], 'command', composer.back.take());
-
-			if (input.plainText === original) input.clear();
+			clear();
 
 			return;
 		}
@@ -241,8 +237,7 @@
 				);
 
 				if (input.isDestroyed) return;
-
-				if (input.plainText === original) input.clear();
+				clear();
 
 				if (opens_panel(result)) panel = result.kind;
 				else if (result.kind === 'open') panel = result.panel;
@@ -299,10 +294,10 @@
 
 	onKeyPress((key) => {
 		const action = key_action(key, {
-			panel: !!panel || agents.picking,
+			panel: blocked(),
 			picker: composer.completions.visible,
 			taken: (k) =>
-				mounted.key(k) ||
+				field.key(k) ||
 				(!composer.completions.visible &&
 					agents.key(k, composer.draft)),
 			tab: () => tab_key(shown, input),
@@ -429,7 +424,7 @@
 				terminal_height={dimensions.height}
 				agent_name={agents.viewed?.name ??
 					services?.saved_agent_name?.()}
-				focused={!panel && !agents.picking}
+				focused={!blocked()}
 				active={ready}
 				placeholder={composer.hint(idle, shown.suggestion)}
 				onchange={() => composer.sync()}

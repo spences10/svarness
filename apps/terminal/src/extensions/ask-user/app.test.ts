@@ -1,5 +1,6 @@
 import {
 	ask_user_tool,
+	extension_ui,
 	max_text,
 	Questions,
 	type AskOption,
@@ -12,6 +13,7 @@ import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
+import type { Extension } from '../extension.ts';
 import { ask_user } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };
@@ -35,6 +37,20 @@ function put(
 }
 
 async function screen(questions = new Questions()) {
+	const seen: string[] = [];
+
+	const observer: Extension = {
+		id: 'observer',
+		commands: [],
+		mount: () => ({
+			key(event) {
+				seen.push(event.name);
+
+				return false;
+			},
+		}),
+	};
+
 	const ui = retry_frame_waits(
 		await testRender(App, {
 			width: 90,
@@ -44,6 +60,7 @@ async function screen(questions = new Questions()) {
 				conversation: new Conversation({ model: quiet }),
 				mode: 'Offline fixture',
 				extensions: [
+					{ extension: observer, state: undefined },
 					{
 						extension: ask_user,
 						state: { questions, enabled: () => true },
@@ -67,7 +84,13 @@ async function screen(questions = new Questions()) {
 		await frame('Your answer…');
 	}
 
-	return { ui, questions, keys, frame, closed, other };
+	const prompts = extension_ui(
+		questions,
+		new AbortController().signal,
+		() => {},
+	);
+
+	return { ui, questions, keys, frame, closed, other, prompts, seen };
 }
 
 const group = {
@@ -132,6 +155,73 @@ test.each([40, 110])(
 		]);
 		expect(done.shown).toContain('Lint; Build');
 		await closed();
+	},
+);
+
+test.each([40, 110])(
+	'an extension form mixes text, single and multiple choices at %i columns',
+	async (width) => {
+		const { ui, prompts, keys, frame, closed, other } =
+			await screen();
+
+		ui.resize(width, 24);
+
+		const result = prompts.form([
+			{ title: 'Name', question: 'Your name?' },
+			{ ...group.questions[0], free_text: false },
+			group.questions[1],
+		]);
+
+		expect(await frame('Your answer…')).toContain('Your name?');
+		await keys.typeText('Ana');
+		keys.pressEnter();
+		expect(await frame('Conversation state')).not.toContain('Other…');
+		keys.pressEnter();
+		await frame('[ ] Lint');
+		keys.pressKey(' ');
+		await frame('[x] Lint');
+		await other();
+		await keys.typeText('Build');
+		keys.pressEnter();
+		const review = await frame('Review answers');
+		expect(review).toContain('Ana');
+		expect(review).toContain('Lint; Build');
+		keys.pressEnter();
+		expect(await result).toEqual([
+			{ picked: [], text: 'Ana' },
+			{ picked: ['core'] },
+			{ picked: ['Lint'], text: 'Build' },
+		]);
+		await closed();
+	},
+);
+
+test.each([40, 110])(
+	'a secret stays out of frames, reviews and extension keys at %i columns',
+	async (width) => {
+		const { ui, prompts, keys, frame, seen } = await screen();
+		ui.resize(width, 24);
+		const dismissed = prompts.secret('Token?');
+		await frame('Paste or type a secret…');
+		await keys.typeText('omit');
+		expect(await frame('••••')).not.toContain('omit');
+		keys.pressEscape();
+		expect(await dismissed).toBeUndefined();
+		await ui.waitForFrame((f) => !f.includes('Token?'));
+
+		const answer = prompts.secret('Key?');
+		await frame('Paste or type a secret…');
+		await keys.typeText('private');
+		await keys.pasteBracketedText('value');
+		expect(await frame('••••••••••••')).not.toMatch(/private|value/);
+		keys.pressEnter();
+		expect(await answer).toBe('privatevalue');
+		const closed = await ui.waitForFrame((f) => !f.includes('Key?'));
+		expect(closed).not.toMatch(/private|value|Review answers/);
+		keys.pressKey('\x1b[112;1:3u'); // Late release of p.
+		keys.pressKey('b');
+		await frame('│ b');
+		expect(seen).toEqual(['b']);
 	},
 );
 

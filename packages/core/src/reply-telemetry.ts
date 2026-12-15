@@ -6,6 +6,27 @@ import {
 	type ToolDetail,
 } from '@svarness/domain';
 import { append_command } from './command-run.ts';
+import type { Conversation } from './conversation.svelte.ts';
+import { record_read } from './markers.ts';
+import { end_thinking } from './thinking-time.ts';
+
+export function record_reply_event(
+	chat: Conversation,
+	reply: ChatMessage,
+	event: ReplyEvent,
+) {
+	if (event.type === 'text') {
+		end_thinking(reply);
+		reply.text += event.delta;
+	} else if (event.type === 'thinking') {
+		if (reply.thinking) reply.thinking.text += event.delta;
+	} else if (event.type === 'tool_start') chat.activity = event.name;
+	else if (event.type === 'skill' || event.type === 'read')
+		record_read(reply, event);
+	else record_telemetry(reply, event, chat.redact);
+
+	if (event.type === 'tool_end') chat.activity = undefined;
+}
 
 function tool_display(
 	detail: ToolDetail,
@@ -25,7 +46,7 @@ function tool_display(
 }
 
 // Adds a finished request or tool call to the reply it happened in.
-export function record_telemetry(
+function record_telemetry(
 	reply: ChatMessage,
 	event: Extract<ReplyEvent, { type: 'request' | 'tool_end' }>,
 	redact: (text: string) => string = (text) => text,

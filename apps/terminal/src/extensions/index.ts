@@ -1,7 +1,6 @@
 import { commands_with } from '@svarness/app/commands/commands';
 import { workflow_commands } from '@svarness/app/extensions/commands';
 import type {
-	ExtensionKey,
 	ExtensionRun,
 	LiveContext,
 } from '@svarness/app/extensions/types';
@@ -9,6 +8,7 @@ import { workflow_extension } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
 import type { ChangeReporter } from '@svarness/core';
 import type { ExtraTool } from '@svarness/domain';
+import type { ExtensionKeyEvent } from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
 import { register_lsp } from '@svarness/lsp';
 import { with_ended } from '@svarness/presentation';
@@ -94,8 +94,9 @@ export function start_extensions(
 	// Share one registry, even when a test starts just a bundled module.
 	let registry = extension_state(slots, user);
 
-	for (const { id, setup } of active) {
-		if (!setup) continue;
+	for (const { extension, state } of slots) {
+		if (!extension.setup) continue;
+		const { id } = extension;
 
 		if (!registry) {
 			registry = new UserSlot(live);
@@ -104,17 +105,30 @@ export function start_extensions(
 
 		const { found } = registry;
 
-		const registered = found.register(setup, id).catch((error) => {
-			found.failed.push({ file: id, error: String(error) });
-		});
+		const registered = found
+			.register((api) => extension.setup!(api, state), id)
+			.catch((error) => {
+				found.failed.push({ file: id, error: String(error) });
+			});
 
 		registry.ready = Promise.all([registered, registry.ready]).then(
 			() => {},
 		);
 	}
 
+	const setup = extension_state(slots, sandbox);
+
+	if (setup && registry) {
+		registry.found.add_providers = (entries) =>
+			setup.add_providers(entries);
+		setup.ready = registry.ready;
+	}
+
 	return check_tool_names(slots);
 }
+
+export const user_slot = (slots: readonly ExtensionSlot[]) =>
+	extension_state(slots, user);
 
 export const team_slot = (slots: readonly ExtensionSlot[]) =>
 	extension_state(slots, agents);
@@ -251,6 +265,7 @@ export type RunResult = ExtensionRun<ExtensionPanel>;
 export class MountedExtensions {
 	readonly #slots: readonly ExtensionSlot[];
 	readonly #parts: MountedExtension[];
+	readonly #held = new Map<string, MountedExtension>();
 
 	constructor(slots: readonly ExtensionSlot[], host: ExtensionHost) {
 		this.#slots = slots;
@@ -273,8 +288,28 @@ export class MountedExtensions {
 		return owner && opened(owner, name, args);
 	}
 
-	key(key: ExtensionKey) {
-		return this.#parts.some((part) => part.key?.(key));
+	key(key: ExtensionKeyEvent) {
+		// Once a press or repeat was consumed, keep its tail with that owner.
+		const owner = this.#held.get(key.name);
+
+		if (key.kind !== 'repeat') this.#held.delete(key.name);
+
+		if (owner && key.kind !== 'press') return !!owner.key?.(key);
+
+		const part = this.#parts.find((candidate) =>
+			candidate.key?.(key),
+		);
+
+		if (part && key.kind !== 'release')
+			this.#held.set(key.name, part);
+
+		return !!part;
+	}
+
+	blur() {
+		this.#held.clear();
+
+		for (const part of this.#parts) part.blur?.();
 	}
 
 	get title() {

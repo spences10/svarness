@@ -39,7 +39,7 @@ export function extensions_text(
 	];
 
 	return [
-		'User extensions can block or change tool calls, add tools, themes and settings, and register slash commands with api.register_command. Handlers can ask for a choice with ctx.ui.select or text with ctx.ui.input. Extensions load from ' +
+		'Extensions can handle keys, edit drafts, add tools, sandbox providers, settings, themes and commands (api.register_command), and block or change tool calls. Use ctx.ui.select, ctx.ui.input, ctx.ui.secret or ctx.ui.form for prompts. Extensions load from ' +
 			folders
 				.map(
 					({ path, scope }) =>

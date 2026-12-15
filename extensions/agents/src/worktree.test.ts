@@ -158,6 +158,21 @@ test('a worktree is closed when its agent finishes, not while idle', async () =>
 	team.dispose();
 });
 
+test('aborting agent_spawn while opening closes the checkout without starting the model', async () => {
+	const { team, asked, closed, parent_model } = make();
+	const [spawn] = coordinator_tools(team);
+	const controller = new AbortController();
+	const opening = spawn.run(spec, controller.signal);
+	controller.abort();
+
+	expect((await opening).is_error).toBe(true);
+	expect(asked).toEqual(['a']);
+	expect(closed).toEqual(['agents/a']);
+	expect(team.agents).toHaveLength(0);
+	expect(parent_model.turns).toHaveLength(0);
+	team.dispose();
+});
+
 test('a worktree that cannot be opened is refused with its reason', async () => {
 	const team = new Team({
 		parent: { model: held().model },

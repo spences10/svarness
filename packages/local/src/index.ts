@@ -21,6 +21,8 @@ export {
 
 export { redact_text, type Redacted } from './redact/index.ts';
 
+export { min_known_length } from './redact/known-values.ts';
+
 export { destructive_reason } from './destructive/rules.ts';
 
 export {

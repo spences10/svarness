@@ -1,10 +1,16 @@
 import { user_commands } from '@svarness/app/extensions/commands';
+import { extension_secrets } from '@svarness/app/extensions/credentials';
+import {
+	extension_audio,
+	extension_session,
+	type CommandSession,
+} from '@svarness/app/extensions/session';
 import type {
 	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import type { Questions } from '@svarness/ask-user';
+import { extension_ui, type Questions } from '@svarness/ask-user';
 import type {
 	ExtensionResult,
 	HookedCall,
@@ -21,48 +27,15 @@ import {
 	resolve,
 	sep,
 } from 'node:path';
+import { SvelteMap } from 'svelte/reactivity';
 import * as v from 'valibot';
-import type { Extension } from '../extension.ts';
+import type { Extension, ExtensionHost } from '../extension.ts';
 import {
 	extension_files,
 	load_error,
 	load_extensions,
 } from './load.ts';
 import { UserExtensions } from './registry.ts';
-
-const yes = 'Yes';
-
-// An omitted option list is a text input. A selection always has choices.
-async function ask(
-	questions: Questions | undefined,
-	signal: AbortSignal,
-	question: string,
-	options?: readonly string[],
-) {
-	if (!questions || signal.aborted) return undefined;
-
-	if (
-		options &&
-		(!options.length ||
-			options.some((label) => !label.trim()) ||
-			new Set(options).size !== options.length)
-	)
-		throw new Error('Provide distinct, non-empty options.');
-
-	const answer = await questions.ask_in_turn(
-		{
-			question,
-			options: (options ?? []).map((label) => ({ label })),
-			multiple: false,
-			free_text: options === undefined,
-		},
-		signal,
-	);
-
-	return answer.kind === 'answered'
-		? (answer.picked[0] ?? answer.text)
-		: undefined;
-}
 
 type FileScope = ExtensionsInfo['folders'][number]['scope'] | '-e';
 
@@ -83,6 +56,12 @@ export class UserSlot {
 	ready: Promise<void> = Promise.resolve();
 	readonly hooks: ToolHooks;
 	readonly #cwd: string;
+	readonly #auth_path: string;
+	readonly status = new SvelteMap<string, string>();
+	#status_session?: AbortSignal;
+	host?: Pick<ExtensionHost, 'draft' | 'main'>;
+	command_host?: CommandSession;
+	session_signal?: () => AbortSignal;
 	readonly #questions?: Questions;
 	readonly #settings: ExtensionSettings;
 	readonly #named: string[];
@@ -92,6 +71,7 @@ export class UserSlot {
 
 	constructor(live: LiveContext) {
 		this.#cwd = live.cwd;
+		this.#auth_path = live.auth_path;
 		this.#questions = live.questions;
 		this.#settings = live.extensions ?? new ExtensionSettings();
 		this.#personal = user_extensions_folder(live.auth_path);
@@ -100,12 +80,16 @@ export class UserSlot {
 		this.#named = (live.extension_files ?? []).map((file) =>
 			resolve(live.cwd, file),
 		);
-		this.found = new UserExtensions(live.cwd, this.#settings);
+		this.found = new UserExtensions(
+			live.cwd,
+			this.#settings,
+			live.trust,
+		);
 		this.found.add_themes = live.add_themes;
 
 		const hooks = this.found.hooks(
 			() => this.ready,
-			(signal) => this.context(signal),
+			(signal, source) => this.context(signal, source),
 		);
 
 		this.hooks = {
@@ -127,30 +111,55 @@ export class UserSlot {
 		return this.found.commands;
 	}
 
-	context(turn?: AbortSignal): ExtensionContext {
-		const lifetime = this.found.signal;
+	context(
+		turn: AbortSignal | undefined,
+		source: string,
+		command = false,
+	): ExtensionContext {
+		const signals = [this.found.signal];
 
-		const signal = turn
-			? AbortSignal.any([turn, lifetime])
-			: lifetime;
+		if (turn) signals.push(turn);
+		const session = this.session_signal?.();
 
-		const question = (text: string, options?: readonly string[]) =>
-			ask(this.#questions, signal, text, options);
+		if (session) signals.push(session);
+
+		const signal =
+			signals.length === 1 ? signals[0] : AbortSignal.any(signals);
 
 		return {
 			cwd: this.#cwd,
 			signal,
-			ui: {
-				confirm: async (text, detail) =>
-					(await question(detail ? `${text}\n\n${detail}` : text, [
-						yes,
-						'No',
-					])) === yes,
-				select: question,
-				input: (text) => question(text),
-				notify: (text) => {
-					if (!signal.aborted) this.found.notify(text);
-				},
+			secrets: extension_secrets(this.#auth_path, source, signal),
+			composer: turn ? undefined : this.host?.draft?.(signal),
+			audio:
+				!turn && this.command_host && this.host?.main?.()
+					? extension_audio(
+							this.command_host,
+							signal,
+							() => !!this.host?.main?.(),
+						)
+					: undefined,
+			session:
+				command && this.command_host
+					? extension_session(this.command_host, signal)
+					: undefined,
+			ui: extension_ui(this.#questions, signal, (text) =>
+				this.found.notify(text),
+			),
+			set_status: (text) => {
+				if (signal.aborted) return;
+
+				if (session && session !== this.#status_session) {
+					this.#status_session = session;
+					session.addEventListener(
+						'abort',
+						() => this.status.clear(),
+						{ once: true },
+					);
+				}
+
+				if (text) this.status.set(source, text);
+				else this.status.delete(source);
 			},
 		};
 	}
@@ -312,17 +321,19 @@ export class UserSlot {
 
 		if (name === 'extensions')
 			return { kind: 'message', text: this.describe() };
-		const command = this.found.command(name);
+		const entry = this.found.command(name);
 
-		if (!command) return { kind: 'done' };
+		if (!entry) return { kind: 'done' };
+		const ctx = this.context(undefined, entry.file, true);
 
 		try {
-			const text = await command.run(args, this.context());
+			const text = await entry.command.run(args, ctx);
 
-			if (!this.found.signal.aborted && v.is(v.string(), text))
+			if (!ctx.signal.aborted && v.is(v.string(), text))
 				return { kind: 'message', text };
 		} catch (error) {
-			this.found.notify(`/${name} failed: ${String(error)}`);
+			if (!ctx.signal.aborted)
+				this.found.notify(`/${name} failed: ${String(error)}`);
 		}
 
 		return { kind: 'done' };
@@ -344,11 +355,14 @@ export const user: Extension<UserSlot> = {
 	report: (slot) => async (files, signal) => {
 		await slot.ready;
 
-		return slot.found.report(files, slot.context(signal));
+		return slot.found.report(files, (source) =>
+			slot.context(signal, source),
+		);
 	},
 	mount(host, slot) {
 		if (!slot) return {};
 		slot.notify = host.report;
+		slot.host = host;
 
 		void slot.ready.then(() => {
 			const { failed } = slot.found;
@@ -361,7 +375,17 @@ export const user: Extension<UserSlot> = {
 
 		return {
 			run: (name, args) => slot.run(name, args),
-			dispose: () => slot.found.dispose(),
+			title: () => slot.status.values().next().value ?? '',
+			key: (event) =>
+				slot.found.key(event, (source) =>
+					slot.context(undefined, source),
+				),
+			blur: () => slot.found.blur(),
+			dispose: () => {
+				slot.host = undefined;
+				slot.status.clear();
+				slot.found.dispose();
+			},
 		};
 	},
 };

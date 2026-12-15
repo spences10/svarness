@@ -204,7 +204,8 @@ export class Team {
 	}
 
 	/** As spawn, and the agent can ask for a worktree or sandbox of its own. */
-	async open(spec: AgentSpec): Promise<Agent> {
+	async open(spec: AgentSpec, signal?: AbortSignal): Promise<Agent> {
+		signal?.throwIfAborted();
 		const place = spec.workspace ?? 'here';
 
 		if (place === 'here') return this.#add(spec);
@@ -214,6 +215,8 @@ export class Team {
 		const workspace = await opener(spec.name.trim());
 
 		try {
+			signal?.throwIfAborted();
+
 			return this.#add(spec, workspace);
 		} catch (error) {
 			await workspace.close().catch(() => {});
