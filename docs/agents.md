@@ -37,7 +37,8 @@ Defined in
   inherit the coordinator's selection when their model is created and
   keep it for later requests
   ([packages/app/src/agent/team-models.ts](../packages/app/src/agent/team-models.ts)).
-  `SVARNESS_MODEL` overrides both, as it does for the coordinator.
+  `SVARNESS_MODEL` overrides both unless the coordinator started with
+  [`--model`](providers.md#use-an-environment-key-instead).
 - `workspace` is where the agent works. The schema lists only the
   places this session has:
   - `here` (default): this checkout.

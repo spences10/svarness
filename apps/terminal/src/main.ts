@@ -4,6 +4,7 @@ import {
 	until_stopped,
 	type ReloadSession,
 } from '@svarness/app/reload';
+import { list_models } from '@svarness/app/settings/launch-model';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { route_warnings } from '@svarness/app/warnings';
@@ -13,9 +14,13 @@ import { realpath } from 'node:fs/promises';
 import {
 	draw_cover,
 	open_app,
+	open_runtime,
 	type Cover,
 	type OpenApp,
+	type OpenInput,
 } from './open-app.ts';
+import { print_reply, prompt_input } from './print.ts';
+import { version } from './version.ts';
 
 // `svarness eval`: no UI. The Project trust setting decides for a folder
 // nothing else has.
@@ -35,8 +40,56 @@ async function run_eval_command(args: string[]) {
 	);
 }
 
-// The app runs until the reader closes it: /reload stops the one it is in and
-// builds the next one in the same terminal, reopening the session it was in.
+async function show_models() {
+	const live = await import('@svarness/model');
+	const access = await live.open_model_access();
+
+	try {
+		console.log(list_models(access).join('\n'));
+	} finally {
+		await access.close();
+	}
+}
+
+// /reload reopens the current session, not the original command line.
+async function interactive(input: OpenInput) {
+	let renderer: OpenApp['renderer'] | undefined;
+	let resume: ReloadSession | undefined;
+	let cover: Cover | undefined;
+
+	for (;;) {
+		const app = await open_app({ ...input, renderer, resume, cover });
+		renderer = app.renderer;
+		const stop = await until_stopped(renderer);
+		const session = app.session();
+
+		try {
+			await app.close();
+		} catch (error) {
+			if (!renderer.isDestroyed) renderer.destroy();
+			throw error;
+		}
+
+		if (stop === 'closed') {
+			if (session.resumable) {
+				const workspace =
+					input.cwd === (await realpath(process.cwd()))
+						? ''
+						: ` --workspace '${input.cwd.replaceAll("'", "'\\''")}'`;
+
+				console.log(
+					`Resume this session with:\nsvarness --resume ${session.id}${workspace}`,
+				);
+			}
+
+			return;
+		}
+
+		resume = session;
+		cover = await draw_cover(renderer);
+	}
+}
+
 async function main() {
 	const launch = parse_launch(
 		process.argv.slice(2),
@@ -44,6 +97,10 @@ async function main() {
 	);
 
 	if (launch.kind === 'help') return console.log(usage);
+
+	if (launch.kind === 'version') return console.log(version);
+
+	if (launch.kind === 'list-models') return show_models();
 
 	if (launch.kind === 'eval') return run_eval_command(launch.args);
 
@@ -53,53 +110,31 @@ async function main() {
 	const demo =
 		launch.kind === 'demo' ? await create_demo() : undefined;
 
-	// The command-line choices of a live session.
-	const flags = launch.kind === 'live' ? launch : undefined;
+	const flags =
+		launch.kind === 'live' ? await prompt_input(launch) : undefined;
+
+	using memory = flags?.no_session
+		? open_database(':memory:')
+		: undefined;
 
 	try {
 		const cwd = await realpath(flags?.cwd ?? demo!.cwd);
-
-		// Checks and fixes the credential file's permissions on every start.
 		const live = demo ? undefined : await import('@svarness/model');
 		set_link_root(cwd);
+		const input = { cwd, demo, live, flags, memory };
 
-		let renderer: OpenApp['renderer'] | undefined;
-		// The session the last app was in, for /reload to open again.
-		let resume: ReloadSession | undefined;
-		// What says the app is being built again, until it is.
-		let cover: Cover | undefined;
+		if (!flags?.print) return await interactive(input);
 
-		for (;;) {
-			const app = await open_app({
-				cwd,
-				demo,
-				live,
-				flags,
-				renderer,
-				resume,
-				cover,
-			});
+		const app = await open_runtime(input);
+		let output: string;
 
-			renderer = app.renderer;
-			cover = undefined;
-			resume = undefined;
-
-			// The reader closed the app, or /reload asked for a new one.
-			const stop = await until_stopped(renderer);
-
-			if (stop === 'reload') resume = app.session();
-
-			try {
-				await app.close();
-			} catch (error) {
-				if (!renderer.isDestroyed) renderer.destroy();
-				throw error;
-			}
-
-			if (stop === 'closed') break;
-
-			cover = await draw_cover(renderer);
+		try {
+			output = await print_reply(app.props, flags);
+		} finally {
+			await app.close();
 		}
+
+		console.log(output);
 	} finally {
 		await demo?.cleanup();
 	}

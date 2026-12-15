@@ -1,4 +1,5 @@
 import type { AgentRecording } from '@svarness/app/agent/sessions';
+import type { LiveLaunch } from '@svarness/app/args';
 import { context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import type { AppServices } from '@svarness/app/services';
@@ -21,10 +22,10 @@ import {
 	start_extensions,
 } from './extensions/index.ts';
 
-type LaunchFlags = {
-	approve?: boolean;
-	extensions?: readonly string[];
-};
+type LaunchFlags = Pick<
+	LiveLaunch,
+	'approve' | 'extensions' | 'model' | 'print'
+>;
 
 // The app and all extensions share a single channel for questions.
 function start_session(
@@ -55,7 +56,9 @@ function start_session(
 		extension_files: flags?.extensions,
 		workflow: { access, settings },
 		sandbox: () => sandbox_settings(settings),
-		sandbox_prompt: () => settings.sandbox_prompt === 'on',
+		ask_user: flags?.print ? () => false : undefined,
+		sandbox_prompt: () =>
+			!flags?.print && settings.sandbox_prompt === 'on',
 		add_themes: (registered) => settings.add_themes(registered),
 	});
 
@@ -111,6 +114,7 @@ export function open_live_model(
 			() => capabilities_summary(session_commands(extensions)),
 			place ? context_at(agent.context, place) : agent.context,
 			{
+				env_override: !flags?.model,
 				suggesting,
 				caching: () => caching_of(settings.prompt_cache, cache_key()),
 				requests: settings.requests,
@@ -121,7 +125,7 @@ export function open_live_model(
 	return {
 		model: open(
 			() => settings.session_model.value,
-			() => settings.suggest === 'on',
+			() => !flags?.print && settings.suggest === 'on',
 		),
 		agent,
 		extensions,

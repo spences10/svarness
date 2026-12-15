@@ -103,6 +103,35 @@ back work already done.
   Ctrl+C twice. Start in the same workspace and pick the saved
   [session](sessions.md) from `/history`.
 
+## Command-line prompts
+
+With a model configured, pass the first message on the command line.
+Use `--` before a prompt that starts with a dash. `svarness --help`
+lists the [options](../packages/app/src/args.ts); `svarness -v` prints
+the installed version.
+
+```sh
+svarness "Explain the test setup"         # stay in chat
+svarness -p "Which tests cover parsing?"  # print the reply and exit
+git diff | svarness -p "Review this diff"
+svarness --mode json --no-session < prompt.txt
+```
+
+`-p` (`--print`), `--mode text|json` and piped input each run one turn
+without the terminal UI. Piped text follows the command-line prompt,
+separated by a blank line. With no argument it is the prompt. Text
+output is the reply. JSON output is one object with `reply` and, for a
+saved chat, `session_id`. Errors go to stderr with a nonzero exit
+status. [Print mode](../apps/terminal/src/print.ts) uses live tools:
+it can edit files and run commands. It skips naming and next prompt
+suggestions. If a trust decision is needed, run interactively or pass
+`--approve` or `--no-approve` for this run.
+
+`--no-session` keeps history, usage and traces in memory until exit.
+It does not undo file edits or hide the prompt from the model
+provider. For a saved chat, see
+[resuming a session](sessions.md#saved-sessions).
+
 ## Troubleshooting
 
 - _Node version error:_ run `node --version` in the shell where you
