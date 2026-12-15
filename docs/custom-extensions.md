@@ -393,7 +393,7 @@ Enable Sandboxes, name the ID in
 `/sandbox`. See the
 [offline example](../extensions/sandbox/src/testing/offline-provider.ts)
 and
-[registration test](../apps/terminal/src/extensions/sandbox/provider.test.ts).
+[registration test](../apps/terminal/src/extensions/sandbox.test.ts).
 The test provider runs locally without isolation.
 
 ## Register a theme

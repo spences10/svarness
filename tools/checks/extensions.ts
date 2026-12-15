@@ -1,6 +1,6 @@
 import { dirname } from 'node:path';
 
-/** `apps/terminal/src/extensions/talk` and the files under it. */
+/** `apps/terminal/src/extensions/user` and the files under it. */
 const extension_path = /^(.*\/extensions)\/([^/]+)(\/|$)/;
 
 /**

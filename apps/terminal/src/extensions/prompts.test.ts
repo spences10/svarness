@@ -1,31 +1,12 @@
-import { Conversation } from '@svarness/core';
-import { testRender } from 'opentui-svelte';
-import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import App from '../app.svelte';
-import { frame_with } from '../test/frames.ts';
+import { expect, test, vi } from 'vite-plus/test';
+import { render_extension } from '../test/extensions.ts';
 import { offline_extensions } from './index.ts';
 
 async function screen(width: number) {
 	const extensions = offline_extensions([]);
 
-	const conversation = new Conversation({
-		model: { async reply() {} },
-	});
-
-	onTestFinished(() => conversation.dispose());
-
-	const ui = await testRender(App, {
-		width,
-		height: 24,
-		kittyKeyboard: true,
-		props: { conversation, mode: 'Offline fixture', extensions },
-	});
-
-	onTestFinished(() => ui.dispose());
-
 	return {
-		keys: ui.mockInput,
-		frame: (text: string) => frame_with(ui, text),
+		...(await render_extension(extensions, width)),
 		prompts: extensions.user.context(undefined, 'test').ui,
 	};
 }

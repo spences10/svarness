@@ -1,5 +1,3 @@
-import { Conversation } from '@svarness/core';
-import type { ChatModel } from '@svarness/domain';
 import type {
 	ExtensionApi,
 	ExtensionComposer,
@@ -10,21 +8,14 @@ import {
 	type Recorder,
 	type SpeechProvider,
 } from '@svarness/talk';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from '../../app.svelte';
-import { frame_with } from '../../test/frames.ts';
 import {
-	start_extensions,
-	talk as talk_extension,
-	user_slot,
-} from '../index.ts';
-
-const quiet: ChatModel = { async reply() {} };
+	extension_workspace,
+	render_extension,
+} from '../test/extensions.ts';
+import { start_extensions, talk as talk_extension } from './index.ts';
 
 // A loud square wave, every 20 ms, until stopped.
 const loud: Recorder = (on) => {
@@ -68,23 +59,16 @@ function observer() {
 	return { register, seen, draft: () => draft };
 }
 
-function workspace() {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-talk-app-'));
-	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-
-	return dir;
-}
-
 test('the bundled command reads and forgets the existing key beside auth.json', async () => {
-	const cwd = workspace();
+	const { cwd } = extension_workspace();
 	const config_dir = join(cwd, 'config');
 	const auth_path = join(config_dir, 'auth.json');
 	const talk = new Talk({ config_dir });
 	talk.setup({ provider: 'deepgram', key: 'stored-token' });
 
-	const slot = user_slot(
-		start_extensions({ cwd, auth_path }, [talk_extension]),
-	);
+	const slot = start_extensions({ cwd, auth_path }, [
+		talk_extension,
+	]).user;
 
 	onTestFinished(() => slot.found.dispose());
 	const status = await slot.run('talk', 'status');
@@ -101,12 +85,12 @@ async function run(
 	width = 84,
 	kitty = true,
 ) {
-	const dir = workspace();
+	const workspace = extension_workspace();
 	const watch = observer();
 	let recording = false;
 
 	const talk = new Talk({
-		config_dir: dir,
+		config_dir: workspace.cwd,
 		providers: [
 			echo,
 			{ ...echo, id: 'private', name: 'Private', key: 'required' },
@@ -126,34 +110,19 @@ async function run(
 
 	if (command !== '/talk setup') talk.setup({ provider: 'echo' });
 
-	const extensions = start_extensions(
-		{ cwd: dir, auth_path: join(dir, 'auth.json') },
-		[talk_extension],
-		{ talk },
-	);
-
-	const session = new AbortController();
-	const slot = user_slot(extensions);
-	slot.session_signal = () => session.signal;
-	await slot.found.register(watch.register, 'observer');
-
-	const ui = await testRender(App, {
-		width,
-		height: 24,
-		kittyKeyboard: kitty,
-		props: {
-			conversation: new Conversation({ model: quiet }),
-			mode: 'Offline fixture',
-			extensions,
-		},
+	const extensions = start_extensions(workspace, [talk_extension], {
+		talk,
 	});
 
-	let cleanup: Promise<void> | undefined;
-	const dispose = () => (cleanup ??= ui.dispose());
-	onTestFinished(dispose);
+	const session = new AbortController();
+	extensions.user.session_signal = () => session.signal;
+	await extensions.user.found.register(watch.register, 'observer');
 
-	const keys = ui.mockInput;
-	const frame = (text: string) => frame_with(ui, text);
+	const { keys, frame, dispose } = await render_extension(
+		extensions,
+		width,
+		kitty,
+	);
 
 	if (command !== 'hold') {
 		await keys.typeText(command);
