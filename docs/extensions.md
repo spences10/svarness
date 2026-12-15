@@ -5,105 +5,80 @@ tags: [extensions, contributing]
 
 # Extensions in the terminal app
 
-The core is what the app always has, in
-[apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte) and
-[packages/app/src/commands/commands.ts](../packages/app/src/commands/commands.ts):
-sessions, the model, settings and the composer. An extension plugs
-into the core through one contract.
-
-An extension is a folder under `apps/terminal/src/extensions/` with an
-`index.ts` that exports one `Extension`. The list of extensions is
-[apps/terminal/src/extensions/index.ts](../apps/terminal/src/extensions/index.ts).
-Adding an extension means adding its folder and one line to that list.
-
-/talk, ask_user, the language-server tools, the MCP servers and the
-agent tools are extensions:
-[apps/terminal/src/extensions/talk/](../apps/terminal/src/extensions/talk/index.ts),
-[apps/terminal/src/extensions/ask-user/](../apps/terminal/src/extensions/ask-user/index.ts),
-[apps/terminal/src/extensions/lsp/](../apps/terminal/src/extensions/lsp/index.ts),
-[apps/terminal/src/extensions/mcp/](../apps/terminal/src/extensions/mcp/index.ts),
-[apps/terminal/src/extensions/agents/](../apps/terminal/src/extensions/agents/index.ts).
-
-## What an extension declares
-
-The type is in
-[apps/terminal/src/extensions/extension.ts](../apps/terminal/src/extensions/extension.ts).
-
-| Part       | What it does                                                                      |
-| ---------- | --------------------------------------------------------------------------------- |
-| `commands` | Slash commands. They show in the picker, `/help` and the system prompt.           |
-| `start`    | Runs once in a live session, given `auth_path` and `cwd`. Not called in the demo. |
-| `tools`    | Tools the model may call, read at the start of each turn.                         |
-| `report`   | After a turn that applied changes: markdown for the reply about them.             |
-| `mount`    | Runs once while the app starts. Returns the parts below.                          |
-| `run`      | Handles the extension's commands: a message, a panel to open, or nothing.         |
-| `panel`    | Makes a panel by id, with `extension_panel(component, props)`.                    |
-| `key`      | Sees keys while the composer has them; returns true when it used one.             |
-| `title`    | The composer's title while the extension is busy.                                 |
-| `dispose`  | Runs when the app closes.                                                         |
-
-## Tools for the model
-
-`tools(state)` returns `ExtraTool`s
-([packages/domain/src/extra-tools.ts](../packages/domain/src/extra-tools.ts)):
-a `name`, a `description`, a JSON Schema object for `parameters`, and
-`run(args, signal)`. `args` is what the model sent, unchecked, so
-`run` parses it. `run` resolves to
-`{ text, images?, is_error?, shown? }`: `text` goes back to the model
-(cut at 32,000 characters, never stored in the context sidecar),
-`images` (`{ data, mime }`, base64 data) go back after it as images,
-and `shown` is markdown the reply shows the user after the call.
-`signal` aborts when the turn is stopped. An image over 7 million
-base64 characters is left out with a note in `text`. A model that
-takes no images gets a placeholder in its place, as Pi does for any
-tool image. `state` is what `start` returned, and undefined in the
-offline demo, where an extension offers no tools.
-
-[apps/terminal/src/extensions/index.ts](../apps/terminal/src/extensions/index.ts)
-collects them (startup fails if two extensions share a tool name),
-[apps/terminal/src/main.ts](../apps/terminal/src/main.ts) passes them
-to the conversation, and
-[packages/model/src/tools/extra.ts](../packages/model/src/tools/extra.ts)
-offers them with the built-in tools. A tool that needs the user opens
-a panel with the host's `open_panel(panel)`. If another panel is open
-the new one waits until it closes; `waiting()` says whether it still
-does, and `close()` takes it away again.
-
-## After a turn that changed files
-
-`report(state)` returns a function that gets the paths of the files a
-turn changed and an abort signal, and resolves to markdown or
-undefined.
-[packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts)
-runs it at the end of the turn and adds the text to the reply, which
-goes to the model. A throw is shown as a line in the reply. `state` is
-what `start` returned; `LiveContext` also gives `cwd`, the workspace
-folder.
-
 ## Your own extensions
 
-See [Custom extensions](custom-extensions.md) for extension files,
-confirmations, tool handlers and the public API. The folder contract
-above is for extensions built into the terminal app.
+A file's default export and a bundled extension's `setup` receive the
+same [ExtensionApi](../packages/domain/src/extension-api.ts). The
+[build](../apps/terminal/build.ts) publishes those types with
+`svarness`. See [Custom extensions](custom-extensions.md) for examples
+of commands, F2 settings, tools, themes and event handlers.
 
-### Register a theme
+The [language server extension](../extensions/lsp/src/extension.ts)
+creates a client for `api.cwd`, registers its tools, handles
+`files_changed` and stops the client with `on_dispose`. Neither a
+terminal component nor a separate tool registry is needed.
 
-[Add a theme](custom-extensions.md#register-a-theme).
+## Bundled extensions
 
-### Ask the agent to change one
+The [terminal list](../apps/terminal/src/extensions/index.ts) connects
+bundled code to the app. The packages in [extensions/](../extensions/)
+contain the implementations:
 
-[Change an extension and check that it loads](custom-extensions.md#change-or-troubleshoot-an-extension).
+- [Agents](../extensions/agents/src/index.ts): team, mailbox and agent
+  tools.
+- [Language servers](../extensions/lsp/src/index.ts): client and
+  diagnostics.
+- [MCP](../extensions/mcp/src/commands.ts),
+  [Sandboxes](../extensions/sandbox/src/commands.ts) and
+  [Talk](../extensions/talk/src/commands.ts) each handle their own
+  commands.
 
-## Boundaries
+The [workflow integration](../packages/app/src/extensions/workflow.ts)
+connects the session to eval tools and the
+[`/eval` command](../packages/app/src/commands/eval-advice.ts). The
+[question panel](../apps/terminal/src/extensions/ask-user/index.ts)
+serves both `ask_user` and the app's own prompts.
 
-Files outside an extension folder reach it only through its
-`extensions/index.ts`, and extensions do not import each other.
-`pnpm run check` reports any other import
-([tools/checks/extensions.ts](../tools/checks/extensions.ts)).
+## Startup and reload
 
-## Not covered yet
+`start_extensions` checks each [switch](settings.md#extensions) before
+starting a live extension. A disabled extension has no session state,
+commands or tools. Questions from the model controls just the tool, so
+the shared panel stays mounted. The offline demo mounts extensions
+without starting them.
 
-Extensions have no settings of their own in F2; the Sandbox and MCP
-servers panels are built into the settings panel
-([apps/terminal/src/settings/panel.svelte](../apps/terminal/src/settings/panel.svelte)).
-Your own extensions (above) cannot add slash commands or panels.
+The [file loader](../apps/terminal/src/extensions/user/index.ts)
+checks each file's absolute path against the switches. Only trusted
+projects supply files automatically. The
+[registry](../apps/terminal/src/extensions/user/registry.ts) publishes
+registrations together after setup succeeds. `session_commands` reads
+the active extensions' commands, including files that finish loading
+after the terminal mounts. `/reload` rebuilds the app and reopens the
+session with the saved switches.
+
+## Terminal integration
+
+The internal [Extension](../apps/terminal/src/extensions/extension.ts)
+type adds terminal features that aren't part of the public API:
+
+- `start(live)` creates state. `extension_state` looks it up by the
+  definition that created it. `mount(host, state)` connects that state
+  to the running terminal.
+- A mounted extension can handle keys, set the composer title, open
+  panels and release resources on `dispose`. `host.open_panel` waits
+  for another open panel to close.
+- `tools(state)` supplies
+  [extra tools](../packages/domain/src/extra-tools.ts) at the start of
+  each turn. `report(state)` supplies a
+  [turn-end check](../packages/core/src/turn-checks.ts) for changes
+  applied through file tools.
+
+The [tool runner](../packages/model/src/tools/extra.ts) passes the
+model's arguments to `run` without checking the tool's schema. It
+sends up to 32,000 characters of result text. For internal tools that
+return images, it skips any image over 7 million base64 characters and
+adds a note to the result.
+
+The [import check](../tools/checks/extensions.ts) keeps terminal
+extension folders separate. The shared files beside them, including
+`apps/terminal/src/extensions/index.ts`, can import their contents.

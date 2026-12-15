@@ -63,9 +63,10 @@ Each line links to the page that describes it.
 - File edits the model makes, applied at once as diffs:
   [file edits](docs/file-edits.md).
 - Shell commands the model can run: [shell](docs/shell.md).
-- Your own extensions: themes, tools, and handlers that can block or
-  rewrite a tool call:
-  [extensions](docs/extensions.md#your-own-extensions).
+- Turn bundled features and individual files on or off in
+  [F2 → Extensions](docs/settings.md#extensions). Add your own slash
+  commands, settings, tools, themes and handlers with the
+  [extension API](docs/custom-extensions.md).
 - Undo, rewind and branch:
   [undo-rewind-branch](docs/undo-rewind-branch.md).
 - [Context window per model](docs/settings.md#context-and-compaction)
@@ -88,8 +89,8 @@ Each line links to the page that describes it.
   symbols for the model: [lsp](docs/lsp.md).
 - Tools from MCP servers you configure, declared to the model or
   called from codemode, in the terminal: [mcp](docs/mcp.md).
-- Project trust, asked once per folder, before a project file may
-  start MCP servers: [trust](docs/trust.md).
+- [Project trust](docs/trust.md) before a project can add MCP servers
+  or load its own extensions.
 - Voice input through a speech provider you choose:
   [talk](docs/talk.md).
 - Queued and steering messages while a reply runs:
@@ -131,7 +132,7 @@ Live chat sends conversation history and tool results to the model.
 svarness does not restrict the model's tools: they read and write any
 path your account can and run commands as you
 ([shell](docs/shell.md)). To add a restriction, write an extension
-([extensions](docs/extensions.md#your-own-extensions)).
+([custom extensions](docs/custom-extensions.md)).
 
 ## Layout
 
@@ -144,9 +145,10 @@ model. For example, the terminal and [dashboard](apps/web) use the
 same time range calculation. Package boundaries are enforced by
 `pnpm run check`; see [AGENTS.md](AGENTS.md). The published package is
 built by [build.ts](apps/terminal/build.ts); see
-[docs/releases.md](docs/releases.md) for publishing. Terminal
-extensions such as /talk each live in a folder; see
-[docs/extensions.md](docs/extensions.md).
+[docs/releases.md](docs/releases.md) for publishing. The
+[extensions](extensions/) directory holds the agents, language server,
+MCP, sandbox and talk packages. See
+[how the terminal loads extensions](docs/extensions.md).
 
 ```sh
 pnpm run format                   # apply Vite+ formatting and lint fixes

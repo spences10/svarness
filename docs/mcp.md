@@ -7,9 +7,10 @@ description:
 
 # MCP servers
 
-The terminal app connects to the MCP servers in two config files and
-offers their tools to the model in a live session, not in the offline
-demo.
+In a live session, the MCP extension connects to the servers in two
+config files and offers their tools to the model. Turn off the whole
+extension in [F2 → Extensions](settings.md#extensions) or use
+[`/mcp`](#mcp) to turn off a single server.
 
 ## Config files
 
@@ -134,7 +135,7 @@ descriptions being repeated. The line appears once the server is
 connected, so the system prompt changes then.
 
 The default is `direct`; Pi's is `codemode`
-([packages/mcp/src/exposure.ts](../packages/mcp/src/exposure.ts)).
+([extensions/mcp/src/exposure.ts](../extensions/mcp/src/exposure.ts)).
 
 ## Codemode
 
@@ -192,7 +193,7 @@ Tokens are stored in `mcp-auth.json` beside `auth.json`, one entry per
 server name and URL, so a trusted project server that reuses a user
 server's name keeps its own sign-in. The file follows the same rules
 (directory 0700, file 0600, owned by you, not a symlink;
-[packages/mcp/src/oauth-store.ts](../packages/mcp/src/oauth-store.ts)).
+[extensions/mcp/src/oauth-store.ts](../extensions/mcp/src/oauth-store.ts)).
 They are refreshed when they expire; a refresh takes the lock file
 `mcp-auth.json.lock` so two svarness processes do not refresh at once.
 
@@ -244,6 +245,6 @@ the tokens at the authorization server.
 ## Code
 
 - Config, connections, sign-in and tools:
-  [packages/mcp/src](../packages/mcp/src/index.ts).
-- The extension:
-  [apps/terminal/src/extensions/mcp](../apps/terminal/src/extensions/mcp/index.ts).
+  [extensions/mcp/src](../extensions/mcp/src/index.ts).
+- [Commands](../extensions/mcp/src/commands.ts) and
+  [terminal integration](../apps/terminal/src/extensions/mcp/index.ts).
