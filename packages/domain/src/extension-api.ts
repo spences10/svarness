@@ -195,6 +195,8 @@ export type ExtensionSlashCommand = {
 	description: string;
 	// Choosing it in the picker types the command instead of running it.
 	takes_args?: boolean;
+	// Wait for a running turn before executing this command.
+	changes?: boolean;
 	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
 };
 

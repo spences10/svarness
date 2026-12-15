@@ -1,6 +1,31 @@
+import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import type { ExtensionCommand } from './types.ts';
 
-// Bundled command names are reserved even when their extension is off.
+// The picker and docs use the same descriptions as public registrations.
+export function command_info({
+	id,
+	description,
+	takes_args,
+	changes,
+}: ExtensionCommand) {
+	return { name: id, description, takes_args, changes };
+}
+
+export function listed_command({
+	name,
+	description,
+	changes,
+	takes_args,
+}: Omit<ExtensionSlashCommand, 'run'>): ExtensionCommand {
+	return {
+		id: name,
+		label: `/${name}`,
+		description,
+		changes,
+		takes_args,
+	};
+}
+
 export const agent_commands: readonly ExtensionCommand[] = [
 	{
 		id: 'agents',
