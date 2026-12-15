@@ -1,0 +1,179 @@
+import { extension_session } from '@svarness/app/extensions/session';
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { open_test_session } from '@svarness/app/test/session';
+import type { ChatModel, ToolHooks } from '@svarness/domain';
+import { run_call } from '@svarness/model';
+import { dirname } from 'node:path';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { test_models } from '../../test/settings.ts';
+import { workflow } from '../index.ts';
+import { TeamSlot } from './index.ts';
+
+function command_host(hooks?: ToolHooks) {
+	const {
+		chat,
+		session: { services },
+		close,
+	} = open_test_session();
+
+	const team = new TeamSlot();
+	const settings = new Settings();
+	const signal = services.session_signal!();
+	onTestFinished(() => {
+		team.team?.dispose();
+		team.peers?.close();
+		close();
+	});
+
+	return {
+		team,
+		services,
+		settings,
+		open: (workflows?: ReturnType<typeof workflow.start>) =>
+			extension_session(
+				{
+					chat,
+					settings,
+					run_call,
+					team,
+					workflows,
+					session: () => services.current_session(),
+					hooks: () => hooks,
+				},
+				signal,
+			),
+	};
+}
+
+test('agent ports share the team queue, tool checks, mailbox and hooks', async () => {
+	const { team, open } = command_host({
+		async before({ name, input }) {
+			if (name === 'agent_spawn' && input.name === 'blocked')
+				return 'Not allowed';
+		},
+		async after({ name }, result) {
+			if (name === 'agent_read')
+				return result.text.replace('sensitive', 'masked');
+		},
+	});
+
+	const gate = Promise.withResolvers<void>();
+
+	const model: ChatModel = {
+		async reply({ messages, on_event }) {
+			await gate.promise;
+			on_event({
+				type: 'text',
+				delta: `reported ${messages.at(-1)?.text}`,
+			});
+		},
+	};
+
+	team.bind({ parent: { model }, limit: () => 1 });
+	const agents = open().agents!;
+
+	const spawn = (name: string) =>
+		agents.spawn({ name, task: 'sensitive' });
+
+	await expect(spawn('blocked')).rejects.toThrow('Not allowed');
+	await expect(spawn('not valid')).rejects.toThrow(
+		'Invalid agent_spawn',
+	);
+	await expect(
+		agents.spawn({
+			name: 'other',
+			task: 'task',
+			workspace: 'unknown',
+		}),
+	).rejects.toThrow('No sandbox provider');
+	await expect(spawn('one')).resolves.toContain('running');
+	await expect(spawn('two')).resolves.toContain('queued');
+	await agents.stop('two');
+	expect(agents.list()).toMatchObject([
+		{ name: 'one', status: 'running' },
+		{ name: 'two', status: 'stopped' },
+	]);
+	gate.resolve();
+	expect(await agents.wait(['one'], 1)).toContain(
+		'reported sensitive',
+	);
+	expect(await agents.read('m1')).toContain('reported masked');
+	await agents.send('one', 'follow up');
+	expect(await agents.wait()).toContain('reported follow up');
+});
+
+test('switching sessions while a hook waits prevents dispatch after it resolves', async () => {
+	const gate = Promise.withResolvers<void>();
+
+	const { team, open, services } = command_host({
+		async before() {
+			await gate.promise;
+
+			return undefined;
+		},
+	});
+
+	team.bind({ parent: { model: { async reply() {} } } });
+
+	const started = open().agents!.spawn({
+		name: 'late',
+		task: 'late',
+	});
+
+	services.new_session();
+	gate.resolve();
+	await expect(started).rejects.toThrow();
+	expect(team.team!.agents).toHaveLength(0);
+});
+
+test('peer messages use the active session IDs and inbox, without starting turns', async () => {
+	const connect = () => {
+		const { team, open, services } = command_host();
+		team.connect(services.workspace, services);
+
+		return open();
+	};
+
+	const sender = connect();
+	const recipient = connect();
+	const id = recipient.id()!;
+	expect(await sender.peers!.list()).toContain(id);
+	await expect(
+		sender.peers!.send('not-an-id', 'ask'),
+	).rejects.toThrow('Invalid session_send');
+	await sender.peers!.send(id, 'a question');
+	const message = await recipient.peers!.inbox();
+	expect(message).toContain(sender.id());
+	expect(message).toContain('a question');
+	expect(await recipient.peers!.inbox()).not.toContain('a question');
+	expect(recipient.history()).toHaveLength(0);
+});
+
+test('workflow commands allow inspection and advice but enforce trust and reject paid or writing actions at runtime', async () => {
+	const { open, settings } = command_host();
+	const access = await test_models();
+	const { auth_path } = access;
+
+	const state = workflow.start({
+		auth_path,
+		cwd: dirname(auth_path),
+		workflow: { access, settings },
+	});
+
+	const port = open(state).workflow!;
+	expect(await port.advice()).toContain('Project evals');
+	// Changing the request after validation cannot turn it into a run.
+	const request = { action: 'inspect' } as const;
+	const pending = port.replay(request);
+	Object.assign(request, { action: 'run' });
+	expect(await pending).toContain('Cases:');
+	await expect(port.replay(request)).rejects.toThrow('Only inspect');
+	Object.assign(request, { action: 'capture' });
+	await expect(port.replay(request)).rejects.toThrow('Only inspect');
+	await expect(
+		port.replay({ action: 'preview', case_name: 'fixture' }),
+	).rejects.toThrow('Select a model');
+	await expect(
+		port.replay({ action: 'verify', case_name: 'fixture' }),
+	).rejects.toThrow('trusted workspace');
+});

@@ -209,19 +209,31 @@ function saved_transcript(
 }
 
 function session_identity(
-	history: SessionStores['history'],
+	{ history, session_model }: SessionStores,
 	workspace: string,
-	current_session: () => string,
 ) {
-	const agent = $derived(
-		history.saved_agent(workspace, current_session()),
-	);
+	const initial_id = randomUUID();
+	let id = $state<string>(initial_id);
+	let lifetime = new AbortController();
+	session_model?.enter(history, workspace, initial_id);
+	const agent = $derived(history.saved_agent(workspace, id));
 
 	return {
-		workspace,
-		current_session,
-		agent_parent: () => agent?.parent,
-		saved_agent_name: () => agent?.name,
+		services: {
+			workspace,
+			current_session: () => id,
+			session_signal: () => lifetime.signal,
+			agent_parent: () => agent?.parent,
+			saved_agent_name: () => agent?.name,
+		},
+		enter(next: string, resume: boolean) {
+			session_model?.enter(history, workspace, next, resume);
+			id = next;
+			const previous = lifetime;
+			lifetime = new AbortController();
+			previous.abort();
+		},
+		dispose: () => lifetime.abort(),
 	};
 }
 
@@ -347,29 +359,28 @@ export function bind_session_services(
 ) {
 	const { history, telemetry, session_model } = stores;
 	const controller = new AbortController();
-	const initial_id = randomUUID();
-	let id = $state<string>(initial_id);
-	session_model?.enter(history, workspace, initial_id);
+	const identity = session_identity(stores, workspace);
+	const current = identity.services.current_session;
 
 	const { flush, restored, save_error, on_saved } = session_writer(
 		chat,
 		stores,
 		workspace,
-		() => id,
+		current,
 	);
 
 	// What the composer shows; follows every change of the title.
 	let name = $state('');
 
 	const show_name = () =>
-		(name = history.title(workspace, id)?.title ?? '');
+		(name = history.title(workspace, current())?.title ?? '');
 
 	const { namer, stop_recording } = bind_side_requests({
 		chat,
 		telemetry,
 		history,
 		workspace,
-		current: () => id,
+		current,
 		enabled: () => stores.auto_name?.() ?? false,
 		on_named: show_name,
 	});
@@ -401,8 +412,7 @@ export function bind_session_services(
 		flush();
 		namer.cancel();
 		chat.restore(messages, pins);
-		session_model?.enter(history, workspace, next, resume);
-		id = next;
+		identity.enter(next, resume);
 		show_name();
 
 		if (messages.length) namer.skip(next);
@@ -424,16 +434,16 @@ export function bind_session_services(
 			);
 		},
 		new_session: () => switch_to(randomUUID(), [], [], false),
-		...session_identity(history, workspace, () => id),
+		...identity.services,
 		session_name: () => name,
 		save_error,
 		flush_session: flush,
 		context_breakdown: () => chat.context_breakdown(),
-		session_title: () => history.title(workspace, id),
+		session_title: () => history.title(workspace, current()),
 		rename_session(title) {
 			const stored = history.set_title(
 				workspace,
-				id,
+				current(),
 				title,
 				'manual',
 			);
@@ -448,7 +458,7 @@ export function bind_session_services(
 				chat,
 				history,
 				workspace,
-				id,
+				current(),
 				turn_index,
 				flush,
 			);
@@ -458,16 +468,17 @@ export function bind_session_services(
 			return draft;
 		},
 		...tool_services(tools, desktop, controller.signal),
-		...observability_services(stores.observability, () => id),
-		...usage_services(stores, workspace, () => id, flush),
+		...observability_services(stores.observability, current),
+		...usage_services(stores, workspace, current, flush),
 	};
 
 	return {
 		services,
 		on_saved,
 		// The sidecar for the current session; it changes on /new and resume.
-		context: () => stores.context.store(workspace, id),
+		context: () => stores.context.store(workspace, current()),
 		dispose() {
+			identity.dispose();
 			stop_saving();
 			stop_recording();
 			namer.cancel();

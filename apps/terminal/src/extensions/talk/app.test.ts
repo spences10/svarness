@@ -1,17 +1,20 @@
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
+import type { ExtensionComposer } from '@svarness/domain/extension-api';
 import {
 	Talk,
 	type Recorder,
 	type SpeechProvider,
 } from '@svarness/talk';
-import { expect, onTestFinished, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { frame_with } from '../../test/frames.ts';
+import type { Extension } from '../extension.ts';
 import { talk as talk_extension } from './index.ts';
 
 const quiet: ChatModel = { async reply() {} };
@@ -44,40 +47,92 @@ const echo: SpeechProvider = {
 	}),
 };
 
-async function run(command: '/talk' | '/talk setup', width = 84) {
+function observer() {
+	const seen: string[] = [];
+	let draft: ExtensionComposer | undefined;
+
+	const extension: Extension = {
+		id: 'observer',
+		commands: [],
+		mount: (host) => ({
+			key(event) {
+				draft = host.draft?.();
+				seen.push(`${event.kind}:${event.name}`);
+
+				return false;
+			},
+		}),
+	};
+
+	return { extension, seen, draft: () => draft };
+}
+
+async function run(
+	command: '/talk' | '/talk setup' | 'hold',
+	width = 84,
+	kitty = true,
+) {
 	const dir = mkdtempSync(join(tmpdir(), 'svarness-talk-app-'));
 	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+
+	const watch = observer();
+	let recording = false;
 
 	const talk = new Talk({
 		auth_path: join(dir, 'auth.json'),
 		providers: [echo],
-		recorder: loud,
+		recorder(on) {
+			const mic = loud(on);
+			recording = true;
+
+			return {
+				stop() {
+					recording = false;
+					mic.stop();
+				},
+			};
+		},
 	});
 
-	if (command === '/talk') talk.setup({ provider: 'echo' });
+	if (command !== '/talk setup') talk.setup({ provider: 'echo' });
 
 	const ui = await testRender(App, {
 		width,
 		height: 24,
-		kittyKeyboard: true,
+		kittyKeyboard: kitty,
 		props: {
 			conversation: new Conversation({ model: quiet }),
 			mode: 'Offline fixture',
-			extensions: [{ extension: talk_extension, state: talk }],
+			extensions: [
+				{ extension: watch.extension, state: undefined },
+				{ extension: talk_extension, state: talk },
+			],
 		},
 	});
 
-	onTestFinished(() => ui.dispose());
+	let cleanup: Promise<void> | undefined;
+	const dispose = () => (cleanup ??= ui.dispose());
+	onTestFinished(dispose);
 
 	const keys = ui.mockInput;
 	const frame = (text: string) => frame_with(ui, text);
-	await keys.typeText(command);
-	keys.pressEnter();
-	await frame(
-		command === '/talk' ? 'Listening' : 'choose a speech provider',
-	);
 
-	return { talk, keys, frame };
+	if (command !== 'hold') {
+		await keys.typeText(command);
+		keys.pressEnter();
+		await frame(
+			command === '/talk' ? 'Listening' : 'choose a speech provider',
+		);
+	}
+
+	return {
+		talk,
+		keys,
+		frame,
+		watch,
+		dispose,
+		recording: () => recording,
+	};
 }
 
 test('the cursor becomes a volume bar while dictating, and words land in the draft', async () => {
@@ -97,9 +152,65 @@ test('the cursor becomes a volume bar while dictating, and words land in the dra
 	expect(draft).not.toMatch(/[▁▂▃▄▅▆▇█]/);
 });
 
+test.each([true, false])(
+	'hold Space dictates at the Unicode caret (kitty: %s)',
+	async (kitty) => {
+		const { keys, frame, watch } = await run(
+			'hold',
+			kitty ? 44 : 110,
+			kitty,
+		);
+
+		await keys.pasteBracketedText('🦉猫x');
+		await frame('🦉猫x');
+		keys.pressArrow('left');
+		keys.pressKey(' ');
+		await sleep(320);
+
+		if (kitty) {
+			keys.pressKey('\x1b[32;1:2u');
+			await frame('Listening');
+			keys.pressKey('\x1b[32;5:3u'); // Ctrl now held at release.
+		} else {
+			keys.pressKey(' ');
+			keys.pressKey(' ');
+		}
+
+		await frame('🦉猫 hello there x');
+		expect(watch.seen).not.toContain('release:space');
+	},
+);
+
+test('Esc cancels; disposal stops recording and revokes the draft', async () => {
+	const { keys, watch, frame, recording, dispose } =
+		await run('/talk');
+
+	keys.pressEscape();
+	keys.pressKey('x');
+	expect(await frame('│ x')).not.toContain('Listening');
+	expect(recording()).toBe(false);
+	keys.pressBackspace();
+	await keys.typeText('/talk');
+	keys.pressEnter();
+	await frame('Listening');
+	expect(recording()).toBe(true);
+	const draft = watch.draft()!;
+	await dispose();
+	expect(recording()).toBe(false);
+	draft.set('late');
+	draft.insert('text');
+	expect(draft.text()).toBe('');
+});
+
 for (const width of [44, 110])
 	test(`/talk setup masks a typed and pasted key (${width} wide)`, async () => {
-		const { talk, keys, frame } = await run('/talk setup', width);
+		const { talk, keys, frame, watch } = await run(
+			'/talk setup',
+			width,
+		);
+
+		watch.seen.length = 0;
+		watch.draft()!.set('blocked');
 
 		for (const prompt of ['Endpoint ·', 'Model', 'paste or type']) {
 			keys.pressEnter();
@@ -116,6 +227,11 @@ for (const width of [44, 110])
 		keys.pressEnter();
 
 		expect(await frame('Talk is on')).not.toContain('tokenpastedkey');
+		// A release from the panel after focus moves back is not a draft key.
+		keys.pressKey('\x1b[116;1:3u');
+		keys.pressKey('b');
+		await frame('│ b');
+		expect(watch.seen).toEqual(['press:b']);
 		expect(talk.providers()[0].chosen).toEqual({
 			...echo.defaults,
 			key: 'tokenpastedkey',

@@ -27,22 +27,33 @@ export const mcp: Extension<McpSlot> = {
 				user: join(dirname(live.auth_path), 'mcp.json'),
 				project: join(live.cwd, '.svarness', 'mcp.json'),
 			},
-			// Project servers wait for project trust (docs/trust.md).
-			trusted: () => live.trust?.trusted() === true,
 			oauth_path: mcp_auth_path(live.auth_path),
 		});
 
-		void session.start();
-
-		// A changed decision reloads the servers when it changes which load.
-		live.trust?.listen(() => void session.trust_changed());
-
-		if (session.untrusted.length > 0)
-			live.trust?.ask('.svarness/mcp.json adds MCP servers.');
-
 		return new McpSlot(session, open_url);
 	},
-	tools: (slot) => slot?.session.tools() ?? [],
+	setup(api, { session }) {
+		const unsubscribe = session.listen(() => {
+			try {
+				api.register_tools(session.tools());
+			} catch (error) {
+				// A rejected replacement must not leave disconnected tools live.
+				api.register_tools([]);
+				api.notify(`MCP tools unavailable: ${String(error)}`);
+			}
+		});
+
+		api.on_dispose(() => {
+			unsubscribe();
+
+			return session.stop();
+		});
+		api.on('project_trust', () => session.trust_changed());
+		void session.start(() => api.trusted());
+
+		if (session.untrusted.length > 0)
+			api.request_trust('.svarness/mcp.json adds MCP servers.');
+	},
 	mount: (_host, slot) => ({
 		run: (_command, args) => mcp_command(args, slot?.session),
 		panel(id) {
@@ -56,6 +67,5 @@ export const mcp: Extension<McpSlot> = {
 					})
 				: undefined;
 		},
-		dispose: () => void slot?.session.stop(),
 	}),
 };

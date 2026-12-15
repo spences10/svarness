@@ -51,13 +51,3 @@ export type LiveContext = {
 	extension_files?: readonly string[];
 	add_themes?: (registered: readonly Theme[]) => void;
 };
-
-// The key event extensions see, from opentui's onKeyPress and onKeyRelease.
-export type ExtensionKey = {
-	name: string;
-	ctrl: boolean;
-	meta: boolean;
-	shift?: boolean;
-	repeated?: boolean;
-	eventType?: string;
-};

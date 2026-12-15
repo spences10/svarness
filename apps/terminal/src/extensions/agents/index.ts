@@ -84,6 +84,14 @@ export class TeamSlot {
 
 		return this.peers.close;
 	}
+
+	tools() {
+		return [
+			...(this.team ? coordinator_tools(this.team, this.models) : []),
+			...(this.peers?.tools() ?? []),
+		];
+	}
+
 	// Which models agent_spawn may choose, for its description.
 	models?: () => string;
 
@@ -105,9 +113,6 @@ export const agents: Extension<TeamSlot> = {
 	commands: agent_commands,
 	start: () => new TeamSlot(),
 	owns_tool: (name) => coordinator_tool_names.has(name),
-	tools: (slot) => [
-		...(slot?.team ? coordinator_tools(slot.team, slot.models) : []),
-		...(slot?.peers?.tools() ?? []),
-	],
+	tools: (slot) => slot?.tools() ?? [],
 	mount: (_host, slot) => ({ dispose: () => slot?.team?.dispose() }),
 };

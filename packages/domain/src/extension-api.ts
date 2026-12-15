@@ -4,8 +4,11 @@
 //     import type { ExtensionApi } from 'svarness';
 //     export default function (svarness: ExtensionApi) { … }
 //
-// This file imports nothing, so the build ships it as it is
-// (dist/extension.d.ts). docs/custom-extensions.md describes the API.
+// Published with its sibling sandbox declarations. No runtime imports.
+// See docs/custom-extensions.md for examples.
+import type { ExtensionSandboxProvider } from './extension-sandbox.js';
+
+export type * from './extension-sandbox.js';
 
 // Any JSON value.
 export type ExtensionJson =
@@ -46,12 +49,83 @@ export type ExtensionSecrets = {
 	delete(name: string): Promise<void>;
 };
 
+// Caret offsets count UTF-16 code units, as in String.slice().
+export type ExtensionComposer = {
+	text(): string;
+	caret(): number;
+	set(text: string, caret?: number): void;
+	insert(text: string): void;
+};
+
+export type ExtensionKeyEvent = {
+	name: string;
+	ctrl: boolean;
+	meta: boolean;
+	shift: boolean;
+	kind: 'press' | 'repeat' | 'release';
+};
+
+export type ExtensionKeyHandler = (
+	event: ExtensionKeyEvent,
+	ctx: ExtensionContext,
+) => boolean | void;
+
+export type ExtensionSession = {
+	id(): string | undefined;
+	history(): readonly { role: 'user' | 'assistant'; text: string }[];
+	model(): { provider?: string; model?: string; thinking?: string };
+	agents?: {
+		list(): readonly {
+			name: string;
+			status: string;
+			latest_status?: string;
+		}[];
+		spawn(input: {
+			name: string;
+			task: string;
+			model?: string;
+			thinking?: string;
+			workspace?: string;
+			tools?: readonly string[];
+		}): Promise<string>;
+		send(to: string, message: string): Promise<string>;
+		wait(
+			names?: readonly string[],
+			timeout_seconds?: number,
+		): Promise<string>;
+		stop(name: string): Promise<string>;
+		read(id: string): Promise<string>;
+	};
+	peers?: {
+		list(): Promise<string>;
+		send(to: string, text: string): Promise<string>;
+		inbox(): Promise<string>;
+	};
+	workflow?: {
+		advice(case_name?: string): Promise<string>;
+		replay(
+			input: {
+				action: 'inspect' | 'verify' | 'preview';
+			} & ExtensionJsonObject,
+		): Promise<string>;
+	};
+};
+
 // What a handler gets besides the event.
 export type ExtensionContext = {
 	// The workspace folder.
 	cwd: string;
 	// Aborts when the turn is stopped or the extension is unloaded.
 	signal: AbortSignal;
+	readonly secrets: ExtensionSecrets;
+	// Available in a user-invoked slash command, not model tool hooks.
+	readonly session?: ExtensionSession;
+	readonly composer?: ExtensionComposer;
+	// A single turn in the same idle main chat. Not stored in history.
+	readonly audio?: {
+		send(wav: Uint8Array, text?: string): Promise<void>;
+	};
+	set_status(text: string): void;
 	ui: {
 		form(
 			questions: readonly ExtensionQuestion[],
@@ -113,12 +187,25 @@ export type ExtensionTool = {
 	description: string;
 	// JSON Schema of the arguments: an object type.
 	parameters: ExtensionJsonObject;
+	// By default the model calls the tool directly. 'also' exposes it to
+	// scripts too, 'only' makes it available exclusively in codemode.
+	codemode?: 'also' | 'only';
+	// The prompt groups related tools (e.g. one MCP server) under this name.
+	group?: { name: string; summary: string };
 	// Runs one call. `args` is what the model sent, unchecked. `signal`
 	// aborts when the turn is stopped. `text` goes back to the model.
 	run(
 		args: ExtensionJsonObject,
 		signal: AbortSignal,
-	): Promise<{ text: string; is_error?: boolean }>;
+		call_id?: string,
+	): Promise<{
+		text: string;
+		is_error?: boolean;
+		// Optional Markdown shown in the reply, not sent back to the model.
+		shown?: string;
+		// Base64 data sent to models that support image input.
+		images?: readonly { data: string; mime: string }[];
+	}>;
 };
 
 type ExtensionSyntaxToken =
@@ -165,6 +252,15 @@ export type ExtensionTheme = {
 export type ExtensionApi = {
 	// The workspace folder, available during setup.
 	readonly cwd: string;
+	trusted(): boolean;
+	request_trust(why: string): void;
+	notify(text: string): void;
+	on(
+		event: 'project_trust',
+		handler: (trusted: boolean) => void,
+	): void;
+	// Return true synchronously to consume a composer key.
+	on(event: 'key', handler: ExtensionKeyHandler): void;
 	// Before any tool runs: `{ block: true }` stops the call and the model
 	// reads the reason.
 	on(event: 'tool_call', handler: ToolCallHandler): void;
@@ -178,6 +274,9 @@ export type ExtensionApi = {
 	// Returns a function that reads the current choice.
 	register_setting(setting: ExtensionSetting): () => string;
 	register_tool(tool: ExtensionTool): void;
+	// Replace this extension's entire tool list, including after setup.
+	register_tools(tools: readonly ExtensionTool[]): void;
+	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
 	register_theme(theme: ExtensionTheme): void;
 	// Small things an extension needs often, and detectors svarness ships
 	// and does not use itself.

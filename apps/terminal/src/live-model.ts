@@ -24,6 +24,7 @@ import {
 	start_extensions,
 	team_slot,
 	user_extensions_of,
+	user_slot,
 	workflow,
 } from './extensions/index.ts';
 
@@ -142,6 +143,19 @@ export function open_live_model(
 			record: AgentRecording,
 		) {
 			current = record.session;
+			const registry = user_slot(extensions);
+
+			if (registry)
+				registry.command_host = {
+					session,
+					chat,
+					settings,
+					team,
+					workflows,
+					hooks: parent.hooks,
+					run_call: live.run_call,
+				};
+
 			workflows?.bind_chat(chat, record.stores.observability);
 			team?.start(record, {
 				open,
@@ -168,6 +182,11 @@ export function bind_live_services(
 	opened: ReturnType<typeof open_live_model>,
 ) {
 	const { team, sandbox, workflows } = opened;
+	const registry = user_slot(opened.extensions);
+
+	if (registry)
+		registry.session_signal = () =>
+			services.session_signal?.() ?? registry.found.signal;
 
 	if (team) on_saved(() => team.saves?.saved_coordinator());
 	services.agent_info = opened.agent.info;

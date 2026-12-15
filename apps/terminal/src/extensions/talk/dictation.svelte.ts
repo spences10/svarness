@@ -1,30 +1,18 @@
-import { set_draft } from '@svarness/app/composer';
-import type { ExtensionKey as Key } from '@svarness/app/extensions/types';
+import type {
+	ExtensionComposer,
+	ExtensionKeyEvent,
+} from '@svarness/domain/extension-api';
 import {
 	HoldSpace,
 	LiveTranscript,
 	type Dictation as Recording,
-	type SpaceEvent,
 	type Talk,
 } from '@svarness/talk';
-import type { Theme } from '@svarness/presentation';
-import { getRenderer, onKeyRelease } from 'opentui-svelte';
-import type { TextareaRenderable } from 'opentui-svelte/core';
+import { getRenderer } from 'opentui-svelte';
+import type { ExtensionHost } from '../extension.ts';
 import { start_meter } from './meter.ts';
 
-function space_kind(key: Key, release: boolean): SpaceEvent['kind'] {
-	if (release) return 'release';
-
-	return key.repeated || key.eventType === 'repeat'
-		? 'repeat'
-		: 'press';
-}
-
-const caret_of = (input: TextareaRenderable) =>
-	input.editBuffer.cellOffsetToStringIndex(input.cursorOffset);
-
-// Voice input into the terminal composer. Hold Space to record and release
-// to stop, or /talk then Space; words go in at the caret.
+// Hold Space to record and release to stop, or /talk then Space.
 export class Dictation {
 	state = $state<'' | 'listening' | 'transcribing'>('');
 	#recording?: Recording;
@@ -37,49 +25,33 @@ export class Dictation {
 		stop: () => void this.#finish(),
 	});
 
-	readonly #talk: () => Talk | undefined;
-	readonly #composer: () => TextareaRenderable | undefined;
-	readonly #theme: () => Theme;
-	readonly #report: (message: string) => void;
+	readonly #talk: Talk | undefined;
+	readonly #host: ExtensionHost;
 
-	constructor(
-		talk: () => Talk | undefined,
-		composer: () => TextareaRenderable | undefined,
-		theme: () => Theme,
-		report: (message: string) => void,
-	) {
+	constructor(talk: Talk | undefined, host: ExtensionHost) {
 		this.#talk = talk;
-		this.#composer = composer;
-		this.#theme = theme;
-		this.#report = report;
-		// A release only matters to a hold that Space presses began, and those
-		// reach dictation only while the composer has the keys.
-		onKeyRelease((key) => {
-			if (this.key(key, true)) key.preventDefault();
-		});
+		this.#host = host;
 	}
 
-	// The composer's title while dictating.
 	get title() {
 		if (this.state === 'transcribing') return 'Transcribing…';
 
 		return this.state ? 'Listening · Esc cancels' : '';
 	}
 
-	// A key press or repeat while the composer has the keys, or a release.
-	// True when dictation consumed it.
-	key(key: Key, release = false): boolean {
-		if (key.name === 'space' && !key.ctrl && !key.meta) {
-			if (!this.#hold.recording && !this.#talk()?.status().ready)
+	key(key: ExtensionKeyEvent): boolean {
+		// Modifiers may have changed since the Space press.
+		if (
+			key.name === 'space' &&
+			(key.kind === 'release' || (!key.ctrl && !key.meta))
+		) {
+			if (!this.#hold.recording && !this.#talk?.status().ready)
 				return false;
 
-			return this.#hold.space({
-				kind: space_kind(key, release),
-				at: Date.now(),
-			});
+			return this.#hold.space({ kind: key.kind, at: Date.now() });
 		}
 
-		if (release) return false;
+		if (key.kind === 'release') return false;
 
 		if (!this.#hold.recording) {
 			this.#hold.other();
@@ -109,33 +81,26 @@ export class Dictation {
 		this.#end();
 	}
 
-	// `typed`: spaces the hold put before the caret before it was recognised.
 	#start(typed: number): boolean {
-		const talk = this.#talk();
-		const input = this.#composer();
+		const draft = this.#host.draft?.();
 
-		if (!talk || !input || this.#recording) return false;
-		this.#untype(input, typed);
+		if (!this.#talk || !draft || this.#recording) return false;
 
-		const live = new LiveTranscript({
-			text: () => input.plainText,
-			caret: () => caret_of(input),
-			set: (text, caret) => {
-				if (!input.isDestroyed) set_draft(input, text, caret);
-			},
-		});
+		if (typed) this.#untype(draft, typed);
+
+		const live = new LiveTranscript(draft);
 
 		try {
-			this.#recording = talk.record({
+			this.#recording = this.#talk.record({
 				transcript: (t) => live.update(t.text, t.final),
 				level: (level) => this.#meter?.update(level),
 				error: (message) => {
-					this.#report('Talk · ' + message);
+					this.#host.report('Talk · ' + message);
 					this.cancel();
 				},
 			});
 		} catch (error) {
-			this.#report(
+			this.#host.report(
 				error instanceof Error ? error.message : String(error),
 			);
 
@@ -143,21 +108,29 @@ export class Dictation {
 		}
 
 		this.#live = live;
-		this.#meter = start_meter(this.#renderer, input, this.#theme());
 		this.state = 'listening';
+		const input = this.#host.composer();
+
+		if (input)
+			this.#meter = start_meter(
+				this.#renderer,
+				input,
+				this.#host.theme(),
+			);
 
 		return true;
 	}
 
-	#untype(input: TextareaRenderable, typed: number) {
-		const text = input.plainText;
-		const caret = caret_of(input);
+	// Remove only the spaces typed before the hold was recognised.
+	#untype(draft: ExtensionComposer, typed: number) {
+		const text = draft.text();
+		const caret = draft.caret();
 		let from = caret;
 
 		while (from > caret - typed && text[from - 1] === ' ') from--;
 
 		if (from < caret)
-			set_draft(input, text.slice(0, from) + text.slice(caret), from);
+			draft.set(text.slice(0, from) + text.slice(caret), from);
 	}
 
 	async #finish() {

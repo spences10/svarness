@@ -15,12 +15,7 @@ export const talk: Extension<Talk> = {
 	// Its keys sit beside the model credentials.
 	start: (live) => new Talk({ auth_path: live.auth_path }),
 	mount(host, talk) {
-		const dictation = new Dictation(
-			() => talk,
-			host.composer,
-			host.theme,
-			host.report,
-		);
+		const dictation = new Dictation(talk, host);
 
 		return {
 			run: (_command, args) =>
@@ -30,6 +25,7 @@ export const talk: Extension<Talk> = {
 					? extension_panel(TalkPanel, { talk })
 					: undefined,
 			key: (key) => dictation.key(key),
+			blur: () => dictation.cancel(),
 			title: () => dictation.title,
 			dispose: () => dictation.cancel(),
 		};

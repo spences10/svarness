@@ -191,7 +191,7 @@ export {
 
 export type { ExtensionsInfo } from './extensions-prompt.ts';
 
-export { built_in_tool_names } from './tools/dispatch.ts';
+export { built_in_tool_names, run_call } from './tools/dispatch.ts';
 
 export { mask, redact } from './secrets.ts';
 
