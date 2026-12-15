@@ -5,11 +5,12 @@ import type {
 	JsonObject,
 } from '@svarness/domain';
 import * as v from 'valibot';
-import type {
-	Answer,
-	AskSpec,
-	Questions,
-	SelectionAnswer,
+import {
+	distinct_labels,
+	type Answer,
+	type AskSpec,
+	type Questions,
+	type SelectionAnswer,
 } from './questions.ts';
 
 export const ask_user_name = 'ask_user';
@@ -36,28 +37,47 @@ const option_schema = v.object({
 	),
 });
 
-const question_schema = v.pipe(
-	v.strictObject({
-		title: v.optional(line(max_label)),
-		question: v.pipe(line(max_question), v.minLength(1)),
-		options: v.pipe(
-			v.array(option_schema),
-			v.minLength(1),
-			v.maxLength(max_options),
-			v.check(
-				(options) =>
-					new Set(options.map((o) => o.label)).size ===
-					options.length,
-				'Option labels must be different.',
-			),
+const question_schema = v.strictObject({
+	title: v.optional(line(max_label)),
+	question: v.pipe(line(max_question), v.minLength(1)),
+	options: v.pipe(
+		v.array(option_schema),
+		v.minLength(1),
+		v.maxLength(max_options),
+		v.check(
+			(options) => distinct_labels(options.map((o) => o.label)),
+			'Option labels must be different.',
 		),
-		multi_select: v.optional(v.boolean(), false),
-		free_text: v.optional(v.boolean(), true),
-	}),
-	v.transform(({ multi_select, ...item }) => ({
-		...item,
-		multiple: multi_select,
-	})),
+	),
+	multi_select: v.optional(v.boolean(), false),
+	free_text: v.optional(v.boolean(), true),
+});
+
+// Only extension forms may omit options for a text field.
+const form_question = v.pipe(
+	v.partial(question_schema, ['options']),
+	v.check(
+		({ options, multi_select, free_text }) =>
+			!!options || (free_text && !multi_select),
+		'Provide options for a choice or allow a typed answer.',
+	),
+);
+
+const to_spec = ({
+	multi_select,
+	options = [],
+	...item
+}: v.InferOutput<typeof form_question>): AskSpec => ({
+	...item,
+	options,
+	multiple: multi_select,
+});
+
+export const form_schema = v.pipe(
+	v.array(form_question),
+	v.minLength(1),
+	v.maxLength(max_questions),
+	v.transform((items) => items.map(to_spec)),
 );
 
 const group_schema = v.strictObject({
@@ -79,9 +99,9 @@ export function parse_ask(
 	if (!parsed.success) return { problem: v.summarize(parsed.issues) };
 	const { output } = parsed;
 
-	return {
-		spec: 'questions' in output ? output.questions : [output],
-	};
+	const items = 'questions' in output ? output.questions : [output];
+
+	return { spec: items.map(to_spec) };
 }
 
 const typed_words = (answer: SelectionAnswer) =>

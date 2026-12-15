@@ -270,13 +270,16 @@
 					<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
 					<Input
 						focused
+						masked={current.masked}
 						value={draft.text}
 						max_length={Number.MAX_SAFE_INTEGER}
 						oninput={(value) => {
 							draft.text = value;
 							draft.answer = undefined;
 						}}
-						placeholder="Your answer…"
+						placeholder={current.masked
+							? 'Paste or type a secret…'
+							: 'Your answer…'}
 						fg={theme.text}
 						bg={theme.surface}
 						onsubmit={typed}

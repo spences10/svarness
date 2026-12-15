@@ -4,10 +4,10 @@ import type { ModelAccess } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import { talk_keys } from '@svarness/talk';
+import { stored_extension_secrets } from './extensions/credentials.ts';
 import type { SessionStores } from './session-services.svelte.ts';
 
-// The keys stored for models, talk, sandboxes and MCP sign-ins, read
-// afresh at each use.
+// Stored keys and tokens, read afresh at each use.
 export const known_secrets = (
 	live: typeof import('@svarness/model'),
 	access: Pick<ModelAccess, 'auth_path'>,
@@ -16,6 +16,7 @@ export const known_secrets = (
 	...talk_keys(access.auth_path),
 	...stored_sandbox_keys(access.auth_path),
 	...stored_mcp_tokens(access.auth_path),
+	...stored_extension_secrets(access.auth_path),
 ];
 
 // Read credentials afresh per operation, not per log field. The snapshot

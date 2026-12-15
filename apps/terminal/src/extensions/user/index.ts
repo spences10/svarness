@@ -4,7 +4,7 @@ import type {
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import type { Questions } from '@svarness/ask-user';
+import { extension_ui, type Questions } from '@svarness/ask-user';
 import type {
 	ExtensionResult,
 	HookedCall,
@@ -29,40 +29,6 @@ import {
 	load_extensions,
 } from './load.ts';
 import { UserExtensions } from './registry.ts';
-
-const yes = 'Yes';
-
-// An omitted option list is a text input. A selection always has choices.
-async function ask(
-	questions: Questions | undefined,
-	signal: AbortSignal,
-	question: string,
-	options?: readonly string[],
-) {
-	if (!questions || signal.aborted) return undefined;
-
-	if (
-		options &&
-		(!options.length ||
-			options.some((label) => !label.trim()) ||
-			new Set(options).size !== options.length)
-	)
-		throw new Error('Provide distinct, non-empty options.');
-
-	const answer = await questions.ask_in_turn(
-		{
-			question,
-			options: (options ?? []).map((label) => ({ label })),
-			multiple: false,
-			free_text: options === undefined,
-		},
-		signal,
-	);
-
-	return answer.kind === 'answered'
-		? (answer.picked[0] ?? answer.text)
-		: undefined;
-}
 
 type FileScope = ExtensionsInfo['folders'][number]['scope'] | '-e';
 
@@ -134,24 +100,12 @@ export class UserSlot {
 			? AbortSignal.any([turn, lifetime])
 			: lifetime;
 
-		const question = (text: string, options?: readonly string[]) =>
-			ask(this.#questions, signal, text, options);
-
 		return {
 			cwd: this.#cwd,
 			signal,
-			ui: {
-				confirm: async (text, detail) =>
-					(await question(detail ? `${text}\n\n${detail}` : text, [
-						yes,
-						'No',
-					])) === yes,
-				select: question,
-				input: (text) => question(text),
-				notify: (text) => {
-					if (!signal.aborted) this.found.notify(text);
-				},
-			},
+			ui: extension_ui(this.#questions, signal, (text) =>
+				this.found.notify(text),
+			),
 		};
 	}
 

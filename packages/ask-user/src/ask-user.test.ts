@@ -165,6 +165,7 @@ test('bad arguments are an error to the model, not a question', async () => {
 
 	const cases: JsonObject[] = [
 		{},
+		{ question: 'q' },
 		{ question: 'q', options: [] },
 		{ question: 'q', options: [{ label: '' }] },
 		{ question: 'q', options: [{ label: 'a' }, { label: 'a' }] },
@@ -192,6 +193,22 @@ const spec = (question: string) => ({
 
 const settled = () =>
 	new Promise((resolve) => setTimeout(resolve, 0));
+
+test('masked answers cannot be sent to a review screen', () => {
+	const questions = new Questions();
+
+	const secret = {
+		...spec('Token?'),
+		options: [],
+		masked: true,
+		free_text: true,
+	};
+
+	expect(() =>
+		questions.ask([spec('Save?'), secret], live().signal),
+	).toThrow('single text prompt');
+	expect(questions.pending).toBeUndefined();
+});
 
 test('ask_in_turn waits behind the question that is waiting, in the order asked', async () => {
 	const questions = new Questions();

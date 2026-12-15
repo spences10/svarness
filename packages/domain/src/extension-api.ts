@@ -27,6 +27,25 @@ export type ExtensionToolCall = {
 	input: ExtensionJsonObject;
 };
 
+export type ExtensionQuestion = {
+	title?: string;
+	question: string;
+	options?: readonly { label: string; description?: string }[];
+	multi_select?: boolean;
+	free_text?: boolean;
+};
+
+export type ExtensionSelection = {
+	picked: readonly string[];
+	text?: string;
+};
+
+export type ExtensionSecrets = {
+	get(name: string): Promise<string | undefined>;
+	set(name: string, value: string): Promise<void>;
+	delete(name: string): Promise<void>;
+};
+
 // What a handler gets besides the event.
 export type ExtensionContext = {
 	// The workspace folder.
@@ -34,6 +53,9 @@ export type ExtensionContext = {
 	// Aborts when the turn is stopped or the extension is unloaded.
 	signal: AbortSignal;
 	ui: {
+		form(
+			questions: readonly ExtensionQuestion[],
+		): Promise<readonly ExtensionSelection[] | undefined>;
 		// False when the user says no, dismisses the question or the turn stops.
 		confirm(question: string, detail?: string): Promise<boolean>;
 		// Both return undefined on dismissal or cancellation.
@@ -42,6 +64,8 @@ export type ExtensionContext = {
 			options: readonly string[],
 		): Promise<string | undefined>;
 		input(question: string): Promise<string | undefined>;
+		// A single masked field, never part of a form review.
+		secret(question: string): Promise<string | undefined>;
 		// Shows a line under the composer.
 		notify(text: string): void;
 	};

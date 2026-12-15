@@ -1,0 +1,173 @@
+import { min_known_length } from '@svarness/local';
+import * as live from '@svarness/model';
+import {
+	existsSync,
+	linkSync,
+	mkdirSync,
+	mkdtempDisposableSync,
+	readFileSync,
+	readdirSync,
+	renameSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { log_redactor } from '../observe.ts';
+import {
+	extension_secrets,
+	stored_extension_secrets,
+} from './credentials.ts';
+
+function secret_fixture() {
+	const root = mkdtempDisposableSync(join(tmpdir(), 'svarness-ext-'));
+	onTestFinished(() => root.remove());
+	const dir = join(root.path, 'config');
+	const auth = join(dir, 'auth.json');
+	const path = join(dir, 'extension-secrets.json');
+	const controller = new AbortController();
+	const owner = join(root.path, 'one', 'index.ts');
+
+	const open = (file = owner) =>
+		extension_secrets(auth, file, controller.signal);
+
+	return {
+		dir,
+		path,
+		auth,
+		controller,
+		open,
+		store: open(),
+		other: open(join(root.path, 'two', 'index.ts')),
+		mask: log_redactor(live, { auth_path: auth }),
+	};
+}
+
+test('unused contexts, missing reads, deletes and masking create nothing', async () => {
+	const { dir, store, mask } = secret_fixture();
+	expect(await store.get('access')).toBeUndefined();
+	await store.delete('access');
+	expect(mask('regular text')).toBe('regular text');
+	expect(existsSync(dir)).toBe(false);
+});
+
+test('a name belongs to one absolute registration path, never to a provider', async () => {
+	const { dir, auth, path, store, open, other } = secret_fixture();
+	const model = '{"openai":{"type":"api_key","key":"model-secret"}}';
+	mkdirSync(dir);
+	writeFileSync(auth, model);
+	expect(await store.get('openai')).toBeUndefined();
+	await store.set('openai', 'first-key');
+	await store.set('__proto__', 'second-key');
+	await store.set('../auth.json', 'third-key');
+	expect(await other.get('openai')).toBeUndefined();
+	await other.set('openai', 'other-key');
+	await other.delete('__proto__');
+	await store.set('openai', 'replacement-key');
+	expect(await open().get('openai')).toBe('replacement-key');
+	expect(await store.get('__proto__')).toBe('second-key');
+	expect(await store.get('../auth.json')).toBe('third-key');
+	await store.delete('openai');
+	expect(await open().get('openai')).toBeUndefined();
+	expect(await other.get('openai')).toBe('other-key');
+	expect(readFileSync(auth, 'utf8')).toBe(model);
+	expect(readdirSync(dir).sort()).toEqual([
+		'auth.json',
+		'extension-secrets.json',
+	]);
+	expect(statSync(dir).mode & 0o777).toBe(0o700);
+	expect(statSync(path).mode & 0o777).toBe(0o600);
+});
+
+test('invalid names, unmaskable secrets and aborted handles cannot write', async () => {
+	const { open, store, controller, dir } = secret_fixture();
+	const secret = 'x'.repeat(min_known_length);
+	await expect(open('').set('key', secret)).rejects.toThrow();
+	await expect(store.set(' ', secret)).rejects.toThrow();
+	await expect(store.set('key', secret.slice(1))).rejects.toThrow();
+	controller.abort();
+	await expect(store.set('key', secret)).rejects.toThrow();
+	await expect(store.get('key')).rejects.toThrow();
+	await expect(store.delete('key')).rejects.toThrow();
+	expect(existsSync(dir)).toBe(false);
+});
+
+test('writers wait for an in-flight replacement; masking reads committed values only', async () => {
+	const { path, store, mask, other } = secret_fixture();
+	const old = 'x'.repeat(min_known_length);
+	const next = 'another-opaque-value';
+	await store.set('key', old);
+	const temp = `${path}.tmp`;
+	writeFileSync(temp, readFileSync(path, 'utf8').replace(old, next));
+	const pending = other.set('key', 'other-opaque-value');
+	expect(mask(old)).not.toContain(old);
+	expect(mask(next)).toBe(next);
+	renameSync(temp, path);
+	await pending;
+	expect(await store.get('key')).toBe(next);
+	expect(mask(next)).not.toContain(next);
+	expect(mask('other-opaque-value')).not.toContain(
+		'other-opaque-value',
+	);
+	expect(mask(old)).toBe(old);
+});
+
+test('aborting a waiting writer leaves the existing write alone', async () => {
+	const { controller, store, other, path } = secret_fixture();
+	await store.set('key', 'original-value');
+	const temp = `${path}.tmp`;
+	writeFileSync(temp, 'in progress');
+	const pending = other.set('key', 'next-value');
+	controller.abort();
+	await expect(pending).rejects.toThrow();
+	expect(readFileSync(temp, 'utf8')).toBe('in progress');
+	expect(readFileSync(path, 'utf8')).toContain('original-value');
+});
+
+test.each([
+	'',
+	'[]',
+	'{"leaked-value":',
+	'{"entries":["leaked-value"]}',
+])(
+	'malformed data is neither quoted in errors nor overwritten (%#)',
+	async (json) => {
+		const { dir, path, store } = secret_fixture();
+		mkdirSync(dir);
+		writeFileSync(path, json);
+		const error = /^Invalid extension secrets file\.$/;
+		await expect(store.get('key')).rejects.toThrow(error);
+		await expect(store.set('key', 'replacement')).rejects.toThrow(
+			error,
+		);
+		await expect(store.delete('key')).rejects.toThrow(error);
+		expect(readFileSync(path, 'utf8')).toBe(json);
+	},
+);
+
+test.each(['file', 'directory', 'hard link'])(
+	'neither handlers nor masking follow a linked %s',
+	async (kind) => {
+		const { store, auth, dir, path } = secret_fixture();
+		await store.set('key', 'original-value');
+
+		if (kind === 'directory') {
+			renameSync(dir, `${dir}-real`);
+			symlinkSync(`${dir}-real`, dir);
+		} else {
+			renameSync(path, auth);
+
+			if (kind === 'file') symlinkSync(auth, path);
+			else linkSync(auth, path);
+		}
+
+		expect(stored_extension_secrets(auth)).toEqual([]);
+		await expect(store.get('key')).rejects.toThrow(/Unsafe/);
+		await expect(store.set('key', 'replacement')).rejects.toThrow(
+			/Unsafe/,
+		);
+		expect(readFileSync(path, 'utf8')).toContain('original-value');
+	},
+);
