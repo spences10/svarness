@@ -6,6 +6,7 @@ import { string_width } from './string-width.ts';
 export const ready_text = 'Ready';
 
 const progress = {
+	shell: 'Running command…',
 	checking: 'Reviewing changes…',
 	compacting: 'Compacting the conversation…',
 	reverting: 'Reverting files…',
@@ -56,7 +57,9 @@ export function key_hints({
 	suggestion,
 	pins,
 	enter_queues,
+	shell,
 }: {
+	shell?: boolean;
 	idle: boolean;
 	suggestion?: boolean;
 	pins?: boolean;
@@ -69,7 +72,7 @@ export function key_hints({
 	return [
 		idle && suggestion && 'Tab take suggestion',
 		pins && '^X unpin',
-		!idle && busy_keys,
+		!idle && (shell ? 'Enter queue · Esc stop' : busy_keys),
 		'/ commands',
 		'^T thinking',
 		idle && '^Z undo',

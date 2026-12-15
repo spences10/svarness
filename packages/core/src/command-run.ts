@@ -77,6 +77,7 @@ export type CommandFlow = {
 	runner: CommandRunner;
 	reply: ChatMessage;
 	request: CommandRequest;
+	bang?: CommandRun['bang'];
 	signal: AbortSignal;
 };
 
@@ -84,7 +85,9 @@ export function append_command(reply: ChatMessage, card: CommandRun) {
 	// Read back the proxy so streamed output updates the card.
 	reply.commands ??= [];
 	reply.commands.push(card);
-	reply.text += command_marker(reply.commands.length - 1);
+
+	if (!card.bang)
+		reply.text += command_marker(reply.commands.length - 1);
 
 	return reply.commands.at(-1)!;
 }
@@ -93,9 +96,11 @@ export async function run_command({
 	runner,
 	reply,
 	request,
+	bang,
 	signal,
 }: CommandFlow): Promise<{ text: string; is_error: boolean }> {
 	const run = append_command(reply, {
+		...(bang && { bang }),
 		command: request.command,
 		cwd: runner.cwd,
 		status: 'running',
@@ -150,6 +155,8 @@ export async function run_command({
 // Telemetry keeps the command and how it ended, never its output.
 function record(reply: ChatMessage, run: CommandRun) {
 	run.ended_at = Date.now();
+
+	if (run.bang) return;
 	reply.telemetry ??= { requests: [], tools: [] };
 	reply.telemetry.commands ??= [];
 	reply.telemetry.commands.push({

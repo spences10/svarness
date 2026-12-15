@@ -137,12 +137,11 @@ function displayed_message({ role, text }: ChatMessage): ChatMessage {
 }
 
 // A teammate's command history shows labels and outcomes, not logs.
-function stored_report_command({
-	command,
-	status,
-	exit_code,
-	tool,
-}: CommandRun): CommandRun {
+function stored_user_command(run: CommandRun): CommandRun {
+	if (run.bang === '!')
+		return { ...run, output: run.output.slice(-max_output_chars) };
+	const { command, status, exit_code, tool } = run;
+
 	return { command, status, exit_code, tool, cwd: '', output: '' };
 }
 
@@ -164,7 +163,7 @@ function parts_of({
 
 	if (role === 'user') {
 		if (commands?.length)
-			parts.commands = commands.map(stored_report_command);
+			parts.commands = commands.map(stored_user_command);
 
 		if (images?.length) parts.images = images.map(stored_image);
 

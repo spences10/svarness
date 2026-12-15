@@ -106,7 +106,7 @@ export function snapshot_messages(
 	const last = chat.messages.at(-1);
 
 	const messages =
-		interrupted && last?.role === 'assistant'
+		interrupted && last && last === chat.display_messages.at(-1)
 			? chat.messages.with(-1, interrupted_reply(last))
 			: chat.messages;
 
@@ -246,6 +246,8 @@ function interrupted_reply(reply: ChatMessage): ChatMessage {
 			: run,
 	);
 
+	if (reply.role === 'user') return { ...reply, commands };
+
 	return {
 		...reply,
 		commands,
@@ -270,7 +272,8 @@ function session_writer(
 	function write(closing: boolean) {
 		const messages = snapshot_messages(
 			chat,
-			closing && chat.phase === 'replying',
+			closing &&
+				(chat.phase === 'replying' || chat.phase === 'shell'),
 		);
 
 		if (!messages.length) return;

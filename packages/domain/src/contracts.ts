@@ -17,6 +17,7 @@ import type { TraceSubcall } from './workspace-contracts.ts';
 export type ConversationPhase =
 	| 'idle'
 	| 'replying'
+	| 'shell'
 	| 'checking'
 	| 'reverting'
 	| 'compacting';
@@ -221,8 +222,7 @@ export type ChatMessage = {
 	thinking?: Thinking;
 	// Assistant messages only. Never part of transcript_text().
 	telemetry?: Telemetry;
-	// User messages only: the turns before this one reach the model as this
-	// summary. The messages themselves stay, for display and history.
+	// On a user message: summarises prior turns for the model, not for display.
 	compaction?: Compaction;
 };
 

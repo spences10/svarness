@@ -1,7 +1,7 @@
 import type { CommandRun } from './command-contracts.ts';
 import type { ImageAttachment } from './contracts.ts';
 
-export type QueueKind = 'message' | 'steer' | 'command';
+export type QueueKind = 'message' | 'steer' | 'command' | 'shell';
 
 // How queued messages are delivered: one per turn or step, or every one
 // waiting joined into a single message.

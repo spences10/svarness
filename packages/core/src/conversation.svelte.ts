@@ -1,35 +1,22 @@
 import type {
 	AudioTarget,
-	ChangeRequest,
 	ChatMessage,
 	ChatModel,
-	CommandRequest,
 	CommandRun,
-	CommandRunner,
 	CompactionSettings,
-	ContextStore,
 	ConversationPhase,
-	ExtraTool,
 	ImageAttachment,
 	PinnedWidget,
 	QueueKind,
-	RecallPort,
-	ToolHooks,
 	TurnAudio,
 	UserInput,
-	ViewRunner,
 	WidgetRecord,
 	WidgetSource,
 	WidgetSourceInfo,
 	WorkspaceWriter,
 } from '@svarness/domain';
 import { last_request } from '@svarness/rules';
-import {
-	revert_all,
-	run_change,
-	type RevertSummary,
-} from './change-run.ts';
-import { run_command } from './command-run.ts';
+import { revert_all, type RevertSummary } from './change-run.ts';
 import {
 	apply_compaction,
 	model_message,
@@ -38,9 +25,14 @@ import {
 	sent_messages,
 	write_compaction,
 } from './compaction.ts';
+import {
+	composer_shell,
+	with_local_commands,
+	type LocalCommand,
+} from './composer-shell.ts';
 import type { ConversationOptions } from './conversation-options.ts';
-import { reply_tools } from './extra-tools.ts';
 import { MessageQueue } from './queue.svelte.ts';
+import { reply_ports } from './reply-ports.ts';
 import { record_reply_event } from './reply-telemetry.ts';
 import { SideRequests } from './side-requests.ts';
 import {
@@ -55,12 +47,10 @@ import { restore_transcript } from './transcript.ts';
 import { append_report, applied_paths } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
-import { view_port } from './view-run.ts';
 import {
 	add_reply_widget,
 	checked_source,
 	restart_pins,
-	widget_port,
 } from './widget-port.ts';
 import { Widget } from './widget.svelte.ts';
 
@@ -92,7 +82,6 @@ export class Conversation {
 	#model: ChatModel;
 	#writer?: WorkspaceWriter;
 	#report: ConversationOptions['report'];
-	#context: () => ContextStore | undefined;
 	#turn?: AbortController;
 	#disposed = false;
 	#draining = false;
@@ -102,11 +91,11 @@ export class Conversation {
 	#compaction: () => CompactionSettings | undefined;
 	#compaction_due = once_per_request();
 	#sources: WidgetSource[];
-	#views?: ViewRunner;
-	#recall?: RecallPort;
-	#shell?: CommandRunner;
-	#extra: () => readonly ExtraTool[];
-	#hooks: () => ToolHooks | undefined;
+	#options: ConversationOptions;
+	#local = $state<LocalCommand[]>([]);
+	readonly display_messages = $derived(
+		with_local_commands(this.messages, this.#local),
+	);
 	#next_widget = 1;
 	readonly redact: ConversationOptions['redact'];
 	// The reply record of each widget a reply started.
@@ -129,13 +118,8 @@ export class Conversation {
 		this.#writer = options.writer;
 		this.queue = new MessageQueue(options.queue_modes);
 		this.#report = options.report;
-		this.#context = options.context ?? (() => undefined);
 		this.#sources = options.sources ?? [];
-		this.#views = options.views;
-		this.#recall = options.recall;
-		this.#shell = options.shell;
-		this.#extra = options.extra_tools ?? (() => []);
-		this.#hooks = options.hooks ?? (() => undefined);
+		this.#options = options;
 		this.#compaction = options.compaction ?? (() => undefined);
 		this.can_write = !!options.writer;
 		this.can_run = !!options.shell;
@@ -189,10 +173,8 @@ export class Conversation {
 				on_round: (round) => live() && record_round(reply, round),
 				audio,
 				signal,
-				context: this.#context(),
 				on_event: (event) =>
 					live() && record_reply_event(this, reply, event),
-				hooks: this.#hooks(),
 				// A steering message starts a new reply after it.
 				steer: () => {
 					const user = live() && this.#steering(reply);
@@ -202,7 +184,14 @@ export class Conversation {
 
 					return [model_message(user)];
 				},
-				...this.#ports(() => reply, live, signal),
+				...reply_ports(
+					this,
+					this.#options,
+					() => reply,
+					live,
+					() => this.#reply,
+					signal,
+				),
 			});
 		} catch (error) {
 			if (!live()) return;
@@ -277,42 +266,30 @@ export class Conversation {
 		void this.#drain();
 	}
 
-	// What the model may do in this reply, beyond reading.
-	#ports(
-		at: () => ChatMessage,
-		live: () => boolean,
-		signal: AbortSignal,
-	) {
-		const running = () => this.#reply;
+	async run_bang(text: string) {
+		this.require_idle('running a command');
+		const { shell } = this.#options;
 
-		return {
-			on_change: this.#writer
-				? (request: ChangeRequest) =>
-						run_change({
-							writer: this.#writer!,
-							reply: at(),
-							request,
-							signal,
-						})
-				: undefined,
-			on_command: this.#shell
-				? (request: CommandRequest) =>
-						run_command({
-							runner: this.#shell!,
-							reply: at(),
-							request,
-							signal,
-						})
-				: undefined,
-			widgets: this.#sources.length
-				? widget_port(this, live)
-				: undefined,
-			views: this.#views
-				? view_port(this.#views, at, [live, running], signal)
-				: undefined,
-			recall: this.#recall,
-			extra_tools: reply_tools(this.#extra(), at, live),
-		};
+		if (this.#disposed || !shell)
+			throw new Error('Shell commands are unavailable.');
+		const turn = (this.#turn = new AbortController());
+		this.phase = 'shell';
+		this.error = undefined;
+		this.run_started_at = Date.now();
+
+		try {
+			await composer_shell(
+				text,
+				shell,
+				this.messages,
+				this.#local,
+				turn.signal,
+			);
+		} catch (error) {
+			if (!turn.signal.aborted) this.error = error_text(error);
+		} finally {
+			this.#settle(turn);
+		}
 	}
 
 	#settle(turn: AbortController) {
@@ -384,6 +361,19 @@ export class Conversation {
 					this.phase !== 'idle' ||
 					this.error ||
 					this.queue_paused?.()
+				)
+					return;
+
+				// A shell command alone must never start a model request, even
+				// for a suggestion or an automatic summary.
+				if (this.queue.items[0]?.kind === 'shell') {
+					await this.run_bang(this.queue.shift()[0].text);
+					continue;
+				}
+
+				if (
+					!this.queue.items.length &&
+					this.display_messages.at(-1)?.commands?.[0]?.bang
 				)
 					return;
 
@@ -580,6 +570,9 @@ export class Conversation {
 			report_revert(this.#model, dropped, 'rewind', files, summary);
 			this.error = undefined;
 			this.messages.splice(turn.at_message);
+			this.#local = this.#local.filter(
+				({ at }) => at <= turn.at_message,
+			);
 			this.#prune();
 		}
 
@@ -626,6 +619,7 @@ export class Conversation {
 		this.error = undefined;
 		this.#stop_widgets();
 		const restored = restore_transcript(messages);
+		this.#local = [];
 		this.messages = restored.messages;
 		this.#next_widget = restored.next_widget;
 		restart_pins(this, pins, this.#records);

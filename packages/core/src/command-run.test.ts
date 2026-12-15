@@ -4,6 +4,7 @@ import {
 	type CommandRunner,
 	type ReplyInput,
 } from '@svarness/domain';
+import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import {
 	commands_summary,
@@ -77,6 +78,57 @@ function chat_for(commands: string[]) {
 
 	return { chat, ran, results, inputs };
 }
+
+test('shell commands do not call the model, even for suggestions, and only ! goes into the next request', async () => {
+	const { runner, ran } = fake_runner();
+	const { model, inputs } = commanding();
+	let suggestions = 0;
+
+	const chat = new Conversation({
+		model: {
+			...model,
+			async suggest() {
+				suggestions++;
+
+				return 'again';
+			},
+		},
+		shell: runner,
+	});
+
+	await chat.run_bang('!! local-only');
+	await chat.run_bang('!false');
+	await ticks();
+	expect(ran).toEqual(['local-only', 'false']);
+	expect(inputs).toHaveLength(0);
+	expect(suggestions).toBe(0);
+	expect(chat.display_messages).toHaveLength(2);
+	await chat.send('explain');
+	expect(inputs[0].messages).toHaveLength(2);
+	expect(inputs[0].messages[0].text).toContain('exit code 1');
+	expect(inputs[0].messages[0].text).toContain('line 1\nline 2');
+	expect(JSON.stringify(inputs[0].messages)).not.toContain(
+		'local-only',
+	);
+	chat.dispose();
+});
+
+test('shell work queues separately, stops on Esc and never interprets ordinary chat as a command', async () => {
+	const { chat, ran, inputs } = chat_for([]);
+	const running = chat.run_bang('!!hang');
+	chat.enqueue('! slow', [], 'shell');
+	chat.enqueue('!!literal');
+	chat.stop();
+	await running;
+	await until(() => inputs.length === 1);
+	expect(ran).toEqual(['hang', 'slow']);
+	expect(chat.display_messages[0].commands?.[0].status).toBe(
+		'stopped',
+	);
+	expect(inputs[0].messages[0].text).toContain('timed out');
+	expect(inputs[0].messages.at(-1)?.text).toBe('!!literal');
+	chat.dispose();
+});
 
 test('codemode masks source and result, leaving only a note in transcript text and no shell telemetry', async () => {
 	const chat = new Conversation({

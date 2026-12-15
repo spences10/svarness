@@ -3,6 +3,9 @@
 // Characters of code, a script or a command line the model may send.
 export const max_script_chars = 16_384;
 
+// Default for both the command tool and commands from the composer.
+export const default_timeout_seconds = 120;
+
 // Characters of tool or command output kept for the model and for display.
 export const max_output_chars = 16_384;
 
