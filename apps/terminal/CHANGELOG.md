@@ -1,5 +1,32 @@
 # svarness
 
+## 0.14.0
+
+### Minor Changes
+
+- 874b72d: Turn bundled extensions and individual files on or off in
+  F2 → Extensions. Run `/reload` to apply pending changes. Extensions
+  can add slash commands and settings, ask for a choice or text,
+  report on changed files and clean up on unload.
+- 379878f: Start a chat with a prompt, or use `-p` to print one reply.
+  Accept piped input, JSON output, model and thinking choices and
+  in-memory sessions. Use `--resume` to pick a session or paste the
+  command shown on exit. `--list-models` shows model IDs and
+  `--version` prints the installed version.
+- 33f628e: The agent can now look up the running version’s extension
+  API directly in `svarness_docs`.
+- 6c667fa: Extensions can edit drafts, handle keys, ask multi-step
+  questions, store credentials, register sandbox providers and update
+  tools. Commands can inspect sessions, manage agents and send
+  supported audio recordings.
+- 045c5bb: Bundled extensions and user files now share one API for
+  commands, tools, panels and lifecycle events.
+
+### Patch Changes
+
+- 0f93238: Fix holding Space in Ghostty so you can dictate again after
+  releasing the key.
+
 ## 0.13.0
 
 ### Minor Changes
