@@ -7,7 +7,11 @@ import {
 import type { AgentContext } from './agent-context.ts';
 import { compaction_plan } from './compaction.ts';
 import { with_resized_images, type ResizeCache } from './images.ts';
-import { bind_model, consume_stream } from './protocol.ts';
+import {
+	bind_model,
+	consume_stream,
+	type ModelCapabilities,
+} from './protocol.ts';
 import { request_reasoning_summary } from './reasoning-summary.ts';
 import {
 	with_request_settings,
@@ -28,7 +32,7 @@ function create_live_model(
 	tools?: WorkspaceTools,
 	selection?: () => Selection,
 	access?: Promise<ModelAccess>,
-	capabilities?: string,
+	capabilities?: ModelCapabilities,
 	agent?: () => AgentContext,
 	read?: {
 		// Set false for an explicit choice that SVARNESS_MODEL must not replace.

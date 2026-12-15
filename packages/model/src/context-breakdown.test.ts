@@ -40,7 +40,7 @@ const snapshot: PromptSnapshot = {
 		recall: false,
 		docs: false,
 	},
-	tools: workspace_tools.slice(0, 1),
+	tools: workspace_tools().slice(0, 1),
 	agent: {
 		files: [{ path: '/work/AGENTS.md', content: 'x'.repeat(4000) }],
 		skills: [],

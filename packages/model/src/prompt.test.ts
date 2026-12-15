@@ -57,29 +57,41 @@ test('workflow guidance needs the docs tool and a writable local session, not a 
 	expect(hint(true, false)).toBeUndefined();
 });
 
-test('a live model can find recommendations without needing the user to type /eval', () => {
-	const parts = reply_parts(
-		{
-			messages: [],
-			signal: new AbortController().signal,
-			on_event() {},
-			on_change: async () => 'ok',
-			extra_tools: [
-				{ ...tool('advice', 'also', ''), name: 'workflow_advice' },
-				{ ...tool('workflow', 'also', ''), name: 'workflow' },
-			],
-		},
-		{ tools: true, docs: true },
-	);
+test('workflow hints name only tools the model can call directly', () => {
+	const hint = (extra_tools: ExtraTool[]) => {
+		const parts = reply_parts(
+			{
+				messages: [],
+				signal: new AbortController().signal,
+				on_event() {},
+				on_change: async () => 'ok',
+				extra_tools,
+			},
+			{ tools: true, docs: true },
+		);
 
-	const hint = prompt_sections(parts).find(
-		(s) => s.name === 'Workflows',
-	)?.text;
+		return prompt_sections(parts).find((s) => s.name === 'Workflows')
+			?.text;
+	};
 
-	expect(hint).toContain(
+	const advice = {
+		...tool('advice', 'also', ''),
+		name: 'workflow_advice',
+	};
+
+	const workflow = {
+		...tool('workflow', 'also', ''),
+		name: 'workflow',
+	};
+
+	expect(hint([])).not.toContain('workflow_advice');
+	expect(
+		hint([advice, { ...workflow, codemode: 'only' }]),
+	).not.toContain('"evals"');
+	expect(hint([advice])).toContain(
 		'call workflow_advice without arguments first',
 	);
-	expect(hint).toContain('"evals"');
+	expect(hint([workflow])).toContain('"evals"');
 });
 
 test('a server with a declared and a codemode-only tool is listed once, without claiming all its tools are undeclared', () => {

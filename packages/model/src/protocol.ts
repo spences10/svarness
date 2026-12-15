@@ -226,21 +226,17 @@ function reply_streams(
 	};
 }
 
+// The app's command summary, fixed or read once per reply after extensions load.
+export type ModelCapabilities = string | (() => string);
+
 export function bind_model(
 	transport: Request,
 	tools?: WorkspaceTools,
-	// What the app can do, generated from its command registry.
-	capabilities?: string,
+	summary?: ModelCapabilities,
 	docs?: string,
 	// Project instructions and skills, read at each reply.
 	agent?: () => AgentContext,
 ): ChatModel {
-	// The docs tool goes with the capabilities note that points to it.
-	const docs_dir =
-		docs ?? (capabilities ? bundled_docs_dir() : undefined);
-
-	const app = { tools: !!tools, capabilities, docs: !!docs_dir };
-
 	const request: Request = async (
 		context,
 		signal,
@@ -274,14 +270,21 @@ export function bind_model(
 	};
 
 	const view = create_context_view();
+	const bundled = summary && bundled_docs_dir();
 
 	return {
 		breakdown: view.breakdown,
 		async reply(input) {
 			const { messages, signal, on_event } = input;
 			const loaded = agent?.();
+
+			const capabilities =
+				typeof summary === 'function' ? summary() : summary;
+
+			const docs_dir = docs ?? (capabilities ? bundled : undefined);
 			const offered = offered_tools(input, tools, docs_dir);
 
+			const app = { tools: !!tools, capabilities, docs: !!docs_dir };
 			const parts = reply_parts(input, app, loaded);
 
 			const prompt = system_prompt(parts);
