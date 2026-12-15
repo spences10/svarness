@@ -1,5 +1,21 @@
 import { clip_label, ready_text } from './status.ts';
 
+export const shell_modes = {
+	'!': {
+		title: '! Shell · shares output with model',
+		tone: 'warning',
+		hint: '!! local only',
+	},
+	'!!': {
+		title: '!! Shell · local only',
+		tone: 'success',
+		hint: '! share with model',
+	},
+} as const;
+
+export type ShellMode =
+	(typeof shell_modes)[keyof typeof shell_modes];
+
 const hidden_lines_text = (count: number, above: boolean) =>
 	`${above ? '↑' : '↓'} ${count} more ${count === 1 ? 'line' : 'lines'}`;
 
@@ -17,7 +33,9 @@ export function composer_hint(
 			? 'Enter queues · ^Enter steers this turn…'
 			: 'Enter steers this turn · ^Enter queues…';
 
-	return suggestion || 'Ask a question · @ file · / command…';
+	return (
+		suggestion || 'Ask a question · @ file · / command · ! shell…'
+	);
 }
 
 // The border rows above and below the composer's lines.
@@ -74,8 +92,10 @@ export function composer_title(
 	status: string,
 	hidden: { count: number; above: boolean },
 	width: number,
+	shell?: ShellMode,
 ) {
 	const parts = [
+		shell?.title,
 		status === ready_text ? '' : status,
 		hidden.count ? hidden_lines_text(hidden.count, hidden.above) : '',
 	].filter(Boolean);

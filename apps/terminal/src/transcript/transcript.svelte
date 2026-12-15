@@ -2,9 +2,9 @@
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { Conversation } from '@svarness/core';
 	import type { ChatMessage } from '@svarness/domain';
+	import { splash_facts, type Theme } from '@svarness/presentation';
 	import Messages from '@svarness/ui/messages.svelte';
 	import Splash from '@svarness/ui/splash.svelte';
-	import { splash_facts, type Theme } from '@svarness/presentation';
 	import { use_chat_width } from '../dimensions.ts';
 	import { version } from '../version.ts';
 
@@ -17,6 +17,7 @@
 	}: {
 		chat: {
 			messages: readonly ChatMessage[];
+			display_messages?: readonly ChatMessage[];
 			phase: Conversation['phase'];
 			pin?: Conversation['pin'];
 		};
@@ -45,7 +46,7 @@
 </script>
 
 <Messages
-	messages={chat.messages}
+	messages={chat.display_messages ?? chat.messages}
 	replying={chat.phase === 'replying'}
 	{theme}
 	{width}

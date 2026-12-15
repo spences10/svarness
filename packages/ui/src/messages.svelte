@@ -8,6 +8,7 @@
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './command-history.svelte';
+	import CommandView from './command-view.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import { get_primitives } from './primitives.ts';
 	import Reply from './reply.svelte';
@@ -58,7 +59,11 @@
 			{width}
 		/>
 	{/if}
-	{#if message.role === 'user'}
+	{#if message.commands?.[0]?.bang}
+		<Box marginTop={1} flexShrink={0}>
+			<CommandView direct={message.commands[0]} {max_lines} {theme} />
+		</Box>
+	{:else if message.role === 'user'}
 		<Box
 			marginTop={1}
 			paddingX={1}

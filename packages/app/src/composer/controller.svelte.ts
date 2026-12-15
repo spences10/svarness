@@ -1,10 +1,14 @@
-import type { Conversation } from '@svarness/core';
+import { shell_prefix, type Conversation } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
-import { steers } from '@svarness/rules';
 import { insert_mention } from '@svarness/presentation';
+import { steers } from '@svarness/rules';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
-import { composer_hint, set_draft } from '../composer.ts';
+import {
+	composer_hint,
+	set_draft,
+	shell_modes,
+} from '../composer.ts';
 import type { Feedback } from '../feedback.svelte.ts';
 import { key_hints } from '../status.ts';
 import { apply_completion } from '../watch-completion.ts';
@@ -92,16 +96,38 @@ export class Composer<W extends { query: string }> {
 		return this.#deps.input();
 	}
 
+	get shell() {
+		const prefix = shell_prefix(this.draft);
+
+		if (
+			!prefix ||
+			this.#deps.agents.viewed ||
+			!this.#deps.chat().can_run
+		)
+			return;
+
+		return shell_modes[prefix];
+	}
+
 	// The placeholder, or the suggested prompt in its place.
 	hint(idle: boolean, suggestion: string) {
+		if (this.#deps.chat().phase === 'shell')
+			return 'Enter queues · Esc stops the command…';
+
 		return composer_hint(idle, suggestion, this.#deps.enter_queues());
 	}
 
 	// The key line under the composer.
 	keys(idle: boolean, pins: boolean) {
+		const mode = this.shell;
+
+		if (mode)
+			return `Enter ${idle ? 'run' : 'queue'} · ${mode.hint}${idle ? '' : ' · Esc stop'}`;
+
 		return key_hints({
 			idle,
 			pins,
+			shell: this.#deps.chat().phase === 'shell',
 			suggestion: !!this.#deps.chat().suggestion,
 			enter_queues: this.#deps.enter_queues(),
 		});
@@ -212,6 +238,8 @@ export class Composer<W extends { query: string }> {
 		const { feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 
+		if (shell_prefix(this.draft) || shell_prefix(text)) return;
+
 		if (!find_image_paths(text, cwd).length) return;
 		event.preventDefault();
 		const recipient = this.#recipients.current;
@@ -257,6 +285,43 @@ export class Composer<W extends { query: string }> {
 		this.#deps.prompts.reset();
 
 		if (text.startsWith('/')) return this.#deps.run(text, original);
+
+		const prefix = shell_prefix(text);
+
+		if (prefix) {
+			feedback.clear();
+
+			if (agents.viewed)
+				return feedback.fail(
+					'Run shell commands in the main conversation.',
+				);
+
+			if (!chat.can_run)
+				return feedback.fail('Shell commands are unavailable.');
+
+			if (text === prefix)
+				return feedback.fail('Enter a shell command after ! or !!.');
+
+			if (this.attached.chips(original).length)
+				return feedback.fail(
+					'Remove image attachments before running a command.',
+				);
+			this.attached.restore([]);
+			input.clear();
+			this.#deps.scroll_bottom();
+
+			if (
+				chat.phase !== 'idle' ||
+				this.back.pending ||
+				(!chat.error && chat.queue.items.length)
+			) {
+				chat.enqueue(text, [], 'shell', this.back.take());
+
+				return;
+			}
+
+			return chat.run_bang(text);
+		}
 
 		// In an agent's view the composer sends to that agent.
 		if (agents.viewed) {

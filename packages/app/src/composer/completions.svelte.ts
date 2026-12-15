@@ -1,3 +1,4 @@
+import { shell_prefix } from '@svarness/core';
 import { is_command_start, mention_at } from '@svarness/presentation';
 
 export type CompletionSources<W> = {
@@ -21,7 +22,9 @@ export class Completions<W> {
 
 	constructor(from: CompletionSources<W>) {
 		const open = $derived(
-			!from.blocked() && from.draft() !== from.dismissed(),
+			!from.blocked() &&
+				!shell_prefix(from.draft()) &&
+				from.draft() !== from.dismissed(),
 		);
 
 		this.commands = $derived(open && is_command_start(from.draft()));

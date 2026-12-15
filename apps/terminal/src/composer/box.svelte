@@ -5,6 +5,7 @@
 		composer_numbers_from,
 		composer_title,
 		hidden_lines,
+		type ShellMode,
 	} from '@svarness/app/composer';
 	import type { AppServices } from '@svarness/app/services';
 	import type { Theme } from '@svarness/presentation';
@@ -28,6 +29,7 @@
 		terminal_height,
 		focused,
 		active,
+		shell,
 		placeholder,
 		onchange,
 		onready,
@@ -45,6 +47,7 @@
 		focused: boolean;
 		// The app is ready for a message, so the border takes the accent.
 		active: boolean;
+		shell?: ShellMode;
 		placeholder: string;
 		// The draft or the caret changed.
 		onchange: () => void;
@@ -76,8 +79,10 @@
 	// The status, and what the box cannot show of the draft, cut to what the
 	// border draws.
 	const title = $derived(
-		composer_title(status, hidden, dimensions.width),
+		composer_title(status, hidden, dimensions.width, shell),
 	);
+
+	const tint = $derived(shell && theme[shell.tone]);
 
 	// Numbers in the gutter once the draft is longer than a few lines.
 	const numbers = $derived(rows >= composer_numbers_from);
@@ -134,9 +139,9 @@
 <box
 	border
 	borderStyle="rounded"
-	borderColor={active ? theme.accent : theme.border}
+	borderColor={tint ?? (active ? theme.accent : theme.border)}
 	title={title ? ' ' + title + ' ' : undefined}
-	titleColor={theme.text}
+	titleColor={tint ?? theme.text}
 	{height}
 	paddingX={1}
 >
@@ -165,7 +170,7 @@
 			textColor={theme.text}
 			focusedTextColor={theme.text}
 			placeholderColor={theme.muted}
-			cursorColor={theme.accent}
+			cursorColor={tint ?? theme.accent}
 			selectionBg={theme.accent}
 			selectionFg={theme.background}
 			{placeholder}

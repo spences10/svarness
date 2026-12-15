@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
+	import type { CommandRun } from '@svarness/domain';
 	import {
 		clip_segments,
 		clip_unbroken,
@@ -20,17 +21,29 @@
 	import { reply_parts } from './reply-parts.ts';
 	import { reveal_rows } from './reveal-rows.svelte.ts';
 
-	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
-		$props();
+	let {
+		args,
+		theme,
+		direct,
+		max_lines,
+	}: {
+		args?: DirectiveArgs;
+		theme: CodeColors;
+		direct?: CommandRun;
+		max_lines?: number;
+	} = $props();
 
 	const { Box, Text, Span, text_room, text_width } = get_primitives();
 	const parts = reply_parts();
 	const room = text_room();
-	const run = $derived(parts?.command(Number(args.index)));
+	const run = $derived(direct ?? parts?.command(Number(args?.index)));
 	const open = $derived(!!run && is_open(run));
 
 	const tail = $derived(
-		output_tail(run?.output ?? '', parts?.diff_lines() ?? 12),
+		output_tail(
+			run?.output ?? '',
+			max_lines ?? parts?.diff_lines() ?? 12,
+		),
 	);
 
 	const reveal = reveal_rows(
