@@ -10,8 +10,9 @@ tags: [extensions, contributing]
 A file's default export and a bundled extension's `setup` receive the
 same [ExtensionApi](../packages/domain/src/extension-api.ts). The
 [build](../apps/terminal/build.ts) publishes those types with
-`svarness`. See [Custom extensions](custom-extensions.md) for examples
-of commands, F2 settings, tools, themes and event handlers.
+`svarness`, including the
+[sandbox types](../packages/domain/src/extension-sandbox.ts). See
+[Custom extensions](custom-extensions.md) for examples.
 
 The [language server extension](../extensions/lsp/src/extension.ts)
 creates a client for `api.cwd`, registers its tools, handles
@@ -58,15 +59,25 @@ session with the saved switches.
 
 ## Terminal integration
 
+[UserSlot](../apps/terminal/src/extensions/user/index.ts) builds a
+context for each handler. The
+[composer](../apps/terminal/src/extensions/composer.ts) tracks focus
+and key ownership.
+[Session access](../packages/app/src/extensions/session.ts) is bound
+to the live conversation.
+[MCP](../apps/terminal/src/extensions/mcp/index.ts) uses the public
+trust events, tool registration and cleanup, but its login panel still
+uses the internal terminal API.
+
 The internal [Extension](../apps/terminal/src/extensions/extension.ts)
-type adds terminal features that aren't part of the public API:
+type connects bundled code to the terminal:
 
 - `start(live)` creates state. `extension_state` looks it up by the
   definition that created it. `mount(host, state)` connects that state
   to the running terminal.
-- A mounted extension can handle keys, set the composer title, open
-  panels and release resources on `dispose`. `host.open_panel` waits
-  for another open panel to close.
+- `host.open_panel` waits for another open panel to close. Extension
+  files can request [forms](custom-extensions.md#forms), not mount
+  components.
 - `tools(state)` supplies
   [extra tools](../packages/domain/src/extra-tools.ts) at the start of
   each turn. `report(state)` supplies a
@@ -75,9 +86,9 @@ type adds terminal features that aren't part of the public API:
 
 The [tool runner](../packages/model/src/tools/extra.ts) passes the
 model's arguments to `run` without checking the tool's schema. It
-sends up to 32,000 characters of result text. For internal tools that
-return images, it skips any image over 7 million base64 characters and
-adds a note to the result.
+sends up to 32,000 characters of result text. For tools that return
+images, it skips any image over 7 million base64 characters and adds a
+note to the result.
 
 The [import check](../tools/checks/extensions.ts) keeps terminal
 extension folders separate. The shared files beside them, including

@@ -10,8 +10,10 @@ description:
 A sandbox is a machine at a provider where an agent's tools can run
 instead of on this one. The model loop, the mailbox and every model
 key stay in svarness; only the agent's tools and a copy of the
-repository go in. The contract and the providers are in
-[extensions/sandbox](../extensions/sandbox/src/types.ts).
+repository go in. The
+[provider contract](../packages/domain/src/extension-sandbox.ts) also
+lets an extension
+[add a provider](custom-extensions.md#add-a-sandbox-provider).
 
 Turning off Sandboxes in [F2 → Extensions](settings.md#extensions)
 does not delete remote sandboxes. Use [`/sandbox clean`](#clean-up)
@@ -25,9 +27,11 @@ providers, keys, settings and clean-up.
 
 ## Providers
 
-Listed in
-[extensions/sandbox/src/providers/index.ts](../extensions/sandbox/src/providers/index.ts).
-Both are called over their HTTP APIs with `fetch`, no SDK.
+The [built-in providers](../extensions/sandbox/src/providers/index.ts)
+use HTTP APIs with `fetch`, no SDK. Extension providers have no
+`/sandbox key`. Name their IDs in [Sandbox providers](#settings) to
+use them, including for [clean-up](#clean-up). Check their isolation
+before use: the extension itself runs on your machine.
 
 | Provider               | id             | Key                                | Image setting | Size setting | Network                   |
 | ---------------------- | -------------- | ---------------------------------- | ------------- | ------------ | ------------------------- |
@@ -184,10 +188,10 @@ provider bills the sandbox for the seconds it runs.
   minutes, so it stops even if deleting it fails. When the delete
   fails, the result carries a note saying so, shown beside the image.
   `/sandbox clean` also lists sandboxes named `svarness-probe-*` at
-  each provider with a key, whichever workspace made them, and deletes
-  them without bringing anything back, as they hold no work. It skips
-  them while this session is probing; another window's running probe
-  would be deleted too.
+  each provider with a key and each selected extension provider. It
+  deletes them without bringing anything back, as they hold no work.
+  It skips them while this session is probing; another window's
+  running probe would be deleted too.
 - The model is told what the image in use has, and the agent's
   workspace notes say so too, so neither assumes a tool the image
   lacks.

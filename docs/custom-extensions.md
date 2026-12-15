@@ -1,19 +1,19 @@
 ---
 title: Custom extensions
 description:
-  Add commands, settings, tools, checks and themes. Inspect extensions
-  with /extensions and apply changes with /reload.
+  Add commands, forms, composer keys, audio, tools, settings, themes
+  and sandbox providers. Inspect with /extensions and apply with
+  /reload.
 ---
 
 # Custom extensions
 
 An extension is a JavaScript or TypeScript file that runs as you in
-svarness. Read it before loading it. The
-[public API](../packages/domain/src/extension-api.ts) lets you add
-slash commands, settings, tools and themes, ask questions, intercept
-tool calls and report on changed files. The bundled
-[language server extension](../extensions/lsp/src/extension.ts) uses
-the same API.
+svarness. Read it before loading it. The package exports the
+[public types](../packages/domain/src/extension-api.ts), including the
+[sandbox contract](../packages/domain/src/extension-sandbox.ts).
+Extensions can use the question panel and edit the draft, but cannot
+mount their own terminal panels through this API.
 
 ## Ask before a shell command
 
@@ -84,7 +84,8 @@ files are not imported. A renamed file gets its own switch.
   svarness tries loading the enabled extension to report errors. The
   running version stays active until `/reload`.
 - Use `api.on_dispose(cleanup)` to release resources on unload, after
-  an edit check or if setup fails.
+  an edit check or if setup fails. Cleanup runs even when another
+  cleanup throws. Unload does not wait for promises.
 - Tool, command and theme names must each be unique, including
   built-ins. If setup fails, the file registers nothing. Other files
   still load. Check `/extensions` for the error.
@@ -134,9 +135,9 @@ export default function (api: ExtensionApi) {
 
 ## Ask a question
 
-Commands and event handlers get `ctx.cwd`, `ctx.signal` and `ctx.ui`.
-The signal aborts on unload or when the associated turn stops. The
-prompts share the [question panel](ask-user.md#other-prompts).
+Commands, key handlers and hooks get `ctx`. Its `signal` aborts on
+session change, unload or cancellation of the associated turn. These
+prompts share the [question panel](ask-user.md#other-prompts):
 
 - `await ctx.ui.confirm(question, detail)` returns true only for Yes.
   `detail` is optional.
@@ -144,7 +145,148 @@ prompts share the [question panel](ask-user.md#other-prompts).
   Use distinct, non-empty strings.
 - `await ctx.ui.input(question)` returns typed text. Both `input` and
   `select` return `undefined` on dismissal or cancellation.
-- `ctx.ui.notify(text)` shows a notice below the composer.
+- `ctx.ui.notify(text)` shows a notice below the composer. Outside a
+  handler use `api.notify(text)`.
+
+### Forms
+
+`await ctx.ui.form(questions)` accepts 1 to 8 required questions. Omit
+`options` for a text field. For a choice, supply 1 to 30 options with
+distinct labels. Typed answers are allowed by default. Set
+`free_text: false` to restrict answers to the list or
+`multi_select: true` to allow several picks. Both settings require
+options.
+
+This file adds `/count-messages`. Try answering the second question
+first. The results still come back in question order.
+
+```ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.register_command({
+		name: 'count-messages',
+		description: 'Count messages by role',
+		async run(_args, ctx) {
+			if (!ctx.session) return;
+			const answers = await ctx.ui.form([
+				{ question: 'Report title?' },
+				{
+					question: 'Which messages?',
+					options: [{ label: 'user' }, { label: 'assistant' }],
+					multi_select: true,
+					free_text: false,
+				},
+			]);
+			if (!answers) return;
+			const roles = answers[1]!.picked;
+			const messages = ctx.session.history();
+			const rows = messages.filter((m) => roles.includes(m.role));
+
+			return answers[0]!.text + ': ' + rows.length;
+		},
+	});
+}
+```
+
+Even one question returns an array of `{ picked, text? }`. Each
+`picked` holds labels, not indexes. Dismissal or cancellation returns
+`undefined`, not partial answers. Invalid forms reject before opening.
+See [validation](../packages/ask-user/src/tool.ts) and
+[results](../packages/ask-user/src/extension.ts).
+
+## Use the current session
+
+Only user-invoked slash commands receive `ctx.session`, not key
+handlers or tool hooks. `id()` and `model()` read the session ID and
+current model selection. `history()` returns a snapshot of masked user
+and assistant text, without attachments or hidden thinking.
+
+Check for the optional services before using them:
+
+- With [Agents](agents.md), `ctx.session.agents` can list, spawn,
+  message, wait for and stop agents and read mailbox messages.
+  Spawning uses the usual team limits and workspace checks, not a
+  project trust prompt. `ctx.session.peers` lists and messages other
+  [live sessions](sessions.md#messages-between-live-sessions) and
+  reads the inbox.
+- With [Workflows](workflows.md), `ctx.session.workflow.advice()`
+  reads results. `replay` allows only `inspect`, `preview` and
+  `verify`. Verification runs project checks and requires
+  [trust](trust.md). Commands cannot use this API to capture cases or
+  run paid replays.
+
+[Session calls](../packages/app/src/extensions/session.ts) that run
+tools go through the usual argument checks, tool hooks and result
+limits. A blocked or failed call rejects.
+
+## Edit the composer and handle keys
+
+This file inserts text at the caret on F8 without sending a message.
+
+```ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.on('key', (key, ctx) => {
+		if (key.name !== 'f8' || !ctx.composer) return;
+		if (key.kind === 'press') ctx.composer.insert('Review: ');
+
+		return true;
+	});
+}
+```
+
+- Commands and key handlers can use `ctx.composer` when the draft has
+  focus. `text()` and `caret()` read it. `set(text, caret)` replaces
+  it, defaulting to the end. Offsets count UTF-16 units, as in
+  `String.slice`. A retained handle cannot edit a panel or an
+  unfocused draft. `ctx.set_status(text)` supplies a composer title;
+  clear it with `ctx.set_status('')`.
+- Keys include `name`, `ctrl`, `meta`, `shift` and `kind`. Return
+  `true` synchronously to consume a `press` or `repeat`. The first
+  handler to claim it owns subsequent repeats and the `release`. Blur
+  or unload clears ownership. Not all terminals report releases.
+  Bundled handlers such as [Talk](talk.md) get first choice.
+
+See [draft access](../apps/terminal/src/extensions/composer.ts) and
+[key routing](../apps/terminal/src/extensions/index.ts).
+
+## Send native audio
+
+In a command or key handler, check `ctx.audio` before recording. It's
+available only in the focused, idle main chat with `gpt-6.3-astra` on
+`openai` or `openai-codex`. The extension supplies the recording.
+`await ctx.audio.send(wav, text)` starts a model turn, not dictation.
+The text is optional.
+
+Use a `Uint8Array` of mono 16 kHz 16-bit PCM WAV data with a 44-byte
+header, at most 5 MiB including the header. The host rechecks focus,
+conversation and destination before sending. Only this turn receives
+the audio. History keeps `[Voice note]` and the supplied text, not the
+bytes. See [audio checks](../packages/model/src/audio.ts) and
+[conversation](../packages/core/src/conversation.svelte.ts).
+
+svarness does not log the WAV. On `openai` (not Codex), avoid
+`OPENAI_LOG=debug`: the
+[OpenAI SDK](https://github.com/openai/openai-node/blob/v7.59.0/src/client.ts#L1979-L1997)
+may log non-JSON error responses that echo request data.
+
+## Store a secret
+
+Use `await ctx.ui.secret(question)` for masked input, not `ui.input`
+or a form field. Dismissal returns `undefined`. Storage is separate:
+`ctx.secrets` provides async `set(name, value)`, `get(name)` and
+`delete(name)`. A missing name returns `undefined`. Names and values
+must be nonblank; values need at least
+[8 characters](../packages/local/src/redact/known-values.ts).
+
+[Storage](../packages/app/src/extensions/credentials.ts) is plaintext
+in `extension-secrets.json` beside `auth.json`, mode 0600. The API
+scopes names to the extension's absolute path, not the session or
+workspace. Renaming a file changes its scope. This does not isolate
+code running as you. The
+[log redactor](../packages/app/src/observe.ts) reads stored values.
 
 ## Handle tools and results
 
@@ -163,9 +305,46 @@ prompts share the [question panel](ask-user.md#other-prompts).
   `await api.helpers.destructive(command, cwd)` gives a reason the
   command may destroy work Git can't restore, or `undefined`.
 - `api.register_tool(tool)` takes a `name`, `description`, JSON Schema
-  `parameters` and an async `run(args, signal)` returning `{ text }`
-  or `{ text, is_error: true }`. Check the arguments yourself. The
-  signal aborts when the turn stops.
+  `parameters` and an async `run(args, signal, call_id)`. Check the
+  arguments yourself. Return `{ text }` for the model, optionally with
+  `is_error`, base64 `images` or
+  [`shown` text](../packages/core/src/extra-tools.ts) for the reply.
+  [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
+  to scripts too (`codemode: 'also'`) or only to scripts
+  (`codemode: 'only'`).
+
+### Update tools when project trust changes
+
+`api.trusted()` is true only for a trusted workspace.
+`api.request_trust(why)` requests a decision, not a grant. Read the
+initial state and use `api.on('project_trust', handler)` for later
+changes. The handler receives a boolean. Revoking trust does not
+unload a running file; use `/reload` for that.
+
+`api.register_tools(tools)` replaces this file's entire tool list,
+even after setup. Pass `[]` to withdraw all of them. A name clash
+rejects the whole update and leaves the previous list intact. Each
+turn takes its own snapshot, so check trust again in `run` for actions
+that depend on it. See
+[MCP](../apps/terminal/src/extensions/mcp/index.ts) for registration,
+trust notifications and cleanup.
+
+## Add a sandbox provider
+
+Call `api.register_sandbox_provider(entry)` during setup. Its
+[`load()`](../packages/domain/src/extension-sandbox.ts) returns a
+factory for opening, listing, checking and deleting sandboxes.
+[Registration](../extensions/sandbox/src/providers/registered.ts)
+requires a unique ID, no `key` field and support for at least one of
+`open` or `none` networking. The provider implements the isolation.
+
+Enable Sandboxes, name the ID in
+[F2 → Sandbox providers](sandboxes.md#settings), then check
+`/sandbox`. See the
+[offline example](../extensions/sandbox/src/testing/offline-provider.ts)
+and
+[registration test](../apps/terminal/src/extensions/sandbox/provider.test.ts).
+The test provider runs locally without isolation.
 
 ## Register a theme
 
