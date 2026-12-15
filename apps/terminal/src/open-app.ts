@@ -3,7 +3,7 @@
 // one again on the same renderer, so the terminal the reader is in stays.
 
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
-import type { parse_launch } from '@svarness/app/args';
+import type { LiveLaunch } from '@svarness/app/args';
 import { bind_dashboard } from '@svarness/app/dashboard';
 import type { create_demo } from '@svarness/app/demo';
 import {
@@ -22,6 +22,7 @@ import {
 	bind_session_services,
 	type SessionStores,
 } from '@svarness/app/session-services.svelte';
+import { apply_launch_model } from '@svarness/app/settings/launch-model';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { database_view } from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
@@ -89,18 +90,14 @@ const terminal_options = {
 	exitOnCtrlC: false,
 } as const;
 
-// The command-line choices of a live session.
-type Flags = Extract<
-	ReturnType<typeof parse_launch>,
-	{ kind: 'live' }
->;
-
 // What an app is opened with; /reload opens the next one with the same.
 export type OpenInput = {
 	cwd: string;
 	demo?: Awaited<ReturnType<typeof create_demo>>;
 	live?: typeof import('@svarness/model');
-	flags?: Flags;
+	flags?: LiveLaunch;
+	// --no-session keeps history and telemetry in memory across /reload.
+	memory?: ReturnType<typeof open_database>;
 	// The renderer /reload keeps, so the app is drawn in the same terminal.
 	renderer?: Mounted['renderer'];
 	// The session /reload was in, to open again.
@@ -112,8 +109,8 @@ export type OpenInput = {
 // One app drawing in the terminal, and how to close it again.
 export type OpenApp = {
 	renderer: Mounted['renderer'];
-	// The session the app is in, so /reload opens it again.
-	session(): ReloadSession;
+	// /reload reopens this session; on exit only saved sessions get a hint.
+	session(): ReloadSession & { resumable: boolean };
 	// Unmounts what it drew and closes what it opened.
 	close(): Promise<void>;
 };
@@ -146,19 +143,18 @@ function open_state(
 	db: ReturnType<typeof open_database>,
 	workspace: string,
 	access: ModelAccess | undefined,
-	live: typeof import('@svarness/model') | undefined,
-	resume: string | undefined,
+	{ live, flags, memory, resume }: OpenInput,
 ) {
 	const settings = new Settings(
 		open_settings(db),
 		workspace,
 		access,
-		live?.env_selection(),
+		flags?.model ? undefined : live?.env_selection(),
 	);
 
 	const stores = open_session_stores(
-		db,
-		() => settings.auto_name === 'on',
+		memory ?? db,
+		() => !flags?.print && settings.auto_name === 'on',
 		log_redactor(live, access),
 		{
 			days: Number(settings.retention_days),
@@ -168,15 +164,16 @@ function open_state(
 
 	purge_old_context(stores, workspace);
 
-	// The session /reload reopens is in use, however long ago it was saved.
+	// Protect an explicit --resume just like the session carried by /reload.
+	const keep = resume?.id ?? flags?.resume;
 	prune_old_sessions(
-		db,
+		memory ?? db,
 		stores,
 		{
 			session_days: Number(settings.session_days),
 			undo_days: Number(settings.undo_days),
 		},
-		resume ? [{ workspace, id: resume }] : [],
+		keep && keep !== true ? [{ workspace, id: keep }] : [],
 	);
 
 	return { settings, stores };
@@ -192,23 +189,7 @@ type Built = {
 	access: ModelAccess | undefined;
 	storage: StorageServices;
 	database: string;
-	resume?: ReloadSession;
 };
-
-// Ended agents come from history; a running agent shows its live status.
-function track_agents(
-	services: Parameters<typeof track_ended_agents>[0],
-	stores: SessionStores,
-	workspace: string,
-	live: Built['live'],
-) {
-	track_ended_agents(
-		services,
-		stores.history,
-		workspace,
-		(id, name) => live?.team?.saves?.saved_status(id, name),
-	);
-}
 
 // The dashboard binds a port only when /observability opens it.
 function bind_services(
@@ -244,18 +225,8 @@ function bind_services(
 
 // The conversation and services of one app, and what its component shows.
 function start_app(built: Built) {
-	const {
-		input,
-		workspace,
-		tools,
-		settings,
-		stores,
-		live,
-		access,
-		storage,
-		database,
-		resume,
-	} = built;
+	const { input, workspace, tools, settings, stores, live, access } =
+		built;
 
 	let sidecar: (() => ContextStore) | undefined;
 	let current: (() => string) | undefined;
@@ -288,20 +259,25 @@ function start_app(built: Built) {
 	);
 
 	const { services } = session;
-	services.storage = storage;
+	services.storage = built.storage;
 
 	sidecar = session.context;
 	current = () => services.current_session();
 
 	if (live) bind_live_services(session, live);
 
-	track_agents(services, stores, workspace, live);
+	track_ended_agents(
+		services,
+		stores.history,
+		workspace,
+		(id, name) => live?.team?.saves?.saved_status(id, name),
+	);
 	sources.push(create_usage_source(conversation, services));
 
-	const app = { database, services, conversation };
-	const carried = reopen_session(resume, stores.history, app);
+	const app = { database: built.database, services, conversation };
+	const carried = reopen_session(input.resume, stores.history, app);
 
-	const props: AppProps = {
+	const props = {
 		conversation,
 		services,
 		settings,
@@ -313,13 +289,22 @@ function start_app(built: Built) {
 		welcome: input.demo?.welcome,
 		earlier_prompts: () =>
 			stores.history.prompts(workspace, services.current_session()),
-	};
+	} satisfies AppProps;
 
-	const disconnect = connect_peers(slots, workspace, services);
+	const disconnect = input.flags?.print
+		? undefined
+		: connect_peers(slots, workspace, services);
 
 	return {
 		props,
-		session: () => capture_reload(app),
+		session: () => ({
+			...capture_reload(app),
+			resumable:
+				!!live &&
+				built.database !== ':memory:' &&
+				(!!conversation.messages.length ||
+					!!services.session_name?.()),
+		}),
 		close() {
 			try {
 				stop_dashboard();
@@ -350,13 +335,9 @@ async function close_all(opened: (() => void | Promise<void>)[]) {
 	if (errors.length) throw new Error(errors.join('\n'));
 }
 
-// Opens one app and draws it: in `input.renderer` when /reload keeps it, in a
-// new one otherwise. A failure closes everything it opened and hands the
-// terminal back.
-export async function open_app({
-	resume,
-	...input
-}: OpenInput): Promise<OpenApp> {
+// The terminal and --print share the conversation, tools and session stores.
+export async function open_runtime(input: OpenInput) {
+	const { resume, flags, memory } = input;
 	const opened: (() => void | Promise<void>)[] = [];
 	const close = () => close_all(opened);
 
@@ -376,8 +357,7 @@ export async function open_app({
 			db,
 			workspace,
 			access,
-			input.live,
-			resume?.id,
+			input,
 		);
 
 		settings.use_database(database_view(location));
@@ -396,6 +376,12 @@ export async function open_app({
 				input.flags,
 			);
 
+		if (live) opened.push(() => live.extensions.user.found.dispose());
+
+		const storage = memory
+			? { ...location, path: memory.filename }
+			: location;
+
 		const app = start_app({
 			input,
 			workspace,
@@ -404,13 +390,61 @@ export async function open_app({
 			stores,
 			live,
 			access,
-			storage: storage_services(db, location, stores),
-			database: location.path,
-			resume,
+			storage: storage_services(memory ?? db, storage, stores),
+			database: storage.path,
 		});
 
 		opened.push(() => app.close());
 
+		if (!resume && flags && access) {
+			if (flags.resume && flags.resume !== true)
+				app.props.services.resume_session(flags.resume);
+			apply_launch_model(settings, access, flags);
+		}
+
+		return { ...app, close };
+	} catch (error) {
+		await close();
+		throw error;
+	}
+}
+
+// Let the terminal answer startup questions before sending a prompt or
+// opening another panel. A prompt is always text, even if it starts with /.
+export async function initial_input(
+	{
+		conversation,
+		extensions,
+	}: Awaited<ReturnType<typeof open_runtime>>['props'],
+	{ resume, prompt }: LiveLaunch,
+) {
+	if (resume !== true && !prompt) return;
+	const { questions, user } = extensions;
+
+	while (questions.pending) {
+		await new Promise<void>((resolve) => {
+			const stop = questions.listen(() => {
+				stop();
+				resolve();
+			});
+		});
+	}
+
+	await user.ready;
+
+	if (user.found.signal.aborted) return;
+
+	if (resume === true) conversation.enqueue('/resume', [], 'command');
+	else if (prompt) conversation.enqueue(prompt);
+}
+
+export async function open_app(input: OpenInput): Promise<OpenApp> {
+	const opened: (() => void | Promise<void>)[] = [];
+	const close = () => close_all(opened);
+
+	try {
+		const app = await open_runtime(input);
+		opened.push(app.close);
 		// The app replaces the screen that said it was coming.
 		await input.cover?.unmount();
 
@@ -423,8 +457,14 @@ export async function open_app({
 
 		if (process.stdout.isTTY)
 			opened.push(
-				sync_terminal_background(mounted.renderer, settings),
+				sync_terminal_background(
+					mounted.renderer,
+					app.props.settings,
+				),
 			);
+
+		if (!input.resume && input.flags)
+			void initial_input(app.props, input.flags);
 
 		return {
 			renderer: mounted.renderer,
