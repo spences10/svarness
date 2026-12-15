@@ -122,6 +122,9 @@ or team tools. Use a self-contained skill for this comparison
 
 ## Compare workflows
 
+For a worked example in chat, see
+[Software factories](software-factories.md#test-whether-a-reviewer-helps).
+
 Start with an existing case and a plain model. Save the
 [example strategy](workflows.md#optimize-a-workflow) as
 `.svarness/strategies/bug-team.json` and replace the model IDs with

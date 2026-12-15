@@ -39,7 +39,8 @@ Ask “Use check-fix on the empty search result bug.” The model follows
 instructions rather than replaying recorded shell commands. A skill
 can also describe when to ask a [reviewer](agents.md) for a second
 opinion or use a tool supplied by an
-[extension](custom-extensions.md).
+[extension](custom-extensions.md). See
+[Software factories](software-factories.md) for a team example.
 
 When saving, reuse an existing matching skill rather than creating a
 second one. Leave out transcripts, credentials, one-off paths and

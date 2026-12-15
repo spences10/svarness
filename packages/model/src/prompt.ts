@@ -133,7 +133,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 			text: parts.capabilities
 				? parts.capabilities +
 					(parts.docs
-						? ` For details call ${docs_tool_name} (empty page lists the pages). `
+						? ` For details call ${docs_tool_name} (empty page lists the pages). For questions about software factories or reusable agent teams, read "software-factories" with ${docs_tool_name}. Distinguish a project skill for coordinating agents from a strategy for testing them. `
 						: ' ')
 				: '',
 		},

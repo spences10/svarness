@@ -21,6 +21,7 @@ export const doc_groups: readonly {
 			'sessions',
 			'agents',
 			'workflows',
+			'software-factories',
 			'ask-user',
 			'compaction',
 			'context-sidecar',

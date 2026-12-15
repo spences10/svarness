@@ -90,6 +90,8 @@ Each line links to the page that describes it.
   migrations” to save an editable [project skill](docs/skills.md).
 - [Background agents](docs/agents.md) report through a team mailbox.
   Use `/agents` to open an agent's conversation and watch it live.
+- [Software factories](docs/software-factories.md): test whether a
+  reviewer improves your fixes and save a reusable agent team.
 - Sandbox providers (Docker Cloud, Daytona) for agents, with keys,
   settings and clean-up: [sandboxes](docs/sandboxes.md).
 - Language-server diagnostics, hover, definitions, references and

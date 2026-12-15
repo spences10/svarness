@@ -132,8 +132,18 @@ test('the model offers the docs tool and capabilities only with a summary', asyn
 	const without = await ask();
 	expect(without.tools).toBeUndefined();
 	expect(without.systemPrompt).not.toContain('svarness_docs');
+	expect(without.systemPrompt).not.toContain('software-factories');
 	const withit = await ask('CAPABILITIES-NOTE.');
 	expect(withit.tools?.map((t) => t.name)).toEqual(['svarness_docs']);
 	expect(withit.systemPrompt).toContain('CAPABILITIES-NOTE.');
-	expect(withit.systemPrompt).toContain('svarness_docs');
+	expect(withit.systemPrompt).toContain(
+		'"software-factories" with svarness_docs',
+	);
+
+	const guide = run_docs(
+		call('software-factories'),
+		bundled_docs_dir(),
+	);
+
+	expect(text(guide)).toContain('# Software factories');
 });

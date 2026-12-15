@@ -18,6 +18,9 @@ provides the tools and `/agents`. Turn it off in
 [F2 → Extensions](settings.md#extensions). The offline demo has no
 agent tools.
 
+To reuse a team across tasks or test whether a reviewer helps, see
+[Software factories](software-factories.md).
+
 ## Tools for the coordinator
 
 Defined in
