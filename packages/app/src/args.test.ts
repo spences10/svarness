@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { parse_launch, usage } from './args.ts';
 import { create_demo, tour } from './demo.ts';
+import { package_spec } from './extensions/package-spec.ts';
 
 function launch(line: string) {
 	return parse_launch(line.split(' '), '/p');
@@ -40,6 +41,90 @@ test('a positional prompt starts live chat and -- makes options literal', () => 
 	expect(launch('-- --help and -v')).toMatchObject({
 		prompt: '--help and -v',
 	});
+});
+
+test('package commands default to personal extensions', () => {
+	expect(
+		launch('install npm:@scope/my-ext@1.2.3-rc.1+build.04'),
+	).toEqual({
+		kind: 'packages',
+		action: 'install',
+		cwd: '/p',
+		project: false,
+		name: '@scope/my-ext',
+		version: '1.2.3-rc.1+build.04',
+	});
+	expect(launch('update')).toStrictEqual({
+		kind: 'packages',
+		action: 'update',
+		cwd: '/p',
+		project: false,
+	});
+});
+
+test.each([
+	['install npm:my.ext_2 --project', 'install', 'my.ext_2'],
+	['remove --project npm:my-ext', 'remove', 'my-ext'],
+	['--project update npm:@scope/name', 'update', '@scope/name'],
+	['list --project', 'list', undefined],
+])(
+	'%s respects the start script workspace and later overrides',
+	(args, action, name) => {
+		expect(
+			launch(`--workspace repo ${args} --workspace sub`),
+		).toEqual({
+			kind: 'packages',
+			action,
+			cwd: '/p/repo/sub',
+			project: true,
+			name,
+		});
+	},
+);
+
+test('package command names can still start literal prompts', () => {
+	expect(
+		launch('--workspace repo -- install npm:foo --project'),
+	).toMatchObject({
+		kind: 'live',
+		cwd: '/p/repo',
+		prompt: 'install npm:foo --project',
+	});
+	expect(launch('-p list changes')).toMatchObject({
+		kind: 'live',
+		prompt: 'list changes',
+	});
+});
+
+test.each([
+	'foo',
+	'https://example.com/foo',
+	'npm:https://example.com/foo',
+	'npm:file:foo',
+	'npm:../foo',
+	'npm:foo/bar',
+	'npm:@scope/../foo',
+	'npm:@/foo',
+	'npm:@scope',
+	'npm:@scope/-foo',
+	'npm:--prefix',
+	'npm:Foo',
+	'npm:node_modules',
+	'npm:favicon.ico',
+	'npm:foo;echo',
+	'npm:foo\n',
+	`npm:${'a'.repeat(215)}`,
+	'npm:alias@npm:foo@1.0.0',
+	'npm:foo@',
+	'npm:foo@latest',
+	'npm:foo@^1.0.0',
+	'npm:foo@1.2',
+	'npm:foo@01.2.3',
+	'npm:foo@1.2.3-01',
+	'npm:foo@1.2.3+build..1',
+	'npm:foo@1.2.3@4.5.6',
+])('rejects invalid registry spec: %s', (spec) => {
+	expect(() => package_spec(spec)).toThrow();
 });
 
 test('model and thinking overrides work with a one-shot prompt', () => {
@@ -97,6 +182,8 @@ test('help describes prompts, print and resume without exposing smoke', () => {
 	expect(usage).toContain('[prompt');
 	expect(usage).toContain('--mode text|json');
 	expect(usage).toContain('--resume [id]');
+	expect(usage).toContain('install npm:name[@exact-version]');
+	expect(usage).toContain('--project');
 	expect(usage).not.toContain('--smoke');
 });
 
@@ -110,6 +197,15 @@ test.each(['--workspace', '-e', '--model', '--thinking', '--mode'])(
 
 test.each([
 	'--ask',
+	'--project',
+	'--project --help',
+	'install',
+	'install npm:foo npm:bar',
+	'remove --project',
+	'remove npm:@scope/foo@1.2.3',
+	'update npm:foo@1.2.3',
+	'list npm:foo',
+	'list --print',
 	'--',
 	'--model plain',
 	'--model provider/',

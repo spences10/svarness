@@ -1,6 +1,7 @@
 import { thinking_values } from '@svarness/domain';
 import { env_selection } from '@svarness/model';
 import { resolve } from 'node:path';
+import { package_spec } from './extensions/package-spec.ts';
 
 export const usage = `Usage:
   svarness [options] [--] [prompt ...]
@@ -10,6 +11,13 @@ export const usage = `Usage:
                                   test models and workflows (svarness eval --help)
   svarness -v, --version          show the version
   svarness -h, --help             show this help
+
+Extension packages (personal by default; --project uses the workspace):
+  svarness install npm:name[@exact-version] [--project]
+  svarness remove npm:name [--project]
+  svarness update [npm:name] [--project]
+  svarness list [--project]
+  Names may be scoped, e.g. npm:@scope/name@1.2.3.
 
 Options:
   --workspace DIR                 work in DIR instead of the current directory
@@ -22,7 +30,8 @@ Options:
   -p, --print                     print the reply and exit
   --mode text|json                choose the output format (implies --print)
 
-A prompt starts the conversation. Use -- before a prompt starting with -.
+A prompt starts the conversation. Use -- before a prompt starting with -
+or a command name, e.g. svarness -- list recent changes.
 Piping input implies --print. With a prompt, --print, --model or --thinking,
 --resume requires an explicit session id instead of opening the picker.
 
@@ -47,6 +56,22 @@ export type LiveLaunch = {
 	resume?: string | true;
 };
 
+const package_actions = [
+	'install',
+	'remove',
+	'update',
+	'list',
+] as const;
+
+export type PackageLaunch = {
+	kind: 'packages';
+	cwd: string;
+	project: boolean;
+	action: (typeof package_actions)[number];
+	name?: string;
+	version?: string;
+};
+
 type Launch =
 	| { kind: 'demo' }
 	| { kind: 'help' }
@@ -55,7 +80,35 @@ type Launch =
 	| { kind: 'list-models' }
 	// `svarness eval ...`: no UI; the arguments after `eval`.
 	| { kind: 'eval'; args: string[] }
+	| PackageLaunch
 	| LiveLaunch;
+
+function package_launch(
+	action: PackageLaunch['action'],
+	cwd: string,
+	project: boolean,
+	words: string[],
+): PackageLaunch {
+	const launch: PackageLaunch = {
+		kind: 'packages',
+		cwd,
+		project,
+		action,
+	};
+
+	if (!words.length) {
+		if (action === 'list' || action === 'update') return launch;
+		throw new Error(usage);
+	}
+
+	if (action === 'list' || words.length > 1) throw new Error(usage);
+
+	const spec = package_spec(words[0]);
+
+	if (spec.version && action !== 'install') throw new Error(usage);
+
+	return { ...launch, ...spec };
+}
 
 function standalone(arg: string): Launch | undefined {
 	if (arg === '--help' || arg === '-h') return { kind: 'help' };
@@ -90,6 +143,8 @@ export function parse_launch(args: string[], cwd: string): Launch {
 
 	const words: string[] = [];
 	let launch: Launch | undefined;
+	let action: PackageLaunch['action'] | undefined;
+	let project = false;
 
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
@@ -100,7 +155,22 @@ export function parse_launch(args: string[], cwd: string): Launch {
 			continue;
 		}
 
-		// Only the first non-workspace argument can select a command.
+		if (!launch && arg === '--project') {
+			project = true;
+			continue;
+		}
+
+		if (action) {
+			words.push(arg);
+			continue;
+		}
+
+		// A command name after a live option is part of the prompt.
+		if (!launch)
+			action = package_actions.find((name) => name === arg);
+
+		if (action) continue;
+
 		if (launch && launch.kind !== 'live') throw new Error(usage);
 
 		launch ??= standalone(arg) ?? live;
@@ -128,14 +198,9 @@ export function parse_launch(args: string[], cwd: string): Launch {
 
 			live.mode = mode;
 			live.print = true;
-		} else if (arg === '--model') {
-			const model = required(arg, args[++i]);
-
-			if (!env_selection(model) || model !== model.trim())
-				throw new Error(usage);
-
-			live.model = model;
-		} else if (arg === '--thinking') {
+		} else if (arg === '--model')
+			live.model = launch_model(required(arg, args[++i]));
+		else if (arg === '--thinking') {
 			const level = required(arg, args[++i]);
 			live.thinking = thinking_values.find((v) => v === level);
 
@@ -152,6 +217,23 @@ export function parse_launch(args: string[], cwd: string): Launch {
 		else words.push(arg);
 	}
 
+	if (action) return package_launch(action, live.cwd, project, words);
+
+	if (project) throw new Error(usage);
+
+	if (launch && launch.kind !== 'live') return launch;
+
+	return live_launch(live, words);
+}
+
+function launch_model(model: string) {
+	if (!env_selection(model) || model !== model.trim())
+		throw new Error(usage);
+
+	return model;
+}
+
+function live_launch(live: LiveLaunch, words: string[]) {
 	if (words.length) live.prompt = words.join(' ');
 
 	if (live.resume && live.no_session) throw new Error(usage);
@@ -162,5 +244,5 @@ export function parse_launch(args: string[], cwd: string): Launch {
 	)
 		throw new Error(usage);
 
-	return launch ?? live;
+	return live;
 }

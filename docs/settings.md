@@ -205,12 +205,13 @@ emulator controls its own font and ligatures.
 
 ### Extensions
 
-In a live session, F2 → Extensions lists the bundled switches and the
-[extension files](custom-extensions.md#turn-extensions-on-or-off)
-svarness finds. All default to On. Left / Right changes a switch. A
-`*` means the change is saved but pending: run `/reload` or restart.
-Off skips startup, including the extension's commands and tools.
-`/extensions` shows both the current and pending states.
+In a live session, F2 → Extensions lists bundled switches,
+[extension files](custom-extensions.md#turn-extensions-on-or-off) and
+[installed package entries](custom-extensions.md#install-an-npm-extension).
+All default to On. Left / Right changes a switch. A `*` means the
+change is saved but pending: run `/reload` or restart. Off skips
+startup, including the extension's commands and tools. `/extensions`
+shows both the current and pending states.
 
 | Switch                                  | Controls                                                                                                              |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

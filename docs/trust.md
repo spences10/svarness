@@ -9,9 +9,11 @@ description:
 
 Trust allows the workspace to add [MCP servers](mcp.md) from
 `.svarness/mcp.json` and load [extensions](custom-extensions.md) from
-`.svarness/extensions/`. Until then, the project can only set
-`enabled` and `timeout` on servers in your user file. Trust does not
-turn on anything disabled in
+`.svarness/extensions/` and
+[installed packages](custom-extensions.md#install-an-npm-extension)
+from `.svarness/extension-packages/`. Until then, the project can only
+set `enabled` and `timeout` on servers in your user file. Trust does
+not turn on anything disabled in
 [F2 → Extensions](settings.md#extensions). Naming a file with `-e`
 loads it independently of project trust, but still respects its
 switch.
@@ -46,10 +48,9 @@ undecided. Removing a decision deletes that key. Reads and writes use
 
 ## The question
 
-When the session starts, `.svarness/mcp.json` adds servers or
-`.svarness/extensions/` holds extensions and nothing has decided yet,
-svarness asks once. It uses the same picker as a
-[question from the model](ask-user.md).
+At startup, svarness asks once if trust is undecided and the project
+adds MCP servers, extension files or extension packages. It uses the
+same picker as a [question from the model](ask-user.md).
 
 | Choice                  | Effect                                          |
 | ----------------------- | ----------------------------------------------- |

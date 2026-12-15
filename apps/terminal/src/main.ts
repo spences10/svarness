@@ -104,6 +104,13 @@ async function main() {
 
 	if (launch.kind === 'eval') return run_eval_command(launch.args);
 
+	if (launch.kind === 'packages') {
+		const { run_package_command } =
+			await import('@svarness/app/extensions/packages');
+
+		return console.log(await run_package_command(launch));
+	}
+
 	if (launch.kind === 'smoke')
 		return (await import('./smoke.ts')).smoke();
 

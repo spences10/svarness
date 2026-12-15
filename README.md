@@ -69,8 +69,9 @@ Each line links to the page that describes it.
 - File edits the model makes, applied at once as diffs:
   [file edits](docs/file-edits.md).
 - Shell commands the model can run: [shell](docs/shell.md).
-- Turn bundled features and individual files on or off in
-  [F2 → Extensions](docs/settings.md#extensions). Both use the same
+- [Install or publish npm extensions](docs/custom-extensions.md#install-an-npm-extension).
+  Turn packages, individual files and bundled features on or off in
+  [F2 → Extensions](docs/settings.md#extensions). They use the same
   [extension API](docs/custom-extensions.md) for commands, prompts,
   composer keys, audio, tools, settings, themes and sandbox providers.
 - Undo, rewind and branch:

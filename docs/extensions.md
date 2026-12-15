@@ -18,8 +18,10 @@ The [terminal](../apps/terminal/src/extensions/index.ts) checks the
 [F2 switches](settings.md#extensions), creates shared services and
 registers each enabled bundle. The
 [file loader](../apps/terminal/src/extensions/user/index.ts) checks
-switches by absolute path. Only trusted projects supply files
-automatically.
+switches by absolute path for loose files and by scope, package name
+and relative path for
+[npm entries](custom-extensions.md#install-an-npm-extension). Only
+trusted projects supply extensions automatically.
 
 The registry publishes an extension's contributions together when
 setup succeeds. `session_commands` combines core commands with the

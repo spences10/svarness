@@ -1,5 +1,12 @@
 import { extension_secrets } from '@svarness/app/extensions/credentials';
 import {
+	installed_entries,
+	package_folder,
+	package_records,
+	personal_home,
+	project_home,
+} from '@svarness/app/extensions/package-store';
+import {
 	extension_audio,
 	extension_session,
 	type CommandSession,
@@ -42,11 +49,11 @@ const edit_tools = ['edit_file', 'write_file'];
 
 /** Where the user's own extensions live, beside their other svarness files. */
 export const user_extensions_folder = (auth_path: string) =>
-	join(dirname(auth_path), 'extensions');
+	join(personal_home(auth_path), 'extensions');
 
 /** Where a project's extensions live. They load only in a trusted folder. */
 export const project_extensions_folder = (cwd: string) =>
-	join(cwd, '.svarness', 'extensions');
+	join(project_home(cwd), 'extensions');
 
 // The user's extensions in one live session.
 export class UserSlot {
@@ -131,7 +138,11 @@ export class UserSlot {
 		return {
 			cwd: this.#cwd,
 			signal,
-			secrets: extension_secrets(this.#auth_path, source, signal),
+			secrets: extension_secrets(
+				this.#auth_path,
+				this.found.identity(source),
+				signal,
+			),
 			composer: turn ? undefined : this.host?.draft?.(signal),
 			audio:
 				!turn && this.command_host && this.host?.main?.()
@@ -285,26 +296,64 @@ export class UserSlot {
 		return this.#settings.add(file, `${name} (${scope})`, file);
 	}
 
-	#load(files: readonly string[], scope: FileScope) {
-		const active = files.flatMap((path) => {
-			const file = resolve(path);
+	#load(
+		files: readonly string[],
+		scope: FileScope,
+		records: string[] = [],
+	) {
+		const active = files.filter((file) => this.#active(file, scope));
 
-			return this.#active(file, scope) ? [file] : [];
-		});
+		for (const record of records) {
+			try {
+				for (const { file, id, label } of installed_entries(record)) {
+					this.found.package_ids.set(file, id);
+
+					if (this.#settings.add(id, `${label} (${scope})`, file))
+						active.push(file);
+				}
+			} catch (error) {
+				this.found.failed.push({
+					file: record,
+					error: String(error),
+				});
+			}
+		}
 
 		this.ready = this.ready.then(() =>
 			load_extensions(this.found, active),
 		);
 	}
 
+	#records(folder: string) {
+		const file = package_folder(dirname(folder));
+
+		try {
+			return package_records(file);
+		} catch (error) {
+			this.found.failed.push({ file, error: String(error) });
+
+			return [];
+		}
+	}
+
 	load(trust: LiveContext['trust']) {
-		this.#load(extension_files(this.#personal), 'user');
+		this.#load(
+			extension_files(this.#personal),
+			'user',
+			this.#records(this.#personal),
+		);
 		this.#load(this.#named, '-e');
 
-		// Project files are code from whoever wrote the repository.
+		// Only look for records until the project is trusted. Never run npm on startup.
+		const project = this.#records(this.#project);
+
 		const trusted = () => {
 			if (this.#trusted())
-				this.#load(extension_files(this.#project), 'project');
+				this.#load(
+					extension_files(this.#project),
+					'project',
+					project,
+				);
 		};
 
 		trusted();
@@ -315,8 +364,8 @@ export class UserSlot {
 				once: true,
 			});
 
-			if (extension_files(this.#project).length)
-				trust.ask('.svarness/extensions adds extensions.');
+			if (project.length || extension_files(this.#project).length)
+				trust.ask('This project adds extensions.');
 		}
 	}
 

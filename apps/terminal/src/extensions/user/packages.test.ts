@@ -1,0 +1,216 @@
+import { parse_launch } from '@svarness/app/args';
+import { run_package_command } from '@svarness/app/extensions/packages';
+import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { ProjectTrust } from '@svarness/app/trust';
+import { Questions } from '@svarness/ask-user';
+import { default_auth_path, open_trust_store } from '@svarness/model';
+import { open_settings } from '@svarness/settings';
+import { open_database } from '@svarness/sqlite';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempDisposableSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { load_user_extensions } from './index.ts';
+
+function package_workspace() {
+	const root = mkdtempDisposableSync(
+		join(tmpdir(), 'svarness-packages-'),
+	);
+
+	const cwd = join(root.path, 'work');
+	mkdirSync(cwd);
+	vi.stubEnv('XDG_CONFIG_HOME', join(root.path, 'config'));
+	const auth_path = default_auth_path();
+	const db = open_database(':memory:');
+	const settings = open_settings(db);
+	onTestFinished(() => {
+		db.close();
+		vi.unstubAllEnvs();
+		root.remove();
+	});
+
+	const questions = new Questions();
+
+	const trust = new ProjectTrust({
+		cwd,
+		questions,
+		store: open_trust_store(auth_path),
+		setting: () => 'ask',
+	});
+
+	const marker = join(root.path, 'imported');
+	const publish = { version: '1.0.0', entries: ['./index.mjs'] };
+
+	const fetch = vi.fn(
+		async (tree: string, name: string, pin?: string) => {
+			const dir = join(tree, 'node_modules', name);
+			mkdirSync(dir, { recursive: true });
+			const version = pin ?? publish.version;
+			writeFileSync(
+				join(dir, 'package.json'),
+				JSON.stringify({
+					name,
+					version,
+					svarness: { extensions: publish.entries },
+				}),
+			);
+			writeFileSync(
+				join(dir, 'version.mjs'),
+				`export default ${JSON.stringify(version)}`,
+			);
+			writeFileSync(
+				join(dir, 'index.mjs'),
+				`
+			import version from './version.mjs';
+			import { writeFileSync } from 'node:fs';
+			writeFileSync(${JSON.stringify(marker)}, version);
+			export default api => {
+				const mode = api.register_setting({key:'mode', label:'Mode', hint:'Choose', default:'a', options:[{value:'a',label:'A'},{value:'b',label:'B'}]});
+				api.register_command({name:'pkg', description:'Check the package', run:()=>version + ':' + mode()});
+			};`,
+			);
+		},
+	);
+
+	function run(...args: string[]) {
+		const launch = parse_launch(args, cwd);
+
+		if (launch.kind !== 'packages')
+			throw new Error('Expected a package command');
+
+		return run_package_command(launch, fetch);
+	}
+
+	async function load() {
+		const extensions = new ExtensionSettings(settings);
+
+		const slot = load_user_extensions({
+			cwd,
+			auth_path,
+			extensions,
+			trust,
+			questions,
+		});
+
+		onTestFinished(() => slot.found.dispose());
+		await slot.ready;
+
+		return { slot, extensions };
+	}
+
+	return { run, load, fetch, marker, publish, questions, trust, cwd };
+}
+
+const source = 'npm:@example/hello';
+
+test('project packages wait for trust, are separate from personal installs and never run npm on load', async () => {
+	const { run, load, marker, questions, trust, fetch } =
+		package_workspace();
+
+	await run('install', source, '--project');
+	expect(await run('list')).not.toContain(source);
+	expect(await run('list', '--project')).toContain(source);
+	const { slot } = await load();
+	expect(slot.found.loaded).toEqual([]);
+	expect(existsSync(marker)).toBe(false);
+	questions.answer(questions.pending!.id, {
+		kind: 'answered',
+		picked: ['Trust this session only'],
+	});
+	await trust.allow('Load extensions', slot.found.signal);
+	await slot.ready;
+	expect(slot.describe()).toContain(`${source}@1.0.0 (project): On`);
+	expect(await slot.run('pkg', '')).toEqual({
+		kind: 'message',
+		text: '1.0.0:a',
+	});
+	expect(fetch).toHaveBeenCalledTimes(1);
+	await run('remove', source, '--project');
+	expect((await load()).slot.found.loaded).toEqual([]);
+});
+
+test('pinned packages stay put; updates reload relative imports and keep switches, settings and secrets', async () => {
+	const { run, load, publish, fetch } = package_workspace();
+	await run('install', `${source}@1.0.0`);
+	expect(await run('update')).toContain('pinned');
+	expect(fetch).toHaveBeenCalledTimes(1);
+	const { slot, extensions } = await load();
+
+	const secret = (active: typeof slot) =>
+		active.context(undefined, active.found.loaded[0]).secrets;
+
+	await secret(slot).set('key', 'test-value');
+	extensions.rows[1].cycle(1);
+	const id = extensions.list[0].id;
+	extensions.toggle(id);
+	await run('install', source);
+	publish.version = '2.0.0';
+	await run('update', source);
+	const disabled = await load();
+	expect(disabled.slot.found.loaded).toEqual([]);
+	expect(disabled.slot.describe()).toContain(
+		`${source}@2.0.0 (user): Off`,
+	);
+	disabled.extensions.toggle(id);
+	const next = await load();
+	expect(await next.slot.run('pkg', '')).toEqual({
+		kind: 'message',
+		text: '2.0.0:b',
+	});
+	expect(await secret(next.slot).get('key')).toBe('test-value');
+});
+
+test('invalid updates do not replace the working installation or run its code', async () => {
+	const { run, load, publish, marker } = package_workspace();
+	await run('install', source);
+	publish.version = '2.0.0';
+
+	for (const entries of [
+		[],
+		['../escape.js'],
+		['/tmp/other.js'],
+		['index.mjs', './index.mjs'],
+		['missing.js'],
+		['index.ts'],
+	]) {
+		publish.entries = entries;
+		await expect(run('update')).rejects.toThrow();
+	}
+
+	expect(existsSync(marker)).toBe(false);
+	expect(await run('list')).toBe(`${source}@1.0.0`);
+	expect((await load()).slot.found.loaded).toHaveLength(1);
+});
+
+test('a broken package is reported without hiding other entries or running npm again', async () => {
+	const { run, load, publish, fetch } = package_workspace();
+	await run('install', source);
+	const first = await load();
+	const [file] = first.slot.found.loaded;
+	writeFileSync(join(file, '..', 'package.json'), '{}');
+	publish.entries = ['./index.mjs', './version.mjs'];
+	await run('install', 'npm:other');
+	const { slot, extensions } = await load();
+	expect(slot.describe()).toContain('svarness.extensions');
+	expect(slot.describe()).toContain('default export');
+	expect(slot.commands.map((command) => command.label)).toContain(
+		'/pkg',
+	);
+	expect(extensions.list).toHaveLength(2);
+	expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test('project storage cannot redirect package operations through a symlink', async () => {
+	const { run, cwd, fetch } = package_workspace();
+	symlinkSync(cwd, join(cwd, '.svarness'), 'dir');
+	await expect(run('install', source, '--project')).rejects.toThrow(
+		'directory',
+	);
+	expect(fetch).not.toHaveBeenCalled();
+});

@@ -87,6 +87,13 @@ export class UserExtensions {
 	readonly loaded: string[] = [];
 	readonly failed: { file: string; error: string }[] = [];
 
+	// Package files move on update. Keep their settings and secrets by entry.
+	readonly package_ids = new Map<string, string>();
+
+	identity(file: string) {
+		return this.package_ids.get(file) ?? file;
+	}
+
 	constructor(
 		cwd = process.cwd(),
 		settings = new ExtensionSettings(),
@@ -224,7 +231,8 @@ export class UserExtensions {
 			cleanup: [],
 		};
 
-		const choices = this.#settings.choices(source);
+		const choices = this.#settings.choices(this.identity(source));
+
 		this.#starting.add(file);
 
 		try {

@@ -14,7 +14,7 @@ export type ExtensionsInfo = {
 
 // An extension's name: its file, or its folder when the file is an index.
 function extension_name(file: string) {
-	const name = basename(file).replace(/\.(ts|mts|js|mjs)$/, '');
+	const name = basename(file).replace(/\.(ts|mts|js|mjs|cjs)$/, '');
 
 	return name === 'index' ? basename(dirname(file)) : name;
 }
@@ -53,7 +53,7 @@ export function extensions_text(
 		options.docs
 			? `For extensions, use ${docs_tool_name}: start with "custom-extensions" for behaviour and examples. Check "extension-api" for exact signatures and supported features in this running version. If the public API cannot do what the user asks, explain the limit rather than guessing.`
 			: '',
-		'When asked to change an extension, edit its file with edit_file or write_file. You are told if it fails to load. File edits and F2 extension toggles take effect on the next /reload. If an extension blocks a call and the user did not ask to lift that rule, name the extension and ask; do not edit it to get past the block.',
+		'Use svarness install npm:name [--project] for packages. Edit loose files with edit_file or write_file. File edits and F2 extension toggles take effect on the next /reload. If an extension blocks a call and the user did not ask to lift that rule, name the extension and ask; do not edit it to get past the block.',
 	]
 		.filter(Boolean)
 		.join(' ');

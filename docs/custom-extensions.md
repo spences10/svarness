@@ -58,6 +58,69 @@ for
 and
 [redacting results](../apps/terminal/src/extensions/user/examples/redact.ts).
 
+## Install an npm extension
+
+Use `svarness install` with an npm registry name. These examples use a
+placeholder package; substitute the publisher's name. Review the code
+first. Extensions run with your user account's access, not in a
+sandbox.
+
+```sh
+svarness install npm:@example/review
+svarness list
+svarness update npm:@example/review
+svarness remove npm:@example/review
+```
+
+- Personal packages load in every workspace. Add `--project` to any of
+  the four commands to manage only this workspace. Project packages
+  load only after [project trust](trust.md). `--workspace DIR` chooses
+  a different workspace.
+- `svarness install npm:@example/review@1.2.3` pins an exact version.
+  `svarness update` updates all unpinned packages in that scope.
+  Reinstall without a version to unpin. No downloads happen at
+  startup.
+- [Install and update](../packages/app/src/extensions/npm.ts) need
+  `npm` on your path. npm applies your configured release-age policy.
+  svarness skips lifecycle scripts and adds no waiting period.
+- Each package gets an isolated npm directory under
+  `extension-packages/` in the
+  [personal config folder](#load-an-extension-automatically) or
+  `.svarness/`. The
+  [installer](../packages/app/src/extensions/packages.ts) doesn't edit
+  your project's dependencies. Keep `.svarness/extension-packages/`
+  out of version control.
+- Run `/reload` in an open session, then `/extensions` to check for
+  errors. F2 → Extensions lists the package version and scope. Each
+  entry keeps its switch, settings and secrets across updates as long
+  as its package name, scope and relative path stay the same.
+
+## Publish an npm extension
+
+Ship JavaScript. For TypeScript, use `import type` from `svarness` as
+above and compile before publishing. Each entry must default-export a
+setup function. In your package's `package.json`, list its entry
+files:
+
+```json
+{
+	"name": "@example/review",
+	"version": "1.0.0",
+	"type": "module",
+	"keywords": ["svarness-extension"],
+	"files": ["dist"],
+	"svarness": {
+		"extensions": ["./dist/index.js"]
+	}
+}
+```
+
+The [loader](../packages/app/src/extensions/package-store.ts) reads
+`svarness.extensions`, not `main` or the optional keyword. Use one or
+more distinct `.js`, `.mjs` or `.cjs` files inside the package. Test
+with `svarness -e ./dist/index.js` and check `npm pack --dry-run`
+includes every entry and its imports before publishing to npm.
+
 ## Load an extension automatically
 
 - _Every project:_ put the file in `~/.config/svarness/extensions/`,
@@ -349,9 +412,9 @@ must be nonblank; values need at least
 
 [Storage](../packages/app/src/extensions/credentials.ts) is plaintext
 in `extension-secrets.json` beside `auth.json`, mode 0600. The API
-scopes names to the extension's absolute path, not the session or
-workspace. Renaming a file changes its scope. This does not isolate
-code running as you. The
+scopes names to a loose file's absolute path or an installed package's
+[entry identity](#install-an-npm-extension). Renaming a file changes
+its scope. This does not isolate code running as you. The
 [log redactor](../packages/app/src/observe.ts) reads stored values.
 
 ## Handle tools and results
