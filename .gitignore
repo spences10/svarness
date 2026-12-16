@@ -6,4 +6,5 @@ apps/terminal/package.json.packing
 .claude/worktrees/
 eval-results/
 .stryker-tmp/
+/reports/mutation/
 .env

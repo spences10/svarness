@@ -194,15 +194,24 @@ pnpm run test                      # offline, all workspace packages
 ```
 
 `pnpm run test:mutation` runs Stryker separately from the normal
-suite. It downloads the runner on first use and mutates copies of the
-composer shortcuts, file edits and undo, and message queue. A
-surviving mutation means the [selected tests](stryker.config.json)
-still passed after that change. To focus on one area, pass the source
-and test command together:
+suite. It downloads the runner on first use. The
+[mutation config](stryker.config.json) selects application, package,
+extension and repository check sources. It excludes test support and
+files where instrumentation breaks Vite imports, Svelte rune placement
+or template parsing.
+
+The [Vitest workers](tools/vitest/mutation.ts) use temporary home and
+XDG directories and ignore `SVARNESS_DB_PATH`. This isolates user
+settings, not arbitrary filesystem access. Use a disposable
+environment for a broad run. To check the setup or focus on one area:
 
 ```sh
+pnpm run test:mutation --dryRunOnly
 pnpm run test:mutation --mutate packages/core/src/queue.svelte.ts \
-  --commandRunner.command "vp test run packages/core/src/queue.test.ts"
+  --testFiles packages/core/src/queue.test.ts
 ```
+
+A surviving mutation means the selected tests still passed with that
+change. The JSON report is in `reports/mutation/mutation.json`.
 
 The original read-only prototype is at commit `cef146a`.
