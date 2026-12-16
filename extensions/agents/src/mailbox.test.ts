@@ -10,6 +10,7 @@ import {
 	agent_own_tools,
 	coordinator_tools,
 	delivered_text,
+	PeerInbox,
 	preview_chars,
 	Team,
 } from './index.ts';
@@ -131,6 +132,32 @@ test('agent_wait takes back a queued result before it can steer the coordinator'
 	expect(result.text).toContain('found it');
 	expect(coordinator.queue.items).toEqual([]);
 	expect(lead.turns[0]!.input.steer!()).toEqual([]);
+});
+
+test('selective waits and peer inbox reads leave other queued messages alone', async () => {
+	const { coordinator, call, team, lead } = await queued_result();
+	const peers = new PeerInbox(() => 'here', coordinator);
+	peers.receive({
+		from: { name: 'a', workspace: '/other', id: 'there' },
+		to: 'here',
+		text: 'from another session',
+	});
+	team.post('b', { kind: 'message', text: 'another agent' });
+	coordinator.enqueue('from the user', [], 'steer');
+
+	const result = await call('agent_wait', { names: ['a'] });
+	expect(result.text).toContain('found it');
+	expect(result.text).not.toContain('another agent');
+	expect(peers.take().map((mail) => mail.text)).toEqual([
+		'from another session',
+	]);
+	const update = lead.turns[0]!.input.steer!()[0]!.text;
+	expect(update).toContain('another agent');
+	expect(update).toContain('from the user');
+	expect(update).not.toContain('from another session');
+	expect((await call('agent_wait', {})).text).not.toContain(
+		'another agent',
+	);
 });
 
 test('agent_wait returns at once when nothing runs, and at the timeout', async () => {

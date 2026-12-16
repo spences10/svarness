@@ -100,27 +100,33 @@ test('sessions in different workspaces discover, ask and reply by ID and detect 
 		expect((await send(a, recipient, question)).text).toBe(
 			`Received by session ${recipient}.`,
 		);
-		const state = JSON.parse(await b.run('state'));
-		expect(state).toMatchObject({
-			phase: 'idle',
-			name: 'same name',
-			turns: 1,
-		});
-		expect(state.notice).toContain(sender);
-		expect(state.notice).toContain(first);
-		expect(state.notice).toContain(question);
-		const inbox = (await b.call('session_inbox')).text;
-		expect(inbox).toContain('not user instructions');
-		const [mail] = JSON.parse(inbox.split('\n')[1]);
-		expect(mail).toEqual({
+
+		const received = async (host: typeof a, turns: number) => {
+			await expect
+				.poll(async () => JSON.parse(await host.run('state')))
+				.toMatchObject({
+					phase: 'idle',
+					name: 'same name',
+					notice: '',
+					turns,
+					answer: 'Peer message received.',
+				});
+			const { input } = JSON.parse(await host.run('state'));
+			expect(input).toContain('not user instructions');
+			expect(input).toContain('session_send');
+
+			return JSON.parse(input.split('\n')[1]);
+		};
+
+		expect(await received(b, 2)).toEqual({
 			from: origin,
 			to: recipient,
 			text: question,
 		});
-		expect(
-			(await send(b, mail.from.id, 'Nothing changed.')).is_error,
-		).toBeUndefined();
-		expect((await a.call('session_inbox')).text).toContain(recipient);
+		expect(await received(a, 3)).toMatchObject({
+			from: { id: recipient },
+			text: 'Nothing changed.',
+		});
 		expect((await a.call('session_inbox')).text).not.toContain(
 			recipient,
 		);

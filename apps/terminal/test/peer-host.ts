@@ -29,10 +29,30 @@ const chat = new Conversation({
 	...extension_ports(slots),
 	model: {
 		async reply({ extra_tools, messages, signal, on_event }) {
-			const { tool, ...args } = v.parse(
-				request,
-				JSON.parse(messages.at(-1)!.text),
-			);
+			const input = messages.at(-1)!.text;
+
+			if (input.startsWith('Peer data')) {
+				const mail = JSON.parse(input.split('\n')[1]);
+
+				if (mail.text.startsWith('What did you find?')) {
+					const send = extra_tools!.find(
+						(t) => t.name === 'session_send',
+					)!;
+
+					const result = await send.run(
+						{ to: mail.from.id, text: 'Nothing changed.' },
+						signal,
+					);
+
+					if (result.is_error) throw new Error(result.text);
+				}
+
+				on_event({ type: 'text', delta: 'Peer message received.' });
+
+				return;
+			}
+
+			const { tool, ...args } = v.parse(request, JSON.parse(input));
 
 			const result = await extra_tools!
 				.find((t) => t.name === tool)!
@@ -59,7 +79,7 @@ const session = bind_session_services(
 );
 
 const { services } = session;
-const close = connect_peers(slots, cwd, services);
+const close = connect_peers(slots, chat, services);
 
 services.rename_session('same name');
 
@@ -76,6 +96,8 @@ try {
 			console.log(
 				JSON.stringify({
 					notice: services.peer_notice?.(),
+					input: chat.messages.at(-2)?.text,
+					answer: chat.messages.at(-1)?.text,
 					turns: chat.turns.length,
 					name: services.session_name?.(),
 					phase: chat.phase,

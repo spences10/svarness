@@ -73,7 +73,9 @@ for (const width of [44, 110]) {
 	});
 
 	test(`peer mail opens as plain text at ${width} columns`, async () => {
-		const inbox = new PeerInbox(() => 'here');
+		const chat = new Conversation({ model: { async reply() {} } });
+		chat.queue_paused = () => true;
+		const inbox = new PeerInbox(() => 'here', chat);
 
 		for (const name of ['Ada', 'Rex'])
 			inbox.receive({
@@ -97,5 +99,6 @@ for (const width of [44, 110]) {
 		expect(open).toContain('▾ 2 unread peer messages');
 		expect(open).toContain('/other');
 		expect(open).toContain('Ada');
+		chat.dispose();
 	});
 }
