@@ -24,8 +24,11 @@ and relative path for
 trusted projects supply extensions automatically.
 
 The registry publishes an extension's contributions together when
-setup succeeds. `session_commands` combines core commands with the
-registered commands. The
+setup succeeds. `UserSlot.info()` passes
+[registered skill directories](custom-extensions.md#ship-skills-with-an-extension)
+to [skill discovery](../packages/model/src/agent-context.ts).
+`session_commands` combines core commands with the registered
+commands. The
 [bundled names](../packages/app/src/extensions/commands.ts) stay
 reserved even when disabled.
 

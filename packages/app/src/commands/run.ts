@@ -24,6 +24,7 @@ import {
 	undo_command,
 } from './session-commands.ts';
 import { suggest_command } from './setting-commands.ts';
+import { skill_command, skill_prefix } from './skill-command.ts';
 import { storage_notice } from './storage-command.ts';
 import {
 	pin_command,
@@ -82,11 +83,18 @@ function split_slash(text: string, available?: readonly Choice[]) {
 		text.trim(),
 	)!;
 
-	// A disabled command must not be reachable by typing it directly.
-	if (name && available && !available.some((c) => c.id === name))
+	const skill = name.startsWith(skill_prefix);
+
+	// Skills use the current catalogue. Other commands must be enabled.
+	if (
+		name &&
+		!skill &&
+		available &&
+		!available.some((c) => c.id === name)
+	)
 		throw unknown_command(name);
 
-	return { name, args };
+	return { name, args, skill };
 }
 
 export async function run_command(
@@ -97,7 +105,13 @@ export async function run_command(
 	models?: ModelServices,
 	extensions?: CommandExtensions,
 ): Promise<Result> {
-	const { name, args } = split_slash(text, extensions?.commands);
+	const { name, args, skill } = split_slash(
+		text,
+		extensions?.commands,
+	);
+
+	if (skill)
+		return skill_command(chat, services?.agent_info?.(), name, args);
 	const own = extensions?.run(name, args);
 
 	if (own) return own;

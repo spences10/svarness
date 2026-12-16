@@ -4,6 +4,7 @@ import {
 	duplicate_command,
 	registered_command,
 } from '@svarness/app/extensions/registered-command';
+import { registered_skills } from '@svarness/app/extensions/registered-skills';
 import { RegisteredTools } from '@svarness/app/extensions/registered-tools';
 import type {
 	ExtensionCommand,
@@ -30,8 +31,7 @@ import * as v from 'valibot';
 
 const default_reason = 'Blocked by an extension.';
 
-// A blocked call's reason, naming the file the block came from, so the
-// model can say which extension it was.
+// Tell the model which extension blocked the call.
 export const blocked_reason = (reason: string, file: string) =>
 	`${reason} (blocked by the extension ${file})`;
 
@@ -48,6 +48,7 @@ type FileRegistrations = {
 	decision?: boolean;
 	providers: ExtensionSandboxProvider[];
 	palettes: Theme[];
+	skill_dirs: string[];
 	commands: ReturnType<typeof registered_command>[];
 	calls: ToolCallHandler[];
 	results: ToolResultHandler[];
@@ -124,10 +125,18 @@ export class UserExtensions {
 		return this.#lifetime.signal;
 	}
 
-	get tools() {
+	#registered<T>(get: (file: FileRegistrations) => T[]) {
 		this.#subscribe();
 
-		return this.#files.flatMap(({ file, tools }) =>
+		return this.#files.flatMap(get);
+	}
+
+	get skill_dirs() {
+		return [...new Set(this.#registered((f) => f.skill_dirs))];
+	}
+
+	get tools() {
+		return this.#registered(({ file, tools }) =>
 			tools.read((error) =>
 				this.notify(
 					`Extension tool source failed: ${file}: ${error}`,
@@ -137,10 +146,8 @@ export class UserExtensions {
 	}
 
 	get commands(): readonly ExtensionCommand[] {
-		this.#subscribe();
-
-		return this.#files.flatMap((file) =>
-			file.commands.map(({ metadata }) => metadata),
+		return this.#registered(({ commands }) =>
+			commands.map(({ metadata }) => metadata),
 		);
 	}
 
@@ -224,6 +231,7 @@ export class UserExtensions {
 			trust: [],
 			providers: [],
 			palettes: [],
+			skill_dirs: [],
 			commands: [],
 			calls: [],
 			results: [],
@@ -257,8 +265,10 @@ export class UserExtensions {
 			if (file.palettes.length) this.add_themes?.(file.palettes);
 			choices.publish();
 			this.#files.push(file);
+			const { commands, tools, skill_dirs } = file;
 
-			if (file.commands.length || !file.tools.empty) this.#update?.();
+			if (commands.length || !tools.empty || skill_dirs.length)
+				this.#update?.();
 		} finally {
 			this.#starting.delete(file);
 
@@ -272,14 +282,21 @@ export class UserExtensions {
 		this.#start(file);
 	}
 
+	#during_setup(file: FileRegistrations, what: string) {
+		if (!this.#starting.has(file))
+			throw new Error(`Register ${what} during setup.`);
+	}
+
 	#api(
 		file: FileRegistrations,
 		register_setting: ExtensionApi['register_setting'],
 		owned: readonly ExtensionCommand[],
 	): ExtensionApi {
+		const published = () => this.#files.includes(file);
+
 		const active = () =>
 			!this.signal.aborted &&
-			(this.#starting.has(file) || this.#files.includes(file));
+			(this.#starting.has(file) || published());
 
 		const update = (
 			...args: Parameters<RegisteredTools['update']>
@@ -287,7 +304,7 @@ export class UserExtensions {
 			if (!active()) return;
 			file.tools.update(...args);
 
-			if (this.#files.includes(file)) this.#update?.();
+			if (published()) this.#update?.();
 		};
 
 		return {
@@ -296,11 +313,7 @@ export class UserExtensions {
 			ui: (signal) => {
 				signal.throwIfAborted();
 
-				if (
-					!this.ui ||
-					!this.#files.includes(file) ||
-					this.signal.aborted
-				)
+				if (!this.ui || !published() || this.signal.aborted)
 					throw new Error('Extension UI is unavailable.');
 
 				return this.ui(file.file, signal);
@@ -327,7 +340,7 @@ export class UserExtensions {
 				else if (event === 'ready') {
 					file.ready.push(handler);
 
-					if (this.#files.includes(file)) this.#start(file);
+					if (published()) this.#start(file);
 				} else if (event === 'project_trust')
 					file.trust.push(handler);
 				else throw new Error(`No event named ${event}.`);
@@ -339,8 +352,7 @@ export class UserExtensions {
 			},
 			register_setting,
 			register_command: (command) => {
-				if (!this.#starting.has(file))
-					throw new Error('Register commands during setup.');
+				this.#during_setup(file, 'commands');
 				const entry = registered_command(command, owned);
 				const { name } = entry.command;
 
@@ -348,18 +360,20 @@ export class UserExtensions {
 					throw duplicate_command(name);
 				file.commands.push(entry);
 			},
+			register_skills: (path) => {
+				this.#during_setup(file, 'skills');
+				file.skill_dirs.push(registered_skills(file.file, path));
+			},
 			register_theme: (input) =>
 				this.#theme(file, registered_theme(input)),
 			register_tool: (tool) => update([tool], true),
 			register_tools: (tools) => update(tools),
 			register_tool_source: (names, read) => {
-				if (!this.#starting.has(file))
-					throw new Error('Register tool sources during setup.');
+				this.#during_setup(file, 'tool sources');
 				file.tools.reserve(names, read);
 			},
 			register_sandbox_provider: (entry) => {
-				if (!this.#starting.has(file))
-					throw new Error('Register sandbox providers during setup.');
+				this.#during_setup(file, 'sandbox providers');
 				file.providers.push(entry);
 			},
 			helpers: {
@@ -439,10 +453,8 @@ export class UserExtensions {
 		return notes.join('\n\n') || undefined;
 	}
 
-	// The handlers as one pair of hooks. `ready` settles when the files have
-	// loaded, so a call made while they load still meets them. The first
-	// handler that blocks wins; each result handler sees the text the one
-	// before it left.
+	// Calls wait for setup. The first block wins; each result handler
+	// sees the text the previous one left.
 	hooks(
 		ready: () => Promise<void>,
 		context: (

@@ -1,3 +1,4 @@
+import type { AgentInfo } from '@svarness/domain';
 import ignore, { type Ignore } from 'ignore';
 import {
 	readdirSync,
@@ -8,9 +9,9 @@ import {
 import { basename, dirname, join } from 'node:path';
 import * as v from 'valibot';
 import { parse } from 'yaml';
-import { canonical_path } from './context-paths.ts';
+import { canonical_path, path_key } from './context-paths.ts';
 
-type SkillScope = 'project' | 'user';
+type SkillScope = AgentInfo['skills'][number]['scope'];
 
 // All patterns share a matcher so a nested rule can negate an earlier
 // one. Its path is relative to the skills folder, with forward slashes.
@@ -116,22 +117,33 @@ const skill_header = v.object({
 	),
 });
 
-function skill_metadata(
-	text: string,
-): v.InferOutput<typeof skill_header> {
+function skill_parts(text: string) {
 	const normalized = text
 		.replace(/^\uFEFF/, '')
 		.replace(/\r\n?/g, '\n');
 
-	if (!normalized.startsWith('---')) return {};
+	if (!normalized.startsWith('---')) return;
 	const end = normalized.indexOf('\n---', 3);
 
-	if (end < 0) return {};
+	if (end < 0) return;
 
-	const result = v.safeParse(
-		skill_header,
-		parse(normalized.slice(4, end)),
-	);
+	return {
+		header: normalized.slice(4, end),
+		body: normalized.slice(end + 4),
+	};
+}
+
+export function skill_body(path: string) {
+	return skill_parts(readFileSync(path, 'utf8'))?.body.trim();
+}
+
+function skill_metadata(
+	text: string,
+): v.InferOutput<typeof skill_header> {
+	const parts = skill_parts(text);
+
+	if (!parts) return {};
+	const result = v.safeParse(skill_header, parse(parts.header));
 
 	return result.success ? result.output : {};
 }
@@ -210,18 +222,40 @@ function read_skill(
 
 export type AgentSkill = NonNullable<ReturnType<typeof read_skill>>;
 
-export function folder_skills(
-	dir: string,
-	scope: SkillScope,
-	warnings: string[],
+export function discover_skills(
+	user_dir: string,
+	project_dirs: string[],
+	extension_dirs: string[] = [],
 ) {
-	const skills: AgentSkill[] = [];
+	const warnings: string[] = [];
+	const found = new Map<string, AgentSkill>();
+	const seen = new Set<string>();
 
-	for (const path of skill_files(dir)) {
-		const skill = read_skill(path, scope, warnings);
+	// Search in priority order. A second path to the same file isn't a conflict.
+	function add(dir: string, scope: SkillScope) {
+		for (const path of skill_files(dir)) {
+			const key = path_key(canonical_path(path));
 
-		if (skill) skills.push(skill);
+			if (seen.has(key)) continue;
+			seen.add(key);
+			const skill = read_skill(path, scope, warnings);
+
+			if (!skill) continue;
+			const winner = found.get(skill.name);
+
+			if (winner)
+				warnings.push(
+					`${winner.filePath}: replaces the ${scope} skill ${skill.name} (${path})`,
+				);
+			else found.set(skill.name, skill);
+		}
 	}
 
-	return skills;
+	for (const dir of project_dirs)
+		if (path_key(dir) !== path_key(user_dir)) add(dir, 'project');
+	add(user_dir, 'user');
+
+	for (const dir of extension_dirs) add(dir, 'extension');
+
+	return { skills: [...found.values()], warnings };
 }

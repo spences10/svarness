@@ -84,6 +84,7 @@
 		extensions = offline_extensions(),
 	}: AppProps = $props();
 
+	const get_chat = () => chat;
 	const get_services = () => services;
 
 	provide_ui_contexts(() => ({ chat, services, settings }));
@@ -115,11 +116,7 @@
 		show,
 	);
 
-	const onclosed = queued.bind(
-		untrack(() => chat),
-		command,
-	);
-
+	const onclosed = queued.bind(untrack(get_chat), command);
 	const links = use_links(get_services, queued.open, report);
 
 	// The agents the panel lists, and whose conversation the log shows.
@@ -164,7 +161,9 @@
 	);
 
 	const { mounted } = field;
-	const listed = $derived(commands_now(idle, mounted.commands));
+
+	const run = (text: string) =>
+		run_command(text, chat, settings, services, models, mounted);
 
 	let status = $derived(
 		mounted.title ||
@@ -193,10 +192,11 @@
 
 	let thinking_open = $state(false);
 	const scroll = new ScrollWatch();
+	const escape_tap = new EscapeTap();
 
 	const composer = new Composer({
 		...field.editor,
-		chat: () => chat,
+		chat: get_chat,
 		agents,
 		feedback,
 		prompts: new PromptHistory(() =>
@@ -215,6 +215,16 @@
 		scroll_bottom: () => scroll.bottom(),
 	});
 
+	const skills = $derived(
+		composer.completions.commands || panel === 'help'
+			? services?.agent_info?.().skills
+			: undefined,
+	);
+
+	const listed = $derived(
+		commands_now(idle, mounted.commands, skills),
+	);
+
 	async function command(text: string, original: string) {
 		feedback.clear();
 		const clear = field.command(original);
@@ -230,14 +240,7 @@
 		await feedback.working(
 			'Running command',
 			async () => {
-				const result = await run_command(
-					text,
-					chat,
-					settings,
-					services,
-					models,
-					mounted,
-				);
+				const result = await run(text);
 
 				if (input.isDestroyed) return;
 				clear();
@@ -261,11 +264,10 @@
 	}
 
 	function choose(option: ExtensionCommand) {
-		const original = input.plainText;
 		panel = undefined;
 
 		if (option.takes_args) composer.complete_command(option);
-		else void command(option.label, original);
+		else void command(option.label, input.plainText);
 	}
 
 	// Put the turn's message back in the composer to edit and send again.
@@ -292,8 +294,6 @@
 
 		feedback.closed(message, failed);
 	}
-
-	const escape_tap = new EscapeTap();
 
 	onKeyPress((key) => {
 		const action = key_action(key, {

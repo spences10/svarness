@@ -187,7 +187,7 @@ export const fields: readonly Field[] = [
 	{
 		key: 'project_context',
 		label: 'Project context',
-		hint: 'Send AGENTS.md or CLAUDE.md and .agents/skills from this workspace to the model. Off: only your ~/.agents files.',
+		hint: 'Send project instructions and .agents/skills to the model. Off keeps personal files and skills from loaded extensions.',
 		kind: 'choice',
 		options: [
 			{ value: 'on', label: 'On' },

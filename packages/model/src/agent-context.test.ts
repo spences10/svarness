@@ -122,7 +122,8 @@ test('turning project context off leaves only the user files and skills', () => 
 });
 
 test('a workspace at home cannot offer a personal skill as a project preference', () => {
-	const { home } = project_fixture();
+	const { home, user_skills } = project_fixture();
+	write(join(user_skills, 'mine.md'), skill('mine', 'Personal.'));
 
 	const context = load_agent_context({
 		cwd: home,
@@ -130,6 +131,9 @@ test('a workspace at home cannot offer a personal skill as a project preference'
 		project: true,
 	});
 
+	expect(context.skills.map((s) => s.sourceInfo.scope)).toEqual([
+		'user',
+	]);
 	expect(workflow_preference_hint(context)).not.toContain(home);
 });
 
@@ -186,6 +190,115 @@ test('a project skill replaces a user skill of the same name', () => {
 	expect(loaded.warnings.join('\n')).toContain(
 		'replaces the user skill',
 	);
+});
+
+test.each(['folder', 'file'])(
+	'the nearest .git %s bounds project skills, nearest skill first',
+	(marker) => {
+		const { home, cwd: repo, skills: roots } = project_fixture();
+		const cwd = join(repo, 'package', 'src');
+		mkdirSync(cwd, { recursive: true });
+		mkdirSync(join(dirname(repo), '.git'));
+		write(
+			join(dirname(repo), '.agents/skills/parent.md'),
+			skill('parent', 'Outside.'),
+		);
+
+		if (marker === 'folder') mkdirSync(join(repo, '.git'));
+		else write(join(repo, '.git'), 'gitdir: ../.git/worktrees/work');
+
+		const local = join(dirname(cwd), '.agents/skills/build.md');
+		const outer = join(roots, 'build.md');
+		write(outer, skill('build', 'Repository build.'));
+		write(local, skill('build', 'Package build.'));
+		write(join(roots, 'ship.md'), skill('ship', 'Publish.'));
+		const context = load_agent_context({ cwd, home, project: true });
+		expect(context.skills.map((s) => s.filePath)).toEqual([
+			local,
+			join(roots, 'ship.md'),
+		]);
+		expect(context.warnings).toEqual([
+			`${local}: replaces the project skill build (${outer})`,
+		]);
+		expect(
+			load_agent_context({ cwd, home, project: false }).skills,
+		).toEqual([]);
+	},
+);
+
+test('outside Git the workspace does not inherit ancestor skills', () => {
+	const { cwd, skills, load } = project_fixture();
+	write(
+		join(dirname(cwd), '.agents/skills/parent.md'),
+		skill('parent', 'Outside.'),
+	);
+	write(join(skills, 'local.md'), skill('local', 'Inside.'));
+	expect(load().skills.map((s) => s.name)).toEqual(['local']);
+});
+
+test('extension skills follow the current extension list and defer to project and user skills', () => {
+	const { home, cwd, skills, user_skills } = project_fixture();
+	const dir = join(home, 'extension');
+	const bundled = join(dir, 'bundled.md');
+	write(bundled, skill('bundled', 'Contributed.'));
+	write(join(dir, 'build.md'), skill('build', 'Extension build.'));
+	write(join(dir, 'ship.md'), skill('ship', 'Extension ship.'));
+	write(join(skills, 'build.md'), skill('build', 'Project build.'));
+	write(
+		join(user_skills, 'ship.md'),
+		skill('ship', 'Personal ship.'),
+	);
+
+	const extensions = {
+		folders: [],
+		loaded: [],
+		failed: [],
+		skill_dirs: [dir],
+	};
+
+	let project = true;
+	let enabled = true;
+
+	const source = create_agent_source(
+		cwd,
+		() => project,
+		home,
+		() => (enabled ? extensions : undefined),
+	);
+
+	const context = source.context();
+	expect(context.extensions).toBe(extensions);
+	expect(agent_prompt(context, true)).toContain(
+		`<location>${bundled}</location>`,
+	);
+	expect(source.info().skills.map((s) => [s.name, s.scope])).toEqual([
+		['build', 'project'],
+		['ship', 'user'],
+		['bundled', 'extension'],
+	]);
+	expect(context.warnings).toHaveLength(2);
+
+	for (const warning of context.warnings)
+		expect(warning).toContain('replaces the extension skill');
+	project = false;
+	expect(
+		source.info().skills.find((s) => s.name === 'build')?.scope,
+	).toBe('extension');
+	enabled = false;
+	expect(source.info().skills.map((s) => s.name)).toEqual(['ship']);
+});
+
+test('symlinks to one skill do not add conflicts or more names', () => {
+	const { skills, user_skills, load } = project_fixture();
+	write(
+		join(skills, 'local', 'SKILL.md'),
+		'---\ndescription: Shared.\n---\n',
+	);
+	mkdirSync(user_skills, { recursive: true });
+	symlinkSync(join(skills, 'local'), join(user_skills, 'alias'));
+	const context = load();
+	expect(context.skills.map((s) => s.name)).toEqual(['local']);
+	expect(context.warnings).toEqual([]);
 });
 
 test('only root Markdown and skill folders are discovered, respecting ignores and symlinks', () => {

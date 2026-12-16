@@ -329,6 +329,8 @@ export type ExtensionApi = {
 	): void;
 	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
 	register_theme(theme: ExtensionTheme): void;
+	// During setup, add a skills directory relative to the entry file or by absolute path.
+	register_skills(path: string): void;
 	// Small things an extension needs often, and detectors svarness ships
 	// and does not use itself.
 	helpers: {

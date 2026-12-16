@@ -1,4 +1,5 @@
 import type { ChatMessage, UserInput } from '@svarness/domain';
+import { skill_marker } from './markers.ts';
 import { team_header_pattern } from './team-header.ts';
 
 // The model gets one message. Only the queue knows which pieces came from
@@ -11,6 +12,10 @@ export function joined_message(
 	const images = taken.flatMap((item) => item.images ?? []);
 	const commands = taken.flatMap((item) => item.commands ?? []);
 	const user: ChatMessage = { role: 'user', text };
+
+	// A slash command is delivered on its own, never joined with the queue.
+	if (taken.length === 1 && taken[0].skill)
+		user.skill = taken[0].skill;
 
 	if (images.length) user.images = images.map((i) => ({ ...i }));
 
@@ -41,9 +46,12 @@ export function record_round(
 	reply.tool_context.text_end = reply.text.length;
 }
 
+const initial_text = (user: ChatMessage) =>
+	user.skill ? skill_marker(user.skill.name) : '';
+
 // A failed request can return the draft for retry only if nothing ran.
-export const untouched = (reply: ChatMessage) =>
-	!reply.text &&
+export const untouched = (reply: ChatMessage, user: ChatMessage) =>
+	reply.text === initial_text(user) &&
 	!reply.tool_context &&
 	!reply.reads?.length &&
 	!reply.changes?.length &&
@@ -51,8 +59,8 @@ export const untouched = (reply: ChatMessage) =>
 	!reply.views?.length;
 
 // The empty reply a user message starts, already thinking.
-export const empty_reply = (): ChatMessage => ({
+export const empty_reply = (user: ChatMessage): ChatMessage => ({
 	role: 'assistant',
-	text: '',
+	text: initial_text(user),
 	thinking: { text: '', started_at: Date.now() },
 });

@@ -1,9 +1,9 @@
 ---
 title: Custom extensions
 description:
-  Add commands, forms, composer keys, audio, tools, settings, themes
-  and sandbox providers. Inspect with /extensions and apply with
-  /reload.
+  Add commands, forms, composer keys, audio, tools, skills, settings,
+  themes and sandbox providers. Inspect with /extensions and apply
+  with /reload.
 ---
 
 # Custom extensions
@@ -120,6 +120,28 @@ The [loader](../packages/app/src/extensions/package-store.ts) reads
 more distinct `.js`, `.mjs` or `.cjs` files inside the package. Test
 with `svarness -e ./dist/index.js` and check `npm pack --dry-run`
 includes every entry and its imports before publishing to npm.
+
+## Ship skills with an extension
+
+Call `api.register_skills` during setup, once per directory:
+
+```ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.register_skills('./skills');
+}
+```
+
+The [path](../packages/app/src/extensions/registered-skills.ts) can be
+absolute or relative to the extension entry file. For `dist/index.js`
+above, include `dist/skills/review/SKILL.md` in the package. For a
+loose `review/index.ts`, put it in `review/skills/review/SKILL.md`.
+
+The [registry](../apps/terminal/src/extensions/user/registry.ts) adds
+the directory only when the enabled extension loads successfully. Run
+`/reload` after changing the registration, then check `/skills`. See
+[Skills](skills.md) for the file format and discovery rules.
 
 ## Load an extension automatically
 
