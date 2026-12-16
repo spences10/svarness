@@ -10,7 +10,7 @@ test('the composer hints follow the current turn', () => {
 		key_hints({ idle: true, suggestion: true, pins: true }),
 	).toStartWith('Tab take suggestion · ^X unpin · / commands');
 	expect(key_hints({ idle: false })).toBe(
-		'Enter queue · Ctrl+Enter send now · Esc stop · / commands · ^T thinking · F2 settings',
+		'Enter queue · Ctrl+Enter now · Esc stop · / commands · ^T thinking · F2 settings',
 	);
 });
 

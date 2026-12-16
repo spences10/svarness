@@ -63,7 +63,7 @@ export function key_hints({
 	suggestion?: boolean;
 	pins?: boolean;
 }): string {
-	const busy_keys = 'Enter queue · Ctrl+Enter send now · Esc stop';
+	const busy_keys = 'Enter queue · Ctrl+Enter now · Esc stop';
 
 	return [
 		idle && suggestion && 'Tab take suggestion',

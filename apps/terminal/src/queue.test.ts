@@ -75,7 +75,7 @@ test('click and ↑ edit queued messages in place; × removes one before deliver
 	await queue('third');
 	const frame = await queue('fourth');
 	expect(frame).toContain('Queued · 3');
-	expect(frame).toContain('Ctrl+Enter send now');
+	expect(frame).toContain('Ctrl+Enter now');
 	await click_on(ui, frame, 'third');
 	await ui.waitForFrame((s) => !s.includes('third ×'));
 	await queue(' edited');
@@ -208,5 +208,5 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 		s.includes('Started a new workspace session.'),
 	);
 	expect(services.current_session()).not.toBe(original);
-	expect(services.session_title()?.title).toBeUndefined();
+	expect(services.session_title()).toBeUndefined();
 });
