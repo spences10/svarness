@@ -103,8 +103,8 @@ Each line links to the page that describes it.
   or load its own extensions.
 - Voice input through a speech provider you choose:
   [talk](docs/talk.md).
-- Queued and steering messages while a reply runs:
-  [queue](docs/queue.md).
+- Queue messages with Enter or redirect the current task with
+  Ctrl+Enter: [queue](docs/queue.md).
 - Thinking blocks and levels: [thinking](docs/thinking.md).
 - Messages between live sessions across workspaces, saved sessions and
   history: [sessions](docs/sessions.md).

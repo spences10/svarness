@@ -93,8 +93,8 @@
 
 		<h2>Make it yours</h2>
 		<p>
-			<a href={doc_path('talk')}>Dictate with Deepgram</a>, choose
-			whether Enter queues a message or steers the current reply, and
+			<a href={doc_path('talk')}>Dictate with Deepgram</a>, choose how
+			to <a href={doc_path('queue')}>deliver queued messages</a>, and
 			edit your part of the system prompt in
 			<a href={doc_path('settings')}>settings</a>.
 		</p>

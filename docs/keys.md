@@ -11,8 +11,8 @@ Handler: `onKeyPress` in
 | Key                          | Action                                                                           |
 | ---------------------------- | -------------------------------------------------------------------------------- |
 | Enter / Shift+Enter          | Send / insert a newline (terminal support varies)                                |
-| Enter while replying         | Steer: add the message to the turn at its next tool step (see queue)             |
-| Ctrl+Enter while replying    | Queue the message for after the turn; a setting swaps the two                    |
+| Enter while replying         | Queue the message for after the reply (see queue)                                |
+| Ctrl+Enter while replying    | Redirect the current task with waiting messages and any text in the composer     |
 | `@` / `/`                    | Search workspace files / browse slash commands                                   |
 | `!` / `!!` then Enter        | [Run a command](shell.md#from-the-composer) and share the result / keep it local |
 | Tab / Enter in `@`           | Browse a folder / insert its path. Both keys insert a file path.                 |

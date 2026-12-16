@@ -1,52 +1,47 @@
 ---
-title: Queue and steering
+title: Queue and send now
 description: Send messages and commands while the model is replying.
 ---
 
-# Queue and steering
+# Queue and send now
 
-The composer stays open while a reply runs.
-[Shell commands](shell.md#from-the-composer) run immediately, even
-during a reply or another command. If only shell commands are running,
-Enter and Ctrl+Enter both queue ordinary messages until they finish.
-
-- **Enter** steers: the message, with its image attachments, joins the
-  running turn at its next tool step, as a user message after the tool
-  results and before the next model request. The transcript shows it
-  as a user message with a new reply after it. If the turn makes no
-  further tool call, the message stays queued and goes out after the
-  turn.
-- **Ctrl+Enter** queues the message. Queued items show above the
-  composer and are sent in order when the turn ends. While idle,
-  Ctrl+Enter sends like Enter.
-- The setting **Enter during a reply** (F2) swaps the two: with Queue,
-  Enter queues and Ctrl+Enter steers. The key line under the composer
-  names what each does.
-- Two more settings (F2) choose how waiting messages go out, as in
-  Pi's `steeringMode` and `followUpMode`. **Steering delivery**: All
-  together (default) joins every steering message waiting into one
-  user message at the tool step; One at a time sends the oldest at
-  each step and the rest at later steps. **Queue delivery**: One at a
-  time (default) sends one per turn; All together joins every message
-  waiting into one user message for a single turn, with all their
-  images. A queued command is never joined: it ends the group and runs
-  in its place. Pi's own default for both is one at a time; svarness's
-  steering default has always been all together, so it stays.
-- **Up** on an empty composer takes the newest queued item back into
-  the composer to edit; clicking an item's text does the same for that
-  item. Enter queues it again in its old place (first, if the items
-  after it have already gone out). **×** removes an item.
+- _Enter_ queues a message until the current reply finishes. The queue
+  above the composer shows the messages in order.
+- _Ctrl+Enter_ sends the waiting messages together with their images,
+  even with an empty composer. It interrupts the current request and
+  asks the model to continue the unfinished task with your update. If
+  you type a correction first, it goes last in the same request.
+  Alt+Enter works on terminals that send Ctrl+Enter as Enter.
+- Click _Send now_ to send just the queue without submitting what
+  you're typing. When idle, Enter and Ctrl+Enter both send normally.
+- With an empty composer, press _Up_ to edit the newest item or click
+  the text of any item to edit it. Enter puts it back in place. Click
+  _×_ to remove it.
 - _Esc_ stops the newest running composer command, or the reply if no
   command is running. The queue continues once both have finished.
 - If a queued message fails to send (the model request errors before
   anything happened), it stays at the front of the queue and sending
   pauses until a turn ends without an error.
 
+## Delivery
+
+[Shell commands](shell.md#from-the-composer) run immediately, even
+during a reply or another command. Automatic queue delivery waits for
+running shell commands to finish. Send now redirects the model without
+stopping a separate shell command.
+
+After a reply, _Queue delivery_ in F2 sends one message per turn by
+default. All together joins waiting messages in order. Commands run
+separately and end a group, including when you use Send now.
+
+Messages from [agents](agents.md) can join a reply after its current
+tool calls. _Agent messages_ in F2 delivers them together by default
+or one per tool step.
+
 ## Tool calls
 
-A turn has no limit on tool rounds: it runs until the model answers or
-you stop it with Esc. One model response may make at most 64 tool
-calls
+A turn has no limit on tool rounds. One model response may make at
+most 64 tool calls
 ([packages/model/src/protocol.ts](../packages/model/src/protocol.ts)).
 
 ## Commands during a reply
@@ -63,6 +58,6 @@ Source: [queue.svelte.ts](../packages/core/src/queue.svelte.ts)
 (delivery), [queue.ts](../packages/domain/src/queue.ts) (modes and
 defaults),
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts)
-(`enqueue`, sending after a turn, steering into a turn),
+(`enqueue`, `send_now`, sending after a turn),
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts)
 (where a steering message joins the request).
