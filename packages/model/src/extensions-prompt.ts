@@ -9,6 +9,7 @@ import { docs_tool_name } from './tools/docs.ts';
 export type ExtensionsInfo = {
 	folders: { path: string; scope: 'user' | 'project' }[];
 	loaded: string[];
+	skill_dirs?: string[];
 	failed: { file: string; error: string }[];
 };
 
@@ -39,7 +40,7 @@ export function extensions_text(
 	];
 
 	return [
-		'Extensions handle keys, drafts, tools, hooks, sandbox providers, settings, themes and commands (api.register_command). Prompt with ctx.ui.select, ctx.ui.input, ctx.ui.secret, ctx.ui.form or ctx.ui.panel. Install in ' +
+		'Extensions handle keys, drafts, tools, hooks, sandbox providers, settings, themes, skills (api.register_skills) and commands (api.register_command). Prompt with ctx.ui.select, ctx.ui.input, ctx.ui.secret, ctx.ui.form or ctx.ui.panel. Install in ' +
 			folders
 				.map(
 					({ path, scope }) =>

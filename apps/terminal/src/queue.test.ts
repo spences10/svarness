@@ -1,8 +1,17 @@
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
+import { create_agent_source } from '@svarness/model';
 import { until } from '@svarness/test-support';
+import {
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import App from './app.svelte';
 import { retry_frame_waits } from './test/frames.ts';
 import { click_on } from './transcript/test-transcript.ts';
@@ -151,6 +160,63 @@ test('Send now on a narrow terminal leaves unsent text alone', async () => {
 	expect(sent).toEqual(['first', 'wrong file']);
 	release();
 });
+
+test.each([48, 120])(
+	'Tab completes manual skills and Enter queues them at %i columns',
+	async (width) => {
+		const { ui, keys, services, sent, release } =
+			await replying(width);
+
+		const root = mkdtempSync(join(tmpdir(), 'svarness-skills-'));
+		onTestFinished(() =>
+			rmSync(root, { recursive: true, force: true }),
+		);
+		const dir = join(root, '.agents', 'skills', 'audit');
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(
+			join(dir, 'SKILL.md'),
+			`---
+name: audit
+description: Review changes
+disable-model-invocation: true
+---
+Read the diff and report risks.`,
+		);
+
+		const info = vi.fn(
+			create_agent_source(root, () => true, join(root, 'home')).info,
+		);
+
+		services.agent_info = info;
+
+		await keys.typeText('/skill:');
+		await ui.waitForFrame((s) =>
+			s.includes('› /skill:audit · Review changes'),
+		);
+		await keys.typeText('au');
+		keys.pressTab();
+		await keys.typeText('src');
+		await ui.waitForFrame((s) => s.includes('/skill:audit src'));
+		expect(info).toHaveBeenCalledTimes(1);
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('/skill:audit src ×'));
+		await keys.typeText('/skill:audit');
+		await ui.waitForFrame((s) => s.includes('› /skill:audit'));
+		expect(info).toHaveBeenCalledTimes(2);
+		keys.pressEscape();
+		await ui.waitForFrame((s) => !s.includes('› /skill:audit'));
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('/skill:audit ×'));
+		expect(sent).toEqual(['first']);
+		release();
+		await until(() => sent.length === 2);
+		expect(sent[1]).toMatch(/<\/skill>\n\nsrc$/);
+		release();
+		await until(() => sent.length === 3);
+		expect(sent[2]).toMatch(/<\/skill>$/);
+		release();
+	},
+);
 
 test('a queued command holds later messages until its panel closes', async () => {
 	const { ui, keys, sent, release, queue } = await replying();

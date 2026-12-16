@@ -1,9 +1,10 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
 import type { AgentInfo, ReplyEvent } from '@svarness/domain';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { folder_skills, type AgentSkill } from './agent-skills.ts';
-import { path_key } from './context-paths.ts';
+import { discover_skills, type AgentSkill } from './agent-skills.ts';
+import { folder_chain, path_key } from './context-paths.ts';
 import type { ExtensionsInfo } from './extensions-prompt.ts';
 import { instruction_files } from './instruction-files.ts';
 import { role_path } from './role-file.ts';
@@ -30,47 +31,36 @@ export type AgentContext = {
 const project_skills = (cwd: string) =>
 	resolve(cwd, '.agents', 'skills');
 
-// Read only the documented places: `~/.agents/{AGENTS.md,CLAUDE.md,skills}` for
-// the user, and for the project the AGENTS.md or CLAUDE.md of the workspace
-// and each parent up to home, plus `<workspace>/.agents/skills`. A project
-// skill replaces a user skill of the same name.
+// Only inherit skills inside a repository. A worktree's .git is a file.
+function project_skill_dirs(cwd: string) {
+	const dirs: string[] = [];
+
+	for (const dir of folder_chain(cwd)) {
+		dirs.push(project_skills(dir));
+
+		if (existsSync(join(dir, '.git'))) return dirs;
+	}
+
+	return [project_skills(cwd)];
+}
+
 export function load_agent_context(options: {
 	cwd: string;
 	home: string;
-	// False: the user's files only.
 	project: boolean;
+	extensions?: ExtensionsInfo;
 }): AgentContext {
-	const { cwd, home, project } = options;
+	const { cwd, home, project, extensions } = options;
 	const agent_dir = resolve(home, '.agents');
-	const warnings: string[] = [];
-	const files = instruction_files(agent_dir, cwd, home, project);
-	const found = new Map<string, AgentSkill>();
-
-	const add = (dir: string, source: 'user' | 'project') => {
-		for (const skill of folder_skills(dir, source, warnings)) {
-			const earlier = found.get(skill.name);
-
-			if (earlier && source === 'user') continue;
-
-			if (earlier)
-				warnings.push(
-					`${skill.filePath}: replaces the user skill ${skill.name} (${earlier.filePath})`,
-				);
-			found.set(skill.name, skill);
-		}
-	};
-
-	add(join(agent_dir, 'skills'), 'user');
-
-	if (project) add(project_skills(cwd), 'project');
 
 	return {
-		files,
-		skills: [...found.values()],
-		warnings,
-		cwd,
-		home,
-		project,
+		...options,
+		files: instruction_files(agent_dir, cwd, home, project),
+		...discover_skills(
+			join(agent_dir, 'skills'),
+			project ? project_skill_dirs(cwd) : [],
+			extensions?.skill_dirs,
+		),
 	};
 }
 
@@ -119,9 +109,13 @@ export function create_agent_source(
 	extensions?: () => ExtensionsInfo | undefined,
 ) {
 	const context = () => ({
-		...load_agent_context({ cwd, home, project: project() }),
+		...load_agent_context({
+			cwd,
+			home,
+			project: project(),
+			extensions: extensions?.(),
+		}),
 		role_file: role_path(),
-		extensions: extensions?.(),
 	});
 
 	return { context, info: () => agent_info(context()) };
@@ -131,7 +125,7 @@ export const skills_for_model = (context: AgentContext) =>
 	context.skills.filter((s) => !s.disableModelInvocation);
 
 // Escape metadata, not the Markdown instructions inside the wrapper.
-const prompt_xml = (text: string) =>
+export const prompt_xml = (text: string) =>
 	text
 		.replaceAll('&', '&amp;')
 		.replaceAll('<', '&lt;')

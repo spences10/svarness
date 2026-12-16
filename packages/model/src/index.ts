@@ -189,6 +189,8 @@ export {
 	type Request,
 } from './protocol.ts';
 
+export { skill_prompt } from './skill-prompt.ts';
+
 export type { ExtensionsInfo } from './extensions-prompt.ts';
 
 export { built_in_tool_names, run_call } from './tools/dispatch.ts';

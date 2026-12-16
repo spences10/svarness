@@ -1,7 +1,11 @@
-import type { PickerOption } from '@svarness/domain';
+import type { AgentInfo, PickerOption } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
-import { extension_commands } from '../extensions/commands.ts';
+import {
+	extension_commands,
+	listed_command,
+} from '../extensions/commands.ts';
 import type { ExtensionCommand } from '../extensions/types.ts';
+import { skill_prefix } from './skill-command.ts';
 
 export type Choice = PickerOption & {
 	// Changes or reads the conversation as it stands, so it waits for the
@@ -180,15 +184,55 @@ export const commands: readonly ExtensionCommand[] = commands_with(
 	extension_commands,
 );
 
-// The command a slash text names, if any.
-export const command_of = (text: string, list = commands) =>
-	list.find((c) => c.label === text.trim().split(/\s/)[0]);
+const skill_options = { changes: true, takes_args: true };
+
+// The same parse decides what waits and what runs. Resolve a skill against
+// the live catalogue only at dispatch, including after editing a queued item.
+export function command_of(
+	text: string,
+	list: readonly Choice[] = commands,
+) {
+	const [, id, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
+		text.trim(),
+	)!;
+
+	if (id.startsWith(skill_prefix))
+		return {
+			id,
+			args,
+			skill: id.slice(skill_prefix.length),
+			...skill_options,
+		};
+
+	const command = list.find((c) => c.id === id);
+
+	return {
+		id,
+		args,
+		changes: command?.changes,
+		enabled: !id || !!command,
+	};
+}
 
 // While a turn runs, commands that change the conversation say they wait.
-export const commands_now = (idle: boolean, list = commands) =>
-	idle
-		? list
-		: list.map((c) =>
+export function commands_now(
+	idle: boolean,
+	list = commands,
+	skills?: AgentInfo['skills'],
+) {
+	const entries = skills?.map(({ name, description }) =>
+		listed_command({
+			name: skill_prefix + name,
+			description,
+			...skill_options,
+		}),
+	);
+
+	const options = entries?.length ? [...list, ...entries] : list;
+
+	return idle
+		? options
+		: options.map((c) =>
 				c.changes
 					? {
 							...c,
@@ -196,6 +240,7 @@ export const commands_now = (idle: boolean, list = commands) =>
 						}
 					: c,
 			);
+}
 
 export const tools_help = [
 	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,
@@ -212,7 +257,9 @@ export const capabilities_summary = (
 ) =>
 	'You run inside svarness, a terminal coding harness. ' +
 	'The user can type slash commands (' +
-	list.map((c) => c.label).join(' ') +
-	'), @ to search workspace files and folders (Ctrl+G previews, Enter inserts a path only), drag in image paths, and press F2 for settings. ' +
+	list
+		.flatMap((c) => (c.id.startsWith(skill_prefix) ? [] : [c.label]))
+		.join(' ') +
+	`), /${skill_prefix}name [request] to invoke a skill, @ to search workspace files and folders (Ctrl+G previews, Enter inserts a path only), drag in image paths, and press F2 for settings. ` +
 	'In the composer ! and !! run immediately, even during a reply. ! shares output on the next turn; !! keeps it local. ' +
 	'You can suggest them when they fit, for example /watch to pin something live or /observability to open the dashboard.';

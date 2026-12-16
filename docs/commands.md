@@ -15,8 +15,8 @@ commands after `/reload`. Their names stay reserved.
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
-`/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login` and
-`/logout`.
+`/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login`,
+`/logout` and `/skill:name`.
 [Custom commands](custom-extensions.md#add-a-command-and-an-f2-setting)
 can also wait by setting `changes: true`. The picker marks waiting
 commands "after the reply". The rest run at once.
@@ -42,6 +42,7 @@ commands "after the reply". The rest run at once.
 | `/observability` | Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports | observability      |
 | `/storage`       | Show the database file, its size and row counts; `compact` shrinks it                       | sessions           |
 | `/skills`        | List reusable workflows, skills and which were loaded                                       | skills             |
+| `/skill:name`    | Send the named skill with an optional request; Tab completes the name                       | skills             |
 | `/context`       | Show what fills the context, and its AGENTS.md files                                        | skills             |
 | `/trust`         | Decide whether this folder may add MCP servers and load extensions                          | trust              |
 | `/extensions`    | Show current and pending switches, loaded files and errors                                  | custom-extensions  |
@@ -101,5 +102,6 @@ masked for secrets before being shown and saved. See
 ## Unknown commands
 
 A command outside the
-[session list](../apps/terminal/src/extensions/index.ts) is unknown.
-`/` alone is `/help`.
+[session list](../apps/terminal/src/extensions/index.ts) and the
+[skill catalogue](skills.md#use-a-skill-by-name) is unknown. `/` alone
+is `/help`.

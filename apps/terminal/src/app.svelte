@@ -1,15 +1,6 @@
 <script lang="ts">
 	import { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import { agent_completion } from '@svarness/app/agent/slash';
-	import {
-		command_of,
-		commands_now,
-	} from '@svarness/app/commands/commands';
-	import { rewind_flow } from '@svarness/app/commands/rewind-flow';
-	import {
-		opens_panel,
-		run_command,
-	} from '@svarness/app/commands/run';
 	import { ctrl_enter_key } from '@svarness/app/composer';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
 	import {
@@ -20,11 +11,7 @@
 		PromptHistory,
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
-	import type { ExtensionCommand } from '@svarness/app/extensions/types';
-	import { Feedback } from '@svarness/app/feedback.svelte';
-	import { HistoryFlow } from '@svarness/app/history-flow.svelte';
 	import { header_label } from '@svarness/app/model-choices';
-	import { PickFlow } from '@svarness/app/pick-panel/pick-flow.svelte';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { completion_at } from '@svarness/app/watch-completion';
@@ -33,15 +20,15 @@
 		output_key,
 		panel_theme,
 		track_messages,
-		type RewindChoice,
 	} from '@svarness/presentation';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { untrack } from 'svelte';
-	import AgentsPanel from './agent/panel.svelte';
-	import type { AppPanel, AppProps } from './app-props.ts';
+	import type { AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
+	import { TerminalCommands } from './commands/flow.svelte.ts';
+	import Panels from './commands/panels.svelte';
 	import ComposerBox from './composer/box.svelte';
 	import CommandPicker from './composer/command-picker.svelte';
 	import ComposerExtras from './composer/extras.svelte';
@@ -55,15 +42,9 @@
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
-	import HistoryPanel from './history-panel.svelte';
-	import LoginPanel from './login-panel.svelte';
 	import PanelLayer from './primitives/panel-layer.svelte';
-	import RewindPanel from './rewind-panel.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
-	import SettingsPanel from './settings/panel.svelte';
 	import { sync_tab_title } from './tab-title.svelte.ts';
-	import ThemeSelector from './theme-selector.svelte';
-	import TracePanel from './trace/panel.svelte';
 	import JumpPill from './transcript/jump-pill.svelte';
 	import { use_links } from './transcript/links.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
@@ -90,25 +71,22 @@
 
 	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));
+	let input: TextareaRenderable;
+	const scroll = new ScrollWatch();
 
-	const feedback = new Feedback();
-	let panel = $state.raw<AppPanel>();
-	const show = (next?: AppPanel) => (panel = next);
-	const report = (message: string) => (feedback.error = message);
-
-	const pick = new PickFlow({
+	const commands: TerminalCommands = new TerminalCommands({
+		chat: () => chat,
+		services: get_services,
 		settings: () => settings,
 		models: () => models,
-		show,
-		report,
-		notice: (text) => (feedback.notice = text),
-		logout: (id) => void command('/logout ' + id, ''),
+		input: () => input,
+		composer: () => composer,
+		field: () => field,
+		scroll,
 	});
 
-	const history = new HistoryFlow({
-		services: get_services,
-		close: panel_closed,
-	});
+	const { feedback, report, show, run } = commands;
+	const panel = $derived(commands.panel);
 
 	const queued = new PanelQueue(
 		() => panel ?? (agents.picking ? 'agents' : undefined),
@@ -117,7 +95,7 @@
 
 	const onclosed = queued.bind(
 		untrack(() => chat),
-		command,
+		run,
 	);
 
 	const links = use_links(get_services, queued.open, report);
@@ -145,7 +123,6 @@
 
 	track_messages(() => shown.display_messages);
 
-	let input: TextareaRenderable;
 	const blocked = () => !!panel || agents.picking;
 
 	const field = use_composer(
@@ -164,7 +141,6 @@
 	);
 
 	const { mounted } = field;
-	const listed = $derived(commands_now(idle, mounted.commands));
 
 	let status = $derived(
 		mounted.title ||
@@ -192,7 +168,6 @@
 	}
 
 	let thinking_open = $state(false);
-	const scroll = new ScrollWatch();
 
 	const composer = new Composer({
 		...field.editor,
@@ -211,87 +186,9 @@
 			completion_at(text, chat.sources) ??
 			agent_completion(text, agents.rows),
 		files: () => !!services,
-		run: command,
+		run,
 		scroll_bottom: () => scroll.bottom(),
 	});
-
-	async function command(text: string, original: string) {
-		feedback.clear();
-		const clear = field.command(original);
-
-		// It would change the conversation under the turn: run it after.
-		if (!idle && command_of(text, listed)?.changes) {
-			chat.enqueue(text, [], 'command', composer.back.take());
-			clear();
-
-			return;
-		}
-
-		await feedback.working(
-			'Running command',
-			async () => {
-				const result = await run_command(
-					text,
-					chat,
-					settings,
-					services,
-					models,
-					mounted,
-				);
-
-				if (input.isDestroyed) return;
-				clear();
-
-				if (opens_panel(result)) panel = result.kind;
-				else if (result.kind === 'done') result.after?.();
-				else if (result.kind === 'pick') {
-					const { pick: kind, title, options } = result;
-					pick.open({ kind, title, options, back: false });
-				} else if (result.kind === 'history') {
-					history.sessions = result.options;
-					panel = 'history';
-				} else if (result.kind === 'message') {
-					if ('after' in result) result.after?.();
-					feedback.notice = result.text;
-					await scroll.show_notice(result.text);
-				}
-			},
-			() => (composer.dismissed = original),
-		);
-	}
-
-	function choose(option: ExtensionCommand) {
-		const original = input.plainText;
-		panel = undefined;
-
-		if (option.takes_args) composer.complete_command(option);
-		else void command(option.label, original);
-	}
-
-	// Put the turn's message back in the composer to edit and send again.
-	async function rewind(turn_index: number, action: RewindChoice) {
-		panel = undefined;
-		await rewind_flow({
-			chat,
-			services,
-			feedback,
-			turn_index,
-			action,
-			alive: () => !input.isDestroyed,
-			restore: (draft, images) => {
-				composer.fill(draft, images);
-				scroll.bottom();
-			},
-		});
-
-		if (!input.isDestroyed) input.focus();
-	}
-
-	function panel_closed(message?: string, failed?: boolean) {
-		panel = undefined;
-
-		feedback.closed(message, failed);
-	}
 
 	const escape_tap = new EscapeTap();
 
@@ -315,10 +212,10 @@
 		});
 
 		if (action === 'pass') return;
-		else if (action === 'theme') panel = 'theme';
-		else if (action === 'settings') panel = 'settings';
+		else if (action === 'theme') show('theme');
+		else if (action === 'settings') show('settings');
 		else if (action === 'ctrl_enter') void composer.submit(true);
-		else if (action === 'undo') void command('/undo', '');
+		else if (action === 'undo') void run('/undo', '');
 		else if (action === 'thinking') thinking_open = !thinking_open;
 		else if (action === 'pin')
 			chat.pin(newest_in_reply(chat.widgets));
@@ -330,7 +227,7 @@
 
 			// Esc twice on an empty composer opens the rewind panel.
 			if (escape_tap.twice(now(), ready && !composer.draft))
-				void command('/rewind', '');
+				void run('/rewind', '');
 		}
 
 		key.preventDefault();
@@ -389,10 +286,12 @@
 				{@const args = composer.completions.watching}
 				<CommandPicker
 					title={args ? (args.title ?? '/watch') : 'Commands'}
-					options={args?.options ?? listed}
+					options={args?.options ?? commands.listed}
 					query={args?.query ?? composer.draft}
 					theme={framed}
-					onchoose={args ? composer.complete_command : choose}
+					onchoose={args
+						? composer.complete_command
+						: commands.choose}
 					oncomplete={composer.complete_command}
 					onclose={composer.dismiss_picker}
 				/>
@@ -447,73 +346,16 @@
 	</box>
 	{#if panel || agents.picking}
 		<PanelLayer {onclosed}>
-			{@const theme = framed}
-			{#if !panel && agents.picking}
-				<AgentsPanel {agents} {theme} {feedback} />
-			{:else if panel === 'login' && models}
-				<LoginPanel
-					{models}
-					{theme}
-					open_url={services?.open_url}
-					onclose={panel_closed}
-				/>
-			{:else if typeof panel === 'object'}
-				<panel.component
-					{...panel.props}
-					{theme}
-					onclose={panel_closed}
-				/>
-			{:else if panel === 'pick' && pick.list}
-				<CommandPicker
-					title={pick.list.title}
-					options={pick.list.options}
-					{theme}
-					onchoose={(option) => pick.choose(option)}
-					onclose={() => pick.close()}
-				/>
-			{:else if panel === 'settings'}
-				<SettingsPanel
-					{settings}
-					{theme}
-					initial={pick.settings_focus}
-					onpick={(key) => pick.from_settings(key)}
-					onclose={() => pick.close_settings()}
-				/>
-			{:else if panel === 'trace'}
-				<TracePanel
-					bind:pinned={trace_pinned}
-					{services}
-					{theme}
-					phase={chat.phase}
-					onclose={panel_closed}
-				/>
-			{:else if panel === 'rewind'}
-				<RewindPanel
-					turns={chat.turns}
-					{theme}
-					onchoose={rewind}
-					onclose={() => panel_closed()}
-				/>
-			{:else if panel === 'theme'}
-				<ThemeSelector
-					palettes={settings.palettes}
-					{theme}
-					onpreview={(name) => (settings.preview_theme = name)}
-					onpick={(name) =>
-						feedback.attempt(() => settings.set('theme', name))}
-					onclose={panel_closed}
-				/>
-			{:else if panel === 'history'}
-				<HistoryPanel {history} {theme} onclose={panel_closed} />
-			{:else}
-				<CommandPicker
-					title="Commands"
-					options={listed}
-					{theme}
-					onchoose={choose}
-					onclose={() => panel_closed()}
-				/>
-			{/if}
+			<Panels
+				{commands}
+				{agents}
+				{chat}
+				{models}
+				{services}
+				{settings}
+				theme={framed}
+				bind:trace_pinned
+			/>
 		</PanelLayer>
 	{/if}
 </box>

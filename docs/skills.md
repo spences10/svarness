@@ -8,9 +8,24 @@ description:
 # Project context and skills
 
 [Project context](../packages/model/src/agent-context.ts) is read from
-disk at each reply. Turn Project context off in F2 to load only your
-`~/.agents` files. The default is On. [Project trust](trust.md) does
-not control these files.
+disk at each reply. Turn Project context off in F2 to skip project
+instructions and project `.agents/skills` folders. The default is On.
+[Project trust](trust.md) controls project extensions, not these
+files.
+
+## Use a skill by name
+
+Type `/skill:` and press Tab on a match. Add an optional request:
+
+```text
+/skill:check-fix Fix the empty search result
+```
+
+[The command](../packages/app/src/commands/skill-command.ts) sends the
+skill instructions, their location and your request in one turn. It
+works even for skills hidden from automatic selection. The transcript
+shows the command and a skill receipt, not the whole file. During a
+reply the command waits its turn.
 
 ## Save a workflow
 
@@ -74,19 +89,27 @@ for a workspace outside home.
   worktree's instructions replace a file of the same name in the main
   checkout.
 
-[Skills](../packages/model/src/agent-skills.ts) come from
-`~/.agents/skills/` and `<workspace>/.agents/skills/`. A project skill
-replaces a user skill of the same name.
+[Skill discovery](../packages/model/src/agent-context.ts) checks these
+locations in order. The first skill with a given name wins. `/skills`
+reports name conflicts.
+
+1. `.agents/skills/` in the workspace and each parent up to and
+   including the nearest Git root. Outside Git, only the workspace.
+2. `~/.agents/skills/` for personal skills.
+3. Directories registered by [loaded extensions](custom-extensions.md)
+   with `api.register_skills`. These remain available with Project
+   context off.
 
 - A folder with `SKILL.md` is one skill. Its other files are not
-  searched. Loose `.md` files directly in either skills folder also
-  count if they have a description.
+  searched. Loose `.md` files directly in a skills folder also count
+  if they have a description.
 - Discovery follows links, skips hidden entries and `node_modules`,
   and reads `.gitignore`, `.ignore` and `.fdignore` inside the skills
   folders.
 - The YAML frontmatter needs a nonempty `description`. The `name`
   defaults to the containing folder's name.
-  `disable-model-invocation: true` hides the skill from the model.
+  `disable-model-invocation: true` omits it from the model's catalogue
+  but keeps it available through `/skill:name`.
 
 ## What the model gets
 

@@ -202,6 +202,8 @@ export type Thinking = {
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
+	// Explicit invocation: keep the expanded prompt for live replay, not display or storage.
+	skill?: { name: string; prompt: string };
 	// User messages only. Never part of transcript_text().
 	images?: ImageAttachment[];
 	// Boundaries in the joined text and command list, in queue order.

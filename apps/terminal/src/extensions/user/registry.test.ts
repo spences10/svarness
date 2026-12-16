@@ -10,6 +10,8 @@ import type {
 	ExtensionApi,
 	ExtensionKeyEvent,
 } from '@svarness/domain/extension-api';
+import { flushSync } from 'svelte';
+import { toStore } from 'svelte/store';
 import { expect, test } from 'vite-plus/test';
 import { UserSlot } from './index.ts';
 import { UserExtensions } from './registry.ts';
@@ -123,6 +125,38 @@ test('an async source rechecks reservations at publication', async () => {
 		'late',
 		'fresh',
 	]);
+});
+
+test('skill directories publish only after setup and cannot be registered later', async () => {
+	const registry = new UserExtensions();
+	const setup = Promise.withResolvers<void>();
+	let live!: ExtensionApi;
+
+	const pending = registry.register((api) => {
+		live = api;
+		api.register_skills('skills');
+
+		return setup.promise;
+	}, '/extensions/review.mjs');
+
+	let dirs: string[] = [];
+
+	const stop = toStore(() => registry.skill_dirs).subscribe(
+		(current) => {
+			dirs = current;
+		},
+	);
+
+	expect(dirs).toEqual([]);
+	setup.resolve();
+	await pending;
+	flushSync();
+	expect(() => live.register_skills('late')).toThrow('during setup');
+	expect(dirs).toEqual(['/extensions/skills']);
+	registry.dispose();
+	flushSync();
+	stop();
+	expect(dirs).toEqual([]);
 });
 
 test('only matching bundled declarations fill reserved command names, keeping their wait flags', async () => {

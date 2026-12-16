@@ -159,6 +159,34 @@ test('a file that fails is named with the reason, and the others still load', as
 	expect(slot.describe()).toContain('boom');
 });
 
+test('only successful files contribute skill directories, resolved beside each entry or absolute', async () => {
+	const folder = user_extensions_folder(auth_path());
+	write(
+		join(folder, 'bad.mjs'),
+		`export default api => {
+			api.register_skills('./unpublished');
+			api.register_skills(' ');
+		}`,
+	);
+	write(
+		join(folder, 'review', 'index.js'),
+		`export default api => {
+			api.register_skills('./skills');
+			api.register_skills('skills/');
+			api.register_skills(api.cwd);
+		}`,
+	);
+	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
+	await slot.ready;
+	expect(slot.info().failed[0]?.error).toContain('skills directory');
+	expect(slot.info().skill_dirs).toEqual([
+		join(folder, 'review', 'skills'),
+		cwd,
+	]);
+	slot.found.dispose();
+	expect(slot.info().skill_dirs).toEqual([]);
+});
+
 test('a project extension loads only once the folder is trusted, and -e loads at once', async () => {
 	const project = join(project_extensions_folder(cwd), 'p.ts');
 	const named = join(cwd, 'named.ts');
