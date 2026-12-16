@@ -1,9 +1,6 @@
 import type { Field } from './settings.svelte.ts';
 
-export type QueueChoice =
-	| 'enter_reply'
-	| 'steering_mode'
-	| 'follow_up_mode';
+export type QueueChoice = 'steering_mode' | 'follow_up_mode';
 
 const together = { value: 'all', label: 'All together' } as const;
 
@@ -12,30 +9,18 @@ const single = {
 	label: 'One at a time',
 } as const;
 
-// The rows of the settings panel for how waiting messages go out
-// (docs/queue.md); they feed Conversation's queue_modes.
 export const queue_fields: readonly Field[] = [
 	{
-		key: 'enter_reply',
-		label: 'Enter during a reply',
-		hint: 'Steer adds the message to the running turn at its next tool step; Queue sends it after the turn. Ctrl+Enter does the other one.',
-		kind: 'choice',
-		options: [
-			{ value: 'steer', label: 'Steer' },
-			{ value: 'queue', label: 'Queue' },
-		],
-	},
-	{
 		key: 'steering_mode',
-		label: 'Steering delivery',
-		hint: 'Messages that steer a reply. All joins every one waiting into one message at the next tool step; One at a time sends the oldest at each step.',
+		label: 'Agent messages',
+		hint: 'Deliver messages from agents together at the next tool step or one per step.',
 		kind: 'choice',
 		options: [together, single],
 	},
 	{
 		key: 'follow_up_mode',
 		label: 'Queue delivery',
-		hint: 'Messages queued during a reply. One at a time sends one per turn; All joins every message waiting into one message after the turn. Commands always go alone.',
+		hint: 'After a reply, send queued messages one per turn or all together. Ctrl+Enter always sends them together. Commands run separately.',
 		kind: 'choice',
 		options: [single, together],
 	},

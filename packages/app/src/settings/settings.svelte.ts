@@ -263,7 +263,6 @@ export class Settings {
 	badge_style = $state<string>(default_badge_style);
 	diff_lines = $state('12');
 	widget_width = $state('60');
-	enter_reply = $state('steer');
 	steering_mode = $state<string>(default_queue_modes.steering);
 	follow_up_mode = $state<string>(default_queue_modes.follow_up);
 	agent_limit = $state(String(default_agent_limit));

@@ -1,10 +1,10 @@
-import type { QueuedItem, QueueKind } from '@svarness/domain';
+import type { QueuedItem } from '@svarness/domain';
 
-export const queue_hint = 'Queued · ↑ or click edits · × removes';
-
-export const queue_when = (kind: QueueKind) =>
-	kind === 'steer' ? 'next tool step' : 'after the reply';
-
-// The queue list shows a count rather than the image data.
+// Keep the preview on one line without passing image data to the view.
 export const queue_rows = (items: readonly QueuedItem[]) =>
-	items.map((item) => ({ ...item, images: item.images.length }));
+	items.map(({ id, text, images, kind }) => ({
+		id,
+		text: text.replace(/\s+/g, ' '),
+		images: images.length,
+		kind,
+	}));

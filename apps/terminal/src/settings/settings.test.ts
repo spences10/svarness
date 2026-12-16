@@ -152,19 +152,16 @@ test('the HTTP proxy must be an http or https URL', () => {
 	expect(settings.http_proxy).toBe('');
 });
 
-test('the Enter key and queue delivery settings survive reopening', () => {
+test('agent and queue delivery settings survive reopening', () => {
 	const store = memory();
 	const settings = new Settings(store);
-	expect(settings.enter_reply).toBe('steer');
 	expect(settings.turn_options.queue_modes()).toEqual({
 		steering: 'all',
 		follow_up: 'one-at-a-time',
 	});
-	settings.set('enter_reply', 'queue');
 	settings.set('steering_mode', 'one-at-a-time');
 	settings.set('follow_up_mode', 'all');
 	const saved = new Settings(store);
-	expect(saved.enter_reply).toBe('queue');
 	expect(saved.turn_options.queue_modes()).toEqual({
 		steering: 'one-at-a-time',
 		follow_up: 'all',

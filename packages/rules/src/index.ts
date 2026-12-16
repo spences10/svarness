@@ -11,5 +11,3 @@ export {
 	is_observability_range,
 	observability_range,
 } from './observability-range.ts';
-
-export { steers } from './queue.ts';

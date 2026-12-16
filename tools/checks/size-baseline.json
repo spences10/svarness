@@ -1,5 +1,5 @@
 {
-	"apps/terminal/src/app.svelte": 520,
+	"apps/terminal/src/app.svelte": 519,
 	"apps/terminal/src/smoke.ts#smoke": 103,
 	"packages/app/src/demo.ts#create_demo": 171,
 	"packages/app/src/session-services.svelte.ts#bind_session_services": 141,

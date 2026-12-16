@@ -23,7 +23,6 @@ export const settings_sections = [
 		hint: 'Agents, message queue and extra requests.',
 		keys: [
 			'agent_limit',
-			'enter_reply',
 			'steering_mode',
 			'follow_up_mode',
 			'suggest',
