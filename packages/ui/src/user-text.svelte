@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		cap_message,
+		disclosure_marker,
 		markup_colors,
 		mention_parts,
 		more_lines_hint,
@@ -9,6 +10,7 @@
 		type CodeColors,
 		type MessageBlock,
 	} from '@svarness/presentation';
+	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
 	import { get_primitives } from './primitives.ts';
 
@@ -34,9 +36,6 @@
 	);
 
 	const colors = $derived(markup_colors(theme));
-
-	let flipped = $state(false);
-	const shown = $derived(open !== flipped);
 </script>
 
 {#snippet blocks(list: MessageBlock[])}
@@ -59,12 +58,16 @@
 
 {@render blocks(capped.head)}
 {#if capped.hidden}
-	<Text
-		fg={theme.muted}
-		content={(shown ? '▼ ' : '▶ ') +
-			more_lines_text(capped.hidden) +
-			(shown ? '' : more_lines_hint)}
-		onclick={() => (flipped = !flipped)}
-	/>
-	{#if shown}{@render blocks(capped.rest)}{/if}
+	<ClickRow {theme} {open} brief>
+		{#snippet header(shown, onclick)}
+			<Text
+				fg={theme.muted}
+				{onclick}
+				content={disclosure_marker(shown, true) +
+					more_lines_text(capped.hidden) +
+					(shown ? '' : more_lines_hint)}
+			/>
+		{/snippet}
+		{@render blocks(capped.rest)}
+	</ClickRow>
 {/if}

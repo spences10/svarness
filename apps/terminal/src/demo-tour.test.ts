@@ -114,11 +114,11 @@ test(
 			ui.mockInput.pressKey('t', { ctrl: true });
 
 			const open = await ui.waitForFrame((s) =>
-				s.includes('Looking at what the user asked'),
+				s.includes('They want to see the Thinking block'),
 			);
 
 			expect(open).toContain('▾');
-			expect(open).toContain('Thinking block');
+			expect(open).toContain('Looking at what the user asked');
 		}),
 	30_000,
 );

@@ -5,6 +5,7 @@
 		compaction_label,
 		type CodeColors,
 	} from '@svarness/presentation';
+	import ClickRow from './click-row.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 
@@ -22,13 +23,6 @@
 	} = $props();
 
 	const { Box, Text } = get_primitives();
-
-	let flipped = $state(false);
-	const shown = $derived(open !== flipped);
-
-	const doc = $derived(
-		shown ? MarkdownDocument.parse(compaction.summary) : undefined,
-	);
 </script>
 
 <!-- Above the first kept message: the turns before it reach the model as this summary. -->
@@ -39,12 +33,15 @@
 	borderColor={theme.muted}
 	flexShrink={0}
 >
-	<Text
-		fg={theme.muted}
-		content={`${shown ? '▾' : '▸'} ${compaction_label(compaction)}${shown ? '' : ' · click to read the summary'}`}
-		onclick={() => (flipped = !flipped)}
-	/>
-	{#if doc}
+	<ClickRow {theme} {open} brief>
+		{#snippet header(shown, onclick, marker)}
+			<Text
+				fg={theme.muted}
+				{onclick}
+				content={`${marker}${compaction_label(compaction)}${shown ? '' : ' · click to read the summary'}`}
+			/>
+		{/snippet}
+		{@const doc = MarkdownDocument.parse(compaction.summary)}
 		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
-	{/if}
+	</ClickRow>
 </Box>

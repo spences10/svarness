@@ -5,6 +5,7 @@
 		thinking_header,
 		type CodeColors,
 	} from '@svarness/presentation';
+	import ClickRow from './click-row.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { ticker } from './ticker.ts';
@@ -40,24 +41,24 @@
 
 		return Math.max(0, Date.now() - thinking.started_at);
 	});
-
-	// Clicking the header flips this block; Ctrl+T flips `open` for every block.
-	let flipped = $state(false);
-	const shown = $derived(open !== flipped);
-
-	const header = $derived(
-		thinking_header(thinking.text, elapsed, active, shown, width),
-	);
 </script>
 
 <Box marginTop={1} flexShrink={0} paddingLeft={1}>
-	<Text
-		fg={theme.muted}
-		content={header}
-		onclick={() => (flipped = !flipped)}
-	/>
-	{#if shown}
+	<ClickRow {theme} {open} brief>
+		{#snippet header(shown, onclick)}
+			<Text
+				fg={theme.muted}
+				{onclick}
+				content={thinking_header(
+					thinking.text,
+					elapsed,
+					active,
+					shown,
+					width,
+				)}
+			/>
+		{/snippet}
 		{@const doc = MarkdownDocument.parse(thinking.text.trim())}
 		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
-	{/if}
+	</ClickRow>
 </Box>

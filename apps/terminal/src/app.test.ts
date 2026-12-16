@@ -624,8 +624,10 @@ test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expa
 		expect(collapsed).not.toContain('First consider the cache');
 		ui.mockInput.pressKey('t', { ctrl: true });
 
-		const open = await ui.waitForFrame((s) =>
-			s.includes('First consider the cache'),
+		const open = await ui.waitForFrame(
+			(s) =>
+				s.includes('First consider the cache') &&
+				s.includes('Then read config.ts'),
 		);
 
 		expect(open).toContain('▾ Thinking…');
