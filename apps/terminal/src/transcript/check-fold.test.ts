@@ -5,6 +5,29 @@ import { click_on, render_transcript } from './test-transcript.ts';
 const output =
 	'setup\ncompile\nassertion\nexpected 1\n\x1b[31mgot 2\x1b[39m\n\n';
 
+test('Reduce motion finishes a check in one frame, including an opening already in progress', async () => {
+	await using ui = await render_transcript({
+		messages: [
+			{
+				role: 'assistant',
+				text: '::check',
+				check: { command: 'test', exitCode: 0, output },
+			},
+		],
+	});
+
+	await ui.frame('▸ Check passed');
+	ui.ctrl('t');
+	expect(await ui.frame('setup')).not.toContain('got 2');
+	ui.settings.set('reduce_motion', 'on');
+	await ui.renderOnce();
+	expect(ui.captureCharFrame()).toContain('got 2');
+	ui.ctrl('t');
+	expect(await ui.frame('▸ Check passed')).not.toContain('setup');
+	ui.ctrl('t');
+	expect(await ui.frame('▾ Check passed')).toContain('got 2');
+});
+
 test.each([44, 110])(
 	'saved checks expand independently and Ctrl+T shows both logs at %i columns',
 	async (width) => {

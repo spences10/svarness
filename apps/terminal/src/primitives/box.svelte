@@ -8,6 +8,7 @@
 		border,
 		onclick,
 		ontextclick,
+		on_height,
 		rounded,
 		max_width,
 		...rest
@@ -20,11 +21,16 @@
 	});
 
 	const text_click = on_text_click(() => ontextclick?.());
+
+	function measure(this: { height: number }) {
+		on_height?.(this.height);
+	}
 </script>
 
 <box
 	{...rest}
 	onMouse={ontextclick ? text_click : undefined}
+	onSizeChange={on_height ? measure : undefined}
 	maxWidth={max_width}
 	border={edges}
 	borderStyle={rounded ? 'rounded' : undefined}

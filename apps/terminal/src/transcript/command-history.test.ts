@@ -1,9 +1,6 @@
-import { Settings } from '@svarness/app/settings/settings.svelte';
-import { Conversation } from '@svarness/core';
 import type { ChatMessage } from '@svarness/domain';
-import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from '../app.svelte';
+import { click_on, render_transcript } from './test-transcript.ts';
 
 const run = {
 	cwd: '/work',
@@ -27,44 +24,21 @@ const report: ChatMessage[] = [
 
 for (const width of [60, 110])
 	test(`a teammate's report shows its text and one collapsed command row that a click opens (${width} columns)`, async () => {
-		const chat = new Conversation({ model: { async reply() {} } });
-		chat.restore(report);
-
-		const ui = await testRender(App, {
+		await using ui = await render_transcript({
 			width,
 			height: 30,
-			kittyKeyboard: true,
-			props: {
-				conversation: chat,
-				mode: 'Offline fixture',
-				settings: new Settings(),
-			},
+			messages: report,
 		});
 
-		try {
-			const frame = await ui.waitForFrame((s) =>
-				s.includes('2 commands run'),
-			);
+		const frame = await ui.frame('2 commands run');
 
-			expect(frame).toContain('Findings: two bugs.');
-			expect(frame).toContain('2 commands run, 1 failed');
-			expect(frame).not.toContain('::command');
-			expect(frame).not.toContain('pnpm run lint');
+		expect(frame).toContain('Findings: two bugs.');
+		expect(frame).toContain('2 commands run, 1 failed');
+		expect(frame).not.toContain('::command');
+		expect(frame).not.toContain('pnpm run lint');
 
-			const lines = frame.split('\n');
-			const row = lines.findIndex((l) => l.includes('2 commands'));
-
-			await ui.mockMouse.click(lines[row].indexOf('2 commands'), row);
-
-			const open = await ui.waitForFrame((s) =>
-				s.includes('pnpm run lint'),
-			);
-
-			expect(open).toContain('pnpm run lint - exit 0');
-			expect(open).toContain('pnpm run test - exit 1');
-			expect(open).not.toContain('::command');
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
+		await click_on(ui, frame, '2 commands');
+		const open = await ui.frame('pnpm run test - exit 1');
+		expect(open).toContain('pnpm run lint - exit 0');
+		expect(open).not.toContain('::command');
 	});
