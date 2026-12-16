@@ -1,5 +1,12 @@
-import { existsSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import {
+	dirname,
+	extname,
+	isAbsolute,
+	join,
+	relative,
+	sep,
+} from 'node:path';
 
 export type ServerConfig = {
 	language: string;
@@ -91,22 +98,32 @@ export const language_id_of = (file: string) =>
 export const server_for = (language: string) =>
 	servers.find((server) => server.language === language);
 
-export function inside(directory: string, path: string) {
-	const from = relative(directory, path);
+export function workspace_file(file: string, cwd: string) {
+	const local = (path: string) =>
+		path !== '..' &&
+		!path.startsWith(`..${sep}`) &&
+		!isAbsolute(path);
 
 	return (
-		from === '' || (!from.startsWith('..') && !from.startsWith('/'))
+		local(relative(cwd, file)) &&
+		(!existsSync(file) ||
+			local(relative(realpathSync(cwd), realpathSync(file))))
 	);
 }
 
 export function workspace_root(file: string, cwd: string) {
+	if (!workspace_file(file, cwd)) return cwd;
+
 	for (
-		let directory = dirname(resolve(file));
-		inside(cwd, directory) && directory !== cwd;
-		directory = dirname(directory)
-	)
+		let path = dirname(relative(cwd, file));
+		path !== '.';
+		path = dirname(path)
+	) {
+		const directory = join(cwd, path);
+
 		if (workspace_markers.some((m) => existsSync(join(directory, m))))
 			return directory;
+	}
 
 	return cwd;
 }

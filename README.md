@@ -166,10 +166,13 @@ type a step's phrase, its number or `next`. Steps are defined in
 ## Safety
 
 Live chat sends conversation history and tool results to the model.
-svarness does not restrict the model's tools: they read and write any
-path your account can and run commands as you
-([shell](docs/shell.md)). To add a restriction, write an extension
-([custom extensions](docs/custom-extensions.md)).
+Local tools read and write files as you.
+[Shell commands](docs/shell.md) inherit your environment, including
+credentials. To avoid printing values, use `pnpx nopeek list` for key
+names or `pnpx nopeek run` to pass selected keys to a command. Check
+what the command prints. [Extensions](docs/custom-extensions.md) can
+block calls or redact results before the model sees them. Log
+redaction alone does not change what the model receives.
 
 ## Layout
 

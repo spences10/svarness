@@ -46,7 +46,8 @@ const symbols_schema = v.object({ file });
 const position_properties = {
 	file: {
 		type: 'string',
-		description: 'Path in the workspace, relative or absolute.',
+		description:
+			'File path relative to the workspace (including ../), absolute, or starting with ~/.',
 	},
 	line: { type: 'integer', description: 'Zero-based line.' },
 	character: { type: 'integer', description: 'Zero-based column.' },
@@ -110,7 +111,7 @@ const diagnostics_tool = (session: LspSession) =>
 						items: { type: 'string' },
 						minItems: 1,
 						maxItems: max_files,
-						description: 'Files to check, relative or absolute.',
+						description: `Files to check. ${position_properties.file.description}`,
 					},
 					wait_ms: {
 						type: 'integer',

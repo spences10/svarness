@@ -126,9 +126,9 @@ not raise the provider's limit.
 
 ### Shell
 
-| Setting         | Values                      | Default       | Notes                                                             |
-| --------------- | --------------------------- | ------------- | ----------------------------------------------------------------- |
-| Hidden env vars | name globs, comma separated | defaults only | Removed before a command runs; `!entry` removes a default (shell) |
+| Setting         | Values                      | Default | Notes                                                      |
+| --------------- | --------------------------- | ------- | ---------------------------------------------------------- |
+| Hidden env vars | name globs, comma separated | none    | Matching variables are omitted from local commands (shell) |
 
 ### Sandboxes and MCP
 

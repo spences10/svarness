@@ -185,9 +185,12 @@ export type ChatMessage = {
 	compaction?: Compaction;
 };
 
+export type TextEdit = { old_text: string; new_text: string };
+
 export type ChangeRequest =
 	| { path: string; contents: string }
-	| { path: string; old_text: string; new_text: string };
+	| ({ path: string } & TextEdit)
+	| { path: string; edits: readonly TextEdit[] };
 
 export type WorkspaceWriter = {
 	resolve(
@@ -257,9 +260,13 @@ export type ReplyInput = {
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
 	on_round?: (round: readonly unknown[]) => void;
-	on_change?: (request: ChangeRequest) => Promise<string>;
+	on_change?: (
+		request: ChangeRequest,
+		signal?: AbortSignal,
+	) => Promise<string>;
 	on_command?: (
 		request: CommandRequest,
+		signal?: AbortSignal,
 	) => Promise<{ text: string; is_error: boolean }>;
 	context?: ContextStore;
 	widgets?: WidgetPort;

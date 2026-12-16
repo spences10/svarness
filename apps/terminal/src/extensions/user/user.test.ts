@@ -22,6 +22,7 @@ import { dirname, join } from 'node:path';
 import { flushSync } from 'svelte';
 import { toStore } from 'svelte/store';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { documented_extension } from '../../test/extensions.ts';
 import {
 	load_user_extensions,
 	project_extensions_folder,
@@ -322,8 +323,9 @@ test('an edit check uses the same workspace and releases its temporary resources
 	);
 });
 
-test('the shipped examples load and do what they say', async () => {
-	const examples = join(import.meta.dirname, 'examples');
+test('the documented examples confirm destructive commands and redact results', async () => {
+	const confirm = documented_extension(cwd, 'confirm-destructive.ts');
+
 	const questions = new Questions();
 
 	const slot = load_user_extensions({
@@ -331,8 +333,8 @@ test('the shipped examples load and do what they say', async () => {
 		cwd,
 		questions,
 		extension_files: [
-			join(examples, 'confirm-destructive.ts'),
-			join(examples, 'redact.ts'),
+			confirm,
+			documented_extension(cwd, 'redact.ts'),
 		],
 	});
 
@@ -361,12 +363,7 @@ test('the shipped examples load and do what they say', async () => {
 			{ name: 'run_command', input: { command: 'git clean -fd' } },
 			signal(),
 		),
-	).toBe(
-		blocked_reason(
-			'The user declined this command.',
-			join(examples, 'confirm-destructive.ts'),
-		),
-	);
+	).toBe(blocked_reason('The user declined this command.', confirm));
 	stop();
 	expect(asked[0]).toContain('git clean -fd');
 
@@ -386,7 +383,7 @@ test('the coding-preferences example blocks what its rules name and lets the res
 		auth_path: auth_path(),
 		cwd,
 		extension_files: [
-			join(import.meta.dirname, 'examples', 'coding-preferences.ts'),
+			documented_extension(cwd, 'coding-preferences.ts'),
 		],
 	});
 
@@ -416,6 +413,13 @@ test('the coding-preferences example blocks what its rules name and lets the res
 			path: 'a.svelte',
 			old_text: 'a',
 			new_text: effect,
+		}),
+	).toContain('no-new-effect');
+
+	expect(
+		await before('edit_file', {
+			path: 'a.svelte',
+			edits: [{ old_text: 'a', new_text: effect }],
 		}),
 	).toContain('no-new-effect');
 

@@ -18,9 +18,6 @@ import { AuthFileError, default_auth_path } from './auth-file.ts';
 import { file_credentials } from './credentials.ts';
 import { ConfigurationError } from './protocol.ts';
 
-export const allowed_subscription_sign_ins: ReadonlySet<string> =
-	new Set<string>(['openai-codex']);
-
 export type LoginMethod = { type: AuthType; label: string };
 
 export type ProviderInfo = {
@@ -49,14 +46,11 @@ export type CredentialSource = {
 	type: AuthType;
 };
 
-export function login_methods(
-	provider: Provider,
-	allowed: ReadonlySet<string> = allowed_subscription_sign_ins,
-): LoginMethod[] {
+export function login_methods(provider: Provider): LoginMethod[] {
 	const { apiKey: api_key, oauth } = provider.auth;
 	const methods: LoginMethod[] = [];
 
-	if (oauth && (!oauth.isSubscription || allowed.has(provider.id)))
+	if (oauth)
 		methods.push({
 			type: 'oauth',
 			label: oauth.loginLabel ?? `Sign in · ${oauth.name}`,
@@ -153,10 +147,8 @@ export type ModelAccess = Awaited<
 
 export async function open_model_access({
 	auth_path = default_auth_path(),
-	allowed = allowed_subscription_sign_ins,
 }: {
 	auth_path?: string;
-	allowed?: ReadonlySet<string>;
 } = {}) {
 	let auth_error: string | undefined;
 	let file: ReturnType<typeof file_credentials> | undefined;
@@ -174,11 +166,7 @@ export async function open_model_access({
 	const runtime = builtinModels({ credentials });
 
 	const usable = (p: Provider) =>
-		p.getModels().length > 0 && !!(p.auth.apiKey || allowed_oauth(p));
-
-	const allowed_oauth = (p: Provider) =>
-		p.auth.oauth &&
-		(!p.auth.oauth.isSubscription || allowed.has(p.id));
+		p.getModels().length > 0 && !!(p.auth.apiKey || p.auth.oauth);
 
 	const writable = () => {
 		if (auth_error) throw new ConfigurationError(auth_error);
@@ -193,12 +181,8 @@ export async function open_model_access({
 
 		if (!provider) return undefined;
 
-		if (stored) {
-			if (stored.type === 'oauth' && !allowed_oauth(provider))
-				return undefined;
-
+		if (stored)
 			return { provider: id, source: 'stored', type: stored.type };
-		}
 
 		const check = await runtime.checkAuth(id).catch(() => undefined);
 
@@ -221,7 +205,7 @@ export async function open_model_access({
 				.map((p) => ({
 					id: p.id,
 					name: p.name,
-					methods: login_methods(p, allowed),
+					methods: login_methods(p),
 				}));
 		},
 		provider_name(id: string) {
@@ -259,10 +243,7 @@ export async function open_model_access({
 			writable();
 			const p = runtime.getProvider(provider);
 
-			if (
-				!p ||
-				!login_methods(p, allowed).some((m) => m.type === type)
-			)
+			if (!p || !login_methods(p).some((m) => m.type === type))
 				throw new ConfigurationError(
 					`${provider} does not offer that sign-in here.`,
 				);

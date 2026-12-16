@@ -1,10 +1,10 @@
 import type { ChatMessage, PinnedWidget } from '@svarness/domain';
-import { open_database } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
-import { expect, test } from 'vite-plus/test';
+import { open_database } from '@svarness/sqlite';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import { max_image_bytes, open_history } from './index.ts';
 
 function drop_agents(db: Database) {
@@ -121,7 +121,7 @@ test('list bounds recent summaries without truncating the restorable transcript'
 	}
 });
 
-test('changes and the check result survive a reload; an oversized diff keeps only its path and status', () => {
+test('large changes and the check result survive a reload', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
 	const big = 'x'.repeat(200 * 1024);
@@ -159,17 +159,7 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 	const loaded = history.load('w', 's')!;
 	expect(loaded[0]).toEqual({ role: 'user', text: 'go' });
 	expect(loaded[1].check).toEqual(check);
-	expect(loaded[1].changes).toEqual([
-		changes[0],
-		changes[1],
-		{
-			path: 'big.ts',
-			before: '',
-			after: '',
-			status: 'applied',
-			omitted: true,
-		},
-	]);
+	expect(loaded[1].changes).toEqual(changes);
 	expect(
 		db.prepare('SELECT count(*) AS n FROM messages').get(),
 	).toEqual({ n: 2 });

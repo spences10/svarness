@@ -49,9 +49,9 @@ Safety:
 
 - A rejected call returns the reason (the field that is wrong,
   template errors or the script's error) and shows nothing.
-- Script limits are codemode's (2 s, 16 MiB, 16 file calls,
-  read-only). Return value is JSON up to 64 KiB. The script is not
-  kept.
+- [View scripts](../packages/local/src/codemode.ts) are read-only (2
+  s, 16 MiB, 16 file calls). The result is JSON up to 64 KiB. The
+  script is not kept.
 - The template is validated before the script runs; a rejected one
   runs nothing and the model gets the errors.
 - Views compile at run time and link to the modules the app already

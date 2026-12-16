@@ -197,14 +197,14 @@ test('it refuses a repository with no commits', async () => {
 	);
 });
 
-test('it refuses a change whose text was too large to keep', async () => {
+test('it refuses a change missing its undo data', async () => {
 	const root = await repo({ 'big.txt': 'x\n' });
 
 	await expect(
 		start_patch(root, [
 			{ path: 'big.txt', before: '', omitted: true },
 		]),
-	).rejects.toThrow('256 KiB');
+	).rejects.toThrow('starting text was not kept');
 });
 
 test('untracked files that are not ignored are named; a file the turn created is not', async () => {

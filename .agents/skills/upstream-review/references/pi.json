@@ -22,7 +22,7 @@
 				"packages/model/src/credentials.ts",
 				"packages/model/src/auth-file.ts"
 			],
-			"check": "Concurrent refresh, cancellation, logout and permissions. pi-ai handles provider flows; svarness owns the subscription allowlist and its own auth.json."
+			"check": "Concurrent refresh, cancellation, logout and permissions. pi-ai supplies login methods and provider flows; svarness owns its auth.json."
 		},
 		{
 			"area": "Compaction and estimates",

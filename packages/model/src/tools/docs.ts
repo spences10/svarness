@@ -1,17 +1,9 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import {
-	existsSync,
-	readdirSync,
-	readFileSync,
-	realpathSync,
-} from 'node:fs';
-import { join, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { tool_result } from './workspace.ts';
 
 export const docs_tool_name = 'svarness_docs';
-
-const page_pattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const page_limit = 32_768;
 
 const extension_reference = {
 	page: 'extension-api',
@@ -92,6 +84,12 @@ function front_matter(text: string) {
 	return { fields, body: match ? text.slice(match[0].length) : text };
 }
 
+function doc_files(dir: string) {
+	return readdirSync(dir, { withFileTypes: true })
+		.filter((item) => item.isFile() && item.name.endsWith('.md'))
+		.map((item) => item.name);
+}
+
 export function list_docs(dir: string) {
 	const pages: {
 		page: string;
@@ -99,11 +97,8 @@ export function list_docs(dir: string) {
 		description: string;
 	}[] = [];
 
-	for (const file of readdirSync(dir).sort()) {
-		if (!file.endsWith('.md')) continue;
+	for (const file of doc_files(dir).sort()) {
 		const page = file.slice(0, -3);
-
-		if (!page_pattern.test(page)) continue;
 
 		const { fields } = front_matter(
 			readFileSync(join(dir, file), 'utf8'),
@@ -126,18 +121,10 @@ export function read_doc(dir: string, page: string) {
 	if (page === extension_reference.page && dir === bundled_docs_dir())
 		return extension_declarations();
 
-	if (!page_pattern.test(page)) return undefined;
+	const file = `${page}.md`;
 
-	if (!list_docs(dir).some((p) => p.page === page)) return undefined;
-	const file = join(dir, `${page}.md`);
-	const root = realpathSync(dir) + sep;
-
-	if (!realpathSync(file).startsWith(root)) return undefined;
-	const text = front_matter(readFileSync(file, 'utf8')).body;
-
-	return text.length > page_limit
-		? text.slice(0, page_limit) + '\n[truncated]'
-		: text;
+	if (doc_files(dir).includes(file))
+		return front_matter(readFileSync(join(dir, file), 'utf8')).body;
 }
 
 export function run_docs(
@@ -151,8 +138,7 @@ export function run_docs(
 		call.argumentsError !== undefined ||
 		!args ||
 		Object.keys(args).length !== 1 ||
-		typeof args.page !== 'string' ||
-		args.page.length > 128
+		typeof args.page !== 'string'
 	)
 		return tool_result(
 			call,
@@ -170,12 +156,11 @@ export function run_docs(
 
 	try {
 		const page = args.page.trim().replace(/\.md$/, '');
-		const pages = list_docs(dir);
 
 		if (!page)
 			return tool_result(
 				call,
-				pages
+				list_docs(dir)
 					.map((p) => `${p.page} · ${p.title}: ${p.description}`)
 					.join('\n'),
 				false,
@@ -185,7 +170,11 @@ export function run_docs(
 		return text === undefined
 			? tool_result(
 					call,
-					`No docs page "${args.page.slice(0, 64)}". Pages: ${pages.map((p) => p.page).join(', ')}.`,
+					`No docs page "${args.page.slice(0, 64)}". Pages: ${list_docs(
+						dir,
+					)
+						.map((p) => p.page)
+						.join(', ')}.`,
 					true,
 				)
 			: tool_result(call, text, false);

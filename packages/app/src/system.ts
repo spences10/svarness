@@ -1,4 +1,7 @@
+import { has_control } from '@svarness/local';
+import { has_scheme } from '@svarness/presentation';
 import { execFile, spawn } from 'node:child_process';
+import { parse } from 'node:path';
 import which from 'which';
 
 function first_available(candidates: string[][]) {
@@ -30,14 +33,33 @@ function run(argv: string[], input?: string) {
 	});
 }
 
+export function can_open_url(target: string) {
+	// Drive paths can parse as URLs on Windows. Files are for preview only.
+	if (
+		!has_scheme(target) ||
+		has_control(target) ||
+		parse(target).root
+	)
+		return false;
+
+	const url = URL.parse(target);
+
+	return (
+		url !== null &&
+		url.protocol !== 'file:' &&
+		!/^(?:javascript|vbscript|data):$/.test(url.protocol)
+	);
+}
+
 export async function open_url(url: string): Promise<boolean> {
-	if (!/^https?:\/\//.test(url)) return false;
+	if (!can_open_url(url)) return false;
 
 	let opener: string[] | undefined;
 
 	if (process.platform === 'darwin') opener = ['open'];
-	else if (process.platform !== 'win32')
-		opener = first_available([['xdg-open'], ['gio', 'open']]);
+	else if (process.platform === 'win32')
+		opener = ['rundll32', 'url.dll,FileProtocolHandler'];
+	else opener = first_available([['xdg-open'], ['gio', 'open']]);
 
 	return opener ? run([...opener, url]) : false;
 }

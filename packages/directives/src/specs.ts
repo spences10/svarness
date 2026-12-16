@@ -39,7 +39,7 @@ export const specs: readonly DirectiveSpec[] = [
 	{
 		name: 'file',
 		kind: 'inline',
-		description: 'A link to preview a workspace file.',
+		description: 'A link to preview a file.',
 		args: { path: { type: 'string', required: true } },
 		example: ':file[config](path="src/config.ts")',
 	},

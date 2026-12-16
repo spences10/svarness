@@ -1,0 +1,267 @@
+---
+title: Extension examples
+description:
+  Copy and adapt eight optional rules for file edits, secrets, shell
+  commands and code review.
+---
+
+# Extension examples
+
+Copy a code block into a file using the name on its first line. Try it
+for one session, for example:
+
+```sh
+svarness -e ./confirm-edits.ts
+```
+
+Run `/extensions` to check it loaded. To keep it,
+[install the file for one project or every project](custom-extensions.md#load-an-extension-automatically)
+and run `/reload`. None of these rules is on by default.
+
+[Tool hooks](custom-extensions.md#handle-tools-and-results) see model
+calls, including file and shell calls from codemode. They do not
+intercept `!` or `!!` commands you type. Rules for one tool do not
+restrict what another tool, agent or program can do. For isolation,
+see [sandboxes](sandboxes.md).
+
+## Approve file changes
+
+Ask once per file call, including a batch of replacements. The prompt
+shows the path, not a diff. To narrow the rule, ask the agent to adapt
+it to ask only for `package.json` and lockfiles.
+
+```ts
+// confirm-edits.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.on('tool_call', async ({ name, input }, ctx) => {
+		if (name !== 'edit_file' && name !== 'write_file') return;
+		const path = api.helpers.text(input.path);
+		const action =
+			name === 'edit_file' ? 'Edit' : 'Create or replace';
+
+		if (!(await ctx.ui.confirm(`${action} this file?`, path)))
+			return { block: true, reason: 'File change declined.' };
+	});
+}
+```
+
+## Ask only about writes outside the workspace
+
+Use this instead of approving every edit. It checks the local path,
+following symlinks. For a new file it checks the closest existing
+parent. If the check fails, it asks before proceeding.
+
+```ts
+// confirm-outside.ts
+import { realpath } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import {
+	dirname,
+	isAbsolute,
+	relative,
+	resolve,
+	sep,
+} from 'node:path';
+import type { ExtensionApi } from 'svarness';
+
+async function existing_parent(path: string): Promise<string> {
+	try {
+		return await realpath(path);
+	} catch (error) {
+		if (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ENOENT' &&
+			dirname(path) !== path
+		)
+			return existing_parent(dirname(path));
+		throw error;
+	}
+}
+
+export default async function (api: ExtensionApi) {
+	const root = await realpath(api.cwd);
+
+	api.on('tool_call', async ({ name, input }, ctx) => {
+		if (name !== 'edit_file' && name !== 'write_file') return;
+		const path = api.helpers.text(input.path);
+		const target = resolve(
+			root,
+			path.startsWith('~/') ? homedir() + path.slice(1) : path,
+		);
+		const parent = await existing_parent(target).catch(
+			() => undefined,
+		);
+
+		if (parent) {
+			const from = relative(root, parent);
+			if (
+				!isAbsolute(from) &&
+				from !== '..' &&
+				!from.startsWith(`..${sep}`)
+			)
+				return;
+		}
+
+		if (
+			!(await ctx.ui.confirm(
+				'Allow an outside or unresolved write?',
+				target,
+			))
+		)
+			return { block: true, reason: 'File change declined.' };
+	});
+}
+```
+
+## Review without editing or running commands
+
+Leave `read` and `list` available. Add `codemode` to the list to block
+scripts as well. This is not a read-only sandbox.
+
+```ts
+// read-only-tools.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.on('tool_call', ({ name }) => {
+		if (['write_file', 'edit_file', 'run_command'].includes(name))
+			return {
+				block: true,
+				reason:
+					'Review only. Describe the proposed changes instead of editing files or running commands.',
+			};
+	});
+}
+```
+
+## Keep file tools away from .env files
+
+Check the requested filename, not symlink targets or what a shell
+command reads. This also matches `.env.example`. The reason suggests
+`nopeek`; the extension does not install or run it. To omit variables
+from local commands, use [Hidden env vars](shell.md#environment).
+
+```ts
+// protect-env.ts
+import { basename } from 'node:path';
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.on('tool_call', ({ name, input }) => {
+		if (!['read', 'edit_file', 'write_file'].includes(name)) return;
+		const file = basename(api.helpers.text(input.path));
+
+		if (file === '.env' || file.startsWith('.env.'))
+			return {
+				block: true,
+				reason:
+					'Leave .env files alone. Use pnpx nopeek list for key names or pnpx nopeek run to pass selected keys to a command.',
+			};
+	});
+}
+```
+
+## Mask likely secrets in tool results
+
+Replace text before the model sees it. This does not change files,
+images or the environment, and the detector can miss secrets.
+
+```ts
+// redact.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.on('tool_result', (result) => ({
+		text: api.helpers.redact(result.text),
+	}));
+}
+```
+
+## Confirm destructive commands
+
+Ask when the command could destroy work Git cannot restore. To ask
+about every command instead, use
+[the shell confirmation example](custom-extensions.md#ask-before-a-shell-command).
+
+```ts
+// confirm-destructive.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.on('tool_call', async (call, ctx) => {
+		if (call.name !== 'run_command') return;
+		const command = api.helpers.text(call.input.command);
+		const why = await api.helpers.destructive(command, ctx.cwd);
+
+		if (why && !(await ctx.ui.confirm(`Run it? It ${why}.`, command)))
+			return {
+				block: true,
+				reason: 'The user declined this command.',
+			};
+	});
+}
+```
+
+## Require a command timeout
+
+Block a missing or excessive timeout and tell the model how to retry.
+The hook does not change the arguments or supply a default.
+
+```ts
+// require-timeout.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.on('tool_call', ({ name, input }) => {
+		if (name !== 'run_command') return;
+		const seconds = Number(input.timeout_seconds);
+
+		if (!(seconds > 0 && seconds <= 600))
+			return {
+				block: true,
+				reason:
+					'Set timeout_seconds to a positive number up to 600. Use 120 for routine commands.',
+			};
+	});
+}
+```
+
+## Apply project coding preferences
+
+This example asks for pnpm instead of npm and checks new text in
+Svelte edits, including batches. It checks strings, not syntax or the
+final file.
+
+```ts
+// coding-preferences.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	const { text } = api.helpers;
+	api.on('tool_call', ({ name, input }) => {
+		if (name === 'run_command' && /^npm\b/.test(text(input.command)))
+			return {
+				block: true,
+				reason: 'Rule "use-pnpm": Use pnpm in this repo.',
+			};
+
+		if (name !== 'write_file' && name !== 'edit_file') return;
+		if (!text(input.path).endsWith('.svelte')) return;
+		const edits = Array.isArray(input.edits) ? input.edits : [input];
+		const added = [
+			text(input.contents),
+			...edits.map((edit) => text(edit?.new_text)),
+		];
+
+		if (added.some((value) => value.includes('$effect(')))
+			return {
+				block: true,
+				reason:
+					'Rule "no-new-effect": Derive the value or use an event handler.',
+			};
+	});
+}
+```

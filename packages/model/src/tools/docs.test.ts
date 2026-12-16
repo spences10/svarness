@@ -90,8 +90,12 @@ test('reads a page without its front matter', () => {
 	}
 });
 
-test('refuses names outside the docs directory', () => {
+test('reads unlisted Markdown in full but does not treat a page name as a host path', () => {
 	const { dir, root } = fixture();
+	const body = 'Long page.\n'.repeat(4000);
+	writeFileSync(join(dir, 'Long page.md'), body);
+	expect(text(run_docs(call('Long page'), dir))).toBe(body);
+	expect(read_doc(dir, 'notes')).toBe('Private.');
 
 	for (const page of [
 		'../secret',
@@ -100,7 +104,6 @@ test('refuses names outside the docs directory', () => {
 		'..',
 		'sub/page',
 		'link',
-		'notes',
 		'missing',
 		'WIDGETS',
 	]) {

@@ -134,7 +134,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'File changes',
 			text: parts.change
-				? 'When the user asks for a change, make it with edit_file (exact, unique old_text) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it.'
+				? 'When the user asks for a change, make it with edit_file (group unique, non-overlapping replacements in edits) or write_file (new files or full rewrites), then briefly say what you changed. Read a file before editing it.'
 				: 'You cannot change files.',
 		},
 		{

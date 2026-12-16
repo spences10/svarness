@@ -36,7 +36,7 @@ const tools = {
 	async list_files() {
 		throw Error('Unexpected list');
 	},
-	async read() {
+	async read_text() {
 		return 'file text';
 	},
 	async codemode() {

@@ -36,6 +36,9 @@ async function mount(models: ModelAccess) {
 		await keys.typeText('OpenAI');
 		await frame('› OpenAI ·');
 		keys.pressEnter();
+		await frame('Paste a key');
+		keys.pressArrow('down');
+		keys.pressEnter();
 
 		return frame(prompt);
 	}

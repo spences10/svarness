@@ -61,14 +61,12 @@ commands "after the reply". The rest run at once.
 
 ## /tools
 
-`/tools` shows the workspace tools and limits.
+`/tools` lists the tools available to the model.
 [Local file tools](../packages/local/src/workspace-tools.ts) use your
-account's permissions. `read` accepts regular UTF-8 text files up to 1
-MiB, including hard links. `list` returns up to 100 entries. Both
-follow symlinks. For missing paths, wrong file types or oversized
-files, see [read errors](../packages/local/src/read-failure.ts). See
-[file edits](file-edits.md) for writes and [shell commands](shell.md)
-for `run_command`.
+account's permissions and follow symlinks. `read` accepts a one-based
+line `offset` and a `limit` for paging through text. `list` accepts an
+entry `limit`. See [file edits](file-edits.md) for writes and
+[shell commands](shell.md) for `run_command`.
 
 With Workflows enabled, ask the main agent to
 [save a replay or compare models](workflows.md). `workflow_advice`
@@ -77,16 +75,15 @@ or run a replay.
 
 ## Codemode
 
-`codemode` runs JavaScript in QuickJS with no direct shell, file
-writes, environment or network access. `tools.read` returns file text;
-`tools.list` returns one string with an entry per line. Scripts can
-also call [MCP](mcp.md#codemode) and extension tools exposed to them.
-Those calls can have side effects. Limits: 2 s of script time, 16 MiB
-heap and 16 tool calls. Waiting on extension tools does not count
-toward the 2 s. When the run fails, the error message (limit, script
-error or bad `tools` call, at most 500 characters) is the tool result.
-It is a tool for the model: there is no slash command for it. Source:
-[packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
+`codemode` runs JavaScript in QuickJS. Scripts can call the session's
+file and shell tools and the [MCP](mcp.md#codemode) and extension
+tools exposed to scripts. `tools.list` returns one string with an
+entry per line. A script can change files and run commands. Calls go
+through the same
+[extension hooks](../packages/model/src/tools/dispatch.ts) as direct
+calls. Esc cancels the run. The
+[script runtime](../packages/local/src/codemode.ts) allows 256 MiB per
+worker, with no default script deadline.
 
 Each completed call has a `codemode` row with its status and duration.
 Click the row or press Ctrl+O for the newest output. The row shows

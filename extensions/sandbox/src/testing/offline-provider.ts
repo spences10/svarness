@@ -10,8 +10,8 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
-import { shell_read_file } from '../files.ts';
 import type { ProviderOptions } from '../providers/index.ts';
+import { shell_read_file } from '../transfer.ts';
 import type {
 	Sandbox,
 	SandboxProvider,

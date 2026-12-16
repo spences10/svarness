@@ -1,17 +1,22 @@
-import { write_bytes, type WorkspaceWriter } from '@svarness/domain';
-import { file_error, writable_bytes } from '@svarness/local';
+import type { WorkspaceWriter } from '@svarness/domain';
+import {
+	file_error,
+	inside,
+	utf8_text,
+	writable_bytes,
+} from '@svarness/local';
 import { createHash, randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
 import {
-	read_script,
 	remove_script,
 	resolve_script,
 	run_script,
 	script_command,
 	script_error,
+	ScriptFailure,
 	swap_script,
 } from './files.ts';
-import { utf8_text, type SandboxPaths } from './paths.ts';
+import type { SandboxPaths } from './paths.ts';
 import { write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
@@ -19,8 +24,6 @@ const fingerprint = (text: string | null) =>
 	text === null
 		? '-'
 		: createHash('sha256').update(text, 'utf8').digest('hex');
-
-const too_large = `Size limit is ${write_bytes} bytes.`;
 
 export function create_sandbox_writer(
 	sandbox: Sandbox,
@@ -46,39 +49,31 @@ export function create_sandbox_writer(
 
 	return {
 		async resolve(path, signal) {
-			const output = await run_script(
+			const file = await run_script(
 				sandbox,
 				resolve_script,
-				[root, file_path(path)],
+				[await file_path(path, signal)],
 				signal,
 				new Map([[5, file_error]]),
 			);
 
-			return { path: posix.relative(root, output.trim()) };
+			return {
+				path: inside(file, root) ? posix.relative(root, file) : file,
+			};
 		},
 		async snapshot(path, signal) {
-			const result = await sandbox.shell(
-				script_command(read_script, [
-					root,
-					file_path(path),
-					String(write_bytes),
-				]),
-				{ signal },
-			);
+			try {
+				const file = await file_path(path, signal);
 
-			if (result.exit_code === 3) return null;
-
-			if (result.exit_code !== 0)
-				throw script_error(result, new Map([[6, too_large]]));
-			const split = result.stdout.indexOf('\n');
-
-			return utf8_text(
-				Buffer.from(result.stdout.slice(split + 1), 'base64'),
-			);
+				return utf8_text(await paths.content(file, signal));
+			} catch (error) {
+				if (error instanceof ScriptFailure && error.exit_code === 3)
+					return null;
+				throw error;
+			}
 		},
 		async write(path, before, after, signal) {
-			const file = file_path(path);
-
+			const file = await file_path(path, signal);
 			const bytes = writable_bytes(after);
 
 			const staged = posix.join(
@@ -90,14 +85,14 @@ export function create_sandbox_writer(
 
 			return swap(
 				swap_script,
-				[root, file, staged, fingerprint(before)],
+				[file, staged, fingerprint(before)],
 				signal,
 			);
 		},
-		remove: (path, expected, signal) =>
+		remove: async (path, expected, signal) =>
 			swap(
 				remove_script,
-				[root, file_path(path), fingerprint(expected)],
+				[await file_path(path, signal), fingerprint(expected)],
 				signal,
 			),
 	};

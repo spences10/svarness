@@ -1,8 +1,9 @@
-import { inside } from '@svarness/local';
-import { has_scheme, linked_path } from '@svarness/presentation';
+import { resolve_path } from '@svarness/local';
+import { linked_path } from '@svarness/presentation';
 import { realpath } from 'node:fs/promises';
-import { relative, resolve } from 'node:path';
+import { relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { can_open_url } from '../system.ts';
 
 let link_root = '';
 
@@ -13,23 +14,24 @@ export function set_link_root(root: string) {
 export function link_href(href: string, kind?: 'path'): string {
 	const path = linked_path(href, kind);
 
-	if (!path) return has_scheme(href) ? href : '';
+	if (!path) {
+		if (/^file:/i.test(href)) return URL.parse(href)?.href ?? '';
 
-	if (!link_root || path.startsWith('~/')) return '';
-	const file = resolve(link_root, path);
+		return can_open_url(href) ? href : '';
+	}
 
-	return inside(file, link_root) ? pathToFileURL(file).href : '';
+	try {
+		return pathToFileURL(resolve_path(path, link_root)).href;
+	} catch {
+		return '';
+	}
 }
 
 export async function preview_path(href: string) {
 	const path = fileURLToPath(href);
-	const outside = 'Only workspace files can be previewed.';
 
-	if (!link_root || !inside(path, link_root))
-		throw new Error(outside);
-	const file = await realpath(path);
-
-	if (!inside(file, link_root)) throw new Error(outside);
-
-	return { file, label: relative(link_root, path) };
+	return {
+		file: await realpath(path),
+		label: relative(link_root, path),
+	};
 }

@@ -1,5 +1,5 @@
 import { until } from '@svarness/test-support';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
@@ -7,7 +7,6 @@ import {
 	command_env,
 	create_command_runner,
 	max_command_output,
-	merge_list,
 	run_shell,
 } from './index.ts';
 
@@ -34,14 +33,14 @@ const alive = (pid: number) => {
 
 const run = (
 	command: string,
-	timeout_ms = 10_000,
+	timeout_ms?: number,
 	signal = new AbortController().signal,
 	on_output?: (text: string) => void,
 ) =>
 	run_shell(root, command, {
 		timeout_ms,
 		signal,
-		env: command_env(process.env),
+		env: command_env({ PATH: process.env.PATH }),
 		on_output,
 	});
 
@@ -106,57 +105,67 @@ test('aborting stops the whole process group', async () => {
 	await until(() => !alive(pids[0]));
 });
 
-test('background jobs end with the command instead of holding it open', async () => {
-	const started = Date.now();
+test('a quiet background job survives shell exit without holding the result open', async () => {
 	const result = await run('sleep 30 & echo $!');
 	const pid = Number(result.output.trim());
 
-	expect(Date.now() - started).toBeLessThan(5000);
-	await until(() => !alive(pid));
+	expect(pid).toBeGreaterThan(1);
+
+	try {
+		expect(alive(pid)).toBe(true);
+	} finally {
+		if (alive(pid)) process.kill(pid, 'SIGKILL');
+	}
 });
 
-test('output is bounded to the last part', async () => {
+test('active background writers drain before their result is returned', async () => {
 	const result = await run(
-		`head -c ${max_command_output + 5000} /dev/zero | tr '\\0' a; echo; echo tail`,
+		'(for i in 1 2 3 4 5 6; do sleep 0.03; echo $i; done) &',
 	);
 
-	expect(result.output.length).toBe(max_command_output);
-	expect(result.omitted).toBeGreaterThan(0);
-	expect(result.output.endsWith('a\ntail\n')).toBe(true);
+	expect(result.output).toBe('1\n2\n3\n4\n5\n6\n');
 });
 
-test('secret-looking variables are hidden; agent sockets, session buses and plain-output settings are kept', () => {
-	const env = command_env({
-		PATH: '/usr/bin',
-		HOME: '/home/me',
-		OPENAI_API_KEY: 'sk-1',
-		ANTHROPIC_API_KEY: 'sk-2',
-		GH_TOKEN: 't',
-		GITHUB_TOKEN: 't',
-		AWS_SECRET_ACCESS_KEY: 'a',
-		AWS_PROFILE: 'p',
-		DB_PASSWORD: 'p',
-		Stripe_Secret: 's',
-		SIGNING_KEY: 'k',
-		SVARNESS_MODEL: 'x/y',
-		DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/bus',
-		SSH_AUTH_SOCK: '/run/agent.sock',
-		GPG_AGENT_INFO: '/run/gpg',
+test('the complete output survives in a private file when the tail is clipped', async () => {
+	const size = max_command_output + 5000;
+
+	const result = await run(
+		`echo head; head -c ${size} /dev/zero | tr '\\0' a; echo; echo tail`,
+	);
+
+	const path = result.full_output_path!;
+	expect(path).toBeDefined();
+
+	try {
+		expect(result.output.length).toBe(max_command_output);
+		expect(result.omitted).toBeGreaterThan(0);
+		expect(result.output.endsWith('a\ntail\n')).toBe(true);
+		expect((await stat(path)).mode & 0o077).toBe(0);
+		expect(await readFile(path, 'utf8')).toBe(
+			`head\n${'a'.repeat(size)}\ntail\n`,
+		);
+	} finally {
+		await rm(path, { force: true });
+	}
+});
+
+test('the shell inherits credentials and pager settings unless explicitly hidden', async () => {
+	const env = {
+		EXAMPLE_API_KEY: 'synthetic',
+		SSH_AUTH_SOCK: '/example',
 		PAGER: 'less',
+	};
+
+	const runner = create_command_runner({ cwd: root, env });
+
+	const result = await runner.run('echo "$EXAMPLE_API_KEY:$PAGER"', {
+		signal: new AbortController().signal,
+		on_output: () => {},
 	});
 
-	expect(env).toEqual({
-		PATH: '/usr/bin',
-		HOME: '/home/me',
-		SSH_AUTH_SOCK: '/run/agent.sock',
-		GPG_AGENT_INFO: '/run/gpg',
-		DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/bus',
-		TERM: 'dumb',
-		NO_COLOR: '1',
-		PAGER: 'cat',
-		GIT_PAGER: 'cat',
-		GIT_EDITOR: 'true',
-		GIT_TERMINAL_PROMPT: '0',
+	expect(result.output).toBe('synthetic:less\n');
+	expect(command_env(env, ['ssh_*', '*KEY'])).toEqual({
+		PAGER: 'less',
 	});
 });
 
@@ -182,7 +191,7 @@ test('the runner hides variables from the command and follows an edited list', a
 
 	expect((await env()).output).not.toContain('secret');
 	expect((await env()).output).toContain('OTHER=shown');
-	hidden = merge_list(['*TOKEN*', 'OTHER'], ['!*TOKEN*']);
+	hidden = ['OTHER'];
 	expect((await env()).output).toContain('MY_TOKEN=secret');
 	expect((await env()).output).not.toContain('OTHER=shown');
 });

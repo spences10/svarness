@@ -93,8 +93,6 @@ export type Request = (
 
 export class ConfigurationError extends Error {}
 
-const max_calls_per_response = 64;
-
 export function user_content(
 	text: string,
 	images: readonly ImageAttachment[],
@@ -176,9 +174,6 @@ function paragraphs(write: (delta: string) => void) {
 }
 
 function check_calls(calls: readonly ToolCall[], ids: Set<string>) {
-	if (calls.length > max_calls_per_response)
-		throw new Error('Too many tool calls in one response.');
-
 	for (const { id } of calls) {
 		if (typeof id !== 'string' || !id.trim() || ids.has(id))
 			throw new Error('Invalid or duplicate tool call ID.');

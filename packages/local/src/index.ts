@@ -40,14 +40,20 @@ export {
 	has_control,
 	inside,
 	invalid_path_chars,
-	list_entries,
-	list_inspected,
 	missing_error,
 	read_bytes,
+	resolve_path,
 	writable_bytes,
 } from './file-checks.ts';
 
-export { coded, for_model, TooLarge } from './read-failure.ts';
+export {
+	image_from_bytes,
+	list_page,
+	read_page,
+	utf8_text,
+} from './file-read.ts';
+
+export { coded, for_model } from './read-failure.ts';
 
 export {
 	create_branch_lander,
@@ -77,10 +83,7 @@ export {
 export {
 	command_env,
 	create_command_runner,
-	default_hidden_env,
-	kept_env,
 	max_command_output,
-	merge_list,
 	run_shell,
 	type CommandRunnerOptions,
 } from './shell.ts';

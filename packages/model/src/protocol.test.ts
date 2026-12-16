@@ -337,18 +337,10 @@ test('invalid change arguments become error results without calling on_change', 
 			extra: '',
 		}),
 		tool_call('4', 'write_file', { path: '  ', contents: '' }),
-		tool_call('5', 'write_file', {
-			path: 'a',
-			contents: 'x'.repeat(262_145),
-		}),
 		{
-			...tool_call('6', 'write_file', { path: 'a', contents: '' }),
+			...tool_call('5', 'write_file', { path: 'a', contents: '' }),
 			argumentsError: 'sensitive malformed JSON',
 		},
-		tool_call('7', 'write_file', {
-			path: 'a',
-			contents: '漢'.repeat(90_000),
-		}),
 	];
 
 	const model = bind_model(async (build) => {
@@ -630,7 +622,7 @@ for (const info of [
 	});
 }
 
-test('bad arguments, unsupported operations, oversized results and thrown failures are safe tool results', async () => {
+test('bad arguments, unsupported operations and thrown failures are safe tool results', async () => {
 	const inputs: string[] = [],
 		requests: Context[] = [];
 
@@ -640,12 +632,12 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 			argumentsError: 'sensitive malformed JSON',
 		},
 		tool_call('2', 'read', { path: 'file', extra: true }),
-		tool_call('3', 'codemode', { code: 'x'.repeat(16_385) }),
+		tool_call('3', 'codemode', { code: 3 }),
 		tool_call('4', 'list', { path: true }),
 		tool_call('5', 'codemode', { code: '  ' }),
 		tool_call('6', 'constructor', {}),
 		tool_call('7', 'read', { path: 'broken' }),
-		tool_call('8', 'read', { path: 'large' }),
+		tool_call('8', 'read', { path: 'large', offset: -1 }),
 	];
 
 	const model = bind_model(
@@ -662,7 +654,6 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 			async read(path) {
 				inputs.push(path);
 
-				if (path === 'large') return 'X'.repeat(32_769);
 				throw new Error('secret-fixture-not-for-provider');
 			},
 		},
@@ -672,7 +663,7 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 	await model.reply(
 		input({ on_event: texts((t) => output.push(t)) }),
 	);
-	expect(inputs).toEqual(['broken', 'large']);
+	expect(inputs).toEqual(['broken']);
 	expect(output).toEqual(['Could not read it.']);
 
 	const results = requests[1].messages.filter(
@@ -687,7 +678,7 @@ test('bad arguments, unsupported operations, oversized results and thrown failur
 	);
 });
 
-test('bounds the calls of a response and rejects ambiguous IDs before executing a batch', async () => {
+test('large batches run in full but ambiguous IDs fail before execution', async () => {
 	let count = 0;
 
 	const files = {
@@ -701,15 +692,21 @@ test('bounds the calls of a response and rejects ambiguous IDs before executing 
 
 	const next = (id: string) => tool_call(id, 'list', { path: '.' });
 
-	for (const batch of [
-		Array.from({ length: 65 }, (_, i) => next(String(i))),
-		[next('a'), next('a')],
-		[next('')],
-	]) {
+	for (const batch of [[next('a'), next('a')], [next('')]]) {
 		const model = bind_model(async () => asking(...batch), files);
 		await rejects(model.reply(input()));
 		expect(count).toBe(0);
 	}
+
+	const calls = Array.from({ length: 65 }, (_, i) => next(String(i)));
+
+	const model = bind_model(
+		async () => (count ? answer : asking(...calls)),
+		files,
+	);
+
+	await model.reply(input());
+	expect(count).toBe(calls.length);
 });
 
 test('a turn has no tool round limit: it runs until the model answers', async () => {
@@ -940,7 +937,7 @@ function memory_context() {
 async function run_with(
 	calls: ToolCall[],
 	context: ContextStore | undefined,
-	read = async () => 'X'.repeat(40_000),
+	codemode = async () => 'X'.repeat(40_000),
 ) {
 	const requests: Context[] = [];
 
@@ -950,7 +947,7 @@ async function run_with(
 
 			return requests.length === 1 ? asking(...calls) : answer;
 		},
-		{ ...fixture(), read },
+		{ ...fixture(), codemode },
 	);
 
 	await model.reply(input({ context }));
@@ -984,18 +981,18 @@ test('context tools are offered only when a context store is present', async () 
 	]);
 });
 
-test('an oversized read is stored and answered with a receipt and a 2 KiB preview', async () => {
+test('a large script result is stored and answered with a receipt and a 2 KiB preview', async () => {
 	const { store, captured } = memory_context();
 
 	const { results } = await run_with(
-		[tool_call('1', 'read', { path: 'README.md' })],
+		[tool_call('1', 'codemode', { code: 'return data' })],
 		store,
 	);
 
 	expect(captured).toEqual([
 		{
-			tool: 'read',
-			summary: 'read README.md',
+			tool: 'codemode',
+			summary: 'codemode',
 			text: 'X'.repeat(40_000),
 		},
 	]);
@@ -1003,19 +1000,24 @@ test('an oversized read is stored and answered with a receipt and a 2 KiB previe
 	expect(result.isError).toBe(false);
 	const text = (result.content[0] as { text: string }).text;
 	expect(text).toContain(
-		'Output of read README.md was 48210 bytes (1203 lines), stored as context source src1 in 12 chunks. Use context_search or context_get to retrieve parts.',
+		'Output of codemode was 48210 bytes (1203 lines), stored as context source src1 in 12 chunks. Use context_search or context_get to retrieve parts.',
 	);
 	expect(text.split('X').length - 1).toBe(2048);
 });
 
-test('without a context store an oversized result is still an error', async () => {
+test('without a context store a large script result keeps its status, start and end', async () => {
 	const { results } = await run_with(
-		[tool_call('1', 'read', { path: 'README.md' })],
+		[tool_call('1', 'codemode', { code: 'return data' })],
 		undefined,
+		async () => `first${'X'.repeat(40_000)}last`,
 	);
 
-	expect(results[0].isError).toBe(true);
-	expect(JSON.stringify(results)).not.toContain('XXXX');
+	expect(results[0].isError).toBe(false);
+	expect(results[0].content[0]).toMatchObject({
+		text: expect.stringMatching(
+			/^firstX+\n\[output omitted\]\nX+last$/,
+		),
+	});
 });
 
 test('context_search and context_get validate strictly and return bounded output', async () => {

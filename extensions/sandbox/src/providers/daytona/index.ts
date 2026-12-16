@@ -1,4 +1,4 @@
-import { shell_read_file } from '../../files.ts';
+import { shell_read_file } from '../../transfer.ts';
 import type { Sandbox, SandboxProvider } from '../../types.ts';
 import type { ProviderOptions } from '../index.ts';
 import { listed_session, session_label } from '../session-label.ts';

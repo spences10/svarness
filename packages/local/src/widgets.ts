@@ -1,5 +1,6 @@
 import type { WidgetSource, WidgetValue } from '@svarness/domain';
 import { basename, dirname } from 'node:path';
+import { resolve_path } from './file-checks.ts';
 import { read_git_status } from './git-status.ts';
 import { debounced, watch_loader, watch_path } from './watch.ts';
 
@@ -32,30 +33,19 @@ function read_error(error: unknown) {
 		: message || 'Cannot read this file.';
 }
 
-function lexical_path(path: string) {
-	return (
-		!path.startsWith('/') &&
-		!path.startsWith('~') &&
-		!path.includes('\\') &&
-		!path.includes('\0') &&
-		path.split('/').every((part) => part !== '..')
-	);
-}
-
 function file_source({
 	cwd,
 	read,
 }: LocalSourceOptions): WidgetSource {
 	return {
 		name: 'file',
-		description:
-			'A file, re-read whenever it changes (workspace files only). Same limits as the read tool.',
+		description: 'A text file, re-read whenever it changes.',
 		args: {
 			path: {
 				type: 'string',
 				required: true,
 				description:
-					'File path, relative to the workspace or absolute.',
+					'File path relative to the workspace (including ../), absolute, or starting with ~/.',
 			},
 		},
 		async start({ path }, emit, signal) {
@@ -82,17 +72,13 @@ function file_source({
 				signal,
 			);
 
-			await load();
-
-			if (signal.aborted || !lexical_path(path)) return;
-			const name = basename(path);
+			if (signal.aborted) return;
+			const file = resolve_path(path, cwd);
+			const name = basename(file);
 			const reload = debounced(100, () => void load(), signal);
 
-			const dir =
-				dirname(path) === '.' ? cwd : `${cwd}/${dirname(path)}`;
-
 			const watching = watch_path(
-				dir,
+				dirname(file),
 				false,
 				(changed) => {
 					if (changed === null || changed === name) reload();
@@ -107,6 +93,8 @@ function file_source({
 					once: true,
 				});
 			}
+
+			await load();
 		},
 	};
 }

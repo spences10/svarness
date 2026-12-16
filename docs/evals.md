@@ -379,7 +379,7 @@ case format and the writing are in `packages/eval-case`, which
   message are not saved.
 - It refuses, naming the reason, when the workspace is not in a git
   repository, the repository has no commits, no turn changed files, a
-  recorded change was over 256 KiB and was not kept
+  recorded change no longer has its starting text
   ([undo-rewind-branch](undo-rewind-branch.md)), or the
   [case name](../packages/eval-case/src/write-case.ts) is invalid or
   taken. During a reply, `/eval save` waits until the reply ends.

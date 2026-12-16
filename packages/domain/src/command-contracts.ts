@@ -24,7 +24,7 @@ export type CommandRun = {
 
 export type CommandRequest = {
 	command: string;
-	timeout_seconds: number;
+	timeout_seconds?: number;
 };
 
 export type CommandResult = {
@@ -32,6 +32,8 @@ export type CommandResult = {
 	timed_out: boolean;
 	output: string;
 	omitted: number;
+	full_output_path?: string;
+	full_output_error?: string;
 };
 
 export type CommandRunner = {
@@ -39,7 +41,7 @@ export type CommandRunner = {
 	run(
 		command: string,
 		options: {
-			timeout_ms: number;
+			timeout_ms?: number;
 			signal: AbortSignal;
 			on_output: (text: string) => void;
 		},

@@ -2,7 +2,8 @@ import { ToolFailure } from '@svarness/core';
 import {
 	max_output_chars,
 	max_script_chars,
-	write_bytes,
+	read_page_bytes,
+	read_page_lines,
 } from '@svarness/domain';
 import { path_exists } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
@@ -221,19 +222,21 @@ test('a full UTF-8 snapshot can be edited and restored, but invalid edits leave 
 	const { writer } = tools;
 	const path = 'src/hello.txt';
 	const before = await writer.snapshot(path, signal);
-	const text = 'é'.repeat((write_bytes - 4) / 2) + '\t\n\r\f';
+	const text = '\ufeffa\0b\t\r\f\x1b\x7f\n' + 'é'.repeat(600_000);
 	expect(await writer.write(path, before, text, signal)).toBe(
 		'applied',
 	);
 	expect(await writer.snapshot(path, signal)).toBe(text);
 
-	for (const invalid of [text + 'x', 'a\0b', '\ud800']) {
-		await rejects(
-			writer.write(path, text, invalid, signal),
-			/Size limit|UTF-8/,
-		);
-		expect(await writer.snapshot(path, signal)).toBe(text);
-	}
+	expect(await tools.read_text(path, signal)).toBe(text);
+	expect(await tools.read(path, signal)).toContain(
+		'\ufeffa\0b\t\r\f\x1b\x7f\n',
+	);
+	expect(await writer.write(path, text + 'x', 'stale', signal)).toBe(
+		'stale',
+	);
+	await rejects(writer.write(path, text, '\ud800', signal), /UTF-8/);
+	expect(await writer.snapshot(path, signal)).toBe(text);
 
 	expect(await writer.write(path, text, before!, signal)).toBe(
 		'applied',
@@ -241,7 +244,7 @@ test('a full UTF-8 snapshot can be edited and restored, but invalid edits leave 
 	expect(await writer.snapshot(path, signal)).toBe(before);
 });
 
-test('writer refuses folders, oversized contents and a cancelled write', async () => {
+test('writer refuses folders and a cancelled write', async () => {
 	const { writer } = tools;
 
 	for (const path of ['src/', 'src/..']) {
@@ -250,10 +253,6 @@ test('writer refuses folders, oversized contents and a cancelled write', async (
 	}
 
 	await rejects(writer.snapshot('src', signal));
-	await rejects(
-		writer.write('big.txt', null, 'x'.repeat(262_145), signal),
-		{ message: /Size limit/ },
-	);
 	await rejects(
 		writer.write('a.txt', null, 'x', AbortSignal.abort()),
 	);
@@ -287,25 +286,60 @@ test('odd paths are left to the operating system, and a missing one is named', a
 	});
 });
 
-test('direct read rejects large or binary files, listing marks omitted entries and honors cancellation', async () => {
-	await writeFile(join(root, 'large'), 'x'.repeat(1_048_577));
-	await rejects(tools.read('large', signal), {
-		message: /larger than the 1048576 byte read limit/,
+test('read pages a large file by line, retaining complete UTF-8 lines', async () => {
+	const huge = 'x'.repeat(1_048_577);
+	const page = 'é'.repeat(read_page_bytes / 2);
+
+	const text =
+		'x\n'.repeat(read_page_lines) + `${huge}\n${page}\nlast\n`;
+
+	await writeFile(join(root, 'large'), text);
+	const first = await tools.read('large', signal);
+	expect(first).toContain(`offset=${read_page_lines + 1}`);
+
+	const read = (offset: number, limit?: number) =>
+		tools.read('large', signal, { offset, limit });
+
+	expect(await read(read_page_lines + 1)).toContain('run_command');
+	expect(await read(read_page_lines + 2)).toContain(
+		`${page}\n\n[Showing`,
+	);
+	expect(await read(read_page_lines + 3)).toBe('last\n');
+	expect(await read(2, 2)).toMatch(/^x\nx\n\n\[.*offset=4/);
+	await rejects(read(read_page_lines + 5), /beyond end of file/);
+});
+
+test('read_image sniffs bytes without consuming the image header', async () => {
+	const image = Buffer.from('GIF89a\0\0');
+	await writeFile(join(root, 'picture'), image);
+
+	const detect = (b: Uint8Array) =>
+		b[0] === 71 ? 'image/gif' : undefined;
+
+	expect(await tools.read_image('picture', signal, detect)).toEqual({
+		mime: 'image/gif',
+		data: image.toString('base64'),
 	});
+	expect(
+		await tools.read_image('src/hello.txt', signal, detect),
+	).toBeUndefined();
+});
 
-	for (const bytes of [[0, 4], [0xff]]) {
-		await writeFile(join(root, 'binary'), Buffer.from(bytes));
-		await rejects(tools.read('binary', signal), { message: /UTF-8/ });
-	}
-
+test('list sorts before the default or requested entry limit and honors cancellation', async () => {
 	await Promise.all(
-		Array.from({ length: 101 }, (_, i) =>
+		Array.from({ length: 500 }, (_, i) =>
 			writeFile(join(root, `entry${i}`), ''),
 		),
 	);
 	const lines = (await tools.list('.', signal)).split('\n');
-	expect(lines).toHaveLength(101);
-	expect(lines.at(-1)).toBe('[listing truncated]');
+	expect(lines.at(-1)).toContain('Entry limit 500 reached');
+	expect(lines).not.toContain('src/');
+	expect(await tools.list('.', signal, { limit: 1 })).toMatch(
+		/^entry0\n\n\[.*limit=2/,
+	);
+	expect(await tools.list('.', signal, { limit: 501 })).toMatch(
+		/entry99\nsrc\/$/,
+	);
 	await rejects(tools.read('src/hello.txt', AbortSignal.abort()));
 	await rejects(tools.list('.', AbortSignal.abort()));
 });
@@ -337,36 +371,39 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 	);
 });
 
-test('sandbox bounds source, output, VM memory, call count and computation time', async () => {
-	await rejects(
-		tools.codemode(' '.repeat(max_script_chars + 1), signal),
-		{ message: new RegExp(String(max_script_chars)) },
-	);
-
+test('codemode preserves large output for context capture and bounds VM memory', async () => {
 	const output = await tools.codemode(
 		`return "x".repeat(${max_output_chars + 1})`,
 		signal,
 	);
 
-	expect(output).toHaveLength(max_output_chars);
-	expect(output.endsWith('[output truncated]')).toBe(true);
-	await rejects(
-		tools.codemode(
-			'return new ArrayBuffer(32 * 1024 * 1024).byteLength',
-			signal,
-		),
+	expect(output).toBe('x'.repeat(max_output_chars + 1));
+
+	const allocate =
+		'return new ArrayBuffer(32 * 1024 * 1024).byteLength';
+
+	expect(await tools.codemode(allocate, signal)).toBe(
+		String(32 * 1024 * 1024),
 	);
-	await rejects(
-		tools.codemode(
-			'for(let i=0;i<17;i++) await tools.list({})',
-			signal,
-		),
-		{ message: /16 tool calls\. Read fewer files/ },
-	);
-	await rejects(tools.codemode('while(true){}', signal), {
-		message: /timeout/,
+	await rejects(tools.view_script(allocate, signal));
+});
+
+test('only views restrict script length and file calls', async () => {
+	const batch = `for (let i=0; i<17; i++) await tools.list({}); return 17`;
+	const source = batch.padEnd(max_script_chars + 1);
+	expect(await tools.codemode(source, signal)).toBe('17');
+	await rejects(tools.view_script(source, signal), {
+		message: new RegExp(String(max_script_chars)),
 	});
-	expect(await tools.codemode('return 2+2', signal)).toBe('4');
+	await rejects(tools.view_script(batch, signal), {
+		message: /16 file calls/,
+	});
+	expect(
+		await tools.view_script(
+			'return Object.keys(tools).sort()',
+			signal,
+		),
+	).toEqual(['list', 'read']);
 });
 
 test('view scripts return fresh JSON data and reject non-JSON, oversized or failing results', async () => {
@@ -480,7 +517,6 @@ const not_found = (path: string) =>
 
 test('read and list fail with ToolFailure messages written for the model', async () => {
 	await writeFile(join(root, 'file.txt'), 'x');
-	await writeFile(join(root, 'large'), 'x'.repeat(1_048_577));
 
 	const cases = [
 		[() => tools.read('nope/a.txt', signal), not_found('nope/a.txt')],
@@ -496,10 +532,6 @@ test('read and list fail with ToolFailure messages written for the model', async
 		[
 			() => tools.list('file.txt', signal),
 			'file.txt is not a directory. Use read if it is a file.',
-		],
-		[
-			() => tools.read('large', signal),
-			"large is larger than the 1048576 byte read limit, and read has no offset or limit. Use run_command to see part of it, for example head -c 100000 or sed -n '1,200p'.",
 		],
 		[
 			() => tools.read('', signal),
@@ -534,13 +566,11 @@ test('outside paths are echoed as given', async () => {
 });
 
 test('read and list messages carry no stack and no host path the model did not give', async () => {
-	await writeFile(join(root, 'large'), 'x'.repeat(1_048_577));
-
 	for (const run of [
 		() => tools.read('missing/deep.txt', signal),
 		() => tools.read('src', signal),
 		() => tools.list('src/hello.txt', signal),
-		() => tools.read('large', signal),
+		() => tools.read('src/hello.txt', signal, { offset: 20 }),
 	]) {
 		const { message } = await failure(run());
 		expect(message).not.toContain(parent);
@@ -550,7 +580,7 @@ test('read and list messages carry no stack and no host path the model did not g
 });
 
 test('other read errors are not ToolFailures, so the model never sees them', async () => {
-	await writeFile(join(root, 'binary'), Buffer.from([0, 4]));
+	await writeFile(join(root, 'binary'), Buffer.from([0xff]));
 	execFileSync('mkfifo', [join(root, 'pipe')]);
 
 	for (const name of ['binary', 'pipe'])

@@ -35,6 +35,10 @@ type ArchitectureApi = Pick<
 
 export type Architecture = {
 	lookup(path: string, topic: string): string | undefined;
+	preview(
+		before: string,
+		input: ExtensionJsonObject,
+	): string | undefined;
 	inspect(
 		path: string,
 		propose: (before: string | null) => string | undefined,
@@ -60,17 +64,6 @@ function report_text(
 		'Fix the source of the change. For generated code, update the generator, regenerate and verify the public API. If you cannot resolve it, report what remains.',
 		`Tool output:\n${output}${advice}`,
 	].join('\n');
-}
-
-function preview(
-	before: string | null,
-	old_text: string,
-	new_text: string,
-) {
-	if (before === null || !old_text) return;
-	const parts = before.split(old_text);
-
-	if (parts.length === 2) return parts.join(new_text);
 }
 
 export default function architecture(api: ArchitectureApi) {
@@ -132,11 +125,7 @@ export default function architecture(api: ArchitectureApi) {
 				if (name === 'write_file')
 					return api.helpers.text(input.contents);
 
-				return preview(
-					before,
-					api.helpers.text(input.old_text),
-					api.helpers.text(input.new_text),
-				);
+				if (before !== null) return project.preview(before, input);
 			},
 		);
 

@@ -5,7 +5,6 @@
 		"project_trust": "ask",
 		"ask_user": "on",
 		"sandbox_prompt": "on",
-		"diff_lines": "12",
 		"agent_limit": "4",
 		"context_window": "",
 		"compaction": "pi",
@@ -23,6 +22,7 @@
 		"git_diff": "off",
 		"activity_display": "compact",
 		"badge_style": "solid",
+		"diff_lines": "12",
 		"widget_width": "60",
 		"reduce_motion": "off",
 		"splash": "on",
@@ -52,29 +52,5 @@
 		"session_days": "0",
 		"undo_days": "0",
 		"context_window:openai-codex/gpt-6.3-astra": "872000"
-	},
-	"lists": {
-		"hidden_env": [
-			"*TOKEN*",
-			"*SECRET*",
-			"*PASSWORD*",
-			"*PASSWD*",
-			"*API_KEY*",
-			"*APIKEY*",
-			"*_KEY",
-			"*CREDENTIAL*",
-			"*PRIVATE*",
-			"AWS_*",
-			"AZURE_*",
-			"GOOGLE_APPLICATION_CREDENTIALS",
-			"OPENAI_*",
-			"ANTHROPIC_*",
-			"GEMINI_*",
-			"GH_TOKEN",
-			"GITHUB_TOKEN",
-			"NPM_TOKEN",
-			"DATABASE_URL",
-			"SVARNESS_*"
-		]
 	}
 }

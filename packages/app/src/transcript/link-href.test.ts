@@ -6,7 +6,7 @@ import {
 	symlink,
 	writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vite-plus/test';
@@ -16,7 +16,7 @@ import {
 	set_link_root,
 } from './link-href.ts';
 
-test('relative and workspace links become absolute file URLs, other schemes stay', () => {
+test('paths become absolute file URLs, handler links keep their target', () => {
 	set_link_root('/work/project');
 	expect(link_href('README.md')).toBe(
 		'file:///work/project/README.md',
@@ -32,10 +32,15 @@ test('relative and workspace links become absolute file URLs, other schemes stay
 	expect(link_href('docs/a%20b#c.md', 'path')).toBe(
 		'file:///work/project/docs/a%2520b%23c.md',
 	);
-	expect(link_href('../outside')).toBe('');
+	expect(link_href('../outside')).toBe('file:///work/outside');
+	expect(link_href('~/notes.txt')).toBe(
+		pathToFileURL(join(homedir(), 'notes.txt')).href,
+	);
+	expect(link_href('FILE:///tmp/notes')).toBe('file:///tmp/notes');
+	expect(link_href('a%00b')).toBe('');
 });
 
-test('a preview requires both the link and its target inside the workspace', async () => {
+test('previews follow symlinks across the workspace boundary', async () => {
 	const scratch = await mkdtemp(
 		join(await realpath(tmpdir()), 'preview-'),
 	);
@@ -57,14 +62,18 @@ test('a preview requires both the link and its target inside the workspace', asy
 			label: 'notes.txt',
 		});
 
-		for (const href of [
-			link_href('link'),
-			pathToFileURL(outside).href,
-			pathToFileURL(incoming).href,
-		])
-			await expect(preview_path(href)).rejects.toThrow(
-				'Only workspace files',
-			);
+		expect(await preview_path(link_href('link'))).toEqual({
+			file: outside,
+			label: 'link',
+		});
+		expect(await preview_path(link_href(outside))).toEqual({
+			file: outside,
+			label: '../outside.txt',
+		});
+		expect(await preview_path(pathToFileURL(incoming).href)).toEqual({
+			file: inside,
+			label: '../incoming',
+		});
 	} finally {
 		set_link_root('');
 		await rm(scratch, { recursive: true, force: true });

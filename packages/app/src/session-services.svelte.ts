@@ -130,11 +130,13 @@ type Desktop = Pick<
 	'open_url' | 'copy_text' | 'read_clipboard'
 >;
 
+type SessionTools = Pick<
+	Awaited<ReturnType<typeof create_workspace_tools>>,
+	'list_files' | 'codemode' | 'read_text'
+>;
+
 function tool_services(
-	tools: Pick<
-		Awaited<ReturnType<typeof create_workspace_tools>>,
-		'list_files' | 'read'
-	>,
+	tools: SessionTools,
 	desktop: Desktop,
 	signal: AbortSignal,
 ): Desktop & Pick<AppServices, 'list_files' | 'read_file'> {
@@ -145,7 +147,7 @@ function tool_services(
 		list_files: (dir, request) =>
 			tools.list_files(dir, until_closed(request)),
 		read_file: (path, request) =>
-			tools.read(path, until_closed(request)),
+			tools.read_text(path, until_closed(request)),
 		...desktop,
 	};
 }
@@ -331,10 +333,7 @@ export function bind_session_services(
 	chat: Conversation,
 	stores: SessionStores,
 	workspace: string,
-	tools: Pick<
-		Awaited<ReturnType<typeof create_workspace_tools>>,
-		'list_files' | 'codemode' | 'read'
-	>,
+	tools: SessionTools,
 	desktop: Desktop = { open_url, copy_text, read_clipboard },
 ) {
 	const { history, telemetry, session_model } = stores;

@@ -6,10 +6,10 @@ description:
 
 # Context sidecar
 
-When a
-[workspace tool result](../packages/model/src/tools/workspace.ts)
-exceeds 16,384 UTF-16 code units, the sidecar stores the text locally.
-The model gets a source ID, byte and chunk counts, and the first 2,048
+When [shell](../packages/model/src/tools/command.ts) or
+[codemode output](../packages/model/src/tools/workspace.ts) exceeds
+16,384 UTF-16 code units, the sidecar stores the text locally. The
+model gets a source ID, byte and chunk counts, and the first 2,048
 code units. The byte count is not the threshold.
 
 - `context_search {query}`: search stored chunks by keyword.
@@ -17,9 +17,9 @@ code units. The byte count is not the threshold.
   optional inclusive range. If more chunks remain, the result tells
   you where to continue.
 
-With Context sidecar off in F2, an oversized file read returns an
-error. [Shell commands](../packages/model/src/tools/command.ts) return
-the end of the output instead.
+[File reads](commands.md#tools) return pages directly, with or without
+the sidecar. With Context sidecar off in F2, long shell and codemode
+results show the beginning and end of the output.
 
 [Stored output](../packages/context/src/context.ts) is unencrypted and
 scoped to the workspace and session. At

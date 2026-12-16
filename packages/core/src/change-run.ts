@@ -4,6 +4,7 @@ import type {
 	FileChange,
 	WorkspaceWriter,
 } from '@svarness/domain';
+import { apply_edits } from '@svarness/rules';
 import { change_marker } from './markers.ts';
 
 type FileRequest =
@@ -24,20 +25,11 @@ function new_text(
 			error: `${path} does not exist. Use write_file to create it.`,
 		};
 
-	const count = request.old_text
-		? before.split(request.old_text).length - 1
-		: 0;
-
-	if (count !== 1)
-		return {
-			error: count
-				? `old_text matches ${count} places in ${path}; include more surrounding text.`
-				: `old_text was not found in ${path}. Read the file and copy the text exactly.`,
-		};
-
-	return {
-		text: before.replace(request.old_text, () => request.new_text),
-	};
+	return apply_edits(
+		before,
+		'edits' in request ? request.edits : [request],
+		path,
+	);
 }
 
 function change_text(

@@ -1,4 +1,10 @@
-import { check_script, quote, run_script } from './files.ts';
+import { posix } from 'node:path';
+import {
+	check_script,
+	guest_file_script,
+	quote,
+	run_script,
+} from './files.ts';
 import type { Sandbox } from './types.ts';
 
 export const write_chunk_bytes = 48 * 1024;
@@ -30,7 +36,7 @@ export async function write_sandbox_file(
 
 	await shell_step(
 		sandbox,
-		`mkdir -p "$(dirname ${quote(path)})" && : > ${part}`,
+		`mkdir -p -- ${quote(posix.dirname(path))} && : > ${part}`,
 		signal,
 	);
 
@@ -74,10 +80,45 @@ export async function read_sandbox_file(
 		new Map([[6, `${path} is larger than ${max_bytes} bytes.`]]),
 	);
 
-	const resolved = checked.trim();
+	return Buffer.from(
+		await download_file(sandbox, checked.trim(), signal),
+	);
+}
 
-	if (sandbox.download)
-		return Buffer.from(await sandbox.download(resolved, signal));
+export async function shell_read_file(
+	sandbox: Pick<Sandbox, 'shell' | 'root' | 'download'>,
+	path: string,
+	max_bytes: number,
+	signal?: AbortSignal,
+) {
+	const absolute = posix.resolve(sandbox.root, path);
+	const too_large = `Size limit is ${max_bytes} bytes; select a smaller file.`;
+
+	const output = await run_script(
+		sandbox,
+		guest_file_script,
+		[sandbox.root, absolute, String(max_bytes)],
+		signal,
+		new Map([
+			[5, 'Expected a regular file.'],
+			[6, too_large],
+		]),
+	);
+
+	const resolved = output.slice(0, -1);
+	const content = await download_file(sandbox, resolved, signal);
+
+	if (content.length > max_bytes) throw new Error(too_large);
+
+	return { path: resolved, content };
+}
+
+async function download_file(
+	sandbox: Pick<Sandbox, 'shell' | 'download'>,
+	resolved: string,
+	signal?: AbortSignal,
+) {
+	if (sandbox.download) return sandbox.download(resolved, signal);
 
 	const size = Number(
 		(
@@ -101,7 +142,7 @@ export async function read_sandbox_file(
 
 	if (content.length !== size)
 		throw new Error(
-			`${path} changed while it was read: expected ${size} bytes, got ${content.length}.`,
+			`${resolved} changed while it was read: expected ${size} bytes, got ${content.length}.`,
 		);
 
 	return content;

@@ -313,7 +313,7 @@ test('a reverted change still counts as written, and an undone turn is not saved
 	).toContain('turn 1');
 });
 
-test('it refuses outside a repository, with no turn that changed files, over a change too large to keep, and for a name that exists', async () => {
+test('it refuses outside a repository, with no turn that changed files, without the starting text, and for a name that exists', async () => {
 	const plain = join(scratch, 'plain');
 	await mkdir(plain);
 
@@ -337,7 +337,7 @@ test('it refuses outside a repository, with no turn that changed files, over a c
 			session(['x', [{ ...change('', ''), omitted: true }]]),
 			at(root),
 		),
-	).rejects.toThrow('256 KiB');
+	).rejects.toThrow('starting text was not kept');
 
 	expect(
 		await readdir(join(root, '.svarness')).catch(() => []),

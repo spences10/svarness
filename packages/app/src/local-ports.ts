@@ -24,5 +24,6 @@ export const command_options = (
 
 export const local_sources = (
 	cwd: string,
-	tools: Pick<LocalSourceOptions, 'read'>,
-): WidgetSource[] => create_local_sources({ cwd, read: tools.read });
+	tools: { read_text: LocalSourceOptions['read'] },
+): WidgetSource[] =>
+	create_local_sources({ cwd, read: tools.read_text });

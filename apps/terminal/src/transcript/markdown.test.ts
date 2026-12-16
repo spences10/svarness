@@ -366,7 +366,8 @@ test('file links show only their text and open an absolute file URL', async () =
 			.join('');
 
 		expect(underlined).toContain('local');
-		expect(underlined).not.toMatch(/other|web/);
+		expect(underlined).toContain('other');
+		expect(underlined).not.toContain('web');
 	} finally {
 		set_link_root('');
 		await ui.dispose();

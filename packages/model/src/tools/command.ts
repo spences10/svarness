@@ -3,32 +3,28 @@ import {
 	type Tool,
 	type ToolCall,
 } from '@earendil-works/pi-ai';
-import {
-	default_timeout_seconds,
-	max_output_chars,
-	max_script_chars,
-	type ContextStore,
-	type ReplyInput,
+import type {
+	CommandRequest,
+	ContextStore,
+	ReplyInput,
 } from '@svarness/domain';
 import { bounded_result, tool_result } from './workspace.ts';
 
 export const command_tool_name = 'run_command';
-export const max_timeout_seconds = 600;
+
+// Larger delays overflow Node timers and fire almost immediately.
+const max_timer_seconds = 2_147_483_647 / 1000;
 
 const parameters: Tool['parameters'] = {
 	type: 'object',
 	properties: {
 		command: {
 			type: 'string',
-			minLength: 1,
-			maxLength: max_script_chars,
-			description: `The command line, at most ${max_script_chars} characters.`,
+			description: 'The shell command to execute.',
 		},
 		timeout_seconds: {
-			type: 'integer',
-			minimum: 1,
-			maximum: max_timeout_seconds,
-			description: `Seconds before the command is stopped. Default ${default_timeout_seconds}, at most ${max_timeout_seconds}.`,
+			type: 'number',
+			description: 'Optional timeout in seconds. No default timeout.',
 		},
 	},
 	required: ['command'],
@@ -38,23 +34,25 @@ const parameters: Tool['parameters'] = {
 export const command_tool: Tool = {
 	name: command_tool_name,
 	description:
-		'Run a shell command with bash -c in the workspace root: builds, tests, git, package managers. Stdout and stderr come back together with the exit code. No stdin, so commands that prompt fail or time out. Background jobs are stopped when the command ends. Secret-looking environment variables are removed.',
+		'Run a shell command with bash -c in the workspace root. Stdout and stderr come back together with the exit code. No stdin. Redirect output for long-running background jobs.',
 	parameters,
 	constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 };
 
-type CommandArgs = { command: string; timeout_seconds?: number };
-
-function parse_args(call: ToolCall): CommandArgs | undefined {
+function parse_args(call: ToolCall): CommandRequest | undefined {
 	try {
-		const args: CommandArgs = validateToolArguments(
+		const args: CommandRequest = validateToolArguments(
 			command_tool,
 			call,
 		);
 
-		return args.command.trim() && !args.command.includes('\0')
-			? args
-			: undefined;
+		const seconds = args.timeout_seconds;
+
+		if (
+			seconds === undefined ||
+			(seconds > 0 && seconds <= max_timer_seconds)
+		)
+			return args;
 	} catch {
 		return undefined;
 	}
@@ -71,26 +69,12 @@ export async function run_command_call(
 	if (!args)
 		return tool_result(
 			call,
-			`Invalid ${command_tool_name} arguments: expected a non-empty command string and an optional timeout_seconds from 1 to ${max_timeout_seconds}.`,
+			`Invalid ${command_tool_name} arguments: expected a command string and an optional positive timeout_seconds up to ${max_timer_seconds}.`,
 			true,
 		);
-	const { command } = args;
 	on_tool?.(command_tool_name);
 
-	const outcome = await on_command({
-		command,
-		timeout_seconds: args.timeout_seconds ?? default_timeout_seconds,
-	});
+	const outcome = await on_command(args);
 
-	const output =
-		context || outcome.text.length <= max_output_chars
-			? outcome
-			: {
-					...outcome,
-					text:
-						'[earlier output omitted]\n' +
-						outcome.text.slice(-(max_output_chars - 100)),
-				};
-
-	return bounded_result(call, output, `$ ${command}`, context);
+	return bounded_result(call, outcome, `$ ${args.command}`, context);
 }

@@ -122,10 +122,15 @@ const running_scripts = (): WorkspaceTools => ({
 	codemode: async (_code, signal, extra = []) =>
 		JSON.stringify(
 			await Promise.all(
-				extra.map(async (tool) => [
-					tool.name,
-					(await tool.run({ text: 'x' }, signal)).text.toLowerCase(),
-				]),
+				extra.map(async (tool) => {
+					const field = ['read', 'list'].includes(tool.name)
+						? 'path'
+						: 'text';
+
+					const result = await tool.run({ [field]: 'x' }, signal);
+
+					return [tool.name, result.text.toLowerCase()];
+				}),
 			),
 		),
 });
@@ -226,6 +231,8 @@ test('codemode gets the tools scripts may call, with their results as they are',
 		[
 			false,
 			JSON.stringify([
+				['read', ''],
+				['list', ''],
 				['both', 'echo "x"'],
 				['mcp__docs__find', 'key secret'],
 			]),
@@ -233,19 +240,25 @@ test('codemode gets the tools scripts may call, with their results as they are',
 	]);
 });
 
-test('codemode gets the very tools the reply was given', async () => {
-	const given: ExtraTool[] = [{ ...scripted }];
-	let passed: readonly ExtraTool[] = [];
+test('a script-only call runs the supplied tool and gets its own call id', async () => {
+	const calls: string[] = [];
 
-	const tools: WorkspaceTools = {
-		...running_scripts(),
-		codemode: async (_code, _signal, extra = []) => {
-			passed = extra;
+	const { results } = await run(
+		[call('codemode', { code: 'return 1' })],
+		[
+			{
+				...scripted,
+				async run(args, signal, id) {
+					if (id) calls.push(id);
 
-			return '';
-		},
-	};
+					return scripted.run(args, signal, id);
+				},
+			},
+		],
+		running_scripts(),
+	);
 
-	await run([call('codemode', { code: 'return 1' })], given, tools);
-	expect(passed[0]).toBe(given[0]);
+	expect(results[0][0]).toBe(false);
+	expect(calls).toHaveLength(1);
+	expect(calls[0]).not.toBe('c1');
 });

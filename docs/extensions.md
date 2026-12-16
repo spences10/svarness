@@ -9,8 +9,9 @@ Bundled extensions and files you load use the same
 [ExtensionApi](../packages/domain/src/extension-api.ts) and
 [registry](../apps/terminal/src/extensions/user/registry.ts). The
 [build](../apps/terminal/build.ts) publishes the types with
-`svarness`. See [Custom extensions](custom-extensions.md) for
-examples.
+`svarness`. See [Custom extensions](custom-extensions.md) for the API
+and [Extension examples](extension-examples.md) for copyable tool
+rules.
 
 ## Startup and reload
 

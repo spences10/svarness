@@ -55,7 +55,7 @@ const session = bind_session_services(
 		(s) => s,
 	),
 	cwd,
-	{ list_files: unused, codemode: unused, read: unused },
+	{ list_files: unused, codemode: unused, read_text: unused },
 );
 
 const { services } = session;

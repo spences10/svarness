@@ -1,122 +1,93 @@
-import type { WorkspaceTools } from '@svarness/domain';
 import {
-	bounded_output,
+	image_header_bytes,
+	type WorkspaceTools,
+} from '@svarness/domain';
+import {
 	coded,
 	for_model,
-	invalid_path_chars,
-	list_entries,
-	list_inspected,
-	read_bytes,
+	image_from_bytes,
+	list_page,
+	read_page,
 	run_codemode,
 	run_view_script,
-	TooLarge,
+	utf8_text,
 } from '@svarness/local';
 import { list_script, run_script, ScriptFailure } from './files.ts';
-import {
-	sandbox_paths,
-	utf8_text,
-	type SandboxPaths,
-} from './paths.ts';
+import { sandbox_paths } from './paths.ts';
 import type { Sandbox } from './types.ts';
 import { create_sandbox_writer } from './writer.ts';
 
-async function list_folder(
-	sandbox: Sandbox,
-	paths: SandboxPaths,
-	path: string,
-	signal: AbortSignal,
-) {
-	const { root } = sandbox;
-
-	const output = await run_script(
-		sandbox,
-		list_script,
-		[root, paths.locate(path)],
-		signal,
-	);
-
-	const lines = output.split('\n').filter(Boolean).slice(1);
-	const entries: string[] = [];
-	let omitted = lines.length > list_inspected;
-
-	for (const line of lines.slice(0, list_inspected)) {
-		const name = line.slice(1);
-
-		if (line[0] === 'o' || invalid_path_chars(name)) continue;
-
-		if (entries.length === list_entries) {
-			omitted = true;
-			break;
-		}
-
-		entries.push(name + (line[0] === 'd' ? '/' : ''));
-	}
-
-	entries.sort();
-
-	if (omitted) entries.push('[listing truncated]');
-
-	return bounded_output(entries.join('\n') || '(no visible entries)');
-}
-
-const sandbox_path_forms =
-	'relative to the workspace root (. is the root)';
-
-async function coded_failure<T>(run: () => Promise<T>) {
-	try {
-		return await run();
-	} catch (error) {
-		if (!(error instanceof ScriptFailure)) throw error;
-
-		if (error.exit_code === 3) throw coded('ENOENT');
-
-		if (error.exit_code === 7) throw coded('EISDIR');
-
-		if (error.exit_code === 6) throw new TooLarge(read_bytes);
-
-		throw error;
-	}
-}
-
 export function create_sandbox_tools(sandbox: Sandbox) {
-	const paths = sandbox_paths(sandbox.root);
+	const paths = sandbox_paths(sandbox);
 
-	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
-		read: (path, signal) =>
-			for_model(
-				'read',
-				path,
-				signal,
-				() =>
-					coded_failure(async () => {
-						const file = await sandbox.read_file(
-							paths.locate(path),
-							read_bytes,
-							signal,
-						);
+	function access<T>(
+		verb: 'read' | 'list',
+		path: string,
+		signal: AbortSignal,
+		run: (absolute: string) => Promise<T>,
+	) {
+		return for_model(verb, path, signal, async () => {
+			try {
+				return await run(await paths.locate(path, signal));
+			} catch (error) {
+				if (!(error instanceof ScriptFailure)) throw error;
 
-						return utf8_text(file.content);
-					}),
-				sandbox_path_forms,
+				if (error.exit_code === 3) throw coded('ENOENT');
+
+				if (error.exit_code === 7) throw coded('EISDIR');
+
+				if (verb === 'list' && error.exit_code === 5)
+					throw coded('ENOTDIR');
+
+				throw error;
+			}
+		});
+	}
+
+	const files: Required<
+		Pick<WorkspaceTools, 'read' | 'read_text' | 'read_image' | 'list'>
+	> = {
+		read: (path, signal, options) =>
+			access('read', path, signal, async (file) =>
+				read_page(
+					[await paths.content(file, signal)],
+					signal,
+					options,
+				),
 			),
-		list: (path, signal) =>
-			for_model(
-				'list',
-				path,
-				signal,
-				() =>
-					coded_failure(() =>
-						list_folder(sandbox, paths, path, signal).catch(
-							(error) => {
-								throw error instanceof ScriptFailure &&
-									error.exit_code === 5
-									? coded('ENOTDIR')
-									: error;
-							},
-						),
-					),
-				sandbox_path_forms,
+		read_text: (path, signal) =>
+			access('read', path, signal, async (file) =>
+				utf8_text(await paths.content(file, signal)),
 			),
+		read_image: (path, signal, detect) =>
+			access('read', path, signal, async (file) => {
+				const header = await run_script(
+					sandbox,
+					'[ -f "$1" ] || exit 0; head -c "$2" < "$1" | base64',
+					[file, String(image_header_bytes)],
+					signal,
+				);
+
+				if (detect(Buffer.from(header, 'base64')))
+					return image_from_bytes(
+						await paths.content(file, signal),
+						detect,
+					);
+			}),
+		list: (path, signal, options) =>
+			access('list', path, signal, async (directory) => {
+				const output = await run_script(
+					sandbox,
+					list_script,
+					[directory],
+					signal,
+				);
+
+				return list_page(
+					output.split('\0').filter(Boolean),
+					options?.limit,
+				);
+			}),
 	};
 
 	return {

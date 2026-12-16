@@ -2,7 +2,6 @@ import {
 	default_agent_limit,
 	default_queue_modes,
 } from '@svarness/domain';
-import { default_hidden_env, merge_list } from '@svarness/local';
 import {
 	default_badge_style,
 	spinners,
@@ -154,7 +153,7 @@ export const fields: readonly Field[] = [
 	{
 		key: 'context_sidecar',
 		label: 'Context sidecar',
-		hint: 'Store oversized tool output locally so the model can search it instead of erroring.',
+		hint: 'Store long shell and codemode results locally so the model can search them.',
 		kind: 'choice',
 		options: [
 			{ value: 'on', label: 'On' },
@@ -217,9 +216,9 @@ export const fields: readonly Field[] = [
 	{
 		key: 'shell_env',
 		label: 'Hidden env vars',
-		hint: `Variable name globs removed before a command runs, comma-separated (*_DSN). Defaults: ${default_hidden_env.join(', ')}. !entry removes a default.`,
+		hint: 'Hide variables from local commands by name, comma-separated (*_DSN). None hidden by default.',
 		kind: 'text',
-		placeholder: 'defaults only',
+		placeholder: 'none',
 	},
 	...queue_fields,
 	...sandbox_fields,
@@ -305,7 +304,9 @@ export class Settings {
 	database?: DatabaseView;
 	mcp?: McpServersView;
 	hidden_env = $derived(
-		merge_list(default_hidden_env, comma_list(this.shell_env)),
+		comma_list(this.shell_env).filter(
+			(entry) => !entry.startsWith('!'),
+		),
 	);
 	turn_options = turn_options_of(this);
 	requests = () => request_settings(this);
