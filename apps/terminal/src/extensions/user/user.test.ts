@@ -2,9 +2,11 @@ import { ExtensionSettings } from '@svarness/app/settings/extension-settings.sve
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
 import type { HookedCall } from '@svarness/domain';
+import { create_workspace_tools } from '@svarness/local';
 import {
 	built_in_tool_names,
 	open_trust_store,
+	run_call,
 } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
@@ -368,14 +370,35 @@ test('the documented examples confirm destructive commands and redact results', 
 	expect(asked[0]).toContain('git clean -fd');
 
 	const token = `ghp_${'a1B2'.repeat(9)}`;
+	write(join(cwd, '.env'), `GITHUB_TOKEN=${token}`);
+	const tools = await create_workspace_tools(cwd);
 
-	expect(
-		await slot.hooks.after!(
-			{ name: 'read', input: {} },
-			{ text: `token ${token}`, is_error: false },
-			signal(),
-		),
-	).not.toContain(token);
+	const read = async (hooks?: typeof slot.hooks) => {
+		const { result } = await run_call(
+			{
+				type: 'toolCall',
+				id: 'read',
+				name: 'read',
+				arguments: { path: '.env' },
+			},
+			{ messages: [], signal: signal(), on_event() {}, hooks },
+			() => {},
+			tools,
+		);
+
+		expect(result.isError).toBe(false);
+
+		return result.content;
+	};
+
+	expect(await read()).toEqual([
+		{ type: 'text', text: `GITHUB_TOKEN=${token}` },
+	]);
+	const masked = await read(slot.hooks);
+	expect(masked).toMatchObject([
+		{ type: 'text', text: expect.stringContaining('GITHUB_TOKEN=') },
+	]);
+	expect(JSON.stringify(masked)).not.toContain(token);
 });
 
 test('the coding-preferences example blocks what its rules name and lets the rest through', async () => {

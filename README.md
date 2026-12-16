@@ -194,6 +194,7 @@ MCP, sandbox and talk packages. See
 pnpm run format                   # apply Vite+ formatting and lint fixes
 pnpm run check                     # lint, format, types and repo checks
 pnpm run test                      # offline, all workspace packages
+pnpm run test:tool-parity          # offline regression tests for tool access and defaults
 ```
 
 `pnpm run test:mutation` runs Stryker separately from the normal

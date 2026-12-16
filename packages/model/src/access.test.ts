@@ -7,6 +7,7 @@ import {
 	type AuthInteraction,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
+import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import {
 	mkdtempSync,
 	readFileSync,
@@ -79,9 +80,17 @@ test('providers offer their subscription and API key methods and recognise store
 			.map((p) => [p.id, p.methods.map((m) => m.type)]),
 	);
 
-	expect(methods.get('openai')).toEqual(['oauth', 'api_key']);
-	expect(methods.get('openrouter')).toEqual(['oauth', 'api_key']);
-	expect(methods.get('openai-codex')).toEqual(['oauth']);
+	for (const provider of builtinModels().getProviders()) {
+		if (!provider.getModels().length) continue;
+		const offered = methods.get(provider.id);
+
+		if (provider.auth.oauth)
+			expect(offered, provider.id).toContain('oauth');
+
+		if (provider.auth.apiKey?.login)
+			expect(offered, provider.id).toContain('api_key');
+	}
+
 	writeFileSync(
 		path,
 		JSON.stringify({

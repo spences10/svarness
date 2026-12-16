@@ -152,19 +152,23 @@ test('the complete output survives in a private file when the tail is clipped', 
 test('the shell inherits credentials and pager settings unless explicitly hidden', async () => {
 	const env = {
 		EXAMPLE_API_KEY: 'synthetic',
+		PARITY_TOKEN: 'fixture',
 		SSH_AUTH_SOCK: '/example',
 		PAGER: 'less',
 	};
 
 	const runner = create_command_runner({ cwd: root, env });
 
-	const result = await runner.run('echo "$EXAMPLE_API_KEY:$PAGER"', {
-		signal: new AbortController().signal,
-		on_output: () => {},
-	});
+	const result = await runner.run(
+		'echo "$EXAMPLE_API_KEY:$PARITY_TOKEN:$PAGER"',
+		{
+			signal: new AbortController().signal,
+			on_output: () => {},
+		},
+	);
 
-	expect(result.output).toBe('synthetic:less\n');
-	expect(command_env(env, ['ssh_*', '*KEY'])).toEqual({
+	expect(result.output).toBe('synthetic:fixture:less\n');
+	expect(command_env(env, ['ssh_*', '*KEY', '*TOKEN*'])).toEqual({
 		PAGER: 'less',
 	});
 });

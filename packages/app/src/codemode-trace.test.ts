@@ -10,10 +10,15 @@ import {
 	open_observability,
 } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { existsSync, mkdtempDisposableSync } from 'node:fs';
+import {
+	existsSync,
+	mkdtempDisposableSync,
+	readFileSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 
 const reply: ModelReply = {
 	role: 'assistant',
@@ -85,21 +90,29 @@ test('parallel script calls have one parent, no additional chat events and no pa
 
 	const source = script_model(`
 		await Promise.all([tools.read({path:'hidden'}), tools.list()]);
+		const found = await tools.mcp__example__search({query:'match'});
 		try { await tools.mcp__example__search({query:'hidden'}) }
-		catch (e) { return e.message }
+		catch (e) { return found + ':' + e.message }
 	`);
 
 	const model = observe_model(source, { observability }, scope);
 	const events: ReplyEvent[] = [];
+	const queries: unknown[] = [];
 	await model.reply({
 		signal,
 		messages: [],
 		on_event: (event) => events.push(event),
 		hooks: {
-			after: async ({ name }, result) =>
-				name === 'mcp__example__search' && result.is_error
-					? 'caught'
-					: undefined,
+			before: async ({ name, input }) => {
+				if (name === 'mcp__example__search')
+					queries.push(input.query);
+
+				return undefined;
+			},
+			after: async ({ name }, result) => {
+				if (name === 'mcp__example__search')
+					return result.is_error ? 'caught' : 'found';
+			},
 		},
 		extra_tools: [
 			{
@@ -107,10 +120,14 @@ test('parallel script calls have one parent, no additional chat events and no pa
 				description: 'test',
 				parameters: {},
 				codemode: 'only',
-				run: async () => ({ text: 'private error', is_error: true }),
+				run: async ({ query }) => ({
+					text: 'private result',
+					is_error: query === 'hidden',
+				}),
 			},
 		],
 	});
+	expect(queries).toEqual(['match', 'hidden']);
 	expect(events.map((event) => event.type)).toEqual([
 		'request',
 		'tool_start',
@@ -119,7 +136,7 @@ test('parallel script calls have one parent, no additional chat events and no pa
 	]);
 	expect(events[2]).toMatchObject({
 		is_error: false,
-		detail: { output: 'caught' },
+		detail: { output: 'found:caught' },
 	});
 	const { spans } = observability.trace(session()).prompts[0].runs[0];
 	const parent = spans.find((span) => span.name === 'codemode')!;
@@ -131,6 +148,7 @@ test('parallel script calls have one parent, no additional chat events and no pa
 	expect(children.map((s) => [s.name, s.failed])).toEqual([
 		['read', false],
 		['list', false],
+		['mcp__example__search', false],
 		['mcp__example__search', true],
 	]);
 
@@ -162,11 +180,14 @@ test('scripts use the turn’s file changes, shell and hooks, including undo', a
 		dir.path,
 	);
 
+	const commands = vi.spyOn(shell, 'run');
+
 	const code = `
 		await tools.write_file({path:'a',contents:'one'});
 		await tools.edit_file({path:'a',old_text:'one',new_text:'two'});
 		const read = await tools.read({path:'a'});
 		const command = await tools.run_command({command:'cat a'});
+		await tools.run_command({command:' '.repeat(16385) + 'true', timeout_seconds:601});
 		try { await tools.write_file({path:'b',contents:'three'}) }
 		catch (e) { return [read, command, e.message] }
 	`;
@@ -188,9 +209,49 @@ test('scripts use the turn’s file changes, shell and hooks, including undo', a
 	expect(output).toContain('TWO');
 	expect(output).toContain('two');
 	expect(output).toContain('blocked');
+	expect(
+		commands.mock.calls.map(([, options]) => options.timeout_ms),
+	).toEqual([undefined, 601_000]);
 	expect(existsSync(join(dir.path, 'b'))).toBe(false);
 	expect((await chat.undo()).reverted).toBe(2);
 	expect(existsSync(join(dir.path, 'a'))).toBe(false);
+});
+
+test('scripts page and edit large files through the same tools as direct calls', async () => {
+	using dir = mkdtempDisposableSync(
+		join(tmpdir(), 'svarness-paging-'),
+	);
+
+	const { tools, writer } = await create_workspace_ports(dir.path);
+	const path = join(dir.path, 'notes');
+	const prefix = 'a line of text\n'.repeat(80_000);
+	const original = prefix + 'one  \ntwo\nlast\n';
+	writeFileSync(path, original);
+
+	const code = `
+		const page = await tools.read({path:'notes', offset:80001, limit:2});
+		await tools.edit_file({path:'notes', edits:[
+			{old_text:'one\\ntwo', new_text:'joined'},
+			{old_text:'last', new_text:'end'}
+		]});
+		await tools.edit_file({path:'notes', old_text:'end', new_text:'z'.repeat(300000)});
+		return page;
+	`;
+
+	const chat = new Conversation({
+		model: script_model(code, tools),
+		writer,
+	});
+
+	await chat.send('read a page and replace the last lines');
+	const output = chat.messages.at(-1)?.commands?.at(-1)?.output;
+	expect(output).toMatch(/^one  \ntwo\n/);
+	expect(output).not.toContain('last');
+	expect(readFileSync(path, 'utf8')).toBe(
+		prefix + 'joined\n' + 'z'.repeat(300_000) + '\n',
+	);
+	expect((await chat.undo()).reverted).toBe(2);
+	expect(readFileSync(path, 'utf8')).toBe(original);
 });
 
 test('returning while a write awaits a hook cancels the call before it can write', async () => {

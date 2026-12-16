@@ -9,7 +9,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import {
 	link_href,
 	preview_path,
@@ -66,15 +66,28 @@ test('previews follow symlinks across the workspace boundary', async () => {
 			file: outside,
 			label: 'link',
 		});
-		expect(await preview_path(link_href(outside))).toEqual({
-			file: outside,
-			label: '../outside.txt',
-		});
+		vi.stubEnv('HOME', scratch);
+		vi.stubEnv('USERPROFILE', scratch);
+
+		for (const href of [
+			link_href(outside),
+			link_href('../outside.txt'),
+			link_href('~/outside.txt'),
+			link_href('~/outside.txt', 'path'),
+			link_href(pathToFileURL(outside).href),
+		]) {
+			expect(await preview_path(href)).toEqual({
+				file: outside,
+				label: '../outside.txt',
+			});
+		}
+
 		expect(await preview_path(pathToFileURL(incoming).href)).toEqual({
 			file: inside,
 			label: '../incoming',
 		});
 	} finally {
+		vi.unstubAllEnvs();
 		set_link_root('');
 		await rm(scratch, { recursive: true, force: true });
 	}

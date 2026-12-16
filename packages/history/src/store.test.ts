@@ -124,7 +124,7 @@ test('list bounds recent summaries without truncating the restorable transcript'
 test('large changes and the check result survive a reload', () => {
 	using db = open_database(':memory:');
 	const history = open_history(db);
-	const big = 'x'.repeat(200 * 1024);
+	const big = 'é'.repeat(300_000);
 	const check = { command: 'pnpm test', exitCode: 1, output: 'boom' };
 
 	const changes = [
