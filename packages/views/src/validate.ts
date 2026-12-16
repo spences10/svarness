@@ -1,16 +1,10 @@
 import { max_template_bytes } from '@svarness/domain';
-import { parse } from 'svelte/compiler';
-
-// A view template is a small Svelte fragment that only lays out data. It is
-// validated against an allowlist before it is compiled, so rendering it can
-// only read `data` and call a few pure string/number/array methods.
+import { parse, type AST } from 'svelte/compiler';
 
 export const max_template_depth = 32;
 
-// {#each} inside {#each} inside {#each} is refused.
 export const max_each_depth = 2;
 
-// Largest width padStart/padEnd may pad to.
 export const max_pad = 200;
 
 type Props = readonly string[];
@@ -35,9 +29,6 @@ const box_props: Props = [
 
 const style_props: Props = ['fg', 'bg', 'bold', 'italic'];
 
-// Each component a template may use, what it may contain and its props.
-// block: Box and components; inline: text, Span and Link; text: text only;
-// none: no children.
 type Content = 'block' | 'inline' | 'text' | 'none';
 
 export const view_components: Record<
@@ -99,7 +90,6 @@ const forbidden_names = new Set([
 const forbidden_name = (name: string) =>
 	forbidden_names.has(name) || name.startsWith('__');
 
-// Names an {#each} may bind: plain lowercase identifiers, never `data`.
 const binding_name = /^[a-z][a-zA-Z0-9]{0,31}$/;
 
 const binary_operators = new Set([
@@ -132,25 +122,20 @@ export type Validation =
 	| { ok: true }
 	| { ok: false; errors: string[] };
 
-// Estree and Svelte template nodes, read structurally.
-export type Node = {
+type Node = {
 	type: string;
 	start: number;
 	end: number;
 } & Record<string, any>;
 
 type Scope = {
-	// Names bound by enclosing {#each} blocks.
 	names: ReadonlySet<string>;
-	// Of those, the index names: always numbers, so `xs[i]` is safe.
 	indexes: ReadonlySet<string>;
 };
 
 type Walk = {
 	errors: string[];
-	// Compiled form: every {#each} expression is wrapped in `__list(...)`.
 	wrapped: boolean;
-	// Byte ranges of each {#each} expression, for wrapping.
 	each_ranges: [number, number][];
 };
 
@@ -319,7 +304,6 @@ function check_call(node: Node, scope: Scope, walk: Walk) {
 			);
 	}
 
-	// A separator from data could multiply its size by the list length.
 	if (method === 'join') {
 		const separator = node.arguments[0] as Node | undefined;
 
@@ -344,7 +328,6 @@ function check_call(node: Node, scope: Scope, walk: Walk) {
 	check_expression(callee.object, scope, walk);
 }
 
-// In compiled form an {#each} expression is `__list(<expr>, <cap>)`.
 function check_each_expression(node: Node, scope: Scope, walk: Walk) {
 	if (!walk.wrapped) {
 		walk.each_ranges.push([node.start, node.end]);
@@ -592,7 +575,7 @@ function check_node(
 }
 
 type Parsed = {
-	root: Node;
+	root?: AST.Root;
 	errors: string[];
 	each_ranges: [number, number][];
 };
@@ -602,16 +585,15 @@ export function parse_checked(
 	wrapped: boolean,
 ): Parsed {
 	const walk: Walk = { errors: [], wrapped, each_ranges: [] };
-	let root: Node;
+	let root: AST.Root;
 
 	try {
-		root = parse(source, { modern: true }) as unknown as Node;
+		root = parse(source, { modern: true });
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message.split('\n')[0] : '';
 
 		return {
-			root: { type: 'Root', start: 0, end: 0 },
 			errors: [`Template does not parse: ${message}`],
 			each_ranges: [],
 		};
@@ -652,7 +634,6 @@ export function size_errors(source: unknown): string[] {
 	return [];
 }
 
-// Whether `source` is a template a view may render.
 export function validate_template(source: string): Validation {
 	const sized = size_errors(source);
 

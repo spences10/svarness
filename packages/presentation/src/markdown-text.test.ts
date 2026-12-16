@@ -1,23 +1,19 @@
-import {
-	MarkdownDocument,
-	type MarkdownNode,
-} from '@svarness/markdown';
+import { MarkdownDocument, MarkdownNode } from '@svarness/markdown';
 import { expect, test } from 'vite-plus/test';
 import { cell_pieces } from './markdown-cells.ts';
 import { fit_widths, link_target } from './markdown-text.ts';
 import { markup_colors, themes } from './theme.ts';
 
 function link(source: string): MarkdownNode {
-	// SAFETY: the sources below are one paragraph that starts with a link.
-	// SAFETY: the source is one paragraph.
-	const paragraph = MarkdownDocument.parse(source).root
-		.children[0] as MarkdownNode;
+	const [paragraph] = MarkdownDocument.parse(source).blocks;
+	const node = paragraph.children[0];
 
-	// SAFETY: as above, the paragraph's first child is the link node.
-	return paragraph.children[0] as MarkdownNode;
+	if (!(node instanceof MarkdownNode) || node.kind !== 'link')
+		throw new Error('Expected a Markdown link.');
+
+	return node;
 }
 
-// An app that opens workspace paths as files and leaves anchors alone.
 const resolve = (href: string) => {
 	if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return href;
 
