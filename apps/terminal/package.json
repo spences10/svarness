@@ -43,7 +43,7 @@
 		"prepack": "node pack.ts strip",
 		"postpack": "node pack.ts restore",
 		"test:browser": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register --test src/browser/*.ts",
-		"test:perf": "SVARNESS_PERF=1 vp test run --root ../.. --project apps/terminal src/markdown-perf.test.ts",
+		"test:perf": "SVARNESS_PERF=1 vp test run --root ../.. --project apps/terminal src/transcript/markdown-perf.test.ts",
 		"start": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register src/main.ts",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
