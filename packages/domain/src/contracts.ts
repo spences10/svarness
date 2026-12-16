@@ -300,6 +300,8 @@ export type AudioTarget = { provider?: string; model?: string };
 export type TurnAudio = { provider: string; base64(): string };
 
 export type ReplyInput = {
+	// The latest message arrived while the previous task was still running.
+	redirected?: boolean;
 	// Only on this reply, never a message, queue item or tool result.
 	audio?: TurnAudio;
 	// The assembled system prompt, before the first request of a reply.
@@ -361,12 +363,6 @@ export type ToolHooks = {
 export type SteerMessage = {
 	text: string;
 	images?: readonly ImageAttachment[];
-};
-
-// A single item before the queue joins messages for a turn or tool step.
-export type UserInput = SteerMessage & {
-	commands?: readonly CommandRun[];
-	team?: boolean;
 };
 
 // A message from an earlier session that matched a search.

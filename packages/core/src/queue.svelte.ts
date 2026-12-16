@@ -73,13 +73,13 @@ export class MessageQueue {
 
 	// The oldest item, removed. In follow-up mode `all`, a message also
 	// takes the messages right behind it, up to the next command.
-	shift(): QueuedItem[] {
+	shift(mode = this.#modes().follow_up): QueuedItem[] {
 		const first = this.items[0];
 
 		if (!first) return [];
 		let count = 1;
 
-		if (this.#modes().follow_up === 'all' && first.kind === 'message')
+		if (mode === 'all' && first.kind === 'message')
 			while (this.items[count]?.kind === 'message') count++;
 
 		return $state.snapshot(this.items.splice(0, count));
@@ -103,6 +103,14 @@ export class MessageQueue {
 		this.items = this.items.filter((i) => i.kind !== 'steer');
 
 		return $state.snapshot(steering);
+	}
+
+	// Send now delivers waiting messages together, never a slash command.
+	take_redirect() {
+		if (this.items[0]?.kind === 'command') return [];
+		this.settle();
+
+		return this.shift('all');
 	}
 
 	// The turn ended: steering it did not take waits for the next turn.

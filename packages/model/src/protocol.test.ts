@@ -1402,6 +1402,51 @@ test('compaction measures tool results, summarises old rounds and keeps recent o
 	).toEqual(['recent']);
 });
 
+test('Send now continues unfinished work with the completed tool results and the user update', async () => {
+	const requests: Context[] = [];
+	const waiting = Promise.withResolvers<void>();
+
+	const model = bind_model(async (build, signal) => {
+		requests.push(build(model_info));
+
+		if (requests.length === 1)
+			return asking(tool_call('r', 'read', { path: 'README.md' }));
+
+		if (requests.length === 2) {
+			waiting.resolve();
+			await new Promise<void>((resolve) =>
+				signal.addEventListener('abort', () => resolve()),
+			);
+		}
+
+		return answer;
+	}, fixture());
+
+	const chat = new Conversation({ model });
+	const task = chat.send('Update the README');
+	await waiting.promise;
+	chat.enqueue('thanks');
+	chat.send_now();
+	await task;
+
+	expect(requests).toHaveLength(3);
+	expect(requests[2].messages).toMatchObject([
+		{ role: 'user', content: 'Update the README' },
+		{ role: 'assistant' },
+		{ role: 'toolResult', toolCallId: 'r' },
+		{ role: 'user', content: 'thanks' },
+	]);
+	expect(requests[2].systemPrompt).toContain(
+		'Continue the unfinished work',
+	);
+	expect(chat.messages.map((m) => m.text)).not.toContain(
+		'_Stopped._',
+	);
+	await chat.send('New task');
+	expect(requests[3].systemPrompt).toBe(requests[0].systemPrompt);
+	chat.dispose();
+});
+
 test('a steering message joins the turn after the tool results, before the next request', async () => {
 	const requests: Context[] = [];
 	let steered = 0;

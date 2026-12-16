@@ -1,5 +1,11 @@
 import type { CommandRun } from './command-contracts.ts';
-import type { ImageAttachment } from './contracts.ts';
+import type { ImageAttachment, SteerMessage } from './contracts.ts';
+
+// A single item before the queue joins messages for a turn or tool step.
+export type UserInput = SteerMessage & {
+	commands?: readonly CommandRun[];
+	team?: boolean;
+};
 
 export type QueueKind = 'message' | 'steer' | 'command';
 

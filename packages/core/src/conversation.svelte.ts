@@ -13,12 +13,7 @@ import type {
 	WidgetSource,
 } from '@svarness/domain';
 import { last_request } from '@svarness/rules';
-import {
-	revert_all,
-	run_change,
-	type RevertSummary,
-} from './change-run.ts';
-import { run_command } from './command-run.ts';
+import { revert_all, type RevertSummary } from './change-run.ts';
 import {
 	apply_compaction,
 	model_message,
@@ -45,7 +40,6 @@ import { restore_transcript } from './transcript.ts';
 import { append_report, applied_paths } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
-import { view_port } from './view-run.ts';
 import {
 	add_reply_widget,
 	checked_source,
@@ -53,6 +47,8 @@ import {
 	widget_port,
 } from './widget-port.ts';
 import { Widget } from './widget.svelte.ts';
+
+const redirect = new DOMException('Send now', 'AbortError');
 
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
@@ -150,59 +146,64 @@ export class Conversation {
 
 		if (!user.text) return;
 		this.dismiss_suggestion();
-
-		const { writer, shell, views, report, extra_tools } =
-			this.#options;
-
-		const history = sent_messages([...this.messages, user]);
-
 		this.error = undefined;
-		this.messages.push(user, empty_reply());
-		let reply = (this.#reply = this.messages.at(-1)!);
+		this.phase = 'replying';
+		this.run_started_at = Date.now();
+
+		return this.#respond(user, [], audio);
+	}
+
+	async #respond(
+		user: ChatMessage,
+		replies: ChatMessage[],
+		audio?: TurnAudio,
+	): Promise<boolean | undefined> {
+		const { report } = this.#options;
+		const history = sent_messages([...this.messages, user]);
+		let reply = this.#append(user, replies);
 		const at = () => reply;
-		const replies = [reply];
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
 		const live = () => this.#turn === turn && !this.#disposed;
-		this.phase = 'replying';
-		this.run_started_at = Date.now();
 
 		try {
 			await this.#model.reply({
 				messages: $state.snapshot(history),
+				redirected: replies.length > 1,
 				on_round: (round) => live() && record_round(reply, round),
 				audio,
 				signal,
 				on_event: (event) =>
 					live() && record_reply_event(this, reply, event),
-				// A steering message starts a new reply after it.
 				steer: () => {
-					const user = live() && this.#steering(reply);
+					if (!live() || signal.aborted) return [];
+					const taken = this.queue.take_steering();
 
-					if (!user) return [];
-					replies.push((reply = this.#reply!));
+					if (!taken.length) return [];
+					const update = joined_message(taken);
+					reply = this.#append(update, replies);
 
-					return [model_message(user)];
+					return [model_message(update)];
 				},
 				context: this.#options.context?.(),
 				hooks: this.#options.hooks?.(),
-				on_change: writer
-					? (request) =>
-							run_change({ writer, reply, request, signal })
-					: undefined,
-				on_command: shell
-					? (request) =>
-							run_command({ runner: shell, reply, request, signal })
-					: undefined,
 				widgets: this.sources.length
 					? widget_port(this, live)
 					: undefined,
-				views: views ? view_port(views, at, live, signal) : undefined,
 				recall: this.#options.recall,
-				extra_tools: reply_tools(extra_tools?.() ?? [], at, live),
+				...reply_tools(this.#options, at, live, signal),
 			});
+			signal.throwIfAborted();
 		} catch (error) {
 			if (!live()) return;
+
+			if (signal.reason === redirect) {
+				this.activity = undefined;
+				const update = this.queue.take_redirect();
+
+				if (update.length)
+					return this.#respond(joined_message(update), replies);
+			}
 
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
@@ -317,23 +318,15 @@ export class Conversation {
 		this.#suggestion.dismiss();
 	}
 
-	// Takes the steering messages as one user message and starts a new
-	// reply after it. Undefined when there are none.
-	#steering(reply: ChatMessage) {
-		const taken = this.queue.take_steering();
-
-		if (!taken.length) return undefined;
-		const user = joined_message(taken);
-
-		end_thinking(reply);
+	#append(user: ChatMessage, replies: ChatMessage[]) {
+		if (this.#reply) end_thinking(this.#reply);
 		this.messages.push(user, empty_reply());
 		this.#reply = this.messages.at(-1)!;
+		replies.push(this.#reply);
 
-		return user;
+		return this.#reply;
 	}
 
-	// Adds to the queue. Steering applies only while a reply runs; when
-	// idle, the queue starts at once.
 	enqueue(
 		text: string,
 		images?: readonly ImageAttachment[],
@@ -352,8 +345,13 @@ export class Conversation {
 		return item;
 	}
 
-	// Sends queued items in order while idle. A failed send stops it, and
-	// keeps the message for the next try; the next turn that ends restarts it.
+	// Replace the active request without ending the task as Esc does.
+	send_now() {
+		if (this.phase === 'replying' && this.queue.items.length)
+			this.#turn?.abort(redirect);
+	}
+
+	// A failed send stays at the front until a successful turn restarts delivery.
 	resume_queue() {
 		void this.#drain();
 	}
@@ -394,15 +392,11 @@ export class Conversation {
 
 				const items = this.queue.shift();
 
-				if (!items.length) {
-					// Idle with nothing queued: the user's move, so suggest one.
-					void this.#suggestion.offer(
+				if (!items.length)
+					return void this.#suggestion.offer(
 						$state.snapshot(this.messages),
 						true,
 					);
-
-					return;
-				}
 
 				if (items[0].kind === 'command') {
 					try {
