@@ -6,22 +6,13 @@ import type {
 import { proxied_fetch } from '@svarness/http';
 import type { ModelAccess } from './access.ts';
 
-// How model requests are made. A field left absent is the provider's
-// (Pi's) own default.
 export type RequestSettings = {
-	// Wait this long for a provider's response before the request fails.
 	timeout_ms?: number;
-	// Retries after a failed request, made by the provider's client.
 	max_retries?: number;
-	// Longest reply, thinking included; never above the model's own limit.
 	max_tokens?: number;
-	// Proxy URL for model requests.
 	proxy?: string;
 };
 
-// The stream options these settings stand for. Pi's `env` carries the
-// proxy for the providers that read it there (Bedrock, Codex WebSocket);
-// `fetch` carries it for the rest (Node's own http Agent tunnels it).
 export function request_options(
 	settings: RequestSettings,
 	chosen: Pick<Model<Api>, 'maxTokens'>,
@@ -42,18 +33,11 @@ export function request_options(
 	};
 }
 
-// How a request is cached by the provider: `session` is the id of the
-// conversation it belongs to (Pi sends it as the cache key), `retention`
-// how long the provider keeps the prompt. Off drops the id too.
 export type Caching = {
 	session?: string;
 	retention: 'none' | 'short' | 'long';
 };
 
-// The model access with these settings under every request made through
-// it: replies, suggestions, names and summaries. Both are read at each
-// request. Options a request sets itself win, so a side request keeps its
-// own reply length.
 export function with_request_settings(
 	models: ModelAccess,
 	read: {

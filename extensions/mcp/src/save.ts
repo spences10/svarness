@@ -7,8 +7,6 @@ import {
 	type McpServer,
 } from './config.ts';
 
-// Re-read only the file that supplied the active entry. Never fall back
-// to another file if that entry was removed while the session was open.
 export function save_mcp_enabled(
 	files: McpFiles,
 	{ name, source, project_override }: McpServer,
@@ -25,8 +23,6 @@ export function save_mcp_enabled(
 	if (!v.is(json_object, entry))
 		throw new Error(`No usable entry for ${name} in ${path}.`);
 
-	// A full server defaults to enabled. An override must explicitly
-	// turn a disabled user server back on.
 	const { enabled: _old, ...rest } = entry;
 	file.mcpServers[name] =
 		enabled && !project_override ? rest : { ...rest, enabled };

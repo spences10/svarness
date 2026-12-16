@@ -8,9 +8,6 @@ export type NoticePart = {
 	role?: 'heading' | 'failure';
 };
 
-// Commands opt in to a block explicitly. A string body is literal text;
-// an array is a list of literal items (e.g. chart rows). Neither is parsed
-// as markup, even when a tool, model or session name contains a directive.
 export type NoticeDirective = {
 	directive: string;
 	args: DirectiveArgs;
@@ -23,7 +20,6 @@ export type NoticeContent = string | NoticeLine[];
 
 export const notice_box_id = 'command-notice';
 
-// Plain text includes the contents of folded blocks and link labels.
 export function notice_text(notice: NoticeContent) {
 	return notice_parts(notice)
 		.map((line) => {
@@ -44,7 +40,6 @@ export function notice_text(notice: NoticeContent) {
 		.join('\n');
 }
 
-// Plain notices show URLs as links; a formatted notice supplies its link labels.
 export function notice_parts(notice: NoticeContent): NoticeLine[] {
 	if (Array.isArray(notice)) return notice;
 

@@ -1,8 +1,3 @@
-/**
- * The app's themes (packages/presentation/src/theme.ts) as the site's CSS, so
- * the site looks like the app and follows it when a theme changes.
- * Server only: the page gets the CSS text, not the theme module.
- */
 import { theme_slug, type SiteTheme } from '#lib/themes.ts';
 import { is_light, theme_vars, themes } from '@svarness/presentation';
 
@@ -11,7 +6,6 @@ const declarations = (vars: Record<string, string>) =>
 		.map(([name, value]) => `${name}:${value}`)
 		.join(';');
 
-/** One rule per theme, keyed on `<html data-theme>`. */
 export const theme_css = themes
 	.map(
 		(theme) =>
@@ -31,7 +25,6 @@ export const theme_css = themes
 	)
 	.join('\n');
 
-/** What the theme picker shows of each. */
 export const site_themes: readonly SiteTheme[] = themes.map(
 	(theme) => ({
 		slug: theme_slug(theme.name),

@@ -7,7 +7,6 @@ export type FileNameIssue = {
 	message: string;
 };
 
-/** Conventional upper-case files that keep their names. */
 const conventional = new Set([
 	'AGENTS.md',
 	'CHANGELOG.md',
@@ -20,7 +19,6 @@ const conventional = new Set([
 
 const kebab_case = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** Whether the file name (not the folder) is kebab-case. */
 export function kebab_file_name(name: string) {
 	const [base = '', ...suffixes] = name.split('.');
 
@@ -30,12 +28,6 @@ export function kebab_file_name(name: string) {
 	);
 }
 
-/**
- * Files under apps, extensions, packages and tools use kebab-case,
- * with any suffixes (`.svelte.ts`, `.test.ts`, `.d.ts`) after the
- * first dot. Exempt: SvelteKit route files (`+page.svelte`), dotfiles,
- * conventional upper-case docs and vendored code.
- */
 export function file_name_issues(
 	paths: readonly string[],
 ): FileNameIssue[] {

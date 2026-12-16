@@ -39,7 +39,6 @@ test('the spring never lets the shape past its limit and brings it home to rest'
 	expect(furthest).toBeGreaterThan(1);
 	expect(furthest).toBeLessThanOrEqual(4.0001);
 	expect(shape).toEqual(nudge_still());
-	// Home in well under two seconds.
 	expect(steps).toBeLessThan(48);
 });
 

@@ -2,20 +2,12 @@ import type { UsageScope } from '@svarness/domain';
 import type { ShownTotals } from '@svarness/presentation';
 import { getContext, setContext } from 'svelte';
 
-// Data the shared components read. The app sets it once; components import no
-// stores or services.
-
 export type UsageData = { totals: ShownTotals };
 
 export type DirectiveData = {
 	badge_style?(): string;
-	// An absent or throwing provider means usage is unavailable.
 	usage?(scope: UsageScope): UsageData;
-	// Reads something that changes when a turn finishes; a component that
-	// reads it re-reads its data then.
 	revision?(): number | undefined;
-	// The time in milliseconds; reading it inside an effect re-runs the
-	// effect as the clock ticks. Absent: the component keeps its own clock.
 	now?(): number;
 };
 

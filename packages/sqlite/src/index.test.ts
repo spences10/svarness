@@ -171,8 +171,6 @@ test('a write waits for another process holding the write lock', async () => {
 		expect(db.prepare('PRAGMA synchronous').values()).toEqual([[1]]);
 		db.exec('CREATE TABLE t (x)');
 
-		// node:sqlite blocks the thread while it waits, so the lock holder
-		// runs in another process.
 		const holder = spawn(
 			process.execPath,
 			[

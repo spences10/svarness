@@ -10,44 +10,29 @@ import type { CheckOutcome, RunRecord } from './results.ts';
 import { strategy_turn, type ActiveStep } from './strategy-turn.ts';
 import { request_totals } from './turn.ts';
 
-/** A model under test: its name in the results, and how to build it. */
 export type ModelSource = {
 	name: string;
 	strategy?: ActiveStep[];
-	// Called once per attempt with that attempt's workspace tools.
 	create(tools: WorkspaceTools): ChatModel;
 };
 
-/** Where an eval run's events go, and what labels them. */
 export type EvalObservation = {
 	store: ObservabilityStore;
-	// One per `run_all`; every attempt of the run carries it.
 	eval_run_id: string;
 	suite: string;
 };
 
 export type RunOptions = {
-	// Cancel the entire run, not just the current command or turn.
 	signal?: AbortSignal;
-	// Record each attempt's events and label its session.
 	observation?: EvalObservation;
 	checkpoint?: CheckpointRecorder;
 	notice?: (text: string) => void;
-	// Tool rounds a turn may make before it is ended.
 	rounds: number;
-	// Wall-clock limit for the turn, and for each check.
 	timeout_ms: number;
-	// Keep the temp directory, for looking at what the model left.
 	keep?: boolean;
-	// Hears each kept attempt: its directory, and the worktree it is in
-	// when that is registered in the project's repository.
 	kept?: (kept: { dir: string; worktree?: string }) => void;
-	// Where temp directories go. Default: the system's.
 	tmp?: string;
-	// The project's folder, whose git repository a `base` case is checked
-	// out from. Also the workspace the events name for such a case.
 	repo?: string;
-	// What `{checks}` and `{bin}` in a check's argv stand for.
 	tokens?: CheckTokens;
 };
 
@@ -58,9 +43,6 @@ export const default_run_options: RunOptions = {
 	timeout_ms: 600_000,
 };
 
-// This repository's shared check scripts and own binaries (tsc, vp),
-// for `{checks}` and `{bin}` in a check's argv: checks run in a temp
-// copy with no node_modules of its own.
 export const repo_tokens: CheckTokens = {
 	checks: resolve(import.meta.dirname, '..', 'checks'),
 	bin: resolve(
@@ -73,7 +55,6 @@ export const repo_tokens: CheckTokens = {
 	),
 };
 
-// Names the file holding the turn's final reply, for the checks.
 const reply_env = 'SVARNESS_EVAL_REPLY';
 
 const expand_tokens = (
@@ -116,11 +97,9 @@ async function run_checks(
 				exit_code: result.exitCode,
 			});
 		} catch {
-			// The command could not start.
 			outcomes.push({ name, passed: false, exit_code: null });
 		}
 
-		// A killed command resolves with a null exit code. Cancellation rejects.
 		options.signal?.throwIfAborted();
 	}
 
@@ -141,13 +120,6 @@ async function must_run(
 	return result.output;
 }
 
-/**
- * A detached worktree of the project's repository at the case's commit,
- * with the case's patch applied. Returns the project's folder in it:
- * the worktree's root, or the same subfolder the workspace is in below
- * the repository's root. A commit the repository does not have fails
- * here, so only this case's attempt errors.
- */
 async function check_out_base(
 	tree: string,
 	start: Extract<CaseStart, { kind: 'base' }>,
@@ -171,7 +143,6 @@ async function check_out_base(
 		'Checkout failed',
 	);
 
-	// A patch from `git diff` names paths from the repository's root.
 	if (start.patch)
 		await must_run(
 			tree,
@@ -183,13 +154,6 @@ async function check_out_base(
 	return join(tree, prefix.trim());
 }
 
-/**
- * Makes the attempt's directory from the case's start (the fixture
- * copied into `root/workspace`, or the commit checked out into
- * `root/tree`), runs the case's setup commands there, and returns it.
- * `made` hears the worktree the moment it exists, so it is removed even
- * when a later step fails.
- */
 async function prepare_workspace(
 	root: string,
 	eval_case: EvalCase,
@@ -224,7 +188,6 @@ async function prepare_workspace(
 	return dir;
 }
 
-/** The checks, with the turn's reply in a file they find by variable. */
 async function run_checks_on_turn(
 	dir: string,
 	eval_case: EvalCase,
@@ -239,20 +202,17 @@ async function run_checks_on_turn(
 	});
 }
 
-/** Unregisters the worktree from the repository; a no-op when it never was made. */
 async function remove_worktree(repo: string, dir: string) {
 	await run_check(repo, [
 		'git',
 		'worktree',
 		'remove',
 		'--force',
-		// An interrupted `worktree add` can leave our temporary tree locked.
 		'--force',
 		dir,
 	]).catch(() => undefined);
 }
 
-/** Check a fresh workspace. Without a turn, checks see the start state and an empty reply. */
 export async function run_case(
 	eval_case: EvalCase,
 	options: RunOptions,
@@ -269,10 +229,8 @@ export async function run_case(
 	);
 
 	let dir = join(root, 'workspace');
-	// The worktree of a `base` case, registered in the project's repository.
 	let worktree: string | undefined;
 
-	// Keep the reply outside the workspace, so checks on the files do not see it.
 	const check = (text: string) =>
 		run_checks_on_turn(dir, eval_case, options, {
 			path: join(root, 'reply.txt'),
@@ -300,7 +258,6 @@ export async function run_case(
 		} catch (thrown) {
 			signal?.throwIfAborted();
 
-			// A run scores what was left. Verification needs a valid start.
 			if (!run_turn) throw thrown;
 			error =
 				thrown instanceof Error ? thrown.message : String(thrown);
@@ -324,7 +281,6 @@ export async function run_case(
 	}
 }
 
-/** One model attempt. A turn that throws is recorded and its checks still run. */
 export async function run_attempt(
 	eval_case: EvalCase,
 	attempt: number,
@@ -362,7 +318,6 @@ export async function run_attempt(
 						on_round: (round: readonly unknown[]) =>
 							checkpoint(eval_case, dir, round, session_id),
 					}),
-					// Stable across attempts; the temp directory is not.
 					workspace_label:
 						eval_case.start.kind === 'fixture'
 							? eval_case.start.dir
@@ -387,11 +342,6 @@ export async function run_attempt(
 	};
 }
 
-/**
- * Every case, attempt and model, one run at a time so a provider's
- * rate limit is not hit by the runner itself. `on_run` hears each
- * record as it lands.
- */
 export async function run_all(
 	cases: readonly EvalCase[],
 	sources: readonly ModelSource[],

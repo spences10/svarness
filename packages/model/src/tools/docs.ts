@@ -20,8 +20,6 @@ const extension_reference = {
 		'Public TypeScript declarations for this version of svarness.',
 };
 
-// The launcher ships the public declarations beside main.js. In a source
-// run, read the same two files build.ts copies, never paths from a caller.
 function extension_declarations() {
 	const here = import.meta.dirname;
 	const source = join(here, '../../../domain/src');
@@ -44,8 +42,6 @@ function extension_declarations() {
 		.join('\n\n');
 }
 
-// The bundled build copies docs/ next to main.js (dist/docs); from source the
-// pages are the repository's docs/. Never the user's workspace.
 export function bundled_docs_dir(
 	here: string = import.meta.dirname,
 ): string | undefined {
@@ -75,8 +71,6 @@ export const docs_tools: Tool[] = [
 	},
 ];
 
-// Front matter is `key: value` lines between `---` fences. The formatter may
-// wrap a long value onto indented lines.
 function front_matter(text: string) {
 	const match = /^---\n([\s\S]*?)\n---\n?/.exec(text);
 	const fields: Record<string, string> = {};
@@ -115,7 +109,6 @@ export function list_docs(dir: string) {
 			readFileSync(join(dir, file), 'utf8'),
 		);
 
-		// Pages without a description are contributor notes, not user docs.
 		if (fields.description)
 			pages.push({
 				page,
@@ -129,7 +122,6 @@ export function list_docs(dir: string) {
 	return pages;
 }
 
-// Returns the page text, or undefined for any name that is not a listed page.
 export function read_doc(dir: string, page: string) {
 	if (page === extension_reference.page && dir === bundled_docs_dir())
 		return extension_declarations();
@@ -138,7 +130,6 @@ export function read_doc(dir: string, page: string) {
 
 	if (!list_docs(dir).some((p) => p.page === page)) return undefined;
 	const file = join(dir, `${page}.md`);
-	// A symlink must not lead out of the docs directory.
 	const root = realpathSync(dir) + sep;
 
 	if (!realpathSync(file).startsWith(root)) return undefined;

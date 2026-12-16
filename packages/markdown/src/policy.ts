@@ -1,9 +1,5 @@
 import type { MarkdownNode } from './document.svelte.ts';
 
-// Provisional rendering policy for model-style markdown. PFM reads `**x**` as
-// strong inside strong and `__x__` as emphasis inside emphasis, and loses the
-// expression of `{x}`. Every renderer asks this module, so it changes in one place.
-
 export type InlineRole =
 	| 'strong'
 	| 'emphasis'
@@ -30,20 +26,17 @@ function sole_child(node: MarkdownNode, kind: string) {
 	return typeof only === 'object' && only.kind === kind;
 }
 
-// How a renderer should treat an inline node, given the node that holds it.
 export function inline_role(
 	node: MarkdownNode,
 	parent?: MarkdownNode,
 ): InlineRole {
 	switch (node.kind) {
 		case 'strong_emphasis':
-			// `**x**` is strong inside strong: render one strong.
 			return parent?.kind === 'strong_emphasis' &&
 				sole_child(parent, 'strong_emphasis')
 				? 'transparent'
 				: 'strong';
 		case 'emphasis':
-			// `__x__` is emphasis inside emphasis: render it as one strong.
 			if (parent?.kind === 'emphasis') {
 				return sole_child(parent, 'emphasis')
 					? 'transparent'
@@ -72,7 +65,6 @@ export function inline_role(
 	}
 }
 
-// The text a node shows when it is drawn as plain text (`{expr}` keeps its braces).
 export function plain_text(child: string | MarkdownNode): string {
 	if (typeof child === 'string') return child;
 

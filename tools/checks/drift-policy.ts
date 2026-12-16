@@ -1,4 +1,3 @@
-/** Deliberate exceptions. Debt belongs in drift-baseline.json. */
 export const button_key_exempt: readonly {
 	readonly path: string;
 	readonly reason: string;
@@ -20,7 +19,6 @@ export const renderer_only_exempt: readonly {
 	},
 ];
 
-/** Names that must be declared in more than one package or exported by multiple files. */
 export const declaration_exempt: readonly {
 	readonly name: string;
 	readonly paths: readonly string[];

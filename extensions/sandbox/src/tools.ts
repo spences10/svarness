@@ -1,8 +1,3 @@
-// The model's file tools on a sandbox: the same `WorkspaceTools` and
-// `WorkspaceWriter` a Conversation takes for the user's machine
-// (packages/local/src/workspace-tools.ts), with the same limits, result
-// text and compare-and-swap writes. The file scripts reach the sandbox's
-// root only (files.ts), so a path outside it is refused.
 import type { WorkspaceTools } from '@svarness/domain';
 import {
 	bounded_output,
@@ -25,7 +20,6 @@ import {
 import type { Sandbox } from './types.ts';
 import { create_sandbox_writer } from './writer.ts';
 
-// A folder's visible entries, as the local list tool counts them.
 async function list_folder(
 	sandbox: Sandbox,
 	paths: SandboxPaths,
@@ -65,12 +59,9 @@ async function list_folder(
 	return bounded_output(entries.join('\n') || '(no visible entries)');
 }
 
-// A sandbox takes paths inside its root only.
 const sandbox_path_forms =
 	'relative to the workspace root (. is the root)';
 
-// What a script's exit code means to read and list: the codes the local
-// tools report, so the model sees the same message (for_model).
 async function coded_failure<T>(run: () => Promise<T>) {
 	try {
 		return await run();
@@ -132,7 +123,6 @@ export function create_sandbox_tools(sandbox: Sandbox) {
 		...files,
 		writer: create_sandbox_writer(sandbox, paths),
 		codemode: run_codemode.bind(undefined, files),
-		// Same limits as codemode; resolves to the script's JSON value.
 		view_script: (code: string, signal: AbortSignal) =>
 			run_view_script(files, code, signal),
 	};

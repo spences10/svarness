@@ -1,7 +1,3 @@
-// Whether Git can restore the paths a command deletes or overwrites.
-// Bounded: at most four `git` calls per command, each with a timeout and
-// an output cap. A call that fails or overflows makes the answer
-// unknown, which counts as destructive.
 import { execFile } from 'node:child_process';
 import { lstatSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,38 +10,27 @@ import {
 	sep,
 } from 'node:path';
 
-// How a path stands in the workspace's Git repository.
 export type PathState =
-	// Tracked and unchanged: Git restores it.
 	| 'clean'
-	// Does not exist: nothing to lose.
 	| 'missing'
-	// An absolute path in the system temp folder, outside the repository.
 	| 'temp'
 	| 'dirty'
 	| 'untracked'
 	| 'ignored'
-	// The repository root, a folder holding it, or its `.git`.
 	| 'repo'
 	| 'outside'
-	// A glob, variable or other text the shell expands; or Git failed.
 	| 'unknown';
 
-// What the destructive check asks Git. Paths are as the command wrote
-// them, relative to the folder it runs in.
 export type GitProbe = {
 	states(paths: readonly string[]): Promise<PathState[]>;
-	// True when tracked files have uncommitted changes, or Git failed.
 	dirty(): Promise<boolean>;
 };
 
 const timeout_ms = 2000;
 const max_buffer = 4 * 1024 * 1024;
 
-// More paths than this in one command are not checked; all are unknown.
 export const max_checked_paths = 64;
 
-// Characters the shell expands, so the text is not the path.
 const expands = /[*?[\]$`{}()!\\]|^~/;
 
 function git(cwd: string, args: readonly string[]) {
@@ -89,7 +74,6 @@ const exists = (path: string) => {
 	}
 };
 
-// `child` is `parent` or inside it.
 const within = (parent: string, child: string) => {
 	const rel = relative(parent, child);
 
@@ -102,7 +86,6 @@ function in_temp(path: string) {
 	return path !== temp && within(temp, path);
 }
 
-// `XY path` records from `git status -z`; a rename's source follows it.
 function status_entries(output: string) {
 	const fields = output.split('\0').filter(Boolean);
 	const entries: { code: string; path: string }[] = [];
@@ -117,7 +100,6 @@ function status_entries(output: string) {
 	return entries;
 }
 
-// An entry is about `rel` when one contains the other.
 const covers = (rel: string, entry: string) => {
 	const path = entry.replace(/\/$/, '');
 
@@ -136,7 +118,6 @@ function state_from(codes: readonly string[]): PathState | undefined {
 	return codes.length ? 'dirty' : undefined;
 }
 
-// Settled without Git's status, or the path from the root to ask about.
 type Placed = { state: PathState } | { rel: string };
 
 type Repo = { root: string; git_dir: string };
@@ -146,8 +127,6 @@ function place(path: string, cwd: string, repo?: Repo): Placed {
 	const target = resolve(cwd, path);
 
 	if (!exists(target)) return { state: 'missing' };
-	// The folder resolved, the name kept: deleting a symlink removes the
-	// link, not what it points to.
 	const full = resolve(real(dirname(target)), basename(target));
 
 	if (
@@ -220,7 +199,6 @@ async function states(cwd: string, paths: readonly string[]) {
 	});
 }
 
-// The probe for commands run in `cwd`.
 export function git_probe(cwd: string): GitProbe {
 	return {
 		states: (paths) => states(cwd, paths),

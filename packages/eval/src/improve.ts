@@ -16,28 +16,21 @@ import type { Results } from './results.ts';
 
 export type Suite = 'tuning' | 'held-out';
 
-/** What the proposer's svarness turn left behind. */
 export type ProposerTurn = {
 	reply: string;
 	session_id: string;
 	cost_usd: number;
 	error?: string;
-	// Failed tool calls in the proposer's own session: svarness bugs or
-	// rough edges found by dogfooding.
 	tool_errors: string[];
 };
 
 export type ArgvResult = { code: number; output: string };
 
-/** Everything the loop does outside itself, injected so it can be tested. */
 export type ImprovePorts = {
-	// A worktree of `ref`; on a new branch when one is named, detached
-	// otherwise.
 	add_worktree(
 		branch: string | undefined,
 		ref: string,
 	): Promise<string>;
-	// Removes the worktree, and the branch too when one is named.
 	remove_worktree(dir: string, branch?: string): Promise<void>;
 	shell(dir: string, argv: readonly string[]): Promise<ArgvResult>;
 	run_suite(
@@ -57,17 +50,12 @@ export type ImprovePorts = {
 };
 
 export type ImproveOptions = {
-	// The ref the changes start from, usually `main`.
 	base: string;
-	// The cheap model the tuning and held-out steps run on.
 	model: string;
-	// A second model that must not get worse, e.g. a subscription model.
 	confirm?: string;
 	rounds: number;
 	run_id: string;
-	// The harness-evals skill, given to the proposer.
 	skill: string;
-	// Open a pull request for a kept change; otherwise keep the branch.
 	pr: boolean;
 };
 
@@ -84,10 +72,7 @@ export type RoundRecord = {
 export type ImproveRun = {
 	rounds: RoundRecord[];
 	kept?: { branch: string; pull_request?: string };
-	// The cheap model's eval runs and the proposer; confirm-model runs
-	// are not counted (a subscription).
 	cost_usd: number;
-	// Set when the run stopped before any round.
 	stopped?: string;
 };
 
@@ -138,8 +123,6 @@ async function baseline_of(
 	}
 }
 
-// Check and test the change, then the eval steps in order; stop at the
-// first failure, since later steps cost more.
 async function gate(
 	ports: ImprovePorts,
 	dir: string,
@@ -256,10 +239,6 @@ async function keep_change(
 	};
 }
 
-/**
- * One improvement run: a baseline, then up to `rounds` proposals, each in
- * its own worktree and gated. Stops at the first change that passes.
- */
 export async function improve(
 	ports: ImprovePorts,
 	options: ImproveOptions,
@@ -332,7 +311,6 @@ export async function improve(
 			const failed = result.steps.find((step) => !step.passed)!;
 			tried.push({ pattern, reason: `failed ${failed.name}` });
 		} finally {
-			// A kept change stays on its branch; a dropped one goes.
 			await ports.remove_worktree(dir, kept ? undefined : branch);
 		}
 	}

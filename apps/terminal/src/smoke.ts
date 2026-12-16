@@ -1,10 +1,3 @@
-// `svarness --smoke`: a check that an installed package works, without a
-// terminal. Deliberately left out of --help. It runs tour steps 1, 3, 4, 5 and 9 of
-// the offline demo through the real app in OpenTUI's test renderer
-// (components, pins, thinking, an edit, a model-written view compiled at run
-// time), then loads the observability dashboard assets. Prints an OK
-// line per step and exits 0, or throws. Run it with SVARNESS_DB_PATH=:memory:
-// to leave no database behind.
 import { create_demo } from '@svarness/app/demo';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_context } from '@svarness/context';
@@ -34,7 +27,6 @@ async function until(
 	}
 }
 
-// Tour steps 3 and 4: two pinned widgets, then streamed reasoning.
 async function pins_and_thinking(
 	chat: Conversation,
 	ask: (text: string) => Promise<void>,

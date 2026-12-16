@@ -1,6 +1,5 @@
 import { thinking_values } from '@svarness/domain';
 
-// What settings need from pi's catalogue. Never credentials.
 export type ModelCatalog = {
 	provider_name(id: string): string;
 	model(

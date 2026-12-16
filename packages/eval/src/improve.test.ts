@@ -12,7 +12,6 @@ import type { Results, RunRecord } from './results.ts';
 
 const model = 'cheap/model';
 
-// One run of a case: `passes` names the checks that passed.
 const run = (
 	name: string,
 	passes: readonly boolean[],
@@ -58,8 +57,6 @@ const options: ImproveOptions = {
 	pr: true,
 };
 
-// Fake ports. `candidates` gives the tuning results of each round in turn;
-// the held-out suite always matches the baseline.
 function fake_ports(candidates: Results[], changes = true) {
 	const log: string[] = [];
 	const removed: { dir: string; branch?: string }[] = [];
@@ -119,9 +116,7 @@ test('a change that passes the gate is kept and opened as a pull request', async
 	expect(result.rounds[0]!.kept).toBe(true);
 	expect(result.kept?.pull_request).toContain('improve/test-1');
 	expect(fake.prs[0]).toContain('fix round 1');
-	// The proposer's own error is in the PR body.
 	expect(fake.prs[0]).toContain('read: Not found: x.ts');
-	// The kept branch stays; only the baseline worktree went, with no branch.
 	expect(fake.removed).toEqual([
 		{ dir: '/tmp/wt-1' },
 		{ dir: '/tmp/wt-2' },
@@ -184,8 +179,6 @@ test('cost counts the cheap model and the proposer only', async () => {
 		confirm: 'sub/model',
 	});
 
-	// Baseline tuning 2 runs + held-out 1 run, candidate tuning 2 + held-out 1,
-	// at $0.01 each, plus the proposer's $0.02. The confirm runs are free.
 	expect(result.cost_usd).toBeCloseTo(0.08);
 });
 

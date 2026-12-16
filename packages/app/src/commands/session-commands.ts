@@ -9,14 +9,12 @@ import { history_options } from '../history-options.ts';
 import { revert_text } from '../revert-text.ts';
 import type { AppServices } from '../services.ts';
 
-// Where a session's name came from, for /name with no argument.
 const name_source: Record<TitleSource, string> = {
 	derived: 'from the first message',
 	auto: 'generated from the first exchange',
 	manual: 'named by you',
 };
 
-// /undo: reverts the last turn's file changes.
 export async function undo_command(chat: Conversation) {
 	const summary = await chat.undo();
 
@@ -31,8 +29,6 @@ export async function undo_command(chat: Conversation) {
 	};
 }
 
-// /compact: the turns before the recent ones become a summary the model
-// writes; text after the command is what the summary should focus on.
 export async function compact_command(
 	args: string,
 	chat: Conversation,
@@ -47,7 +43,6 @@ export async function compact_command(
 	};
 }
 
-// What a rewind or branch at a turn says when it drops a compaction.
 const compaction_note = (chat: Conversation, turn_index: number) =>
 	chat.messages
 		.slice(chat.turns[turn_index]?.at_message ?? Infinity)
@@ -55,7 +50,6 @@ const compaction_note = (chat: Conversation, turn_index: number) =>
 		? ' · compaction undone, so the turns it summarised are sent in full again'
 		: '';
 
-// /history: the sessions in this workspace to resume.
 export function history_command(services?: AppServices) {
 	const options = history_options(services);
 
@@ -73,7 +67,6 @@ function session_storage(services?: AppServices) {
 	return services;
 }
 
-// /new: another session in this workspace.
 export function new_session_command(services?: AppServices) {
 	session_storage(services).new_session();
 
@@ -99,7 +92,6 @@ export function fork_command(
 	};
 }
 
-// Keep the full address on a line of its own for selection.
 export function session_command(source?: AppServices) {
 	const services = session_storage(source);
 	const name = services.session_name?.() || 'Untitled';
@@ -115,7 +107,6 @@ export function session_command(source?: AppServices) {
 	};
 }
 
-// /name: names this session, or says what its name is and where it came from.
 export function name_command(args: string, source?: AppServices) {
 	const services = session_storage(source);
 	const wanted = args.trim();
@@ -136,9 +127,6 @@ export function name_command(args: string, source?: AppServices) {
 	};
 }
 
-// What the rewind panel offers at a turn.
-
-// /rewind: the panel of turns to go back to, or why there is nothing there.
 export function rewind_command(
 	chat: Pick<Conversation, 'turns'>,
 ): { kind: 'rewind' } | { kind: 'message'; text: string } {
@@ -147,8 +135,6 @@ export function rewind_command(
 	return { kind: 'message', text: 'Nothing to rewind to yet.' };
 }
 
-// Rewind or branch at a turn: that turn's message and images, to edit and
-// send again, and what happened to the files.
 export async function rewind_to(
 	chat: Conversation,
 	services: AppServices | undefined,

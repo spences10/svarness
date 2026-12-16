@@ -1,13 +1,11 @@
 import { compare, comparison_text, type Results } from './results.ts';
 
-/** One step of the promotion gate and why it passed or failed. */
 export type GateStep = {
 	name: string;
 	passed: boolean;
 	detail: string;
 };
 
-// Passes per check, keyed `case/check`, across all attempts of a model.
 function check_passes(results: Results, model: string) {
 	const passes = new Map<string, number>();
 
@@ -30,11 +28,6 @@ const all_pass_count = (results: Results, model: string) =>
 	results.runs.filter((run) => run.model === model && run.passed)
 		.length;
 
-/**
- * The tuning step: more runs passed every check, and no check passed
- * fewer times than before. A candidate that trades one check for
- * another is not an improvement.
- */
 export function tuning_gate(
 	baseline: Results,
 	candidate: Results,
@@ -61,7 +54,6 @@ export function tuning_gate(
 	};
 }
 
-/** A step that only asks for no model to be worse. */
 export function not_worse_gate(
 	name: string,
 	baseline: Results,
@@ -76,7 +68,6 @@ export function not_worse_gate(
 	};
 }
 
-/** A failed run: what the proposer needs to look into. */
 export type EvalFailure = {
 	case: string;
 	attempt: number;
@@ -101,6 +92,5 @@ export function failures_of(results: Results): EvalFailure[] {
 		}));
 }
 
-/** Cost of the runs, for the run summary. */
 export const results_cost = (results: Results) =>
 	results.runs.reduce((sum, run) => sum + run.cost_usd, 0);

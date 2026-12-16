@@ -45,7 +45,6 @@ const file = (runs: RunRecord[]): Results => ({
 });
 
 test('all-pass counts runs; the check rate pools every check', () => {
-	// Run one passes both checks, run two passes one of three.
 	const [summary] = summarize_runs([
 		run('a/m', [true, true]),
 		run('a/m', [true, false, false], {
@@ -58,7 +57,6 @@ test('all-pass counts runs; the check rate pools every check', () => {
 	expect(summary.runs).toBe(2);
 	expect(summary.errors).toBe(1);
 	expect(summary.all_pass_rate).toBe(0.5);
-	// 3 of 5 checks, not the mean of 100% and 33%.
 	expect(summary.check_pass_rate).toBeCloseTo(0.6);
 	expect(summary.mean_input_tokens).toBe(200);
 	expect(summary.mean_cost_usd).toBe(1);

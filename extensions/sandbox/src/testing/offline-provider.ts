@@ -1,9 +1,3 @@
-// An offline provider for tests only, imported as
-// `@svarness/sandbox/testing` and never from the registry in
-// providers/index.ts, so the app cannot select it. Each sandbox is a
-// folder under `folder`, and its commands run on this machine with a
-// bare environment (no keys, no user Git config). Not isolation: nothing
-// stops a command leaving its folder.
 import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
 import { spawn } from 'node:child_process';
 import {
@@ -26,12 +20,7 @@ import type {
 } from '../types.ts';
 
 export type OfflineTestOptions = ProviderOptions & {
-	/**
-	 * `api`: the sandboxes have `upload` and `download`. `shell`: they do
-	 * not, so files move by shell commands, as on a shell-only provider.
-	 */
 	transfer?: 'api' | 'shell';
-	/** Restrict commands to a test image instead of probing the host. */
 	path?: string;
 };
 
@@ -64,9 +53,7 @@ function run_offline(
 		const stop = () => {
 			try {
 				if (child.pid) process.kill(-child.pid, 'SIGKILL');
-			} catch {
-				/* the group has already gone */
-			}
+			} catch {}
 		};
 
 		const timer =
@@ -155,7 +142,6 @@ export function create_offline_test_provider(
 	};
 }
 
-/** A keyless provider for tests that pass entries to the plan or the setup. */
 export const offline_test_entry: ExtensionSandboxProvider = {
 	id: 'offline-test',
 	label: 'Offline test provider',

@@ -30,8 +30,6 @@ const success = {
 	rounds: 2,
 };
 
-// Vitest compiles rune modules itself. Exercise the actual source launchers
-// outside Vitest, replacing only the provider in a temporary copy.
 beforeAll(async () => {
 	vi.stubEnv('SVARNESS_DB_PATH', ':memory:');
 	vi.stubEnv('XDG_CONFIG_HOME', scratch);

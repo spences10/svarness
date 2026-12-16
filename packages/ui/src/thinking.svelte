@@ -28,10 +28,8 @@
 
 	const active = $derived(streaming && thinking.ms === undefined);
 
-	// Ticks once a second, only while an effect reads it.
 	const tick = ticker(1000);
 
-	// The clock only ticks while a reply is still thinking.
 	const elapsed = $derived.by(() => {
 		if (thinking.ms !== undefined) return thinking.ms;
 

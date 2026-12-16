@@ -1,5 +1,3 @@
-// The tools the model calls: diagnostics, hover, definitions, references and
-// document symbols.
 import type {
 	ExtraTool,
 	ExtraToolResult,
@@ -59,7 +57,6 @@ const fail = (text: string): ExtraToolResult => ({
 	is_error: true,
 });
 
-// Runs `act` against the file's server, or says why it cannot.
 async function with_file(
 	session: LspSession,
 	path: string,

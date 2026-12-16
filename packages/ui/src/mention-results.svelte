@@ -57,8 +57,6 @@
 	const width = $derived(Math.max(12, dimensions.width - 9));
 	const wide = $derived(width >= 96);
 
-	// A preview belongs to one selection. Moving or editing must not
-	// silently start a read of another file.
 	let requested = $state.raw<typeof current>();
 	const showing = $derived(!!current && requested === current);
 

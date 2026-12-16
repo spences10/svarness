@@ -49,8 +49,6 @@ function brief(
 	return step.apply_skill?.(prompt) ?? prompt;
 }
 
-// Fresh conversation per role. The only handoff is the shared attempt
-// directory and the previous answer. Never send a verifier's script or output.
 export async function strategy_turn(
 	dir: string,
 	prompt: string,

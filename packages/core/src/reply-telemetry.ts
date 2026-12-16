@@ -40,18 +40,15 @@ function tool_display(
 			output: redact(detail.output).slice(0, max_output_chars),
 		};
 	} catch {
-		// A failed redaction must not expose the raw call or stop the reply.
 		return { output: 'Tool details unavailable.' };
 	}
 }
 
-// Adds a finished request or tool call to the reply it happened in.
 function record_telemetry(
 	reply: ChatMessage,
 	event: Extract<ReplyEvent, { type: 'request' | 'tool_end' }>,
 	redact: (text: string) => string = (text) => text,
 ) {
-	// Assign then read back: `??=` would return the raw object, not the proxy.
 	reply.telemetry ??= { requests: [], tools: [] };
 
 	if (event.type === 'request') {
@@ -64,7 +61,6 @@ function record_telemetry(
 	const { type: _, detail, ...record } = event;
 	reply.telemetry.tools.push(record);
 
-	// Reuse the output fold, not the shell runner or its telemetry.
 	if (
 		detail &&
 		(record.name === 'codemode' || record.name.startsWith('mcp__'))

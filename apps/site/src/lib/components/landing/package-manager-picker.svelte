@@ -1,4 +1,3 @@
-<!-- npm, pnpm or bun: which one the install commands are written for. -->
 <script lang="ts">
 	import { landing_copy, launchers } from '#lib/messaging.ts';
 	import {

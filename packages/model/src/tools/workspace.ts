@@ -98,7 +98,6 @@ export function tool_result(
 	};
 }
 
-// Execution and the activity row use the same validated argument.
 export function workspace_input(
 	call: ToolCall,
 	field: 'code' | 'path',
@@ -176,8 +175,6 @@ export async function run_tool(
 	} catch (error) {
 		signal.throwIfAborted();
 
-		// A ToolFailure is written for the model. Any other exception can contain
-		// source text, environment details and stacks: return none of them.
 		if (error instanceof ToolFailure && error.message)
 			return tool_result(call, error.message.slice(0, 500), true);
 
@@ -191,9 +188,6 @@ export async function run_tool(
 	}
 }
 
-// A result the model can take: the output itself when it fits, otherwise a
-// receipt for the context sidecar with a preview. Without a sidecar,
-// oversized output is an error.
 export function bounded_result(
 	call: ToolCall,
 	output: { text: string; is_error: boolean },
@@ -368,7 +362,6 @@ export function run_context(
 	}
 }
 
-// Join lines, dropping any that would push the result past the limit.
 function bounded(lines: string[]) {
 	const out: string[] = [];
 	let used = 0;

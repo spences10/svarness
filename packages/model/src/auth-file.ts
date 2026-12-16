@@ -12,7 +12,6 @@ import * as v from 'valibot';
 
 export class AuthFileError extends Error {}
 
-// $XDG_CONFIG_HOME/svarness/auth.json, or ~/.config/svarness/auth.json.
 export function default_auth_path(
 	env: Record<string, string | undefined> = process.env,
 ) {
@@ -50,8 +49,6 @@ function fix_mode(path: string, stats: Stats, mode: number) {
 	if ((stats.mode & 0o777) !== mode) chmodSync(path, mode);
 }
 
-// Directory 0700 and file 0600, owned by this user and not symlinks.
-// Creates both when missing; fixes loose modes; refuses anything else.
 export function secure_auth_file(path: string) {
 	const dir = dirname(path);
 
@@ -78,8 +75,6 @@ export function secure_auth_file(path: string) {
 	fix_mode(path, file, 0o600);
 }
 
-// What masking needs from auth.json: provider -> { key } for an API
-// key, { access, refresh } for a sign-in. Other fields are ignored.
 const secret_fields = v.fallback(
 	v.object({
 		key: v.optional(v.string()),
@@ -95,8 +90,6 @@ const credentials_schema = v.pipe(
 	v.record(v.string(), secret_fields),
 );
 
-// The keys and tokens stored in the credential file, so the stored event
-// log can mask them. A missing or unreadable file holds none.
 export function stored_secrets(path: string): string[] {
 	let json: string;
 

@@ -18,7 +18,6 @@
 	}: {
 		turns: readonly Turn[];
 		theme: ThemeColors;
-		// Turns shown before the list scrolls.
 		rows?: number;
 		onchoose: (turn_index: number, action: RewindChoice) => void;
 		onclose: () => void;
@@ -26,7 +25,6 @@
 
 	const { Box, Text, Span, on_key } = get_primitives();
 
-	// Newest first.
 	const ordered = $derived(turns.toReversed());
 	let selected = $state(0);
 
@@ -47,7 +45,6 @@
 		if (turn) onchoose(turn.index, action);
 	}
 
-	// A key leads to an action by name, or for a letter by what it types.
 	on_key((key) => {
 		if (key.ctrl || key.alt || key.shift) return false;
 

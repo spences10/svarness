@@ -23,8 +23,6 @@ for (const scene of reel_names) {
 			expect(timeline[0].splash).toBeDefined();
 			expect(timeline[1].splash).toEqual(timeline[0].splash);
 			expect(timeline.at(-1)?.splash).toBeUndefined();
-			// The last frame doubles as the reduced-motion poster. Keep the
-			// outcome visible for three seconds, without a pointer or overlay.
 			const poster = timeline.at(-1)!;
 			expect(tape.ticks - poster.tick).toBeGreaterThanOrEqual(
 				3 * tape.fps,

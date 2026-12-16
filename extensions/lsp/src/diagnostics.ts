@@ -1,4 +1,3 @@
-// Diagnostics for several files, for the tool and the turn-end report.
 import type { DiagnosticCounts } from '@svarness/core';
 import { format_diagnostics, format_incomplete } from './format.ts';
 import type { LspSession } from './session.ts';
@@ -9,14 +8,9 @@ const concurrency = 4;
 
 export type FileCheck = {
 	file: string;
-	// clean: an empty list for the current text. found: diagnostics.
-	// incomplete: nothing arrived in time, which is not a pass.
-	// failed: no server, or the request failed.
 	status: 'clean' | 'found' | 'incomplete' | 'failed';
 	text: string;
-	// A failure the user was told about before.
 	quiet?: boolean;
-	// The same startup error, even when text is the short reminder.
 	unavailable?: string;
 };
 
@@ -102,8 +96,6 @@ export function diagnostic_counts(
 	return counts;
 }
 
-// Keep individual results in input order. A failed start has one message
-// for all affected paths, even if a later check got the full explanation.
 export function diagnostic_sections(checks: readonly FileCheck[]) {
 	const groups = Map.groupBy(checks, (check) => check.unavailable);
 
@@ -125,8 +117,6 @@ export function diagnostic_sections(checks: readonly FileCheck[]) {
 	return { details, warnings };
 }
 
-// One summary line, then each file. Incomplete files are counted apart, so
-// the line never reads as a pass.
 export function summarize(checks: readonly FileCheck[]) {
 	const { files, found, clean, failed, incomplete } =
 		diagnostic_counts(checks);

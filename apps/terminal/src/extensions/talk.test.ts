@@ -17,7 +17,6 @@ import {
 } from '../test/extensions.ts';
 import { start_extensions, talk as talk_extension } from './index.ts';
 
-// A loud square wave, every 20 ms, until stopped.
 const loud: Recorder = (on) => {
 	const pcm = new Uint8Array(640);
 	const view = new DataView(pcm.buffer);
@@ -151,14 +150,12 @@ async function run(
 
 test('the cursor becomes a volume bar while dictating, and words land in the draft', async () => {
 	const { keys, frame } = await run('/talk');
-	// The loud recording raises the bar to full height at the caret.
 	await frame('│ █');
 	keys.pressKey(' ');
 
 	const done = await frame('hello there');
 	expect(done).not.toContain('Listening');
 
-	// The splash above draws with block characters too, so only check the draft.
 	const draft = done
 		.split('\n')
 		.find((line) => line.includes('hello there'));
@@ -184,7 +181,7 @@ test.each([true, false])(
 		if (kitty) {
 			keys.pressKey('\x1b[32;1:2u');
 			await frame('Listening');
-			keys.pressKey('\x1b[32;5:3u'); // Ctrl now held at release.
+			keys.pressKey('\x1b[32;5:3u');
 		} else {
 			keys.pressKey(' ');
 			keys.pressKey(' ');
@@ -265,7 +262,6 @@ for (const width of [44, 110])
 		keys.pressEnter();
 
 		expect(await frame('Talk is on')).not.toContain('tokenpastedkey');
-		// A release from the panel after focus moves back is not a draft key.
 		keys.pressKey('\x1b[116;1:3u');
 		keys.pressKey('b');
 		await frame('│ b');

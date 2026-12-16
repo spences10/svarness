@@ -23,7 +23,6 @@ async function verify_case(eval_case: EvalCase, options: RunOptions) {
 	}
 }
 
-/** Run setup and checks once per case, without a model or credentials. */
 export async function verify_cases(
 	cases: readonly EvalCase[],
 	options: RunOptions,

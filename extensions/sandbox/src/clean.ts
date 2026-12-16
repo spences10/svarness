@@ -4,7 +4,6 @@ import type { LeftOver, LeftSandbox } from './setup/workspace.ts';
 
 type Panel = ExtensionContext['ui']['panel'];
 
-// Esc dismisses progress, not a hand-back that is already in flight.
 async function cleanup_progress<T>(
 	panel: Panel,
 	title: string,

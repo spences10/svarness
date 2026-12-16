@@ -40,9 +40,6 @@
 		onfilter?: (filter: string) => void;
 		initial_filter?: string;
 		selected_id?: string;
-		// Whether each checkable choice (by id) is checked, shown as [x] and
-		// [ ]; others have no box. Space toggles one through `ontoggle` while
-		// the filter is empty.
 		checked?: ReadonlyMap<string, boolean>;
 		ontoggle?: (option: Choice) => void;
 		placeholder?: string;
@@ -88,7 +85,6 @@
 
 	let visible = $derived(matches.slice(start, start + count));
 
-	// Provider headings only when more than one group is on offer.
 	let grouped = $derived(
 		new Set(options.map((option) => option.group).filter(Boolean))
 			.size > 1,

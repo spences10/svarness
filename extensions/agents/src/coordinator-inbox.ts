@@ -1,7 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import { delivered_text, type Mail } from './mailbox.svelte.ts';
 
-/** What the team needs of the coordinator's conversation. */
 export type CoordinatorPort = Pick<
 	Conversation,
 	'phase' | 'queue' | 'enqueue'
@@ -9,7 +8,6 @@ export type CoordinatorPort = Pick<
 
 type Waiter = {
 	from?: ReadonlySet<string>;
-	// True when none of the agents it waits on can post any more.
 	idle: () => boolean;
 	resolve: (mail: Mail[]) => void;
 };
@@ -19,17 +17,9 @@ const from_any = (
 	mail: Mail,
 ) => !from || from.has(mail.from);
 
-/**
- * Brings `result` and `question` messages to the coordinator, each once:
- * to an agent_wait call waiting for its sender, or else into the
- * coordinator's queue, as steering while a reply runs and as a message
- * that starts a turn when idle. agent_wait takes back what is still queued.
- */
 export class CoordinatorInbox {
 	#port?: CoordinatorPort;
-	// Delivered to nobody yet: there is no coordinator conversation.
 	#pending: Mail[] = [];
-	// In the coordinator's queue, by queue item id, until it is sent.
 	#queued = new Map<number, Mail>();
 	#waiters = new Set<Waiter>();
 
@@ -54,14 +44,11 @@ export class CoordinatorInbox {
 			return;
 		}
 
-		// Forget what the queue has sent since.
 		for (const id of this.#queued.keys())
 			if (!port.queue.items.some((item) => item.id === id))
 				this.#queued.delete(id);
 		const text = delivered_text(mail);
 
-		// queue.add while busy, not enqueue: a message must not continue a
-		// turn paused at its tool round limit.
 		const item =
 			port.phase === 'idle'
 				? port.enqueue(text, [], 'message', undefined, mail)
@@ -76,7 +63,6 @@ export class CoordinatorInbox {
 		if (item) this.#queued.set(item.id, mail);
 	}
 
-	/** Messages from `from` that its model has not seen yet, taken back. */
 	take(from?: ReadonlySet<string>): Mail[] {
 		const taken = this.#pending.filter((mail) =>
 			from_any(from, mail),
@@ -96,10 +82,6 @@ export class CoordinatorInbox {
 		return taken.sort((a, b) => a.time - b.time);
 	}
 
-	/**
-	 * The first messages from `from`: those not seen yet, else the next one
-	 * posted. Empty at the timeout, when the turn stops, or once `idle`.
-	 */
 	wait(
 		from: ReadonlySet<string> | undefined,
 		idle: () => boolean,
@@ -132,7 +114,6 @@ export class CoordinatorInbox {
 		return promise;
 	}
 
-	/** Ends the waits whose agents can no longer post. */
 	recheck() {
 		for (const waiter of this.#waiters)
 			if (waiter.idle()) waiter.resolve([]);

@@ -92,7 +92,6 @@ test('restarting restores each session’s next request, not the most recently s
 	other.session_model.save_default();
 	await first.chat.send('still A');
 	expect(first.requests).toEqual([a_model]);
-	// The second session is switched away from before its first turn.
 	other.services.new_session();
 	expect(other.session_model.value).toEqual(b_model);
 	first.shutdown();
@@ -334,7 +333,6 @@ test('resume keeps only uncompacted rounds, with secrets masked on disk', async 
 	);
 });
 
-// Each turn writes its prompt to a.ts and reports one request and one read.
 function tracked_session() {
 	const { files, writer } = memory_writer();
 
@@ -398,7 +396,6 @@ test('rewriting earlier messages drops the telemetry of the discarded turns', as
 	await chat.send('one');
 	await chat.send('two');
 	expect(services.usage('session').totals.turns).toBe(2);
-	// Keep the first turn, replace the second.
 	chat.messages.splice(
 		2,
 		2,
@@ -443,7 +440,6 @@ function recording_session(
 		}
 	}
 
-	// An explicit close flushes the final turn but leaves SQLite readable until teardown.
 	onTestFinished(close);
 
 	return {
@@ -664,7 +660,6 @@ test('an inline widget saves its last value on a session switch and resumes as e
 	await chat.send('watch');
 	const id = services.current_session();
 	emit('two');
-	// Leaving the session saves the value it had then and stops the widget.
 	services.new_session();
 	expect(chat.widgets).toEqual([]);
 	services.resume_session(id);
@@ -717,7 +712,6 @@ test('a failed pin write rolls back the whole save and retry notifies hooks once
 
 	on_saved(() => {
 		saves++;
-		// A new top-level transaction can only begin after the save commits.
 		db.exec('BEGIN; COMMIT');
 	});
 
@@ -782,7 +776,6 @@ test('pinned widgets are saved with the session and start again on resume', asyn
 		{ source: 'note', args: { text: 'first' } },
 		{ source: 'note', args: { text: 'second' } },
 	]);
-	// Unpinning is saved too, without a new message.
 	chat.unwatch(chat.pinned[0].id);
 	services.list_sessions();
 	expect(history.load_pins('/project', id)).toEqual([

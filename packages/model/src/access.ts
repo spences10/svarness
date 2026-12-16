@@ -18,18 +18,6 @@ import { AuthFileError, default_auth_path } from './auth-file.ts';
 import { file_credentials } from './credentials.ts';
 import { ConfigurationError } from './protocol.ts';
 
-// Subscription sign-ins we offer: only where the provider's terms allow
-// use from third-party tools (pi-ai's metadata does not say). Sign-ins
-// that are not subscriptions (e.g. OpenRouter) are always offered.
-// - openai-codex: OpenAI's "Sign in with ChatGPT" lets ChatGPT plans be
-//   used in third-party tools.
-// Left out:
-// - anthropic: Anthropic bans subscription OAuth in third-party harnesses
-//   (enforced since April 2026).
-// - github-copilot: officially supported only for OpenCode.
-// - kimi-coding: Kimi limits it to Kimi CLI, Claude Code and Roo Code.
-// - xai, meta: no published permission found.
-// - openai (ChatGPT sign-in on the API provider): not yet decided.
 export const allowed_subscription_sign_ins: ReadonlySet<string> =
 	new Set<string>(['openai-codex']);
 
@@ -46,7 +34,6 @@ export type ModelInfo = {
 	id: string;
 	name: string;
 	context_window?: number;
-	// Thinking levels the model accepts; empty when it does not reason.
 	thinking: readonly ModelThinkingLevel[];
 };
 
@@ -56,10 +43,8 @@ export type Selection = {
 	thinking?: string;
 };
 
-// Where a provider's credentials come from; never the secret itself.
 export type CredentialSource = {
 	provider: string;
-	// 'stored' for auth.json, otherwise e.g. the environment variable name.
 	source: string;
 	type: AuthType;
 };
@@ -95,7 +80,6 @@ function model_info(model: Model<Api>): ModelInfo {
 	};
 }
 
-// Pi's session cache is process-wide. Two open runtimes can share a key.
 const session_owners = new Map<string, number>();
 
 function cleanup_if_unused(id: string) {
@@ -103,9 +87,7 @@ function cleanup_if_unused(id: string) {
 
 	try {
 		cleanupSessionResources(id);
-	} catch {
-		// One provider's cleanup must not skip other sessions or token writes.
-	}
+	} catch {}
 }
 
 function model_streams(runtime: Models, settle: () => Promise<void>) {
@@ -153,8 +135,6 @@ function model_streams(runtime: Models, settle: () => Promise<void>) {
 				session_owners.set(id, (session_owners.get(id) ?? 0) + 1);
 			}
 
-			// Don't wait for providers that ignore abort. A late finish can
-			// put a socket back in Pi's cache after close or reload.
 			const settled = () => {
 				if (stop.signal.aborted) cleanup_if_unused(id);
 			};
@@ -171,9 +151,6 @@ export type ModelAccess = Awaited<
 	ReturnType<typeof open_model_access>
 >;
 
-// pi-ai's built-in providers with svarness's credential file. A file that fails
-// the permission checks is not used: environment keys still work, and
-// /login reports why it cannot store anything.
 export async function open_model_access({
 	auth_path = default_auth_path(),
 	allowed = allowed_subscription_sign_ins,
@@ -217,7 +194,6 @@ export async function open_model_access({
 		if (!provider) return undefined;
 
 		if (stored) {
-			// A stored subscription sign-in we no longer offer is not used.
 			if (stored.type === 'oauth' && !allowed_oauth(provider))
 				return undefined;
 
@@ -238,7 +214,6 @@ export async function open_model_access({
 	return {
 		auth_path,
 		auth_error,
-		// Providers with tool-capable chat models and a way to authenticate.
 		providers(): ProviderInfo[] {
 			return runtime
 				.getProviders()
@@ -252,7 +227,6 @@ export async function open_model_access({
 		provider_name(id: string) {
 			return runtime.getProvider(id)?.name ?? id;
 		},
-		// pi-ai's chat catalogue only lists models that support tool calls.
 		models(provider: string): ModelInfo[] {
 			return runtime.getModels(provider).map(model_info);
 		},
@@ -262,7 +236,6 @@ export async function open_model_access({
 			return model && model_info(model);
 		},
 		source: (id: string) => source(id),
-		// Providers that can make requests now: stored or environment credentials.
 		async configured(): Promise<CredentialSource[]> {
 			const out: CredentialSource[] = [];
 			const accounts = credentials.list();
@@ -301,7 +274,6 @@ export async function open_model_access({
 			writable();
 			await runtime.logout(provider);
 		},
-		// The model and thinking level for a request.
 		async resolve(selection: Selection) {
 			const provider =
 				selection.provider || (await this.configured())[0]?.provider;
@@ -340,7 +312,6 @@ export async function open_model_access({
 			};
 		},
 		...model_streams(runtime, async () => file?.settle()),
-		// Tests register a fake provider here.
 		register(provider: Provider) {
 			runtime.setProvider(provider);
 		},

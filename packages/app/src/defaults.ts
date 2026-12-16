@@ -1,8 +1,3 @@
-// Every default a user can change, as plain values: each setting's
-// starting value and the default list the hidden-env setting adds to.
-// `pnpm run check` compares them with
-// tools/checks/defaults-snapshot.json, so a changed default is a line in
-// the pull request's diff (snapshot-defaults.ts).
 import { default_hidden_env } from '@svarness/local';
 import {
 	codex_windows,
@@ -30,7 +25,6 @@ export function current_defaults(): Defaults {
 	};
 }
 
-// `settings.theme: "Midnight"`, one line per value.
 const lines_of = ({ settings, lists }: Defaults) => [
 	...Object.entries(settings).map(
 		([key, value]) => `settings.${key}: ${JSON.stringify(value)}`,
@@ -40,8 +34,6 @@ const lines_of = ({ settings, lists }: Defaults) => [
 	),
 ];
 
-// What differs between the recorded defaults and the current ones:
-// `- old` and `+ new` lines, empty when they match.
 export function default_changes(
 	recorded: Defaults,
 	current: Defaults,

@@ -19,7 +19,6 @@ afterEach(() => {
 	sockets = undefined;
 });
 
-// Listens on a free port and returns it.
 async function listen(target: Server) {
 	await once(target.listen(0, '127.0.0.1'), 'listening');
 	const address = target.address();
@@ -29,7 +28,6 @@ async function listen(target: Server) {
 	return address.port;
 }
 
-// Serves `handler` on a free port and returns it.
 function serve(
 	handler: (req: Request) => Promise<Response> | Response,
 ) {

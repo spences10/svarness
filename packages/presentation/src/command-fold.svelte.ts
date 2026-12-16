@@ -1,4 +1,3 @@
-// Composer commands and failures open automatically.
 import { composer_command } from '@svarness/core';
 import type { ChatMessage, CommandRun } from '@svarness/domain';
 import { fromStore, writable } from 'svelte/store';
@@ -13,7 +12,6 @@ import { disclosure_marker } from './format.ts';
 
 type WithCommands = Pick<ChatMessage, 'commands' | 'role'>;
 
-// First read can be inside a derived, which wouldn't track a $state created there.
 const folds = new WeakMap<
 	CommandRun,
 	{ current: boolean | undefined }
@@ -29,7 +27,6 @@ function fold_for(run: CommandRun) {
 	return fold;
 }
 
-// A click also reveals the full command when there is no output.
 export const is_open = (run: CommandRun) =>
 	fold_for(run).current ?? (!!run.bang || opens_failed(run));
 
@@ -37,7 +34,6 @@ export function flip(run: CommandRun) {
 	fold_for(run).current = !is_open(run);
 }
 
-// The same row opens the output before and after the command finishes.
 export function output_toggle(
 	run: CommandRun,
 	open: boolean,
@@ -52,13 +48,11 @@ export function output_toggle(
 	return `${marker}${command_label(run)} ${command}${detail && ` ${detail}`}${key}`;
 }
 
-// The conversation's messages, read where the cards are drawn.
 let source: () => readonly WithCommands[] = () => [];
 
 export const track_messages = (messages: typeof source) =>
 	(source = messages);
 
-// The hint and Ctrl+O target the same card without copying the transcript.
 function newest_run(messages: readonly WithCommands[]) {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const message = messages[i];

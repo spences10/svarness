@@ -35,8 +35,6 @@ type Group =
 	| { key: string; items: MarkdownChild[] }
 	| { key: number; node: MarkdownNode; fold?: ActivityFold };
 
-// Each visible block keeps its node id, including the first block in a fold.
-// Runs of inline content (a tight list item) share one text element.
 export function markdown_groups(
 	node: MarkdownNode,
 	display?: BlockDisplay,
@@ -50,7 +48,6 @@ export function markdown_groups(
 		run = [];
 	};
 
-	// Only reply roots have a display map. Leave literal file previews alone.
 	const children = display ? reply_children(node) : node.children;
 
 	for (const child of children) {

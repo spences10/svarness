@@ -36,7 +36,6 @@ test.each([44, 110])(
 			source: 'check',
 			args: {},
 			updated_at: 0,
-			// A saved widget can say 'ok' despite the failing exit code.
 			value: {
 				status: 'ok',
 				text: 'Check failed: test (exit 2)',

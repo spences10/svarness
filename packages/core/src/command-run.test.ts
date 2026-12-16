@@ -13,7 +13,6 @@ import {
 	transcript_text,
 } from './index.ts';
 
-// A runner that records what ran and streams a fixed output.
 function fake_runner() {
 	const ran: string[] = [];
 
@@ -43,7 +42,6 @@ function fake_runner() {
 	return { runner, ran };
 }
 
-// A model that runs the given commands in order, then says done.
 function commanding(...commands: string[]) {
 	const results: { text: string; is_error: boolean }[] = [];
 	const inputs: ReplyInput[] = [];
@@ -341,7 +339,6 @@ test('transcripts note commands in place and restore their markers', async () =>
 		text.indexOf('Ran `false`'),
 	);
 
-	// A marker the model wrote for a command that does not exist goes.
 	expect(
 		transcript_text({
 			role: 'assistant',

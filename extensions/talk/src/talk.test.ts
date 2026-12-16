@@ -14,7 +14,6 @@ beforeEach(() => {
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-// A provider that echoes how many bytes it heard, as one final result.
 const echo: SpeechProvider = {
 	id: 'echo',
 	name: 'Echo',

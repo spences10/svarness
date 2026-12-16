@@ -1,4 +1,3 @@
-<!-- The highlight and options occupy the same equal-width grid tracks. -->
 <script lang="ts">
 	let {
 		selected,

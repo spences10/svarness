@@ -1,4 +1,3 @@
-// Text for the model: what a language server answered.
 import { fileURLToPath } from 'node:url';
 import type {
 	Diagnostic,
@@ -46,7 +45,6 @@ export const format_diagnostics = (
 				}),
 			].join('\n');
 
-// An incomplete result says so, and says it is not a pass.
 export const format_incomplete = (file: string, wait_ms: number) =>
 	`${file}: validation incomplete; the language server sent no diagnostics within ${wait_ms}ms. This is not a clean result. Retry with a larger wait_ms or use another check.`;
 

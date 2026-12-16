@@ -71,11 +71,9 @@ test('a pinned file widget keeps one line per code line, with indentation, a com
 		const { rows, spans } = await lines_of(ui);
 		const header = rows.findIndex((r) => r.includes('live'));
 
-		// The header is one line: compact age, the long name ends in an ellipsis.
 		expect(rows[header]).toMatch(/live · file .*… · 9s/);
 		expect(rows[header + 1]).toContain('greet.ts · 4 lines');
 
-		// Four code lines follow the title, none wrapped to column 0.
 		const body = rows.slice(header + 2, header + 6);
 
 		expect(body[0]).toContain('1 │ export function greet');
@@ -131,7 +129,6 @@ test('a diff at 40 columns truncates long lines, keeps indentation and highlight
 
 		expect(added).toBeDefined();
 		expect(added).toContain('…');
-		// Nothing wrapped back to column 0.
 		expect(rows.some((r) => /^\s*cannot|^\s*fit/.test(r))).toBe(
 			false,
 		);

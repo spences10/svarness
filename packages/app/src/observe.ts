@@ -7,7 +7,6 @@ import { talk_keys } from '@svarness/talk';
 import { stored_extension_secrets } from './extensions/credentials.ts';
 import type { SessionStores } from './session-services.svelte.ts';
 
-// Stored keys and tokens, read afresh at each use.
 export const known_secrets = (
 	live: typeof import('@svarness/model'),
 	access: Pick<ModelAccess, 'auth_path'>,
@@ -19,8 +18,6 @@ export const known_secrets = (
 	...stored_extension_secrets(access.auth_path),
 ];
 
-// Read credentials afresh per operation, not per log field. The snapshot
-// stays local to one write or search. The offline demo has no keys.
 export function log_redactor(
 	live: typeof import('@svarness/model') | undefined,
 	access: Pick<ModelAccess, 'auth_path'> | undefined,
@@ -36,15 +33,10 @@ export function log_redactor(
 	});
 }
 
-// Drops events past the retention limits. Best effort, like the context
-// sidecar's purge.
 export function prune_events(stores: SessionStores) {
 	try {
 		stores.observability?.prune();
-	} catch {
-		/* ignore */
-	}
+	} catch {}
 }
 
-// Recording the model's events moved to packages/observability.
 export { observe_model } from '@svarness/observability';

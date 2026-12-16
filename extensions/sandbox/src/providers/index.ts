@@ -1,4 +1,3 @@
-// Built-in providers. Each module is loaded only when used.
 import type { ProviderEntry } from '@svarness/domain/extension-sandbox';
 import {
 	check_docker_sites,
@@ -45,7 +44,6 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 		image: 'snapshot',
 		image_required: false,
 		networks: ['open', 'none', 'allow'],
-		// Daytona's own list format; nothing is checked before create.
 		check_sites: () => undefined,
 		sizes: false,
 		load: async () =>
@@ -53,6 +51,5 @@ export const sandbox_providers: readonly ProviderEntry[] = [
 	},
 ];
 
-/** The provider with this id, or undefined. */
 export const find_provider = (id: string) =>
 	sandbox_providers.find((entry) => entry.id === id);

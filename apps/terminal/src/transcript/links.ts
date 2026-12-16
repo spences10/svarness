@@ -8,7 +8,6 @@ import {
 import { on_text_click } from '../primitives/text-click.ts';
 import FilePreview from './file-preview.svelte';
 
-// Mouse reporting sends the click here instead of to the terminal's link handler.
 export function use_links(
 	services: () => AppServices | undefined,
 	open_panel: ExtensionHost['open_panel'],
@@ -21,8 +20,6 @@ export function use_links(
 			const app = services();
 
 			if (!app) return;
-			// A plain press leaves an empty selection. OpenTUI would consume
-			// the next Ctrl+click to extend it instead of sending a press.
 			renderer.clearSelection();
 
 			if (href.startsWith('file:')) {

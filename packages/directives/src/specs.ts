@@ -1,9 +1,5 @@
-// Renderer-agnostic description of every directive the model may write. A
-// renderer maps a name to a component; nothing here draws or runs anything.
-
 export type ArgSpec = {
 	type: 'string' | 'number' | 'enum';
-	// Allowed values of an enum.
 	values?: readonly string[];
 	required?: boolean;
 	default?: string | number;
@@ -11,15 +7,11 @@ export type ArgSpec = {
 
 export type DirectiveSpec = {
 	name: string;
-	// Inline wraps a label; leaves and containers are separate blocks.
 	kind: 'inline' | 'leaf' | 'container';
 	description: string;
 	args: Record<string, ArgSpec>;
-	// What a container body holds.
 	body?: string;
-	// One line of PFM showing the directive in use.
 	example: string;
-	// Written only by the app, never by the model: left out of the prompt.
 	internal?: boolean;
 };
 

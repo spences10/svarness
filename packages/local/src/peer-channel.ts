@@ -35,7 +35,6 @@ const offer = v.strictObject({
 	to: peer_id,
 });
 
-// The largest request body, in bytes: an offer is three UUIDs.
 const max_offer_bytes = 512;
 
 function receipt_status(res: ServerResponse, status: number) {
@@ -51,7 +50,6 @@ function receipt_json(
 		.end(JSON.stringify(body));
 }
 
-// The JSON body, or undefined when it is over the limit or not JSON.
 async function read_json(req: IncomingMessage) {
 	const chunks: Buffer[] = [];
 	let size = 0;
@@ -79,15 +77,12 @@ function serve_unix(
 ) {
 	const server = createServer((req, res) => void handle(req, res));
 
-	// If the socket cannot open, other sessions cannot reach this one.
 	server.on('error', () => {});
 	server.listen(path);
 
 	return server;
 }
 
-// A receiver pulls a single outstanding letter from its sender's socket.
-// The offer cannot supply a display name, message body, or tool invocation.
 export function open_peer_channel(
 	current: () => SessionPeer,
 	receive: (mail: PeerLetter) => void,
@@ -127,7 +122,6 @@ export function open_peer_channel(
 			if (!response.ok) return receipt_status(res, 410);
 			const mail = v.parse(letter, await response.json());
 
-			// /new, /resume, /reload or quit while fetching the letter.
 			if (closed || mail.to !== to || to !== current().id)
 				return receipt_status(res, 410);
 			receive(mail);
@@ -168,7 +162,6 @@ export function open_peer_channel(
 
 				if (res.status === 204) return;
 			} catch {
-				/* No receipt, even if the request was written. Never retry. */
 			} finally {
 				outbox.delete(token);
 			}

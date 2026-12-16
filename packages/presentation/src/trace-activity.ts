@@ -1,7 +1,6 @@
 import type { SessionTrace, TraceRun } from '@svarness/domain';
 import { compact, duration_text, money } from './format.ts';
 
-// Only show quarter ticks if they have distinct millisecond labels.
 export function trace_ticks(ms: number) {
 	if (ms <= 0) return [{ percent: 0, label: duration_text(0) }];
 	const marks = ms >= 4 ? [0, 25, 50, 75, 100] : [0, 100];
@@ -17,8 +16,6 @@ export const trace_run_status = (run: TraceRun) => ({
 	unfinished: run.spans.some((span) => span.ended_at === null),
 });
 
-// Count each millisecond once, even when tools run in parallel. Only
-// completed intervals can explain elapsed time between recorded events.
 function trace_coverage(run: TraceRun) {
 	const boundaries = run.spans.flatMap(
 		({ started_at, ended_at, kind }) => {
@@ -65,8 +62,6 @@ function trace_coverage(run: TraceRun) {
 	};
 }
 
-// Project only the confirmed live run onto the browser clock. The stored
-// intervals and completed-call totals stay unchanged.
 export function live_trace(
 	trace: SessionTrace,
 	now: number,
@@ -92,7 +87,6 @@ export function live_trace(
 	return { ...trace, ended_at: end, prompts };
 }
 
-// Session totals sum completed calls; the chart shows elapsed time.
 export function trace_activity(trace: SessionTrace) {
 	const turns = trace.prompts.flatMap(({ ordinal, runs }) =>
 		runs.map((run, index) => {

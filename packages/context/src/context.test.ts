@@ -93,7 +93,6 @@ test('capture, search and get roundtrip within a session', () => {
 		'frobnicate',
 	);
 	expect(ctx.get(receipt.id, 5)).toEqual([]);
-	// Another session or workspace sees nothing.
 	expect(s.store('w', 'two').search('frobnicate')).toEqual([]);
 	expect(s.store('w', 'two').get(receipt.id)).toEqual([]);
 	expect(s.store('x', 'one').get(receipt.id)).toEqual([]);

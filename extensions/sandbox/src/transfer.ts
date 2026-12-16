@@ -1,14 +1,6 @@
-// Moving files of any size in and out of a sandbox, with the provider's
-// bulk upload and download when it has them and shell commands when it
-// does not. Ported from werker's transfer.ts (MIT).
 import { check_script, quote, run_script } from './files.ts';
 import type { Sandbox } from './types.ts';
 
-/**
- * Bytes sent or fetched by one command. A chunk travels as base64 in
- * the command or its output, so it stays far below what one argument
- * and one command's output may hold on every provider.
- */
 export const write_chunk_bytes = 48 * 1024;
 export const read_chunk_bytes = 4 * 1024 * 1024;
 
@@ -28,11 +20,6 @@ export async function shell_step(
 	return result.stdout;
 }
 
-/**
- * Writes a file of any size into a sandbox at an absolute path, making
- * its folder. It is written beside its final path and moved there when
- * every byte has arrived, so a reader never sees half a file.
- */
 export async function write_sandbox_file(
 	sandbox: Pick<Sandbox, 'shell' | 'upload'>,
 	path: string,
@@ -73,11 +60,6 @@ export async function write_sandbox_file(
 	);
 }
 
-/**
- * Reads a file under the sandbox's root of any size up to `max_bytes`,
- * with the provider's download when it has one and 4 MB a command when
- * it does not.
- */
 export async function read_sandbox_file(
 	sandbox: Pick<Sandbox, 'shell' | 'root' | 'download'>,
 	path: string,

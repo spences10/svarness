@@ -47,7 +47,6 @@ async function available_models(access: ModelAccess, query: string) {
 	].join('\n');
 }
 
-// The conversation and its services are created after extensions start.
 type WorkflowSession = {
 	chat?: Conversation;
 	trace?: AppServices['trace'];
@@ -95,7 +94,6 @@ function workflow_host(
 	};
 }
 
-// The terminal supplies the same project reader and runner as its eval CLI.
 export function create_workflow(
 	evals: {
 		project_advice(workspace: string, name?: string): Promise<string>;

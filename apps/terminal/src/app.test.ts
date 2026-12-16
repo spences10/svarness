@@ -100,7 +100,6 @@ async function mount(
 		width,
 		height,
 		kittyKeyboard: true,
-		// As the app is opened (open-app.ts): Ctrl+C is the app's.
 		exitOnCtrlC: false,
 		props: {
 			conversation,
@@ -219,7 +218,6 @@ test.each([48, 120])(
 			for (const label of ['manifest', 'Read package.json']) {
 				await click_on(ui, await frame_with(ui, label), label);
 
-				// The text appears before the panel finishes sliding in.
 				const frame = await ui.waitForFrame(
 					(s) => s.includes('Preview text') && preview_open.test(s),
 				);
@@ -246,10 +244,9 @@ test.each([48, 120])(
 				);
 
 				expect(scrolled).not.toContain('Preview text');
-				ui.mockInput.pressKey('\x1b[6~'); // PgDn
+				ui.mockInput.pressKey('\x1b[6~');
 				await frame_with(ui, 'Last row');
 				ui.mockInput.pressEscape();
-				// The title slides out of view before the panel's left edge.
 				await ui.waitForFrame((s) => !/^.*╭/.test(s));
 			}
 
@@ -428,8 +425,7 @@ test('a demo edit applies at once and shows the inline diff', () =>
 		const details = await frame_with(ui, 'return `Hello, ${name}!`;');
 		expect(details.split('\n')[row]).toContain('▾ Edited greet.ts');
 		expect(details).toContain('return "Hello";');
-		// The anchored diff pushes the reply below the viewport.
-		ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End
+		ui.mockInput.pressKey('\x1b[1;5F');
 		await frame_with(ui, 'Updated greet.ts to greet by name.');
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
 			'Hello, ${name}!',
@@ -725,7 +721,6 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 		expect(markdown).toContain('Working…');
 		expect(markdown).not.toContain('Using read');
 		expect(markdown).not.toContain('**bold**');
-		// Left in the composer, not queued: it must survive the updates.
 		await keys.typeText('next question');
 		expect(requests).toEqual(['Explain this']);
 		input.on_event({
@@ -736,7 +731,7 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 				) + '\n\nEnd marker.\n\n',
 		});
 		await ui.waitForFrame((s) => s.includes('End marker.'));
-		keys.pressKey('\x1b[5~'); // PageUp's terminal sequence
+		keys.pressKey('\x1b[5~');
 
 		const back = await ui.waitForFrame(
 			(s) => s.includes('Point') && !s.includes('End marker.'),
@@ -1401,7 +1396,6 @@ test('/undo restores the file, marks the change Reverted and shows a notice', ()
 		);
 		expect(frame).toContain('Reverted greet.ts');
 		expect(frame).not.toContain('Edited greet.ts');
-		// Nothing left to undo.
 		await ui.mockInput.typeText('/undo');
 		ui.mockInput.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Nothing to undo.'));
@@ -1450,7 +1444,6 @@ test('/rewind lists turns newest first and puts the chosen message back in the c
 		ui.mockInput.pressKey('c');
 		await ui.waitForFrame((s) => s.includes('Rewound to turn 1'));
 		expect(chat.messages).toEqual([]);
-		// Conversation only: the edit stays on disk.
 		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).not.toBe(
 			original_greet,
 		);
@@ -1463,7 +1456,6 @@ test('/rewind lists turns newest first and puts the chosen message back in the c
 	}));
 
 test('rewinding with files reverts the edit, and Esc Esc opens the panel', () => {
-	// A frozen clock keeps both presses inside the double-Esc window.
 	return with_demo(
 		async (ui, chat, cwd) => {
 			await fix_greeting(ui, chat);
@@ -1532,7 +1524,6 @@ test.each([
 			list.split('\n').filter((line) => line.includes(' · current')),
 		).toEqual([expect.stringContaining(label)]);
 
-		// A search can leave just the branch, without its parent.
 		await keys.typeText('revised');
 		const filtered = await frame_with(ui, `› ${label}`);
 		expect(filtered).not.toContain('Original');
@@ -1560,7 +1551,6 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 
 		expect(frame).toContain('Watching file path=greet.ts · widget 1');
 		expect(chat.messages).toEqual([]);
-		// The widget is listed as running until its first load settles.
 		await until(() => chat.widgets[0]?.value.status === 'ok');
 		await ui.mockInput.typeText('/widgets');
 		ui.mockInput.pressEnter();
@@ -1651,7 +1641,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			let frame = await settled('Next: step 2, Live widget');
 			expect(frame).toContain('This session');
 			await frame_with(ui, 'Tab take suggestion');
-			keys.pressKey('\x1b[5~'); // PageUp
+			keys.pressKey('\x1b[5~');
 			await frame_with(ui, 'Tests per package');
 
 			keys.pressKey('\t');
@@ -1724,7 +1714,6 @@ test('the guided tour runs end to end, step by step', async () => {
 			expect(frame).toContain('files under 100 lines');
 			expect(frame).toContain('CHANGELOG.md');
 
-			// This conversation has no shell, so the step says so.
 			await ask('next');
 			frame = await settled('Shell commands is not available');
 			expect(frame).toMatch(/Step 10 of \d+ · Shell commands/);
@@ -1751,7 +1740,6 @@ test('the guided tour runs end to end, step by step', async () => {
 		60,
 		services({ usage: totals }),
 	);
-	// Nothing keeps watching: every widget stopped with the conversation.
 	expect(chat.widgets.every((w) => !w.live)).toBe(true);
 }, 90_000);
 
@@ -2035,7 +2023,7 @@ test.each([48, 120])(
 			await ui.waitForFrame((s) => first(s) === start - 11);
 
 			await burst();
-			ui.mockInput.pressKey('\x1b[1;5F'); // Ctrl+End cancels pending steps.
+			ui.mockInput.pressKey('\x1b[1;5F');
 			await frame_with(ui, 'Line 79');
 			await ui.renderOnce();
 			expect(first(ui.captureCharFrame())).toBe(start);
@@ -2079,20 +2067,20 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 
 		expect(end).not.toContain('Jump to bottom');
 
-		keys.pressKey('\x1b[5~'); // PageUp
+		keys.pressKey('\x1b[5~');
 
 		const up = await ui.waitForFrame((s) =>
 			s.includes('Jump to bottom (Ctrl+End)'),
 		);
 
 		expect(up).not.toContain('End marker.');
-		keys.pressKey('\x1b[1;5F'); // Ctrl+End
+		keys.pressKey('\x1b[1;5F');
 		await ui.waitForFrame(
 			(s) =>
 				s.includes('End marker.') && !s.includes('Jump to bottom'),
 		);
 
-		keys.pressKey('\x1b[1;5H'); // Ctrl+Home
+		keys.pressKey('\x1b[1;5H');
 		await ui.waitForFrame(
 			(s) => s.includes('Row 0') && s.includes('Jump to bottom'),
 		);
@@ -2198,7 +2186,6 @@ test('a panel floats over the conversation, and a click outside it is Esc', asyn
 
 		const open = await frame_with(ui, themes[1].name);
 
-		// The app is still there round the panel.
 		expect(open).toContain('a half-written thought');
 		await ui.mockMouse.click(0, 0);
 		await ui.waitForFrame((frame) => !frame.includes(themes[1].name));
@@ -2239,7 +2226,6 @@ test('/reload asks main() to build the app again, reopening this session', async
 		await ui.mockInput.typeText('/reload');
 		ui.mockInput.pressEnter();
 
-		// main() builds the app again on this, in the same terminal.
 		let reload: ReturnType<typeof take_reload>;
 
 		await until(() => {

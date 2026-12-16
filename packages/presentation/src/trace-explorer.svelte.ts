@@ -16,8 +16,6 @@ export const trace_kinds = [
 	'check',
 ] as const;
 
-// Keep a script's calls under it after sorting. A matching child remains
-// visible on its own if the parent was filtered out or pruned.
 function grouped_calls(spans: TraceSpan[]) {
 	if (!spans.some((s) => s.parent_id !== undefined)) return spans;
 
@@ -32,8 +30,6 @@ function grouped_calls(spans: TraceSpan[]) {
 	});
 }
 
-// Filter only the children. Counts, run boundaries, and the time axis always
-// describe the original run, even when the first or last child is hidden.
 export class TraceExplorer {
 	order = $state<(typeof trace_orders)[number]>('time');
 	kind = $state<(typeof trace_kinds)[number]>('all');
@@ -114,7 +110,6 @@ export class TraceExplorer {
 			];
 		});
 
-		// After a rewind, the newest run can belong to an earlier ordinal.
 		if (this.#newest_first)
 			prompts.sort(
 				(a, b) =>
@@ -125,7 +120,6 @@ export class TraceExplorer {
 		return prompts;
 	});
 
-	// Searching reveals matches without losing the user's normal folds.
 	#filtered = new SvelteMap<string, boolean>();
 
 	get folds() {
@@ -152,8 +146,6 @@ export class TraceExplorer {
 	}
 
 	set_all(open: boolean) {
-		// The browser keeps the user's choice for arriving runs. The
-		// terminal follows new calls at the bottom, even after folding.
 		if (this.#newest_first) {
 			this.folds.clear();
 			this.#defaults.set(this.filtering, open);

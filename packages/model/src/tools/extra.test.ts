@@ -116,8 +116,6 @@ const scripted: ExtraTool = {
 	group: { name: 'mcp__docs', summary: 'Search the docs.' },
 };
 
-// Workspace tools whose codemode runs each script tool once and reports
-// the names and results.
 const running_scripts = (): WorkspaceTools => ({
 	read: async () => '',
 	list: async () => '',

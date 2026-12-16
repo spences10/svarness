@@ -1,9 +1,3 @@
-// A language server for the tests, run with node. It speaks JSON-RPC over
-// stdio and decides its diagnostics from words in the document text:
-//   ERROR   one error diagnostic
-//   SILENT  nothing is sent at all
-//   STALE   a diagnostic for the previous version first, then a clean list
-// FAKE_PULL=1 offers pull diagnostics instead of pushing them.
 type Incoming = {
 	id?: number;
 	method?: string;
@@ -119,7 +113,6 @@ function handle({ id, method, params }: Incoming) {
 	else if (id !== undefined) {
 		const document = documents.get(uri);
 
-		// SILENT documents never answer a pull request either.
 		if (
 			method === 'textDocument/diagnostic' &&
 			document?.text.includes('SILENT')

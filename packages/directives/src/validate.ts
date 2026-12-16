@@ -28,7 +28,6 @@ function typed(
 	return raw;
 }
 
-// Checks the raw string arguments a parser found against the directive's spec.
 export function validate(
 	name: unknown,
 	args: Record<string, unknown> | undefined,

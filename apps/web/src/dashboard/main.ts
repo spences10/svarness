@@ -3,8 +3,6 @@ import { mount } from 'svelte';
 import { apply_theme } from '../client/theme.ts';
 import Dashboard from './dashboard.svelte';
 
-// A launch link carries its credential in the fragment, never the HTTP URL.
-// Exchange it once. Reloads and shared deep links use the HttpOnly cookie.
 async function boot(target: HTMLElement) {
 	const launch = /^#token=([a-f0-9]{64})(#\/.*)?$/.exec(
 		location.hash,

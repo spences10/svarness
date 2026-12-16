@@ -14,7 +14,6 @@
 
 	const { Text } = get_primitives();
 
-	// One row of the settings panel: its label and its value.
 	let {
 		f,
 		active,

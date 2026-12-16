@@ -1,8 +1,3 @@
-/**
- * schema.org descriptions of the site's pages: what search engines and
- * answer engines read to know what a page is about. svead's SchemaOrg
- * writes them into the page as JSON-LD.
- */
 import { doc_path } from '#lib/docs/links.ts';
 import type { DocLink } from '#lib/docs/types.ts';
 import { docs_copy, product } from '#lib/messaging.ts';
@@ -29,7 +24,6 @@ export const website_data = {
 	inLanguage: site.language,
 } satisfies WebSite;
 
-/** svarness itself, for the landing page. No price or rating is claimed. */
 export const software_data = {
 	'@type': 'SoftwareApplication',
 	name: product.name,
@@ -56,13 +50,11 @@ const crumbs = (items: readonly { name: string; path: string }[]) =>
 		})),
 	}) satisfies BreadcrumbList;
 
-/** The docs index, under the site. */
 export const docs_data = crumbs([
 	{ name: product.name, path: '/' },
 	{ name: docs_copy.title, path: '/docs' },
 ]);
 
-/** A doc: the article and where it sits on the site. */
 export const doc_data = (doc: DocLink) => [
 	{
 		'@type': 'TechArticle',

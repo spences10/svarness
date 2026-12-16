@@ -31,12 +31,6 @@ import {
 	type TestWindow,
 } from './test-copies.ts';
 
-/**
- * Checks for the same thing kept in two places, or a key it should name
- * and does not. Each existing case is debt recorded in
- * `tools/checks/drift-baseline.json`, which may only shrink; a case
- * kept on purpose goes in that check's exempt list in drift-policy.ts.
- */
 export const drift_checks = [
 	'button_keys',
 	'declarations',
@@ -47,12 +41,9 @@ export const drift_checks = [
 
 export type DriftCheck = (typeof drift_checks)[number];
 
-/** One case a drift check found, at one place in the code. */
 export type DriftFinding = {
 	check: DriftCheck;
-	/** What the baseline records: a file, name or code fingerprint. */
 	key: string;
-	/** Overlapping windows count separately but share a diagnostic. */
 	span?: { start: number; end: number };
 	file: string;
 	line: number;
@@ -65,7 +56,6 @@ export type DriftIssue = {
 	message: string;
 };
 
-/** How many places each recorded case is found in, by check and key. */
 export type DriftBaseline = Readonly<
 	Record<DriftCheck, Readonly<Record<string, number>>>
 >;
@@ -86,7 +76,6 @@ export const drift_baseline_schema = v.object({
 export const drift_lower =
 	'Run `pnpm run check:drift:lower` to record it.';
 
-/** How many findings share each check and key. */
 function counted(found: readonly DriftFinding[]) {
 	const counts = new Map<
 		string,
@@ -104,11 +93,6 @@ function counted(found: readonly DriftFinding[]) {
 	return counts;
 }
 
-/**
- * What fails: a finding the baseline does not list, a key found in more
- * places than recorded, and a recorded key found in fewer (or none), so
- * the baseline can only go down.
- */
 export function drift_issues(
 	found: readonly DriftFinding[],
 	baseline: DriftBaseline,
@@ -156,10 +140,6 @@ export function drift_issues(
 	return issues;
 }
 
-/**
- * The baseline with each entry lowered to what is found now and entries
- * no longer found removed. Never adds or raises one.
- */
 export function lowered_drift(
 	found: readonly DriftFinding[],
 	baseline: DriftBaseline,
@@ -186,17 +166,11 @@ export function lowered_drift(
 	};
 }
 
-/** The checks whose debt `recorded_drift` writes from what is found now. */
 export const recordable_checks = [
 	'raw_tags',
 	'renderer_only',
 ] as const;
 
-/**
- * The baseline with the `recordable_checks` set to what is found now,
- * every other check as it was. Used once, when a check starts, to
- * record the debt it finds; after that only `lowered_drift` runs.
- */
 export function recorded_drift(
 	found: readonly DriftFinding[],
 	baseline: DriftBaseline,
@@ -221,21 +195,13 @@ export function recorded_drift(
 	};
 }
 
-/** What the drift checks read from each source file, before comparing. */
 export type DriftSources = {
 	tests: TestWindow[];
-	/** Buttons that name no key; the baseline decides which fail. */
 	buttons: DriftFinding[];
-	/** Raw renderer elements and renderer-free app files, likewise. */
 	apps: DriftFinding[];
-	/** Top-level names, compared across packages afterwards. */
 	declared: (Declared & { file: string; owner: string })[];
 };
 
-/**
- * Read one source file (not a test) for the drift checks. `owner` is
- * the package or app it belongs to.
- */
 export function collect_drift(
 	{
 		file,
@@ -293,7 +259,6 @@ export function collect_drift(
 	}
 }
 
-/** Every drift finding, once all files have been read. */
 export function drift_findings(
 	sources: DriftSources,
 ): DriftFinding[] {

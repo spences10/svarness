@@ -1,6 +1,5 @@
 import type { Step } from './step.ts';
 
-// What the scripted model sends to create_view in the view step.
 export const tour_view = {
 	name: 'workspace-files',
 	script: [

@@ -55,7 +55,6 @@ function starts_turn(role: ChatMessage['role'], has_turn: boolean) {
 	return !has_turn || role === 'user';
 }
 
-// A change whose before and after together exceed this keeps only its path and status.
 export const max_diff_bytes = 256 * 1024;
 
 type StoredChange = {
@@ -63,7 +62,6 @@ type StoredChange = {
 	status: ChangeStatus;
 	created: boolean;
 	error?: string;
-	// Absent when the diff was too large to keep.
 	before?: string;
 	after?: string;
 };
@@ -86,7 +84,6 @@ type Parts = Pick<
 	thinking?: Thinking;
 };
 
-// An image larger than this keeps only its name, type and size.
 export const max_image_bytes = 1024 * 1024;
 
 function stored_image({
@@ -102,8 +99,6 @@ function stored_image({
 		? { name, mime, data, bytes }
 		: { name, mime, data: '', bytes, omitted: true };
 }
-
-// A view whose template or data exceeds these keeps only its name and an error.
 
 function stored_view({ name, template, data, error }: ViewRecord) {
 	const json = JSON.stringify(data ?? null);
@@ -137,7 +132,6 @@ function displayed_message({ role, text }: ChatMessage): ChatMessage {
 	return { role, text };
 }
 
-// Keep output for commands run here, not for a teammate's report.
 function stored_command(run: CommandRun): CommandRun {
 	return { ...run, output: run.output.slice(-max_output_chars) };
 }
@@ -234,7 +228,6 @@ function parts_of({
 	return Object.keys(parts).length ? JSON.stringify(parts) : null;
 }
 
-// What a stored change replaced: nothing for a created file.
 function stored_before(
 	c: { before?: string | null; created?: boolean },
 	kept: boolean,
@@ -295,7 +288,6 @@ function restored_message(row: StoredMessage): ChatMessage {
 export function open_history(db: Database) {
 	apply_schema(db, 'history', 9, history_schema, migrations);
 
-	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const titles = open_titles(db);
 	const pins = open_pins(db);
 	const finder = open_search(db);
@@ -349,8 +341,6 @@ export function open_history(db: Database) {
 				previous[i].parts_json === parts_of(transcript[i])
 			)
 				i++;
-			// A replacement snapshot discards only the diverging suffix. An append
-			// does not write any existing turn, message, or FTS entry.
 			const last = previous[i - 1];
 			let turn = last?.turn_id;
 			let turn_ordinal = last?.turn_ordinal ?? -1;
@@ -383,14 +373,11 @@ export function open_history(db: Database) {
 	) => {
 		if (!messages.length) return;
 
-		// parts_of keeps only the parts it knows.
 		const transcript = messages.map((m) => ({
 			...m,
 			...displayed_message(m),
 		}));
 
-		// A name that is not derived outlives the message the title first came
-		// from; only a derived title follows the transcript.
 		persist(
 			workspace,
 			id,
@@ -404,18 +391,14 @@ export function open_history(db: Database) {
 	return {
 		save,
 		selection: open_model_selection(db),
-		// Agent sessions belong to their coordinator and do not appear in `list`.
 		save_agent: agents.save,
 		saved_agent: agents.identity,
 		hide_agent: agents.hide,
 		agents: agents.list,
-		// Deletes a session with its agents. True when it existed.
 		remove: agents.remove,
-		// A saved name persists across turns; batch reads omit derived titles.
 		set_title: titles.set,
 		title: titles.get,
 		names: titles.names,
-		// The widgets pinned in a session. Needs the session to be saved first.
 		save_pins: pins.save,
 		load_pins(workspace: string, id: string): PinnedWidget[] {
 			const json = read_pins.get(workspace, id)?.pins_json;
@@ -437,7 +420,6 @@ export function open_history(db: Database) {
 				return [];
 			}
 		},
-		// A new session that starts from `messages`, remembering where it came from.
 		branch: open_branches(db, titles, save),
 		list(workspace: string, query = ''): SessionSummary[] {
 			const needle = query.trim();
@@ -446,10 +428,7 @@ export function open_history(db: Database) {
 
 			return finder.sessions(workspace, needle);
 		},
-		// Messages in other sessions of the workspace that match the words,
-		// each with an excerpt, best match first.
 		search_messages: finder.search_messages,
-		// User prompts from other sessions in the workspace, oldest first.
 		prompts: finder.user_prompts,
 		prompt_context: finder.prompt_context,
 		assistant_text: finder.assistant_text,

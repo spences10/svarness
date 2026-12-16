@@ -43,7 +43,6 @@ function ansi_palette(theme: ThemeColors) {
 	];
 }
 
-// xterm indices 16–231 form a 6×6×6 cube, followed by 24 greys.
 const cube_levels = [0, 95, 135, 175, 215, 255];
 
 function indexed_color(index: number, palette: string[]) {
@@ -68,7 +67,6 @@ function indexed_color(index: number, palette: string[]) {
 
 type SgrState = AnsiStyle & { dim?: boolean };
 
-// Apply SGR parameters in order: resets can share a sequence with new styles.
 function apply_sgr(
 	state: SgrState,
 	params: string,
@@ -107,7 +105,6 @@ function apply_sgr(
 				i += 3;
 			}
 
-			// Consume underline colours (58) without applying them to the text.
 			if (color && code !== 58)
 				state[code === 38 ? 'fg' : 'bg'] = color;
 		}
@@ -138,7 +135,6 @@ export function ansi_spans(output: string, theme: ThemeColors) {
 		emit(match.index);
 		start = match.index + match[0].length;
 
-		// Ignore cursor movement, terminal links and other non-styling controls.
 		const control = match[0].replace(/^\u009b/, '\x1b[');
 
 		if (!control.startsWith('\x1b[') || !control.endsWith('m'))

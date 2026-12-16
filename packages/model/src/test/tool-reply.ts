@@ -30,7 +30,6 @@ type ToolReplyOptions = Pick<
 	agent?: () => AgentContext;
 };
 
-// Ask for one round of tools, if supplied, then finish with the given text.
 export async function tool_reply(
 	text: string,
 	{ calls, tools, capabilities, agent, ...ports }: ToolReplyOptions,

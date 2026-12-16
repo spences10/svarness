@@ -89,7 +89,6 @@
 		}));
 	});
 
-	// Keep the refresh deadline across pushes, even while the model streams.
 	$effect(() => {
 		const frozen = paused;
 
@@ -133,7 +132,6 @@
 		};
 	});
 
-	// Fetch one payload only when selected. A running call can acquire its result.
 	$effect(() => {
 		const id = route.span;
 		const source = trace?.session_id;

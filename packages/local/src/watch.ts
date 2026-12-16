@@ -1,7 +1,5 @@
 import { watch } from 'node:fs';
 
-// A watch publishes JSON data only when it changes. Ignore reads that
-// finished after a newer read started or the subscription ended.
 export function watch_loader<T>(
 	read: () => Promise<T>,
 	emit: (value: T) => void,
@@ -24,7 +22,6 @@ export function watch_loader<T>(
 	};
 }
 
-// Runs `fn` once after `ms` of quiet. Nothing fires after `signal` aborts.
 export function debounced(
 	ms: number,
 	fn: () => void,
@@ -42,9 +39,6 @@ export function debounced(
 	};
 }
 
-// Calls `on_event` with the changed name (null when the platform did not say)
-// until `signal` aborts. Recursive where the platform supports it. The watcher
-// never keeps the process alive. False if nothing could be watched.
 export function watch_path(
 	path: string,
 	recursive: boolean,
@@ -65,9 +59,7 @@ export function watch_path(
 			watcher.on('error', () => watcher.close());
 
 			return true;
-		} catch {
-			/* try the next mode */
-		}
+		} catch {}
 	}
 
 	return false;

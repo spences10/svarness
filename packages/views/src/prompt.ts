@@ -19,7 +19,6 @@ export const view_example = {
 		'<Box gap={1}>\n\t<Text bold>{data.file}: {data.lines} lines</Text>\n\t{#each data.deps as dep, i (dep)}\n\t\t<Text><Span fg="gray">{i + 1}.</Span> {dep}</Text>\n\t{:else}\n\t\t<Text>No dependencies</Text>\n\t{/each}\n\t<Progress value={data.deps.length} max={20} label="deps" />\n</Box>',
 };
 
-// What the model is told about create_view.
 export const views_prompt =
 	'To show structured results, build a view with create_view: a script that gathers data and a template that lays it out. ' +
 	'The script is a read-only codemode async function body (tools.read, tools.list) that returns a JSON value; it becomes `data`. ' +

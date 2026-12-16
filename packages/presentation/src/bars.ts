@@ -1,6 +1,3 @@
-// A bar `width` cells wide filled to `fraction` (0..1), padded with ░. Whole
-// cells only: a partial block (▌) leaves the rest of its cell in the
-// background colour, which showed as a dark sliver before the ░ padding.
 export function bar(fraction: number, width: number) {
 	const full = Math.round(Math.min(1, Math.max(0, fraction)) * width);
 

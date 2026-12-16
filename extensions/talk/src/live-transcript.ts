@@ -1,6 +1,3 @@
-// Puts transcripts into a draft at the caret as they arrive. Only the
-// current, unconfirmed phrase is replaced when the service revises it;
-// text the user typed or edited is never overwritten.
 export class LiveTranscript {
 	#preview?: { before: string; words: string; after: string };
 	#edited = false;
@@ -8,7 +5,6 @@ export class LiveTranscript {
 	readonly #draft: {
 		text(): string;
 		caret(): number;
-		// Replaces the draft and puts the caret at `caret`.
 		set(text: string, caret: number): void;
 	};
 
@@ -37,7 +33,7 @@ export class LiveTranscript {
 					current.length - p.words.length - p.after.length,
 				);
 				after = p.after;
-			} else this.#edited = true; // The user changed the preview: their edit wins.
+			} else this.#edited = true;
 		}
 
 		this.#preview = undefined;
@@ -64,7 +60,6 @@ export class LiveTranscript {
 		if (final) this.#edited = false;
 	}
 
-	// Removes a preview that will never be confirmed.
 	clear() {
 		if (this.#preview) this.update('', true);
 	}

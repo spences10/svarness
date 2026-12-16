@@ -38,7 +38,6 @@ export const recall_tools: Tool[] = [
 	},
 ];
 
-// One hit as the model reads it: where it is, then the excerpt.
 export function recall_line(hit: RecallHit) {
 	const date = new Date(hit.updated).toISOString().slice(0, 10);
 	const who = hit.role === 'user' ? 'user' : 'assistant';

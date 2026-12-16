@@ -3,17 +3,13 @@ import { model_options, provider_options } from '../model-choices.ts';
 import type { ModelServices } from '../services.ts';
 import { pick_titles } from './pick-titles.ts';
 
-// A list to pick from for a row of the settings panel.
 export type SettingsPick = {
 	kind: 'model' | 'provider';
 	title: string;
 	options: Choice[];
-	// Back returns to the settings panel.
 	back: true;
 };
 
-// The providers, or the chosen provider's models. Throws when there are no
-// models to list because no provider is set up.
 export async function settings_pick(
 	models: ModelServices,
 	provider: string | undefined,

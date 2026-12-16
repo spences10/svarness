@@ -24,9 +24,7 @@
 	}: {
 		models: ModelServices;
 		theme: Theme;
-		// Best-effort browser opener for sign-in links.
 		open_url?: (url: string) => Promise<boolean>;
-		// message: what happened, without any secret.
 		onclose: (message?: string, error?: boolean) => void;
 	} = $props();
 
@@ -44,7 +42,6 @@
 	let entry = $state('');
 	const { Input, Text, Box } = get_primitives();
 
-	// Everything typed into a secret prompt, to scrub from error messages.
 	const secrets = new Set<string>();
 	const controller = new AbortController();
 

@@ -8,8 +8,6 @@ import { open_observability } from './index.ts';
 
 const redact = (text: string) => text;
 
-// events as version 2 shipped it: the CHECK allows three types, and
-// turn_spans has no outcome columns.
 const version_2 = `
 CREATE TABLE events (
     id INTEGER PRIMARY KEY, workspace TEXT NOT NULL, session_id TEXT NOT NULL,
@@ -123,7 +121,6 @@ test('a version 2 database upgrades with its rows and ids kept', () => {
 			.values(),
 	).toEqual([[1, 1, 1, 0.25, 'none', 0]]);
 
-	// The wider CHECK accepts the new types; another type is still refused.
 	const insert = (type: string, sequence: number) =>
 		db
 			.prepare(
@@ -135,7 +132,6 @@ test('a version 2 database upgrades with its rows and ids kept', () => {
 	insert('check', 2);
 	insert('revert', 3);
 	expect(() => insert('other', 4)).toThrow();
-	// The ids carry on past the copied ones, and the unique key still holds.
 	expect(
 		db.prepare('SELECT max(id) AS id FROM events').get(),
 	).toEqual({ id: 11 });
@@ -181,9 +177,6 @@ test('opening an upgraded database again changes nothing', () => {
 	expect(shape(db)).toEqual(before);
 });
 
-// A database as version 3 shipped it: turn_spans takes its times from every
-// row of the run, and the log holds a turn, then a check and an undo days
-// later.
 function version_3_database() {
 	const db = old_database();
 	db.exec(
@@ -214,7 +207,6 @@ const turn_times = (db: Database) =>
 test('version 3 becomes version 4 with its rows kept and turn times from the turn alone', () => {
 	const db = version_3_database();
 
-	// Before: the check and the undo stretch the turn.
 	expect(turn_times(db)).toEqual([
 		['t1', 50, 900000500, 4, 'passed', 1],
 		['t2', 900000600, 900000600, 1, 'none', 1],

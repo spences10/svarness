@@ -2,19 +2,12 @@ import type { Choice } from './commands/commands.ts';
 import type { ModelServices } from './services.ts';
 import type { Settings } from './settings/settings.svelte.ts';
 
-// Marks a model that can reason; the picker explains it once in its footer.
 export const thinking_marker = '◆';
 
-// The last path segment of a model id: `a/b/deepseek-v4` -> `deepseek-v4`.
 function short_id(id: string): string {
 	return id.slice(id.lastIndexOf('/') + 1);
 }
 
-// Model choices grouped by provider: one provider's models, or those of
-// every provider with credentials. The row shows the display name; a muted
-// id appears only where two names would otherwise look the same. The
-// choice id stays `provider/model`; filtering also matches the id and the
-// provider.
 export async function model_options(
 	models: ModelServices,
 	provider?: string,
@@ -51,8 +44,6 @@ export async function model_options(
 	}));
 }
 
-// The header label for the chosen model: its display name, or the raw
-// `provider/model` when the catalogue does not know it.
 export function model_label(
 	models: ModelServices,
 	provider: string,
@@ -63,8 +54,6 @@ export function model_label(
 	);
 }
 
-// The header: the chosen model, or `run` (Live, Offline demo) before one
-// is chosen.
 export function header_label(
 	models: ModelServices | undefined,
 	settings: Settings,
@@ -76,7 +65,6 @@ export function header_label(
 	return models && model ? model_label(models, provider, model) : run;
 }
 
-// Providers for /settings, ready ones first: `OpenAI · OpenAI API key · ready`.
 export async function provider_options(
 	models: ModelServices,
 ): Promise<Choice[]> {
@@ -113,7 +101,6 @@ export async function provider_options(
 	].map(option);
 }
 
-// Sets provider and model from a `provider/model` choice id.
 export function choose_model(settings: Settings, id: string) {
 	const at = id.indexOf('/');
 	settings.session_model.select({

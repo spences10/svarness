@@ -73,8 +73,6 @@ function conflicts(
 	);
 }
 
-// Identical steps can be intentional (or mid-move). Show the source to
-// inspect rather than making the author change tokens to satisfy a score.
 function copied_steps(files: Sources, before: Source, next: Source) {
 	const old = new Set(before.windows().map((w) => w.key));
 
@@ -101,8 +99,6 @@ function copied_steps(files: Sources, before: Source, next: Source) {
 	}
 }
 
-// A retry of the rejected code with comments or whitespace removed is
-// still the same proposal. Don't turn token count into a second size limit.
 function proposal_tokens(text: string) {
 	const scanner = ts.createScanner(
 		ts.ScriptTarget.Latest,
@@ -134,12 +130,10 @@ export function review(
 		previous.map(({ key, lines }) => [key, lines]),
 	);
 
-	// Shrinking needs no bookkeeping mid-edit. Never write the baseline.
 	const problems = size_issues(sizes, lowered(sizes, budget)).map(
 		(issue) => issue.message,
 	);
 
-	// Remember rejected proposals, not changes already applied by the shell.
 	if (problems.length) rejected?.set(file, proposal_tokens(text));
 	else if (
 		rejected?.has(file) &&

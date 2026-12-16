@@ -1,19 +1,11 @@
-// Runs the model's shell commands: `bash -c` (or `sh -c`) in the workspace
-// root, in its own process group, with no stdin and a scrubbed environment.
-// Stopping (Esc, the turn ending, the timeout) ends the whole group.
 import type { CommandResult, CommandRunner } from '@svarness/domain';
 import { spawn } from 'node:child_process';
 import which from 'which';
 
-// Output kept for the model; the start is dropped first.
 export const max_command_output = 1_048_576;
 
-// After SIGTERM, how long the group has before SIGKILL.
 const grace_ms = 2000;
 
-// Environment variables that look like secrets. Each entry is a glob on
-// the name (`*` any characters), ignoring case. Hidden from commands so
-// the model cannot print an API key with `env`.
 export const default_hidden_env: readonly string[] = [
 	'*TOKEN*',
 	'*SECRET*',
@@ -37,8 +29,6 @@ export const default_hidden_env: readonly string[] = [
 	'SVARNESS_*',
 ];
 
-// Always passed through, whatever the list says: agent sockets let a
-// `git push` or a signed commit work without exposing a key.
 export const kept_env: readonly string[] = [
 	'SSH_AUTH_SOCK',
 	'SSH_AGENT_PID',
@@ -46,7 +36,6 @@ export const kept_env: readonly string[] = [
 	'GPG_TTY',
 ];
 
-// Plain output, no pagers or editors waiting for a terminal.
 const command_settings = {
 	TERM: 'dumb',
 	NO_COLOR: '1',
@@ -66,11 +55,8 @@ const glob = (entry: string) =>
 		'i',
 	);
 
-// Variable names to values, as a child process takes them.
 export type CommandEnv = Record<string, string>;
 
-// The environment a command sees: `source` without hidden names, plus the
-// plain-output settings.
 export function command_env(
 	source: Readonly<Record<string, string | undefined>>,
 	hidden: readonly string[] = default_hidden_env,
@@ -93,7 +79,6 @@ export function command_env(
 	return env;
 }
 
-// The default list plus `entries`; `!name` removes a default.
 export function merge_list(
 	defaults: readonly string[],
 	entries: readonly string[],
@@ -138,9 +123,7 @@ export function run_shell(
 			try {
 				if (group && child.pid) process.kill(-child.pid, name);
 				else child.kill(name);
-			} catch {
-				/* the group has already gone */
-			}
+			} catch {}
 		};
 
 		let timed_out = false,
@@ -174,8 +157,6 @@ export function run_shell(
 		for (const stream of [child.stdout, child.stderr])
 			stream.setEncoding('utf8').on('data', append);
 
-		// Background jobs keep the pipes open: once the shell exits, end
-		// what is left of its group so the command finishes.
 		child.once('exit', () => kill('SIGKILL'));
 		child.once('error', (error) => {
 			clearTimeout(timer);
@@ -191,9 +172,7 @@ export function run_shell(
 }
 
 export type CommandRunnerOptions = {
-	// The real workspace root.
 	cwd: string;
-	// Read on every call, so it follows the settings.
 	hidden_env?: () => readonly string[];
 	env?: Readonly<Record<string, string | undefined>>;
 };

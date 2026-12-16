@@ -22,8 +22,6 @@ import {
 	suggestion_request,
 } from './suggest.ts';
 
-// One request made beside the conversation: what the model said, with the
-// request reported to `record` however it ended, so its cost is not lost.
 export async function side_request(
 	models: Pick<ModelAccess, 'stream'>,
 	chosen: Model<Api>,
@@ -69,15 +67,11 @@ export async function side_request(
 	return text;
 }
 
-// The one user message a side request sends.
 const side_context = (system: string, content: string): Context => ({
 	systemPrompt: system,
 	messages: [{ role: 'user', content, timestamp: Date.now() }],
 });
 
-// The side requests a live model offers. `resolve` opens the model access
-// and the chosen model; `suggesting` is read at each ask, and false offers
-// no suggestion, so no request is made.
 export function side_methods(
 	resolve: () => Promise<{
 		models: Pick<ModelAccess, 'stream'>;
@@ -86,7 +80,6 @@ export function side_methods(
 	suggesting?: () => boolean,
 ): Pick<ChatModel, 'suggest' | 'name' | 'summarize'> {
 	return {
-		// A summary for a compaction, from the chosen model.
 		async summarize(input) {
 			const { models, chosen } = await resolve();
 
@@ -94,8 +87,6 @@ export function side_methods(
 
 			return summarize_turns(models, chosen, input);
 		},
-		// One short prompt the user is likely to send next. A suggestion is
-		// a nicety, so any failure leaves the composer exactly as it was.
 		async suggest({ messages, signal, record }) {
 			if (suggesting && !suggesting()) return undefined;
 			const context = suggestion_context(messages);
@@ -114,8 +105,6 @@ export function side_methods(
 
 			return clean_suggestion(text);
 		},
-		// A name for the session from its first exchange; undefined when the
-		// answer is not a usable name.
 		async name({ messages, signal, record }) {
 			const context = naming_context(messages);
 

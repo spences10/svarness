@@ -12,8 +12,6 @@ import { local_server, type LocalServer } from './local-server.ts';
 import type { AppServices } from './services.ts';
 import type { SessionStores } from './session-services.svelte.ts';
 
-// The log does not own session names. Search the same masked labels shown
-// on screen; do not expose derived titles cut out of unredacted prompts.
 function named_reports(
 	log: NonNullable<SessionStores['observability']>,
 	history: SessionStores['history'],
@@ -66,7 +64,6 @@ function named_reports(
 	};
 }
 
-// Pass only readers to the dashboard. No chat actions, tools or extension routes.
 function dashboard_readers(
 	chat: Conversation,
 	services: AppServices,

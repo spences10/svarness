@@ -1,6 +1,5 @@
 import { fact_colors, splash_labels } from './splash/facts.ts';
 
-// The capture and the Canvas player use the same pixel and cell grid.
 export const reel_viewports = {
 	wide: {
 		shape: 'wide',
@@ -44,7 +43,6 @@ type ReelCursor = [
 	style: string,
 ];
 
-// The first frame contains every row. Later frames only replace changed rows.
 export type ReelRecording = ReelViewport & {
 	fps: number;
 	ticks: number;
@@ -57,9 +55,6 @@ export type ReelRecording = ReelViewport & {
 	][];
 };
 
-// The captured gradient contains intermediate colours that aren't palette
-// entries. Colour the value spans by column, not by their old RGB values:
-// other text in the recording can share those colours.
 export function reel_fact_colors(
 	recording: ReelRecording,
 	theme: Parameters<typeof fact_colors>[1],

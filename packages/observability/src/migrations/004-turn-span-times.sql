@@ -1,17 +1,5 @@
--- turn_spans takes started_at and ended_at from a run's requests and tool
--- calls only, so a later undo or check does not move the run to another day,
--- and leaves out a run that has only check or revert rows. Only the view
--- changes; events is not rebuilt. See schema.sql.
 DROP VIEW IF EXISTS turn_spans;
 
--- One row per run of a turn: its span, its requests and tool calls, and
--- what they cost. check_outcome is 'failed' when the turn's check failed,
--- 'passed' when it passed, 'none' when it did not run or was stopped.
--- reverted is 1 when the run's changes were undone or the run was rewound.
--- started_at and ended_at come from the run's requests and tool calls only:
--- a check or a revert is stamped when it happened, which can be days after
--- the run. A run whose requests and tool calls are all pruned is left out.
--- events counts every row of the run, check and revert included.
 CREATE VIEW turn_spans AS
 SELECT
     workspace, session_id, turn_id,

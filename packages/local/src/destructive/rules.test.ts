@@ -66,7 +66,6 @@ afterAll(async () => {
 	await rm(base, { recursive: true, force: true });
 });
 
-// Each command and the start of the reason it must give.
 const flagged: [string, string][] = [
 	['rm new.txt', 'rm deletes untracked files'],
 	['rm dirty.txt', 'rm deletes files with uncommitted changes'],
@@ -80,7 +79,6 @@ const flagged: [string, string][] = [
 	['rm -rf ~/notes', 'rm deletes paths it cannot check'],
 	['rm /etc/hostname', 'rm deletes files outside'],
 	['unlink new.txt', 'unlink deletes untracked'],
-	// Pipelines, separators, substitutions and wrappers.
 	['ls | xargs rm', 'rm deletes paths it cannot check'],
 	['ls | xargs -n 1 rm -f', 'rm deletes paths it cannot check'],
 	['true && rm new.txt', 'rm deletes untracked'],
@@ -98,14 +96,12 @@ const flagged: [string, string][] = [
 	['if true; then rm new.txt; fi', 'rm deletes untracked'],
 	['find . -name x -exec rm {} \\;', 'rm deletes paths it cannot'],
 	['find . -name "*.tmp" -delete', 'find -delete'],
-	// Overwrites.
 	['echo hi > dirty.txt', 'redirect > overwrites files with'],
 	['echo hi >new.txt', 'redirect > overwrites untracked'],
 	['cmd 2> app.log', 'redirect > overwrites ignored'],
 	['cat > new.txt <<EOF\nhello\nEOF', 'redirect > overwrites'],
 	["sed -i 's/a/b/' new.txt", 'sed -i edits untracked'],
 	["sed -i.bak -e 's/a/b/' dirty.txt", 'sed -i edits files with'],
-	// Git.
 	['git clean -fd', 'git clean'],
 	['git clean --force', 'git clean'],
 	['git reset --hard', 'git reset --hard'],
@@ -125,7 +121,6 @@ const flagged: [string, string][] = [
 	['git stash clear', 'git stash drop'],
 	['git rm -f tracked.txt', 'git rm -f'],
 	['git rm dirty.txt', 'git rm deletes files with uncommitted'],
-	// Other tools.
 	['rsync -a --delete a/ b/', 'rsync --delete'],
 	['truncate -s 0 tracked.txt', 'truncate'],
 	['dd if=/dev/zero of=disk.img', 'dd of='],
@@ -186,7 +181,6 @@ test('an absolute path in the temp folder, outside the repository, may be delete
 	expect(
 		await destructive_reason(`rm ${file}`, repo),
 	).toBeUndefined();
-	// Not relative, and not the folder holding the repository.
 	expect(
 		await destructive_reason('rm ../scratch/tmp.txt', repo),
 	).toStartWith('rm deletes files outside');
@@ -205,7 +199,6 @@ test('hard resets and discards are not flagged when nothing is uncommitted', asy
 			await destructive_reason(command, clean_repo),
 		).toBeUndefined();
 
-	// Untracked files are not touched by a reset.
 	await writeFile(join(clean_repo, 'new.txt'), 'new\n');
 	expect(
 		await destructive_reason('git reset --hard', clean_repo),

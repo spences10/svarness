@@ -2,8 +2,6 @@ import { execFile } from 'node:child_process';
 import { debounced, watch_loader, watch_path } from './watch.ts';
 import { git_env } from './worktree.ts';
 
-// Git's two columns describe the index and working tree independently.
-// Keep both until after counting: the widget displays a trimmed code.
 export function parse_status(output: string) {
 	const lines = output.split('\n');
 
@@ -53,8 +51,6 @@ export type GitSummary = {
 	diff?: { added: number; removed: number };
 };
 
-// Both readers use the workspace's checkout, not an inherited GIT_DIR.
-// A status read must not rewrite the index and trigger another refresh.
 function read_git(cwd: string, signal: AbortSignal, args: string[]) {
 	return new Promise<
 		{ output: string; truncated: boolean } | { error: string }
@@ -72,7 +68,6 @@ function read_git(cwd: string, signal: AbortSignal, args: string[]) {
 				if (!error) return resolve({ output, truncated: false });
 
 				if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
-					// Keep complete records for the file list, never partial totals.
 					resolve({
 						output: output.slice(0, output.lastIndexOf('\n') + 1),
 						truncated: true,
@@ -94,8 +89,6 @@ function read_git(cwd: string, signal: AbortSignal, args: string[]) {
 	});
 }
 
-// The widget lists Git's normal entries. The composer counts individual
-// untracked files, including those inside a new directory.
 export async function read_git_status(
 	cwd: string,
 	signal: AbortSignal,
@@ -116,8 +109,6 @@ export async function read_git_status(
 	};
 }
 
-// Compare the working tree directly to HEAD so an edit to a staged line
-// counts once. The C locale makes the shortstat labels stable.
 async function checkout_diff(cwd: string, signal: AbortSignal) {
 	const result = await read_git(cwd, signal, [
 		'diff',
@@ -169,8 +160,6 @@ export async function watch_git_status(
 
 	const refresh = watch_loader(read, show, signal);
 
-	// Git replaces HEAD and index on disk, so follow their directory.
-	// Poll for deeper edits without recursively watching a whole checkout.
 	const reload = debounced(100, () => void refresh_once(), signal);
 	let running = false;
 	let pending = false;

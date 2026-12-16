@@ -7,7 +7,6 @@ import { expect, test } from 'vite-plus/test';
 import type { Caching } from './index.ts';
 import { faux_model } from './test/live-model.ts';
 
-// A live model whose requests report the stream options they were sent with.
 async function live(caching: () => Caching) {
 	const seen: (SimpleStreamOptions | undefined)[] = [];
 

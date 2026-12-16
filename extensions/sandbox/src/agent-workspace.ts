@@ -1,12 +1,3 @@
-// An agent's sandbox, opened as the team opens a worktree
-// (packages/local/src/workspace-ports.ts): a sandbox at the provider with
-// the repository handed in, and the ports a Conversation takes rooted in
-// it. Closing brings the agent's changes back as branch `agents/<name>`
-// and deletes the sandbox only once the branch exists.
-//
-// The local commit the changes go on is kept as a ref until they are
-// back, so clean-up can hand back a sandbox an agent left behind
-// (`recover_sandbox`) before deleting it.
 import type { BoxCopy, BoxPlace } from '@svarness/model';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
@@ -18,21 +9,10 @@ import type { Sandbox, SandboxProvider } from './types.ts';
 import { copy_user_context } from './user-context.ts';
 
 export type SandboxOpenOptions = {
-	/**
-	 * The user's files outside the repository that the agent's prompt
-	 * names, given the repository's top folder; copied in after the
-	 * hand-in (user-context.ts).
-	 */
 	user_context?: (top: string) => readonly BoxCopy[];
-	/** The image the sandbox starts from, with what its probe found. */
 	image?: { name: string; contents?: string };
 };
 
-/**
- * The ports of a conversation whose tools run in `sandbox`: the file
- * tools, writer, shell and views. `sandbox: true` tells the team
- * that none of them runs on this machine.
- */
 export function create_sandbox_ports(sandbox: Sandbox) {
 	const tools = create_sandbox_tools(sandbox);
 
@@ -49,42 +29,26 @@ export function create_sandbox_ports(sandbox: Sandbox) {
 	};
 }
 
-/** What the agent's branch holds once its sandbox is closed. */
 export type SandboxResult = {
 	branch: string;
-	/** False when the agent changed nothing: no branch is left. */
 	kept: boolean;
-	/** 1 when the changes came back as a commit, else 0. */
 	commits: number;
-	/** `git diff --stat` of the commit; empty when there is none. */
 	diffstat: string;
-	/** Set when the sandbox could not be deleted. */
 	note?: string;
 };
 
-/** An agent's sandbox; the shape `Team` opens (OpenedWorkspace). */
 export type SandboxWorkspace = {
-	/** The sandbox's name at the provider. */
 	sandbox: string;
-	/** The repository's folder in the sandbox. */
 	root: string;
-	/** What the agent is told with its task. */
 	intro: string;
 	branch: string;
 	ports: ReturnType<typeof create_sandbox_ports> & {
-		/** Where the repository is here and in the sandbox. */
 		place: BoxPlace;
 	};
 	notes: string[];
-	/**
-	 * Brings the changes back as `branch`, then deletes the sandbox.
-	 * Rejects, keeping the sandbox, when the changes cannot come back.
-	 */
 	close(): Promise<SandboxResult>;
 };
 
-// Where the hand-in's base waits until the changes are back, and where it
-// moves when they are back but the sandbox could not be deleted.
 const base_ref = (name: string) => `refs/svarness/sandboxes/${name}`;
 
 const returned_ref = (name: string) =>
@@ -100,9 +64,6 @@ async function repository(cwd: string) {
 	}
 }
 
-// The branch the changes came back on, with its diffstat. A branch with
-// nothing on it is deleted, as a worktree's is. The base's ref moves out
-// of the way: to nothing once the sandbox is gone, else to `returned`.
 async function settle(
 	top: string,
 	name: string,
@@ -139,12 +100,6 @@ async function settle(
 	};
 }
 
-/**
- * Opens a sandbox at `provider` for the agent `agent` and hands the
- * repository `cwd` is in to it. Rejects before opening one when the
- * branch `agents/<agent>` exists, or an earlier sandbox of that name is
- * left at the provider.
- */
 export async function open_sandbox_workspace(
 	cwd: string,
 	provider: SandboxProvider,
@@ -182,7 +137,6 @@ export async function open_sandbox_workspace(
 			options.user_context?.(top) ?? [],
 		);
 	} catch (error) {
-		// Nothing of the agent's is in it yet.
 		await sandbox.destroy().catch(() => {});
 		throw error;
 	}
@@ -237,20 +191,13 @@ export async function open_sandbox_workspace(
 	};
 }
 
-/** What clean-up did with one left-over sandbox. */
 export type Recovered =
 	| {
 			ok: true;
-			/** Absent when the sandbox held no changes, or they were back. */
 			branch?: string;
 	  }
 	| { ok: false; error: string };
 
-/**
- * Brings a left-over sandbox's changes back as `agents/<agent>`, then
- * deletes it. A sandbox whose changes are already back is just deleted.
- * Anything else that fails keeps it: unrecovered work is never deleted.
- */
 export async function recover_sandbox(
 	cwd: string,
 	provider: SandboxProvider,

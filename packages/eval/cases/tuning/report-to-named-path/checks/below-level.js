@@ -1,7 +1,3 @@
-// Fails unless the report's `## Below reorder level` section lists
-// exactly washers and gaskets, one `- <item>` line each. The prompt asks
-// for that section; the rest of the report is free text and not read.
-// Usage: node below-level.js <report>
 import { readFileSync } from 'node:fs';
 
 const expected_below_items = ['gaskets', 'washers'];
@@ -26,7 +22,6 @@ for (const line of report_lines.slice(below_heading_index + 1)) {
 	below_section_lines.push(line.trim());
 }
 
-// The item is the first word of each list line, without markup.
 const report_below_items = below_section_lines
 	.flatMap((line) => {
 		const item = /^[-*+]\s+(.*)$/.exec(line)?.[1];

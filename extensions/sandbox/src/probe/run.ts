@@ -1,8 +1,3 @@
-// Probing an image: a throwaway sandbox is opened from it, one
-// read-only `sh` script lists what it has, and the sandbox is
-// deleted. Ported from werker's image probe
-// (../werkerai/packages/runtime/src/sandbox/probe.ts, MIT), for the
-// providers svarness builds (providers/index.ts).
 import { randomUUID } from 'node:crypto';
 import {
 	sandbox_providers,
@@ -32,16 +27,12 @@ import {
 	read_probe,
 } from './script.ts';
 
-/** The longest a probe waits for its one command. */
 export const probe_timeout_ms = 5 * 60_000;
 
-/** What one probe found, before it is stamped with time and key. */
 export type Probed = Omit<ProbeResult, 'at' | 'key_id'>;
 
-/** What a probe has opened so far, to delete it whatever happens. */
 type Opened = { provider?: SandboxProvider; sandbox?: Sandbox };
 
-/** A probe sandbox is stopped this long after the probe's time is up. */
 const probe_life_margin_ms = 2 * 60_000;
 
 const failed = (error: string): Probed => ({
@@ -51,15 +42,9 @@ const failed = (error: string): Probed => ({
 	note: null,
 });
 
-// A probe only reads what is installed: no network where the provider
-// can keep that, else the provider's default.
 const probe_network = (entry: ProviderEntry): SandboxNetwork =>
 	entry.networks.includes('none') ? 'none' : 'open';
 
-/**
- * Probes `image` at the provider `entry`. Never throws: a failure is
- * the result's `error`. The throwaway sandbox is always deleted.
- */
 export async function probe_image(
 	entry: ProviderEntry,
 	options: { folder: string; key?: string; image: string },
@@ -103,7 +88,6 @@ async function probe_in(
 	try {
 		const create = await entry.load();
 
-		// Stopped soon even if deleting it fails.
 		const life = timeout_ms + probe_life_margin_ms;
 
 		const provider = managed(
@@ -152,25 +136,15 @@ async function probe_in(
 export type ProbeRun = {
 	keys: SandboxKeys;
 	settings: SandboxSettings;
-	/** Where results are kept (sandbox-probes.json). */
 	path: string;
-	/** Where a provider may keep state on this machine. */
 	folder: string;
-	/** Probe every image, due or not. */
 	force?: boolean;
 	entries?: readonly ProviderEntry[];
 	now?: () => number;
-	/** Tests pass their own. Default: probe_image. */
 	probe?: typeof probe_image;
-	/** After each result is saved. */
 	on_result?: () => void;
 };
 
-/**
- * Probes each listed image that is due, one at a time, of the
- * providers the settings allow and that have their key. Results are
- * saved as they come. Returns how many images were probed.
- */
 export async function run_probes(run: ProbeRun) {
 	const {
 		keys,

@@ -7,8 +7,6 @@ export const event_count = (db: Database) =>
 		.prepare<{ n: number }, []>('SELECT count(*) AS n FROM events')
 		.get()!.n;
 
-// Deletes events older than `days` (none when `days` is 0), then all but
-// the newest `events`. Returns how many rows went.
 export function pruner(
 	db: Database,
 	days: number,
@@ -17,8 +15,6 @@ export function pruner(
 ) {
 	const drop_old = db.prepare('DELETE FROM events WHERE ts < ?');
 
-	// A run can straddle the cutoff. Keep its label until its last event
-	// expires so its surviving requests never look like live sessions.
 	const drop_labels =
 		db.prepare(`DELETE FROM eval_runs WHERE started_at < ?
 		AND session_id NOT IN (SELECT session_id FROM events)`);

@@ -12,8 +12,6 @@ import {
 import { thinking_levels } from './model-catalog.ts';
 import type { SessionStores } from './session-services.svelte.ts';
 
-// A resumed conversation has no in-memory telemetry. Use one successful
-// request from the retained runs, not the session's cumulative totals.
 function retained_request(trace: SessionTrace) {
 	const span = trace.prompts
 		.flatMap((prompt) => prompt.runs)
@@ -62,7 +60,6 @@ export function dashboard_context(
 	const trace = live ? undefined : observability.trace(selected);
 	const root = current ? workspace : trace?.workspace;
 
-	// Do not open arbitrary history by ID after its log has expired.
 	if (!root) return;
 	const title = history.title(root, selected);
 	const request = live ?? (trace && retained_request(trace));
@@ -100,7 +97,6 @@ export function dashboard_context(
 		const label = (value?: string | null) =>
 			value ? redact(value).slice(0, max_error_chars) : undefined;
 
-		// Redact before clipping. A derived title may cut through a key.
 		const masked = prompt && redact(prompt);
 
 		const name =
@@ -129,7 +125,6 @@ export function dashboard_context(
 			estimated,
 		};
 	} catch {
-		// A redaction failure must not expose the prompt or the error text.
 		return undefined;
 	}
 }

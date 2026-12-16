@@ -4,7 +4,6 @@ import { until } from '@svarness/test-support';
 import { open_peer_channel } from './peer-channel.ts';
 import type { PeerLetter } from '@svarness/domain';
 
-// Two sessions in one workspace, each on its own real Unix socket.
 test('two peers find each other and exchange a message over Unix sockets', async () => {
 	const workspace = `/projects/${randomUUID()}`;
 	const ana = { id: randomUUID(), name: 'ana', workspace };

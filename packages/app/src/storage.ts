@@ -12,19 +12,14 @@ import {
 } from '@svarness/history';
 import type { SessionStores } from './session-services.svelte.ts';
 
-// What the app stores and where: for /storage.
 export type StorageReport = {
 	location: DatabaseLocation;
-	// The file and its write-ahead log, in bytes; 0 for an in-memory one.
 	bytes: number;
-	// How many rows there are of each kind.
 	rows: { label: string; count: number }[];
 };
 
 export type StorageServices = {
 	report(): StorageReport;
-	// Rewrites the file without its free space. Throws when another svarness
-	// session holds the database for longer than the busy timeout.
 	compact(): { before: number; after: number };
 };
 
@@ -64,22 +59,12 @@ export function storage_services(
 }
 
 export type SessionRetention = {
-	// Days since a session was last saved before it is removed; 0 keeps
-	// sessions for ever.
 	session_days: number;
-	// Days since a session was last saved before its /undo data is dropped;
-	// 0 keeps it for as long as the session.
 	undo_days: number;
 };
 
-// Sessions, with their agents, that are not to be removed: the open one.
 export type Spared = readonly SessionRef[];
 
-// Removes the sessions past the retention limit with their turns, messages
-// and telemetry, then drops the undo data past its limit. Both limits 0
-// removes nothing. The sessions in `keep`, a pinned widget's session and a
-// coordinator whose agent was saved inside the window are never removed.
-// One transaction: a failure leaves everything as it was.
 export function prune_sessions(
 	db: Database,
 	stores: SessionStores,
@@ -107,8 +92,6 @@ export function prune_sessions(
 	})();
 }
 
-// The start-up prune. Best effort, like the event log's: a failure leaves
-// the sessions as they were.
 export function prune_old_sessions(
 	db: Database,
 	stores: SessionStores,
@@ -117,7 +100,5 @@ export function prune_old_sessions(
 ) {
 	try {
 		prune_sessions(db, stores, retention, keep);
-	} catch {
-		/* ignore */
-	}
+	} catch {}
 }

@@ -10,7 +10,6 @@ import { widget_marker } from './markers.ts';
 import { args_text } from './transcript.ts';
 import type { Widget } from './widget.svelte.ts';
 
-// What the model may do with live widgets during a reply.
 export function widget_port(
 	chat: Pick<
 		Conversation,
@@ -67,8 +66,6 @@ export function widget_port(
 	};
 }
 
-// The source a widget may start from, after checking its arguments. Throws
-// on an unknown source, an unknown or missing argument, or one too long.
 export function checked_source(
 	sources: readonly WidgetSource[],
 	source: string,
@@ -102,8 +99,6 @@ export function checked_source(
 	return found;
 }
 
-// Starts a restored session's pinned widgets again, each with the reply
-// record it was pinned from; one whose source is gone is dropped.
 export function restart_pins(
 	chat: Pick<Conversation, 'watch' | 'messages'>,
 	pins: readonly PinnedWidget[],
@@ -122,14 +117,10 @@ export function restart_pins(
 				record.pinned = true;
 				records.set(widget.id, record);
 			}
-		} catch {
-			/* the source is gone */
-		}
+		} catch {}
 	}
 }
 
-// Shows a widget in `reply` with its marker, and returns the record the
-// widget's updates write to.
 export function add_reply_widget(
 	reply: ChatMessage,
 	widget: Widget,
@@ -145,6 +136,5 @@ export function add_reply_widget(
 	});
 	reply.text += widget_marker(widget.id);
 
-	// Read back the proxy, so later updates reach the message.
 	return reply.widgets.at(-1);
 }

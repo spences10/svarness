@@ -33,7 +33,6 @@
 		output_tail(run?.output ?? '', parts?.diff_lines() ?? 12),
 	);
 
-	// Highlight the full file once, not once per frame of the reveal.
 	const highlighted = $derived.by(() => {
 		if (!run) return;
 		const source = source_output(run);
@@ -43,8 +42,6 @@
 	});
 
 	function segments(row: SourceRow) {
-		// Tool results can be a single line of JSON. Wrap it rather than
-		// clipping everything after the first few fields.
 		if (run?.tool) return row.segments;
 		const width = Math.max(4, room() - text_width(row.gutter));
 

@@ -12,7 +12,6 @@ export type TestWindow = {
 	span: { start: number; end: number };
 };
 
-// Use parser tokens: whitespace inside a fixture or regex is significant.
 function statement_tokens(
 	statement: ts.Statement,
 	source: ts.SourceFile,
@@ -31,8 +30,6 @@ function statement_tokens(
 	return tokens;
 }
 
-// The shortest run of complete sibling statements reaching the threshold
-// at each start. Don't join the end of one test to the next, or scan imports.
 export function test_windows(
 	file: string,
 	text: string,
@@ -91,7 +88,6 @@ export function test_copy_findings(
 		const copies = groups.get(window.key) ?? [];
 		const last = copies.at(-1);
 
-		// A run of repeated steps must not match an overlapping part of itself.
 		if (
 			last?.file === window.file &&
 			last.span.end > window.span.start
@@ -102,7 +98,6 @@ export function test_copy_findings(
 		accepted.push(window);
 	}
 
-	// Preserve source order so overlapping matches can share a diagnostic.
 	return accepted.flatMap((window) => {
 		const copies = groups.get(window.key)!;
 

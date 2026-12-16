@@ -1,6 +1,5 @@
 import type { ChatModel, ReplyInput } from '@svarness/domain';
 
-// A turn stays open until the test ends it or the conversation aborts it.
 export function held(initial?: string) {
 	const turns: { input: ReplyInput; end: (text?: string) => void }[] =
 		[];

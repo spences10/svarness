@@ -1,7 +1,6 @@
 import type { Database } from '@svarness/sqlite';
 import type { Redact } from './payload.ts';
 
-// Totals per requested model. A checked turn can also be reverted.
 export type ModelHistory = {
 	provider: string;
 	model: string;
@@ -13,8 +12,6 @@ export type ModelHistory = {
 	duration_ms: number;
 };
 
-// A missing request identity or a gap in the retained sequence could
-// hide a model change. Join one identity per run, not one per request.
 export function model_history(
 	db: Database,
 	workspace: string,
@@ -47,7 +44,6 @@ export function model_history(
 		);
 }
 
-// Omit blank or masked names and keep control characters out of advice.
 function identified({ provider, model }: ModelHistory) {
 	return /^[\w.:-]+$/.test(provider) && /^[\w.:/@+-]+$/.test(model);
 }

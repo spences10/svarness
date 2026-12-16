@@ -1,5 +1,3 @@
-// Compaction: the turns before a cut reach the model as a summary it wrote.
-// The messages stay for display and history; only what is sent changes.
 import type {
 	ChatMessage,
 	ChatModel,
@@ -13,12 +11,9 @@ import type { SideRequests } from './side-requests.ts';
 import { args_text, transcript_text } from './transcript.ts';
 import { build_turns } from './turns.ts';
 
-// The message carrying the latest compaction, or -1.
 export const last_compaction = (messages: readonly ChatMessage[]) =>
 	messages.findLastIndex((m) => m.compaction);
 
-// Files the summary was told were edited whose latest change before `at`
-// an undo has since reverted.
 function reverted_since(
 	messages: readonly ChatMessage[],
 	at: number,
@@ -37,7 +32,6 @@ function reverted_since(
 const listed = (label: string, items: readonly string[]) =>
 	items.length ? [`${label}: ${items.join(', ')}`] : [];
 
-// What the model gets in place of the turns before the compaction at `at`.
 export function summary_text(
 	messages: readonly ChatMessage[],
 	at: number,
@@ -57,8 +51,6 @@ export function summary_text(
 	].join('\n\n');
 }
 
-// What the model is sent: everything when nothing was compacted, otherwise
-// the summary as a user message and the messages from the cut on.
 export function sent_messages(
 	messages: readonly ChatMessage[],
 ): ChatMessage[] {
@@ -72,8 +64,6 @@ export function sent_messages(
 	];
 }
 
-// The rounds already contain the assistant's earlier paragraphs. Replay
-// only the tail as text, still including current receipts (e.g. /undo).
 export function model_message(message: ChatMessage): ChatMessage {
 	const { role, images, compaction, tool_context } = message;
 
@@ -91,8 +81,6 @@ export function model_message(message: ChatMessage): ChatMessage {
 	};
 }
 
-// Where to compact now, or undefined when it is not due (unless forced) or
-// nothing older than the kept turns is left.
 export function plan_compaction(
 	messages: readonly ChatMessage[],
 	model: ChatModel,
@@ -101,7 +89,6 @@ export function plan_compaction(
 		force,
 	}: { settings?: CompactionSettings; force: boolean },
 ): CompactionPlan | undefined {
-	// Asked for by name, so say why nothing happens.
 	if (force && !(model.plan_compaction && model.summarize))
 		throw new Error('This model cannot compact the conversation.');
 	const meter = context_meter(messages);
@@ -120,7 +107,6 @@ export type CompactRun = {
 	plan: CompactionPlan;
 	side: Pick<SideRequests, 'summarize'>;
 	focus?: string;
-	// The widgets pinned now, as the summary should list them.
 	pinned: readonly {
 		id: number;
 		source: string;
@@ -129,8 +115,6 @@ export type CompactRun = {
 	signal: AbortSignal;
 };
 
-// Asks for the summary and builds the compaction to put on message `plan.at`.
-// Throws when the request fails.
 export async function write_compaction({
 	messages,
 	plan,
@@ -169,7 +153,6 @@ export async function write_compaction({
 	};
 }
 
-// Drop the live payloads only once their summary has succeeded.
 export function apply_compaction(
 	messages: ChatMessage[],
 	{ from, at }: CompactionPlan,
@@ -180,8 +163,6 @@ export function apply_compaction(
 	for (let i = from; i < at; i++) delete messages[i].tool_context;
 }
 
-// True once for each request that finished: automatic compaction is
-// considered once after a turn, not again until the next request.
 export function once_per_request() {
 	let checked = '';
 
@@ -191,7 +172,6 @@ export function once_per_request() {
 	) => {
 		const request = last_request(messages);
 
-		// Two requests can end in the same millisecond, not at one length.
 		const key = request
 			? `${messages.length}:${request.ended_at}`
 			: '';

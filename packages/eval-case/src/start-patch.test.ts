@@ -22,8 +22,6 @@ const in_git = (path: string) =>
 
 let count = 0;
 
-// Everything git can say about the repository's state, which saving must
-// leave alone.
 async function state(root: string) {
 	return {
 		index: git(root, 'ls-files', '-s'),
@@ -39,7 +37,6 @@ async function state(root: string) {
 	};
 }
 
-// The files a checkout of `commit` with `patch` applied at the root has.
 async function start_of(root: string, commit: string, patch: Buffer) {
 	const tree = join(scratch, `start-${count++}`);
 	git(root, 'worktree', 'add', '-q', '--detach', tree, commit);
@@ -87,16 +84,12 @@ test('a turn started on a dirty tree keeps what differed from HEAD and takes the
 
 	await chmod(join(root, 'run.sh'), 0o755);
 	git(root, 'commit', '-qam', 'exec');
-	// Before the turn: a.txt edited, gone.txt removed, scratch.txt untracked
-	// (and ignored.txt, which is not).
 	await rm(join(root, 'gone.txt'));
 	await put(root, {
 		'scratch.txt': 'mine\n',
 		'ignored.txt': 'no\n',
 	});
 
-	// The turn: a.txt edited again, a new file, a tracked one edited, and
-	// the untracked one extended.
 	const before_a = 'a-dirty\n';
 	await put(root, {
 		'a.txt': 'a-after\n',
@@ -113,7 +106,6 @@ test('a turn started on a dirty tree keeps what differed from HEAD and takes the
 		{ path: 'b.txt', before: 'b0\n' },
 		{ path: 'scratch.txt', before: 'mine\n' },
 		{ path: 'run.sh', before: '#!/bin/sh\n' },
-		// A second change to a file keeps the first one's text.
 		{ path: 'a.txt', before: 'a-after\n' },
 	]);
 
@@ -161,7 +153,6 @@ test('a workspace below the repository root: paths are from the root, and the ca
 	const result = await start_patch(join(root, 'pkg'), [
 		{ path: 'src/a.txt', before: 'a0\n' },
 		{ path: 'src/new.txt', before: null },
-		// Absolute, as the tools record a path outside the workspace.
 		{ path: join(root, 'top.txt'), before: 't\n' },
 	]);
 

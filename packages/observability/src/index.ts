@@ -52,30 +52,20 @@ export type ObservabilityStore = ReturnType<
 	typeof open_observability
 >;
 
-// Events older than this many days are pruned at startup; 0 means no age
-// limit.
 export const retention_days = 14;
 
-// Only the newest events up to this many are kept.
 export const retention_events = 100_000;
 
-// Events held back before a write, when no tool call ends first.
 const flush_at = 100;
 
 export type ObservabilityOptions = {
-	// Masks secrets in every stored string. Required: nothing is stored
-	// unmasked.
 	redact: Redact;
-	// Called when a write fails. The events of that write are dropped; the
-	// reply goes on.
 	on_error?: (message: string) => void;
 	days?: number;
 	events?: number;
 	now?: () => number;
 };
 
-// The row for an event, or undefined when it is not recorded or cannot be
-// made: the reply goes on, and the error is reported.
 function recorded_columns(
 	event: ReplyEvent,
 	redact: Redact,
@@ -93,7 +83,6 @@ function recorded_columns(
 	}
 }
 
-// The log is best effort: a failed write must not stop the reply.
 function log_writer<T>(
 	write: (value: T) => void,
 	on_error: ObservabilityOptions['on_error'],
@@ -109,8 +98,6 @@ function log_writer<T>(
 	};
 }
 
-// Keep only masked previews in memory, never a copy of the system prompt in SQLite.
-// Limit memory even when many short-lived agent sessions share a store.
 export const prompt_preview_limit = 8000;
 
 function prompt_previews(redact: Redact) {
@@ -129,15 +116,12 @@ function prompt_previews(redact: Redact) {
 				if (previews.size >= capacity)
 					previews.delete(previews.keys().next().value!);
 				previews.set(session, preview);
-			} catch {
-				// Missing a preview is preferable to leaking the original or blocking the model.
-			}
+			} catch {}
 		},
 		prompt_preview: (session: string) => previews.get(session),
 	};
 }
 
-// Coordinator and agent replies can interleave in the same store.
 function active_runs() {
 	const turns = new Map<
 		string,
@@ -223,15 +207,12 @@ export function open_observability(
 			model_history(db, workspace, redact.snapshot?.() ?? redact),
 		...prompt_previews(redact),
 		redact,
-		// Only trace events, not streamed text. A reader flushes buffered starts.
 		on_trace_change(notify: (session: string) => void) {
 			listeners.add(notify);
 
 			return () => listeners.delete(notify);
 		},
-		// How many events are stored.
 		event_total: () => event_count(db),
-		// Buffers the event; a finished tool call writes everything held.
 		record(where: Where, turn_ordinal: number, event: ReplyEvent) {
 			const columns = recorded_columns(event, redact, now, on_error);
 
@@ -247,27 +228,21 @@ export function open_observability(
 			changed(where.session_id);
 		},
 		flush,
-		// Checks and reversions update the original run.
 		record_outcome(...args: Parameters<typeof record_outcome>) {
 			record_outcome(...args);
 			changed(args[0].session_id);
 		},
-		// Names the session as one attempt of an eval run.
 		label_eval_run: log_writer(label_writer(db, now), on_error),
-		// The turn is over: write what is held, and start a new run next time.
-		// The same ordinal after a rewind is a different run.
 		end_turn(where?: Where) {
 			flush();
 
 			runs.end(where);
-			// The last event may already have been read before the reply ended.
 			ended++;
 
 			if (where) changed(where.session_id);
 		},
 		...reader,
 		revision: () => reader.revision() + ended,
-		// Drops events past the age or count limit. Returns how many.
 		prune,
 	};
 }

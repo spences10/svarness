@@ -1,15 +1,9 @@
-// Git on the user's machine, for hand-in and hand-back. Nothing here
-// touches the user's checkout or index: callers pass GIT_INDEX_FILE for a
-// temporary index, and refs are written with plumbing.
 import { git_identity, identity_args } from '@svarness/local';
 import { spawn } from 'node:child_process';
 import { mkdtempDisposable } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Commits made in the sandbox: no signing, no hooks. Who they are by is
-// the sandbox repository's user.name and user.email, which the hand-in
-// sets from the user's own (git_identity in @svarness/local).
 export const sandbox_git =
 	'git -c commit.gpgsign=false -c core.hooksPath=/dev/null';
 
@@ -19,7 +13,6 @@ export type GitOptions = {
 	signal?: AbortSignal;
 };
 
-/** Runs git in `cwd` and resolves to its stdout; throws with its stderr. */
 export function run_git(
 	cwd: string,
 	args: readonly string[],
@@ -47,14 +40,11 @@ export function run_git(
 				),
 			);
 		});
-		child.stdin.on('error', () => {
-			/* git exited before reading everything; close reports it */
-		});
+		child.stdin.on('error', () => {});
 		child.stdin.end(options.input);
 	});
 }
 
-/** The commit a ref resolves to, or undefined if Git cannot resolve it. */
 export function ref_commit(top: string, ref: string) {
 	return run_git(top, [
 		'rev-parse',
@@ -67,7 +57,6 @@ export function ref_commit(top: string, ref: string) {
 	);
 }
 
-/** Stage in a temporary index and reuse the parent if the tree is unchanged. */
 export async function commit_index(
 	top: string,
 	parent: string,
@@ -104,7 +93,6 @@ export async function commit_index(
 	return commit.trim();
 }
 
-/** The real path of the repository's top folder. */
 export async function repository_top(cwd: string) {
 	return (
 		await run_git(cwd, ['rev-parse', '--show-toplevel'])

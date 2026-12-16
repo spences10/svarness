@@ -1,4 +1,3 @@
-// The email sent when an order is placed.
 export function order_subject(order: {
 	id: number;
 	status: string;

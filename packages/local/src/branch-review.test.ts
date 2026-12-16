@@ -51,7 +51,6 @@ afterEach(() => {
 	rmSync(data, { recursive: true, force: true });
 });
 
-// An agent's branch with one commit: a.txt changed, c.txt added.
 async function agent_branch(name = 'x') {
 	const tree = await open_worktree(repo, name, { folder: data });
 
@@ -181,7 +180,6 @@ test('only an agent branch is merged or published', async () => {
 	}
 });
 
-// `main` follows a remote, and `gh` is a script that answers `answer`.
 function with_remote(answer: string) {
 	const remote = join(data, 'remote.git');
 	const bin = join(data, 'bin');
@@ -213,7 +211,6 @@ test('publishing pushes the branch and opens a pull request', async () => {
 			text: 'https://example.test/pr/1',
 		});
 		expect(remote.pushed()).toBe('agents/x');
-		// The checkout is as it was.
 		expect(read('a.txt')).toBe('one\ntwo\nthree\n');
 	} finally {
 		remote.done();

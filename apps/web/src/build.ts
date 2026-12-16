@@ -5,8 +5,6 @@ import type { Plugin } from 'vite';
 
 const module_path = (id: string) => id.split('?')[0] ?? id;
 
-// Compile components before Vite transforms them, and rune modules once
-// Vite has stripped their types. LayerChart ships scoped styles.
 const plugins: Plugin[] = [
 	{
 		name: 'svelte-client',
@@ -47,7 +45,6 @@ const plugins: Plugin[] = [
 	},
 ];
 
-// apps/terminal/build.ts ships the two assets in dist/web/ next to the bundle.
 declare const SVARNESS_PREBUILT: boolean;
 
 const prebuilt = (name: string) =>
@@ -66,7 +63,6 @@ export async function build_dashboard(): Promise<string> {
 		build: {
 			write: false,
 			minify: true,
-			// Serve one script, including LayerChart's lazy imports.
 			rolldownOptions: { output: { codeSplitting: false } },
 			lib: {
 				entry: join(import.meta.dirname, 'dashboard/main.ts'),

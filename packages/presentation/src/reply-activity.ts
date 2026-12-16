@@ -63,8 +63,6 @@ function display_report(
 	});
 }
 
-// Pinning changes which blocks take up space. Widget values and other
-// tool results are still read only by their own components.
 export function reply_activity(
 	blocks: readonly MarkdownNode[],
 	compact: boolean,

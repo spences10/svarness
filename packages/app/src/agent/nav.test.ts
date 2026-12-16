@@ -68,7 +68,6 @@ test('only the open menu takes arrows; Esc retraces the conversation and menu', 
 		() => changes++,
 	);
 
-	// Typing is not taken.
 	expect(nav.key(key('down'), 'hello')).toBe(false);
 	expect(nav.selected).toBeUndefined();
 
@@ -116,7 +115,6 @@ test("in an agent view Esc and Ctrl+Z are the view's, and sending goes to the ag
 	const nav = new AgentNav(() => team.port);
 	nav.open('a');
 
-	// Undo never reaches the coordinator from an empty agent draft.
 	expect(nav.key(key('z', { ctrl: true }), '')).toBe(true);
 	expect(nav.viewed?.name).toBe('a');
 

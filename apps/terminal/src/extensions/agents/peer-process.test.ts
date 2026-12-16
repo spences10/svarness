@@ -72,7 +72,6 @@ test('sessions in different workspaces discover, ask and reply by ID and detect 
 		const [sender, recipient] = await Promise.all([a.id, b.id]);
 		expect(recipient).not.toBe(sender);
 
-		// Other sessions belonging to the test runner's user may be online.
 		const list = async (host: typeof a) => {
 			const peers: SessionPeer[] = JSON.parse(
 				(await host.call('session_list')).text,

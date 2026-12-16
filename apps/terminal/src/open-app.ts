@@ -1,7 +1,3 @@
-// One app: its database, settings, tools, model and extensions, with the
-// conversation and services over them, drawn in the terminal. /reload opens
-// one again on the same renderer, so the terminal the reader is in stays.
-
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import type { LiveLaunch } from '@svarness/app/args';
 import { bind_dashboard } from '@svarness/app/dashboard';
@@ -53,21 +49,15 @@ import {
 import Reloading from './reloading.svelte';
 import { sync_terminal_background } from './terminal-background.svelte.ts';
 
-// What the app is drawn into; /reload draws into the same one again.
 type Mounted = Awaited<ReturnType<typeof render>>;
 
-// A screen drawn in place of the app while it is built again, and how to take
-// it away once the app is drawn.
 export type Cover = { unmount(): Promise<void> };
 
-// Draws the reloading screen, which stays until the app it waits for is drawn.
 export async function draw_cover(
 	renderer: Mounted['renderer'],
 ): Promise<Cover> {
 	const drawn = await render(Reloading, { renderer });
 
-	// Wait for a painted frame, so the screen is up before the app that
-	// replaces it is built; a renderer that never paints does not hold it up.
 	await Promise.race([
 		new Promise<void>((painted) => {
 			renderer.once('frame', () => painted());
@@ -79,44 +69,29 @@ export async function draw_cover(
 	return { unmount: () => drawn.unmount() };
 }
 
-// The kitty keyboard protocol reports Ctrl+Enter apart from Enter.
-// It also reports key repeat and release, which hold-to-talk needs.
-// Images (the splash) are sent compressed: a frame is about a fortieth
-// of the size, so the splash's animation keeps its pace.
-// Ctrl+C is the app's: the first press says to press again (footer.svelte).
 const terminal_options = {
 	useKittyKeyboard: { events: true },
 	kittyImageTransport: 'zlib',
 	exitOnCtrlC: false,
 } as const;
 
-// What an app is opened with; /reload opens the next one with the same.
 export type OpenInput = {
 	cwd: string;
 	demo?: Awaited<ReturnType<typeof create_demo>>;
 	live?: typeof import('@svarness/model');
 	flags?: LiveLaunch;
-	// --no-session keeps history and telemetry in memory across /reload.
 	memory?: ReturnType<typeof open_database>;
-	// The renderer /reload keeps, so the app is drawn in the same terminal.
 	renderer?: Mounted['renderer'];
-	// The session /reload was in, to open again.
 	resume?: ReloadSession;
-	// What says the app is being built again, drawn until it is.
 	cover?: Cover;
 };
 
-// One app drawing in the terminal, and how to close it again.
 export type OpenApp = {
 	renderer: Mounted['renderer'];
-	// /reload reopens this session; on exit only saved sessions get a hint.
 	session(): ReloadSession & { resumable: boolean };
-	// Unmounts what it drew and closes what it opened.
 	close(): Promise<void>;
 };
 
-// What to say at startup: that /reload carried the session over, and any
-// credential file problem.
 const startup_message = (
 	carried: boolean | undefined,
 	access: ModelAccess | undefined,
@@ -127,18 +102,14 @@ const startup_message = (
 		: '',
 });
 
-// Retention is best effort.
 function purge_old_context(stores: SessionStores, workspace: string) {
 	prune_events(stores);
 
 	try {
 		stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
-	} catch {
-		/* ignore */
-	}
+	} catch {}
 }
 
-// The settings and stores of this workspace.
 function open_state(
 	db: ReturnType<typeof open_database>,
 	workspace: string,
@@ -164,7 +135,6 @@ function open_state(
 
 	purge_old_context(stores, workspace);
 
-	// Protect an explicit --resume just like the session carried by /reload.
 	const keep = resume?.id ?? flags?.resume;
 	prune_old_sessions(
 		memory ?? db,
@@ -191,7 +161,6 @@ type Built = {
 	database: string;
 };
 
-// The dashboard binds a port only when /observability opens it.
 function bind_services(
 	{ stores, settings, workspace, tools }: Built,
 	conversation: ReturnType<typeof open_conversation>,
@@ -223,7 +192,6 @@ function bind_services(
 	return { session, stop_dashboard };
 }
 
-// The conversation and services of one app, and what its component shows.
 function start_app(built: Built) {
 	const { input, workspace, tools, settings, stores, live, access } =
 		built;
@@ -317,8 +285,6 @@ function start_app(built: Built) {
 	};
 }
 
-// Close newest first. A failed save must reach stderr, but must not
-// prevent the database and provider connections from closing.
 async function close_all(opened: (() => void | Promise<void>)[]) {
 	const errors: string[] = [];
 
@@ -335,7 +301,6 @@ async function close_all(opened: (() => void | Promise<void>)[]) {
 	if (errors.length) throw new Error(errors.join('\n'));
 }
 
-// The terminal and --print share the conversation, tools and session stores.
 export async function open_runtime(input: OpenInput) {
 	const { resume, flags, memory } = input;
 	const opened: (() => void | Promise<void>)[] = [];
@@ -409,8 +374,6 @@ export async function open_runtime(input: OpenInput) {
 	}
 }
 
-// Let the terminal answer startup questions before sending a prompt or
-// opening another panel. A prompt is always text, even if it starts with /.
 export async function initial_input(
 	{
 		conversation,
@@ -445,7 +408,6 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 	try {
 		const app = await open_runtime(input);
 		opened.push(app.close);
-		// The app replaces the screen that said it was coming.
 		await input.cover?.unmount();
 
 		const mounted = await render(App, {
@@ -475,7 +437,6 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 		try {
 			await close();
 		} finally {
-			// The terminal was the app's: hand it back before failing.
 			if (input.renderer && !input.renderer.isDestroyed)
 				input.renderer.destroy();
 		}

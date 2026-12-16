@@ -1,4 +1,3 @@
-// Turns markdown text into a tree of blocks.
 export function parse(
 	text: string,
 ): { type: string; text: string }[] {

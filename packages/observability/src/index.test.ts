@@ -10,7 +10,6 @@ import {
 
 const where = { workspace: '/w', session_id: 's1' };
 
-// A stand-in for the app's masking: hides one known secret and key pairs.
 const redact = (text: string) =>
 	text
 		.replaceAll('sk-live-123456', '[redacted]')
@@ -58,7 +57,6 @@ const rows = (
 	sql = 'SELECT * FROM events ORDER BY id',
 ) => db.prepare<Row, []>(sql).all();
 
-// The payload column of a row, parsed.
 const payload_of = (row: Row) => JSON.parse(String(row.payload_json));
 
 test('creates the tables and views, and records the schema version', () => {
@@ -308,7 +306,6 @@ test('a flush is one transaction: a failing row writes none', () => {
 	expect(failures).toHaveLength(1);
 	expect(rows(db)).toHaveLength(0);
 
-	// The log carries on after a failed write.
 	store.record(where, 1, tool_end({ call_id: 'c2' }));
 	expect(rows(db)).toHaveLength(1);
 });

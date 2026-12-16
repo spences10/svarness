@@ -1,4 +1,3 @@
-// What a saved setting choice means for a turn.
 import type {
 	CompactionSettings,
 	ContextStore,
@@ -8,7 +7,6 @@ import type {
 import type { Caching, RequestSettings } from '@svarness/model';
 import type { Settings } from './settings.svelte.ts';
 
-// The persisted 'pi' choice leaves the size to the model layer.
 export function compaction_settings(
 	choice: string,
 	keep = 'pi',
@@ -22,8 +20,6 @@ export function compaction_settings(
 	};
 }
 
-// How the provider caches a request: under the session's id, for the length
-// a saved choice stands for; unknown is Pi's default, 5 minutes.
 export function caching_of(
 	choice: string,
 	session: string | undefined,
@@ -34,7 +30,6 @@ export function caching_of(
 	return { session, retention };
 }
 
-// The sidecar for the model, or nothing while the setting is off.
 export const gated_context =
 	(
 		settings: Pick<Settings, 'context_sidecar'>,
@@ -43,12 +38,9 @@ export const gated_context =
 	() =>
 		settings.context_sidecar === 'on' ? source() : undefined;
 
-// A number of Request timeout, Request retries or Max reply length; the
-// choice "pi" leaves it to the provider's own default.
 const optional_number = (choice: string) =>
 	choice === 'pi' ? undefined : Number(choice);
 
-// How model requests are made, from the saved choices.
 export const request_settings = (choices: {
 	request_timeout: string;
 	request_retries: string;
@@ -61,7 +53,6 @@ export const request_settings = (choices: {
 	proxy: choices.http_proxy.trim() || undefined,
 });
 
-// Throws for a proxy URL that cannot be used; blank means none.
 export function parse_proxy(value: string): void {
 	if (!value.trim()) return;
 	const url = URL.parse(value.trim());
@@ -75,7 +66,6 @@ export function parse_proxy(value: string): void {
 const delivery = (mode: string): QueueMode =>
 	mode === 'all' ? 'all' : 'one-at-a-time';
 
-// How queued messages are delivered; All joins every one waiting.
 export const queue_modes = (choices: {
 	steering_mode: string;
 	follow_up_mode: string;
@@ -84,7 +74,6 @@ export const queue_modes = (choices: {
 	follow_up: delivery(choices.follow_up_mode),
 });
 
-// Conversation options read at each turn, so they follow the settings.
 export const turn_options_of = (settings: Settings) => ({
 	compaction: () =>
 		compaction_settings(

@@ -1,10 +1,7 @@
 import { WireEmitter, type NodeKind } from '@mdsvex/parse';
 
-// NodeKind is a const enum, so it has no runtime value to import.
 const mustache = 4;
 
-// The wire format drops the expression of a `{...}` node. Slice it out of the
-// source when the node closes and send it as text so no consumer loses it.
 export class MarkdownEmitter extends WireEmitter {
 	#source = '';
 	#starts = new Map<number, number>();

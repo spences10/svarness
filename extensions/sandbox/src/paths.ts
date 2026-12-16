@@ -1,5 +1,3 @@
-// Paths the model names for the sandbox file tools: inside the sandbox's
-// root, which is all its file scripts reach (files.ts).
 import { ToolFailure } from '@svarness/core';
 import {
 	file_error,
@@ -13,8 +11,6 @@ import { outside_error } from './files.ts';
 export type SandboxPaths = ReturnType<typeof sandbox_paths>;
 
 export function sandbox_paths(root: string) {
-	// The absolute, normalized path the model named, relative to the root
-	// or absolute inside it. Symlinks are resolved in the sandbox.
 	function locate(path: string) {
 		if (!path || path.length > 4096 || invalid_path_chars(path))
 			throw new ToolFailure(
@@ -27,7 +23,6 @@ export function sandbox_paths(root: string) {
 		return absolute;
 	}
 
-	// A file path: not the root, not ending in `.` or `..`.
 	function file_path(path: string) {
 		const last = path.split('/').at(-1);
 
@@ -48,7 +43,6 @@ export function sandbox_paths(root: string) {
 	return { root, locate, file_path };
 }
 
-/** The text of a file, or why the file tools refuse it. */
 export function utf8_text(content: Uint8Array) {
 	try {
 		const value = new TextDecoder('utf-8', {

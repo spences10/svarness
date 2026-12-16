@@ -1,7 +1,6 @@
 import type { CommandRecord, Telemetry } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
-// The command rows of a turn: the command, how it ended and when.
 function command_store(db: Database) {
 	const add = db.prepare(`INSERT OR IGNORE INTO command_runs
 		(workspace, session_id, turn_ordinal, ordinal, command, status, exit_code, started_at, ended_at)
@@ -30,7 +29,6 @@ function command_store(db: Database) {
 	};
 }
 
-// The rows of a turn: its requests, tool calls and commands.
 export function turn_store(db: Database) {
 	const commands = command_store(db);
 

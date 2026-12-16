@@ -11,19 +11,12 @@ export type StorageText = 'database_path';
 
 export type StorageChoice = 'session_days' | 'undo_days';
 
-// The database in use and the saved path kept beside it. The path is not a
-// row of the database it names, so it is read from and saved to config.json
-// (packages/sqlite/src/location.ts).
 export type DatabaseView = {
 	location: DatabaseLocation;
-	// The path saved in config.json, when there is one.
 	saved?: string;
-	// Saves the path, or clears it for undefined. Returns the absolute path
-	// saved. Throws for a relative one.
 	save(path: string | undefined): string | undefined;
 };
 
-// The view of the database this process opened at `location`.
 export function database_view(
 	location: DatabaseLocation = database_location(),
 ): DatabaseView {
@@ -47,9 +40,6 @@ const source_label: Record<DatabaseSource, string> = {
 const days_options = (days: string[]) =>
 	days.map((n) => ({ value: n, label: `${n} days` }));
 
-// The rows of the settings panel for where svarness keeps its data. Read
-// before the database opens, so a change takes effect on /reload or restart.
-// The two day limits are read at startup (open-app.ts), by prune_sessions.
 export const storage_fields: readonly Field[] = [
 	{
 		key: 'database_path',
@@ -80,8 +70,6 @@ export const storage_fields: readonly Field[] = [
 	},
 ];
 
-// What the panel shows under a row: its hint, and for the database file the
-// path in use and where it came from.
 export function row_hint(
 	row: { key?: string; hint: string },
 	view: DatabaseView | undefined,

@@ -1,4 +1,3 @@
-<!-- A link in a markdown document. One to another site opens a new tab. -->
 <script lang="ts">
 	import { docs_copy } from '#lib/messaging.ts';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';

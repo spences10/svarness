@@ -7,13 +7,6 @@ export type WrittenCase = { dir: string };
 
 export const case_name_pattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
-/**
- * Writes a case folder `<cases>/<name>/` holding `case.json` and, when
- * `patch` has content, `start.patch` (which `case.base.patch` names).
- * It refuses a name that is not one lowercase word, and one that
- * exists. A case with no checks is written as it is: `load_cases`
- * rejects it until a check is added.
- */
 export async function write_case(
 	cases: string,
 	name: string,
@@ -35,7 +28,6 @@ export async function write_case(
 	await mkdir(cases, { recursive: true });
 	const dir = join(cases, name);
 
-	// Not recursive: an existing folder is an error, not a merge.
 	await mkdir(dir).catch((error: NodeJS.ErrnoException) => {
 		throw error.code === 'EEXIST'
 			? new Error(

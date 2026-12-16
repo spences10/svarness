@@ -1,14 +1,11 @@
 import type { ServerStatus } from '@svarness/mcp';
 
-// What the MCP panel in settings (F2) needs of the servers
-// (extensions/mcp/src/servers.svelte.ts).
 export type McpServersView = {
 	readonly list: ServerStatus[];
 	readonly error: string;
 	toggle(name: string): Promise<void>;
 };
 
-// The row F2 shows for them; Enter opens the MCP servers panel.
 export const mcp_row = {
 	key: 'mcp',
 	label: 'MCP servers',
@@ -16,7 +13,6 @@ export const mcp_row = {
 	kind: 'group',
 } as const;
 
-// One server as a row of the MCP servers panel.
 export type McpServerRow = {
 	key: string;
 	label: string;
@@ -28,7 +24,6 @@ export type McpServerRow = {
 const tool_count = (n: number) =>
 	`${n} ${n === 1 ? 'tool' : 'tools'}`;
 
-// What the row says after the server's name.
 export function server_value(s: ServerStatus): string {
 	const states: Record<ServerStatus['state'], string> = {
 		disabled: 'Off',

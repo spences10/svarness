@@ -6,7 +6,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { log_redactor, observe_model } from './observe.ts';
 
-// A model whose only tool call fails, as the model layer reports it.
 const failing: ChatModel = {
 	async reply({ on_event }) {
 		on_event({
@@ -74,7 +73,6 @@ test('a failing tool call reaches the events table with its arguments and error 
 	expect(payload).toContain('pnpm test');
 	expect(payload).not.toContain('ghp_abcdefghijklmnopqrstuvwxyz');
 
-	// The saved conversation keeps the record, never the detail.
 	expect(
 		JSON.stringify(chat.messages.at(-1)?.telemetry),
 	).not.toContain('pnpm test');
@@ -129,7 +127,6 @@ test('events after a steering message land under the ordinal telemetry uses', as
 
 	const steered: ChatModel = {
 		async reply({ on_event, steer }) {
-			// Let the steering message be queued first.
 			await sleep(1);
 			on_event(end('before'));
 			steer?.();
@@ -159,8 +156,6 @@ test('events after a steering message land under the ordinal telemetry uses', as
 		)
 		.all();
 
-	// Telemetry's rule: the user messages up to the reply holding the call,
-	// minus one.
 	const filed = (call_id: string) => {
 		const index = chat.messages.findIndex((m) =>
 			m.telemetry?.tools.some((t) => t.call_id === call_id),

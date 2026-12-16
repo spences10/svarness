@@ -174,7 +174,6 @@ test('a version 1 database upgrades to keep commands and matches a fresh one', (
 	using fresh = open_database(':memory:');
 	open_telemetry(fresh);
 
-	// Version 1: the current schema without the command table.
 	open_telemetry(old);
 	old.exec('DROP TABLE command_runs');
 	old.exec('DROP TABLE side_requests');

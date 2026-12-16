@@ -18,7 +18,6 @@
 
 	let typed = $derived(where.search);
 
-	// Keep a selected project visible even in a range with no events.
 	const projects = $derived([
 		...new Set([where.workspace, ...data.workspaces].filter(Boolean)),
 	]);

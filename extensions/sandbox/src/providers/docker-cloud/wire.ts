@@ -1,5 +1,3 @@
-// What Docker's Sandboxes API sends back, read into svarness's names.
-// Ported from werker's docker-cloud/wire.ts (MIT).
 import * as v from 'valibot';
 
 const base64_text = v.pipe(
@@ -7,10 +5,8 @@ const base64_text = v.pipe(
 	v.transform((value) => Buffer.from(value, 'base64').toString()),
 );
 
-/** One Docker cloud sandbox, as svarness reads it. */
 export const remote_schema = v.pipe(
 	v.object({
-		/** `sandboxes/<uid>`: what every path names it by. */
 		name: v.string(),
 		displayName: v.optional(v.string()),
 		core: v.optional(
@@ -28,7 +24,6 @@ export const remote_schema = v.pipe(
 		display_name: remote.displayName,
 		status: remote.core?.status,
 		labels: remote.core?.labels ?? {},
-		/** Its own address, where its commands and files are. */
 		endpoint: remote.core?.endpoint?.uri,
 	})),
 );
@@ -40,14 +35,12 @@ export const list_schema = v.object({
 	nextPageToken: v.optional(v.string(), ''),
 });
 
-/** Docker's reason for a failed call, when it gave one. */
 export const error_schema = v.object({ message: v.string() });
 
 export const token_schema = v.object({ access_token: v.string() });
 
 const claims_schema = v.object({ exp: v.number() });
 
-/** A sandbox's short-lived token for its own endpoint. */
 export const credential_schema = v.pipe(
 	v.object({ token: v.string(), expireTime: v.optional(v.string()) }),
 	v.transform((credential) => {
@@ -62,8 +55,6 @@ export const credential_schema = v.pipe(
 	}),
 );
 
-/** A command run in one request. Docker leaves out a zero exit code
- * and empty output. */
 export const exec_schema = v.pipe(
 	v.object({
 		stdout: base64_text,
@@ -77,10 +68,8 @@ export const exec_schema = v.pipe(
 	})),
 );
 
-/** The name Docker gives a started process. */
 export const process_schema = v.object({ name: v.string() });
 
-/** One page of a process's output, and its exit code once it ended. */
 export const output_schema = v.pipe(
 	v.object({
 		chunks: v.optional(
@@ -107,7 +96,6 @@ export const output_schema = v.pipe(
 	})),
 );
 
-/** A reply's JSON as `schema` describes it; null when it is not that. */
 export function parsed<Schema extends v.GenericSchema>(
 	schema: Schema,
 	text: string,
@@ -120,7 +108,6 @@ export function parsed<Schema extends v.GenericSchema>(
 	return result.success ? result.output : null;
 }
 
-/** When an API token stops working: its own expiry, or five minutes. */
 export function token_expiry(token: string) {
 	const claims = parsed(
 		claims_schema,

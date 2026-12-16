@@ -9,8 +9,6 @@ import {
 } from './payload.ts';
 import { row_writer, run_finder, type Where } from './rows.ts';
 
-// The row for what became of a turn: its check result, or that it was
-// undone or rewound.
 export function outcome_columns(
 	outcome: TurnOutcome,
 	redact: Redact,
@@ -32,7 +30,6 @@ export function outcome_columns(
 		};
 	}
 
-	// The command can carry a secret as an argument.
 	const payload = stored_payload(
 		{
 			command: redact(outcome.command),
@@ -53,7 +50,6 @@ export function outcome_columns(
 		type: 'check',
 		payload_json: payload.json,
 		truncated: payload.truncated ? 1 : 0,
-		// An aborted check never finished: neither passed nor failed.
 		is_error: outcome.status === 'aborted' ? null : finished,
 		error_text: failed
 			? clip(redact(outcome.output), max_error_chars)
@@ -63,9 +59,6 @@ export function outcome_columns(
 	};
 }
 
-// Writes what became of a turn at once, to the newest run of its prompt; a
-// prompt with no run in the log gets no row. `flush` writes the held events
-// first, so the run is there to find. A write that fails goes to `fail`.
 export function outcome_recorder(
 	db: Database,
 	redact: Redact,

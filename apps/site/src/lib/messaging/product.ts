@@ -9,7 +9,6 @@ export const product = {
 	demo: 'npx svarness --demo',
 } as const;
 
-/** The package managers that can launch it, and the command each uses to run a package. */
 export const launchers = [
 	{ id: 'npm', runner: 'npx', global: 'npm install -g' },
 	{ id: 'pnpm', runner: 'pnpx', global: 'pnpm add -g' },
@@ -23,14 +22,12 @@ export const default_package_manager: PackageManager = 'npm';
 const launcher = (manager: PackageManager) =>
 	launchers.find((item) => item.id === manager) ?? launchers[0];
 
-/** `pnpx svarness --demo` from `pnpm` and `--demo`. */
 export function launch_command(manager: PackageManager, args = '') {
 	return [launcher(manager).runner, product.name, args]
 		.filter(Boolean)
 		.join(' ');
 }
 
-/** Adapt the guide's commands, not other tools' npx calls or project scripts. */
 export function doc_commands(text: string, manager: PackageManager) {
 	if (manager === default_package_manager) return text;
 	const { runner, global } = launcher(manager);

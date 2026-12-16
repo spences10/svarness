@@ -1,21 +1,3 @@
-// Builds the published `svarness` package into dist/. Run with `pnpm run build`.
-//
-// - dist/main.js: src/main.ts and every @svarness/* workspace package, with
-//   .svelte and .svelte.ts precompiled for OpenTUI. A published install has
-//   no Svelte hooks registered, so nothing may be compiled from source at
-//   startup.
-//   The packages in external_packages stay imports and are the package's
-//   dependencies.
-// - dist/cli.js: the bin, a plain Node launcher (cli.js). It checks the Node
-//   version and starts main.js with the flags OpenTUI needs; see cli.js.
-// - dist/docs/: the user docs pages, read by the svarness_docs tool.
-// - dist/eval-checks/: the shared check scripts of `svarness eval`, which a
-//   case's `{checks}` names (packages/eval/checks).
-// - dist/web/: the observability dashboard and its stylesheet.
-//
-// Model-written views are still compiled at run time, with the installed
-// svelte compiler, and linked against the modules main.js already loaded
-// (see @svarness/views/link), so they need no files from the workspace.
 import { build_dashboard, stylesheet } from '@svarness/web/build';
 import {
 	chmod,
@@ -40,8 +22,6 @@ import { sql_assets } from './sql-assets.ts';
 const here = import.meta.dirname;
 const dist = join(here, 'dist');
 
-// Keep OpenTUI's native code, the shared Svelte runtime and compiler, and
-// libraries that read their own package files or WASM assets at runtime.
 const external_packages = [
 	'svelte',
 	'@opentui/core',
@@ -59,9 +39,6 @@ if (missing.length)
 
 await rm(dist, { recursive: true, force: true });
 
-// The terminal's components compile for OpenTUI's custom renderer, as
-// `opentui-svelte/register` does when running from source. `.svelte.ts` rune
-// modules are compiled once Vite has stripped their types.
 const sql = sql_assets(join(here, '../..'));
 
 const svelte_options = await resolve_options({
@@ -103,10 +80,6 @@ const svelte_terminal: Plugin[] = [
 	},
 ];
 
-// `.sql` files imported as text (`import sql from './x.sql'`) are inlined as
-// strings. Ones read at run time with
-// `readFileSync(new URL('./x.sql', import.meta.url))` are rewritten and copied
-// into dist/sql/ (sql-assets.ts).
 const sql_as_text: Plugin = {
 	name: 'sql-as-text',
 	enforce: 'pre',
@@ -124,7 +97,6 @@ const is_external = (id: string) =>
 		(name) => id === name || id.startsWith(`${name}/`),
 	);
 
-// Separate bundles keep the worker independent of the terminal runtime.
 for (const entry of [
 	'src/main.ts',
 	'../../packages/model/src/resize-worker.ts',
@@ -164,12 +136,10 @@ await writeFile(
 
 await writeFile(join(web_dist, 'app.css'), await stylesheet());
 
-// dist/cli.js: the Node launcher (cli.js).
 await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));
 
 await chmod(join(dist, 'cli.js'), 0o755);
 
-// dist/eval-checks/: the scripts `{checks}` stands for in an eval case.
 const eval_checks = join(here, '../..', 'packages/eval/checks');
 
 await mkdir(join(dist, 'eval-checks'), { recursive: true });
@@ -180,7 +150,6 @@ for (const file of await readdir(eval_checks))
 		join(dist, 'eval-checks', file),
 	);
 
-// Only types, with relative references. Consumers need no workspace packages.
 for (const [source, target] of [
 	['extension-api', 'extension'],
 	['extension-sandbox', 'extension-sandbox'],
@@ -195,8 +164,6 @@ for (const [name, source] of sql.found) {
 	await copyFile(source, join(dist, name));
 }
 
-// dist/docs/: the user docs the model reads with its svarness_docs tool. The
-// tool resolves them next to main.js. These pages are for contributors.
 const contributor_pages = ['releases.md', 'extensions.md'];
 const docs = join(dist, 'docs');
 
@@ -209,8 +176,6 @@ for (const file of await readdir(join(here, '../..', 'docs')))
 			join(docs, file),
 		);
 
-// npm packs README and LICENSE only from the package's own folder. The
-// package has no assets/, so the npm README points its images at GitHub.
 const raw_base =
 	'https://raw.githubusercontent.com/spences10/svarness/main/';
 

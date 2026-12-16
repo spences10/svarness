@@ -5,7 +5,6 @@ import {
 } from '@svarness/presentation';
 import { parse_watch } from '../watch-completion.ts';
 
-// Where a widget shows: pinned, or inside a reply.
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
 	if (w.pinned) return ' · pinned';
 
@@ -24,7 +23,6 @@ export const widget_label = (w: {
 		),
 	].join(' ');
 
-// /widgets: the live widgets and where each shows.
 export function widgets_command(chat: Conversation) {
 	return {
 		kind: 'message' as const,
@@ -39,7 +37,6 @@ export function widgets_command(chat: Conversation) {
 	};
 }
 
-// The widget id a command was given, as a positive whole number.
 function widget_id(args: string, usage: string) {
 	const id = Number(args.trim());
 
@@ -48,7 +45,6 @@ function widget_id(args: string, usage: string) {
 	return id;
 }
 
-// /pin <id>: moves a live widget from a reply to the pinned area.
 export function pin_command(args: string, chat: Conversation) {
 	const id = widget_id(
 		args,
@@ -60,7 +56,6 @@ export function pin_command(args: string, chat: Conversation) {
 	return { kind: 'message' as const, text: `Pinned widget ${id}.` };
 }
 
-// /watch <source> [args]: pins a live widget.
 export function watch_command(args: string, chat: Conversation) {
 	const { source, args: values } = parse_watch(args, chat.sources);
 	const widget = chat.watch(source, values);
@@ -71,7 +66,6 @@ export function watch_command(args: string, chat: Conversation) {
 	};
 }
 
-// /unwatch [id]: no id stops the newest pinned widget, like the ^X key.
 export function unwatch_command(args: string, chat: Conversation) {
 	const newest = chat.pinned.at(-1);
 

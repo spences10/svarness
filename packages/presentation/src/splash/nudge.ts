@@ -1,5 +1,3 @@
-// A shape the pointer pushes aside and a spring brings home: where it is
-// from its place, in pixels, and how fast it is going.
 export type Nudge = { x: number; y: number; vx: number; vy: number };
 
 export const nudge_still = (): Nudge => ({
@@ -9,20 +7,14 @@ export const nudge_still = (): Nudge => ({
 	vy: 0,
 });
 
-// The spring's pull and its drag, per second: it overshoots once, a
-// little, and is home in about half a second.
 const spring_pull = 140;
 const spring_drag = 11;
 
-// The longest step the spring is worked out over, in seconds.
 const slice = 1 / 120;
 
-// Below this many pixels from home, and pixels a second, it is home.
 const near = 0.3;
 const slow = 3;
 
-// Pushes a shape away from the pointer, `away_x` and `away_y` pixels
-// from it: hardest when the pointer is on it, not at all past `reach`.
 export function nudge_away(
 	nudge: Nudge,
 	away_x: number,
@@ -39,8 +31,6 @@ export function nudge_away(
 	nudge.vy += (away_y / distance) * speed;
 }
 
-// Moves the shape on by `seconds`, never further than `limit` pixels
-// from home. False once it is home and still.
 export function nudge_home(
 	nudge: Nudge,
 	seconds: number,
@@ -58,7 +48,6 @@ export function nudge_home(
 		const far = Math.hypot(nudge.x, nudge.y);
 
 		if (far <= limit) continue;
-		// Held at the limit, with what was carrying it past taken off.
 		nudge.x *= limit / far;
 		nudge.y *= limit / far;
 		nudge.vx = nudge.vy = 0;

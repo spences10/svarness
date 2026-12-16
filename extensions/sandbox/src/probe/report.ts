@@ -1,5 +1,3 @@
-// What the probes found, per listed image, as the lines `/sandbox` and
-// the Sandbox panel (F2) show.
 import type { SandboxImages } from '../setup/settings.ts';
 import {
 	image_status,
@@ -15,7 +13,6 @@ function said_of(status: ImageStatus) {
 	return 'not probed yet · usable until a probe says otherwise';
 }
 
-/** One line per listed image: its provider, name and what a probe said. */
 export function image_report(
 	images: Readonly<SandboxImages>,
 	results: ProbeResults,

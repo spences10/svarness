@@ -1,6 +1,3 @@
-// The MCP servers of one session: connected in the background when it
-// starts, kept until it ends. A server that fails is reported and does not
-// stop the others.
 import {
 	McpClient,
 	StdioTransport,
@@ -43,18 +40,14 @@ import { mcp_tool } from './tools.ts';
 export type ServerStatus = {
 	name: string;
 	source: McpSource;
-	// sign-in: the server asked for an OAuth sign-in (/mcp login).
 	state:
 		| 'connecting'
 		| 'connected'
 		| 'failed'
 		| 'disabled'
 		| 'sign-in';
-	// Tools the model can reach: all but the hidden ones.
 	tools: number;
-	// The server's exposure; `toolExposure` may differ per tool.
 	exposure: McpExposure;
-	// Why it failed.
 	error?: string;
 };
 
@@ -63,13 +56,8 @@ export type McpSessionOptions = {
 	files: McpFiles;
 	env?: Readonly<Record<string, string | undefined>>;
 	version?: string;
-	// Whether the workspace folder is trusted to add servers, read at each
-	// start (docs/trust.md).
 	trusted?: () => boolean;
-	// Where OAuth sign-ins are stored (mcp_auth_path). Without it, remote
-	// servers are reached without OAuth.
 	oauth_path?: string;
-	// Tests give a transport to a fake server.
 	create_transport?: (server: McpServer) => McpTransport;
 };
 
@@ -78,9 +66,7 @@ type Live = {
 	status: ServerStatus;
 	client?: McpClient;
 	tools: ExtraTool[];
-	// Sends and refreshes the OAuth token of a remote server.
 	auth?: McpAuthProvider;
-	// The server's last WWW-Authenticate challenge, for sign-in.
 	challenge?: OAuthChallenge;
 };
 
@@ -103,7 +89,6 @@ function transport_of(
 	});
 }
 
-// The OAuth token provider of a remote server, when it may sign in.
 function auth_of(
 	server: McpServer,
 	oauth_path: string | undefined,
@@ -133,10 +118,6 @@ export class McpSession {
 		this.#trusted = options.trusted;
 	}
 
-	// Reads the config files and connects the enabled servers in the
-	// background. The promise settles when every server has connected or
-	// failed; the app does not wait for it. The trust reader supplied at
-	// setup also governs future restarts.
 	start(trusted = this.#trusted): Promise<void> {
 		this.#trusted = trusted;
 		const { cwd, files, env } = this.#options;
@@ -178,13 +159,10 @@ export class McpSession {
 		}
 	}
 
-	// Closes every server and starts again from the config files, for when
-	// the folder's trust changes.
 	async restart(): Promise<void> {
 		const closing = this.stop();
 		await closing;
 
-		// A second restart or disposal supersedes this one.
 		if (this.#settled === closing) return this.start();
 	}
 
@@ -225,7 +203,6 @@ export class McpSession {
 			live.tools = listed.flatMap((tool) => {
 				const exposure = tool_exposure(server.exposures, tool.name);
 
-				// A hidden tool takes no name, so none is left taken.
 				if (exposure === 'hidden') return [];
 
 				const name = createMcpToolName(server.name, tool.name, (n) =>
@@ -245,7 +222,6 @@ export class McpSession {
 			live.status.state = 'connected';
 			live.status.tools = live.tools.length;
 			client.onClose(() => {
-				// A reconnect or disable replaced this client.
 				if (live.client !== client) return;
 				this.#drop_tools(live);
 				live.status.state = 'failed';
@@ -269,7 +245,6 @@ export class McpSession {
 		}
 	}
 
-	// Calls `fn` when a server's state or tools change. Returns how to stop.
 	listen(fn: () => void): () => void {
 		this.#listeners.add(fn);
 
@@ -280,7 +255,6 @@ export class McpSession {
 		for (const fn of this.#listeners) fn();
 	}
 
-	// Takes a server's tools away and frees their names.
 	#drop_tools(live: Live) {
 		for (const tool of live.tools) this.#taken.delete(tool.name);
 		live.tools = [];
@@ -296,8 +270,6 @@ export class McpSession {
 		return live;
 	}
 
-	// Closes a server's connection, if it has one, after a token refresh
-	// in flight has saved the new tokens.
 	async #close(live: Live) {
 		const { client, auth } = live;
 
@@ -307,8 +279,6 @@ export class McpSession {
 		await auth?.settled();
 	}
 
-	// Connects a server again with the same config; enables it for this
-	// session if it was disabled.
 	async reconnect(name: string) {
 		const live = this.#live(name);
 		const server = { ...live.server, enabled: true };
@@ -321,9 +291,6 @@ export class McpSession {
 			await this.#connect(server);
 	}
 
-	// Turns a server on or off and keeps it so, as Pi's /mcp does:
-	// `enabled` is saved in the mcp.json that decides it
-	// (save_mcp_enabled). Resolves to that file's path.
 	async set_enabled(name: string, enabled: boolean) {
 		const live = this.#live(name);
 
@@ -346,7 +313,6 @@ export class McpSession {
 		return path;
 	}
 
-	// What signing in to a server needs, or why it cannot.
 	#oauth(name: string) {
 		const live = this.#live(name);
 		const { server } = live;
@@ -365,12 +331,10 @@ export class McpSession {
 		return { live, path, server, settings: server.oauth };
 	}
 
-	// Throws when the server cannot sign in with OAuth, and says why.
 	check_sign_in(name: string) {
 		this.#oauth(name);
 	}
 
-	// Signs in to a remote server, then connects it.
 	async sign_in(name: string, ui: McpSignInUi) {
 		const { live, path, server, settings } = this.#oauth(name);
 
@@ -383,8 +347,6 @@ export class McpSession {
 		await this.reconnect(name);
 	}
 
-	// Forgets a server's stored sign-in and reconnects without it. False
-	// when none was stored.
 	async sign_out(name: string) {
 		const { live, path, server } = this.#oauth(name);
 		const removed = forget_mcp_sign_in(path, name, server.url);
@@ -394,13 +356,10 @@ export class McpSession {
 		return removed;
 	}
 
-	// Entries and files that were skipped, from the last start.
 	get problems(): readonly string[] {
 		return this.#problems;
 	}
 
-	// Project entries skipped because the folder is not trusted, from the
-	// last start.
 	get untrusted(): readonly string[] {
 		return this.#untrusted;
 	}
@@ -411,15 +370,11 @@ export class McpSession {
 		}));
 	}
 
-	// The tools of the servers that are connected now but the hidden ones,
-	// and the resource tools when one of them offers resources. Each says
-	// whether the model is declared it or calls it from codemode.
 	tools(): ExtraTool[] {
 		const live = [...this.#servers.values()].filter(
 			(entry) => entry.status.state === 'connected',
 		);
 
-		// A hidden server's resources are hidden too.
 		const resourced = live.flatMap(({ client, server }) =>
 			client?.serverCapabilities?.resources &&
 			server.exposures.exposure !== 'hidden'
@@ -444,8 +399,6 @@ export class McpSession {
 	}
 
 	stop(): Promise<void> {
-		// Withdraw tools before waiting for processes to exit. Keep the same
-		// promise for restart to check against a later stop.
 		const closing = [...this.#servers.values()].map((live) =>
 			this.#close(live),
 		);

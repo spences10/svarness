@@ -1,4 +1,3 @@
-// What the model sees when choosing an agent's workspace.
 import type { SandboxNetwork } from '../types.ts';
 import type { ReadyProvider } from './plan.ts';
 
@@ -14,11 +13,6 @@ export function network_text(
 	return `only ${network.allow.join(', ')}${sites_note ? ` (${sites_note})` : ''}`;
 }
 
-/**
- * What the image a provider starts from has, from its probe, so the
- * model does not assume a tool the image lacks. Empty when the
- * provider's own default image is used.
- */
 export function image_text(
 	ready: Pick<ReadyProvider, 'options' | 'image_contents'>,
 ) {
@@ -31,7 +25,6 @@ export function image_text(
 		: `image ${image}, not probed: what it has is unknown, so check before assuming a tool`;
 }
 
-/** Empty when no provider is ready, so nothing is said. */
 export function sandbox_text(
 	ready: readonly ReadyProvider[],
 ): string {

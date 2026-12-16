@@ -1,4 +1,3 @@
-// Keeps rendered pages in memory so they are only built once.
 const pages = new Map<string, string>();
 
 export function save_page(name: string, html: string): void {

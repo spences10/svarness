@@ -1,5 +1,3 @@
-// Asks before a shell command that may destroy work Git cannot restore.
-// Copy to ~/.config/svarness/extensions/ to use it.
 import type { ExtensionApi } from 'svarness';
 
 export default function (svarness: ExtensionApi) {

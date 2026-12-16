@@ -1,12 +1,8 @@
-// The model's shell commands in a sandbox: the `CommandRunner` a
-// Conversation takes, run in the sandbox's root.
 import type { CommandRunner } from '@svarness/domain';
 import { max_command_output } from '@svarness/local';
 import { quote } from './files.ts';
 import type { Sandbox } from './types.ts';
 
-// bash when the sandbox has it, as on the user's machine; stdout and
-// stderr in one stream, in the order they were written.
 const shell_command = (command: string) =>
 	`s=$(command -v bash || echo sh); exec "$s" -c ${quote(command)} 2>&1 < /dev/null`;
 

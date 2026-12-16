@@ -8,8 +8,6 @@ import {
 
 const level_bars = '▁▂▃▄▅▆▇█';
 
-// A single cursor can show only one level at a time. Old handles never
-// restore the cursor underneath a newer meter.
 export function cursor_meter(
 	renderer: CliRenderer,
 	input: () => TextareaRenderable,
@@ -38,12 +36,8 @@ export function cursor_meter(
 	};
 }
 
-// Keep the loudest sample between redraws so short peaks still show.
 const frame_ms = 30;
 
-// While recording, the composer's cursor becomes a volume bar: low and
-// muted when quiet, taller and brighter as you speak. It is painted over
-// the finished frame: opentui never calls a textarea's renderAfter.
 function start_meter(
 	renderer: CliRenderer,
 	input: TextareaRenderable,
@@ -75,8 +69,6 @@ function start_meter(
 	renderer.addPostProcessFn(paint);
 	renderer.requestRender();
 
-	// Rises to a peak at once, then falls one step a frame, like a peak
-	// meter, so it moves with the voice without flickering.
 	const timer = setInterval(() => {
 		const level = Math.max(peak ?? 0, shown - 1);
 		peak = undefined;

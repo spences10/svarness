@@ -123,7 +123,6 @@ test('preserves the bytes and MIME types of small images', async () => {
 });
 
 test('re-encodes a small image at the 4.5 MiB base64 boundary', async () => {
-	// Pad after the PNG end marker to reach the exact payload size.
 	const bytes = Buffer.alloc((4.5 * 1024 * 1024 * 3) / 4);
 
 	bytes.set(solid(10, 10));
@@ -141,7 +140,6 @@ test.each(['jpeg', 'webp'])(
 	async (format) => {
 		const bytes = solid(3000, 30, format);
 
-		// Little-endian TIFF with orientation 6 (90 degrees clockwise).
 		const tiff = Buffer.from(
 			'49492a0008000000010012010300010000000600000000000000',
 			'hex',

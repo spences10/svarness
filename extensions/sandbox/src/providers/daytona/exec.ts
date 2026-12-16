@@ -1,7 +1,3 @@
-// Daytona's execute returns one output stream and its own idea of the
-// exit code, so each command runs inside a wrapper that reports the
-// exit code, stdout and stderr itself. Ported from werker's daytona.ts
-// (MIT).
 import type { ShellOptions, ShellResult } from '../../types.ts';
 import {
 	DaytonaError,
@@ -9,19 +5,13 @@ import {
 	type DaytonaApi,
 } from './api.ts';
 
-/** The most output of each stream one command returns. */
 const max_output_bytes = 16 * 1024 * 1024;
 
-/** Separates the command's own output from what the wrapper reports. */
 const result_marker = '#svarness-result';
 
 const base64_of = (text: string) =>
 	Buffer.from(text, 'utf8').toString('base64');
 
-/**
- * The command and the wrapper both travel as base64: nothing in a
- * command can end the quoting around it.
- */
 function wrap(command: string) {
 	const script = [
 		'o=$(mktemp); e=$(mktemp)',
@@ -36,10 +26,6 @@ function wrap(command: string) {
 	return `sh -c 'echo ${base64_of(script)} | base64 -d | sh'`;
 }
 
-/**
- * What the wrapper reported, or null when it never got to report (the
- * command was cut off).
- */
 function read_wrapped(result: string): ShellResult | null {
 	const at = result.lastIndexOf(`${result_marker}\n`);
 
@@ -67,13 +53,10 @@ function read_wrapped(result: string): ShellResult | null {
 	};
 }
 
-/** Margin for the reply after Daytona's own command timeout. */
 const reply_slack_ms = 10_000;
 
-/** One sandbox's toolbox. */
 export type Toolbox = { api: DaytonaApi; base: string };
 
-/** What svarness sends to the toolbox's `POST /process/execute`. */
 type ExecuteBody = { command: string; cwd?: string; timeout: number };
 
 function execute_body(
@@ -83,7 +66,6 @@ function execute_body(
 ) {
 	const body: ExecuteBody = {
 		command: wrap(command),
-		// Seconds; 0 is no limit. Daytona ends the command at it.
 		timeout:
 			timeout_ms === undefined ? 0 : Math.ceil(timeout_ms / 1000),
 	};
@@ -93,11 +75,6 @@ function execute_body(
 	return body;
 }
 
-/**
- * Runs `command` with `sh -c` in `cwd`. svarness stops waiting a little
- * after `timeout_ms`, and when `signal` aborts; the command itself runs
- * on until Daytona's timeout.
- */
 export async function daytona_exec(
 	{ api, base }: Toolbox,
 	cwd: string | undefined,
@@ -123,8 +100,6 @@ export async function daytona_exec(
 		.catch((cause: unknown) => {
 			if (signal?.aborted) throw cause;
 
-			// Daytona ends the command at its own timeout and answers
-			// 408, which arrives before svarness's reply deadline.
 			if (
 				deadline?.aborted ||
 				(cause instanceof DaytonaError && cause.status === 408)
@@ -142,8 +117,6 @@ export async function daytona_exec(
 		return result;
 	}
 
-	// The wrapper never reported: Daytona ended the command at its
-	// timeout, or the wrapper could not start.
 	if (timeout_ms !== undefined)
 		return {
 			stdout: '',

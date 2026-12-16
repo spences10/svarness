@@ -12,7 +12,6 @@
 
 	const { Link, Span } = get_primitives();
 
-	// Checked when it renders: a template may compute the URL from data.
 	const target = $derived(safe_href(href));
 </script>
 

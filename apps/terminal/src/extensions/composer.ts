@@ -17,7 +17,6 @@ import type { ExtensionHost } from './extension.ts';
 import { MountedExtensions, type ExtensionRuntime } from './index.ts';
 import { cursor_meter } from './meter.ts';
 
-// Translate renderer events. The registry owns key pairing and blur.
 function composer_keys(
 	mounted: MountedExtensions,
 	focused: () => boolean,
@@ -39,8 +38,6 @@ function composer_keys(
 	return key;
 }
 
-// Only the main input has the draft. Never follow the renderer's current
-// focus into a panel. Recheck even for a retained adapter.
 export function use_composer(
 	input: () => TextareaRenderable,
 	blocked: () => boolean,
@@ -121,7 +118,6 @@ export function use_composer(
 		editor: { input, caret_index, insert },
 		mounted,
 		key,
-		// A command can intentionally put its own text back for editing.
 		command(original: string) {
 			const before = edits;
 

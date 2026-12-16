@@ -329,7 +329,6 @@ test('the internal directives show only what the reply holds, once, and never wa
 		await ui.dispose();
 	}
 
-	// With nothing behind them they render nothing at all.
 	expect(await frame_of('::change(index=0)\n\n::check\n')).toBe('');
 });
 
@@ -487,7 +486,6 @@ test('a command shows its status, command and the end of its output; one saved w
 			parts: parts('running'),
 		}),
 	).toContain('Running $ pnpm test');
-	// Only in a session saved while commands were reviewed.
 	expect(
 		await frame_of('::command(index=0)\n', {
 			parts: parts('pending'),
@@ -534,8 +532,6 @@ test('callout and chart from @svarness/ui render in the transcript', async () =>
 	);
 });
 
-// Tree, progress, details and usage are shared @svarness/ui components too; these
-// frames were captured before they moved and must not change.
 test('tree, progress, usage and details from @svarness/ui draw the same frames as before they were shared', async () => {
 	const source = [
 		':::tree(title=src)',

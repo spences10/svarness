@@ -1,5 +1,3 @@
-// Dashboard addresses used in terminal reports and the browser.
-// Parsing stays with the pages (apps/web/src/client).
 import type { ObservabilityRangeName } from '@svarness/domain';
 
 export type ObservabilityViewId = 'overview' | 'sessions' | 'tools';
@@ -7,16 +5,12 @@ export type ObservabilityViewId = 'overview' | 'sessions' | 'tools';
 export type ObservabilityHashParts = {
 	view: ObservabilityViewId;
 	range: ObservabilityRangeName;
-	// Sessions view only.
 	search?: string;
 	workspace?: string;
 };
 
-// The range a page opens with when the address has none.
 export const default_observability_range = '7d';
 
-// #/observability/sessions?range=30d&q=abc&workspace=/repo
-// Defaults are left out so links stay short.
 export function observability_hash(where: ObservabilityHashParts) {
 	const params = new URLSearchParams();
 
@@ -44,7 +38,6 @@ export const session_tabs = [
 
 export type SessionTab = (typeof session_tabs)[number];
 
-// Keep the original trace URLs for bookmarks and links from the terminal.
 export function trace_hash({
 	session,
 	span,

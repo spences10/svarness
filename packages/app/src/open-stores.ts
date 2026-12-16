@@ -9,9 +9,6 @@ import type { Database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import type { SessionStores } from './session-services.svelte.ts';
 
-// The stores a session saves to, all in the one database. `auto_name` is
-// read at each settled first exchange. `redact` masks what the
-// observability log stores; `retention` sets how long it keeps events.
 export function open_session_stores(
 	db: Database,
 	auto_name: () => boolean,

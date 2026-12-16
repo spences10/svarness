@@ -292,7 +292,6 @@ test('a check span is drawn like a tool, red when it failed, and a reverted run 
 	expect(out).toMatch(/class="trace-span check failed"/);
 	expect(out).toContain('✗ check');
 	expect(out).toContain('Changes undone');
-	// The second run was also run again, and was rewound.
 	expect(out).toContain('Rewound · Run again after a rewind');
 });
 
@@ -350,7 +349,6 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 	expect(out).toContain('1.2k in');
 	expect(out).toContain('$0.02');
 	expect(out).toContain('full output');
-	// JSON tokens retain the stored text, including literal markup.
 	expect(out).toContain(
 		'<span class="tok-string">"&lt;b>x&lt;/b>"</span>',
 	);

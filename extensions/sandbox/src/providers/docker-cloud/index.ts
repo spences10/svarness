@@ -1,7 +1,3 @@
-// Docker Cloud Sandboxes: each agent gets a microVM at Docker, reached
-// with `fetch` over Docker's HTTP API (api.ts), no SDK. Needs a Docker
-// Agentic Platform subscription and an access token made with Cloud
-// Sandboxes access. Ported from werker's docker-cloud adapter (MIT).
 import { check_script, run_script } from '../../files.ts';
 import type { Sandbox, SandboxProvider } from '../../types.ts';
 import type { ProviderOptions, SandboxSize } from '../index.ts';
@@ -22,13 +18,10 @@ import {
 } from './sandboxes.ts';
 import type { Remote } from './wire.ts';
 
-/** Docker stops a sandbox this long after it starts, unless told less. */
 export const default_longest_life_ms = 24 * 60 * 60 * 1000;
 
-/** Where the repository goes in each sandbox. */
 const sandbox_root = '/work';
 
-/** The Sandbox size setting's CPU counts as Docker's sizes. */
 const docker_sizes = {
 	default: 'micro',
 	'1': 'micro',
@@ -37,22 +30,8 @@ const docker_sizes = {
 	'8': 'large',
 } as const satisfies Record<SandboxSize, DockerCloudSize>;
 
-/**
- * `key` is `<Docker ID>:<access token>`: every call fails without it,
- * with a message saying so, and it is never logged nor put in an error.
- * `image` is required: Docker Cloud has no default image, so Sandbox
- * images (F2) must list one; the image probe checks it for `git` and
- * `tar`, which the hand-in runs inside the sandbox.
- * `size` default: 1 CPU, 2 GiB. Docker stops
- * a sandbox `longest_life_ms` after it starts (default 24 h).
- * `network`: open sends no policy, so Docker's default access applies;
- * none and allowed sites are sent as a `denyAll` network policy on
- * create (sandboxes.ts), and a site Docker cannot keep fails the open.
- */
 export type DockerCloudProviderOptions = ProviderOptions & {
-	/** Tests pass their own. Default: `fetch`. */
 	fetch?: Fetch;
-	/** How often to check a sandbox on its way to running. */
 	poll_ms?: number;
 };
 
@@ -67,7 +46,6 @@ function open_sandbox(
 		first.endpoint,
 	);
 
-	/** The sandbox's endpoint, started again after a stop. */
 	const endpoint = () => {
 		ready ??= start()
 			.then((remote) => api.endpoint(remote))
@@ -115,7 +93,6 @@ function open_sandbox(
 
 			const content = await (await endpoint()).file(resolved);
 
-			// It may have grown since it was checked.
 			if (content.length > max_bytes)
 				throw new Error(
 					`Size limit is ${max_bytes} bytes; select a smaller file.`,

@@ -21,7 +21,6 @@ type Fake = LspClientLike & {
 	opened: Map<string, string>;
 };
 
-// A client that answers from `diagnostics`, keyed by the document's text.
 function fake_client(
 	diagnostics: (text: string) => Diagnostic[] | null,
 	start: () => Promise<void> = async () => {},
@@ -53,7 +52,6 @@ function fake_client(
 	return fake;
 }
 
-// ERROR: one diagnostic. SILENT: nothing arrives. Anything else: clean.
 function by_text(text: string): Diagnostic[] | null {
 	if (text.includes('ERROR'))
 		return [{ range, severity: 1, message: 'bad', source: 'ts' }];
@@ -245,7 +243,6 @@ test('the report mentions a missing server once, then stays quiet', async () => 
 	expect(await report_changes(s, ['a.ts'], signal)).toBeUndefined();
 });
 
-// Only Svelte starts. The duplicate path must not increase the count.
 const paths = [
 	'one.ts',
 	'App.svelte',

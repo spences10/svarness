@@ -1,8 +1,3 @@
-/**
- * The files written for programs, not people: the llms.txt index, all
- * the docs as one markdown file, the sitemap and robots.txt. Each is
- * built from the same list of docs as the pages.
- */
 import { doc_path } from '#lib/docs/links.ts';
 import { docs_copy, product } from '#lib/messaging.ts';
 import { absolute_url, site } from '#lib/site.ts';
@@ -28,10 +23,6 @@ const about = [
 	`Source: ${site.repository}. Package: ${site.npm}.`,
 ];
 
-/**
- * The index an agent reads first (llmstxt.org): what svarness is, then
- * each doc as a link to its markdown with one line on what it answers.
- */
 export function llms_index() {
 	return [
 		`# ${product.name}`,
@@ -52,7 +43,6 @@ export function llms_index() {
 	].join('\n');
 }
 
-/** Every doc as one markdown file. */
 export function llms_full() {
 	const documents = docs
 		.map((doc) => doc_markdown(doc.slug))

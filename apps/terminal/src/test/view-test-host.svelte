@@ -5,8 +5,6 @@
 	import type { ViewComponent } from '../views.ts';
 	import { terminal_primitives } from '../primitives/index.ts';
 
-	// Draws one compiled view the way a reply does, for tests. `shown` is a
-	// $state object, so a test can change the data the view is showing.
 	let {
 		view: View,
 		shown,

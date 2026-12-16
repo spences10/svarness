@@ -5,7 +5,6 @@ const data_bytes = 65_536;
 const ready_ms = 3000;
 const truncated_note = '\n[truncated]';
 
-// Bounds the text the model reads, cutting at a character boundary.
 export function bound_text(text: string) {
 	if (Buffer.byteLength(text) <= widget_text_bytes) return text;
 	const room = widget_text_bytes - Buffer.byteLength(truncated_note);
@@ -35,23 +34,17 @@ function bounded_value(value: WidgetValue): WidgetValue {
 
 			if (json !== undefined && json.length <= data_bytes)
 				out.data = JSON.parse(json);
-		} catch {
-			/* data that is not JSON is dropped */
-		}
+		} catch {}
 	}
 
 	return out;
 }
 
 export type WidgetOptions = {
-	// True when a reply pinned it (it shows inside that reply).
 	in_reply?: boolean;
-	// Called after every value change and when the widget stops.
 	on_change?: (widget: Widget) => void;
 };
 
-// A live value: runs a source until stopped and keeps the latest value it
-// emitted. Reading `value`, `updated_at` and `live` is reactive.
 export class Widget {
 	readonly id: number;
 	readonly source: string;
@@ -60,7 +53,6 @@ export class Widget {
 	value = $state.raw<WidgetValue>({ text: '', status: 'running' });
 	updated_at = $state(Date.now());
 	live = $state(true);
-	// Shown in the pinned area instead of inside a reply.
 	pinned = $state(false);
 
 	#abort = new AbortController();
@@ -105,7 +97,6 @@ export class Widget {
 		this.updated_at = Date.now();
 		this.#on_change?.(this);
 
-		// The first settled value is what a caller waiting on `ready` reads.
 		if (this.value.status !== 'running') this.#settle();
 	}
 
@@ -114,7 +105,6 @@ export class Widget {
 		this.#ready.resolve();
 	}
 
-	// Resolves once the first non-running value arrives, or after a short wait.
 	ready() {
 		return this.#ready.promise;
 	}

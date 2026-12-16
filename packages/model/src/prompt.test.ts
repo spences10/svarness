@@ -15,7 +15,6 @@ const tool = (
 	run: async () => ({ text: '' }),
 });
 
-// The text of the sections that list MCP-style groups.
 function group_text(extra_tools: ExtraTool[]) {
 	const parts = reply_parts(
 		{

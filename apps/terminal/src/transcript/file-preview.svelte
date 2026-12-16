@@ -25,7 +25,6 @@
 
 	const { Text } = get_primitives();
 
-	// Files are documents, not replies with access to session data.
 	set_directive_data({ badge_style: directive_data().badge_style });
 
 	const language = $derived(path_language(href.split(/[?#]/, 1)[0]));
@@ -34,7 +33,6 @@
 	const toggle = $derived(source ? 'Tab render' : 'Tab source');
 
 	onKeyPress((key) => {
-		// Esc can already have closed the panel and cleared its props.
 		if (key.name !== 'tab' || !markdown) return;
 		source = !source;
 		key.preventDefault();

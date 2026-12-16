@@ -7,8 +7,6 @@ export const is_model_field = (
 ): key is keyof SavedModel =>
 	key === 'provider' || key === 'model' || key === 'thinking';
 
-// Only an explicit save changes the defaults. Read them again on /new so
-// a default saved by another process is visible without restarting.
 export class SessionModel {
 	value: SavedModel;
 	readonly #store?: SettingsStore;
@@ -50,8 +48,6 @@ export class SessionModel {
 		if (resume) this.persist();
 	}
 
-	// Write the initial choice even if the default never changed. Only
-	// acknowledge it once the enclosing transaction has committed.
 	write_pending() {
 		if (this.#saved || !this.#save) return;
 		this.#save(this.value);

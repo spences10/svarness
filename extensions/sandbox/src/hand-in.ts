@@ -1,15 +1,3 @@
-// Hand-in: the repository goes into the sandbox as the user has it, its
-// tracked files and the untracked ones Git does not ignore, uncommitted
-// changes included. The sandbox commits what arrived as its baseline;
-// hand-back diffs against it.
-//
-// The sandbox's repository has the host's git history when it can be
-// sent (hand-in-history.ts), and the baseline is a child of the real
-// HEAD. Otherwise it is a new repository with one baseline commit.
-//
-// A regular file goes in as its bytes, read without following symlinks
-// from inside the repository by its real path. A symlink goes in as a
-// symlink, never as what it points at.
 import {
 	git_identity,
 	inside,
@@ -37,33 +25,22 @@ import { tar_archive, type TarEntry } from './tar.ts';
 import { shell_step, write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
-/** The baseline in the sandbox, so clean-up can hand a left-over one back. */
 export const baseline_ref = 'refs/svarness/baseline';
 
 export type Skipped = { path: string; reason: 'not a file' };
 
 export type HandIn = {
-	/** The local commit the agent's changes go on: HEAD, or a commit of
-	 * the uncommitted changes that went in on top of it. */
 	base: string;
-	/** The sandbox's commit of what arrived. */
 	baseline: string;
-	/** Files and symlinks uploaded. */
 	files: number;
-	/** Paths Git lists that stayed on this machine, and why. */
 	skipped: Skipped[];
-	/** Whether the sandbox has the repository's git history, and what
-	 * the agent is told about it. */
 	history: { sent: boolean; note: string };
-	/** Set when the user has no git identity and a placeholder is used. */
 	note?: string;
 };
 
 export type HandInInput = {
-	/** A folder in the repository; the whole repository goes in. */
 	repo: string;
 	sandbox: Sandbox;
-	/** The agent's name, for the commit message. */
 	name: string;
 	signal?: AbortSignal;
 };
@@ -71,7 +48,6 @@ export type HandInInput = {
 type Collected = {
 	entries: TarEntry[];
 	skipped: Skipped[];
-	// Tracked paths deleted from the checkout.
 	deleted: string[];
 };
 
@@ -85,7 +61,6 @@ const skip = (reason: Skipped['reason']): Found => ({
 	reason,
 });
 
-// The bytes of one listed path, or why it stays here.
 async function collect_one(
 	top: string,
 	path: string,
@@ -103,7 +78,6 @@ async function collect_one(
 
 	if (!info.isFile()) return skip('not a file');
 
-	// A folder on the way may have become a symlink since Git listed it.
 	const real = await realpath(file);
 
 	if (real !== file || !inside(real, top)) return skip('not a file');
@@ -144,7 +118,6 @@ async function collect(
 		'--exclude-standard',
 	]);
 
-	// HEAD's paths too, so a deletion the user staged is a deletion.
 	const in_head = await run_git(top, [
 		'ls-tree',
 		'-r',
@@ -176,7 +149,6 @@ async function collect(
 	return collected;
 }
 
-// Paths that did not go in keep HEAD's version.
 function base_commit(
 	top: string,
 	head: string,
@@ -189,7 +161,6 @@ function base_commit(
 		head,
 		`Uncommitted changes handed to agent ${name}`,
 		async (env) => {
-			// An empty pathspec list would add the whole checkout.
 			if (!paths.length) return;
 
 			await run_git(
@@ -212,8 +183,6 @@ function base_commit(
 	);
 }
 
-// The files that arrived, committed as the baseline. With history,
-// nothing changed means the baseline is HEAD itself.
 async function commit_baseline(
 	sandbox: Sandbox,
 	entries: readonly TarEntry[],
@@ -285,8 +254,6 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		signal,
 	);
 
-	// Only the user's name and email go in: commits made in the sandbox
-	// are by them, and nothing else of their git config.
 	const identity = await git_identity(top);
 
 	await shell_step(
@@ -300,8 +267,6 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		'take the repository',
 	);
 
-	// With history, only what differs from HEAD goes up, and what the
-	// user deleted or changed the type of is cleared first.
 	const changes = history.sent
 		? await changed_paths(top, head, base)
 		: undefined;

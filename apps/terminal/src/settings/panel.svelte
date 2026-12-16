@@ -41,17 +41,14 @@
 	}: {
 		settings: Settings;
 		theme: Theme;
-		// Opens the list for a provider or model field.
 		onpick?: (key: 'provider' | 'model') => void;
 		onclose: () => void;
-		// The field selected when the panel opens.
 		initial?: Field['key'];
 	} = $props();
 
 	const focus = untrack(() => initial_section(settings, initial));
 	let section = $state<SettingsSection>(focus.section);
 
-	// What is typed to filter the rows by label, as the command picker does.
 	let filter = $state('');
 	let search = $derived(filter.trim().toLowerCase());
 
@@ -65,7 +62,6 @@
 			shown.findIndex((f) => f.key === focus.key),
 		);
 
-	// What the probes found per listed image, for the Sandbox panel.
 	let images = $derived(
 		section === 'sandbox' && settings.sandbox
 			? [
@@ -84,22 +80,18 @@
 	const dimensions = use_dimensions();
 	let selected = $state(start());
 
-	// Where the Sandbox row was, to return to it.
 	let outer = 0;
 	let role = $state<{ path: string; contents?: string }>();
 	let editing = $state(false);
 	let error = $state('');
 	let notice = $state('');
 
-	// Undefined when nothing matches the filter, or the MCP panel has no
-	// servers.
 	let field: SettingsRow | undefined = $derived(
 		shown[Math.min(selected, shown.length - 1)],
 	);
 
-	// Reserve the longest hint so moving the selection doesn't shift the panel.
 	const width = $derived(Math.min(64, dimensions.width));
-	const room = $derived(Math.max(1, width - 6)); // border and padding
+	const room = $derived(Math.max(1, width - 6));
 
 	const longest = $derived(longest_settings_hint(settings));
 
@@ -116,9 +108,6 @@
 		Math.max(3, dimensions.height - (hint_lines + 8 + image_rows)),
 	);
 
-	// The window follows the selection so the title and hints stay on
-	// screen. On the heading of an unfolded section it reaches down to the
-	// section's rows as well, as far as the heading stays in it.
 	let first = $derived.by(() => {
 		const at = Math.min(selected, shown.length - 1);
 
@@ -135,10 +124,6 @@
 
 	let visible = $derived(shown.slice(first, first + count));
 
-	// Rows kept for the list whatever shows in it: every heading and the
-	// largest section, since one section is open at a time. The panel is in
-	// the middle of the screen, so a list that changed height would move
-	// the whole panel.
 	let reserved = $derived.by(() => {
 		const heads = settings_rows(settings, undefined, '').flatMap(
 			(r) => (r.kind === 'heading' ? [r.count] : []),
@@ -189,8 +174,6 @@
 		});
 	}
 
-	// The row with this key stays the selected one while rows above it
-	// come and go.
 	function stay(key: string) {
 		const at = shown.findIndex((r) => r.key === key);
 
@@ -199,7 +182,6 @@
 
 	let unfolding: ReturnType<typeof setInterval> | undefined;
 
-	// Folds or unfolds a section, a row every few milliseconds.
 	function turn(head: SectionRow, folded: boolean) {
 		clearInterval(unfolding);
 		const animate = turn_section(settings, shown, head.id, folded);
@@ -221,7 +203,6 @@
 		settings.folds.settle();
 	});
 
-	// Moves the selection to the heading of the next or previous section.
 	function jump(step: 1 | -1) {
 		if (section || search) return;
 

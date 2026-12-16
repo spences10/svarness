@@ -16,10 +16,8 @@
 	}: {
 		chat: Conversation;
 		theme: Theme;
-		// Shown as a reply while the conversation is empty.
 		welcome?: string;
 		thinking_open: boolean;
-		// Transcript preferences and the workspace name for the splash.
 		settings: Pick<
 			Settings,
 			'activity_display' | 'diff_lines' | 'splash' | 'project'

@@ -26,8 +26,6 @@ export type ExperimentOptions = {
 const trial_hash = (serialized: string) =>
 	createHash('sha256').update(serialized).digest('hex');
 
-// Keep task text and check arguments out of results. A change to the
-// instructions, checks or starting commit is not a like-for-like trial.
 export function suite_hash(cases: readonly EvalCase[]) {
 	return trial_hash(
 		JSON.stringify(
@@ -154,8 +152,6 @@ export function preview_plan(plan: TrialPlan, trials: number) {
 	].join('\n');
 }
 
-// Resolve every model before the first request. Reuse a factory, not a
-// conversation, when only the agent's role changes.
 export async function experiment_sources(
 	plan: TrialPlan,
 	load: typeof live_sources,

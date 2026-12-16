@@ -14,7 +14,6 @@ export type TraceServices = {
 	): TraceSpanDetail | undefined;
 };
 
-// Without `session`, read the current session. Only /span includes payloads.
 export function trace_route(services: TraceServices, url: URL) {
 	const session = url.searchParams.get('session') || undefined;
 

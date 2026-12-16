@@ -5,7 +5,6 @@ import { orient_image } from './image-orientation.ts';
 const max_side = 2000;
 const max_payload = 4.5 * 1024 * 1024;
 
-// The limit applies to base64, including padding, not the file size.
 const encoded_size = (bytes: Uint8Array) =>
 	4 * Math.ceil(bytes.length / 3);
 
@@ -23,7 +22,6 @@ function encode_image(image: PhotonImage) {
 	const png_size = encoded_size(png);
 	const jpeg_size = encoded_size(jpeg);
 
-	// Prefer PNG on a tie. Only try other qualities if neither fits.
 	if (png_size <= jpeg_size && png_size < max_payload)
 		return content(png, 'image/png');
 
@@ -73,7 +71,6 @@ export async function fit_image(
 			height = max_side;
 		}
 
-		// Always sample the original, even when a second pass is needed.
 		while (width && height) {
 			const scaled = photon.resize(
 				source,
@@ -95,7 +92,6 @@ export async function fit_image(
 			height = Math.max(1, Math.floor(height * 0.75));
 		}
 	} catch {
-		// A missing codec or an unreadable image must not abort the request.
 		return null;
 	} finally {
 		source?.free();

@@ -83,7 +83,6 @@ export async function read_strategy(path: string): Promise<Strategy> {
 	return parsed.output;
 }
 
-/** Each variant starts from the original, never from another variant. */
 export function strategy_variants(
 	strategy: Strategy,
 	cheaper?: string,

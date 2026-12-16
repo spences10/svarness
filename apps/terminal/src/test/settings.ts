@@ -18,7 +18,6 @@ export function settings_store() {
 	return open_settings(db);
 }
 
-// Give each picker or login test its own empty credential store.
 export async function test_models() {
 	for (const key of Object.keys(process.env))
 		if (/_API_KEY$|_TOKEN$/.test(key)) vi.stubEnv(key, undefined);

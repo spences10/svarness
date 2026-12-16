@@ -10,8 +10,6 @@ const text_of = (blocks: ReturnType<typeof split_message>) =>
 		)
 		.join('\n');
 
-// Text the reply parser would turn into a directive, a link, a widget or
-// nothing at all. Every one is shown as typed, as one plain text.
 const verbatim = [
 	'\t::widget(id=1)',
 	'    ::command(id=1)',

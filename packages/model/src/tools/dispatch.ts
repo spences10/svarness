@@ -1,4 +1,3 @@
-// Which tools a reply offers and which handler runs each call.
 import type {
 	Tool,
 	ToolCall,
@@ -40,7 +39,6 @@ import {
 } from './workspace.ts';
 
 type ToolGroup = {
-	// Whether a reply offers the group.
 	on: (
 		input: ReplyInput,
 		tools?: WorkspaceTools,
@@ -51,7 +49,6 @@ type ToolGroup = {
 	) => Tool[];
 };
 
-// Every built-in tool, by what a reply needs to offer it.
 const tool_groups: readonly ToolGroup[] = [
 	{
 		on: (_, tools) => Boolean(tools),
@@ -82,13 +79,11 @@ const tool_groups: readonly ToolGroup[] = [
 	},
 ];
 
-// The name of every built-in tool a reply can offer; extensions add more.
 export const built_in_tool_names: readonly string[] =
 	tool_groups.flatMap((group) =>
 		group.tools({}).map((tool) => tool.name),
 	);
 
-// The built-in tools this reply offers.
 function own_tools(
 	input: ReplyInput,
 	tools?: WorkspaceTools,
@@ -168,8 +163,6 @@ function dispatch(
 	return tool_result(call, 'No workspace tools available.', true);
 }
 
-// A call under the extensions' hooks: `before` can block it with a reason
-// the model reads, `after` can replace the text the model reads.
 async function hooked(
 	call: ToolCall,
 	{ hooks, signal }: Pick<ReplyInput, 'hooks' | 'signal'>,
@@ -203,8 +196,6 @@ async function hooked(
 			};
 }
 
-// Runs a call. Every tool result the model reads passes here, so this is
-// where the extensions' hooks apply.
 export async function run_call(
 	call: ToolCall,
 	input: ReplyInput,

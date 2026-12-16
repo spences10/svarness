@@ -24,8 +24,6 @@ import {
 	type InstalledExtension,
 } from './package-store.ts';
 
-// Neither a checked-in .svarness symlink nor an npm tree from another scope
-// should redirect installs or removals into the personal package directory.
 function storage(launch: PackageLaunch) {
 	const home = launch.project
 		? project_home(realpathSync(launch.cwd))
@@ -51,7 +49,6 @@ function package_label({
 	return `npm:${name}@${version}${pinned ? ' (pinned)' : ''}`;
 }
 
-// Publish one small record only after npm and all entry checks succeed.
 async function install(
 	folder: string,
 	name: string,

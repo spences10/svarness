@@ -215,7 +215,6 @@ test('workflow commands allow inspection and advice but enforce trust and reject
 
 	const port = open(state).workflow!;
 	expect(await port.advice()).toContain('Project evals');
-	// Changing the request after validation cannot turn it into a run.
 	const request = { action: 'inspect' } as const;
 	const pending = port.replay(request);
 	Object.assign(request, { action: 'run' });

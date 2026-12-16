@@ -17,7 +17,6 @@ import {
 } from '../extensions/index.ts';
 import { retry_frame_waits } from '../test/frames.ts';
 
-// A model that stays on its turn until the team stops it.
 function agent_model(name: string): ChatModel {
 	return {
 		reply(input) {
@@ -109,7 +108,6 @@ for (const width of [40, 96]) {
 
 			expect(listed).toContain('Enter open');
 			expect(listed).toContain('Esc cancel');
-			// The picker floats over the app: the draft shows behind it.
 			expect(listed).toContain('main draft');
 
 			const heading = listed
@@ -186,7 +184,6 @@ test('a narrow panel keeps the name and status; x stops the selected agent', asy
 		await ui.waitForFrame((s) => s.includes('› fixer · running'));
 		await ui.mockInput.typeText('x');
 		await until(() => team.agent('fixer')!.status === 'stopped');
-		// The row stays until the user's next message.
 		await ui.waitForFrame((s) => s.includes('fixer · stopped'));
 
 		ui.mockInput.pressEscape();

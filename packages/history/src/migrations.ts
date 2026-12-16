@@ -1,13 +1,3 @@
-// Upgrades from version N-1 to N, oldest first. schema.sql is always the full
-// current schema for new databases, so a migration must leave an upgraded
-// database with the same sqlite_schema. To add one, bump the version in
-// open_history, add `migrations/00N-name.sql`, and list it here:
-//
-//   const add_thing = read_sql(new URL('./migrations/004-add-thing.sql', import.meta.url));
-//   { version: 4, sql: add_thing },
-//
-// Images and compactions on user messages live in messages.parts_json, so
-// they needed none.
 import { read_sql, type Migration } from '@svarness/sqlite';
 
 const session_pins = read_sql(

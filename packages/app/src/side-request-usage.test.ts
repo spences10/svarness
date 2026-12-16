@@ -120,7 +120,6 @@ test('a manual name set while the request runs is not overwritten', async () => 
 	await started.promise;
 	services.rename_session('mine');
 	gate.resolve('slow-query');
-	// Let the resolved name and its write callback run before checking for a late overwrite.
 	await setImmediate();
 	expect(services.session_title()?.title).toBe('mine');
 });

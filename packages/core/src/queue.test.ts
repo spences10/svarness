@@ -17,7 +17,6 @@ const image = {
 const other = { ...image, name: 'b.png', data: 'AQ==' };
 const together: QueueModes = { steering: 'all', follow_up: 'all' };
 
-// Run queued work to a standstill, including any unintended retries.
 function conversation(reply: ChatModel['reply'], modes?: QueueModes) {
 	vi.useFakeTimers();
 	onTestFinished(() => void vi.useRealTimers());

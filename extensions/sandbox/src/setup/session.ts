@@ -40,29 +40,20 @@ import {
 	type LeftSandbox,
 } from './workspace.ts';
 
-/** What deleting left-over sandboxes did. */
 export type Removed = {
 	deleted: number;
-	/** Branches their changes came back on. */
 	branches: string[];
-	/** Sandboxes kept because their changes could not come back, and why. */
 	kept: { sandbox: LeftSandbox; error: string }[];
 };
 
-// The sandbox keys, settings and clean-up of one live session, and the
-// sandboxes agents are started in (agent_spawn's workspace).
 export class SandboxSetup {
 	readonly path: string;
-	// Where a provider may keep state on this machine.
 	readonly folder: string;
-	// Who owns each open sandbox (owners.ts); beside `folder`, which a
-	// provider may list as its sandboxes.
 	readonly owners: string;
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings;
 	readonly #providers: ProviderEntry[];
-	// Whether start offers to clean up the sandboxes left over.
 	readonly prompt_left_over: () => boolean;
 
 	constructor(live: {
@@ -70,12 +61,8 @@ export class SandboxSetup {
 		cwd: string;
 		session?: () => string | undefined;
 		sandbox?: () => SandboxSettings;
-		// Open the clean-up panel at start (F2 Approvals). Absent: open it.
 		sandbox_prompt?: () => boolean;
-		// Tests probe without a provider.
 		probe?: ProbeRun['probe'];
-		// The providers agents may use. Tests pass their own; the app
-		// uses the registry.
 		providers?: readonly ProviderEntry[];
 	}) {
 		this.#providers = [...(live.providers ?? sandbox_providers)];
@@ -97,8 +84,6 @@ export class SandboxSetup {
 
 		const prefix = `${workspace_id(live.cwd)}-`;
 
-		// on_time is the /usage hook (setup/managed.ts): the time of each
-		// sandbox closed this session, added up per agent.
 		this.limits = new SandboxLimits(Infinity, undefined, (time) => {
 			const agent = time.name.slice(prefix.length);
 
@@ -126,16 +111,11 @@ export class SandboxSetup {
 		};
 	}
 
-	// Probes of the listed images: results beside the keys, run in the
-	// background (../probe/probes.svelte.ts).
 	readonly probes: Probes;
 
-	// Every sandbox agents open this session shares it.
 	readonly limits: SandboxLimits;
 	readonly #closed = new Map<string, number>();
 
-	// How long an agent's sandboxes were open this session, including one
-	// open now; undefined when it had none.
 	time_of(agent: string): number | undefined {
 		const prefix = `${workspace_id(this.#cwd)}-`;
 
@@ -151,19 +131,14 @@ export class SandboxSetup {
 		);
 	}
 
-	// Agents whose sandbox is open, so clean-up skips them. Set once the
-	// team exists (live-model.ts).
 	live: () => ReadonlySet<string> = () => new Set();
 
 	keys = () => read_sandbox_keys(this.path);
 
-	// Providers that take a key, for /sandbox key.
 	keyed_entries = () => this.providers.filter((e) => e.key);
 
-	// The sandbox settings (F2); undefined without them (tests).
 	settings = () => this.#settings?.();
 
-	// Undefined without settings (tests).
 	plan(): SandboxPlan | undefined {
 		const settings = this.#settings?.();
 
@@ -178,13 +153,7 @@ export class SandboxSetup {
 		);
 	}
 
-	// What the team offers: ready providers, what the model is told about
-	// them, and an agent's sandbox. A keys file that fails its checks
-	// offers none; /sandbox says why.
-	places(
-		// The user's files outside the repository the agent's prompt names.
-		context?: () => AgentContext,
-	) {
+	places(context?: () => AgentContext) {
 		const user_context =
 			context &&
 			((top: string) =>
@@ -217,8 +186,6 @@ export class SandboxSetup {
 					this.session(),
 				);
 
-				// Claimed before the provider is asked, so another window's
-				// clean-up never sees it unowned.
 				const release = claim_owner(
 					this.owners,
 					sandbox_name(this.#cwd, name),
@@ -230,7 +197,6 @@ export class SandboxSetup {
 						built.provider,
 						name,
 						{
-							// Read at each open, so Sandbox user files applies to the next.
 							user_context: settings.user_files
 								? user_context
 								: undefined,
@@ -243,8 +209,6 @@ export class SandboxSetup {
 						},
 					);
 
-					// Held until the changes are back and it is deleted; a sandbox
-					// kept after a failed hand-back is clean-up's again.
 					return {
 						...opened,
 						close: () => opened.close().finally(release),
@@ -257,7 +221,6 @@ export class SandboxSetup {
 		};
 	}
 
-	// Checks the key's shape, then stores it. Returns the provider's label.
 	save(id: string, key: string) {
 		const entry = this.providers.find((one) => one.id === id);
 
@@ -277,7 +240,6 @@ export class SandboxSetup {
 		return forget_sandbox_key(this.path, id);
 	}
 
-	// Another svarness window's running agent is using it.
 	#in_other_window = (name: string) =>
 		other_owner(this.owners, name) !== undefined;
 
@@ -290,8 +252,6 @@ export class SandboxSetup {
 		);
 	}
 
-	// This workspace's sandboxes except those of this session's live
-	// agents and other windows' (owners.ts).
 	async left_over(session?: string): Promise<LeftOver> {
 		return left_over(
 			await this.#cleanup(),
@@ -303,7 +263,6 @@ export class SandboxSetup {
 		);
 	}
 
-	// A probe's sandbox holds no work: deleted without bringing back.
 	async #recover(
 		built: BuiltProvider | SkippedProvider | undefined,
 		sandbox: LeftSandbox,
@@ -335,15 +294,12 @@ export class SandboxSetup {
 		}
 	}
 
-	// Brings each one's changes back as a branch, then deletes it. One
-	// whose changes cannot come back is kept, never deleted.
 	async remove(sandboxes: readonly LeftSandbox[]): Promise<Removed> {
 		const providers = await this.#cleanup();
 		const removed: Removed = { deleted: 0, branches: [], kept: [] };
 
 		await Promise.all(
 			sandboxes.map(async (sandbox) => {
-				// It may have been opened since the list was made.
 				if (this.#in_other_window(sandbox.name))
 					return removed.kept.push({
 						sandbox,

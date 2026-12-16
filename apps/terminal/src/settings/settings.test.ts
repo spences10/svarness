@@ -54,7 +54,6 @@ async function open_subpanel(
 	keys.pressKey(page_up);
 	keys.pressKey(page_up);
 	keys.pressEnter();
-	// The last row to unfold, not the section hint which has one space.
 	await wait('  MCP servers');
 	keys.pressArrow('down');
 

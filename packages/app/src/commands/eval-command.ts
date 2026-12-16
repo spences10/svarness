@@ -30,7 +30,6 @@ const save_help = [
 	'Saves the prompt and optional check in .svarness/evals/<name>/case.json without running the check. Keep secrets out.',
 ].join('\n');
 
-// A case folder name from free text.
 export const case_name_of = (text: string, redact?: Redact) =>
 	case_label(text, redact)
 		.toLowerCase()
@@ -39,8 +38,6 @@ export const case_name_of = (text: string, redact?: Redact) =>
 		.slice(0, 48)
 		.replace(/-+$/, '') || 'case';
 
-// An empty quoted word is an argument too. Do not interpret shell
-// syntax or print the input, even in errors.
 function check_argv(text: string) {
 	const argv: string[] = [];
 	let quote = '';
@@ -107,8 +104,6 @@ function save_options(args: string) {
 const no_changes =
 	'No turn has changed files yet. Only recorded edits still applied count, not shell writes.';
 
-// Mask before clipping a preview or deriving a folder name. A redactor
-// failure must not reveal the original text or the error's contents.
 function case_label(text: string, redact?: Redact) {
 	try {
 		return redact ? redact(text) : redact_text(text).text;
@@ -156,7 +151,6 @@ function selected_turn(turns: readonly Turn[], number?: number) {
 const untracked_shown = 8;
 const result = (text: string) => ({ kind: 'message' as const, text });
 
-// A tool sees the user message that started its own reply, too.
 const completed_turns = (chat: Conversation) =>
 	chat.phase === 'replying' ? chat.turns.slice(0, -1) : chat.turns;
 
@@ -234,8 +228,6 @@ export async function eval_command(
 	return save_case(chat, turn, options, services);
 }
 
-/** Save one prompt, not its conversation. Reconstruct the start from
- * this and all later recorded writes, including those since reverted. */
 async function save_case(
 	chat: Conversation,
 	turn: Turn,

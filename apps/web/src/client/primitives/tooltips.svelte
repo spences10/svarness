@@ -1,5 +1,4 @@
 <script lang="ts">
-	// One shadcn-svelte tooltip for a group of triggers, including long tables.
 	import { Tooltip } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 

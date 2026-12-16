@@ -37,7 +37,6 @@ export function skills_text(
 	].join('\n');
 }
 
-// Largest first, each as a share of what the last request sent.
 export function breakdown_text(found: ContextBreakdown) {
 	const { used, window, estimated, parts } = found;
 

@@ -31,8 +31,6 @@
 	const dimensions = use_dimensions();
 	const width = $derived(Math.min(78, dimensions.width));
 
-	// One panel per request. Keep drafts here, not in the focused picker:
-	// switching tabs remounts the input without discarding the user's work.
 	const { items, id } = untrack(() => ask);
 	const grouped = items.length > 1;
 
@@ -114,8 +112,6 @@
 
 		if (!answer_fits(current, answer)) return;
 		draft.answer = answer;
-		// Advance to the next unanswered question, wrapping if the user
-		// started in the middle. A completed form always goes to review.
 		const next = drafts.findIndex((d, i) => i > index && !d.answer);
 
 		if (complete) index = items.length;
@@ -159,7 +155,7 @@
 		} else if (key.name === 'escape') {
 			if (review || !listed.length) dismiss();
 			else if (draft.typing) draft.typing = false;
-			else return; // The picker dismisses the form.
+			else return;
 		} else if (
 			review &&
 			(key.name === 'return' || key.name === 'kpenter')
@@ -267,7 +263,6 @@
 		{#key index}
 			{#if draft.typing}
 				<Box {...frame} {title} titleColor={theme.accent}>
-					<!-- OpenTUI otherwise truncates at 1000 before Questions can validate. -->
 					<Input
 						focused
 						masked={current.masked}

@@ -13,8 +13,6 @@ export const peer_identity = v.strictObject({
 	workspace: v.pipe(v.string(), v.minLength(1), v.maxLength(4096)),
 });
 
-// A short socket path (including on macOS), outside the repository. Do not
-// follow a pre-existing link or use a directory accessible to another user.
 function peer_directory() {
 	const uid = process.getuid?.();
 
@@ -39,7 +37,6 @@ export function peer_sockets() {
 	const instance = randomUUID();
 	const socket = (key: string) => join(dir, key);
 
-	// One connection per request, closed after its reply.
 	const request = (
 		key: string,
 		path: string,
@@ -84,7 +81,6 @@ export function peer_sockets() {
 					peer: v.parse(peer_identity, await res.json()),
 				};
 		} catch (error) {
-			// Socket names are per process incarnation and never reused.
 			if (
 				error instanceof Error &&
 				'code' in error &&

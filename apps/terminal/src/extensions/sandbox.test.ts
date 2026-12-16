@@ -186,7 +186,6 @@ test('startup waits for the user provider, skips untrusted files and scopes reco
 	const places = sandbox_setup_of(slots)!.places();
 	const panels: object[] = [];
 
-	// The live session becomes available between registration and mount.
 	session = 'mine';
 
 	const part = new MountedExtensions(slots, {

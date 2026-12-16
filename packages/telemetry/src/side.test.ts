@@ -34,12 +34,10 @@ test('side requests add to token and cost totals, are listed by kind and survive
 	store.record_side('w', 'other', side('naming'));
 
 	const usage = store.usage('w', 's');
-	// 2 turn requests of 100 in / 10 out / $0.25, plus 3 of 100 / 10 / $0.01.
 	expect(usage.totals.input_tokens).toBe(500);
 	expect(usage.totals.output_tokens).toBe(50);
 	expect(usage.totals.cache_read_tokens).toBe(25);
 	expect(usage.totals.cost_usd).toBeCloseTo(0.53);
-	// The conversation's own counts are unchanged.
 	expect(usage.totals.requests).toBe(2);
 	expect(usage.totals.turns).toBe(1);
 	expect(usage.side?.map((s) => [s.kind, s.requests])).toEqual([

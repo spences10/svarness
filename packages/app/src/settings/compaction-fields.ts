@@ -2,8 +2,6 @@ import type { Field } from './settings.svelte.ts';
 
 export type CompactionChoice = 'compaction' | 'compaction_keep';
 
-// The compaction rows of the settings panel. What they become for a turn:
-// compaction_settings (turn-settings.ts).
 export const compaction_fields: readonly Field[] = [
 	{
 		key: 'context_window',

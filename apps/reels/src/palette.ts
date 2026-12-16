@@ -5,8 +5,6 @@ import {
 } from '@svarness/presentation';
 import { theme_slug } from './frames.ts';
 
-/** The capture stores RGBA, not role names. Where syntax colours
- * overlap a UI role, prefer that role (e.g. Midnight's accent). */
 function swatches(theme: Theme) {
 	const vars = theme_vars(theme);
 	const colors = new Map<string, string>();
@@ -21,7 +19,6 @@ function swatches(theme: Theme) {
 	return [...colors];
 }
 
-/** Vite inlines just these colours, not the view package. */
 export const reel_palettes = themes.map((theme) => ({
 	slug: theme_slug(theme.name),
 	background: theme.background,

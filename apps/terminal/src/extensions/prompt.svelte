@@ -23,7 +23,6 @@
 
 	onKeyPress((key) => {
 		if (key.defaultPrevented || key.name !== 'escape') return;
-		// The field's global handler must not read props after dismissal.
 		key.stopPropagation();
 		key.preventDefault();
 		answer();
@@ -45,8 +44,6 @@
 	{/if}
 {/snippet}
 
-<!-- A queued request can replace the previous one in the same frame.
-     Reset the filter and the field even when it reuses the same spec. -->
 {#key answer}
 	{#if spec.kind === 'pick'}
 		<Box max_width="100%" backgroundColor={theme.surface}>

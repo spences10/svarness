@@ -1,7 +1,3 @@
-// Credential fields in JSON, env files, config and log lines, and
-// authorization headers. The field name and quotes stay; only the value
-// is masked. Code that names a value (`token = lexemes[i]`) is left
-// alone. Ported from pi-redact.
 import { is_placeholder, type RedactionSpan } from './patterns.ts';
 
 const sensitive_name =
@@ -11,11 +7,9 @@ const is_kagi_key = (name: string, value: string) =>
 	/^kagi_api_key$/i.test(name) &&
 	/^[A-Za-z0-9_-]{40,}\.[A-Za-z0-9_-]{40,}$/.test(value);
 
-// Member access, indexing or a call: code, not a literal.
 const expression =
 	/^[A-Za-z_$][\w$]*(?:(?:\.[A-Za-z_$][\w$]*)|(?:\[[^\]]*\])|(?:\([^)]*\)))+(?:;)?$/;
 
-// A type annotation after a colon.
 const type_name =
 	/^(?:(?:string|number|boolean|unknown|undefined|never|any|Record<.*>|Promise<.*>)(?:\[\])?;?|[A-Z][\w$]*(?:\[\])?;)$/;
 
@@ -55,12 +49,9 @@ function field_span(
 	return { start, end: start + value.length, label };
 }
 
-// A quoted value cannot cross a physical line, even with a backslash.
 const quoted =
 	/(^[ \t]*(?:export[ \t]+)?|[{,][ \t]*)(["']?)([A-Za-z_][A-Za-z0-9_-]*)\2([ \t]*[:=][ \t]*)("(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*')/gm;
 
-// Unquoted values must be standalone config assignments, not expressions
-// after `const`, function parameters, object schemas or prose.
 const unquoted =
 	/^([ \t]*(?:export[ \t]+)?)([A-Za-z_][A-Za-z0-9_-]*)([ \t]*[:=][ \t]*)([^\r\n]+)$/gm;
 
@@ -90,7 +81,6 @@ function unquoted_spans(text: string, spans: RedactionSpan[]) {
 
 		const value = marker + tail;
 
-		// Only a trailing comment may follow the value.
 		if (!/^(?:[ \t]+#.*|[ \t]*)$/.test(remainder.slice(value.length)))
 			continue;
 
@@ -115,7 +105,6 @@ const inline_assignment =
 const quoted_literal =
 	/^("(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*')/;
 
-// key=value after a log prefix: `Error: worker exited: password=...`.
 function inline_spans(text: string, spans: RedactionSpan[]) {
 	let line_start = 0;
 
@@ -179,7 +168,6 @@ export function find_field_spans(text: string): RedactionSpan[] {
 const authorization =
 	/\b((?:Proxy-)?Authorization["']?[ \t]*:[ \t]*["']?)(Basic|Bearer|Token|ApiKey)([ \t]+)((?:\[REDACTED:[^[\]\r\n]+\]|\\[^\r\n]|[^\s"'`\\])+)/gi;
 
-// The credential after `Authorization: <scheme>`; the scheme stays.
 export function find_authorization_spans(
 	text: string,
 ): RedactionSpan[] {

@@ -13,7 +13,6 @@ export const mcp_command_info = {
 const mcp_usage =
 	'/mcp · /mcp reconnect|enable|disable|login|logout <server>';
 
-// What follows the state in a server's line.
 const detail_of = (s: ServerStatus) => {
 	if (s.state === 'connected')
 		return `, ${s.tools} ${s.tools === 1 ? 'tool' : 'tools'}`;
@@ -23,11 +22,9 @@ const detail_of = (s: ServerStatus) => {
 	return s.state === 'failed' ? `, ${s.error}` : '';
 };
 
-// `label` follows the name: the source, and in the list the exposure.
 const server_line = (s: ServerStatus, label: string = s.source) =>
 	`- ${s.name} (${label}): ${s.state === 'sign-in' ? 'needs sign-in' : s.state}${detail_of(s)}`;
 
-// What /mcp shows: each server with its state, then the skipped entries.
 function mcp_report(session: McpSession) {
 	const lines = session
 		.status()
@@ -40,7 +37,6 @@ function mcp_report(session: McpSession) {
 		: ['MCP servers', ...lines, ...problems, mcp_usage].join('\n');
 }
 
-// One server's line after an action changed it.
 const server_now = (session: McpSession, name: string) =>
 	server_line(session.status().find((s) => s.name === name)!).slice(
 		2,
@@ -60,8 +56,6 @@ async function login(
 	const stopped = AbortSignal.any([signal, cancel.signal]);
 	let page = '';
 
-	// Esc cancels discovery. Replacing the busy panel with the redirect
-	// field closes it too, but must not cancel the sign-in.
 	void panel(
 		{
 			kind: 'busy',
@@ -82,7 +76,6 @@ async function login(
 				page = url;
 				void slot.open_url(url);
 			},
-			// pi-mcp aborts this field when the loopback callback wins.
 			paste: (waiting) =>
 				panel(
 					{

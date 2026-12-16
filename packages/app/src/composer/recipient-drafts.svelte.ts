@@ -2,8 +2,6 @@ import type { Conversation } from '@svarness/core';
 import type { ComposerEditor } from './controller.svelte.ts';
 import { DraftImages, RequeuePlace } from './draft-images.svelte.ts';
 
-// A late paste or failed send still writes to its recipient after the
-// textarea starts editing another conversation.
 class RecipientDraft {
 	readonly attached = new DraftImages();
 	readonly back = new RequeuePlace();
@@ -28,8 +26,6 @@ class RecipientDraft {
 	edit(editor: ComposerEditor) {
 		this.#editor = editor;
 		const field = editor.input();
-		// setText resets native undo history so an undo cannot recover the
-		// previous recipient's text.
 		field.setText(this.#text);
 		field.cursorOffset = field.editBuffer.stringIndexToCellOffset(
 			this.#caret,

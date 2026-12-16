@@ -14,7 +14,6 @@ const groups = (outer: number, inner: number) => ({
 
 const flat = '{#each data.a as x}<Text>{x}</Text>{/each}';
 
-// Lists data.l0 .. data.l<n-1>, one {#each} each.
 const many = (n: number) =>
 	rows(n)
 		.map((k) => `{#each data.l${k} as x}<Text>{x}</Text>{/each}`)

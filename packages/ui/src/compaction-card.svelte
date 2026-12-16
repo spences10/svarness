@@ -16,7 +16,6 @@
 		width = 80,
 	}: {
 		compaction: Compaction;
-		// Ctrl+T flips every card and thinking block; a click flips this one.
 		open: boolean;
 		theme: CodeColors;
 		width?: number;
@@ -25,7 +24,6 @@
 	const { Box, Text } = get_primitives();
 </script>
 
-<!-- Above the first kept message: the turns before it reach the model as this summary. -->
 <Box
 	marginTop={1}
 	paddingX={1}

@@ -13,7 +13,6 @@ function need(models?: ModelServices) {
 	return models;
 }
 
-// /model: the providers that are ready, then the rest.
 export async function model_command(
 	args: string,
 	settings: Settings,
@@ -43,7 +42,6 @@ export async function model_command(
 		: { kind: 'message' as const, text: no_provider };
 }
 
-// /login: the panel that adds a key or signs in.
 export function login_command(models?: ModelServices) {
 	const m = need(models);
 
@@ -52,7 +50,6 @@ export function login_command(models?: ModelServices) {
 	return { kind: 'login' as const };
 }
 
-// /logout: the stored credentials to remove, then removing one.
 export async function logout_command(
 	args: string,
 	models?: ModelServices,

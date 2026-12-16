@@ -19,19 +19,13 @@
 		onchoose,
 		onclose,
 	}: {
-		// The rows to show, already filtered and windowed to what fits.
 		options: readonly T[];
 		animate_open?: boolean;
-		// The index in `options` of the selected row; -1 for none.
 		selected: number;
 		theme: ThemeColors;
-		// Whether each checkable choice (by id) is checked, shown as [x] and
-		// [ ]; others have no box.
 		checked?: ReadonlyMap<string, boolean>;
-		// Draw a heading above each run of one group.
 		grouped?: boolean;
 		empty?: string;
-		// The line of keys under the rows; clicking it closes the picker.
 		footer?: string;
 		onchoose: (option: T) => void;
 		onclose?: () => void;
@@ -51,7 +45,6 @@
 	{#if grouped && (i === 0 || option.group !== options[i - 1].group)}
 		<Text fg={theme.muted} content={option.group ?? ''} />
 	{/if}
-	<!-- pre keeps the two-column marker and group indent. -->
 	<Text
 		pre
 		fg={i === selected ? theme.accent : theme.text}

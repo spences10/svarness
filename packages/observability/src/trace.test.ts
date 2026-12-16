@@ -62,8 +62,6 @@ const start = (call_id: string, name: string): ReplyEvent => ({
 	name,
 });
 
-// A prompt's run as the app records it: a start row, then an end row, per
-// tool call, between requests.
 function record_run(
 	store: ReturnType<typeof open>['store'],
 	clock: { at: number },
@@ -190,8 +188,6 @@ test('marks failed tool calls and requests, with error text and exit code', () =
 test('a steering message shows as two runs, the second under the next ordinal', () => {
 	const { db, store, clock } = open();
 
-	// One reply: events before the steering message are filed under
-	// ordinal 0, those after under ordinal 1, both before end_turn.
 	clock.at = 100;
 	store.record(where, 0, request(0, 100));
 	clock.at = 150;
@@ -234,7 +230,6 @@ test('a tool call with no end row is an open span that keeps its id when it ends
 	clock.at = 100;
 	store.record(where, 0, start('c1', 'run_command'));
 
-	// What the page reads mid-turn.
 	const trace = store.trace(where.session_id);
 	const run = trace.prompts[0].runs[0];
 	expect(trace.active_turn).toBe(run.turn_id);
@@ -279,7 +274,6 @@ test('a session opens from any workspace, and an unknown id is empty', () => {
 	const [first] = trace.prompts[0].runs[0].spans;
 
 	expect(store.span('s2', first.id)?.name).toBe('gpt');
-	// A span id of another session is not found through this one.
 	expect(store.span('s1', first.id)).toBeUndefined();
 
 	const none = session_trace(db, 'nope');

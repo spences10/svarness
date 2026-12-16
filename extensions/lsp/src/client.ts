@@ -1,5 +1,3 @@
-// A language-server client over stdio: JSON-RPC with Content-Length framing,
-// document versions, and diagnostics pushed or pulled.
 import type { JsonObject } from '@svarness/domain';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
@@ -29,7 +27,6 @@ export type ClientOptions = {
 	request_timeout_ms?: number;
 };
 
-// What the manager and tools need from a client; tests give a fake.
 export type LspClientLike = {
 	start(): Promise<void>;
 	stop(): Promise<void>;
@@ -42,14 +39,12 @@ export type LspClientLike = {
 		include_declaration: boolean,
 	): Promise<Location[]>;
 	document_symbols(uri: string): Promise<DocumentSymbol[]>;
-	// Null: nothing arrived for the current text in time. That is not a pass.
 	diagnostics(
 		uri: string,
 		timeout_ms: number,
 	): Promise<Diagnostic[] | null>;
 };
 
-// The server could not be started; `code` is the spawn error code.
 export class StartError extends Error {
 	code?: string;
 
@@ -88,7 +83,6 @@ export class LspClient implements LspClientLike {
 	#buffer = Buffer.alloc(0);
 	#ready = false;
 	#pull = false;
-	// Versions only go up, also across a close and reopen.
 	#version = 0;
 	#documents = new Map<string, OpenDocument>();
 	#diagnostics = new Map<string, Diagnostic[]>();
@@ -129,7 +123,6 @@ export class LspClient implements LspClientLike {
 		failed.catch(() => {});
 		proc.once('close', () => this.#closed());
 		proc.stdin?.on('error', () => {});
-		// Servers are chatty on stderr; it is not read.
 		proc.stderr?.resume();
 		proc.stdout?.on('data', (chunk: Buffer) => {
 			this.#buffer = Buffer.concat([this.#buffer, chunk]);
@@ -137,7 +130,6 @@ export class LspClient implements LspClientLike {
 		});
 
 		try {
-			// A command that does not exist fails here, not at the first write.
 			await Promise.race([spawned, failed]);
 
 			const { capabilities } = await Promise.race([
@@ -181,8 +173,6 @@ export class LspClient implements LspClientLike {
 		};
 	}
 
-	// Tells the server the text of a document. Unchanged text keeps its
-	// version and diagnostics; new text gets a new version and drops them.
 	open(uri: string, text: string) {
 		const existing = this.#documents.get(uri);
 
@@ -259,9 +249,6 @@ export class LspClient implements LspClientLike {
 		);
 	}
 
-	// The diagnostics the server gave for the current text of the document.
-	// An empty list is a clean result. Null means none arrived by the
-	// deadline, or the document changed meanwhile.
 	async diagnostics(
 		uri: string,
 		timeout_ms: number,
@@ -331,9 +318,7 @@ export class LspClient implements LspClientLike {
 			try {
 				await this.#request('shutdown', null, v.unknown(), 1000);
 				this.#send({ method: 'exit' });
-			} catch {
-				// The server may already be gone.
-			}
+			} catch {}
 
 		this.#proc?.kill();
 		this.#closed();
@@ -432,7 +417,6 @@ export class LspClient implements LspClientLike {
 
 			this.#buffer = this.#buffer.subarray(stop);
 
-			// A message that is not JSON-RPC is dropped.
 			const message = v.safeParse(frame_schema, body);
 
 			if (message.success) this.#handle(message.output);
@@ -457,8 +441,6 @@ export class LspClient implements LspClientLike {
 				v.safeParse(publish_schema, message.params),
 			);
 
-		// Answer requests from the server that are not implemented, so it
-		// does not wait.
 		if (message.method && message.id != null)
 			this.#send({ id: message.id, result: null });
 	}
@@ -468,7 +450,6 @@ export class LspClient implements LspClientLike {
 		const { uri, version, diagnostics } = parsed.output;
 		const document = this.#documents.get(uri);
 
-		// Diagnostics for a closed document or an earlier version are stale.
 		if (
 			!document ||
 			(version != null && version !== document.version)

@@ -12,24 +12,20 @@ export type Theme = {
 	warning: string;
 	danger: string;
 	user: string;
-	// Colours for highlighted code, picked from the palette and checked for contrast.
 	syntax: Readonly<Record<SyntaxToken, string>>;
 	styles?: Partial<
 		Record<SyntaxToken, { bold?: boolean; italic?: boolean }>
 	>;
-	// The terminal emulator chooses its own font and ligatures.
 	typography?: {
 		family?: string;
 		ligatures?: boolean;
 		weight?: number;
 	};
-	// Optional Markdown colours; headings use accent, quotes and rules use muted.
 	markup?: Partial<
 		Record<'link' | 'list' | 'quote' | 'code', string>
 	>;
 };
 
-// The subset of theme colours used by terminal components.
 export type ThemeColors = Pick<
 	Theme,
 	| 'surface'
@@ -42,21 +38,12 @@ export type ThemeColors = Pick<
 	| 'danger'
 >;
 
-/**
- * The colours of a panel over the app in the terminal: the app's
- * background inside its rounded line, and the surface colour for what is
- * picked out in it. A terminal colours whole cells, so a panel filled with
- * another colour than what is behind it has square corners outside the
- * rounded ones.
- */
 export const panel_theme = (theme: Theme): Theme => ({
 	...theme,
 	surface: theme.background,
 	background: theme.surface,
 });
 
-// What code and typed text read: the colours above plus the syntax table, the
-// user's colour and the Markdown code colour.
 export type CodeColors = ThemeColors &
 	Pick<Theme, 'syntax' | 'styles' | 'user' | 'markup'>;
 
@@ -74,7 +61,6 @@ export const syntax_tokens = [
 
 export type SyntaxToken = (typeof syntax_tokens)[number];
 
-// Colours used by the Markdown renderer, with the palette as the fallback.
 export function markup_colors(
 	theme: Pick<
 		Theme,
@@ -176,21 +162,17 @@ export const themes: readonly Theme[] = palettes.map((palette) => ({
 	},
 }));
 
-// A theme as it crosses the wire: the syntax table is keyed by plain strings.
 export type ThemeData = Omit<Theme, 'syntax'> & {
 	syntax: Readonly<Record<string, string>>;
 };
 
-/** The theme with this name, or the first one. */
 export const theme_named = (name: string, available = themes) =>
 	available.find((theme) => theme.name === name) ?? available[0];
 
-// The theme as CSS custom properties; the page follows the terminal.
 export function theme_vars(theme: ThemeData): Record<string, string> {
 	const markup = markup_colors(theme);
 	const { family, weight, ligatures } = theme.typography ?? {};
 
-	// Always write the defaults too: the page reuses the same root on a switch.
 	const vars: Record<string, string> = {
 		'--mono': family ? `"${family}", monospace` : 'monospace',
 		'--font-weight': String(weight ?? 'normal'),

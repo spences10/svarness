@@ -20,7 +20,6 @@ import {
 } from './index.ts';
 import { UserExtensions } from './registry.ts';
 
-// Each open uses the same settings store and a fresh extension slot, as /reload does.
 test('a theme extension can be added, edited and removed without losing the saved choice', async () => {
 	using tmp = mkdtempDisposableSync(
 		join(tmpdir(), 'theme-extension-'),

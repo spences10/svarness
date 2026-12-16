@@ -52,7 +52,6 @@ const turn = (n: number): ChatMessage[] => [
 	{ role: 'assistant', text: `answer ${n}` },
 ];
 
-// Compacts everything before the last turn, forced or not.
 const model: ChatModel = {
 	async reply() {},
 	plan_compaction: ({ messages }) => {

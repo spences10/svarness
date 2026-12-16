@@ -1,14 +1,6 @@
-// Daytona's REST API called with `fetch`: the sandbox API at `api_url`
-// and each sandbox's toolbox (commands and files) behind the toolbox
-// proxy. Paths and fields are those `@daytona/sdk` sends
-// (`@daytona/api-client`, `@daytona/toolbox-api-client`).
 import { node_fetch } from '@svarness/http';
 import * as v from 'valibot';
 
-/** What svarness reads of a Daytona sandbox. */
-// Daytona sends null for these on a sandbox that has nothing to report
-// (`errorReason` of a sandbox that started, `labels`, the proxy url), so
-// both null and absent must read as "nothing".
 export const daytona_sandbox_schema = v.object({
 	id: v.string(),
 	name: v.string(),
@@ -22,7 +14,6 @@ export type DaytonaRemote = v.InferOutput<
 	typeof daytona_sandbox_schema
 >;
 
-/** One page of `GET /sandbox`; older servers return a bare array. */
 export const daytona_page_schema = v.union([
 	v.array(daytona_sandbox_schema),
 	v.object({
@@ -39,40 +30,31 @@ export const daytona_execute_schema = v.object({
 	result: v.optional(v.string()),
 });
 
-/** A reply svarness does not read. */
 export const daytona_ignored_schema = v.unknown();
 
 const failure_schema = v.object({ message: v.string() });
 
-/** The part of `fetch` the provider uses; tests pass their own. */
 export type DaytonaFetch = (
 	url: URL,
 	init: RequestInit,
 ) => Promise<Response>;
 
 export type DaytonaRequestOptions = {
-	/** Sent as JSON. */
 	body?: object;
-	/** Sent as the raw body. */
 	bytes?: Uint8Array;
-	/** Absent values are left out. */
 	query?: Record<string, string | undefined>;
 	signal?: AbortSignal;
-	/** An absolute toolbox URL in place of the API's. */
 	base?: string;
-	/** Lets a request wait as long as a command runs. */
 	no_idle_timeout?: boolean;
 };
 
 export type DaytonaApi = {
-	/** Sends a request and parses its JSON reply with `schema`. */
 	request<Schema extends v.GenericSchema>(
 		method: string,
 		path: string,
 		schema: Schema,
 		options?: DaytonaRequestOptions,
 	): Promise<v.InferOutput<Schema>>;
-	/** Sends a request and returns its reply's bytes. */
 	bytes(
 		method: string,
 		path: string,
@@ -80,7 +62,6 @@ export type DaytonaApi = {
 	): Promise<Uint8Array>;
 };
 
-/** A failed request, with its HTTP status. Never holds the key. */
 export class DaytonaError extends Error {
 	readonly status: number;
 
@@ -96,16 +77,13 @@ export const is_daytona_missing = (cause: unknown) =>
 
 const default_api_url = 'https://app.daytona.io/api';
 
-/** Daytona's error body says what was wrong in `message`. */
 async function failure_text(response: Response) {
 	const text = await response.text().catch(() => '');
 	let parsed: unknown;
 
 	try {
 		parsed = JSON.parse(text);
-	} catch {
-		/* not JSON */
-	}
+	} catch {}
 
 	const failure = v.safeParse(failure_schema, parsed);
 
@@ -142,13 +120,10 @@ export function daytona_api(options: {
 	api_key: string;
 	api_url?: string;
 	fetch?: DaytonaFetch;
-	/** For a request that waits as long as a command runs; tests pass their own. */
 	patient_fetch?: DaytonaFetch;
 }): DaytonaApi {
 	const { api_key, fetch: send = fetch } = options;
 
-	// Node's fetch gives up on a reply that sends nothing for 5 minutes; a
-	// command can run longer, so it goes over node:https, which does not.
 	const patient =
 		options.patient_fetch ?? options.fetch ?? node_fetch;
 
@@ -157,8 +132,6 @@ export function daytona_api(options: {
 		'',
 	);
 
-	// The key goes in one header and nowhere else; an error that repeats
-	// it loses it here.
 	const scrub = (text: string) => text.replaceAll(api_key, '[key]');
 
 	async function call(

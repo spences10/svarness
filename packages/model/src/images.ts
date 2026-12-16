@@ -1,4 +1,3 @@
-// Image settings change the request. The conversation keeps the originals.
 import type {
 	Context,
 	ImageContent,
@@ -17,8 +16,6 @@ type Part = TextContent | ImageContent;
 
 const note = (text: string): TextContent => ({ type: 'text', text });
 
-// The context with each image of a user message or tool result passed
-// through `change`; anything else stays as it is.
 function map_images(
 	context: Context,
 	change: (image: ImageContent) => Part,
@@ -39,19 +36,14 @@ function map_images(
 	};
 }
 
-// The context with every image replaced by a note, one per image.
 export const without_images = (context: Context): Context =>
 	map_images(context, () => note(blocked_note));
 
-// Resized images by the data they came from, so a long session shrinks
-// each image once, not at every request.
 export type ResizeCache = Map<string, Part>;
 
 const image_key = (image: ImageContent) =>
 	`${image.mimeType}:${image.data}`;
 
-// Keep the terminal responsive while Photon decodes and encodes. The
-// published worker sits next to main.js (apps/terminal/build.ts).
 async function resize_in_worker(image: ImageContent) {
 	const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
 
@@ -87,12 +79,10 @@ async function resized(image: ImageContent): Promise<Part> {
 	return result ?? note(too_big_note);
 }
 
-// An image that cannot be fitted becomes a note.
 export async function with_resized_images(
 	context: Context,
 	cache: ResizeCache,
 ): Promise<Context> {
-	// The images not resized yet, once each.
 	const todo = new Map<string, ImageContent>();
 
 	map_images(context, (image) => {

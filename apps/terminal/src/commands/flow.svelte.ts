@@ -31,8 +31,6 @@ type CommandHost = {
 	scroll: ScrollWatch;
 };
 
-// The picker, keyboard shortcuts and queued commands share one dispatch path.
-// Keep the panel and its choices alive while the composer switches focus.
 export class TerminalCommands {
 	readonly #host: CommandHost;
 	readonly feedback = new Feedback();
@@ -64,8 +62,6 @@ export class TerminalCommands {
 		this.feedback.closed(message, failed);
 	};
 
-	// Opening a picker refreshes discovery. Filtering and queue decisions
-	// must not rescan project files for each keystroke.
 	readonly #skills = $derived.by(() => {
 		const { composer, services } = this.#host;
 

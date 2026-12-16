@@ -5,8 +5,6 @@ type SecretKey = {
 	sequence: string;
 };
 
-// The secret after a key: Backspace drops the last character, a printable
-// character is added. undefined when the key is neither.
 export function edit_secret(
 	value: string,
 	key: SecretKey,
@@ -24,6 +22,5 @@ export function edit_secret(
 	return undefined;
 }
 
-// The secret after a paste, with the whitespace left out.
 export const paste_secret = (value: string, bytes: Uint8Array) =>
 	value + new TextDecoder().decode(bytes).replace(/\s+/g, '');

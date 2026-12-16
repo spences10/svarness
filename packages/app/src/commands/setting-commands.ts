@@ -1,6 +1,5 @@
 import type { Settings } from '../settings/settings.svelte.ts';
 
-// /suggest: the next-prompt suggestion, which costs one request per turn.
 export function suggest_command(args: string, settings: Settings) {
 	const wanted = args.trim().toLowerCase();
 

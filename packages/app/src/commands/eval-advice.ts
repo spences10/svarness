@@ -8,7 +8,6 @@ import * as v from 'valibot';
 import type { AdviceServices, AppServices } from '../services.ts';
 import { eval_command, eval_guide } from './eval-command.ts';
 
-// A missing or unreadable source must not hide the other one or the guide.
 async function advice_text(
 	label: string,
 	read: () => string | Promise<string> | undefined,

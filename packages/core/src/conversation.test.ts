@@ -9,7 +9,6 @@ import { expect, test, vi } from 'vite-plus/test';
 import { Conversation, transcript_text } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
-// A model that streams, then performs the given change requests in order.
 function scripted(
 	text: string,
 	...requests: ChangeRequest[]
@@ -465,7 +464,6 @@ test('restore puts markers back where the notes were, and at the end when a note
 	);
 });
 
-// Three turns: edit a.ts, create b.ts and edit a.ts again, and a plain one.
 async function worked() {
 	const memory = memory_writer({ 'a.ts': 'one' });
 
@@ -544,7 +542,6 @@ test('undo reverts the latest turn with changes, newest first, and tells the mod
 	expect(transcript_text(chat.messages[3])).toBe(
 		'Second.\n\n_Reverted change to `b.ts`._\n\n_Reverted change to `a.ts`._',
 	);
-	// The next undo goes back one more turn; then there is nothing left.
 	expect((await chat.undo()).reverted).toBe(1);
 	expect(files).toEqual({ 'a.ts': 'one' });
 	expect(await chat.undo()).toEqual({
@@ -568,7 +565,6 @@ test('undo skips a file that changed since and reverts the rest', async () => {
 		'reverted',
 		'applied',
 	]);
-	// Stale changes stay applied, so the turn can still be undone later.
 	expect(chat.turns[1].changes_applied).toBe(1);
 });
 
@@ -670,10 +666,8 @@ test('send keeps images on the user message and hands them to the model', async 
 		images: [image],
 	});
 	await chat.send('and now?');
-	// The earlier image is replayed with the later turn.
 	expect(model.inputs[1].messages[0].images).toEqual([image]);
 	expect(model.inputs[1].messages[2].images).toBeUndefined();
-	// A restored message keeps its images.
 	chat.restore(JSON.parse(JSON.stringify(chat.messages)));
 	expect(chat.messages[0].images).toEqual([image]);
 });
@@ -739,7 +733,6 @@ test('run_started_at spans the whole turn, through steering and a retried reques
 				await gate;
 				seen.push(chat.run_started_at);
 				input.steer?.();
-				// A retry is the model layer asking again inside one reply().
 				await tick();
 				seen.push(chat.run_started_at);
 				input.on_event({ type: 'text', delta: 'done' });

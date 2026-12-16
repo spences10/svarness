@@ -145,7 +145,6 @@ test('Enter on an ended row resumes its session, and x does nothing', () => {
 	nav.show_picker();
 	expect(nav.hint).not.toContain('x stop');
 	expect(nav.hint).toContain('Enter resume');
-	// x does nothing, and is not typed into the composer.
 	expect(nav.key(key('x'), '')).toBe(true);
 
 	refuse = true;
@@ -154,7 +153,6 @@ test('Enter on an ended row resumes its session, and x does nothing', () => {
 	refuse = false;
 	nav.key(key('return'), '');
 	expect(resumed).toEqual(['a1']);
-	// No conversation of its own opens, and nothing can be sent to it.
 	expect(nav.viewed).toBeUndefined();
 	expect(nav.send('hello', () => {})).toBeDefined();
 	expect(() =>
@@ -181,7 +179,6 @@ test('an agent resumes as a session, unless it is still running', () => {
 	);
 	running = false;
 	services.resume_session('a1');
-	// An agent has no agents of its own to list as ended.
 	expect(services.ended_agents?.()).toEqual([]);
 	expect(calls).toEqual(['a1']);
 });

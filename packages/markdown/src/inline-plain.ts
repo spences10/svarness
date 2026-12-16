@@ -15,8 +15,6 @@ function flat(child: MarkdownChild): string {
 	return child.children.map(flat).join('');
 }
 
-// One line of text with the inline markdown removed: `**Writing** a `file``
-// becomes `Writing a file`. For headers that cannot show styling.
 export function inline_plain(source: string): string {
 	return flat(MarkdownDocument.parse(source).root)
 		.replace(/\s+/g, ' ')

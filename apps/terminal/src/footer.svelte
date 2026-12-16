@@ -35,8 +35,6 @@
 
 	onDestroy(() => quit.dispose());
 
-	// Ctrl+C quits on the second press; with Shift it copies a selection.
-	// The composer answers the first press too: it empties the draft.
 	onKeyPress((key) => {
 		if (!key.ctrl || key.shift || key.meta || key.name !== 'c')
 			return;
@@ -45,7 +43,6 @@
 		if (quit.press()) renderer.destroy();
 	});
 
-	// What takes the key line's place for a moment.
 	const notice = $derived(quit.hint || clipboard_notice);
 
 	const dimensions = use_dimensions();

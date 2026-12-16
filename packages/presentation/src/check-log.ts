@@ -25,7 +25,6 @@ export function check_log(output: string, theme: ThemeColors) {
 	const spans = ansi_spans(output, theme);
 	const full = log_body(spans);
 
-	// Split after parsing: a colour may start before the last three lines.
 	function preview(width: number, measure: TextWidth) {
 		let remaining = full.text.trimEnd().length;
 		const lines: CheckSpan[][] = [[]];

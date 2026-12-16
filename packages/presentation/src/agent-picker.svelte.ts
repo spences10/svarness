@@ -2,7 +2,6 @@ import type { AgentRow } from './agents.ts';
 
 const identity = (row: AgentRow) => row.saved_id ?? row.name;
 
-/** The live menu keeps the highlighted agent, not its changing position. */
 export class AgentPicker {
 	active = $state(false);
 	has_parent = $state(false);

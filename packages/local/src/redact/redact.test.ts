@@ -2,7 +2,6 @@ import { Buffer } from 'node:buffer';
 import { describe, expect, test } from 'vite-plus/test';
 import { known_value_forms, redact_text } from './index.ts';
 
-// Built from parts so this file holds nothing that looks like an issued key.
 const join = (...parts: string[]) => parts.join('');
 const pem_header = join('-----', 'BEGIN PRIVATE KEY', '-----');
 const pem_footer = join('-----', 'END PRIVATE KEY', '-----');
@@ -11,7 +10,6 @@ const pem_body = Buffer.from(
 	'synthetic key material, never an issued key',
 ).toString('base64');
 
-// Masks, and a second pass finds nothing more.
 function masked(input: string, known: readonly string[] = []) {
 	const first = redact_text(input, known);
 	expect(redact_text(first.text, known)).toEqual({

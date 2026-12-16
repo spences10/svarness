@@ -44,19 +44,12 @@ import {
 } from './skill.ts';
 import { verify_cases } from './verify.ts';
 
-/** Where `run` looks and writes when a flag does not say. */
 export type EvalDefaults = {
-	// The cases directory, from the project folder.
 	cases(workspace: string): string;
-	// The results directory, from the project folder.
 	results(workspace: string): string;
 	tokens(workspace: string): CheckTokens;
-	// How cases inside the project follow the folder's trust, or undefined
-	// when they do not.
 	trust?: { setting: string };
-	// The models to run; real ones from their names unless a test says.
 	sources?: typeof live_sources;
-	// Live chat owns its output and cancellation, unlike a standalone CLI.
 	report?: (text: string) => void;
 	signal?: AbortSignal;
 };
@@ -84,7 +77,6 @@ export const run_help = (command: string) => `Options for run:
   --approve, --no-approve
                 trust the project's cases for this run, or not`;
 
-/** `pnpm --dir` moves the process; paths are read from where it started. */
 const from_start = (start: string, path: string) =>
 	resolve(start, path);
 
@@ -128,7 +120,6 @@ const parse_run = (args: string[]) =>
 
 type RunValues = ReturnType<typeof parse_run>;
 
-/** The project folder and cases directory a run names, after the trust check. */
 async function run_target(
 	values: RunValues,
 	start: string,
@@ -230,10 +221,6 @@ async function write_results(results: Results, out: string) {
 	await writeFile(out, JSON.stringify(results, null, '\t') + '\n');
 }
 
-/**
- * `eval run`: every case, attempt and model, results to a file and a
- * table on stdout. `start` is where relative paths begin.
- */
 export async function run_eval(
 	args: string[],
 	start: string,
@@ -325,8 +312,6 @@ async function run_prepared(trial: PreparedTrial) {
 	if (!defaults.sources)
 		progress('Real model calls bill your providers.');
 
-	// The same file the terminal writes, unless --db names another. The
-	// events are redacted as the terminal's are.
 	using db = open_database(values.db && from_start(start, values.db));
 
 	const store = open_observability(db, {
@@ -397,7 +382,6 @@ async function run_prepared(trial: PreparedTrial) {
 		);
 }
 
-/** `eval compare baseline.json candidate.json`. */
 export async function compare_command(
 	args: string[],
 	start: string,

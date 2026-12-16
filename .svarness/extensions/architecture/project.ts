@@ -31,8 +31,6 @@ export function project_path(root: string, path: string) {
 	return file;
 }
 
-// A component can have incomplete markup between edits. Don't let that
-// prevent the next edit (including the repair) anywhere in the project.
 function parsed_items<T>(file: string, parse: () => T[]): T[] {
 	try {
 		return parse();
@@ -71,7 +69,6 @@ function owner_names(file: string, text: string) {
 function copies(file: string, text: string) {
 	if (!file.endsWith('.svelte')) return test_windows(file, text);
 
-	// Scan each script as TypeScript and report lines in the component.
 	return script_regions(file, text).flatMap(({ start, parsed }) => {
 		const offset = text.slice(0, start).split('\n').length - 1;
 
@@ -81,7 +78,6 @@ function copies(file: string, text: string) {
 	});
 }
 
-// Keep the text and small lookups, never a project's worth of syntax trees.
 export function review_source(
 	file: string,
 	text: string,
@@ -106,8 +102,6 @@ export type Source = ReturnType<typeof review_source>;
 
 export type Sources = Map<string, Source>;
 
-// A snapshot also catches untracked files, edits from another session and
-// shell changes to already-dirty files. Never follow a source symlink.
 export function project_snapshot(
 	root: string,
 	previous: Sources,
@@ -161,8 +155,6 @@ export function siblings(files: Sources, path: string) {
 	return [...children].sort();
 }
 
-// For a proposed symbol, suggest only matches sharing its whole topic.
-// A deliberate search can also turn up partial matches and local owners.
 export function owners(
 	files: Sources,
 	topic: string,

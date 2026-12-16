@@ -27,7 +27,6 @@ type LaunchFlags = Pick<
 	'approve' | 'extensions' | 'model' | 'print'
 >;
 
-// The app and all extensions share a single channel for questions.
 function start_session(
 	live: typeof import('@svarness/model'),
 	cwd: string,
@@ -69,7 +68,6 @@ function start_session(
 	return { extensions, questions, trust, sandbox };
 }
 
-// The coordinator's session id becomes available once the conversation opens.
 export function open_live_model(
 	live: typeof import('@svarness/model'),
 	cwd: string,
@@ -99,7 +97,6 @@ export function open_live_model(
 		() => registry.info(),
 	);
 
-	// A separate checkout or sandbox supplies its own read tools and paths.
 	const open = (
 		selection: () => Selection,
 		suggesting: () => boolean,

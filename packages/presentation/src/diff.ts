@@ -1,9 +1,5 @@
 import type { Theme } from './theme.ts';
 
-// A line diff: [kind, line] with 0 same, 1 removed, -1 added (removals
-// first within a change). Common prefix and suffix are trimmed, then an LCS
-// table aligns the middle; past max_cells cells the middle is shown as one
-// replacement instead, which keeps huge rewrites cheap.
 const max_cells = 4_000_000;
 
 type Change = [0 | 1 | -1, string];
@@ -43,7 +39,6 @@ export function diff(
 
 		for (const line of y) out.push([-1, line]);
 	} else {
-		// lcs[i][j]: common lines between x[i..] and y[j..].
 		const width = y.length + 1;
 		const lcs = new Uint32Array((x.length + 1) * width);
 
@@ -79,7 +74,6 @@ export function diff(
 	return out;
 }
 
-// Compare complete lines, so changing only the final newline is still visible.
 export function preview(before: string, after: string): string {
 	if (before === after) return '(no changes)';
 	const lines = (s: string) => s.match(/[^\n]*\n|[^\n]+$/g) ?? [];

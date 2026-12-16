@@ -101,7 +101,6 @@ test('invalid create_view arguments never reach the port', async () => {
 	expect(log).toEqual([]);
 	expect(results.every(([is_error]) => is_error)).toBe(true);
 	expect(results[0][1]).toStartWith('Invalid create_view arguments');
-	// Each message names the field to change.
 	expect(results.map(([, text]) => text)).toEqual([
 		expect.stringContaining('script is required'),
 		expect.stringContaining('unknown argument "extra"'),

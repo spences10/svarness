@@ -104,7 +104,6 @@
 
 	const links = use_links(get_services, queued.open, report);
 
-	// The agents the panel lists, and whose conversation the log shows.
 	const agents = new AgentNav(
 		() => agents_port(() => extensions, services),
 		() => {
@@ -216,8 +215,6 @@
 		});
 
 		if (action === 'pass') {
-			// A transcript click focuses the scrollbox. OpenTUI dispatches this
-			// same key to the focused editor after global handlers return.
 			if (
 				!blocked() &&
 				renderer.currentFocusedRenderable instanceof
@@ -247,7 +244,6 @@
 		else if (action === 'escape') {
 			input.focus();
 
-			// Esc twice on an empty composer opens the rewind panel.
 			if (escape_tap.twice(now(), ready && !composer.draft))
 				void run('/rewind', '');
 		}

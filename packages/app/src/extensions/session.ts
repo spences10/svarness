@@ -32,8 +32,6 @@ export type CommandSession = {
 	run_call: typeof run_call;
 };
 
-// Use the same dispatcher, tool hooks, argument checks and result limits as
-// chat. Only look in the owning extension, never in other files' tools.
 function command_calls(
 	host: CommandSession,
 	signal: AbortSignal,
@@ -41,8 +39,6 @@ function command_calls(
 ) {
 	return async (name: string, args: JsonObject = {}) => {
 		check();
-		// Snapshot before checking: an accessor, caller or hook must not
-		// turn a preview into a paid run while an approval is pending.
 		const input = Object.freeze(structuredClone({ ...args }));
 
 		if (
@@ -78,7 +74,6 @@ function command_calls(
 				hooks: host.hooks?.(),
 				extra_tools: [tool],
 			},
-			// The session may have changed while waiting for a hook.
 			check,
 		);
 
@@ -92,8 +87,6 @@ function command_calls(
 	};
 }
 
-// A slash command sees transcript text only, not provider messages,
-// credentials, attachments, file contents or hidden thinking.
 function command_history(chat: Conversation) {
 	const redact: Redact | undefined = chat.redact;
 	const mask = redact?.snapshot?.() ?? redact;
@@ -118,7 +111,6 @@ const selected_model = ({
 		...settings.model_override,
 	});
 
-// Bind a recording to the chat and destination active when the user started it.
 export function extension_audio(
 	host: Pick<CommandSession, 'settings' | 'chat' | 'session'>,
 	signal: AbortSignal,
@@ -150,8 +142,6 @@ export function extension_audio(
 	};
 }
 
-// Only user-invoked commands receive this port. Each invocation is scoped
-// to the current session; the host aborts its signal on switch or unload.
 export function extension_session(
 	host: CommandSession,
 	signal: AbortSignal,

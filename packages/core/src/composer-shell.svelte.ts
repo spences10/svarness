@@ -13,7 +13,6 @@ export function shell_prefix(draft: string) {
 	if (text.startsWith('!')) return '!';
 }
 
-// A teammate's report can also carry commands. Only a composer card has a prefix.
 export function composer_command(
 	message: Pick<ChatMessage, 'role' | 'commands'>,
 ) {
@@ -22,12 +21,9 @@ export function composer_command(
 	if (message.role === 'user' && run?.bang) return run;
 }
 
-// Only shared commands may leave the display, including on quit.
 export const shared_command = (message: ChatMessage) =>
 	composer_command(message)?.bang === '!';
 
-// Run immediately, but keep cards after the active turn until it settles.
-// Steering, retries and failed replies can still change that turn.
 export class ComposerShell {
 	#pending = $state<ChatMessage[]>([]);
 	#local = $state<{ at: number; message: ChatMessage }[]>([]);

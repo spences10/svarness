@@ -26,7 +26,6 @@ export type CellStyle = {
 	href?: string;
 };
 
-// A run of cell text with one style.
 export type Piece = { text: string; style: CellStyle };
 
 export type CellColors = ThemeColors & {
@@ -35,7 +34,6 @@ export type CellColors = ThemeColors & {
 	badge_style?: string;
 };
 
-// Unknown or incomplete directives keep their label without decoration.
 export function inline_directive(
 	node: MarkdownNode,
 	colors: CellColors,
@@ -70,7 +68,6 @@ export function inline_directive(
 	return { text, style: {} };
 }
 
-// Flatten a cell's inline nodes into styled runs on one line.
 export function cell_pieces(
 	children: MarkdownChild[],
 	parent: MarkdownNode,
@@ -162,8 +159,6 @@ export function cell_pieces(
 
 type Char = { ch: string; style: CellStyle };
 
-// Wrap styled runs into lines of at most `width` columns: at spaces, and inside words
-// longer than a line. Returns each line as styled runs plus its used width.
 export function wrap_pieces(
 	pieces: Piece[],
 	width: number,
@@ -174,7 +169,6 @@ export function wrap_pieces(
 
 	for (const { text, style } of pieces)
 		for (const ch of text) {
-			// Keep the space on each side of a filled badge.
 			if (/\s/.test(ch) && !style.bg) {
 				if (word.length) words.push(word);
 				word = [];
@@ -215,7 +209,6 @@ export function wrap_pieces(
 
 		if (!line.length) line = rest;
 		else if (wide(line) + 1 + wide(rest) <= width) {
-			// Only spaces within the same run share its background or link.
 			const last = line[line.length - 1].style;
 			const style = last === rest[0].style ? last : {};
 			line = [...line, { ch: ' ', style }, ...rest];
@@ -246,13 +239,11 @@ const cells_of = (row: MarkdownNode) => nodes_of(row, 'table_cell');
 export type TableLayout = {
 	head: MarkdownNode[][];
 	body: MarkdownNode[][];
-	// Column widths fitted to the room, and as the text asks for them.
 	widths: number[];
 	natural: number[];
 	used: ReadonlyMap<MarkdownNode, number>;
 };
 
-// Measure the rendered runs, including badge padding and link targets.
 export function table_layout(
 	table: MarkdownNode,
 	available: number,
@@ -289,7 +280,6 @@ export function table_layout(
 	};
 }
 
-// The spaces either side of a cell's text in a column `width` wide, by the column's alignment.
 export function cell_padding(
 	used: number,
 	width: number,
@@ -304,7 +294,6 @@ export function cell_padding(
 	return [' '.repeat(before + 1), ' '.repeat(spare - before + 1)];
 }
 
-// A horizontal table rule: corners and joints around runs of ─.
 export const table_rule = (
 	left: string,
 	mid: string,

@@ -1,7 +1,6 @@
 import type { CheckResult } from '@svarness/domain';
 import { spawn } from 'node:child_process';
 
-// Display only. Execution uses argv directly, never a shell string.
 export function describe_command(argv: readonly string[]) {
 	return argv
 		.map((arg) =>
@@ -14,7 +13,6 @@ export function run_check(
 	cwd: string,
 	argv: readonly string[],
 	signal?: AbortSignal,
-	// Merged over the process environment for this command only.
 	env?: Readonly<Record<string, string>>,
 ): Promise<CheckResult> {
 	return new Promise((resolve, reject) => {

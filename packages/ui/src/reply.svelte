@@ -30,7 +30,6 @@
 
 	const { Box } = get_primitives();
 
-	// One document per reply: it takes only the new suffix while the text grows.
 	const doc = new MarkdownDocument();
 
 	const text = $derived(display_reply(message));

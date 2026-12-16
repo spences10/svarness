@@ -154,7 +154,6 @@ test('a scripted attempt snapshots before the next round and keeps accounting ev
 			.source_session_id,
 	).toBe(saved.session_id);
 
-	// A colliding target must neither be modified nor removed on failure.
 	const collision = join(output, 'checkpoint-0002');
 	await write_files(collision, { sentinel: 'original' });
 	const refused = await run_attempt(item, 2, source, options);

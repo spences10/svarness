@@ -1,10 +1,3 @@
-// The repository's git history for the sandbox, sent as a `git bundle`
-// of HEAD and the default branch over the file channel. No credential
-// is involved and there is no remote in the sandbox.
-//
-// If the history is shallow, too large or cannot be bundled, no history
-// is sent: the caller falls back to a synthetic baseline and the note
-// says why.
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,19 +6,11 @@ import { ref_commit, run_git } from './git.ts';
 import { shell_step, write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
-/**
- * The largest bundle sent. This repository's 770 commits are 8.8 MB and
- * went up in 7 to 20 s, so 32 MiB is about three and a half times that,
- * about a minute at the slowest measured rate. Without the provider's
- * upload a file moves 48 KB a command, so the cap is 4 MiB.
- */
 export const max_bundle_bytes = 32 * 1024 * 1024;
 export const max_shell_bundle_bytes = 4 * 1024 * 1024;
 
-// A repository this many times over the cap is not bundled to find out.
 const bundle_slack = 4;
 
-// Bytes of every pack and loose object, from `git count-objects -v`.
 async function stored_bytes(top: string) {
 	const lines = await run_git(top, ['count-objects', '-v']);
 
@@ -43,12 +28,9 @@ export type RepoHistory =
 			sent: true;
 			bundle: Uint8Array;
 			head: string;
-			/** The checked-out branch; absent when HEAD is detached. */
 			branch?: string;
-			/** The default branch and the ref on this machine it comes from. */
 			default?: { name: string; ref: string };
 			commits: number;
-			/** What in the history the sandbox does not fully have. */
 			caveats: string[];
 	  }
 	| { sent: false; reason: string };
@@ -56,8 +38,6 @@ export type RepoHistory =
 const bundle_path = (sandbox: Pick<Sandbox, 'root'>) =>
 	`${sandbox.root}/.git/svarness-history.bundle`;
 
-// The repository's default branch, from origin's HEAD, else main or
-// master, as a local branch or origin's copy of it.
 async function default_branch(top: string) {
 	const origin = await run_git(top, [
 		'symbolic-ref',
@@ -85,7 +65,6 @@ async function default_branch(top: string) {
 const bundle_failure = (message: string) =>
 	message.split('\n')[0]?.trim() ?? '';
 
-// The bundle of `revs` through a temporary file, or why it is too big.
 async function make_bundle(
 	top: string,
 	revs: readonly string[],
@@ -113,14 +92,9 @@ async function make_bundle(
 	}
 }
 
-/**
- * The history to send, or why none goes. `top` is the real path of the
- * repository, `head` its HEAD commit.
- */
 export async function plan_history(input: {
 	top: string;
 	head: string;
-	/** The sandbox has the provider's upload, so a larger bundle can go. */
 	upload: boolean;
 	signal?: AbortSignal;
 }): Promise<RepoHistory> {
@@ -144,8 +118,6 @@ export async function plan_history(input: {
 
 		const stored = await stored_bytes(top);
 
-		// The bundle is part of what is stored, packed about as small:
-		// far over the cap there is no point writing it.
 		if (stored > limit * bundle_slack)
 			return {
 				sent: false,
@@ -163,7 +135,6 @@ export async function plan_history(input: {
 		);
 
 		const found = await default_branch(top);
-		// On the default branch, `main...HEAD` is empty: send HEAD alone.
 		const other = found && found.name !== branch ? found : undefined;
 		const revs = ['HEAD', ...(other ? [other.ref] : [])];
 
@@ -192,7 +163,6 @@ export async function plan_history(input: {
 	}
 }
 
-// Submodules and Git LFS are not part of a bundle.
 async function caveats(top: string, head: string) {
 	const found: string[] = [];
 
@@ -223,11 +193,6 @@ async function caveats(top: string, head: string) {
 	return found;
 }
 
-/**
- * Creates the sandbox's repository from the bundle, checked out at the
- * user's HEAD, with the default branch beside it. Run after `git init`
- * and the identity are set, before the working files go in.
- */
 export async function send_history(
 	sandbox: Sandbox,
 	history: Extract<RepoHistory, { sent: true }>,
@@ -239,8 +204,6 @@ export async function send_history(
 
 	const { branch, default: other } = history;
 
-	// The branch name is only a ref name here; svarness stands in when
-	// HEAD is detached.
 	const commands = [
 		`git symbolic-ref HEAD ${quote(`refs/heads/${branch ?? 'svarness'}`)}`,
 		`git fetch -q ${quote(file)} '+HEAD:refs/svarness/history'${other ? ` ${quote(`+${other.ref}:refs/svarness/default`)}` : ''}`,
@@ -265,10 +228,6 @@ export async function send_history(
 	);
 }
 
-/**
- * Removes paths the user deleted from the checkout, which the sandbox
- * has from the history; the files that went in are not enough to say.
- */
 export async function remove_paths(
 	sandbox: Sandbox,
 	paths: readonly string[],
@@ -293,14 +252,6 @@ export async function remove_paths(
 	);
 }
 
-/**
- * What differs between HEAD and the commit of what the user has
- * (`base`, made by the hand-in), which is all the sandbox needs on top
- * of the history: `present` is the paths added, changed in content or
- * mode, or changed in type; `cleared` is those and the deleted paths,
- * to remove first so a file that became a folder, or a folder that
- * became a file, can be laid over the checkout.
- */
 export async function changed_paths(
 	top: string,
 	head: string,
@@ -336,7 +287,6 @@ export async function changed_paths(
 const no_remote =
 	'There is no remote: you cannot push or fetch. Your changes come back to the user as one commit on a branch.';
 
-/** What the agent is told about the repository's history. */
 export function history_note(history: RepoHistory) {
 	if (!history.sent)
 		return `The repository's git history was not sent: ${history.reason}. The sandbox's git log shows one commit, "svarness baseline", holding the files as they are now, so git blame and git diff against another branch do not work. ${no_remote}`;

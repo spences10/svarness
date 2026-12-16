@@ -20,7 +20,6 @@ async function frame_of(
 
 	const settings = new Settings();
 
-	// The cap is the Inline diff setting; only the cap tests keep it.
 	if (!capped) settings.diff_lines = '0';
 
 	chat.restore([{ role: 'user', text: text + '\nend' }]);
@@ -50,8 +49,6 @@ async function frame_of(
 	}
 }
 
-// Typed text that the reply's markdown would turn into something else. Each
-// line must appear as typed, in a narrow and a wide terminal.
 const typed = [
 	'    ::command(id=1)',
 	'    :::callout(kind=warning)',
@@ -78,7 +75,6 @@ for (const width of [60, 110])
 		for (const line of typed.filter((l) => l.trim()))
 			expect(lines.some((l) => l.includes(line))).toBe(true);
 
-		// Blank lines stay: two between "one" and "two".
 		const one = lines.findIndex((l) => l.includes('one'));
 
 		expect(lines[one + 3]).toContain('two');
@@ -150,7 +146,6 @@ for (const width of [50, 110])
 
 		expect(closed).toContain('row 11');
 		expect(closed).not.toContain('row 12');
-		// 31 lines with "end", 12 shown.
 		expect(closed).toContain('▶ 19 more lines');
 	});
 
@@ -159,7 +154,6 @@ test('a blank line at the end of a fence is kept, and a lone carriage return is 
 	const lines = frame.split('\n').map((l) => l.trimEnd());
 	const first = lines.findIndex((l) => l.includes('first'));
 
-	// "first", the typed empty line inside the fence, then "after".
 	expect(lines[first + 1].replace(/[│\s]/g, '')).toBe('');
 	expect(lines.findIndex((l) => l.includes('after'))).toBe(first + 2);
 	expect(frame).toContain('a␍b');
@@ -211,7 +205,6 @@ test('Ctrl+T opens and closes the fold of every long message, and a click flips 
 		ui.mockInput.pressKey('t', { ctrl: true });
 		await ui.waitForFrame((s) => !s.includes('bb19'));
 
-		// A click flips only the message it is on.
 		const lines = closed.split('\n');
 		const at = lines.findIndex((l) => l.includes('more lines'));
 

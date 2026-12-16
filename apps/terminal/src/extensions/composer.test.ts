@@ -73,7 +73,7 @@ test.each([44, 110])(
 
 			draft!.set('🦉猫x', 3);
 			seen.length = 0;
-			keys.pressKey('\x1b[122;1:3u'); // orphan release
+			keys.pressKey('\x1b[122;1:3u');
 			keys.pressKey('z');
 			keys.pressKey('\x1b[122;1:2u');
 			await frame_with(ui, 'Holding');

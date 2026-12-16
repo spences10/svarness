@@ -74,8 +74,6 @@ export function track_ended_agents(
 	services.resume_session = (id) => {
 		const agent = history.saved_agent(workspace, id);
 
-		// A running agent keeps saving its own transcript, so leaving the
-		// session it works for would let two writers share one session.
 		if (agent && live?.(id, agent.name))
 			throw new Error(`Agent ${agent.name} is still running.`);
 		resume(id);

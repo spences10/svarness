@@ -24,7 +24,6 @@ test('eval and chat sharing provider access keep their own model choices', async
 	const chat_spec = `openai/${override.id}`;
 	vi.stubEnv('SVARNESS_MODEL', chat_spec);
 
-	// Stop at the provider boundary, before any network request.
 	access.stream = (model) => {
 		throw new ConfigurationError(
 			`offline: ${model.provider}/${model.id}`,

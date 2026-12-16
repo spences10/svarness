@@ -94,7 +94,6 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 		[...before, 'refs/heads/agents/ada'].sort(),
 	);
 	expect(await branch_file('main', 'README.md')).toBe('readme\n');
-	// Closing again returns the same result.
 	expect(await workspace.close()).toBe(result);
 });
 
@@ -116,7 +115,6 @@ test('when the changes cannot come back the sandbox is kept, and clean-up brings
 	const workspace = await open('cy');
 
 	await workspace.ports.writer.write('cy.txt', null, 'cy\n', signal);
-	// Something else takes the branch name meanwhile.
 	await run_git(repo, ['branch', 'agents/cy', 'main']);
 
 	await rejects(
@@ -128,7 +126,6 @@ test('when the changes cannot come back the sandbox is kept, and clean-up brings
 
 	const left = { name: sandbox_name(repo, 'cy'), agent: 'cy' };
 
-	// While the branch is taken, clean-up keeps it too.
 	expect(await recover_sandbox(repo, provider, left)).toMatchObject({
 		ok: false,
 	});
@@ -170,7 +167,6 @@ test('no sandbox opens when the branch exists or an earlier one is left', async 
 });
 
 test('a name is left or free by the sandbox itself, not by a lagging list', async () => {
-	// A list that shows a deleted sandbox and misses a new one.
 	const lagging = {
 		...provider,
 		list: async () => [{ name: sandbox_name(repo, 'fay') }],

@@ -16,7 +16,6 @@
 
 	const format = $derived(field === 'cost_usd' ? money : String);
 
-	// Counts have no fractional ticks, even on a single-turn day.
 	const axis_label = (value: number) =>
 		field === 'turns' && !Number.isInteger(value)
 			? ''

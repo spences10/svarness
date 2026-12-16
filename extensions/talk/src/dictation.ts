@@ -14,7 +14,6 @@ type Active = {
 	meter?: ReturnType<ExtensionComposer['meter']>;
 };
 
-// Hold Space to record and release to stop, or /talk then Space.
 export class TalkInput {
 	readonly #talk: Talk;
 	#active?: Active;
@@ -29,7 +28,6 @@ export class TalkInput {
 	}
 
 	key(key: ExtensionKeyEvent, ctx: ExtensionContext): boolean {
-		// Modifiers may have changed since the Space press.
 		if (
 			key.name === 'space' &&
 			(key.kind === 'release' || (!key.ctrl && !key.meta))
@@ -107,7 +105,6 @@ export class TalkInput {
 			return false;
 		}
 
-		// A missing recorder can report an error before record() returns.
 		if (this.#active !== active) {
 			active.recording.cancel();
 
@@ -121,7 +118,6 @@ export class TalkInput {
 		return true;
 	}
 
-	// Remove only the spaces typed before the hold was recognised.
 	#untype(draft: ExtensionComposer, typed: number) {
 		const text = draft.text();
 		const caret = draft.caret();

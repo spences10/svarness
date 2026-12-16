@@ -1,6 +1,5 @@
 import type { RevertSummary } from '@svarness/core';
 
-// "Reverted 2 changes · 1 skipped: greet.ts changed since"
 export function revert_text({
 	reverted,
 	stale,

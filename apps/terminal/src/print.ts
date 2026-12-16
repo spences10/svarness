@@ -3,7 +3,6 @@ import type { Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import type { open_runtime } from './open-app.ts';
 
-// A pipe supplies the prompt, or the material for an instruction in argv.
 export async function prompt_input(
 	flags: LiveLaunch,
 	stdin: Readable | null = process.stdin.isTTY ? null : process.stdin,
@@ -27,8 +26,6 @@ export async function prompt_input(
 
 type Runtime = Awaited<ReturnType<typeof open_runtime>>;
 
-// There is no UI to answer trust or extension questions. Do not leave a
-// pending turn, silently approve anything or write notices to stdout.
 export async function print_reply(
 	{ conversation: chat, extensions, services }: Runtime['props'],
 	{

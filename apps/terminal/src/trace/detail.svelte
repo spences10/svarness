@@ -32,7 +32,6 @@
 
 	const { Text } = get_primitives();
 
-	// Re-read an open call when it ends, not when unrelated events arrive.
 	const ended = $derived(span?.ended_at);
 
 	const detail = $derived.by(() => {

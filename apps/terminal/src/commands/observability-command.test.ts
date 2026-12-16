@@ -77,7 +77,6 @@ function seeded() {
 		tool('run_command', now - hour + 20, 5000, 'Exit code 1.\nboom'),
 	);
 	log.end_turn();
-	// Older than a day: only the wider ranges count it.
 	log.record(where, 1, tool('read', now - 3 * 24 * hour, 40));
 	log.end_turn();
 
@@ -219,8 +218,6 @@ test('the range changes what is counted', () => {
 	expect(observability_text(log, 'all')).toContain('Tool calls 3');
 });
 
-// A busy week: long tool names, five failures across different sessions and
-// enough multi-line error text to fill a narrow viewport more than once.
 function busy_week(log = store()) {
 	for (let i = 0; i < 24; i++) {
 		const where = {

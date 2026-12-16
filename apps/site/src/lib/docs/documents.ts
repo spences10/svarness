@@ -1,7 +1,3 @@
-/**
- * The docs compiled by mdsvex, loaded on demand: the repository's
- * docs/*.md, never a copy.
- */
 import type { Component } from 'svelte';
 
 const documents = import.meta.glob<Component>('$repo/docs/*.md', {
@@ -15,5 +11,4 @@ const by_slug = new Map(
 	]),
 );
 
-/** The compiled doc, to render as a component. */
 export const load_doc = (slug: string) => by_slug.get(slug)?.();

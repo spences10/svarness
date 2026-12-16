@@ -4,9 +4,7 @@ import { read_git_status } from './git-status.ts';
 import { debounced, watch_loader, watch_path } from './watch.ts';
 
 export type LocalSourceOptions = {
-	// The workspace root.
 	cwd: string;
-	// The read tool.
 	read: (path: string, signal: AbortSignal) => Promise<string>;
 };
 
@@ -14,8 +12,6 @@ export const file_display_lines = 200;
 const git_entries = 200;
 const git_listed = 100;
 
-// Changes under .git other than HEAD and index are git's own bookkeeping, and
-// node_modules and our staged temp files are noise.
 function relevant(name: string | null) {
 	if (name === null) return true;
 	const path = name.replaceAll('\\', '/');
@@ -36,7 +32,6 @@ function read_error(error: unknown) {
 		: message || 'Cannot read this file.';
 }
 
-// Only plain workspace paths are watched; others are read once.
 function lexical_path(path: string) {
 	return (
 		!path.startsWith('/') &&
@@ -105,7 +100,6 @@ function file_source({
 				signal,
 			);
 
-			// Its folder does not exist yet: look again until it does.
 			if (!watching) {
 				const timer = setInterval(() => void load(), 1000);
 				timer.unref?.();

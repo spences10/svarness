@@ -18,8 +18,6 @@ const add_totals = (a: UsageTotals, b: UsageTotals): UsageTotals => ({
 	duration_ms: a.duration_ms + b.duration_ms,
 });
 
-// A session's usage with its agents' added to the totals and listed, one
-// line each. Without agents the summary is returned as it is.
 export function with_agents(
 	own: UsageSummary,
 	agents: readonly { name: string; totals: UsageTotals }[],
@@ -48,8 +46,6 @@ export function with_agents(
 	};
 }
 
-// Session totals and model costs cover the same agents. The workspace
-// already counts each agent as a session of its own.
 export function usage_services(
 	{
 		history,

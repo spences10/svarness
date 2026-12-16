@@ -1,4 +1,3 @@
-/** OpenTUI recordings played on a canvas in the site's iframe (apps/reels). */
 import type { ReelName, Shape } from '@svarness/reels/frames';
 
 export {
@@ -9,7 +8,6 @@ export {
 	type Shape,
 } from '@svarness/reels/frames';
 
-/** Below this width the page shows the tall reel, as on a phone. */
 export const tall_below_px = 640;
 
 const stills = import.meta.glob<string>('./reels/*.webp', {
@@ -18,7 +16,6 @@ const stills = import.meta.glob<string>('./reels/*.webp', {
 	query: '?url',
 });
 
-/** A reel's last frame, shown until the reel runs. Absent before `pnpm run reels:stills`. */
 export function reel_still(
 	name: ReelName,
 	shape: Shape,
@@ -27,7 +24,6 @@ export function reel_still(
 	return stills[`./reels/${name}-${shape}-${theme}.webp`];
 }
 
-/** The stage page that plays one reel in one shape and theme. */
 export const reel_page = (
 	name: ReelName,
 	shape: Shape,

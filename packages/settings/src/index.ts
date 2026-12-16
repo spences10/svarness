@@ -24,7 +24,6 @@ export function open_settings(db: Database) {
 		getSetting(key: string): string | undefined {
 			return get.get(key)?.value;
 		},
-		// undefined removes the setting.
 		setSetting(key: string, value: string | undefined): void {
 			if (value === undefined) remove.run(key);
 			else set.run(key, value);

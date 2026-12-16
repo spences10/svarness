@@ -36,7 +36,6 @@ test('finds absolute, relative, home, quoted, escaped and file:// image paths', 
 	]);
 	expect(paths('file:///tmp/a%20b.png')).toEqual(['/tmp/a b.png']);
 	expect(paths('notes.txt /tmp/readme.md /tmp/a.pngx')).toEqual([]);
-	// An apostrophe in prose does not hide a path after it.
 	expect(paths("it's here: /tmp/a.png isn't it")).toEqual([
 		'/tmp/a.png',
 	]);

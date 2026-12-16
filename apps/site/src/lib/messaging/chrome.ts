@@ -1,4 +1,3 @@
-/** The words around every page: header, footer and controls. */
 export const chrome_copy = {
 	skip: 'Skip to content',
 	home: 'svarness home',
@@ -10,7 +9,6 @@ export const chrome_copy = {
 	npm: 'npm',
 	theme: {
 		label: 'Theme',
-		/** The app's themes, as the picker names them. */
 		hint: 'The same themes as the app (F6 or /theme).',
 	},
 	copy: {
@@ -23,7 +21,6 @@ export const chrome_copy = {
 		source: 'Source on GitHub',
 		releases: 'Releases',
 	},
-	/** The small line above a share card's title. */
 	card: {
 		site: 'svarness',
 		docs: 'docs',

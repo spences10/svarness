@@ -32,7 +32,6 @@ afterEach(() => {
 
 const fake = offline_test_entry;
 
-// A provider whose sandbox prints `stdout`, and records what became of it.
 function stub(
 	stdout: string,
 	log: string[] = [],
@@ -91,7 +90,6 @@ const settings = (images: string[]): SandboxSettings => ({
 });
 
 test('a probe in the offline provider finds git and tar, and deletes its sandbox', async () => {
-	// Run the real script without launching every optional runtime on the host.
 	const bin = folder();
 
 	for (const name of ['sh', 'git', 'tar']) {

@@ -13,7 +13,6 @@ const registration = v.object({
 	image_required: v.boolean(),
 	networks: v.pipe(
 		v.array(v.picklist(['open', 'none', 'allow'])),
-		// An image probe uses none where possible, otherwise open.
 		v.check(
 			(kinds) => kinds.includes('none') || kinds.includes('open'),
 		),
@@ -24,8 +23,6 @@ const registration = v.object({
 	load: v.function(),
 });
 
-// A file contributes all its providers or none. Snapshot the metadata so a
-// later edit to the input cannot replace a built-in or enable a key.
 export function validate_sandbox_providers(
 	inputs: readonly ExtensionSandboxProvider[],
 	existing: readonly ProviderEntry[] = sandbox_providers,

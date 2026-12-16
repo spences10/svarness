@@ -1,21 +1,15 @@
-// Finding, creating, starting, stopping and deleting svarness's Docker
-// cloud sandboxes. Each is named and labelled after its agent, so a
-// later run finds it again and clean-up lists only svarness's. Ported
-// from werker's docker-cloud/sandboxes.ts (MIT).
 import type { SandboxNetwork } from '../../types.ts';
 import { listed_session, session_label } from '../session-label.ts';
 import type { DockerCloudApi, DockerJson } from './api.ts';
 import { check_docker_sites, docker_sites } from './sites.ts';
 import type { Remote } from './wire.ts';
 
-/** Marks every sandbox svarness makes, so it can list them. */
 export const docker_scope_label = 'svarness.scope';
 export const docker_name_label = 'svarness.name';
 const scope = 'svarness';
 
 export const display_name = (name: string) => `${scope}-${name}`;
 
-/** The CPU and memory pairs Docker Cloud Sandboxes sells. */
 export const docker_cloud_sizes = {
 	micro: { cpus: 1, memory_mib: 2048 },
 	small: { cpus: 2, memory_mib: 4096 },
@@ -27,26 +21,13 @@ export const docker_cloud_sizes = {
 export type DockerCloudSize = keyof typeof docker_cloud_sizes;
 
 export type CreateSettings = {
-	/**
-	 * The image a sandbox starts from. Docker Cloud has no default, so
-	 * `create_body` refuses to make one without it.
-	 */
 	image: string | undefined;
 	session?: string;
 	size: DockerCloudSize;
-	/** Docker stops the sandbox this long after it starts. */
 	longest_life_seconds: number;
-	/** Absent is `open`. */
 	network?: SandboxNetwork;
 };
 
-/**
- * What Docker is sent for the Sandbox network setting. Open sends no
- * policy, so the account's default applies. None and Allowed sites are
- * a `denyAll` policy, with the sites as `allowNetworks`; an Allowed
- * sites list that is empty is None. A site Docker cannot honour throws,
- * so a sandbox is never made more open than the setting asks.
- */
 export function network_policies(
 	network: SandboxNetwork = 'open',
 ): DockerJson[] {
@@ -86,7 +67,6 @@ export const wait = (ms: number, signal?: AbortSignal) =>
 		);
 	});
 
-/** Docker still lists a sandbox while it deletes it. */
 const is_gone = (remote: Remote) => remote.status === 'deleting';
 
 async function find(api: DockerCloudApi, name: string) {
@@ -103,7 +83,6 @@ async function find(api: DockerCloudApi, name: string) {
 	);
 }
 
-/** Whether the sandbox `name` exists and is not being deleted. */
 export async function sandbox_exists(
 	api: DockerCloudApi,
 	name: string,
@@ -111,7 +90,6 @@ export async function sandbox_exists(
 	return (await find(api, name)) !== null;
 }
 
-/** Waits until the sandbox is running or stopped, not on its way. */
 async function settled(
 	api: DockerCloudApi,
 	remote: Remote,
@@ -173,16 +151,11 @@ function create_body(
 		},
 	};
 
-	// Open sends none: Docker's own default access applies.
 	return network_policy.length
 		? { ...body, networkPolicies: network_policy }
 		: body;
 }
 
-/**
- * The sandbox `name`, running: found and started if it was stopped, or
- * created.
- */
 export async function ensure_running(
 	api: DockerCloudApi,
 	name: string,
@@ -218,14 +191,12 @@ export async function ensure_running(
 			);
 		}
 	} else {
-		// Another open of the same name may have created it first.
 		const made =
 			(await api.create(create_body(name, settings))) ??
 			(await find(api, name));
 
 		if (!made) throw new Error(`Sandbox create failed: ${name}`);
 
-		// A first create pulls the image, which can take minutes.
 		remote = await settled(
 			api,
 			made,
@@ -241,7 +212,6 @@ export async function ensure_running(
 	return remote;
 }
 
-/** Stops the sandbox if it is running. */
 export async function stop_sandbox(
 	api: DockerCloudApi,
 	remote_name: string,
@@ -253,7 +223,6 @@ export async function stop_sandbox(
 	await api.stop(remote_name, current.etag);
 }
 
-/** Deletes the sandbox `name`; nothing when it is already gone. */
 export async function remove_sandbox(
 	api: DockerCloudApi,
 	name: string,
@@ -285,7 +254,6 @@ export async function remove_sandbox(
 	);
 }
 
-/** svarness's sandboxes on the account. */
 export async function listed_sandboxes(api: DockerCloudApi) {
 	return (await api.list()).flatMap((remote) => {
 		const name = remote.labels[docker_name_label];

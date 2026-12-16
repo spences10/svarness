@@ -44,8 +44,6 @@ test('a proxy goes in the provider env and the fetch the provider uses', () => {
 	expect(options.fetch).toBeInstanceOf(Function);
 });
 
-// The request a provider makes with the fetch these settings hand it, to
-// a host that does not exist: only a proxy can answer it.
 test('model requests go through the proxy when one is set and straight out when not', async () => {
 	const seen: string[] = [];
 
@@ -78,7 +76,6 @@ test('model requests go through the proxy when one is set and straight out when 
 		expect(unset.fetch).toBeUndefined();
 		expect(unset.env).toBeUndefined();
 
-		// Built-in fetch has no route to the host and never asks the proxy.
 		await expect(
 			fetch('http://model.invalid/v1/chat'),
 		).rejects.toThrow();
@@ -88,7 +85,6 @@ test('model requests go through the proxy when one is set and straight out when 
 	}
 });
 
-// A live reply on a fake provider, with the options its stream saw.
 async function seen_options(requests?: () => RequestSettings) {
 	let options: SimpleStreamOptions | undefined;
 

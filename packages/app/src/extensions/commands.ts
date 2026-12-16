@@ -4,7 +4,6 @@ import { sandbox_command_info } from '@svarness/sandbox';
 import { talk_command_info } from '@svarness/talk';
 import type { ExtensionCommand } from './types.ts';
 
-// The picker and docs use the same descriptions as public registrations.
 export function command_info({
 	id,
 	description,
@@ -61,7 +60,6 @@ export const user_commands = [
 	}),
 ];
 
-// Reserve bundled names even when the extension is off.
 export const extension_commands: readonly ExtensionCommand[] = [
 	...agent_commands,
 	...mcp_commands,

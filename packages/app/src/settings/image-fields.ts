@@ -3,8 +3,6 @@ import type { Field, Settings } from './settings.svelte.ts';
 
 export type ImageSettingKey = 'block_images' | 'resize_images';
 
-// The image rows of the settings panel. What they do:
-// packages/model/src/images.ts.
 export const image_fields: readonly Field[] = [
 	{
 		key: 'block_images',
@@ -28,7 +26,6 @@ export const image_fields: readonly Field[] = [
 	},
 ];
 
-// What the image settings say now, read at each request.
 export const image_policy = (
 	settings: Pick<Settings, ImageSettingKey>,
 ): ImagePolicy => ({

@@ -82,7 +82,6 @@
 			<div
 				class="prose font-sans [&_h3]:text-base [&_h3:first-child]:mt-[0.4rem] [&_li+li]:mt-3 commit:font-mono commit:text-[0.8125rem] commit:text-muted-foreground commit:no-underline commit:hover:text-link commit:hover:underline"
 			>
-				<!-- The server checks the rendered tags before publishing. -->
 				{@html release.html}
 			</div>
 		</article>

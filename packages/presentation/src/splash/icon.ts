@@ -1,18 +1,11 @@
-// The svarness icon as light: the `›s_` tile of assets/icon.svg, on a
-// square 512 across. The three characters are the icon's own outlines
-// (JetBrains Mono ExtraBold, made by scripts/make-logo.ts), copied from
-// that file so the splash needs no font; copy them again if it changes.
 import type { ThemeData } from '../theme.ts';
 import type { Point } from './light.ts';
 
-// The colours of a theme the icon is lit in.
 export type IconTheme = Pick<
 	ThemeData,
 	'surface' | 'border' | 'accent' | 'success' | 'syntax'
 >;
 
-// The icon's colours in a theme. Neon Afterglow gives the icon's own, as
-// in scripts/make-logo.ts.
 export const icon_colors = (theme: IconTheme) => ({
 	tile: theme.surface,
 	frame: theme.border,
@@ -21,7 +14,6 @@ export const icon_colors = (theme: IconTheme) => ({
 	cursor: theme.success,
 });
 
-// The tile's rounded square, and how thick its frame is.
 export const icon_tile = { side: 512, radius: 97.28, frame: 6.144 };
 
 const outlines = {
@@ -33,10 +25,8 @@ const outlines = {
 		'M417.79 351.23L319.49 351.23L319.49 322.56L417.79 322.56L417.79 351.23',
 } as const;
 
-// How many straight pieces a curve is cut into.
 const curve_pieces = 6;
 
-// An SVG path of M, L and Q commands as closed outlines of points.
 function outline(path: string): Point[][] {
 	const contours: Point[][] = [];
 
@@ -67,18 +57,13 @@ function outline(path: string): Point[][] {
 	return contours;
 }
 
-// One lit part of the icon.
 export type IconPart = {
 	color: Exclude<keyof ReturnType<typeof icon_colors>, 'tile'>;
 	paths: Point[][];
-	// A line this thick along the paths; without it, the paths are
-	// outlines and filled in.
 	thickness?: number;
-	// When it lights, in seconds.
 	lights_at: number;
 };
 
-// A rounded square's outline, clockwise from the top left corner.
 function rounded_square(side: number, radius: number): Point[] {
 	const corner = (cx: number, cy: number, from: number) =>
 		Array.from({ length: 10 }, (_, i): Point => {
@@ -101,7 +86,6 @@ function rounded_square(side: number, radius: number): Point[] {
 	];
 }
 
-// The frame lights first, then each character in turn.
 export const icon_parts: IconPart[] = [
 	{
 		color: 'frame',
@@ -126,8 +110,6 @@ export const icon_parts: IconPart[] = [
 	},
 ];
 
-// How long a part flickers before it holds steady, in seconds.
 export const icon_flicker = 0.25;
 
-// When the whole icon is lit.
 export const icon_lit_by = 0.85 + icon_flicker;

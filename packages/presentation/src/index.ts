@@ -1,5 +1,3 @@
-// Browser-safe rendering helpers. Line diffs and reel recordings have
-// their own entry points so the dashboard need not load them.
 export { bar, sparkline } from './bars.ts';
 
 export * from './mentions.ts';

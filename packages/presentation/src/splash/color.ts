@@ -1,4 +1,3 @@
-// Colours as 0 to 1 channels, for adding light.
 export type Rgb = readonly [number, number, number];
 
 export function rgb(hex: string): Rgb {
@@ -24,8 +23,6 @@ const hex = ([r, g, b]: Rgb) =>
 		)
 		.join('');
 
-// `count` colours running evenly from the first of `stops` to the last,
-// as #rrggbb.
 export function gradient(
 	stops: readonly string[],
 	count: number,

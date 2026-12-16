@@ -24,7 +24,6 @@ test('an open block colours the line being typed', () => {
 	const code = 'const a = 1;\nconst b';
 	const open = highlight(code, 'typescript', true);
 	expect(open.map((s) => s.text).join('')).toBe(code);
-	// The line being typed is coloured, not held back until its newline.
 	const second = open.find((s) => s.text === 'const' && s.token);
 	expect(second?.token).toBe('keyword');
 

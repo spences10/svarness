@@ -12,8 +12,6 @@ import {
 import { test_models } from '../test/settings.ts';
 import { extension_ports, user_slot } from './index.ts';
 
-// Exercise the live host, including its session switch and command dispatcher,
-// without a microphone, network request or real credentials.
 async function command_fixture() {
 	const access = await test_models();
 	const cwd = dirname(access.auth_path);

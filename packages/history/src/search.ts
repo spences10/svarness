@@ -8,32 +8,25 @@ export type SessionSummary = {
 	parent_turn: number | null;
 };
 
-// A message in an earlier session that matched a search.
 export type MessageHit = {
 	session_id: string;
 	title: string;
 	updated: number;
-	// The 0-based turn the message belongs to.
 	turn: number;
 	role: 'user' | 'assistant';
-	// A window of the message around the match; matched words sit in « ».
 	excerpt: string;
-	// The agent's name when the session is an agent's.
 	agent?: string;
 };
 
-// Every word must match, as a prefix, in the same message.
 export function match_expression(query: string) {
 	const words = query.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
 	return words.map((w) => `"${w}"*`).join(' AND ') || '""';
 }
 
-// Matches kept from one session, so one long thread does not fill the list.
 const per_session = 2;
 const excerpt_words = 24;
 
-// No reply, image, summary or thinking text leaves these queries.
 function prompt_reader(db: Database) {
 	const first_prompt = db.prepare<
 		{ text: string },
@@ -54,7 +47,6 @@ function prompt_reader(db: Database) {
 			AND m.parts_json IS NOT NULL AND created_at IS NOT NULL
 		ORDER BY t.ordinal DESC, m.ordinal DESC LIMIT 1`);
 
-	// A user's own prompts: an agent's task is not one.
 	const prompts = db.prepare<
 		{ text: string },
 		[string, string, number]
@@ -71,7 +63,6 @@ function prompt_reader(db: Database) {
 			prompt: first_prompt.get(workspace, id)?.text,
 			compaction: compacted.get(workspace, id) ?? undefined,
 		}),
-		// Oldest first, from sessions other than `except_session`.
 		user_prompts: (
 			workspace: string,
 			except_session: string,
@@ -84,7 +75,6 @@ function prompt_reader(db: Database) {
 	};
 }
 
-// Finds messages by their words, best match first, in one workspace.
 export function open_search(db: Database) {
 	const find = db.prepare<
 		Omit<MessageHit, 'agent'> & { agent: string | null },
@@ -99,7 +89,6 @@ export function open_search(db: Database) {
 		WHERE t.workspace = ? AND t.session_id <> ? AND message_fts MATCH ?
 		ORDER BY rank LIMIT ?`);
 
-	// Only coordinators are resumable. History attaches their agent summaries separately.
 	const latest = db.prepare<
 		SessionSummary,
 		[string]
@@ -124,7 +113,6 @@ export function open_search(db: Database) {
 	return {
 		recent: (workspace: string) => latest.all(workspace),
 		...prompt_reader(db),
-		// A single saved reply, never thinking or other message parts.
 		assistant_text: (
 			workspace: string,
 			session: string,
@@ -139,7 +127,6 @@ export function open_search(db: Database) {
 
 			return rows.length === 1 ? rows[0].text : undefined;
 		},
-		// Sessions whose title or any message matches, newest first.
 		sessions: (workspace: string, needle: string) =>
 			titled.all(
 				workspace,
@@ -147,8 +134,6 @@ export function open_search(db: Database) {
 				workspace,
 				match_expression(needle),
 			),
-		// Sessions other than `except_session`; the one in use is already in
-		// the model's context.
 		search_messages: (
 			workspace: string,
 			except_session: string,

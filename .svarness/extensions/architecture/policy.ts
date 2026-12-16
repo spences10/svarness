@@ -12,8 +12,6 @@ export default function project(root: string): Architecture {
 	let files: Sources = new Map();
 	const refresh = () => (files = project_snapshot(root, files));
 	const rejected = new Map<string, string>();
-	// Keep the pre-command version, including absence for a new file.
-	// A later successful command is not evidence that the issue was fixed.
 	const pending = new Map<string, Source | undefined>();
 
 	function recheck(current: Sources) {

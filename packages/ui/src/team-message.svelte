@@ -22,15 +22,12 @@
 		message: TeamMessage;
 		commands?: readonly CommandRun[];
 		theme: CodeColors;
-		// Ctrl+T opens every team message, like a thinking block.
 		open?: boolean;
-		// The agent's text, drawn the way a message of your own is.
 		body: Snippet<[string]>;
 	} = $props();
 
 	const { Box, Text } = get_primitives();
 
-	// "Result from agent a · 14 commands run, 2 failed · 3 changes"
 	const summary = $derived(
 		[
 			team_message_title(message),
@@ -50,7 +47,6 @@
 {/snippet}
 
 {#if message.kind === 'question'}
-	<!-- The user has to answer it: the question stays in view. -->
 	<Box flexShrink={0}>
 		<Text fg={theme.accent} content={summary} />
 		{@render inside()}

@@ -8,7 +8,6 @@
 
 	const dimensions = use_dimensions();
 
-	// Columns left once the brand, padding and a gap are taken.
 	const room = $derived(
 		dimensions.width - string_width(brand_text) - 5,
 	);

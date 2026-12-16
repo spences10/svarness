@@ -12,19 +12,12 @@ type Open = (
 	selection: () => Selection,
 	suggesting: () => boolean,
 	tools?: ReadTools,
-	// The id the agent's requests are cached under.
 	session?: () => string | undefined,
-	// Set for a sandbox agent: its context is built for the sandbox.
 	place?: SandboxPlace,
 ) => ChatModel;
 
 const levels: readonly string[] = thinking_levels.map((l) => l.value);
 
-/**
- * Each agent's own model, and what agent_spawn tells the model it may
- * choose: models of the providers the user has signed in to. Unchosen
- * parts inherit the coordinator's selection when the agent starts.
- */
 export function team_models(
 	open: Open,
 	settings: Pick<Settings, 'provider' | 'model' | 'thinking'>,
@@ -32,7 +25,6 @@ export function team_models(
 ) {
 	let signed_in: readonly string[] = [];
 
-	// Read again each time agent_spawn is offered, for the next turn.
 	const refresh = () =>
 		void access.configured().then(
 			(found) => (signed_in = found.map((f) => f.provider)),
@@ -41,7 +33,6 @@ export function team_models(
 
 	refresh();
 
-	// `provider/model`, or a model id of the current provider.
 	const resolve = (choice: string) => {
 		const at = choice.indexOf('/');
 		const provider = choice.slice(0, at);
@@ -81,9 +72,7 @@ export function team_models(
 
 		const chat_model = open(
 			() => selection,
-			// Next-prompt suggestions are for the user, not for agents.
 			() => false,
-			// Its worktree's or sandbox's, so it reads where it writes.
 			tools,
 			session,
 			place,

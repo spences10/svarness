@@ -42,15 +42,12 @@
 		open = false,
 	}: {
 		node: MarkdownNode;
-		// No entry: draw normally. False: omit. A summary: fold in place.
 		display?: BlockDisplay;
 		open?: boolean;
 		theme: CodeColors;
 		streaming?: boolean;
-		// The colour of plain text, when it is not the theme's.
 		fg?: string;
 		gap?: number;
-		// Override the reply block width when fitting tables.
 		width?: number;
 	} = $props();
 

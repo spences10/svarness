@@ -19,8 +19,6 @@ import { Completions } from './completions.svelte.ts';
 import type { PromptHistory } from './prompt-history.ts';
 import { RecipientDrafts } from './recipient-drafts.svelte.ts';
 
-// The composer's text box as the behaviour sees it; the terminal's textarea
-// fits it.
 export type ComposerInput = {
 	plainText: string;
 	readonly isDestroyed: boolean;
@@ -34,7 +32,6 @@ export type ComposerInput = {
 
 export type ComposerEditor = {
 	input: () => ComposerInput;
-	// Where the caret is in the draft, in characters (the box counts cells).
 	caret_index: () => number;
 	insert: (text: string) => void;
 };
@@ -46,23 +43,16 @@ export type ComposerDeps<W extends { query: string }> =
 		feedback: Feedback;
 		prompts: PromptHistory;
 		cwd: () => string;
-		// A panel is up: the composer does not send.
 		panel: () => boolean;
-		// What the draft completes to for `/watch` and agent names.
 		watch: (draft: string) => W | undefined;
 		files: () => boolean;
-		// Runs a slash command; `original` is the text it came from.
 		run: (text: string, original: string) => Promise<void>;
 		scroll_bottom: () => void;
 	};
 
-// The composer's behaviour: the draft and its caret, the images attached to
-// it, the pickers it opens, recalling and requeueing prompts, and sending.
-// It drives the text box through `ComposerInput` and draws nothing.
 export class Composer<W extends { query: string }> {
 	draft = $state('');
 	caret = $state(0);
-	// The draft a picker was dismissed on; it stays closed until it changes.
 	dismissed = $state('');
 	readonly #recipients: RecipientDrafts;
 	get attached() {
@@ -107,7 +97,6 @@ export class Composer<W extends { query: string }> {
 			return shell_modes[prefix];
 	}
 
-	// The placeholder, or the suggested prompt in its place.
 	hint(idle: boolean, suggestion: string) {
 		if (this.#deps.chat().phase === 'shell')
 			return 'Enter queues · Esc stops the command…';
@@ -115,7 +104,6 @@ export class Composer<W extends { query: string }> {
 		return composer_hint(idle, suggestion);
 	}
 
-	// The key line under the composer.
 	keys(idle: boolean, pins: boolean) {
 		const mode = this.shell;
 		const chat = this.#deps.chat();
@@ -143,7 +131,6 @@ export class Composer<W extends { query: string }> {
 		return true;
 	}
 
-	// The draft changed or the caret moved: read it, and what the box hides.
 	sync() {
 		const input = this.#input;
 
@@ -154,7 +141,6 @@ export class Composer<W extends { query: string }> {
 		if (this.draft !== this.dismissed) this.dismissed = '';
 	}
 
-	// ↑ on the first line / ↓ on the last line of the composer recall prompts.
 	recall(direction: 'up' | 'down') {
 		const input = this.#input;
 
@@ -181,7 +167,6 @@ export class Composer<W extends { query: string }> {
 		return true;
 	}
 
-	// Takes the newest queued item back into the composer to edit.
 	edit_queued(id?: number) {
 		if (this.#deps.panel() || this.#deps.agents.viewed || this.draft)
 			return false;
@@ -193,7 +178,6 @@ export class Composer<W extends { query: string }> {
 		return !!item;
 	}
 
-	// Puts a message and its images in the composer to edit.
 	fill(text: string, images: readonly ImageAttachment[]) {
 		this.attached.restore(images);
 		set_draft(this.#input, text);
@@ -232,7 +216,6 @@ export class Composer<W extends { query: string }> {
 		this.#input.focus();
 	};
 
-	// A pasted or dropped path to an image becomes a chip instead of text.
 	paste(event: { bytes: Uint8Array; preventDefault(): void }) {
 		if (this.#deps.panel()) return event.preventDefault();
 		const text = new TextDecoder().decode(event.bytes);
@@ -254,7 +237,6 @@ export class Composer<W extends { query: string }> {
 			});
 	}
 
-	// Backspace right after a chip removes the whole chip.
 	remove_chip() {
 		const input = this.#input;
 
@@ -275,7 +257,6 @@ export class Composer<W extends { query: string }> {
 
 		if (this.#deps.panel() || feedback.busy) return;
 
-		// If the recipient changed, restore its draft before sending.
 		if (this.switch_recipient()) return;
 		const original = input.plainText;
 		const text = original.trim();
@@ -318,7 +299,6 @@ export class Composer<W extends { query: string }> {
 			return chat.run_bang(text);
 		}
 
-		// In an agent's view the composer sends to that agent.
 		if (agents.viewed) {
 			feedback.error = agents.send(text, () => input.clear()) ?? '';
 

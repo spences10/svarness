@@ -1,8 +1,6 @@
 import type { Step } from './step.ts';
 
 export const thinking: Step = async ({ think, say, head, next }) => {
-	// Reasoning comes first, as it does from a live model. The pauses let the
-	// block's timer count while it is open.
 	await think('**Looking at what the user asked**\n', 900);
 	await think(
 		'They want to see the Thinking block, so I should stream some reasoning before I answer.\n',

@@ -2,20 +2,6 @@ import ts from 'typescript6';
 import { is_runtime_builtin } from './externals.ts';
 import { collect_imports } from './source.ts';
 
-/**
- * An app holds renderer code, startup and host wiring; logic with no
- * renderer or host in it belongs in the package that owns it, even if
- * only one app uses it. Report `.ts` and `.svelte.ts` files that touch
- * neither the app's renderer nor its host.
- *
- * Terminal: renderer is OpenTUI (`opentui-svelte`, `@opentui/*`); host
- * is Node and Bun (`node:*` or a built-in module, `bun:*`, and the
- * names `process` and `Bun`).
- *
- * Browser client: renderer is the DOM and the browser (a name of the
- * browser's global API, below); there is no host. Both apps: importing
- * a `.svelte` component is wiring, so it counts too.
- */
 const app_scopes = [
 	{
 		app: 'terminal',
@@ -79,7 +65,6 @@ const app_scopes = [
 export const renderer_only_message = (app: string) =>
 	`This ${app === 'terminal' ? 'terminal' : 'browser'} file uses no renderer or host code. Move the logic to its owning package and import it. For startup code that must stay here, list the file in renderer_only_exempt with the reason.`;
 
-/** Which app's scope a path is in, if it is a file this check reads. */
 export function renderer_only_app(path: string) {
 	const scope = app_scopes.find((entry) =>
 		path.startsWith(entry.prefix),
@@ -96,7 +81,6 @@ export function renderer_only_app(path: string) {
 	return scope.app;
 }
 
-/** Names the file refers to as values or types, not as properties. */
 function used_names(parsed: ts.SourceFile) {
 	const names = new Set<string>();
 
@@ -122,7 +106,6 @@ function used_names(parsed: ts.SourceFile) {
 	return names;
 }
 
-/** Whether a file imports or names anything of its app's renderer or host. */
 export function touches_renderer(
 	file: string,
 	source: string,

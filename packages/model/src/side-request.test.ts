@@ -19,7 +19,6 @@ async function live(responses: FauxResponseStep[]) {
 	};
 }
 
-// What a promise rejected with, or undefined when it did not.
 async function failure(promise: Promise<unknown>) {
 	try {
 		await promise;
@@ -144,7 +143,6 @@ test('a name stopped before it is sent throws and records nothing', async () => 
 			}),
 		),
 	).toBeInstanceOf(Error);
-	// Stopped before the request began: nothing was sent, nothing to record.
 	expect(records).toHaveLength(0);
 });
 

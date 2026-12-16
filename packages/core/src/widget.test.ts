@@ -11,7 +11,6 @@ import {
 	widget_text_bytes,
 } from './index.ts';
 
-// A source whose emit function the test drives by hand.
 function manual() {
 	const state: {
 		emit?: (value: WidgetValue) => void;
@@ -168,7 +167,6 @@ test('a widget the model started stays live and in its reply after the reply and
 	]);
 	expect(state.signal!.aborted).toBe(false);
 
-	// Another turn does not end it; pinning keeps it live.
 	await chat.send('thanks');
 	expect(chat.widgets.map((w) => w.id)).toContain(1);
 	expect(chat.pin(1)).toBe(true);
@@ -329,7 +327,6 @@ test('pins lists what a session keeps, and restore starts them again, linked to 
 	]);
 	const record = chat.messages[1].widgets![0];
 	expect(record).toMatchObject({ live: false, pinned: true });
-	// New ids do not collide with the restored record.
 	expect(chat.pinned.map((w) => w.id)).toEqual([2, 3]);
 	expect(chat.pins()).toEqual(pins);
 	chat.unwatch(2);

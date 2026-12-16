@@ -28,7 +28,6 @@
 		onclose: () => void;
 		title: string;
 		footer?: string;
-		// A windowed list moves its selection instead of scrolling the frame.
 		onmove?: (delta: number) => void;
 		onback?: () => boolean;
 		children: Snippet<[number]>;
@@ -117,7 +116,6 @@
 				}}
 			>
 				<box flexShrink={0}>
-					<!-- Two borders, four padding cells and the scrollbar. -->
 					{@render children(Math.max(1, width - 7))}
 				</box>
 			</scrollbox>

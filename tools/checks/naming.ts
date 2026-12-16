@@ -15,7 +15,6 @@ const owned_module = (specifier: string) =>
 	specifier.startsWith('#lib') ||
 	specifier.startsWith('@svarness/');
 
-/** Whether a variable is declared with `declare`. */
 function ambient(node: ts.VariableDeclaration) {
 	const statement = node.parent.parent;
 
@@ -28,15 +27,12 @@ function ambient(node: ts.VariableDeclaration) {
 
 type Report = (node: ts.Node, message: string) => void;
 
-/** What each check needs to know about the file it is reading. */
 type Context = { file: string; report: Report };
 
 const framework_handler = (file: string, name: string) =>
 	file.endsWith('/+server.ts') &&
 	/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|fallback)$/.test(name);
 
-// A component tag must start with a capital, so a Svelte component bound
-// to a variable keeps its PascalCase name.
 const component_binding = (file: string, name: string) =>
 	file.endsWith('.svelte') && pascal_case.test(name);
 
@@ -60,7 +56,6 @@ function check_binding(name: ts.BindingName, context: Context) {
 			check_binding(element.name, context);
 }
 
-// Owned type/class members; object-literal keys often feed library APIs.
 function check_member(node: ts.Node, report: Report) {
 	if (
 		!(
@@ -82,10 +77,7 @@ function check_member(node: ts.Node, report: Report) {
 		);
 }
 
-// Variables, parameters and named functions.
 function check_declaration(node: ts.Node, context: Context) {
-	// `declare const` names a global that something else defines, such
-	// as a build-time constant.
 	if (ts.isVariableDeclaration(node) && !ambient(node))
 		check_binding(node.name, context);
 
@@ -215,11 +207,6 @@ function check_node(node: ts.Node, context: Context) {
 	if (ts.isExportDeclaration(node)) check_export(node, context);
 }
 
-/**
- * Application-owned names use snake_case; types, interfaces and classes
- * use PascalCase. Object-literal keys and third-party names are left
- * alone, since they often belong to a library's API.
- */
 export function naming_issues(
 	file: string,
 	source: string,

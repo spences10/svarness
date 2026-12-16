@@ -5,7 +5,6 @@ import {
 } from '@svarness/presentation';
 import type { Choice } from '../commands/commands.ts';
 
-// /agents opens the picker; a name goes straight to that conversation.
 export function agent_argument(args: string) {
 	const name = args.trim();
 
@@ -14,8 +13,6 @@ export function agent_argument(args: string) {
 	return name || undefined;
 }
 
-// Agent names after `/agents `, for Tab. Undefined when there is nothing
-// to complete.
 export function agent_completion(
 	draft: string,
 	rows: readonly AgentRow[],

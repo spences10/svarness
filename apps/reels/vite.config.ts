@@ -10,8 +10,6 @@ import { defineConfig } from 'vite';
 import { frames } from './src/frames.ts';
 import { reel_palettes } from './src/palette.ts';
 
-// Rasterise the terminal's own artwork at 2× the reel resolution. Only
-// the selected PNG, not the scene renderer or the encoder, ships to the page.
 function splash_png(theme: Theme, viewport: ReelViewport) {
 	const size = splash_size(viewport.cols, {
 		width: viewport.cw * 2,

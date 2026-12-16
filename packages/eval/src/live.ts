@@ -6,12 +6,6 @@ import {
 } from '@svarness/model';
 import type { ModelSource } from './run.ts';
 
-/**
- * Real models from `provider/model` strings (the form SVARNESS_MODEL
- * takes), signed in the way svarness is: its stored login or the
- * provider's API key variable. Fails before any run when a model has no
- * credentials. Secrets are never read here, only passed through.
- */
 export async function live_sources(
 	specs: readonly string[],
 	thinking?: string,

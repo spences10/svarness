@@ -34,7 +34,6 @@ export type CheckpointRecorder = (
 const max_checkpoint_paths = 1_000;
 const max_fixture_bytes = 8 * 1024 * 1024;
 
-// Never interpolate arbitrary model-supplied names into the next prompt.
 const failed_result = v.object({
 	role: v.literal('toolResult'),
 	isError: v.literal(true),
@@ -105,8 +104,6 @@ const excluded = [
 	'.netrc',
 ];
 
-// A fixture is not usually a repository. Use an empty index outside it
-// so Git applies even nested .gitignore files without modifying the input.
 function checkpoint_paths(
 	dir: string,
 	target: string,
@@ -220,7 +217,6 @@ function save_fixture(dir: string, target: string, item: EvalCase) {
 		)
 			throw new Error('Unsafe checkpoint file name.');
 
-		// Git's --exclude flags only apply to untracked files.
 		if (
 			parts.some((p) => excluded.includes(p) || p.startsWith('.env'))
 		)
@@ -228,7 +224,6 @@ function save_fixture(dir: string, target: string, item: EvalCase) {
 		check_text(path);
 		const file = join(dir, path);
 
-		// Tracked paths may be deleted or behind a replacement symlink.
 		if (
 			!lstatSync(file, { throwIfNoEntry: false })?.isFile() ||
 			realpathSync(file) !== file
@@ -243,10 +238,6 @@ function save_fixture(dir: string, target: string, item: EvalCase) {
 	}
 }
 
-/**
- * Claim a new suite up front. Capture only the first failed round per
- * attempt, synchronously, before the next round can change the files.
- */
 export function create_checkpoints(
 	root: string,
 	cases: readonly EvalCase[],
@@ -269,7 +260,6 @@ export function create_checkpoints(
 
 	mkdirSync(suite, { mode: 0o700 });
 	const seen = new Set<string>();
-	// Replay the original task, not a skill prepended for this experiment.
 	const originals = new Map(cases.map((item) => [item.name, item]));
 
 	return (attempt, dir, round, session_id) => {

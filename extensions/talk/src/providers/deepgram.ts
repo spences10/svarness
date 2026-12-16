@@ -6,10 +6,6 @@ import {
 	type SpeechSession,
 } from '../provider.ts';
 
-// Deepgram's live API: a websocket that takes raw PCM and returns interim
-// and final results. https://developers.deepgram.com/docs/live-streaming-audio
-
-// Binary frames and messages that are not results fail this and are ignored.
 const message_schema = v.pipe(
 	v.string(),
 	v.parseJson(),
@@ -42,7 +38,6 @@ export function listen_url(endpoint: string, model: string) {
 	return url.toString();
 }
 
-// How long finish() waits for the service to close after the audio ends.
 const close_ms = 10_000;
 
 function open(

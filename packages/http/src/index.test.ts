@@ -96,9 +96,7 @@ test('a Unix socket nobody listens on fails with ECONNREFUSED', async () => {
 });
 
 test('an abort ends a request that is waiting for its reply', async () => {
-	const server = await serve(() => {
-		/* never answers */
-	});
+	const server = await serve(() => {});
 
 	try {
 		const controller = new AbortController();
@@ -158,8 +156,6 @@ test('a gzip reply is decoded as built-in fetch would', async () => {
 	}
 });
 
-// The proxy sees the request line a proxy needs: the whole URL of the
-// target, which never listens here.
 test('proxied_fetch sends a request through the proxy and not to the host', async () => {
 	const seen: string[] = [];
 
@@ -212,8 +208,6 @@ test('proxied_fetch asks the proxy to CONNECT for an https host', async () => {
 	}
 });
 
-// Node's Agent sends a proxy URL it does not understand straight to the
-// host; each of these must fail before anything is sent.
 test.each([
 	['a socks5 URL', 'socks5://user:secret@127.0.0.1:1080'],
 	['a value with no scheme', '127.0.0.1:3128'],

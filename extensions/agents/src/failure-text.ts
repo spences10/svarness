@@ -2,14 +2,6 @@ import type { Agent } from './agent.svelte.ts';
 
 const awaiting = new Set(['publishing', 'asking', 'merging']);
 
-/**
- * What can still be done about the work of an agent that has its own
- * checkout, from where its checkout stands: the branch its changes came
- * back on, that there are none, or that they did not come back and the
- * sandbox is kept. Empty for an agent working in the parent's checkout,
- * and once its branch has landed (the coordinator was told then). The `!result` case is only reached while the checkout is
- * still closing.
- */
 export function recovery_text(agent: Agent) {
 	if (agent.branch === undefined) return '';
 	const { result, workspace_error: failure, branch_state } = agent;
@@ -40,14 +32,12 @@ export function recovery_text(agent: Agent) {
 	return lines.join('\n');
 }
 
-/** The result an agent that failed posts: why, and what can be done now. */
 export function agent_failure_text(agent: Agent) {
 	return [`Failed: ${agent.error}`, recovery_text(agent)]
 		.filter(Boolean)
 		.join('\n');
 }
 
-/** Why a message to a finished agent is refused, and for a failed one what became of its work. */
 export function finished_text(agent: Agent) {
 	return [
 		`Agent ${agent.name} is ${agent.status}.`,

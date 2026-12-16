@@ -8,13 +8,10 @@ import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vite-plus';
 import { doc_href, has_description } from './src/lib/docs/links.ts';
 
-// The repository's docs/*.md, read where they are: one source.
 const docs_folder = fileURLToPath(
 	new URL('../../docs/', import.meta.url),
 );
 
-// The docs the site publishes, so a link to any other file in docs/
-// leads to GitHub.
 const published = new Set(
 	readdirSync(docs_folder)
 		.filter((file) => file.endsWith('.md'))
@@ -28,17 +25,12 @@ export default defineConfig({
 	server: { port: 5250, strictPort: true },
 	preview: { port: 5250, strictPort: true },
 	resolve: {
-		// The repository's own content the site publishes, read in
-		// place: docs/*.md and the images in assets/. Content, not
-		// another package's source.
 		alias: {
 			$repo: fileURLToPath(new URL('../..', import.meta.url)),
 		},
 	},
 	plugins: [
 		tailwindcss(),
-		// The docs compile to Svelte components. Their links between
-		// docs become site addresses; links to code lead to GitHub.
 		mdsvex({
 			extensions: ['.md'],
 			heading_ids: true,
@@ -53,11 +45,9 @@ export default defineConfig({
 					: undefined,
 		}),
 		sveltekit({
-			// The Worker serves the prerendered site as static assets.
 			adapter: adapter({ strict: true }),
 			preprocess: vitePreprocess(),
 			prerender: {
-				// A link to a missing page or heading fails the build.
 				handleHttpError: 'fail',
 				handleMissingId: 'fail',
 			},

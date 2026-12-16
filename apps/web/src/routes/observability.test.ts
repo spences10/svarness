@@ -20,7 +20,6 @@ const empty_totals = {
 	cache_read_tokens: 0,
 };
 
-// Records what the route asked for.
 function reports() {
 	const asked: {
 		view: string;

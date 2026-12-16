@@ -22,8 +22,6 @@ import {
 import { print_reply, prompt_input } from './print.ts';
 import { version } from './version.ts';
 
-// `svarness eval`: no UI. The Project trust setting decides for a folder
-// nothing else has.
 async function run_eval_command(args: string[]) {
 	const cwd = process.env.INIT_CWD || process.cwd();
 	using db = open_database();
@@ -51,7 +49,6 @@ async function show_models() {
 	}
 }
 
-// /reload reopens the current session, not the original command line.
 async function interactive(input: OpenInput) {
 	let renderer: OpenApp['renderer'] | undefined;
 	let resume: ReloadSession | undefined;
@@ -147,7 +144,6 @@ async function main() {
 	}
 }
 
-// Stderr must not paint over the screen the renderer owns.
 route_warnings();
 
 try {

@@ -12,9 +12,6 @@ export const default_retention_days = String(retention_days);
 
 export const default_retention_events = String(retention_events);
 
-// The rows of the settings panel for how long the observability log keeps
-// events (docs/observability.md). They are read when the app opens its
-// stores (open-stores.ts).
 export const observability_fields: readonly Field[] = [
 	{
 		key: 'retention_days',

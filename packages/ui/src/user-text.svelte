@@ -22,15 +22,12 @@
 	}: {
 		text: string;
 		theme: CodeColors;
-		// Ctrl+T flips every long message and thinking block; a click flips one.
 		open: boolean;
 		max_lines?: number;
 	} = $props();
 
 	const { Text, Span } = get_primitives();
 
-	// As typed: fences and code spans are code, everything else is text. A
-	// long message shows its first lines, like an inline diff.
 	const capped = $derived(
 		cap_message(split_message(text), max_lines),
 	);
@@ -41,7 +38,6 @@
 {#snippet blocks(list: MessageBlock[])}
 	{#each list as block, i (i)}
 		{#if block.kind === 'fence'}
-			<!-- Code drops one closing newline; one more keeps a typed blank line. -->
 			<Code code={block.code + '\n'} info={block.info} {theme} />
 		{:else}
 			<Text fg={theme.user} pre wrap

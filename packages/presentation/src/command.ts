@@ -5,7 +5,6 @@ import type {
 } from '@svarness/domain';
 import { duration_text, line_noun, seconds } from './format.ts';
 
-// Only sessions saved while commands and edits were reviewed use these.
 const review_labels = {
 	pending: 'Awaiting review',
 	declined: 'Declined',
@@ -33,7 +32,6 @@ export const diff_not_saved_text = 'diff not saved';
 
 export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
 
-// The heading word: what happened to the command.
 export function command_label(run: CommandRun) {
 	if (run.status === 'done')
 		return run.exit_code === 0 ? 'Ran' : 'Failed';
@@ -53,7 +51,6 @@ export function command_tone(run: CommandRun): CommandTone {
 	return 'danger';
 }
 
-// A change that makes a file that was not there.
 export const is_created = (change: Pick<FileChange, 'before'>) =>
 	change.before === null;
 
@@ -63,13 +60,9 @@ export const change_label = (
 ) =>
 	status === 'applied' && created ? 'Created' : change_labels[status];
 
-// The command as a line: after a prompt, or a tool call's name and
-// arguments as they are.
 export const command_line = (run: CommandRun, text = run.command) =>
 	run.tool ? text : `${run.bang ?? '$'} ${text}`;
 
-// "exit 0 · 1.2s", or less while it is still going. A tool call has no
-// exit code to show.
 export function command_detail(run: CommandRun) {
 	const parts: string[] = [];
 
@@ -88,8 +81,6 @@ export function command_detail(run: CommandRun) {
 	return parts.join(' · ');
 }
 
-// A past command's recorded outcome: "exit 0", or how else it ended. A
-// tool call has no exit code, so it is "done" or "error".
 export function command_outcome(run: CommandRun) {
 	if (run.status !== 'done')
 		return command_status_labels[run.status].toLowerCase();
@@ -101,13 +92,10 @@ export function command_outcome(run: CommandRun) {
 		: `exit ${run.exit_code}`;
 }
 
-// How many lines the output has, not counting a closing newline.
 export function output_line_count(output: string) {
 	return output ? output.replace(/\n$/, '').split('\n').length : 0;
 }
 
-// The fold's label: "Output (12 lines)", or "Output (live)" while it
-// runs.
 export function output_summary(
 	run: Pick<CommandRun, 'output' | 'status'>,
 ) {
@@ -117,16 +105,12 @@ export function output_summary(
 	return `Output (${count} ${line_noun(count)})`;
 }
 
-// A command on one line: a multi-line one has its breaks turned into
-// spaces.
 export const command_one_line = (command: string) =>
 	command.replace(/\s*\n\s*/g, ' ');
 
-// The text cut to `room` characters with an ellipsis.
 export const cut_to = (text: string, room: number) =>
 	text.length <= room ? text : `${text.slice(0, room - 1)}…`;
 
-// A closed card leaves room for the status and exit details.
 export function fit_command(run: CommandRun, room?: number) {
 	const line = command_one_line(run.command);
 
@@ -142,11 +126,9 @@ export function fit_command(run: CommandRun, room?: number) {
 	return command_line(run, cut_to(line, Math.max(1, room - used)));
 }
 
-// A failed command is open so its error is in view.
 export const opens_failed = (run: CommandRun) =>
 	command_tone(run) === 'danger';
 
-// The last `count` lines of the output, and how many came before them.
 export function output_tail(output: string, count: number) {
 	const lines = output.replace(/\n$/, '').split('\n');
 

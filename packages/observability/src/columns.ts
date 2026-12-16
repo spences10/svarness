@@ -6,7 +6,6 @@ import {
 	type Redact,
 } from './payload.ts';
 
-// An event as the row stores it, before its place in the log is known.
 export type EventColumns = {
 	ts: number;
 	type: 'tool_start' | 'tool_end' | 'request' | 'check' | 'revert';
@@ -47,10 +46,8 @@ export const no_values: Omit<
 	cost_usd: null,
 };
 
-// run_command's result starts with "Exit code N." (packages/core/src/command-run.ts).
 const exit_line = /(?:^|\n)Exit code (-?\d+)\./;
 
-// The name of the shell tool, as in packages/model/src/tools/command.ts.
 const exit_code_tool = 'run_command';
 
 function exit_code(name: string, output: string) {
@@ -60,8 +57,6 @@ function exit_code(name: string, output: string) {
 	return found ? Number(found[1]) : null;
 }
 
-// The row for an event, or undefined for one that is not recorded: text,
-// thinking and skill markers are the reply itself, which history keeps.
 export function event_columns(
 	event: ReplyEvent,
 	mask: Redact,
@@ -87,7 +82,6 @@ export function event_columns(
 
 	if (event.type === 'tool_end') {
 		const { type: _, detail, ...record } = event;
-		// Metadata-only script calls need no credential-file read.
 		const redact = detail ? (mask.snapshot?.() ?? mask) : mask;
 
 		const payload = stored_payload(

@@ -6,14 +6,13 @@ import { get_primitives } from './primitives.ts';
 export const bar_cells = 20;
 const column = Symbol('notice-bar-column');
 
-// One label column per command, with room for the bar and its value.
 export function notice_column(
 	lines: NoticeLine[],
 	room: number,
 	measure: (text: string) => number,
 ) {
 	let labels = 0;
-	let values = 4; // 100%
+	let values = 4;
 
 	for (const line of lines) {
 		if (Array.isArray(line)) continue;
@@ -55,7 +54,6 @@ export function bar_label() {
 		if (start === undefined) return label ? label + '  ' : '';
 		const gap = start - primitives.text_width(label);
 
-		// Keep the whole model or tool name above its bar on narrow screens.
 		if (shared && gap <= 0 && label)
 			return label + '\n' + ' '.repeat(start);
 

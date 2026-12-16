@@ -1,8 +1,5 @@
 import { pinned_widgets_text } from '@svarness/presentation';
 
-// The tour's steps in order: what each is called, the phrase that starts it
-// and the looser words that also do. `key` lets one step point at another by
-// name, so renumbering the tour does not break the text.
 export const tour = [
 	{
 		key: 'components',
@@ -44,8 +41,6 @@ export const tour = [
 
 export type StepKey = (typeof tour)[number]['key'];
 
-// Looser wording for each step, tried in this order: the first match wins, so
-// the narrower steps come before the ones whose words they contain.
 export const step_words: readonly [StepKey, RegExp][] = [
 	['pins', /\b(pins?|pinned|unpin)\b/i],
 	['components', /\b(components?|markdown|showcase|show me)\b/i],
@@ -91,7 +86,6 @@ export const next_line = (n: number) =>
 		? `Next: step ${n + 1}, ${tour[n].title}. Type \`next\` or \`${n + 1}\`.`
 		: 'That was the last step. Type `tour` to list them again.';
 
-// A step typed as a number: `3`, `step 3`, `12.`. Undefined when out of range.
 export function numbered_step(prompt: string) {
 	const number = /^(?:step\s*)?(\d{1,2})\s*[.)]?$/i.exec(prompt);
 	const n = number ? +number[1] : 0;
@@ -99,7 +93,6 @@ export function numbered_step(prompt: string) {
 	return n >= 1 && n <= tour.length ? n : undefined;
 }
 
-// A step asked for in words: its phrase or something close to it.
 export function worded_step(prompt: string) {
 	const key = step_words.find(([, words]) => words.test(prompt))?.[0];
 

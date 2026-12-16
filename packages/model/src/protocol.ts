@@ -49,7 +49,6 @@ export async function consume_stream(
 	throw new Error('Incomplete provider stream.');
 }
 
-// Pi requires usage even for a transcript-only reply.
 const empty_usage: AssistantMessage['usage'] = {
 	input: 0,
 	output: 0,
@@ -69,15 +68,12 @@ export type ContextFor = (
 	model: Pick<AssistantMessage, 'api' | 'provider'> & { id: string },
 ) => Context;
 
-// The reply, and the window of the model that gave it when the transport knows it.
 export type ModelReply = AssistantMessage & {
 	context_window?: number;
 };
 
 export type RequestAudio = TurnAudio & { user: number };
 
-// Steering appends more user messages. Keep the note on its original
-// user message, never the last message of a later hop.
 function request_audio(
 	messages: readonly ChatMessage[],
 	note: TurnAudio,
@@ -97,10 +93,8 @@ export type Request = (
 
 export class ConfigurationError extends Error {}
 
-// Tool calls in one model response.
 const max_calls_per_response = 64;
 
-// Text plus the attached images. An image that was not kept becomes a note.
 export function user_content(
 	text: string,
 	images: readonly ImageAttachment[],
@@ -125,8 +119,6 @@ const steering_message = (m: SteerMessage): Message => ({
 	timestamp: Date.now(),
 });
 
-// Keep the original model and signatures on tool rounds so Pi can
-// transform them when the user switches models.
 export function replay_message(
 	message: ChatMessage,
 	{ api, provider, id }: Parameters<ContextFor>[0],
@@ -164,8 +156,6 @@ export const replay = (
 	model: Parameters<ContextFor>[0],
 ) => messages.flatMap((message) => replay_message(message, model));
 
-// Writes deltas, putting a blank line before the first delta of each
-// later hop that follows earlier text.
 function paragraphs(write: (delta: string) => void) {
 	let wrote = false,
 		gap = false;
@@ -185,7 +175,6 @@ function paragraphs(write: (delta: string) => void) {
 	};
 }
 
-// Throws on too many calls in one response, or a missing or reused id.
 function check_calls(calls: readonly ToolCall[], ids: Set<string>) {
 	if (calls.length > max_calls_per_response)
 		throw new Error('Too many tool calls in one response.');
@@ -197,9 +186,6 @@ function check_calls(calls: readonly ToolCall[], ids: Set<string>) {
 	}
 }
 
-// The context, with images left out while they are blocked. A model that
-// lists its input types without images cannot take attachments; blocked
-// images count as none, since they are not sent.
 function image_checked(
 	context: ContextFor,
 	block: boolean,
@@ -229,7 +215,6 @@ function image_checked(
 	};
 }
 
-// Text and thinking from separate hops stay in separate paragraphs.
 function reply_streams(
 	on_event: Parameters<ChatModel['reply']>[0]['on_event'],
 ) {
@@ -241,7 +226,6 @@ function reply_streams(
 	};
 }
 
-// The app's command summary, fixed or read once per reply after extensions load.
 export type ModelCapabilities = string | (() => string);
 
 export function bind_model(
@@ -249,7 +233,6 @@ export function bind_model(
 	tools?: WorkspaceTools,
 	summary?: ModelCapabilities,
 	docs?: string,
-	// Project instructions and skills, read at each reply.
 	agent?: () => AgentContext,
 ): ChatModel {
 	const request: Request = async (context, signal, ...stream) => {
@@ -267,7 +250,6 @@ export function bind_model(
 			signal.throwIfAborted();
 
 			if (error instanceof ConfigurationError) throw error;
-			// Provider, auth and runtime errors may contain credentials or prompt data.
 			throw new Error(
 				'Model request failed. Check your connection, login or API key, model access and quota.',
 			);
@@ -298,7 +280,6 @@ export function bind_model(
 
 			const hops: Message[] = [];
 			const ids = new Set<string>();
-			// Reuse the exact prefix across hops.
 			let base: Message[] | undefined;
 
 			const audio =
@@ -371,7 +352,6 @@ export function bind_model(
 				hops.push(...round);
 				input.on_round?.(round);
 
-				// Messages the user sent meanwhile join before the next request.
 				for (const m of input.steer?.() ?? [])
 					hops.push(steering_message(m));
 				text.next();

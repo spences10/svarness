@@ -9,8 +9,6 @@ import { redact_text } from '@svarness/local';
 import type { Redact } from '@svarness/observability';
 import * as v from 'valibot';
 
-// Rounds are append-only until compaction removes the whole list. Don't
-// rescan all previous tool output for secrets on every save of the session.
 const masked = new WeakMap<unknown[], unknown[]>();
 
 function saved_rounds(messages: unknown[], redact?: Redact) {
@@ -23,8 +21,6 @@ function saved_rounds(messages: unknown[], redact?: Redact) {
 		redact ??
 		((s: string) => redact_text(s).text);
 
-	// Mask individual strings before escaping newlines, and structured
-	// arguments as a whole so credential field names are visible too.
 	const json = JSON.stringify(messages, (key, value: JsonValue) => {
 		if (v.is(v.string(), value)) return mask(value);
 
@@ -40,8 +36,6 @@ function saved_rounds(messages: unknown[], redact?: Redact) {
 	return stored;
 }
 
-// Capture the breakdown against the prompt that produced the request, not
-// the current model's prompt after a switch, rewind or restart.
 const measured = new WeakMap<
 	RequestRecord,
 	NonNullable<ChatMessage['saved_request']>

@@ -1,8 +1,3 @@
-// The user asks the agent to fix or amend an extension of theirs. These run
-// the real loop, file tools, prompt and extension hooks with a scripted
-// model, since what is checked is what svarness does around the model (the
-// prompt it is given, the write reaching the file, the report back), not
-// the model's judgment, which only a live eval measures.
 import type {
 	AssistantMessage,
 	Context,
@@ -98,7 +93,6 @@ const assistant = (step: Step): AssistantMessage => ({
 	},
 });
 
-// One turn: the user's message, then the scripted model's steps.
 async function turn(prompt: string, steps: Step[]) {
 	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
 	const notices: string[] = [];
@@ -152,7 +146,6 @@ async function turn(prompt: string, steps: Step[]) {
 		slot,
 		notices,
 		requests,
-		// The last result the model read.
 		result: results.at(-1) ?? '',
 	};
 }
@@ -177,7 +170,6 @@ test('asked to amend a rule, the agent edits the file, which still loads, and th
 		{ text: 'Added secrets.txt. Run /reload to apply it.' },
 	]);
 
-	// It was told where the extensions are and which loaded.
 	const prompt = done.requests[0].systemPrompt ?? '';
 
 	expect(prompt).toContain(user_extensions_folder(auth_path()));
@@ -211,7 +203,6 @@ test('after /reload, the amended rule is in force', async () => {
 		{ text: 'Done.' },
 	]);
 
-	// A reload builds the session again, reading the file again.
 	const reloaded = load_user_extensions({
 		auth_path: auth_path(),
 		cwd,

@@ -3,7 +3,6 @@ import { env_selection, type ModelAccess } from '@svarness/model';
 import type { LiveLaunch } from '../args.ts';
 import type { Settings } from './settings.svelte.ts';
 
-// Catalogue IDs, including providers the user has not signed in to yet.
 export function list_models(access: ModelAccess): string[] {
 	return access
 		.providers()
@@ -13,7 +12,6 @@ export function list_models(access: ModelAccess): string[] {
 		.sort();
 }
 
-// Apply once after opening the session, like /model, never /model default.
 export function apply_launch_model(
 	settings: Settings,
 	access: ModelAccess,
@@ -42,7 +40,6 @@ export function apply_launch_model(
 		);
 
 	if (thinking !== undefined) {
-		// Until a model is chosen, any requested level is valid.
 		const levels: readonly string[] =
 			info?.thinking ?? thinking_values;
 

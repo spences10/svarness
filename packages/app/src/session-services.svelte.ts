@@ -29,14 +29,10 @@ export type SessionStores = {
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;
-	// What tool calls and requests did. Absent: not recorded.
 	observability?: ReturnType<typeof open_observability>;
-	// Whether to name a session from its first exchange; absent: never.
 	auto_name?: () => boolean;
 };
 
-// Telemetry is keyed by this, not by a history row: the 0-based turn a
-// message belongs to is the count of user messages up to it, minus one.
 const turn_ordinal = (
 	messages: readonly ChatMessage[],
 	index: number,
@@ -47,7 +43,6 @@ const turn_ordinal = (
 			.length - 1,
 	);
 
-// The telemetry of each turn, merged across its replies.
 function turn_telemetry(messages: readonly ChatMessage[]) {
 	const turns = new Map<number, Required<Telemetry>>();
 	messages.forEach((message, index) => {
@@ -69,8 +64,6 @@ function turn_telemetry(messages: readonly ChatMessage[]) {
 	return turns;
 }
 
-// Writes a save's telemetry: the turns a rewritten suffix invalidated are
-// forgotten, then every turn is recorded again.
 export function save_telemetry(
 	telemetry: ReturnType<typeof open_telemetry>,
 	workspace: string,
@@ -102,7 +95,6 @@ export function save_telemetry(
 		telemetry.record(workspace, id, turn, merged);
 }
 
-// What is saved of the conversation, as plain data.
 export function snapshot_messages(
 	chat: Conversation,
 	closing = false,
@@ -116,15 +108,12 @@ export function snapshot_messages(
 	return messages.map((message) => ({
 		...context(message),
 		role: message.role,
-		// A user message's commands are kept apart from its text.
 		text:
 			message.role === 'user'
 				? message.text
 				: transcript_text(message),
 		changes: $state.snapshot(message.changes),
 		check: $state.snapshot(message.check),
-		// A widget's value changes on its own; saving waits for a turn to
-		// end, a session switch or exit, not every update.
 		widgets: untrack(() => $state.snapshot(message.widgets)),
 		views: $state.snapshot(message.views),
 		commands: $state.snapshot(message.commands),
@@ -141,7 +130,6 @@ type Desktop = Pick<
 	'open_url' | 'copy_text' | 'read_clipboard'
 >;
 
-// The services that run a tool or open something outside the app.
 function tool_services(
 	tools: Pick<
 		Awaited<ReturnType<typeof create_workspace_tools>>,
@@ -162,7 +150,6 @@ function tool_services(
 	};
 }
 
-// /fork keeps the whole conversation; /rewind branches before a turn.
 function branch_snapshot(chat: Conversation, index: number | null) {
 	chat.require_idle('changing sessions');
 	const turn = index === null ? undefined : chat.turns[index];
@@ -225,7 +212,6 @@ function session_identity(
 	};
 }
 
-// A reply and several commands can be interrupted by the same quit.
 function interrupted_messages(chat: Conversation) {
 	const active =
 		chat.phase === 'replying' ? chat.messages.at(-1) : undefined;
@@ -254,8 +240,6 @@ function interrupted_reply(reply: ChatMessage): ChatMessage {
 	};
 }
 
-// Only the last successful snapshot counts for deduplication. If a write
-// fails, the next save (including quit) retries the whole outstanding change.
 function session_writer(
 	chat: Conversation,
 	{ transaction, history, telemetry, session_model }: SessionStores,
@@ -343,7 +327,6 @@ function session_writer(
 	};
 }
 
-// Hydration is not a turn: it cannot re-run a tool or restore a pending approval.
 export function bind_session_services(
 	chat: Conversation,
 	stores: SessionStores,
@@ -352,7 +335,6 @@ export function bind_session_services(
 		Awaited<ReturnType<typeof create_workspace_tools>>,
 		'list_files' | 'codemode' | 'read'
 	>,
-	// Opens URLs and accesses the desktop clipboard; tests pass stubs.
 	desktop: Desktop = { open_url, copy_text, read_clipboard },
 ) {
 	const { history, telemetry, session_model } = stores;
@@ -367,7 +349,6 @@ export function bind_session_services(
 		current,
 	);
 
-	// What the composer shows; follows every change of the title.
 	let name = $state('');
 
 	const show_name = () =>
@@ -383,14 +364,11 @@ export function bind_session_services(
 		on_named: show_name,
 	});
 
-	// Save the reply while extensions report on changed files, then save
-	// any report when idle. Streaming deltas never reach the writer.
 	const stop_saving = $effect.root(() => {
 		$effect(() => {
 			try {
 				flush();
 			} catch {
-				// The terminal shows save_error until a write succeeds.
 				return;
 			}
 
@@ -469,7 +447,6 @@ export function bind_session_services(
 	return {
 		services,
 		on_saved,
-		// The sidecar for the current session; it changes on /new and resume.
 		context: () => stores.context.store(workspace, current()),
 		dispose() {
 			identity.dispose();

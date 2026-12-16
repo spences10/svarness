@@ -1,5 +1,3 @@
--- Keyed by (workspace, session_id, turn_ordinal, ordinal). No foreign keys:
--- telemetry does not depend on any other module's tables.
 CREATE TABLE model_requests (
     id INTEGER PRIMARY KEY,
     workspace TEXT NOT NULL,
@@ -62,8 +60,6 @@ SELECT
     ), 0) AS duration_ms
 FROM turns t;
 
--- Commands the model ran: the command line, how it ended and when. Never
--- its output.
 CREATE TABLE command_runs (
     id INTEGER PRIMARY KEY,
     workspace TEXT NOT NULL,
@@ -77,9 +73,6 @@ CREATE TABLE command_runs (
     ended_at INTEGER NOT NULL,
     UNIQUE (workspace, session_id, turn_ordinal, ordinal)
 );
--- Requests made beside the conversation: a next-prompt suggestion, a session
--- name. They belong to a session, not to a turn, so a rewind keeps them: the
--- request was made and billed either way. Numbers only, like model_requests.
 CREATE TABLE side_requests (
     id INTEGER PRIMARY KEY,
     workspace TEXT NOT NULL,

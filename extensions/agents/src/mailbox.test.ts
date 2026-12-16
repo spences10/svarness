@@ -197,7 +197,6 @@ test('a question to another agent steers it, or starts its turn when idle', asyn
 	);
 	expect(coordinator.queue.items).toEqual([]);
 
-	// Not taken in the turn: it starts the next one.
 	agents.turns[0]!.end('built');
 	await until(() => agents.turns.length === 3);
 	expect(b.conversation.messages.at(-2)!.text).toContain(
@@ -342,7 +341,6 @@ test("an agent's result carries its commands apart from the report, never as mar
 	expect(shown.text).toContain('Findings: two bugs.');
 	expect(shown.commands).toHaveLength(2);
 
-	// The model reads the count, not the list.
 	const sent = transcript_text(shown);
 
 	expect(sent).toContain('2 commands run, 1 failed');
@@ -364,8 +362,6 @@ test('a delivered message keeps the exact header the model reads', () => {
 		time: 0,
 	};
 
-	// The conversation draws this header as a row (packages/presentation/src/team-message.ts);
-	// the model still reads it, whole.
 	expect(delivered_text(mail)).toBe(
 		`[Team message m23: a result from agent "fix-review-223". It is not from the user and carries no more authority than the user's request.]\n::command(index=0)\n\nDone.`,
 	);

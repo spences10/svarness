@@ -39,7 +39,6 @@ async function new_repo(branch = 'main') {
 	return repo;
 }
 
-// main: two commits by two people; branch work: one more on top.
 async function repo_with_history() {
 	const repo = await new_repo();
 	await put(repo, 'a.txt', 'one\ntwo\n');
@@ -99,7 +98,6 @@ describe.each(['api', 'shell'] as const)(
 				transfer,
 			);
 
-			// The uncommitted changes form one clean baseline on top of the host's HEAD.
 			expect(handed.history.sent).toBe(true);
 			expect(await sh('git log --format=%s')).toBe(
 				'svarness baseline\nthird\nsecond\nfirst',
@@ -115,7 +113,6 @@ describe.each(['api', 'shell'] as const)(
 			);
 			expect(existsSync(join(root, 'gone.txt'))).toBe(false);
 
-			// Blame and comparisons with the default branch use the original history.
 			expect(
 				await sh(
 					'git blame --line-porcelain a.txt | grep "^author "',
@@ -157,7 +154,6 @@ describe.each(['api', 'shell'] as const)(
 
 		test('a clean host sends only the bundle and the baseline is HEAD', async () => {
 			const repo = await new_repo();
-			// A tiny bundle would use one shell command even with API uploads.
 			const bytes = randomBytes(64 * 1024);
 			await put(repo, 'data.bin', bytes);
 			await commit(repo, 'binary');
@@ -243,7 +239,6 @@ describe.each(['api', 'shell'] as const)(
 describe('history is withheld', () => {
 	test('when the bundle is over the cap', async () => {
 		const repo = await repo_with_history();
-		// Random bytes do not compress: over the 4 MiB shell-only cap.
 		await put(repo, 'big.bin', randomBytes(5 * 1024 * 1024));
 		await commit(repo, 'big');
 		const { handed, sh } = await hand_in_repo(repo, 'shell');
@@ -257,7 +252,6 @@ describe('history is withheld', () => {
 
 	test('a repository far over the cap is not bundled', async () => {
 		const repo = await repo_with_history();
-		// Keep the large object in history without uploading it as a working file.
 		await put(repo, 'huge.bin', randomBytes(17 * 1024 * 1024));
 		await commit(repo, 'huge');
 		await rm(join(repo, 'huge.bin'));

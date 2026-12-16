@@ -23,7 +23,6 @@ export function sandbox_registration(
 
 			if (!session || !setup.prompt_left_over()) return;
 
-			// A provider we cannot reach now is reported by /sandbox clean.
 			const found = await setup
 				.left_over(session)
 				.catch(() => undefined);

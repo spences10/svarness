@@ -29,7 +29,6 @@ export function use_clipboard(
 		timer = setTimeout(() => (notice = ''), 2000);
 	}
 
-	// Copy selections both through the terminal and on the desktop.
 	async function copy(
 		selection: { getSelectedText(): string } | null,
 	) {
@@ -54,7 +53,6 @@ export function use_clipboard(
 		const session = services()?.current_session();
 		const text = await services()?.read_clipboard();
 
-		// Never deliver a late read to a different field or conversation.
 		if (
 			disposed ||
 			focused !== renderer.currentFocusedRenderable ||
@@ -69,9 +67,7 @@ export function use_clipboard(
 
 		if (!text) return;
 
-		// Selecting in the transcript can leave the scrollbox focused.
 		if (!panel) input.focus();
-		// Use the same path as bracketed paste, including masked inputs.
 		renderer.keyInput.processPaste(new TextEncoder().encode(text));
 	}
 

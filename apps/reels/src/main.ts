@@ -8,7 +8,6 @@ import type { ReelPalette } from './palette.ts';
 import { pictures } from './recording.ts';
 import { renderer } from './render.ts';
 
-/** Built from the app themes by vite.config.ts. */
 declare const reel_themes: ReelPalette[];
 
 const params = new URLSearchParams(location.search);
@@ -32,8 +31,6 @@ function ended() {
 	console.info(`reel-ended:${scene}`);
 }
 
-// The parent's load handler can post pause before the import or fonts
-// finish. Remember that choice even when there's nothing to draw yet.
 let paused = false;
 let animation: number;
 let resume: (() => void) | undefined;
@@ -66,7 +63,6 @@ async function load_splash() {
 
 		return image;
 	} catch {
-		// The recording includes the terminal's block fallback.
 		return undefined;
 	}
 }
@@ -85,8 +81,6 @@ async function play() {
 		document.fonts.load('800 16px ReelMono'),
 	]);
 
-	// The site sizes the iframe to the recording's aspect ratio. A direct
-	// player URL can have a different viewport, so keep its original shape.
 	const { canvas } = ctx;
 
 	if (parent === window)
@@ -110,8 +104,6 @@ async function play() {
 	let draw = fit();
 	const frames = pictures(recording);
 
-	// The parent shows a WebP for reduced motion and only mounts this
-	// iframe on request. The stills script takes the WebP from here.
 	if (params.has('still')) {
 		draw(frames[frames.length - 1]);
 		ended();
@@ -149,7 +141,6 @@ async function play() {
 		animation = requestAnimationFrame(update);
 	};
 
-	// A paused reel still needs a fresh raster when its window changes.
 	watch_size(() => {
 		draw = fit();
 		draw(last);
@@ -163,7 +154,6 @@ async function play() {
 function watch_size(redraw: () => void) {
 	addEventListener('resize', redraw);
 
-	// Moving to another display can change pixel density without a resize.
 	function watch_density() {
 		const density = matchMedia(
 			`(resolution: ${devicePixelRatio}dppx)`,

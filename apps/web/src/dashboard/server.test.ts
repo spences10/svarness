@@ -54,7 +54,6 @@ test('data and the event stream require authentication', async () => {
 test('loopback Host and matching Origin are required even with a valid cookie', async () => {
 	const { origin, port, cookie } = await open_dashboard();
 
-	// fetch sets Host itself. Exercise the listener with the raw header.
 	const status = (host: string) =>
 		new Promise<number | undefined>((resolve, reject) => {
 			get(

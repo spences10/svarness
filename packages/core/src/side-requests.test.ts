@@ -89,7 +89,6 @@ describe('SideRequests', () => {
 		await until(() => chat.suggestion === 'add an index');
 
 		expect(seen.map((r) => r.kind)).toEqual(['suggestion']);
-		// Not a reply's own request: its usage line stays its own.
 		expect(
 			chat.messages.flatMap((m) => m.telemetry?.requests ?? []),
 		).toEqual([]);

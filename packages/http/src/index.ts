@@ -13,17 +13,8 @@ import {
 	createInflate,
 } from 'node:zlib';
 
-// `fetch` over node:http and node:https, for what the built-in `fetch`
-// cannot do: reach a Unix socket, go through a proxy chosen per request,
-// or wait on a reply with no timeout. Node's `fetch` gives up on a reply
-// that sends no headers, or no body bytes, for 5 minutes; these requests
-// set no timeout of their own, so only the caller's `signal` ends them.
-// A redirect is returned as the reply it is, not followed.
-
 export type NodeFetchOptions = {
-	/** Connect to this Unix socket instead of the URL's host. */
 	socket_path?: string;
-	/** Carries the request, for a proxy. Default: Node's global agents. */
 	agents?: { http?: HttpAgent; https?: HttpsAgent };
 };
 
@@ -34,18 +25,14 @@ const decoders = new Map([
 	['br', createBrotliDecompress],
 ]);
 
-// A reply has no body when its status says so; `Response` refuses one.
 const no_body = (status: number) =>
 	status === 204 || status === 205 || status === 304;
 
-// The reply body as a web stream; an error on the node stream (an abort,
-// a dropped connection) errors the web stream.
 function web_stream(source: Readable, signal: AbortSignal) {
 	const chunks = source[Symbol.asyncIterator]();
 
 	return new ReadableStream<Uint8Array>({
 		async pull(controller) {
-			// As `fetch` does, fail with the signal's own reason when it aborted.
 			try {
 				const next = await chunks.next();
 
@@ -61,7 +48,6 @@ function web_stream(source: Readable, signal: AbortSignal) {
 	});
 }
 
-/** The part of `fetch` svarness uses, over node:http. */
 export async function node_fetch(
 	input: string | URL | Request,
 	init?: RequestInit,
@@ -112,7 +98,6 @@ export async function node_fetch(
 					for (const one of [value ?? []].flat())
 						reply_headers.append(name, one);
 
-				// HEAD, a status with no body and an empty body have nothing to decode.
 				const empty =
 					request.method === 'HEAD' ||
 					no_body(status) ||
@@ -127,7 +112,6 @@ export async function node_fetch(
 				if (decode) {
 					reply_headers.delete('content-encoding');
 					reply_headers.delete('content-length');
-					// An abort or a dropped connection ends the body with an error.
 					res.once('error', (error) => decode.destroy(error));
 				}
 
@@ -151,7 +135,6 @@ export async function node_fetch(
 			},
 		);
 
-		// As `fetch` does, fail with the signal's own reason when it aborted.
 		req.once('error', (error) =>
 			reject(request.signal.aborted ? request.signal.reason : error),
 		);
@@ -160,24 +143,12 @@ export async function node_fetch(
 	});
 }
 
-// One agent pair per proxy URL, kept alive so requests reuse its
-// connections (and, for https, its CONNECT tunnels).
 const proxy_agents = new Map<
 	string,
 	{ http: HttpAgent; https: HttpsAgent }
 >();
 
-/**
- * A `fetch` that goes through the proxy at `proxy`, an http:// or
- * https:// URL (a password in it is sent as Basic credentials). Node's own
- * `Agent` does the tunnelling: plain http through the proxy, https
- * through a CONNECT. Nothing is read from the environment, so changing
- * the proxy takes effect on the next call without a restart.
- */
 export function proxied_fetch(proxy: string): typeof fetch {
-	// Node's Agent sends a proxy URL it does not understand straight to the
-	// host, so refuse one before any request is made. The error never
-	// repeats the value, which may hold a password.
 	if (
 		!URL.canParse(proxy) ||
 		!['http:', 'https:'].includes(new URL(proxy).protocol)

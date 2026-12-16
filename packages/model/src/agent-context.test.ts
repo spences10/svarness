@@ -26,7 +26,6 @@ function write(path: string, text: string) {
 const skill = (name: string, description: string, body = 'Do it.') =>
 	`---\nname: ${name}\ndescription: ${description}\n---\n${body}\n`;
 
-// A home with user files and a project under it.
 function project_fixture() {
 	const root = mkdtempSync(join(tmpdir(), 'svarness-agent-'));
 	onTestFinished(() =>
@@ -58,7 +57,6 @@ test('context files come from ~/.agents, parents up to home and the workspace', 
 		'app rules',
 	]);
 
-	// AGENTS.md wins over CLAUDE.md in the same folder.
 	write(join(cwd, 'CLAUDE.md'), 'ignored');
 	expect(load().files.map((f) => f.content)).not.toContain('ignored');
 });
@@ -418,7 +416,6 @@ test('the prompt wraps context files and lists skills with name and description 
 	expect(prompt).toContain(
 		`<location>${join(skills, 'release', 'SKILL.md')}</location>`,
 	);
-	// Without a read tool the model gets no skill list.
 	expect(agent_prompt(loaded, false)).not.toContain(
 		'available_skills',
 	);
@@ -482,7 +479,6 @@ test('the prompt lists the skill and reading its SKILL.md announces it, by any p
 	);
 	expect(skill_names(relative.events)).toEqual(['release']);
 	expect(relative.events.some((e) => e.type === 'read')).toBe(false);
-	// No dedicated tool: the model's own read tool is the way in.
 	expect(
 		relative.requests[0].tools?.map((t) => t.name),
 	).not.toContain('load_skill');

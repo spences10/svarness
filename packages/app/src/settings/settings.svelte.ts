@@ -97,7 +97,6 @@ export type Field =
 			label: string;
 			hint: string;
 			kind: 'choice';
-			// Every level; the panel offers those the chosen model accepts.
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
@@ -113,7 +112,6 @@ export type Field =
 			placeholder: string;
 	  }
 	| {
-			// Opens a list to pick from.
 			key: 'provider' | 'model';
 			label: string;
 			hint: string;
@@ -121,7 +119,6 @@ export type Field =
 			placeholder: string;
 	  };
 
-// The entries of a comma-separated setting, trimmed, blanks dropped.
 const comma_list = (text: string) =>
 	text
 		.split(',')
@@ -230,7 +227,6 @@ export const fields: readonly Field[] = [
 	...storage_fields,
 ];
 
-// Preferences, saved as they change.
 export class Settings {
 	#chosen = $state(themes[0].name);
 	get theme() {
@@ -276,9 +272,7 @@ export class Settings {
 	}
 	context_sidecar = $state('on');
 	project_context = $state('on');
-	// Read at startup and by /trust; a saved decision for the folder wins.
 	project_trust = $state('ask');
-	// Off: each request is billed. Its cost shows in /usage under Side requests.
 	suggest = $state('off');
 	auto_name = $state('on');
 	reduce_motion = $state('off');
@@ -288,10 +282,7 @@ export class Settings {
 	spinner_speed = $state('1000');
 	retention_days = $state(default_retention_days);
 	retention_events = $state(default_retention_events);
-	// The saved database path, or empty for the default. It is kept in
-	// config.json, not in the database (storage-fields.ts).
 	database_path = $state('');
-	// Days since a session was used before it is deleted; 0 keeps it for ever.
 	session_days = $state('0');
 	undo_days = $state('0');
 	block_images = $state('off');
@@ -299,7 +290,6 @@ export class Settings {
 	branch_prompt = $state('on');
 	ask_user = $state('on');
 	sandbox_prompt = $state('on');
-	// The folded sections of the panel's first screen.
 	folds = new SectionFolds();
 	shell_env = $state('');
 	sandbox_providers = $state('');
@@ -311,22 +301,15 @@ export class Settings {
 	sandbox_life = $state('provider');
 	sandbox_probe = $state('change');
 	sandbox_user_files = $state(default_sandbox_user_files);
-	// The Sandbox panel's image probes; set by a live session. Absent in the demo.
 	sandbox?: SandboxProbeView;
-	// The database this app opened; set by a live session. Absent in the demo.
 	database?: DatabaseView;
-	// The MCP panel's servers; set by a live session. Absent in the demo.
 	mcp?: McpServersView;
-	// The variable name globs removed before a command runs, defaults
-	// included.
 	hidden_env = $derived(
 		merge_list(default_hidden_env, comma_list(this.shell_env)),
 	);
-	// Conversation options read at each turn, so they follow these settings.
 	turn_options = turn_options_of(this);
 	requests = () => request_settings(this);
 
-	// Tells the panel which database is open and what path is saved for it.
 	use_database(view: DatabaseView) {
 		this.database = view;
 		this.database_path = view.saved ?? '';
@@ -339,7 +322,6 @@ export class Settings {
 	add_themes(registered: typeof themes) {
 		this.palettes = [...this.palettes, ...registered];
 	}
-	// Browsing previews the theme without replacing the saved name.
 	preview_theme = $state<string>();
 	get active_theme() {
 		return theme_named(
@@ -379,15 +361,14 @@ export class Settings {
 		}
 	}
 
-	// The workspace folder's name, for the tab title.
 	get project() {
 		return basename(this.#workspace);
 	}
 
 	set(key: Field['key'], value: string) {
-		if (key === 'sandbox_images') parse_sandbox_images(value); // throws on a bad entry
+		if (key === 'sandbox_images') parse_sandbox_images(value);
 
-		if (key === 'http_proxy') parse_proxy(value); // throws on a bad URL
+		if (key === 'http_proxy') parse_proxy(value);
 
 		if (key === 'context_window')
 			return this.windows.save(
@@ -412,7 +393,6 @@ export class Settings {
 		return this[key];
 	}
 
-	// Choices the panel offers; thinking levels depend on the chosen model.
 	choices(field: Field): readonly { value: string; label: string }[] {
 		if (field.kind !== 'choice') return [];
 
@@ -427,7 +407,6 @@ export class Settings {
 		return field.options.filter((o) => levels.includes(o.value));
 	}
 
-	// A field's value as the panel and docs/settings.md show it.
 	shown(field: Field): string {
 		if (field.kind === 'pick')
 			return this.describe(field.key) || field.placeholder;
@@ -440,7 +419,6 @@ export class Settings {
 		);
 	}
 
-	// Shown for a pick field.
 	describe(key: 'provider' | 'model'): string {
 		if (key === 'model') return this.model;
 

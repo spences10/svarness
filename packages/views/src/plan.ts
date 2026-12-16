@@ -3,10 +3,8 @@ import type { ViewShape } from './runtime.ts';
 
 type Child = AST.Fragment['nodes'][number];
 
-// An {#each} and how deep it sits: 0 for a top-level one, 1 inside another.
 export type EachAt = { block: AST.EachBlock; depth: number };
 
-// Every {#each} under `nodes`, whichever {#if} branch it is in.
 export function each_blocks(
 	nodes: readonly Child[] | undefined,
 	depth = 0,
@@ -32,10 +30,6 @@ export function each_blocks(
 	return found;
 }
 
-// The template's {#if} and {#each} blocks as a ViewShape, the one walk both the
-// compiled view and the model's estimate run (plan_view in runtime.ts).
-// `read` makes the reader for an expression; `names` are the parameters it
-// takes after `data`: an item and an index for each enclosing {#each}.
 export function view_shape<R>(
 	nodes: readonly Child[] | undefined,
 	read: (
@@ -79,8 +73,6 @@ export function view_shape<R>(
 	return shape;
 }
 
-// Where an expression sits in the template. Svelte gives every node it parses
-// a start and an end; estree's types leave them out.
 export function span(
 	node: AST.EachBlock['expression'],
 ): [number, number] {

@@ -1,17 +1,9 @@
-// A compiled view runs outside any bundle, but it must share the host's
-// Svelte runtime and @svarness/ui: a second copy of Svelte would not see the
-// host's component context. So a view's imports are not resolved from disk.
-// Each one becomes a lookup in a table of modules the host put on globalThis
-// under view_modules, and an import the host does not offer is an error.
-
 import { parse } from 'es-module-lexer';
 
 export const view_modules = Symbol.for('svarness.view-modules');
 
-// Module specifier to the module's exports.
 export type ViewModules = Record<string, Record<string, unknown>>;
 
-// Svelte prints each import on its own line, before any other code.
 const import_line =
 	/^import\s+(?:(.+?)\s+from\s+)?(['"])([^'"]+)\2;?$/;
 
@@ -59,8 +51,6 @@ function bindings(clause: string, table: string): string[] {
 	return out;
 }
 
-// The compiled view with its imports replaced by lookups in the table. Throws
-// if it imports anything not in `available`, or anything after its imports.
 export function link_view(
 	code: string,
 	available: readonly string[],

@@ -1,5 +1,3 @@
-// The slice of the Language Server Protocol the tools use. Everything a
-// server sends is parsed with these schemas where it arrives.
 import * as v from 'valibot';
 
 const position_schema = v.object({
@@ -28,7 +26,6 @@ export type DocumentSymbol = {
 
 const diagnostic_schema = v.object({
 	range: range_schema,
-	// 1 error, 2 warning, 3 information, 4 hint.
 	severity: v.optional(v.number()),
 	code: v.optional(v.union([v.string(), v.number()])),
 	source: v.optional(v.string()),
@@ -39,7 +36,6 @@ export type Diagnostic = v.InferOutput<typeof diagnostic_schema>;
 
 export const diagnostics_schema = v.array(diagnostic_schema);
 
-// Plain text, or markup with a value; both read as their text.
 const marked_string_schema = v.pipe(
 	v.union([v.string(), v.object({ value: v.string() })]),
 	v.transform((item) => (v.is(v.string(), item) ? item : item.value)),
@@ -61,7 +57,6 @@ const location_schema = v.object({
 	range: range_schema,
 });
 
-// A LocationLink is reduced to its target.
 const link_schema = v.pipe(
 	v.object({
 		targetUri: v.string(),
@@ -76,7 +71,6 @@ const link_schema = v.pipe(
 
 const place_schema = v.union([location_schema, link_schema]);
 
-// Definition and references answer with one place, a list or null.
 export const locations_schema = v.pipe(
 	v.nullish(v.union([place_schema, v.array(place_schema)])),
 	v.transform((found): Location[] => {
@@ -100,7 +94,6 @@ const symbol_shape: v.GenericSchema<SymbolShape> = v.object({
 	kind: v.number(),
 	detail: v.optional(v.string()),
 	range: v.optional(range_schema),
-	// The flat SymbolInformation form has a location, not a range.
 	location: v.optional(v.object({ range: range_schema })),
 	children: v.optional(v.array(v.lazy(() => symbol_shape))),
 });
@@ -142,7 +135,6 @@ export const initialize_schema = v.object({
 	}),
 });
 
-// The answer to a pull request: a report with items, or one without.
 export const pull_schema = v.nullish(
 	v.object({ items: v.optional(diagnostics_schema) }),
 );
@@ -165,7 +157,6 @@ export const message_schema = v.object({
 
 export type Message = v.InferOutput<typeof message_schema>;
 
-// The text of one message: JSON, then a JSON-RPC message.
 export const frame_schema = v.pipe(
 	v.string(),
 	v.parseJson(),

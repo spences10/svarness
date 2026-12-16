@@ -1,5 +1,3 @@
-// What filled the context of the last request: an estimate for each part,
-// scaled so the parts add up to the real input count the provider reported.
 import type { Tool } from '@earendil-works/pi-ai';
 import {
 	last_compaction,
@@ -25,7 +23,6 @@ import {
 } from './token-estimates.ts';
 import { round_tokens } from './tool-rounds.ts';
 
-// What a reply sent as its system prompt and tools, kept for the breakdown.
 export type PromptSnapshot = {
 	parts: PromptParts;
 	tools: readonly Tool[];
@@ -34,8 +31,6 @@ export type PromptSnapshot = {
 
 const biggest_results = 3;
 
-// Scales the parts so they add up to `total`, largest first. Parts that
-// scale to nothing are dropped. With nothing to scale from they stay as they are.
 export function scale_parts(
 	parts: readonly ContextPart[],
 	total: number,
@@ -47,7 +42,6 @@ export function scale_parts(
 	const out = scaled.map(Math.floor);
 	let left = total - out.reduce((n, t) => n + t, 0);
 
-	// Hand the rounding left over to the parts that lost the most.
 	const order = scaled
 		.map((t, i) => ({ i, lost: t - out[i] }))
 		.sort((a, b) => b.lost - a.lost || a.i - b.i);
@@ -65,7 +59,6 @@ export function scale_parts(
 		.sort((a, b) => b.tokens - a.tokens);
 }
 
-// The system prompt, project files, skill list and tool definitions.
 export function static_parts(
 	snapshot: PromptSnapshot,
 ): ContextPart[] {
@@ -90,8 +83,6 @@ export function static_parts(
 	];
 }
 
-// The last request saw all earlier replies and completed tool rounds,
-// but not its own answer. Fall back to telemetry for a text-only record.
 export function conversation_parts(
 	messages: readonly ChatMessage[],
 ): ContextPart[] {
@@ -110,7 +101,6 @@ export function conversation_parts(
 	const sum = (texts: readonly string[]) =>
 		texts.reduce((n, t) => n + text_tokens(t), 0);
 
-	// The text of the earlier messages a role wrote.
 	const said = (role: ChatMessage['role']) =>
 		earlier.flatMap((m) => (m.role === role ? [m.text] : []));
 
@@ -161,7 +151,6 @@ export function conversation_parts(
 	];
 }
 
-// The breakdown of the last request, from the prompt it was sent with.
 export function build_breakdown(
 	snapshot: PromptSnapshot,
 	messages: readonly ChatMessage[],
@@ -171,7 +160,6 @@ export function build_breakdown(
 	if (!request) return undefined;
 	const used = request_context(request);
 
-	// After a compaction only the summary and the turns from the cut are sent.
 	const cut = last_compaction(messages);
 
 	const raw = [
@@ -191,7 +179,6 @@ export function build_breakdown(
 	};
 }
 
-// Keeps the prompt of the latest reply, for /context and the usage page.
 export function create_context_view() {
 	let last: PromptSnapshot | undefined;
 

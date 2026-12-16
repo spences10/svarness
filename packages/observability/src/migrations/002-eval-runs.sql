@@ -1,4 +1,3 @@
--- Which eval run, case and attempt a session belongs to. See schema.sql.
 CREATE TABLE eval_runs (
     session_id TEXT PRIMARY KEY,
     eval_run_id TEXT NOT NULL,

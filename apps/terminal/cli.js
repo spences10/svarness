@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// The svarness bin (copied to dist/cli.js by build.ts). Plain JavaScript with
-// no imports beyond Node's, so it runs before anything else is checked.
-//
-// OpenTUI needs `node:ffi`, which Node only offers behind --experimental-ffi
-// (and prints an ExperimentalWarning for). Svelte's default entry points are
-// its server build; the `svelte-custom-renderer` condition points them at the
-// client build that drives a custom renderer (what `opentui-svelte/register`
-// does when running from source). So this launcher checks the Node version and
-// runs main.js in a child Node process with those flags, unless it was already
-// started with them.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -45,7 +35,6 @@ if (flags.every((flag) => process.execArgv.includes(flag))) {
 		{ stdio: 'inherit' },
 	);
 
-	// Ctrl-C reaches the child too (same foreground group); wait for it.
 	process.on('SIGINT', () => {});
 
 	for (const signal of ['SIGTERM', 'SIGHUP'])

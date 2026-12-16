@@ -15,7 +15,6 @@ test('every section starts folded and one is open at a time', () => {
 	folds.set('a', false);
 	folds.set('b', false);
 	expect([folds.has('a'), folds.has('b')]).toEqual([true, false]);
-	// Folding a folded section leaves the open one open.
 	folds.set('a', true);
 	expect(folds.has('b')).toBe(false);
 	expect([folds.shown('a', 4), folds.shown('b', 2)]).toEqual([0, 2]);
@@ -50,7 +49,6 @@ test('a fold of the open section takes its rows away, and settle ends it at once
 	expect(folds.shown('a', 4)).toBe(3);
 	folds.settle();
 	expect(folds.shown('a', 4)).toBe(0);
-	// Nothing changes: no steps to take.
 	folds.turn('b', true, rows);
 	expect(folds.step()).toBe(false);
 });

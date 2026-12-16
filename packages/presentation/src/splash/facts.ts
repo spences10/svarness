@@ -1,5 +1,3 @@
-// The lines under the splash sign: facts about this start, typed out one
-// after another once the sign is lit.
 import type { ThemeData } from '../theme.ts';
 import { gradient } from './color.ts';
 
@@ -15,14 +13,11 @@ export const splash_labels = {
 	workspace: 'workspace',
 } as const;
 
-// One line: a label and its value.
 export type SplashFact = { label: string; value: string };
 
 export const splash_facts = (about: {
 	version: string;
-	// The Node version the app runs on.
 	node: string;
-	// The workspace folder's name.
 	workspace: string;
 }): SplashFact[] => [
 	{
@@ -33,19 +28,14 @@ export const splash_facts = (about: {
 	{ label: splash_labels.workspace, value: about.workspace },
 ];
 
-// Characters typed a second.
 const typing_rate = 90;
 
-// Seconds the facts take to type out.
 export const facts_typed_in = (facts: readonly SplashFact[]) =>
 	facts.reduce(
 		(total, fact) => total + fact.label.length + fact.value.length,
 		0,
 	) / typing_rate;
 
-// The facts as typed `seconds` after they start: labels padded to one
-// width, each line finished before the next begins. Lines not yet
-// started are empty, so the block keeps its height.
 export function typed_facts(
 	facts: readonly SplashFact[],
 	seconds: number,
@@ -67,9 +57,6 @@ export function typed_facts(
 	});
 }
 
-// The colour of each column of the values: the theme's accent, success
-// and warning colours run across the longest value, so the lines share
-// one gradient.
 export const fact_colors = (
 	facts: readonly SplashFact[],
 	theme: Pick<ThemeData, 'accent' | 'success' | 'warning'>,

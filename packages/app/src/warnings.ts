@@ -4,8 +4,6 @@ import { dirname, join } from 'node:path';
 
 export const warnings_log = () => join(state_dir(), 'warnings.log');
 
-// Process warnings print to stderr by default, which paints over the TUI.
-// While the renderer owns the screen, append them to a log file instead.
 export function route_warnings(file = warnings_log()): () => void {
 	const previous = process.listeners('warning');
 
@@ -19,9 +17,7 @@ export function route_warnings(file = warnings_log()): () => void {
 				`${new Date().toISOString()} ${warning.name}: ${warning.message}\n`,
 				{ mode: 0o600 },
 			);
-		} catch {
-			/* a warning is not worth a crash */
-		}
+		} catch {}
 	};
 
 	process.on('warning', write);

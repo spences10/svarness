@@ -16,7 +16,6 @@ import {
 	user,
 } from './index.ts';
 
-// A file written against the public API, loaded from the user's extensions folder.
 const palette = (names: string[], blocked: boolean) => `
 export default function (svarness) {
 	${blocked ? "svarness.on('tool_call', () => ({ block: true }));" : ''}
@@ -70,7 +69,6 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 		);
 
 		const slot = runtime.user;
-		// Bundled registrations are present before the first file is imported.
 		const bundled = slot.found.tools.map((tool) => tool.name);
 		expect(bundled).toContain('lsp_hover');
 		await slot.ready;

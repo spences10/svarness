@@ -79,8 +79,6 @@ async function two_pins(width: number) {
 	};
 }
 
-// Both headers start two cells inside the column; the app has two
-// cells of right padding, so the remaining line length is the width.
 function check_width(frame: string, width: number) {
 	const lines = frame.split('\n');
 
@@ -166,7 +164,6 @@ test('at 110 columns pins stack to the right of the reply', async () => {
 			'A reply to read.'.length,
 	);
 	expect(lines[second].indexOf('text=bravo')).toBe(x);
-	// A header and one line of content, then a blank row.
 	expect(second).toBe(first + 3);
 });
 
@@ -203,7 +200,6 @@ test.each([84, 140])(
 
 		await ui.mockInput.typeText('hello');
 		ui.mockInput.pressEnter();
-		// A widget a reply started stays in the reply, not in the column.
 		const shown = await ui.waitForFrame((s) => s.includes('inreply'));
 		expect(shown).not.toContain('^X unpin');
 		const inline = shown.split('\n');
@@ -216,11 +212,9 @@ test.each([84, 140])(
 			s.includes('^X unpin'),
 		);
 
-		// Shown once, in the pinned area, not also in the reply.
 		expect(moved.split('live · note')).toHaveLength(2);
 		const pinned = moved.split('\n');
 		expect(row(pinned, 'done.')).toBe(row(pinned, 'Look:') + 2);
-		// Ctrl+A must leave the pin alone; Ctrl+X removes only the newest.
 		ui.mockInput.pressKey('a', { ctrl: true });
 		await ui.mockInput.typeText('/watch note text=mine');
 		ui.mockInput.pressEnter();
@@ -240,7 +234,6 @@ test.each([84, 140])(
 			s.includes('Stopped widget 1.'),
 		);
 
-		// Unpinned, it is back in its reply, ended.
 		const ended = gone.split('\n');
 		expect(row(ended, 'ended · note')).toBe(row(ended, 'Look:') + 2);
 		expect(gone).not.toContain('^X unpin');

@@ -15,7 +15,6 @@ const range_ms = {
 	'30d': 2_592_000_000,
 };
 
-// The window a range name stands for at `now`.
 export function observability_range(
 	name: ObservabilityRangeName,
 	now: number,

@@ -4,11 +4,6 @@ import { wav } from '../wav.ts';
 
 const result_schema = v.object({ text: v.string() });
 
-// The /audio/transcriptions upload OpenAI defined and others copied
-// (Groq, OpenRouter, LM Studio, whisper.cpp's server): the recording is
-// sent as one WAV file when it ends, and one final result comes back.
-// https://platform.openai.com/docs/api-reference/audio/createTranscription
-
 export function transcriptions_url(endpoint: string) {
 	return endpoint.replace(/\/+$/, '') + '/audio/transcriptions';
 }
@@ -37,7 +32,6 @@ export const openai_compatible: SpeechProvider = {
 		endpoint: 'https://api.openai.com/v1',
 		model: 'whisper-1',
 	},
-	// OpenAI's own key only goes to OpenAI, never to another endpoint.
 	env_keys: (endpoint) =>
 		destination(endpoint) === 'api.openai.com'
 			? ['OPENAI_API_KEY']

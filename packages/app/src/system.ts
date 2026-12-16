@@ -1,4 +1,3 @@
-// Desktop integration: URLs and clipboard. argv only, never a shell.
 import { execFile, spawn } from 'node:child_process';
 import which from 'which';
 
@@ -56,7 +55,6 @@ export async function copy_text(text: string): Promise<boolean> {
 	return copier ? run(copier, text) : false;
 }
 
-// Read just text, preserving any trailing newline the user copied.
 export async function read_clipboard(): Promise<string | undefined> {
 	const reader =
 		process.platform === 'darwin'

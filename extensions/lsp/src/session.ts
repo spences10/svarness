@@ -1,5 +1,3 @@
-// The language servers of one session: started the first time a file needs
-// one, kept until the session ends, and a failed start is reported once.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -19,7 +17,6 @@ import {
 
 export type Use<T> =
 	| { ok: true; value: T }
-	// `quiet`: the user was told about this already.
 	| {
 			ok: false;
 			message: string;
@@ -35,7 +32,6 @@ export type SessionOptions = {
 	read_file?: (path: string) => Promise<string>;
 };
 
-// What a language server needs to run; nothing else of the environment.
 const kept_env = new Set([
 	'PATH',
 	'HOME',
@@ -74,15 +70,12 @@ export class LspSession {
 		return resolve(this.cwd, file);
 	}
 
-	// Whether a server handles the file, for filtering before any start.
 	handles(file: string) {
 		const path = this.resolve(file);
 
 		return inside(this.cwd, path) && !!language_of(path);
 	}
 
-	// Opens the file, with its current text on disk, in the server for its
-	// language, and runs `run` against it.
 	async use<T>(
 		file: string,
 		run: (
@@ -124,7 +117,6 @@ export class LspSession {
 		}
 	}
 
-	// A failed server is told once; after that the result is quiet.
 	#again(language: string, failure: Failure): Use<never> {
 		const told = failure.told;
 
@@ -177,7 +169,6 @@ export class LspSession {
 		return started;
 	}
 
-	// Stops every server, for when the session ends.
 	async stop() {
 		const started = [...this.#clients.values()];
 

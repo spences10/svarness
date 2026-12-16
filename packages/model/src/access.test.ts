@@ -38,7 +38,6 @@ function auth_path() {
 	return join(dir, 'svarness', 'auth.json');
 }
 
-// Environment keys pi-ai reads for the providers these tests touch.
 for (const key of Object.keys(process.env))
 	if (/_API_KEY$|_TOKEN$/.test(key)) delete process.env[key];
 
@@ -84,10 +83,8 @@ test('subscription sign-ins are left out unless allowed; API keys and other sign
 
 	for (const id of ['github-copilot', 'kimi-coding', 'xai', 'meta'])
 		expect(types(id)).toEqual(['api_key']);
-	// ChatGPT/Codex sign-in is allowed.
 	expect(types('openai-codex')).toEqual(['oauth']);
 
-	// With nothing allowed, a subscription-only provider has no way in.
 	const none = await open_model_access({
 		auth_path: auth_path(),
 		allowed: new Set(),

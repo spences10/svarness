@@ -21,7 +21,6 @@ import {
 } from './request-options.ts';
 import { side_methods } from './side-request.ts';
 
-// SVARNESS_MODEL=provider/model overrides the saved choice, for scripts and CI.
 export function env_selection(value = process.env.SVARNESS_MODEL) {
 	const match = value && /^([^/\s]+)\/(\S+)$/.exec(value.trim());
 
@@ -29,13 +28,9 @@ export function env_selection(value = process.env.SVARNESS_MODEL) {
 }
 
 type LiveModelSettings = {
-	// Set false for an explicit choice that SVARNESS_MODEL must not replace.
 	env_override?: boolean;
-	// Read at each ask: false offers no suggestion, so no request is made.
 	suggesting?: () => boolean;
-	// Read at each request, so a changed setting or a new session applies.
 	caching?: () => Caching;
-	// Read at each request: timeout, retries, reply length and proxy.
 	requests?: () => RequestSettings;
 	context_window?: (
 		provider: string,
@@ -43,7 +38,6 @@ type LiveModelSettings = {
 	) => number | undefined;
 };
 
-// selection: the saved provider, model and thinking level.
 function create_live_model(
 	tools?: WorkspaceTools,
 	selection?: () => Selection,
@@ -56,7 +50,6 @@ function create_live_model(
 
 	let opened = access;
 
-	// Opened on first use, then reused by replies and suggestions alike.
 	const models_now = async () => {
 		opened ??= open_model_access();
 
@@ -68,7 +61,6 @@ function create_live_model(
 		...(read?.env_override !== false && env_selection()),
 	});
 
-	// The opened access and the chosen model, for a reply or a suggestion.
 	const resolve = async (audio = false) => {
 		const models = with_request_settings(
 			await models_now(),
@@ -77,7 +69,6 @@ function create_live_model(
 
 		const { model, reasoning } = await models.resolve(active());
 
-		// Pi budgets output against this same window. Keep its catalogue unchanged.
 		const window = read?.context_window?.(model.provider, model.id);
 
 		const chosen = window
@@ -87,7 +78,6 @@ function create_live_model(
 		return { models, chosen, reasoning };
 	};
 
-	// Images shrunk so far, so each is resized once.
 	const resized_images: ResizeCache = new Map();
 
 	const model = bind_model(

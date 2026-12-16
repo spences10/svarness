@@ -43,7 +43,6 @@ const totals_sql = `
 		coalesce(sum(duration_ms), 0) AS duration_ms
 	FROM turn_usage WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)`;
 
-// History has no boundaries between requests in one assistant reply.
 function single_request_reader(db: Database) {
 	const saved = db.prepare<{
 		started_at: number;
@@ -73,7 +72,6 @@ export function open_telemetry(db: Database) {
 		[string, string | null]
 	>(totals_sql);
 
-	// Only /usage needs this breakdown, not each live totals refresh.
 	const models = db.prepare<ModelUsage, [string, string]>(`
 		WITH sessions AS (SELECT value FROM json_each(?2)), requests AS (
 			SELECT provider, model, cache_write_tokens, cost_usd FROM model_requests
@@ -94,7 +92,6 @@ export function open_telemetry(db: Database) {
 		GROUP BY name ORDER BY calls DESC, name LIMIT 5`);
 
 	return {
-		// Idempotent: rows already stored for a turn are kept as they are.
 		record(
 			workspace: string,
 			session_id: string,
@@ -104,7 +101,6 @@ export function open_telemetry(db: Database) {
 			turns.record(workspace, session_id, turn_ordinal, telemetry);
 		},
 		only_request: single_request_reader(db),
-		// A request made beside the conversation, for the session it was made in.
 		record_side(
 			workspace: string,
 			session_id: string,
@@ -114,9 +110,6 @@ export function open_telemetry(db: Database) {
 		},
 		by_model: (workspace: string, sessions: string[]) =>
 			models.all(workspace, JSON.stringify(sessions)),
-		// Totals and the five most-called tools; one session or the whole
-		// workspace. Token and cost totals include side requests, which are
-		// also listed by kind.
 		usage(workspace: string, session_id?: string): UsageSummary {
 			const scope = session_id ?? null;
 			const by_kind = side.usage(workspace, scope);
@@ -132,18 +125,14 @@ export function open_telemetry(db: Database) {
 					.map((t) => ({ ...t, avg_ms: Math.round(t.avg_ms) })),
 			};
 		},
-		// Drops every row of a session: its turns' requests, tool calls and
-		// commands, and its side requests.
 		remove_session(workspace: string, session_id: string): void {
 			turns.forget(workspace, session_id, 0);
 			side.remove(workspace, session_id);
 		},
-		// How many rows there are of each kind.
 		counts: () => ({
 			...turns.counts(),
 			side_requests: side.count(),
 		}),
-		// Drops the telemetry of turns from_turn_ordinal and later.
 		forget(
 			workspace: string,
 			session_id: string,

@@ -1,7 +1,3 @@
-// Which rule, if any, says a command may destroy work Git cannot
-// restore. A library: nothing in svarness calls it; an extension can.
-// Ported from pi-confirm-destructive
-// (../my-pi/packages/pi-confirm-destructive/src/destructive/assessors.ts).
 import {
 	git_probe,
 	type GitProbe,
@@ -13,7 +9,6 @@ import {
 	type Invocation,
 } from './shell-words.ts';
 
-// A rule that matches whatever the files' state.
 type Fixed = {
 	rule: string;
 	why: string;
@@ -26,7 +21,6 @@ const lower = (args: readonly string[]) =>
 const has_run = (args: readonly string[], run: readonly string[]) =>
 	args.some((_, i) => run.every((word, j) => args[i + j] === word));
 
-// The letters of short options: `-fdx` gives `fdx`.
 const letters = (args: readonly string[]) =>
 	args
 		.flatMap((arg) => (/^-[^-]/.test(arg) ? [arg.slice(1)] : []))
@@ -184,16 +178,13 @@ const fixed_rules: readonly Fixed[] = [
 	},
 ];
 
-// Files a command removes or rewrites, checked against Git.
 type PathRule = { rule: string; verb: string; paths: string[] };
 
-// A rule that matters only when tracked files have uncommitted changes.
 type DirtyRule = { rule: string; why: string };
 
 const operands = (args: readonly string[]) =>
 	args.filter((arg) => arg !== '--' && !arg.startsWith('-'));
 
-// The files `sed -i` edits: after the script, unless -e or -f gives it.
 function sed_files(args: readonly string[]) {
 	const files: string[] = [];
 	let script_given = false;
@@ -228,7 +219,6 @@ function path_rules(
 				paths: operands(args),
 			});
 
-		// `--cached` leaves the working file.
 		if (
 			name === 'git' &&
 			args[0] === 'rm' &&
@@ -289,7 +279,6 @@ function dirty_rules(invocations: readonly Invocation[]) {
 	});
 }
 
-// What is lost, worst first.
 const losses: readonly [PathState, string][] = [
 	['repo', 'the repository or its .git'],
 	['ignored', 'ignored files Git cannot restore'],
@@ -302,7 +291,6 @@ const losses: readonly [PathState, string][] = [
 	],
 ];
 
-// Paths Git restores, or that hold nothing to lose.
 const safe = new Set<PathState>(['clean', 'missing', 'temp']);
 
 async function path_reason(
@@ -327,11 +315,6 @@ async function path_reason(
 	return undefined;
 }
 
-/**
- * Why `command`, run in the folder `cwd`, may destroy work Git cannot
- * restore, naming the rule that matched; undefined when no rule matches.
- * Text matching and a few `git` calls: the command is not run.
- */
 export async function destructive_reason(
 	command: string,
 	cwd: string,

@@ -1,7 +1,5 @@
 import type { PhotonImage } from '@silvia-odwyer/photon-node';
 
-// JPEG stores EXIF in an APP1 segment. WebP stores it in a RIFF chunk,
-// with or without the six-byte EXIF prefix.
 function exif_data(bytes: Buffer) {
 	if (bytes.readUInt16BE(0) === 0xffd8) {
 		let pos = 2;
@@ -51,7 +49,6 @@ function exif_data(bytes: Buffer) {
 	}
 }
 
-// The orientation is a single SHORT in the first TIFF directory.
 function orientation_tag(bytes: Buffer) {
 	const tiff = exif_data(bytes);
 
@@ -82,8 +79,6 @@ function orientation_tag(bytes: Buffer) {
 	return 1;
 }
 
-// Re-encoding drops the orientation tag, so apply it to the pixels.
-// A transpose moves whole RGBA pixels without interpolating the edges.
 export function orient_image(
 	photon: typeof import('@silvia-odwyer/photon-node'),
 	image: PhotonImage,
