@@ -22,8 +22,10 @@ supported way to authenticate.
 3. Run `/model` to choose what to use for this session.
 
 A row marked `environment only` has no interactive login here.
-Subscription sign-ins only appear for providers in
-[`allowed_subscription_sign_ins`](../packages/model/src/access.ts).
+[Login methods](../packages/model/src/access.ts) come from the
+provider in `pi-ai`, including subscription sign-ins. Check the
+provider's terms before using a subscription with a third-party
+client.
 
 ## Use an environment key instead
 

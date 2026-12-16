@@ -141,7 +141,6 @@ export {
 } from './role-file.ts';
 
 export {
-	allowed_subscription_sign_ins,
 	login_methods,
 	open_model_access,
 	type CredentialSource,

@@ -5,7 +5,6 @@ import {
 	fauxThinking,
 	registerSessionResourceCleanup,
 	type AuthInteraction,
-	type Provider,
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import {
@@ -24,7 +23,7 @@ import {
 	onTestFinished,
 	test,
 } from 'vite-plus/test';
-import { login_methods, open_model_access } from './access.ts';
+import { open_model_access } from './access.ts';
 import { create_live_model, env_selection } from './index.ts';
 import { mask, redact } from './secrets.ts';
 
@@ -70,44 +69,36 @@ test('secrets are masked to dots and redacted from messages', () => {
 	).toBe(`bad key ${mask('sk-abcdef1234')} rejected`);
 });
 
-test('subscription sign-ins are left out unless allowed; API keys and other sign-ins stay', async () => {
-	const access = await open_model_access({ auth_path: auth_path() });
-	const by_id = new Map(access.providers().map((p) => [p.id, p]));
+test('providers offer their subscription and API key methods and recognise stored OAuth', async () => {
+	const path = auth_path();
+	const access = await open_model_access({ auth_path: path });
 
-	const types = (id: string) =>
-		by_id.get(id)?.methods.map((m) => m.type) ?? [];
-
-	expect(types('anthropic')).toEqual(['api_key']);
-	expect(types('openai')).toEqual(['api_key']);
-	expect(types('openrouter')).toEqual(['oauth', 'api_key']);
-
-	for (const id of ['github-copilot', 'kimi-coding', 'xai', 'meta'])
-		expect(types(id)).toEqual(['api_key']);
-	expect(types('openai-codex')).toEqual(['oauth']);
-
-	const none = await open_model_access({
-		auth_path: auth_path(),
-		allowed: new Set(),
-	});
-
-	expect(none.providers().some((p) => p.id === 'openai-codex')).toBe(
-		false,
+	const methods = new Map(
+		access
+			.providers()
+			.map((p) => [p.id, p.methods.map((m) => m.type)]),
 	);
 
-	const provider = {
-		id: 'x',
-		auth: {
-			oauth: { name: 'X', isSubscription: true },
-			apiKey: { name: 'X key', login() {} },
-		},
-	} as unknown as Provider;
-
-	expect(login_methods(provider).map((m) => m.type)).toEqual([
-		'api_key',
-	]);
-	expect(
-		login_methods(provider, new Set(['x'])).map((m) => m.type),
-	).toEqual(['oauth', 'api_key']);
+	expect(methods.get('openai')).toEqual(['oauth', 'api_key']);
+	expect(methods.get('openrouter')).toEqual(['oauth', 'api_key']);
+	expect(methods.get('openai-codex')).toEqual(['oauth']);
+	writeFileSync(
+		path,
+		JSON.stringify({
+			openai: {
+				type: 'oauth',
+				access: 'fixture',
+				refresh: 'fixture',
+				expires: 1,
+			},
+		}),
+	);
+	expect(await access.source('openai')).toEqual({
+		provider: 'openai',
+		source: 'stored',
+		type: 'oauth',
+	});
+	await access.close();
 });
 
 test('models come from the catalogue, with thinking levels only for reasoning models', async () => {
@@ -165,7 +156,7 @@ test('an API key login is stored 0600 in svarness’s file and removed by logout
 	await access.logout('openai');
 	expect(await access.stored()).toEqual([]);
 	expect(
-		await failure(access.login('anthropic', 'oauth', typing())),
+		await failure(access.login('openai-codex', 'api_key', typing())),
 	).toMatch(/does not offer/);
 	await access.close();
 });
