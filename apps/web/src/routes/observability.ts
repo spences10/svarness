@@ -24,7 +24,6 @@ export function observability_route(
 			400,
 		);
 
-	// Days are cut where the terminal's clock is.
 	const range = observability_range(
 		chosen,
 		now,

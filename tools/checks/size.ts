@@ -3,15 +3,12 @@ import { test_file } from './files.ts';
 import { size_exempt, size_limits } from './policy.ts';
 import { line_of, script_regions } from './source.ts';
 
-/** A file, function or top-level block longer than its limit. */
 export type Oversized = {
-	/** The file's path, or `path#name` for a function or block. */
 	key: string;
 	file: string;
 	line: number;
 	lines: number;
 	limit: number;
-	/** How messages name it: "File", or the function's name. */
 	label: string;
 };
 
@@ -21,7 +18,6 @@ export type SizeIssue = {
 	message: string;
 };
 
-/** Recorded sizes of what was already too long, by `Oversized.key`. */
 export type SizeBaseline = Readonly<Record<string, number>>;
 
 export const size_advice = {
@@ -41,7 +37,6 @@ function name_text(name: ts.Node | undefined) {
 		: undefined;
 }
 
-/** What an anonymous function is handed to: `transaction callback`. */
 function callback_name(call: ts.CallExpression) {
 	const callee = call.expression;
 
@@ -94,19 +89,12 @@ const block_names = new Map<ts.SyntaxKind, string>([
 	[ts.SyntaxKind.Block, 'top-level block'],
 ]);
 
-/** Lines in a file, as `wc -l` counts a file that ends in a newline. */
 export function line_count(source: string) {
 	if (source === '') return 0;
 
 	return source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
 }
 
-/**
- * Everything in one file that is over its limit: the file itself, and
- * each function or top-level statement block. A function inside a
- * long function is measured too, under `outer.inner`. Test files are
- * not measured; `size_exempt` files are measured for functions only.
- */
 export function oversized(path: string, source: string): Oversized[] {
 	if (test_file.test(path)) return [];
 	const found = new Map<string, Oversized>();
@@ -116,7 +104,6 @@ export function oversized(path: string, source: string): Oversized[] {
 		const key = `${path}#${name}`;
 		const known = found.get(key);
 
-		// Two functions with one name share a budget: the longer one.
 		if (known && known.lines >= lines) return;
 
 		found.set(key, {
@@ -180,12 +167,6 @@ export function oversized(path: string, source: string): Oversized[] {
 	return [...found.values()];
 }
 
-/**
- * What fails: anything over its limit that the baseline does not
- * list, anything listed that grew, and any entry that no longer
- * matches (the code shrank, moved or went), so a recorded size can
- * only go down.
- */
 export function size_issues(
 	found: readonly Oversized[],
 	baseline: SizeBaseline,
@@ -232,10 +213,6 @@ export function size_issues(
 	return issues;
 }
 
-/**
- * The baseline with every entry lowered to the current size and
- * entries that no longer apply removed. Never adds or raises one.
- */
 export function lowered(
 	found: readonly Oversized[],
 	baseline: SizeBaseline,

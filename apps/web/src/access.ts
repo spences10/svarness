@@ -4,7 +4,6 @@ import {
 	timingSafeEqual,
 } from 'node:crypto';
 
-// Cookies are shared across loopback ports. Each dashboard gets its own name.
 export function create_access() {
 	const name = 'svarness_observe_' + randomUUID();
 	const token = randomBytes(32).toString('hex');

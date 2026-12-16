@@ -35,7 +35,6 @@ import { pins, widget } from './demo/widgets.ts';
 
 export { make_changelog, tour, tour_view, welcome };
 
-// In tour order; each is one entry of `tour`.
 const steps: readonly Step[] = [
 	components,
 	widget,
@@ -85,7 +84,6 @@ async function git(cwd: string, ...args: string[]) {
 	}
 }
 
-// The scratch workspace, and whether git could make a repository in it.
 async function make_workspace(cwd: string) {
 	const files: [string, string | Buffer][] = [
 		[
@@ -112,11 +110,10 @@ async function make_workspace(cwd: string) {
 
 		return true;
 	} catch {
-		return false; /* the git widget is skipped */
+		return false;
 	}
 }
 
-// What the scripted model says about images it was sent: their headers only.
 function describe_images(
 	images: NonNullable<ReplyInput['messages'][number]['images']>,
 ) {
@@ -141,12 +138,6 @@ function describe_images(
 	);
 }
 
-// Only the model is simulated. File reads and writes, widgets,
-// views and the context sidecar are real.
-// The demo's model: `respond` plays the tour and reports scripted usage, so
-// the usage line and ::usage have numbers to show. `next` is the next step
-// of the tour, offered as the ghost text Tab takes; the demo is free, so it
-// always suggests, whatever the setting says.
 function scripted_model(
 	respond: ChatModel['reply'],
 	next: () => string | undefined,
@@ -226,7 +217,6 @@ export async function create_demo() {
 	let last = 0;
 	let calls = 0;
 
-	// One tool call, reported like the live model reports it.
 	async function tool(
 		on_event: ReplyInput['on_event'],
 		name: string,

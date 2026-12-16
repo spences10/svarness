@@ -13,7 +13,6 @@ export async function faux_model(
 	responses: FauxResponseStep[],
 	read?: Parameters<typeof create_live_model>[5],
 ) {
-	// A developer's model override must not send test requests to a real provider.
 	vi.stubEnv('SVARNESS_MODEL', undefined);
 	onTestFinished(() => {
 		vi.unstubAllEnvs();

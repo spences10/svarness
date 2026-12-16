@@ -3,7 +3,6 @@ import type { SavedTrust, TrustStore } from '@svarness/model';
 import { expect, test } from 'vite-plus/test';
 import { ProjectTrust, trust_command } from './trust.ts';
 
-// A store in memory: exact folders only, which is enough here.
 function memory_store(saved: Record<string, boolean> = {}) {
 	const store: TrustStore & { data: Record<string, boolean> } = {
 		data: saved,
@@ -44,7 +43,6 @@ function trust_with(
 	return { trust, questions, store };
 }
 
-// Answers the waiting question with the option that starts with `label`.
 function answer(questions: Questions, label: string) {
 	const ask = questions.pending!;
 
@@ -112,7 +110,6 @@ test('asks once when undecided; the answer is saved and announced', async () => 
 		'Do not trust',
 	]);
 
-	// A second ask while the first waits does not ask again.
 	trust.ask('x adds servers.');
 	answer(questions, 'Trust the parent');
 	await settled();
@@ -121,7 +118,6 @@ test('asks once when undecided; the answer is saved and announced', async () => 
 	expect(store.data).toEqual({ '/code': true });
 	expect(changes).toBe(1);
 
-	// Decided: no question.
 	trust.ask('x adds servers.');
 	expect(questions.pending).toBeUndefined();
 });

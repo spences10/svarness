@@ -146,7 +146,6 @@ test('closing commits what is left and keeps the branch', async () => {
 	expect(
 		git(repo, 'log', '-1', '--format=%s', 'agents/a').trim(),
 	).toBe('Agent a: changes left in the worktree');
-	// The user's checkout is untouched.
 	expect(git(repo, 'status', '--porcelain')).toBe('');
 	expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('one\n');
 });

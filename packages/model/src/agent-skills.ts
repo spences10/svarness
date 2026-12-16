@@ -13,8 +13,6 @@ import { canonical_path, path_key } from './context-paths.ts';
 
 type SkillScope = AgentInfo['skills'][number]['scope'];
 
-// All patterns share a matcher so a nested rule can negate an earlier
-// one. Its path is relative to the skills folder, with forward slashes.
 function ignore_rules(rules: Ignore, dir: string, prefix: string) {
 	for (const name of ['.gitignore', '.ignore', '.fdignore']) {
 		const path = join(dir, name);
@@ -34,9 +32,7 @@ function ignore_rules(rules: Ignore, dir: string, prefix: string) {
 
 				rules.add(negation + prefix + pattern);
 			}
-		} catch {
-			// Ignore files are optional.
-		}
+		} catch {}
 	}
 }
 
@@ -46,7 +42,6 @@ function skill_entry(dir: string, entry: Dirent) {
 	try {
 		return statSync(join(dir, entry.name));
 	} catch {
-		// Broken or cyclic link.
 		return undefined;
 	}
 }
@@ -70,7 +65,6 @@ function* skill_files(root: string) {
 		ignore_rules(rules, dir, prefix);
 		const main = entries.find((entry) => entry.name === 'SKILL.md');
 
-		// A declared skill owns the whole folder, including its support files.
 		if (
 			main &&
 			skill_entry(dir, main)?.isFile() &&
@@ -182,7 +176,6 @@ function read_skill(
 	const { description = '' } = fields;
 	const valid = description.trim().length > 0;
 
-	// Loose Markdown without skill metadata may simply be documentation.
 	if (!declared && !valid) return;
 
 	if (!valid) warn('description is required');
@@ -231,7 +224,6 @@ export function discover_skills(
 	const found = new Map<string, AgentSkill>();
 	const seen = new Set<string>();
 
-	// Search in priority order. A second path to the same file isn't a conflict.
 	function add(dir: string, scope: SkillScope) {
 		for (const path of skill_files(dir)) {
 			const key = path_key(canonical_path(path));

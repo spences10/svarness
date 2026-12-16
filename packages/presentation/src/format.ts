@@ -19,7 +19,6 @@ export function disclosure_marker(open: boolean, large = false) {
 export const line_noun = (count: number) =>
 	count === 1 ? 'line' : 'lines';
 
-// 3s ago, 2m ago, 1h ago.
 export function ago(from: number, at: number) {
 	const seconds = Math.max(0, Math.floor((at - from) / 1000));
 
@@ -31,12 +30,9 @@ export function ago(from: number, at: number) {
 	return `${Math.floor(minutes / 60)}h ago`;
 }
 
-// 9s, 2m, 1h: the age without "ago", for a header that must stay on one line.
 export const ago_short = (from: number, at: number) =>
 	ago(from, at).replace(' ago', '');
 
-// 85, 1.2k, 42k, 4.0M, 112M, 1.5B. A value that rounds up to 1000 of a
-// step reads as 1 of the next (999_999 is 1.0M, not 1000k).
 export function compact(n: number) {
 	if (n < 1000) return String(n);
 
@@ -62,18 +58,15 @@ export function compact(n: number) {
 		: `${Math.round(n / size)}${suffix}`;
 }
 
-// 42k / 200k · 21%: the context meter.
 export const meter_text = (m: ContextMeter) =>
 	`${compact(m.used)} / ${compact(m.window)} · ${m.percent}%`;
 
-// Compacted 12 turns · 84k → 9k tokens: the header of a compaction card.
 export const compaction_label = (c: Compaction) =>
 	`Compacted ${c.turns} ${c.turns === 1 ? 'turn' : 'turns'} · ${compact(c.tokens_before)} → ${compact(c.tokens_after)} tokens`;
 
 export const money = (usd: number) =>
 	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
 
-// Live timers count completed seconds. Finished spans keep tenths under a minute.
 export function format_elapsed(ms: number) {
 	const total = Math.floor(ms / 1000);
 	const minutes = Math.floor(total / 60);
@@ -97,7 +90,6 @@ export function seconds(ms: number) {
 export const scope_label = (scope: UsageScope) =>
 	scope === 'session' ? 'This session' : 'This workspace';
 
-// The totals a usage line shows.
 export type ShownTotals = Pick<
 	UsageTotals,
 	| 'turns'
@@ -113,8 +105,6 @@ export type ShownTotals = Pick<
 const requests_text = (count: number) =>
 	`${count} ${count === 1 ? 'request' : 'requests'}`;
 
-// "12 turns · 3 requests · 8 tool calls · 1.2k in / 85 out · $0.01 · 4.2s",
-// without the scope label.
 export function usage_totals_text(t: ShownTotals) {
 	return (
 		`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'} · ` +
@@ -127,8 +117,6 @@ export function usage_totals_text(t: ShownTotals) {
 	);
 }
 
-// "suggestion x3 $0.0012, naming x1": side requests by kind, whose tokens
-// and cost are already in the totals.
 export const side_usage_text = (side: readonly SideUsage[]) =>
 	side
 		.map(
@@ -138,8 +126,6 @@ export const side_usage_text = (side: readonly SideUsage[]) =>
 		)
 		.join(', ');
 
-// "reviewer · 4 requests · 1.2k in / 85 out · $0.0012 · sandbox 1m 2s": one agent of the
-// session, whose usage is already in the totals.
 export const agent_usage_text = (agent: AgentUsage) =>
 	`${agent.name} · ${requests_text(agent.requests)} · ${tokens_text(agent.input_tokens, agent.output_tokens)}` +
 	(agent.cost_usd ? ` · ${money(agent.cost_usd)}` : '') +
@@ -147,12 +133,9 @@ export const agent_usage_text = (agent: AgentUsage) =>
 		? ` · sandbox ${seconds(agent.sandbox_ms)}`
 		: '');
 
-// "1.2k in / 85 out".
 export const tokens_text = (input: number, output: number) =>
 	`${compact(input)} in / ${compact(output)} out`;
 
-// How long a reply took: first request or tool start to last end. The same
-// span telemetry sums for /usage (the turns view in schema.sql).
 export function reply_ms({ requests, tools }: Telemetry) {
 	const spans = [...requests, ...tools];
 
@@ -162,7 +145,6 @@ export function reply_ms({ requests, tools }: Telemetry) {
 		: 0;
 }
 
-// One muted line per finished reply: model, requests, tokens, cost, time.
 export function usage_line(telemetry: Telemetry) {
 	const { requests } = telemetry;
 	const model = requests.findLast((r) => r.model)?.model;
@@ -183,10 +165,8 @@ export function usage_line(telemetry: Telemetry) {
 		.join(' · ');
 }
 
-// 0.052 -> 5.2%, 0.5 -> 50%: a share between 0 and 1.
 export const percent_text = (share: number) =>
 	`${(share * 100).toFixed(share > 0 && share < 0.1 ? 1 : 0)}%`;
 
-// 120ms, 1.5s: how long a tool call or request took.
 export const duration_text = (ms: number) =>
 	ms < 1000 ? `${Math.round(ms)}ms` : seconds(ms);

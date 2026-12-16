@@ -63,7 +63,6 @@ function open() {
 	const db = open_database(':memory:');
 	const store = open_observability(db, { redact, now: () => 5000 });
 
-	// A turn as the model records it: a request, then the turn ends.
 	const run = (ordinal: number) => {
 		store.record(where, ordinal, request);
 		store.end_turn();
@@ -136,7 +135,6 @@ test('turn_spans says whether the check passed, failed or did not finish', () =>
 		check({ status: 'passed', exit_code: 0 }),
 	);
 	store.record_outcome(where, 1, check());
-	// Killed by a signal: no exit code, and not a pass.
 	store.record_outcome(where, 2, check({ exit_code: null }));
 	store.record_outcome(
 		where,
@@ -220,7 +218,6 @@ test('a prompt with no run in the log gets no row, and a held run is written fir
 	store.record_outcome(where, 0, revert('undo'));
 	expect(rows(db, 'SELECT * FROM events')).toEqual([]);
 
-	// The request is still held in memory when the check arrives.
 	store.record(where, 0, request);
 	store.record_outcome(where, 0, check());
 	expect(rows(db, 'SELECT type FROM events ORDER BY id')).toEqual([
@@ -276,7 +273,6 @@ test('the trace draws a check as a span, red when it failed, and marks a reverte
 	expect(first.failures).toBe(1);
 	expect(first.reverted).toBe('undo');
 	expect(trace.failures).toBe(1);
-	// A stopped check has no verdict.
 	expect(second.spans[1].failed).toBe(false);
 	expect(second.reverted).toBeNull();
 
@@ -289,7 +285,6 @@ test('the trace draws a check as a span, red when it failed, and marks a reverte
 		error_text: 'boom',
 	});
 
-	// The revert row is not a span.
 	const revert_id = Number(
 		rows(db, "SELECT id FROM events WHERE type = 'revert'")[0].id,
 	);
@@ -383,8 +378,6 @@ test('a conversation records undo and rewind through the observed model', async 
 const day_ms = 86_400_000;
 const monday = Date.UTC(2026, 0, 5, 12);
 
-// A turn on Monday, then what happens to it later; the clock is the time of
-// the undo or rewind.
 function monday_turn() {
 	const db = open_database(':memory:');
 	let clock = monday;
@@ -437,11 +430,8 @@ test('an undo two days later leaves the turn on its own day', () => {
 
 	expect(store.overview(range).days).toMatchObject([
 		{ day: '2026-01-05', turns: 1 },
-		// the day of the undo has no turn
 	]);
 
-	// A range that ends on Tuesday still holds the turn, and one that
-	// starts on Wednesday does not.
 	expect(
 		store.overview({ from: 0, to: monday + day_ms }).totals.turns,
 	).toBe(1);
@@ -481,7 +471,6 @@ test('a turn with only a revert left is not in turn_spans, the totals or the tra
 	const { db, store, at } = monday_turn();
 	at(monday + 2 * day_ms);
 	store.record_outcome(where, 0, revert('undo'));
-	// Pruning by age drops the turn's request and keeps the young revert.
 	db.exec("DELETE FROM events WHERE type = 'request'");
 
 	expect(rows(db, 'SELECT * FROM turn_spans')).toEqual([]);

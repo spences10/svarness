@@ -54,14 +54,10 @@ const traces_shown = 3;
 const name_width = 22;
 const fallback_width = 96;
 
-// Columns the app's padding and scrollbar take from the terminal width.
 const notice_margin = 6;
 const error_lines = 3;
 const error_indent = '  ';
 
-// The error on up to `error_lines` lines: the first after `head`, the rest
-// indented, so the cause shows instead of being cut at the first line.
-// Each line, the first with `head`, is at most `width` columns.
 function wrap_error(
 	head: string,
 	error: string,
@@ -83,7 +79,6 @@ function wrap_error(
 	});
 }
 
-// The width failure lines wrap to: the terminal's when it is known.
 export const notice_width = (columns?: number) =>
 	columns
 		? Math.max(error_indent.length + 2, columns - notice_margin)
@@ -97,8 +92,6 @@ export function parse_range(args: string): ObservabilityRangeName {
 	return name;
 }
 
-// Ranges after `/observability `, for Tab. Undefined when there is nothing
-// to complete.
 export function range_completion(draft: string) {
 	const match = /^\/observability\s+(\S*)$/.exec(draft);
 
@@ -126,8 +119,6 @@ const report_row = (
 	role?: NoticePart['role'],
 ): NoticePart[] => [{ text, role }];
 
-// Drop the `mcp__` prefix and cut a long name in the middle, so both the
-// server at the start and the action at the end still show.
 export function table_name(name: string) {
 	const label = name.replace(/^mcp__/, '');
 

@@ -224,7 +224,7 @@ test.each([40, 110])(
 		expect(await answer).toBe('privatevalue');
 		const closed = await ui.waitForFrame((f) => !f.includes('Key?'));
 		expect(closed).not.toMatch(/private|value|Review answers/);
-		keys.pressKey('\x1b[112;1:3u'); // Late release of p.
+		keys.pressKey('\x1b[112;1:3u');
 		keys.pressKey('b');
 		await frame('│ b');
 		expect(seen).toEqual(['b']);
@@ -280,7 +280,7 @@ test('a full set of tabs can be reviewed on a short screen', async () => {
 	const first = await frame('Review answers');
 	expect(first).toContain('Package 1?');
 	expect(first).not.toContain('Package 8?');
-	keys.pressKey('\x1b[F'); // End
+	keys.pressKey('\x1b[F');
 	await frame('Package 8?');
 	keys.pressEnter();
 	expect(await result).toMatchObject({
@@ -308,7 +308,6 @@ test('a question opens a picker, and Enter on a choice answers it', async () => 
 
 test('a question wider than the title in cells stays visible on resize', async () => {
 	const { ui, questions, keys, frame, other } = await screen();
-	// 45 characters but 48 cells. The title needs six more for its border.
 	const prompt = 'Which package contains 日本語 translation tests?';
 	const answer = put(questions, { question: prompt });
 	expect(await frame('Other…')).toContain(prompt);
@@ -352,7 +351,6 @@ test('multi-select: Space ticks, the cursor stays, and Enter answers the ticked'
 	keys.pressArrow('down');
 	keys.pressKey(' ');
 
-	// The cursor is on web, not back at the top.
 	expect(await frame('[x] web')).toContain('› [x] web');
 	keys.pressEnter();
 	expect(await answer).toEqual({
@@ -425,7 +423,6 @@ test('stopping the turn closes the question panel', async () => {
 async function behind_settings(signal?: AbortSignal) {
 	const screen_state = await screen();
 	const { ui, keys, frame, questions } = screen_state;
-	// Leave the composer's title visible below settings.
 	ui.resize(110, 46);
 	await keys.typeText('/settings');
 	keys.pressEnter();

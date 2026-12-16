@@ -23,8 +23,6 @@ function span_color(color: RGBA) {
 	);
 }
 
-// Only rows changed since the previous frame. Preserve OpenTUI's
-// measured column counts, not the JS lengths of the text runs.
 export function capture_tape(ui: Screen, viewport: ReelViewport) {
 	const { cols, rows } = viewport;
 	const styles: ReelStyle[] = [];

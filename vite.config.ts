@@ -1,12 +1,6 @@
 import { defineConfig } from 'vite-plus';
 import { projects } from './tools/vitest/projects.ts';
 
-// Installed agent tooling, the vendored lint plugin and the eval case
-// fixtures (files a model edits during an eval, some of them
-// deliberately wrong; packages/eval/cases/**/fixture/.oxlintrc.json is
-// the lint the checks use on them) are not application source, so they
-// are not linted. They are still formatted, so format on save works in
-// them.
 const not_owned = [
 	'.claude/**',
 	'**/.svelte-kit/**',
@@ -14,7 +8,6 @@ const not_owned = [
 	'packages/eval/cases/**/fixture/**',
 ];
 
-// Every rule in tools/oxlint/anti-slop, at one level.
 const anti_slop = (level: 'error' | 'off') =>
 	Object.fromEntries(
 		[
@@ -67,19 +60,11 @@ export default defineConfig({
 		rules: {
 			'oxc/no-accumulating-spread': 'error',
 			...anti_slop('error'),
-			// Length limits are in tools/checks/size.ts, which can hold
-			// existing code to its current size; these two cannot.
 			'max-depth': ['error', { max: 4 }],
 			'max-params': ['error', { max: 6 }],
 		},
-		// Existing code that predates a rule. Each list names the files, so
-		// the rule applies to everything else; shrink the lists, never grow
-		// them.
 		overrides: [
 			{
-				// validate.ts casts the Svelte AST it parses; store.test.ts
-				// passes a deliberately invalid message to prove the store
-				// rejects it.
 				files: [
 					'packages/history/src/store.test.ts',
 					'packages/model/src/access.test.ts',
@@ -88,9 +73,6 @@ export default defineConfig({
 				rules: { 'anti-slop/no-chained-type-assertions': 'off' },
 			},
 			{
-				// Open dictionary or anonymous object types that hide known
-				// keys. Name the type or use satisfies, then remove the file
-				// from this list.
 				files: [
 					'packages/app/src/composer/attachments.ts',
 					'packages/app/src/session-services.test.ts',
@@ -104,9 +86,6 @@ export default defineConfig({
 				rules: { 'anti-slop/no-known-value-widening': 'off' },
 			},
 			{
-				// typeof branches on untrusted input (model output, wire
-				// messages, markdown nodes). Parse at the boundary, then
-				// remove the file from this list.
 				files: [
 					'packages/ui/src/code.svelte',
 					'packages/ui/src/markdown.svelte',
@@ -139,9 +118,6 @@ export default defineConfig({
 				rules: { 'anti-slop/no-runtime-typeof': 'off' },
 			},
 			{
-				// Parameters typed unknown that are parsed inside the
-				// function. Parse at the boundary, then remove the file from
-				// this list.
 				files: [
 					'apps/terminal/src/app.svelte',
 					'apps/terminal/src/login-panel.svelte',
@@ -167,8 +143,6 @@ export default defineConfig({
 				rules: { 'anti-slop/no-unknown-parameters': 'off' },
 			},
 			{
-				// Functions that return unknown for untrusted data. Return a
-				// parsed type, then remove the file from this list.
 				files: [
 					'packages/domain/src/contracts.ts',
 					'packages/local/src/codemode.ts',
@@ -176,8 +150,6 @@ export default defineConfig({
 				rules: { 'anti-slop/no-unknown-returns': 'off' },
 			},
 			{
-				// Dictionaries of unknown values for untrusted JSON. Give them
-				// a value type, then remove the file from this list.
 				files: [
 					'apps/terminal/src/directives/directives.test.ts',
 					'apps/terminal/src/views.ts',
@@ -191,9 +163,6 @@ export default defineConfig({
 				rules: { 'anti-slop/no-unsafe-dictionary-type': 'off' },
 			},
 			{
-				// Type assertions written before the SAFETY: comment rule. Add
-				// the comment where the assertion is touched, then remove the
-				// file from this list.
 				files: [
 					'apps/terminal/src/directives/directives.test.ts',
 					'packages/app/src/settings/settings.svelte.ts',

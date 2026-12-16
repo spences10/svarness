@@ -10,16 +10,12 @@ import * as v from 'valibot';
 
 type Environment = Record<string, string | undefined>;
 
-// Where svarness keeps its files: ${XDG_STATE_HOME:-~/.local/state}/svarness.
 export const state_dir = (env: Environment = process.env) =>
 	join(
 		env.XDG_STATE_HOME || join(homedir(), '.local', 'state'),
 		'svarness',
 	);
 
-// $XDG_CONFIG_HOME/svarness/config.json, beside auth.json. Settings live in
-// the database, so the one setting that says where the database is has to
-// live outside it.
 export const config_file = (env: Environment = process.env) =>
 	join(
 		env.XDG_CONFIG_HOME || join(homedir(), '.config'),
@@ -34,8 +30,6 @@ export type DatabaseLocation = {
 	source: DatabaseSource;
 };
 
-// config.json holds svarness's settings that cannot live in the database.
-// Other keys are kept as they are.
 const config_schema = v.looseObject({
 	database_path: v.optional(v.pipe(v.string(), v.minLength(1))),
 });
@@ -67,12 +61,9 @@ function read_config(env: Environment): Config {
 	}
 }
 
-// The database path saved in config.json, if there is one.
 export const saved_database_path = (env: Environment = process.env) =>
 	read_config(env).database_path;
 
-// The database file in use, and where that came from: SVARNESS_DB_PATH, then
-// the path saved in config.json, then state.db in the state folder.
 export function database_location(
 	env: Environment = process.env,
 ): DatabaseLocation {
@@ -89,8 +80,6 @@ export function database_location(
 	};
 }
 
-// The absolute path a typed one means; ~/ is the home folder. Throws for a
-// relative path, which would depend on where svarness was started.
 export function absolute_database_path(text: string) {
 	const path = text.trim().replace(/^~(?=\/|$)/, homedir());
 
@@ -102,9 +91,6 @@ export function absolute_database_path(text: string) {
 	return path;
 }
 
-// Saves the database path, or clears it for undefined. The other keys of
-// config.json stay. The file is private, as auth.json is. The database is
-// not moved or copied.
 export function save_database_path(
 	path: string | undefined,
 	env: Environment = process.env,

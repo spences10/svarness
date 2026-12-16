@@ -6,24 +6,16 @@ import { create_workspace_tools } from './workspace-tools.ts';
 import { open_worktree, type WorktreeResult } from './worktree.ts';
 
 export type WorkspacePortsOptions = {
-	/** Read on every call, so it follows the settings. */
 	hidden_env?: () => readonly string[];
-	/** Where worktrees live; see `open_worktree`. */
 	worktrees?: string;
 };
 
 export type CheckoutPorts = Required<
 	Pick<ConversationOptions, 'writer' | 'shell' | 'views'>
 > & {
-	/** Read, list and codemode in the checkout, for the model. */
 	tools: Pick<WorkspaceTools, 'read' | 'list' | 'codemode'>;
 };
 
-/**
- * The ports of a conversation working in `cwd`, built as the app builds
- * them for the user's own checkout: the read tools and writer, the shell
- * with its hidden environment, and the view runner.
- */
 export async function create_workspace_ports(
 	cwd: string,
 	options: WorkspacePortsOptions = {},
@@ -43,7 +35,6 @@ export async function create_workspace_ports(
 	};
 }
 
-/** The shell for `root`, also used for the user's own checkout. */
 export function create_command_ports(
 	root: string,
 	options: Omit<WorkspacePortsOptions, 'worktrees'> = {},
@@ -56,22 +47,15 @@ export function create_command_ports(
 	};
 }
 
-/** An agent's own checkout with its ports; the shape `Team` opens. */
 export type WorktreeWorkspace = {
-	/** The checkout's folder. */
 	root: string;
 	ports: CheckoutPorts;
 	branch: string;
 	notes: string[];
-	/** What the agent is told with its task: where it works. */
 	intro: string;
 	close(): Promise<WorktreeResult>;
 };
 
-/**
- * Opens a worktree of the repository `cwd` is in for the named agent
- * and roots its ports there.
- */
 export function create_worktree_opener(
 	cwd: string,
 	options: WorkspacePortsOptions = {},

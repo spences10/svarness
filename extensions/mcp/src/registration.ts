@@ -18,7 +18,6 @@ export function mcp_registration(slot: McpSlot | undefined) {
 			try {
 				api.register_tools(session.tools());
 			} catch (error) {
-				// A rejected replacement must not leave disconnected tools live.
 				api.register_tools([]);
 				api.notify(`MCP tools unavailable: ${String(error)}`);
 			}

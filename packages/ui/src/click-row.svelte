@@ -28,13 +28,10 @@
 		theme: ThemeColors;
 		fg?: string;
 		open?: boolean;
-		// Activity rows have no hint or inset.
 		brief?: boolean;
 		foldable?: boolean;
-		// Commands also toggle via Ctrl+O, so their run owns the state.
 		ontoggle?: () => void;
 		click_body?: boolean;
-		// Show any output labels along with the first line of content.
 		lead?: number;
 		header?: Snippet<[boolean, (() => void) | undefined, string]>;
 		collapsed?: Snippet;
@@ -51,8 +48,6 @@
 		else flipped = !flipped;
 	}
 
-	// Measure the laid-out body, including wrapped text and nested rows.
-	// Only the outer box is clipped; closed rows don't keep a hidden tree.
 	let height = $state(full_duration_rows);
 	let preview_height = $state(0);
 	const base = $derived(collapsed ? preview_height : lead);

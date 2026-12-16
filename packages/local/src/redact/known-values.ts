@@ -1,5 +1,3 @@
-// Exact values svarness holds (stored keys), matched raw and in the
-// encodings tool output tends to show them in. Ported from pi-redact.
 import { Buffer } from 'node:buffer';
 import {
 	escape_regexp,
@@ -7,11 +5,8 @@ import {
 	type RedactionSpan,
 } from './patterns.ts';
 
-// Shorter values would mask ordinary words.
 export const min_known_length = 8;
 
-// Raw, JSON-escaped, percent-encoded, base64 and base64url forms, longest
-// first so a longer form wins over its prefix.
 export function known_value_forms(
 	values: readonly string[],
 ): string[] {
@@ -32,18 +27,14 @@ export function known_value_forms(
 					part.toLowerCase(),
 				),
 			);
-		} catch {
-			// Lone surrogates have no URI encoding; raw and JSON forms still match.
-		}
+		} catch {}
 	}
 
 	return [...forms].sort((left, right) => right.length - left.length);
 }
 
-// The value list as a key, and one pattern for all its forms.
 type KnownForms = { key: string; pattern?: RegExp };
 
-// The forms of the last value list, rebuilt only when it changes.
 let cached: KnownForms = { key: '' };
 
 function forms_pattern(values: readonly string[]) {
@@ -86,7 +77,6 @@ export function find_known_value_spans(
 	) {
 		const start = match.index;
 		const end = start + match[0].length;
-		// Include overlapping matches, not only disjoint ones.
 		pattern.lastIndex = start + 1;
 
 		while (
@@ -96,11 +86,9 @@ export function find_known_value_spans(
 			marker_index++;
 		const first = markers[marker_index];
 
-		// Inside a marker already produced: nothing to mask.
 		if (first && first.start <= start && end <= first.end) continue;
 		const span = { start, end, label: 'Known Secret' };
 
-		// A match crossing a marker consumes it, so a second pass is stable.
 		for (
 			let index = marker_index;
 			index < markers.length && markers[index].start < end;

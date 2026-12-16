@@ -1,13 +1,11 @@
 export type TreeEntry = { name: string; children: TreeEntry[] };
 
 export type TreeLine = {
-	// Connector prefix such as "│  ├─ ".
 	prefix: string;
 	name: string;
 	folder: boolean;
 };
 
-// Flattens a tree to lines with ├─ └─ │ connectors.
 export function tree_lines(
 	entries: readonly TreeEntry[],
 	trail = '',

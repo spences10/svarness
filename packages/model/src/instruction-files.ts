@@ -25,15 +25,10 @@ function instruction_in(dir: string) {
 					path,
 					content: readFileSync(path, 'utf8').replace(/^\uFEFF/, ''),
 				};
-		} catch {
-			// An unreadable candidate does not mask the next one.
-		}
+		} catch {}
 	}
 }
 
-// A linked worktree nested inside its main checkout can have a second
-// copy of the same instructions. Only the identically named file in that
-// checkout is shadowed, not instructions from intervening directories.
 function main_checkout(dir: string) {
 	const marker = join(dir, '.git');
 
@@ -64,9 +59,7 @@ function main_checkout(dir: string) {
 			within_folder(main, checkout)
 		)
 			return main;
-	} catch {
-		// Ordinary checkouts and submodules have no shared worktree directory.
-	}
+	} catch {}
 }
 
 export function instruction_files(

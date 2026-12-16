@@ -1,7 +1,3 @@
-// agent_spawn with a sandbox workspace, end to end with the offline
-// provider: the repository goes in, the agent's tools run there and not on
-// the parent's ports, and stopping it brings its changes back on a branch
-// before the sandbox is deleted.
 import type {
 	ChatModel,
 	CommandRunner,
@@ -50,7 +46,6 @@ const setup = new SandboxSetup({
 
 setup.add_providers([offline_test_entry]);
 
-// The parent's own ports; an agent in a sandbox must not touch them.
 const refused = () => {
 	throw new Error('The parent’s port was used.');
 };
@@ -67,7 +62,6 @@ const parent_shell: CommandRunner = {
 	run: refused,
 };
 
-// An agent's model that writes a file and runs a command, then replies.
 function working() {
 	const inputs: ReplyInput[] = [];
 	const results: string[] = [];
@@ -152,7 +146,6 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	const agent = team.agent('ada')!;
 
 	await until(() => agent.status === 'idle');
-	// Its file change and its command ran in the sandbox.
 	expect(agent_model.results[0]).toContain('a.txt');
 	expect(agent_model.results[1]).toContain('Exit code 0');
 	expect(git('branch', '--list', 'agents/*')).toBe('');
@@ -160,15 +153,11 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	const sandboxes = join(base, 'config', 'sandboxes');
 
 	expect(readdirSync(sandboxes)).toHaveLength(1);
-	// A live agent's sandbox is not left over.
 	expect((await setup.left_over()).sandboxes).toEqual([]);
 
-	// Time is counted from the open, and shown per agent.
 	expect(setup.time_of('ada')).toBeGreaterThanOrEqual(0);
 	expect(setup.time_of('nobody')).toBeUndefined();
 
-	// Another window's clean-up, as another process: the claim names a
-	// running process that is not it.
 	const other = new SandboxSetup({
 		auth_path: join(base, 'config', 'auth.json'),
 		cwd: repo,
@@ -206,7 +195,6 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	expect(agent.result!.diffstat).toContain('b.txt');
 	expect(git('show', 'agents/ada:b.txt')).toBe('b\n');
 	expect(readdirSync(sandboxes)).toEqual([]);
-	// The checkout is untouched.
 	expect(existsSync(join(repo, 'a.txt'))).toBe(false);
 	expect(git('status', '--porcelain')).toBe('');
 	team.dispose();

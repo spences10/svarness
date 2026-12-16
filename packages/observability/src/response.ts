@@ -11,9 +11,6 @@ import type { Redact } from './payload.ts';
 const digest = (text: string) =>
 	createHash('sha256').update(text).digest('hex');
 
-// One saved assistant message can contain many model calls and tool receipts.
-// Record only the location and fingerprint of this call's masked visible text.
-// Thinking and tool arguments never enter the accumulator.
 export function response_ranges(
 	messages: () => readonly ChatMessage[],
 	redact: Redact,
@@ -47,7 +44,6 @@ export function response_ranges(
 				response_hash: digest(response),
 			};
 		} catch {
-			// Failure to describe an optional preview must not stop a reply.
 			return event;
 		}
 	};
@@ -65,8 +61,6 @@ const response_range = v.object({
 	response_hash: v.string(),
 });
 
-// Always mask the entire message before slicing. A changed transcript, a new
-// redaction rule or a truncated event must not reveal a neighbouring call.
 export function matched_response(
 	payload: JsonValue | undefined,
 	masked: string,

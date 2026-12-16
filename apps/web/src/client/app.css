@@ -1,4 +1,3 @@
-/* LayerChart's scoped component styles use this layer order. */
 @layer theme, base, components, utilities;
 :root {
 	--color-surface-100: var(--surface);

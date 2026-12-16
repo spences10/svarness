@@ -2,12 +2,9 @@ import { decide_trust, type TrustStore } from '@svarness/model';
 import { isAbsolute, relative } from 'node:path';
 
 export type CasesTrustInput = {
-	// The project folder, a real path.
 	workspace: string;
 	cases: string;
-	// --approve (true) or --no-approve (false), for this run.
 	override?: boolean;
-	// The Project trust setting: ask, always or never.
 	setting: string;
 	store: TrustStore;
 };
@@ -18,15 +15,6 @@ const in_project = (workspace: string, path: string) => {
 	return from !== '' && !from.startsWith('..') && !isAbsolute(from);
 };
 
-/**
- * Why a cases directory may not run, or undefined when it may. Cases
- * inside the project are project files that start programs (`setup` and
- * `checks` run as you), so they follow the folder's trust exactly as
- * `.svarness/mcp.json` does (`decide_trust` in `@svarness/model`): the
- * command line, then a saved decision for the folder or a parent, then
- * the Project trust setting. A directory outside the project is one the
- * command line named, so it needs no decision.
- */
 export function cases_trust_problem(
 	input: CasesTrustInput,
 ): string | undefined {

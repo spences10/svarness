@@ -3,11 +3,8 @@ import type { Choice } from './commands/commands.ts';
 import { range_completion } from './commands/observability-command.ts';
 import { storage_completion } from './commands/storage-command.ts';
 
-// Short names that do not start the source name.
 const aliases = new Map([['status', 'git_status']]);
 
-// A source by exact name, alias, or the one source whose name starts with the
-// text (`git` is `git_status`). Several matches resolve to none.
 export function find_source<T extends { name: string }>(
 	name: string | undefined,
 	sources: readonly T[],
@@ -26,15 +23,11 @@ export function find_source<T extends { name: string }>(
 }
 
 export type WatchCompletion = {
-	// The text being completed, replaced by the chosen option's id.
 	query: string;
 	options: Choice[];
-	// The picker's heading; `/watch` when absent.
 	title?: string;
 };
 
-// Source names after `/watch `, then `key=` arguments the source takes and the
-// draft does not yet have. Undefined when there is nothing to complete.
 export function watch_completion(
 	draft: string,
 	sources: readonly WidgetSourceInfo[],
@@ -79,8 +72,6 @@ export function watch_completion(
 	return options.length ? { query, options } : undefined;
 }
 
-// The draft with the last word replaced by a chosen option. A source name is
-// followed by a space; an argument ends at `=` for its value.
 export function apply_completion(
 	draft: string,
 	query: string,
@@ -91,8 +82,6 @@ export function apply_completion(
 	return head + option.id + (option.id.endsWith('=') ? '' : ' ');
 }
 
-// What Tab completes after a command: the sources after `/watch `, the
-// ranges after `/observability `, `compact` after `/storage `.
 export const completion_at = (
 	draft: string,
 	sources: readonly WidgetSourceInfo[],
@@ -101,9 +90,6 @@ export const completion_at = (
 	range_completion(draft) ??
 	storage_completion(draft);
 
-// A source may be a short name: `git` is `git_status`.
-// `file greet.ts`, `file path="my file.ts"`, `usage scope=workspace`. A value
-// with no key fills the first required argument that is still empty.
 export function parse_watch(
 	args: string,
 	sources: readonly WidgetSourceInfo[],

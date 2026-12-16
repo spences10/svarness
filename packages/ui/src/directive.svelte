@@ -20,7 +20,6 @@
 	import Usage from './usage.svelte';
 	import WidgetView from './widget-view.svelte';
 
-	// The View primitive hosts model-written views.
 	const directive_renderers = new Map<
 		string,
 		Component<DirectiveProps & { args: DirectiveArgs }>

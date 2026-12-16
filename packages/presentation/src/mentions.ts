@@ -1,5 +1,3 @@
-// UTF-16 offsets into the draft, not terminal cells. An unfinished quoted
-// path is a completion target, but not yet a reference in the transcript.
 function* tokens(text: string) {
 	for (const match of text.matchAll(
 		/(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"]*)/gu,
@@ -95,8 +93,6 @@ export type MentionMessage = {
 	changes?: readonly { path: string; status: string }[];
 };
 
-// Derive history from the conversation, so switching sessions or rewinding
-// also switches the recents. Nothing is saved outside the transcript.
 export function recent_mentions(messages: readonly MentionMessage[]) {
 	const paths = new Set<string>();
 

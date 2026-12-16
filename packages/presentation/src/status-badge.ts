@@ -10,7 +10,6 @@ export const badge_styles = [
 
 export const default_badge_style = badge_styles[0].value;
 
-// Used by both the settings preview and the transcript.
 export function status_badge(
 	text: string,
 	kind: string | number,

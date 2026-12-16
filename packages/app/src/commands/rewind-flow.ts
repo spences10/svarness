@@ -5,9 +5,6 @@ import type { Feedback } from '../feedback.svelte.ts';
 import type { AppServices } from '../services.ts';
 import { rewind_to } from './session-commands.ts';
 
-// Rewinds or branches at a turn and hands the turn's message and images to
-// `restore`, to edit and send again. Reports the outcome through `feedback`;
-// `alive` says whether the composer is still there to restore into.
 export async function rewind_flow(o: {
 	chat: Conversation;
 	services: AppServices | undefined;

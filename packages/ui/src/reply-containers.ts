@@ -1,8 +1,6 @@
 import { find_spec } from '@svarness/directives';
 import { MarkdownNode, type MarkdownChild } from '@svarness/markdown';
 
-// Without a container opener PFM parses ::: as the first line of a
-// paragraph. A following line can belong to that same paragraph.
 function closing_line(node: MarkdownNode) {
 	if (node.kind !== 'paragraph') return false;
 	const [line, next] = node.children;
@@ -17,8 +15,6 @@ function closing_line(node: MarkdownNode) {
 	);
 }
 
-// Look only at sibling blocks: examples in code cannot close a container,
-// and a missing close must not swallow another directive or tool receipt.
 function find_close(children: MarkdownChild[], start: number) {
 	for (let i = start + 1; i < children.length; i++) {
 		const child = children[i];
@@ -35,7 +31,6 @@ function find_close(children: MarkdownChild[], start: number) {
 	}
 }
 
-// Repair the display only. Keep the parser's nodes and saved reply intact.
 export function* reply_children(root: MarkdownNode) {
 	const children = root.children;
 
@@ -54,7 +49,6 @@ export function* reply_children(root: MarkdownNode) {
 		const match = find_close(children, i);
 
 		if (!match) {
-			// Show the body while streaming, but wait to warn until the reply ends.
 			if (root.closed) yield child;
 			continue;
 		}

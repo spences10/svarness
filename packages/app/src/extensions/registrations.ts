@@ -27,8 +27,6 @@ type ResourceApi = Pick<
 	| 'register_theme'
 >;
 
-// One file's contributions stay private until its setup finishes. The live
-// list is shared so overlapping setups can recheck names before publication.
 export class FileRegistrations {
 	readonly file: string;
 	readonly #published: readonly FileRegistrations[];
@@ -102,7 +100,6 @@ export class FileRegistrations {
 				)
 					throw new Error('Invalid skills directory.');
 
-				// Discovery reads the directory each turn, not just at setup.
 				this.skill_dirs.push(resolve(dirname(this.file), path));
 			},
 			register_tool_source: (names, read) => {

@@ -13,7 +13,6 @@ export function extension_ui(
 > {
 	const yes = 'Yes';
 
-	// Keep select labels verbatim and allow multiline confirmation details.
 	async function ask(
 		question: string,
 		options?: readonly string[],

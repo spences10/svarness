@@ -12,8 +12,6 @@
 	import HighlightedCode from '../highlighted-code.svelte';
 	import SpanEvents from '../primitives/span-events.svelte';
 
-	// What one span stored: arguments, error text, exit code, tokens, cost
-	// and output.
 	let { span }: { span: TraceSpanDetail } = $props();
 
 	const language = $derived(

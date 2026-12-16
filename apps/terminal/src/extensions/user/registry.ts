@@ -1,4 +1,3 @@
-// The terminal owns setup, publication and delivery to live extensions.
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
 import type {
@@ -21,8 +20,6 @@ import * as v from 'valibot';
 
 const default_reason = 'Blocked by an extension.';
 
-// A blocked call's reason, naming the file the block came from, so the
-// model can say which extension it was.
 export const blocked_reason = (reason: string, file: string) =>
 	`${reason} (blocked by the extension ${file})`;
 
@@ -56,11 +53,9 @@ export class UserExtensions {
 	) => ExtensionContext['ui'];
 	notify: (text: string) => void = () => {};
 
-	// The files that loaded, and why each of the others did not.
 	readonly loaded: string[] = [];
 	readonly failed: { file: string; error: string }[] = [];
 
-	// Package files move on update. Keep their settings and secrets by entry.
 	readonly package_ids = new Map<string, string>();
 
 	identity(file: string) {
@@ -82,7 +77,6 @@ export class UserExtensions {
 			const stop = trust.listen(() => {
 				const trusted = trust.trusted() === true;
 
-				// A pending setup receives only the latest change, after publication.
 				for (const file of this.#starting) file.decision = trusted;
 
 				for (const file of this.#files)
@@ -133,7 +127,6 @@ export class UserExtensions {
 		return undefined;
 	}
 
-	// A broken lifecycle handler must not prevent the others from running.
 	async #deliver(file: string, label: string, run: () => void) {
 		try {
 			await Promise.resolve(run());
@@ -163,7 +156,6 @@ export class UserExtensions {
 		this.notify = () => {};
 	}
 
-	// Only the mounted terminal supplies a context. Scratch loads never do.
 	ready(context: ExtensionContextFor) {
 		if (this.#context || this.signal.aborted) return;
 		this.#context = context;
@@ -184,7 +176,6 @@ export class UserExtensions {
 		}
 	}
 
-	// Publish all contributions together, only after setup succeeds.
 	async register(
 		setup: (api: ExtensionApi) => void | Promise<void>,
 		source = '',
@@ -362,10 +353,6 @@ export class UserExtensions {
 		return notes.join('\n\n') || undefined;
 	}
 
-	// The handlers as one pair of hooks. `ready` settles when the files have
-	// loaded, so a call made while they load still meets them. The first
-	// handler that blocks wins; each result handler sees the text the one
-	// before it left.
 	hooks(
 		ready: () => Promise<void>,
 		context: (

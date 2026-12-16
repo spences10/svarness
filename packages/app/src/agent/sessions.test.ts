@@ -20,7 +20,6 @@ const record = (input_tokens: number): RequestRecord => ({
 	cost_usd: input_tokens / 1000,
 });
 
-// A model that makes one tool call and one request, then answers.
 const model = (input_tokens: number): ChatModel => ({
 	async reply({ on_event }) {
 		on_event({ type: 'tool_start', call_id: 'c', name: 'read_file' });
@@ -78,7 +77,6 @@ test('an agent that ends before its coordinator is saved is saved when the coord
 	const s = open();
 
 	try {
-		// The coordinator is mid-turn, so nothing is saved yet.
 		const agent = s.team.spawn({
 			name: 'scout',
 			task: 'look',
@@ -179,7 +177,6 @@ test('a session’s usage includes its agents, a line each', async () => {
 			tools: 1,
 			input_tokens: 2000,
 		});
-		// 1000 in the coordinator's reply, 2000 in the agent's.
 		expect(session.totals).toMatchObject({
 			turns: 2,
 			requests: 2,
@@ -187,7 +184,6 @@ test('a session’s usage includes its agents, a line each', async () => {
 			input_tokens: 3000,
 		});
 
-		// The workspace sums the agent once, as a session of its own.
 		const workspace = s.session.services.usage('workspace');
 		expect(workspace.totals.input_tokens).toBe(3000);
 		expect(workspace.agents).toBeUndefined();

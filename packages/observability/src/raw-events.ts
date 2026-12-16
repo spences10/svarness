@@ -30,8 +30,6 @@ export function raw_event(
 ): TraceRawEvent {
 	const payload = parse_stored(row.payload_json) ?? null;
 
-	// Arguments and output are masked before storage. Older logs kept
-	// metadata such as request errors and call IDs verbatim.
 	if (object_payload(payload)) {
 		for (const [key, value] of Object.entries(payload)) {
 			if (
@@ -57,7 +55,6 @@ export function raw_event(
 	};
 }
 
-// Dot paths address object keys and array positions, not inherited properties.
 function at_path(value: JsonValue, path: string) {
 	for (const key of path.split('.')) {
 		if (Array.isArray(value)) {
@@ -108,8 +105,6 @@ function matches(part: string) {
 		text.includes(needle);
 }
 
-// Keep payloads on the server. Page through the trace by row ID so even a
-// session full of large results needs only one small batch in memory.
 export function search_events(
 	db: Database,
 	session: string,

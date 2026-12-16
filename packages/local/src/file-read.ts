@@ -1,12 +1,9 @@
-// Reading a file with the limits the model's file tools share.
 import { write_bytes } from '@svarness/domain';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { has_control, read_bytes } from './file-checks.ts';
 import { coded, TooLarge } from './read-failure.ts';
 
-// The UTF-8 text of the file at `path`, at most `limit` bytes of it.
-// Symlinks are followed.
 export async function read_file(
 	path: string,
 	signal: AbortSignal,
@@ -14,7 +11,6 @@ export async function read_file(
 ) {
 	signal.throwIfAborted();
 
-	// Non-blocking, so opening a FIFO nobody writes to does not hang.
 	const file = await open(
 		path,
 		constants.O_RDONLY | constants.O_NONBLOCK,
@@ -25,7 +21,6 @@ export async function read_file(
 
 		if (info.isDirectory()) throw coded('EISDIR');
 
-		// A device, socket or FIFO has no end to read to.
 		if (!info.isFile()) throw new Error('Expected a regular file.');
 
 		if (info.size > limit) throw new TooLarge(limit);
@@ -67,13 +62,15 @@ export async function read_file(
 	}
 }
 
-// The text of a file that may exist: null when it does not.
 export async function file_text(path: string, signal: AbortSignal) {
 	try {
 		return await read_file(path, signal, write_bytes);
 	} catch (error) {
-		// SAFETY: open rejects with a NodeJS.ErrnoException.
-		if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+		if (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ENOENT'
+		)
 			return null;
 		throw error;
 	}

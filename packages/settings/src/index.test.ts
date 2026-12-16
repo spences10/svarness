@@ -13,7 +13,6 @@ test('settings are stored, replaced and removed', () => {
 	store.setSetting('model', undefined);
 	expect(store.getSetting('theme')).toBe('light');
 	expect(store.getSetting('model')).toBeUndefined();
-	// Reopening on the same database keeps the data.
 	expect(open_settings(db).getSetting('theme')).toBe('light');
 });
 

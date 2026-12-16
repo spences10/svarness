@@ -1,4 +1,3 @@
-<!-- Text with the words of a search marked. -->
 <script lang="ts">
 	import { marked_parts } from '#lib/docs/highlight.ts';
 

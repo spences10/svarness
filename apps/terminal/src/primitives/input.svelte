@@ -21,8 +21,6 @@
 		cursor_color,
 	}: InputProps = $props();
 
-	// A secret has no input element: its characters are taken from the keys and
-	// the paste, and only dots are drawn.
 	onKeyPress((key) => {
 		if (!masked || !focused) return;
 

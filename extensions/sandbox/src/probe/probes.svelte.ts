@@ -1,3 +1,4 @@
+import { createSubscriber } from 'svelte/reactivity';
 import type { ProviderEntry } from '../providers/index.ts';
 import type { SandboxKeys } from '../setup/keys.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
@@ -13,11 +14,15 @@ type ProbeDeps = {
 	entries?: readonly ProviderEntry[];
 };
 
-// Probe images in the background, one run at a time. A request during
-// a run starts another pass with the latest settings and keys.
 export class Probes {
-	// Counts saved results, so panels showing `results` follow them.
-	#saved = $state(0);
+	#update?: () => void;
+	readonly #subscribe = createSubscriber((update) => {
+		this.#update = update;
+
+		return () => {
+			this.#update = undefined;
+		};
+	});
 	running = $state(false);
 	#again = false;
 	#force = false;
@@ -28,15 +33,11 @@ export class Probes {
 	}
 
 	get results(): ProbeResults {
-		// oxlint-disable-next-line no-meaningless-void-operator -- reads the state so this getter reruns when it changes
-		void this.#saved;
+		this.#subscribe();
 
 		return read_probe_results(this.#deps.path);
 	}
 
-	// Probes what is due; `force` probes every listed image. Resolves
-	// when it and any request made meanwhile are done, with how many
-	// images were probed. Rejects when the keys file fails its checks.
 	async run(force = false): Promise<number> {
 		this.#again = true;
 		this.#force ||= force;
@@ -64,7 +65,7 @@ export class Probes {
 					force: forced,
 					probe: this.#deps.probe,
 					entries: this.#deps.entries,
-					on_result: () => (this.#saved += 1),
+					on_result: () => this.#update?.(),
 				});
 			}
 		} finally {
@@ -75,8 +76,6 @@ export class Probes {
 		return count;
 	}
 
-	// For a start or a change of settings or keys: errors are for
-	// `/sandbox` to show, not for the background to raise.
 	soon() {
 		this.run().catch(() => undefined);
 	}

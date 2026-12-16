@@ -17,7 +17,6 @@ const total = (
 	field: (request: RequestReply) => number,
 ) => requests.reduce((sum, request) => sum + field(request), 0);
 
-/** What a turn's model requests used and cost. */
 export const request_totals = (
 	requests: readonly RequestReply[],
 ) => ({
@@ -34,13 +33,10 @@ export type TurnOptions = {
 	notice?: (text: string) => void;
 	tools?: 'read' | 'edit' | 'full';
 	on_round?: (round: readonly unknown[]) => string | undefined;
-	// Tool rounds the turn may make before it is ended.
 	rounds: number;
-	// Wall-clock limit for the turn.
 	timeout_ms: number;
 	session_id: string;
 	ordinal_offset?: number;
-	// Where its events go; the workspace label they carry.
 	store?: ObservabilityStore;
 	workspace_label: string;
 };
@@ -51,12 +47,6 @@ export type TurnResult = {
 	requests: RequestReply[];
 };
 
-/**
- * The model with the loop's own events recording, and no side requests
- * (suggestions, naming, compaction). An eval turn is given `rounds` tool
- * rounds: a request for more ends it with an error, so a looping model
- * does not run until the time limit.
- */
 function recording(
 	model: ChatModel,
 	requests: RequestReply[],
@@ -104,11 +94,6 @@ function recording(
 	};
 }
 
-/**
- * One svarness turn with no UI: the prompt through the conversation loop,
- * with the workspace tools and the shell in `dir`. A
- * turn that fails is returned with its error, not thrown.
- */
 export async function headless_turn(
 	dir: string,
 	prompt: string,
@@ -155,7 +140,6 @@ export async function headless_turn(
 	try {
 		signal?.throwIfAborted();
 		await conversation.send(prompt);
-		// Conversation handles a stopped reply; the eval must still reject.
 		signal?.throwIfAborted();
 		const error = timed_out ? 'Turn timed out.' : conversation.error;
 

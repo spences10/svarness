@@ -19,8 +19,6 @@ const switch_key = (id: string) => `extension:${id}`;
 const preference_key = (id: string) =>
 	id === 'ask-user' ? 'ask_user' : switch_key(id);
 
-// A switch is registered before the extension starts, even if it is off.
-// The saved choice and the running session can differ until /reload.
 export class ExtensionSettings {
 	readonly #store?: SettingsStore;
 	readonly #settings?: Pick<Settings, 'ask_user' | 'set'>;
@@ -36,8 +34,6 @@ export class ExtensionSettings {
 	}
 
 	active(id: string): boolean {
-		// The ask_user tool is offered per turn. Its panel also serves the
-		// app's own questions and remains mounted when the tool is off.
 		if (id === 'ask-user' && this.#settings)
 			return this.#settings.ask_user === 'on';
 

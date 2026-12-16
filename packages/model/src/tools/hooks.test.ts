@@ -62,7 +62,6 @@ test('a before hook sees a built-in call and its reason blocks it', async () => 
 
 	expect(blocked.result.isError).toBe(true);
 	expect(text_of(blocked.result)).toBe('Blocked by my extension.');
-	// The tool did not run.
 	expect(read).toEqual([]);
 
 	const allowed = await run_call(

@@ -11,7 +11,6 @@ const source_text: Record<DatabaseSource, string> = {
 	default: 'default',
 };
 
-// 1.4 MB, 812 KB, 0 B: binary units, one decimal from MB up.
 export function size_text(bytes: number) {
 	if (bytes < 1024) return `${bytes} B`;
 
@@ -41,8 +40,6 @@ export function storage_text({
 	].join('\n');
 }
 
-// /storage: the database's file, size and row counts. /storage compact
-// rewrites the file so deleted rows give their space back.
 export function storage_notice(
 	services: Pick<AppServices, 'storage'> | undefined,
 	args: string,
@@ -68,8 +65,6 @@ export function storage_notice(
 	}
 }
 
-// `compact` after `/storage `, for Tab. Undefined when there is nothing to
-// complete.
 export function storage_completion(draft: string) {
 	const match = /^\/storage\s+(\S*)$/.exec(draft);
 

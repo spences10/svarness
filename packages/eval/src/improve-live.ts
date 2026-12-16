@@ -16,11 +16,8 @@ import { results_schema } from './results.ts';
 import type { ModelSource } from './run.ts';
 import { headless_turn } from './turn.ts';
 
-// Output kept from a command, for the gate's detail and errors.
 const max_output = 20_000;
 
-// The proposer may need many tool rounds and a long time: it reads the
-// repo, edits, and runs the checks.
 const proposer_rounds = 120;
 const proposer_timeout_ms = 45 * 60_000;
 
@@ -61,8 +58,6 @@ async function must(dir: string, argv: readonly string[]) {
 	return result.output;
 }
 
-// What a failed run did: its failed spans with their error text and
-// arguments, and the last few calls before the turn ended.
 function run_evidence(
 	store: ObservabilityStore,
 	failure: EvalFailure,
@@ -130,8 +125,6 @@ async function remove_worktree(
 	if (branch) await run_argv(repo, ['git', 'branch', '-D', branch]);
 }
 
-// Runs the worktree's own runner, so the candidate harness is what is
-// measured. PWD is where its relative paths start.
 async function run_suite(
 	config: LiveConfig,
 	dir: string,
@@ -162,7 +155,6 @@ async function run_suite(
 	);
 }
 
-// The proposer's failed tool calls: svarness rough edges it ran into.
 function tool_errors_of(
 	store: ObservabilityStore,
 	session_id: string,
@@ -237,7 +229,6 @@ async function open_pr(
 	return (await must(dir, argv)).trim();
 }
 
-/** The ports against git, pnpm, the model provider and GitHub. */
 export function live_ports(config: LiveConfig): ImprovePorts {
 	return {
 		add_worktree: (branch, ref) =>

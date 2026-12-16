@@ -26,90 +26,55 @@ import {
 } from './mailbox.svelte.ts';
 import { agent_own_tools, coordinator_tool_names } from './tools.ts';
 
-/**
- * Where an agent works: the parent's checkout, a worktree of its own, or
- * a sandbox at the provider with this id.
- */
 export type AgentPlace = 'here' | 'worktree' | (string & {});
 
-/** An agent's own checkout, as the app opens it. */
 export type OpenedWorkspace = AgentWorkspace & {
-	/** The ports rooted in the checkout. */
 	ports: WorkspacePorts;
-	/** What the coordinator should know, such as changes left behind. */
 	notes?: readonly string[];
-	/** What the agent is told after its task, such as where it works. */
 	intro?: string;
 };
 
-/** Opens a checkout for the named agent; rejects with the reason it cannot. */
 export type OpenWorkspace = (
 	name: string,
 ) => Promise<OpenedWorkspace>;
 
-/** The sandbox providers an agent can be started in. */
 export type SandboxPlaces = {
-	/** Provider ids ready now (a key, allowed by the settings). */
 	providers(): readonly string[];
-	/** What the model is told about them; empty when none is ready. */
 	text(): string;
-	/** Opens a sandbox at `provider` for the named agent, the repository in it. */
 	open(provider: string, name: string): Promise<OpenedWorkspace>;
 };
 
 export type TeamOptions = {
-	/** Opens the checkout of an agent that asks for a worktree. */
 	open_workspace?: OpenWorkspace;
-	/** Lands the branch of an agent that finishes with one. Absent: the branch is just kept. */
 	branches?: BranchPort;
-	/** Sampled when the checkout closes. False: the branch is just kept. */
 	branch_prompt?: () => boolean;
-	/**
-	 * Asks the user whether to merge a branch no pull request could be
-	 * opened for; true merges it. Absent: the branch is kept.
-	 */
 	ask_merge?: (branch: MergeQuestion) => Promise<boolean>;
-	/** Opens the sandbox of an agent that asks for one. */
 	sandboxes?: SandboxPlaces;
-	/** The parent's ports, as its own conversation was built from. */
 	parent: ConversationOptions;
-	/** The model of each agent. Absent: the parent's, and none can be chosen. */
 	model_for?: ModelFor;
-	/** Agents that run at once, read when one starts. Default 4. */
 	limit?: () => number;
-	/** The coordinator's conversation, which results and questions wake. */
 	coordinator?: CoordinatorPort;
-	/** Called when an agent's turn has ended, however it ended. */
 	on_turn_end?: (agent: Agent) => void;
-	/** How long a failed agent's result waits for its checkout to close (30 s). */
 	failure_wait_ms?: number;
 };
 
-/** What an agent posts; `to` defaults to the coordinator. */
 export type Post = Pick<Mail, 'kind' | 'text' | 'commands'> & {
 	to?: string;
 };
 
 export type AgentSpec = AgentChoices & {
-	/** Unique in the team. */
 	name: string;
-	/** The first message the agent is sent. */
 	task: string;
-	/** Default `here`, the parent's checkout. */
 	workspace?: AgentPlace;
-	/** The id of the tool call that started it, for the trace. */
 	call?: string;
 };
 
-// The provider id of a sandbox place.
 const sandbox_of = (place: AgentPlace | undefined) =>
 	place === undefined || place === 'here' || place === 'worktree'
 		? undefined
 		: place;
 
-/** The agents of one coordinator, and how many run at once. */
 export class Team {
-	/** Every agent, in the order they were started, finished ones too. */
 	agents = $state.raw<Agent[]>([]);
 	readonly mailbox = new Mailbox();
 	#options: TeamOptions;
@@ -134,7 +99,6 @@ export class Team {
 		);
 	}
 
-	/** Agents running now, which count against the limit. */
 	get running() {
 		return this.agents.filter((agent) => agent.active).length;
 	}
@@ -145,37 +109,27 @@ export class Team {
 		return limit >= 1 ? limit : default_agent_limit;
 	}
 
-	/** The agents the panel shows: all but finished ones the user has moved past. */
 	get listed() {
 		return this.agents.filter((agent) => !agent.dismissed);
 	}
 
-	/** The user sent a message: finished agents leave the panel. */
 	user_sent() {
 		for (const agent of this.agents)
 			if (agent.finished) agent.dismissed = true;
 	}
 
-	/** Whether an agent can have a worktree of its own. */
 	get worktrees() {
 		return !!this.#options.open_workspace;
 	}
 
-	/** The sandbox providers an agent can be started in now. */
 	get sandbox_providers(): readonly string[] {
 		return this.#options.sandboxes?.providers() ?? [];
 	}
 
-	/** What the model is told about sandboxes; empty when none is ready. */
 	get sandbox_text() {
 		return this.#options.sandboxes?.text() ?? '';
 	}
 
-	/**
-	 * Agents whose sandbox is open: not yet closed, or closing. One whose
-	 * changes could not be brought back is not live: its sandbox is left
-	 * over for clean-up.
-	 */
 	live_sandboxes(): Set<string> {
 		return new Set(
 			this.agents
@@ -193,7 +147,6 @@ export class Team {
 		return this.agents.find((agent) => agent.name === name);
 	}
 
-	/** Adds an agent in the parent's checkout; it starts at once, or queues past the limit. */
 	spawn(spec: AgentSpec): Agent {
 		if ((spec.workspace ?? 'here') !== 'here')
 			throw new Error(
@@ -203,14 +156,12 @@ export class Team {
 		return this.#add(spec);
 	}
 
-	/** As spawn, and the agent can ask for a worktree or sandbox of its own. */
 	async open(spec: AgentSpec, signal?: AbortSignal): Promise<Agent> {
 		signal?.throwIfAborted();
 		const place = spec.workspace ?? 'here';
 
 		if (place === 'here') return this.#add(spec);
 		const opener = this.#opener(place);
-		// The refusals of spawn come before a branch or sandbox is made.
 		this.#check(spec);
 		const workspace = await opener(spec.name.trim());
 
@@ -224,7 +175,6 @@ export class Team {
 		}
 	}
 
-	// How to open `place` for an agent, or why it cannot be.
 	#opener(place: string): OpenWorkspace {
 		const { open_workspace, sandboxes } = this.#options;
 
@@ -280,7 +230,6 @@ export class Team {
 		const inherited = options.extra_tools ?? (() => []);
 		const own = agent_own_tools(this, name);
 
-		// An agent posts to the mailbox, and cannot start agents of its own.
 		options.extra_tools = () => [
 			...inherited().filter(
 				(tool) => !coordinator_tool_names.has(tool.name),
@@ -315,10 +264,6 @@ export class Team {
 		return agent;
 	}
 
-	/**
-	 * Sends an agent a message: a running one at its next tool round, an
-	 * idle one as a new turn, which queues past the limit.
-	 */
 	send(name: string, text: string) {
 		const agent = this.#named(name);
 
@@ -329,10 +274,6 @@ export class Team {
 		this.#start();
 	}
 
-	/**
-	 * Posts to the mailbox. A status only updates the sender's latest
-	 * status; a question or result wakes each recipient once.
-	 */
 	post(from: string, { to = coordinator, ...post }: Post): Mail {
 		const body = post.text.trim();
 		const recipient = to.trim() || coordinator;
@@ -373,11 +314,6 @@ export class Team {
 		return mail;
 	}
 
-	/**
-	 * The next results and questions for the coordinator from `names` (all
-	 * agents when absent). Empty at the timeout, when `signal` aborts, or
-	 * when none of them is running or queued.
-	 */
 	wait(
 		names: readonly string[] | undefined,
 		ms: number,
@@ -398,7 +334,6 @@ export class Team {
 		return this.#inbox.wait(from, idle, ms, signal);
 	}
 
-	/** Ends an agent's turn, or takes a queued one out of the queue. */
 	stop(name: string) {
 		this.#named(name).stop();
 		this.#start();
@@ -409,13 +344,11 @@ export class Team {
 		this.#start();
 	}
 
-	/** Marks an agent done, and frees its place for a queued one. */
 	finish(name: string) {
 		this.#named(name).finish();
 		this.#start();
 	}
 
-	/** Stops every agent and frees their conversations. */
 	dispose() {
 		this.#disposed = true;
 
@@ -431,7 +364,6 @@ export class Team {
 		return agent;
 	}
 
-	// Starts queued agents, oldest first, while there is room.
 	#start() {
 		if (this.#disposed) return;
 		let room = this.limit - this.running;
@@ -447,13 +379,10 @@ export class Team {
 		this.#inbox.recheck();
 	}
 
-	// A turn's final reply goes to the coordinator as the agent's result.
 	#ran(agent: Agent) {
 		try {
 			this.#options.on_turn_end?.(agent);
-		} catch {
-			// Saving an agent must not stop the team.
-		}
+		} catch {}
 
 		if (this.#disposed) return;
 

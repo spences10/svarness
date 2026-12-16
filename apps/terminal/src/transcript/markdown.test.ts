@@ -51,12 +51,12 @@ test('inline styles follow the rendering policy and braces stay literal', async 
 		const attributes = (word: string) =>
 			spans.find((s) => s.text.trim() === word)?.attributes;
 
-		expect(attributes('b')).toBe(1); // bold
-		expect(attributes('c')).toBe(4); // italic
-		expect(attributes('d')).toBe(1); // __d__ renders as strong
-		expect(attributes('e')).toBe(1); // *e* is strong
-		expect(attributes('f')).toBe(128); // strikethrough
-		expect(attributes('h')).toBe(8); // underline
+		expect(attributes('b')).toBe(1);
+		expect(attributes('c')).toBe(4);
+		expect(attributes('d')).toBe(1);
+		expect(attributes('e')).toBe(1);
+		expect(attributes('f')).toBe(128);
+		expect(attributes('h')).toBe(8);
 		expect(
 			spans.find((s) => s.text.trim() === 'g')?.fg.toInts(),
 		).toEqual(rgb(theme.warning));
@@ -338,7 +338,6 @@ test('a shrunk table keeps the border model of a fitted one', async () => {
 		const lines = text.split('\n');
 		expect(lines[0]).toMatch(/^┌─+┬─+┐$/);
 		expect(lines.at(-1)).toMatch(/^└─+┴─+┘$/);
-		// header and body rules, one between the two body rows
 		expect(lines.filter((l) => /^├─+┼─+┤$/.test(l)).length).toBe(2);
 
 		for (const line of lines.slice(1, -1))

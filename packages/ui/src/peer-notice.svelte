@@ -9,7 +9,6 @@
 	let { peer, theme }: { peer: string; theme: CodeColors } = $props();
 	const { Box, Text } = get_primitives();
 
-	// PeerInbox.notice JSON-quotes each name and body: one line per letter.
 	const count = $derived(peer.split('\n').length);
 </script>
 

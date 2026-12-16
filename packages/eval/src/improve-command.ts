@@ -33,7 +33,6 @@ function outcome_of(run: ImproveRun) {
 	return `Kept on ${run.kept.branch}${link}`;
 }
 
-/** The run summary, written beside the results files. */
 export function run_summary(run: ImproveRun, model: string): string {
 	const rounds = run.rounds.map((round) => {
 		const steps = round.steps

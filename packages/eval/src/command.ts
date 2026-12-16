@@ -1,4 +1,3 @@
-// Project evals. The repository-only `improve` command stays in cli.ts.
 import { cases_folder } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
 import { existsSync } from 'node:fs';
@@ -29,10 +28,6 @@ ${run_help('svarness')}
 
 Real runs call your model providers and bill your account.`;
 
-/**
- * The shared check scripts: copied next to the bundle by the build
- * (`dist/eval-checks`), or in this package's `checks/` from source.
- */
 export function bundled_checks_dir(
 	here: string = import.meta.dirname,
 ): string | undefined {
@@ -54,8 +49,6 @@ const project_defaults = () => ({
 	},
 });
 
-// Chat checks the session's live project trust before handing the selected
-// case to the same runner. No provider credentials or CLI switches in chat.
 export function session_workflow(
 	host: WorkflowHost,
 	access: ModelAccess,
@@ -66,11 +59,9 @@ export function session_workflow(
 	});
 }
 
-/** Runs `svarness eval <args>`; rejects with what to print. */
 export async function eval_main(
 	args: string[],
 	start: string,
-	// The Project trust setting (ask, always, never), read by the caller.
 	trust_setting: string,
 ) {
 	const [command, ...rest] = args;

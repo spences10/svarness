@@ -42,9 +42,7 @@ A trusted folder's .svarness/mcp.json may add MCP servers (/trust).`;
 export type LiveLaunch = {
 	kind: 'live';
 	cwd: string;
-	// Project trust for this run, from --approve or --no-approve.
 	approve?: boolean;
-	// Extension files named with -e, loaded for this run.
 	extensions: string[];
 	prompt?: string;
 	print?: boolean;
@@ -52,7 +50,6 @@ export type LiveLaunch = {
 	model?: string;
 	thinking?: (typeof thinking_values)[number];
 	no_session?: boolean;
-	// Without an id, open the interactive session picker.
 	resume?: string | true;
 };
 
@@ -78,7 +75,6 @@ type Launch =
 	| { kind: 'smoke' }
 	| { kind: 'version' }
 	| { kind: 'list-models' }
-	// `svarness eval ...`: no UI; the arguments after `eval`.
 	| { kind: 'eval'; args: string[] }
 	| PackageLaunch
 	| LiveLaunch;
@@ -119,7 +115,6 @@ function standalone(arg: string): Launch | undefined {
 
 	if (arg === '--demo') return { kind: 'demo' };
 
-	// Hidden: check an installed package without a terminal (smoke.ts).
 	if (arg === '--smoke') return { kind: 'smoke' };
 }
 
@@ -149,7 +144,6 @@ export function parse_launch(args: string[], cwd: string): Launch {
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
 
-		// pnpm run start supplies --workspace even for standalone commands.
 		if (arg === '--workspace') {
 			live.cwd = resolve(live.cwd, required(arg, args[++i]));
 			continue;
@@ -165,7 +159,6 @@ export function parse_launch(args: string[], cwd: string): Launch {
 			continue;
 		}
 
-		// A command name after a live option is part of the prompt.
 		if (!launch)
 			action = package_actions.find((name) => name === arg);
 

@@ -18,8 +18,6 @@ const recent_session_count = 5;
 const failure_count = 50;
 const default_session_limit = 200;
 
-// The value at percentile `p` (0 to 1) of ascending `values`, by the
-// nearest-rank method. 0 for none.
 export function percentile(values: readonly number[], p: number) {
 	if (!values.length) return 0;
 	const rank = Math.ceil(p * values.length);
@@ -27,11 +25,9 @@ export function percentile(values: readonly number[], p: number) {
 	return values[Math.min(values.length, Math.max(1, rank)) - 1];
 }
 
-// YYYY-MM-DD of a day number counted from the epoch.
 const day_name = (day: number) =>
 	new Date(day * day_ms).toISOString().slice(0, 10);
 
-// Events of the range, by when they happened.
 const in_range = (column: string) =>
 	`${column} >= $from AND ${column} < $to`;
 
@@ -164,7 +160,6 @@ function latency(db: Database, range: ObservabilityRange) {
 	};
 }
 
-// Cost by the day an event happened; turns by the day they ended.
 function days(
 	db: Database,
 	range: ObservabilityRange,
@@ -263,7 +258,6 @@ function overview(
 	};
 }
 
-// Aggregates over the events table, for the views that read the log.
 export function observability_queries(db: Database): Pick<
 	ObservabilityReports,
 	'overview' | 'tools'

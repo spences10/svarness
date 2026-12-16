@@ -1,7 +1,3 @@
-// Daytona sandboxes over Daytona's REST API, called with `fetch` (no
-// SDK). Ported from werker's daytona.ts (MIT), without its gateway
-// grants, Git secrets and previews. Daytona's auto-stop stays on, so a
-// sandbox svarness forgets (a crash) stops billing for compute.
 import { shell_read_file } from '../../files.ts';
 import type { Sandbox, SandboxProvider } from '../../types.ts';
 import type { ProviderOptions } from '../index.ts';
@@ -20,35 +16,20 @@ import {
 } from './api.ts';
 import { daytona_exec, type Toolbox } from './exec.ts';
 
-/**
- * `key` is the API key; `image` a prepared snapshot's name (absent:
- * Daytona's default); `network` absent is `open`, and `allow` takes
- * Daytona's `domainAllowList` format. `size` is not sent, so the
- * snapshot's resources apply; `longest_life_ms` is kept by `managed`
- * (setup/managed.ts), as Daytona has only an idle stop.
- */
 export type DaytonaProviderOptions = ProviderOptions & {
-	/** Absent: https://app.daytona.io/api. */
 	api_url?: string;
-	/** Minutes idle before Daytona stops a sandbox; 0 turns it off. Absent: 15. */
 	auto_stop_minutes?: number;
-	/** For tests. */
 	fetch?: DaytonaFetch;
-	/** How often to ask whether a sandbox has started. For tests. */
 	poll_ms?: number;
 };
 
-/** Marks svarness's sandboxes, so they can be listed and removed. */
 const daytona_scope_label = 'svarness.scope';
 
-/** The sandbox's svarness name. */
 const daytona_name_label = 'svarness.name';
 const scope = 'svarness';
 
-/** Daytona's name for the sandbox svarness calls `name`. */
 const remote_name = (name: string) => `svarness-${name}`;
 
-/** A first create can pull an image, which takes minutes. */
 const start_timeout_ms = 10 * 60 * 1000;
 const delete_attempts = 3;
 
@@ -58,11 +39,9 @@ const sleep = (ms: number) =>
 const sandbox_path = (id: string, action = '') =>
 	`/sandbox/${encodeURIComponent(id)}${action}`;
 
-/** Daytona still returns a sandbox while it deletes it, and for a while after. */
 const is_gone = (remote: DaytonaRemote) =>
 	remote.state === 'destroyed' || remote.state === 'destroying';
 
-/** What svarness sends to `POST /sandbox`. */
 type CreateBody = {
 	name: string;
 	labels: Record<string, string>;
@@ -94,7 +73,6 @@ function create_body(
 
 	if (snapshot) body.snapshot = snapshot;
 
-	// Open is Daytona's default: its account tier decides what is reached.
 	if (
 		network === 'none' ||
 		(network !== 'open' && !network.allow.length)
@@ -121,7 +99,6 @@ async function find(api: DaytonaApi, name: string) {
 	}
 }
 
-/** Starts the sandbox if it is stopped and waits until it is `started`. */
 async function until_started(
 	api: DaytonaApi,
 	remote: DaytonaRemote,
@@ -164,7 +141,6 @@ async function until_started(
 	}
 }
 
-/** Deletes a sandbox; one already gone counts as deleted. */
 async function remove_remote(api: DaytonaApi, name: string) {
 	let last: unknown;
 
@@ -184,7 +160,6 @@ async function remove_remote(api: DaytonaApi, name: string) {
 			if (is_daytona_missing(cause)) return;
 			last = cause;
 
-			// Daytona refuses a delete mid-transition (starting, stopping).
 			if (attempt < delete_attempts) await sleep(attempt * 1000);
 		}
 	}
@@ -192,18 +167,8 @@ async function remove_remote(api: DaytonaApi, name: string) {
 	throw last;
 }
 
-/** How many by-name reads `list_names` has in flight. */
 const verify_at_once = 5;
 
-/**
- * svarness's sandboxes, following Daytona's pages. Daytona's list is
- * eventually consistent: right after a delete it can still show the
- * sandbox. So each listed sandbox is read by name, which is current,
- * and dropped if it is gone. A read that fails keeps the listed
- * sandbox: a false "present" is safe, a false "gone" would hide a paid
- * sandbox from clean-up. A sandbox created moments ago may be missing
- * from the list; `exists` answers for one name.
- */
 async function list_names(api: DaytonaApi) {
 	const listed: DaytonaRemote[] = [];
 	let cursor: string | undefined;
@@ -261,7 +226,6 @@ async function list_names(api: DaytonaApi) {
 	return names.filter((entry) => entry !== null);
 }
 
-/** The base URL of a sandbox's toolbox API. */
 async function toolbox_url(api: DaytonaApi, remote: DaytonaRemote) {
 	const proxy =
 		remote.toolboxProxyUrl ??
@@ -276,7 +240,6 @@ async function toolbox_url(api: DaytonaApi, remote: DaytonaRemote) {
 	return `${proxy.replace(/\/$/, '')}/${encodeURIComponent(remote.id)}`;
 }
 
-/** The repository's folder: the sandbox user's own, as its real path. */
 async function work_folder(
 	toolbox: Toolbox,
 	name: string,
@@ -379,7 +342,6 @@ export function create_daytona_provider(
 				},
 			);
 		} catch (cause) {
-			// Another open of the same name created it first.
 			const existing =
 				cause instanceof DaytonaError && cause.status === 409
 					? await find(api(), name)
@@ -416,7 +378,6 @@ export function create_daytona_provider(
 			);
 		},
 		list: async () => list_names(api()),
-		// Read by name, not from the list, which can lag.
 		exists: async (name) => (await find(api(), name)) !== null,
 		remove: async (name) => remove_remote(api(), name),
 	};

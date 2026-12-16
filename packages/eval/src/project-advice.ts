@@ -34,7 +34,6 @@ async function read_comparison(path: string) {
 
 	if (!stat.isFile() || stat.size > read_bytes) return;
 
-	// Bound the read even if a writer extends the results.
 	const bytes = Buffer.alloc(stat.size + 1);
 	const { bytesRead: size } = await file.read(bytes);
 
@@ -66,8 +65,6 @@ function valid_outcome(run: RunRecord) {
 	);
 }
 
-// One row per model × case × attempt. With unique, in-range slots,
-// the expected total proves every setup ran every trial exactly once.
 function matched_cases(results: Results) {
 	const { models, attempts, runs, strategies = [] } = results;
 	const setups = new Set(models);
@@ -192,7 +189,6 @@ function comparison_lines({
 	return lines.join('\n');
 }
 
-/** Use one complete comparison, never a pool of trials from different files. */
 export async function project_advice(
 	workspace: string,
 	case_name?: string,

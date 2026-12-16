@@ -62,21 +62,13 @@ const error_text = (error: unknown) =>
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);
 	phase = $state<ConversationPhase>('idle');
-	// Name of the workspace tool currently running, if any.
 	activity = $state<string>();
 	error = $state<string>();
-	// When the running turn was sent; undefined while idle. It spans retries,
-	// tool rounds and steering, and ends where the turn settles.
 	run_started_at = $state<number>();
 	turns = $derived(build_turns(this.messages));
-	// Live widgets of this session, newest last.
 	widgets = $state.raw<Widget[]>([]);
-	// What the user sent while a turn ran; it goes out when the turn ends.
 	readonly queue: MessageQueue;
-	// True while the app holds the queue, e.g. a queued command's panel is
-	// open. Set by the app, which calls resume_queue() when it lets go.
 	queue_paused?: () => boolean;
-	// Runs a queued slash command when its turn comes. Set by the app.
 	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
 	readonly can_run: boolean;
@@ -86,7 +78,6 @@ export class Conversation {
 	#turn?: AbortController;
 	#disposed = false;
 	#suggestion: Suggestion;
-	// Requests beside the conversation, which usage listens to.
 	readonly side: SideRequests;
 	#compaction_due = once_per_request();
 	readonly sources: readonly WidgetSource[];
@@ -102,9 +93,7 @@ export class Conversation {
 	);
 	#next_widget = 1;
 	readonly redact: ConversationOptions['redact'];
-	// The reply record of each widget a reply started.
 	#records = new Map<number, WidgetRecord>();
-	// The reply a widget pinned now would belong to.
 	#reply?: ChatMessage;
 
 	constructor(options: ConversationOptions) {
@@ -245,7 +234,6 @@ export class Conversation {
 		const files = applied_paths(replies);
 
 		if (report && files.length && !signal.aborted) {
-			// The model's reply can be saved while extensions report.
 			this.phase = 'checking';
 			await append_report(report, files, reply, signal, live);
 		}
@@ -262,7 +250,6 @@ export class Conversation {
 		);
 	}
 
-	// Forced by /compact; otherwise only when the context is nearly full.
 	async compact(focus?: string, force = true) {
 		this.require_idle('compacting');
 		const messages: ChatMessage[] = $state.snapshot(this.messages);
@@ -319,7 +306,6 @@ export class Conversation {
 	}
 
 	#settle(turn?: AbortController) {
-		// A side command finishing must not settle a running model turn.
 		if (this.#turn !== turn || this.#disposed) return;
 
 		if (this.#reply) end_thinking(this.#reply);
@@ -334,7 +320,6 @@ export class Conversation {
 		if (this.phase === 'idle') this.resume_queue();
 	}
 
-	// Drops the suggestion, for instance because the user is sending now.
 	dismiss_suggestion() {
 		this.#suggestion.dismiss();
 	}
@@ -352,7 +337,6 @@ export class Conversation {
 		text: string,
 		images?: readonly ImageAttachment[],
 		kind: QueueKind = 'message',
-		// Puts it back in front of this queued item, after an edit.
 		before?: number,
 		mail?: { commands?: readonly CommandRun[] },
 	) {
@@ -366,13 +350,11 @@ export class Conversation {
 		return item;
 	}
 
-	// Replace the active request without ending the task as Esc does.
 	send_now() {
 		if (this.phase === 'replying' && this.queue.items.length)
 			this.#turn?.abort(redirect);
 	}
 
-	// A failed send stays at the front until a successful turn restarts delivery.
 	resume_queue() {
 		void this.queue.drain(async () => {
 			if (
@@ -383,7 +365,6 @@ export class Conversation {
 			)
 				return false;
 
-			// Only a reply can trigger idle suggestions or compaction.
 			if (
 				!this.queue.items.length &&
 				this.display_messages.at(-1)?.role !== 'assistant'
@@ -411,17 +392,14 @@ export class Conversation {
 		});
 	}
 
-	// Widgets shown in the pinned area, oldest first.
 	get pinned(): Widget[] {
 		return this.widgets.filter((w) => w.pinned);
 	}
 
-	// Ghost text in the composer. Empty while a turn runs, and after a send.
 	get suggestion(): string {
 		return this.#suggestion.text;
 	}
 
-	// What a session keeps to start its pinned widgets again.
 	pins(): PinnedWidget[] {
 		return this.pinned.map((w) => ({
 			source: w.source,
@@ -432,9 +410,6 @@ export class Conversation {
 		}));
 	}
 
-	// Starts a widget. During a reply it shows there with a marker, until it is
-	// pinned; a user command starts one outside any reply, already pinned.
-	// Throws on a bad source or arguments.
 	watch(source: string, args: Record<string, string> = {}): Widget {
 		if (this.#disposed)
 			throw new Error('The conversation has ended.');
@@ -466,7 +441,6 @@ export class Conversation {
 		return widget;
 	}
 
-	// Moves a live widget to the pinned area. False if it is not live.
 	pin(id: number): boolean {
 		const widget = this.widgets.find((w) => w.id === id);
 
@@ -479,8 +453,6 @@ export class Conversation {
 		return true;
 	}
 
-	// Stops a widget and takes it out of the list. A reply keeps it, ended.
-	// False if it is not live.
 	unwatch(id: number): boolean {
 		const widget = this.widgets.find((w) => w.id === id);
 
@@ -504,7 +476,6 @@ export class Conversation {
 		for (const widget of all) widget.stop();
 	}
 
-	// After messages were dropped: stop the widgets their replies pinned.
 	#prune() {
 		const kept = new Set(
 			this.messages.flatMap((m) => m.widgets?.map((w) => w.id) ?? []),
@@ -515,13 +486,10 @@ export class Conversation {
 				this.unwatch(widget.id);
 	}
 
-	// Esc stops the newest composer command before the model turn.
 	stop() {
 		if (!this.#shell.stop()) this.#turn?.abort();
 	}
 
-	// Undo the applied changes of the latest turn that has any. The text stays;
-	// the next transcript tells the model they were reverted.
 	async undo(): Promise<RevertSummary> {
 		this.require_idle('undoing');
 		const turn = this.turns.findLast((t) => t.changes_applied);
@@ -533,8 +501,6 @@ export class Conversation {
 		return summary;
 	}
 
-	// Drop turn `turn_index` and everything after it, optionally reverting
-	// their file changes first. Returns the dropped message to edit again.
 	async rewind(
 		turn_index: number,
 		{ files }: { files: boolean },
@@ -568,17 +534,12 @@ export class Conversation {
 		return { draft: turn.user_text, images, summary };
 	}
 
-	// Throws unless no turn is running; `doing` finishes "Finish the current turn before ...".
-	// Callers change the conversation, so the suggestion (or a late answer) goes.
 	require_idle(doing: string) {
 		if (this.phase !== 'idle')
 			throw new Error(`Finish the current turn before ${doing}.`);
 		this.dismiss_suggestion();
 	}
 
-	// Newest change first, across turns, so each file passes back through the
-	// states it was in. A file that changed since is skipped, not overwritten.
-	// Nothing to revert from, when `at_message` is undefined.
 	async #revert_from(at_message?: number): Promise<RevertSummary> {
 		const applied = this.messages
 			.slice(at_message ?? this.messages.length)

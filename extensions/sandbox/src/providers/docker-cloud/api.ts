@@ -1,8 +1,3 @@
-// Every HTTP call svarness makes to Docker Cloud Sandboxes, in one file:
-// the API is experimental
-// (https://docs.docker.com/reference/api/sandboxes/latest/), so a change
-// to it is a change here. Ported from werker's docker-cloud api.ts,
-// sandboxes.ts and exec.ts (MIT).
 import {
 	credential_schema,
 	error_schema,
@@ -17,17 +12,13 @@ import {
 	type Remote,
 } from './wire.ts';
 
-/** Where Docker Cloud Sandboxes are managed. */
 export const docker_cloud_url =
 	'https://connect.docker.com/sandboxes';
 
-/** Where a Docker access token is exchanged for an API token. */
 const token_url = 'https://hub.docker.com/v2/auth/token';
 
-/** Renew a token this long before Docker stops accepting it. */
 const renew_before_ms = 60_000;
 
-/** A JSON request body. */
 export type DockerJson =
 	| string
 	| number
@@ -42,7 +33,6 @@ type RequestHeaders = {
 	'if-match'?: string;
 };
 
-/** The part of `fetch` the provider uses; tests pass their own. */
 export type Fetch = (
 	url: string,
 	init: { method: string; headers: RequestHeaders; body?: string },
@@ -52,7 +42,6 @@ type Reply = { status: number; etag: string | null; text: string };
 
 type ExpiringToken = { token: string; expires_at: number };
 
-/** One key's connection to Docker's API. */
 type Client = {
 	fetch: Fetch;
 	base: string;
@@ -60,7 +49,6 @@ type Client = {
 	session: ExpiringToken | undefined;
 };
 
-/** One sandbox's own endpoint, where its commands and files are. */
 type EndpointClient = {
 	client: Client;
 	remote: Remote;
@@ -77,10 +65,6 @@ export class DockerCloudError extends Error {
 	}
 }
 
-/**
- * The key is `<Docker ID>:<access token>`: the exchange needs both. A
- * Docker ID has no colon.
- */
 function credentials(key: string | undefined) {
 	const at = key?.indexOf(':') ?? -1;
 
@@ -116,7 +100,6 @@ const fresh_enough = (token: ExpiringToken | undefined) =>
 		? token.token
 		: undefined;
 
-/** Docker's reason, with the access token cut out if Docker quoted it. */
 function failure(client: Client, what: string, reply: Reply) {
 	const said =
 		parsed(error_schema, reply.text)?.message ??
@@ -131,7 +114,6 @@ function failure(client: Client, what: string, reply: Reply) {
 	);
 }
 
-/** An API token, from the last sign-in while it lasts. */
 async function api_token(client: Client, fresh = false) {
 	const { identifier, secret } = credentials(client.key);
 	const kept = fresh ? undefined : fresh_enough(client.session);
@@ -162,7 +144,6 @@ async function api_token(client: Client, fresh = false) {
 	return token;
 }
 
-/** Calls Docker's API, signing in again once on a 401. */
 async function call(
 	client: Client,
 	method: string,
@@ -193,7 +174,6 @@ async function call(
 		: reply;
 }
 
-/** A sandbox and the version Docker wants named to change it. */
 async function get_sandbox(client: Client, name: string) {
 	const reply = await call(client, 'GET', `/v1/${name}`);
 
@@ -207,7 +187,6 @@ async function get_sandbox(client: Client, name: string) {
 	return { remote, etag: reply.etag };
 }
 
-/** Every sandbox on the account, a page at a time. */
 async function list_sandboxes(client: Client, filter?: string) {
 	const found: Remote[] = [];
 	let page = '';
@@ -232,7 +211,6 @@ async function list_sandboxes(client: Client, filter?: string) {
 	return found;
 }
 
-/** Creates a sandbox; null when one with its name exists. */
 async function create_sandbox(client: Client, body: DockerJson) {
 	const reply = await call(client, 'POST', '/v1/sandboxes', { body });
 
@@ -246,7 +224,6 @@ async function create_sandbox(client: Client, body: DockerJson) {
 	return remote;
 }
 
-/** Starts or stops a sandbox; the sandbox as Docker sent it back. */
 async function change_sandbox(
 	client: Client,
 	action: 'start' | 'stop',
@@ -264,7 +241,6 @@ async function change_sandbox(
 	return parsed(remote_schema, reply.text);
 }
 
-/** Deletes a sandbox; false when it was already gone. */
 async function delete_sandbox(
 	client: Client,
 	name: string,
@@ -287,7 +263,6 @@ async function delete_sandbox(
 	return true;
 }
 
-/** A short-lived token for the sandbox's own endpoint. */
 async function endpoint_token(
 	endpoint: EndpointClient,
 	fresh = false,
@@ -320,7 +295,6 @@ async function endpoint_token(
 	return credential.token;
 }
 
-/** Calls the sandbox's endpoint, renewing its token once on a 401. */
 async function endpoint_call(
 	endpoint: EndpointClient,
 	path: string,
@@ -342,13 +316,11 @@ async function endpoint_call(
 
 	const response = await send(await endpoint_token(endpoint));
 
-	// Refused before anything ran: safe to send again.
 	return response.status === 401
 		? send(await endpoint_token(endpoint, true))
 		: response;
 }
 
-/** Runs a short command in one request. */
 async function exec_command(endpoint: EndpointClient, cmd: string[]) {
 	const reply = await read(
 		await endpoint_call(endpoint, '/v1/processes/exec', 'POST', {
@@ -364,7 +336,6 @@ async function exec_command(endpoint: EndpointClient, cmd: string[]) {
 	return result;
 }
 
-/** Starts a command in `cwd`; the name Docker gives its process. */
 async function start_process(
 	endpoint: EndpointClient,
 	cmd: string[],
@@ -385,7 +356,6 @@ async function start_process(
 	return name;
 }
 
-/** A page of a process's output from `from` on. */
 async function process_output(
 	endpoint: EndpointClient,
 	process_name: string,
@@ -407,7 +377,6 @@ async function process_output(
 	return output;
 }
 
-/** A whole file's bytes. */
 async function file_content(endpoint: EndpointClient, path: string) {
 	const response = await endpoint_call(
 		endpoint,
@@ -425,10 +394,6 @@ async function file_content(endpoint: EndpointClient, path: string) {
 	return new Uint8Array(await response.arrayBuffer());
 }
 
-/**
- * Docker's API with one key. The key goes only to the token exchange;
- * no error carries it, even when Docker's own message quotes it.
- */
 export function docker_cloud_api(options: {
 	key: string | undefined;
 	fetch: Fetch;
@@ -450,7 +415,6 @@ export function docker_cloud_api(options: {
 			change_sandbox(client, 'stop', name, etag),
 		remove: (name: string, etag: string | null) =>
 			delete_sandbox(client, name, etag),
-		/** One sandbox's endpoint; its token is kept until it expires. */
 		endpoint(remote: Remote) {
 			const endpoint: EndpointClient = {
 				client,

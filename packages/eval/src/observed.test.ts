@@ -16,7 +16,6 @@ const [eval_case] = await load_cases(
 	['fix-failing-test'],
 );
 
-// A read of a file that is not there: a tool error the log should hold.
 const failing_read: ScriptStep = {
 	type: 'calls',
 	calls: [
@@ -80,7 +79,6 @@ test('a tool error lands in events under the attempt, with its labels', async ()
 	});
 	expect(events[0].error_text).toBeTruthy();
 
-	// The model requests are in the same session.
 	expect(
 		db
 			.prepare<Row, [string]>(

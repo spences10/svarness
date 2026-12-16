@@ -13,7 +13,6 @@ export type Chunk = { title: string; content: string };
 
 const bytes = (text: string) => Buffer.byteLength(text);
 
-// Split one over-long line at code point boundaries.
 function split_line(line: string, max: number) {
 	const parts: string[] = [];
 
@@ -38,8 +37,6 @@ function split_line(line: string, max: number) {
 	return parts;
 }
 
-// Sections start at a markdown heading outside a code fence. Text before the
-// first heading is its own section. Without headings the text is one section.
 function sections(lines: string[]) {
 	const out: { heading?: string; start: number; end: number }[] = [];
 	let fence = false;
@@ -64,12 +61,10 @@ function sections(lines: string[]) {
 	return out;
 }
 
-// Chunks are at most `max` bytes. Split on headings when present, else by lines.
 export function chunk_text(text: string, max = chunk_bytes): Chunk[] {
 	if (!text) return [];
 	const lines = text.split('\n');
 
-	// Keep newlines inside the content so chunks concatenate to the original.
 	const pieces = lines.map((l, i) =>
 		i < lines.length - 1 ? l + '\n' : l,
 	);
@@ -117,7 +112,6 @@ export function chunk_text(text: string, max = chunk_bytes): Chunk[] {
 	return chunks;
 }
 
-// Quote every word so query text can never be read as FTS syntax.
 export function fts_query(query: string) {
 	const words = query.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? [];
 
@@ -217,7 +211,6 @@ export function open_context(db: Database) {
 					fetch.all(id, workspace, session_id, from, to),
 			};
 		},
-		// Deletes sources of this workspace created more than older_than_ms ago.
 		purge: (workspace: string, older_than_ms: number): number =>
 			delete_old.run(workspace, Date.now() - older_than_ms).changes,
 	};

@@ -18,7 +18,6 @@ import { init_repo, put } from './testing/repo.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-box-context-'));
 
-// The boxes are kept apart from the user's machine's folders.
 const boxes = await mkdtemp(
 	join(tmpdir(), 'svarness-box-context-box-'),
 );
@@ -32,7 +31,6 @@ const skill = (name: string) =>
 
 const provider = create_offline_test_provider({ folder: boxes });
 
-// A sandbox for `name` with the user's files copied in as the app does.
 const open_box = (name: string, copy = true) =>
 	open_sandbox_workspace(repo, provider, name, {
 		user_context: copy
@@ -61,7 +59,6 @@ beforeAll(async () => {
 	await put(deploy, '.env', 'TOKEN=beside-the-skill\n');
 	await symlink(join(home, 'nowhere'), join(deploy, 'gone'));
 
-	// A dotfiles layout: the user's files are links into another folder.
 	await put(home, 'dotfiles/AGENTS.md', 'My own rules.\n');
 	await put(home, 'dotfiles/skills/stowed/SKILL.md', skill('stowed'));
 
@@ -108,7 +105,6 @@ const usage = {
 	},
 };
 
-// The system prompt a model is given for `context`.
 async function prompt_of(context: () => AgentContext) {
 	const prompts: (string | undefined)[] = [];
 
@@ -157,7 +153,6 @@ test('a sandboxed agent is given no path outside the sandbox', async () => {
 	expect(prompt).toContain('You are terse.');
 	expect(prompt).toContain('<name>release</name>');
 	expect(prompt).toContain('<name>deploy</name>');
-	// The role file is the user's to edit, not the agent's.
 	expect(prompt).not.toContain('role.md');
 	expect(prompt).toContain('you cannot edit from here');
 });
@@ -178,8 +173,6 @@ test('every skill and instruction file the prompt names is in the box and reads 
 		expect(await read(path, signal)).toMatch(/[Rr]ules|Steps of/);
 	}
 
-	// What a skill keeps beside it came too, dotfiles included; a link
-	// that leads nowhere did not.
 	const deploy = context.skills.find((s) => s.name === 'deploy')!;
 
 	expect(
@@ -216,7 +209,6 @@ test('the coordinator is told what was copied, by item, and what was left out', 
 	expect(workspace.notes).toContain(
 		'Copied to the sandbox: ~/.agents/AGENTS.md; ~/work/AGENTS.md; skills deploy, stowed.',
 	);
-	// The dangling link beside the deploy skill.
 	expect(workspace.notes).toContain(
 		'Not copied to the sandbox (size, links that lead nowhere, special files): 1 file.',
 	);
@@ -246,7 +238,6 @@ test('a skill added after the sandbox opened is not named, and an instruction fi
 		work(box_context(host, workspace.ports.place).copies),
 	);
 
-	// The new instruction file arrived nowhere, so it has text and no path.
 	const added = now.context.files.find((f) =>
 		f.content.includes('home folder'),
 	);
@@ -274,7 +265,6 @@ test('by default (Sandbox user files off) nothing outside the repository is copi
 	}
 });
 
-// What the agent's branch holds, by path.
 const branch_files = async (branch: string) =>
 	(await run_git(repo, ['ls-tree', '-r', '--name-only', branch]))
 		.split('\n')
@@ -286,7 +276,6 @@ test('the user files never come back on the branch, whatever the agent does in t
 
 	await writeFile(join(forced.root, 'work.txt'), 'real work\n');
 	await run_git(forced.root, ['add', '-f', '.svarness-user']);
-	// The agent removes the exclude entry and changes a file.
 	await rm(join(bare.root, '.git/info/exclude'));
 	await writeFile(join(bare.root, 'work.txt'), 'real work\n');
 

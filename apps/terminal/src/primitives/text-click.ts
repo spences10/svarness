@@ -1,7 +1,5 @@
 import { MouseButton, type MouseEvent } from 'opentui-svelte/core';
 
-// Selectable text gets a press even when the user is starting a drag.
-// A click ends in the same cell, on the same target, without dragging.
 export function on_text_click(
 	click: (target: string) => void,
 	hit: (x: number, y: number) => string | null = () => '',

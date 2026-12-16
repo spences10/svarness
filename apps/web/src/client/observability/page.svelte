@@ -25,8 +25,6 @@
 	let report = $state.raw<ObservabilityData>();
 	let failed = $state(false);
 
-	// Navigation cancels a request. Live updates keep the last result
-	// mounted and coalesce pushes that arrive during a slow read.
 	$effect(() => {
 		const target = where;
 		const signal = getAbortSignal();

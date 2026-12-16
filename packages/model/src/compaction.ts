@@ -20,7 +20,6 @@ import {
 import { summary_context } from './summary-prompt.ts';
 import { content_tokens, text_tokens } from './token-estimates.ts';
 
-// Only for estimates: replayed text does not depend on the model.
 const any_model = {
 	api: 'unknown',
 	provider: 'unknown',
@@ -51,8 +50,6 @@ export function compaction_plan({
 	let turn = { at: from, tokens_removed: total };
 	const cuts = [];
 
-	// Track each provider message's end and the start of its whole turn.
-	// A tool result counts towards the budget but cannot begin a kept range.
 	for (let at = from; at < messages.length; at++) {
 		if (messages[at].role === 'user')
 			turn = { at, tokens_removed: total };
@@ -64,8 +61,6 @@ export function compaction_plan({
 		}
 	}
 
-	// When the budget lands inside a result, use the next eligible message
-	// (or the final call if there isn't one), then keep its turn intact.
 	const boundary = total - Math.max(1, keep);
 	const cut = cuts.find(({ end }) => end > boundary) ?? cuts.at(-1);
 
@@ -74,8 +69,6 @@ export function compaction_plan({
 	return { from, ...cut.turn, tokens_before: used ?? total };
 }
 
-// A summary is one separate request without reasoning or prompt caching.
-// Provider errors may hold prompt data, so they are not passed on.
 export async function summarize_turns(
 	models: Pick<ModelAccess, 'stream'>,
 	chosen: Model<Api>,

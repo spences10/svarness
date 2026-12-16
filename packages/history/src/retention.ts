@@ -1,18 +1,14 @@
 import type { Database } from '@svarness/sqlite';
 
-// A session, by the workspace it was saved in and its id.
 export type SessionRef = { workspace: string; id: string };
 
 const ms_per_day = 24 * 60 * 60 * 1000;
 
-// A session with a pinned widget keeps it. pins_json is NULL, '' or '[]'
-// when there is none.
 const unpinned = `(s.pins_json IS NULL OR s.pins_json IN ('', '[]'))`;
 
 const same = (a: SessionRef, b: SessionRef) =>
 	a.workspace === b.workspace && a.id === b.id;
 
-// `keep`, and the coordinator of each of those that is an agent.
 function spared(db: Database, keep: readonly SessionRef[]) {
 	const coordinator = db.prepare<
 		{ agent_of: string | null },
@@ -26,11 +22,6 @@ function spared(db: Database, keep: readonly SessionRef[]) {
 	});
 }
 
-// The coordinator sessions not saved for `days` days, with their agents,
-// except `keep` and the coordinators of the agents in it. A coordinator is
-// also kept while a widget is pinned in it, or while any of its agents was
-// saved inside the window, since an agent may still be running. Nothing for
-// 0 days, or any value that is not a positive number.
 export function expired_sessions(
 	db: Database,
 	days: number,
@@ -59,13 +50,10 @@ export function expired_sessions(
 		.flatMap((s) => [s, ...agents.all(s.workspace, s.id)]);
 }
 
-// A parsed message part: a change keeps its file's contents for /undo.
 type StoredParts = {
 	changes?: { before?: unknown; after?: unknown }[];
 };
 
-// Drops the contents of the changes in a message's parts, so they read as
-// ones too large to keep. Undefined when there were none.
 export function without_undo_data(json: string): string | undefined {
 	const parts: StoredParts = JSON.parse(json);
 	let changed = false;
@@ -80,9 +68,6 @@ export function without_undo_data(json: string): string | undefined {
 	return changed ? JSON.stringify(parts) : undefined;
 }
 
-// Drops the diffs kept for /undo from sessions not saved for `days` days,
-// except `keep` and pinned ones; the sessions stay. Returns how many
-// messages changed. Nothing for 0 days.
 export function trim_undo_data(
 	db: Database,
 	days: number,
@@ -131,7 +116,6 @@ export function trim_undo_data(
 	return trimmed;
 }
 
-// How many sessions, turns and messages there are.
 export function history_counts(db: Database) {
 	const count = (table: string) =>
 		db

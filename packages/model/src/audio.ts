@@ -8,6 +8,7 @@ import {
 	type AudioTarget,
 	type TurnAudio,
 } from '@svarness/domain';
+import * as v from 'valibot';
 import { ConfigurationError, type RequestAudio } from './protocol.ts';
 import { request_reasoning_summary } from './reasoning-summary.ts';
 
@@ -20,7 +21,6 @@ export function supports_audio({ provider, model }: AudioTarget) {
 	);
 }
 
-// Accept only a canonical mono 16 kHz PCM16 WAV, with no extra chunks.
 function checked_wav(wav: Uint8Array) {
 	if (
 		!(wav instanceof Uint8Array) ||
@@ -93,8 +93,16 @@ function check_destination(
 		throw new ConfigurationError('The audio destination changed.');
 }
 
-// Pi 1.10 builds Responses user items from text and images only. Add the
-// note at the wire boundary, never to its reusable message context.
+const audio_request = v.object({
+	model: v.literal(astra),
+	input: v.array(v.unknown()),
+});
+
+const user_message = v.object({
+	role: v.literal('user'),
+	content: v.optional(v.unknown()),
+});
+
 export function audio_options(
 	chosen: Model<Api>,
 	audio: RequestAudio,
@@ -103,29 +111,22 @@ export function audio_options(
 	check_destination(chosen, audio, active());
 
 	return {
-		// Codex WebSocket continuations retain their previous request body.
 		transport: 'sse',
 		cacheRetention: 'none',
 		onPayload(payload, model) {
 			check_destination(model, audio, active());
 			const body = request_reasoning_summary(payload) ?? payload;
 
-			// SAFETY: both Pi Responses adapters supply a JSON body here.
-			const request = body as {
-				model?: string;
-				input?: { role?: string; content?: unknown }[];
-			};
+			const request = v.is(audio_request, body) ? body : undefined;
 
-			const input = request?.input;
-
-			const user = Array.isArray(input)
-				? input.filter((item) => item?.role === 'user')[audio.user]
-				: undefined;
+			const user = request?.input.filter((item) =>
+				v.is(user_message, item),
+			)[audio.user];
 
 			if (
-				request?.model !== astra ||
-				!input ||
-				!Array.isArray(user?.content)
+				!request ||
+				!user ||
+				!v.is(v.array(v.unknown()), user.content)
 			)
 				throw new ConfigurationError(
 					'Cannot attach audio to this request.',
@@ -140,7 +141,9 @@ export function audio_options(
 
 			return {
 				...request,
-				input: input.map((item) => (item === user ? note : item)),
+				input: request.input.map((item) =>
+					item === user ? note : item,
+				),
 			};
 		},
 	};

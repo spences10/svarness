@@ -17,8 +17,6 @@ const talk_usage =
 
 const hold_hint = 'Hold Space to dictate; release to stop.';
 
-// What /talk status says: state, provider, where audio goes and where the
-// key comes from. Never the key.
 function talk_status_text(s: TalkStatus, error?: string) {
 	const keyed = s.key_source ? `key: ${s.key_source}` : 'no key';
 
@@ -58,7 +56,6 @@ function talk_command(
 
 			if (!status.ready) return talk_status_text(status, talk.error);
 
-			// Wait for /talk to leave the draft before dictating into it.
 			return ctx.after_command(() => input.toggle(ctx));
 		}
 

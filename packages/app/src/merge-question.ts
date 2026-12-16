@@ -4,11 +4,8 @@ import type { MergeQuestion } from '@svarness/team';
 const merge_label = 'Merge';
 const keep_label = 'Not now';
 
-// The file lines of a diffstat shown in the question; the rest are counted.
 const files_shown = 12;
 
-// A diffstat's lines for the question: at most `files_shown` files, then how
-// many more, then git's summary line.
 function diffstat_lines(diffstat: string): string[] {
 	const lines = diffstat
 		.split('\n')
@@ -27,8 +24,6 @@ function diffstat_lines(diffstat: string): string[] {
 	];
 }
 
-// Whether to merge the branch an agent left, when no pull request could be
-// opened for it (docs/agents.md).
 export function merge_question(branch: MergeQuestion): AskSpec {
 	const commits = `${branch.commits} ${branch.commits === 1 ? 'commit' : 'commits'}`;
 
@@ -49,8 +44,6 @@ export function merge_question(branch: MergeQuestion): AskSpec {
 	};
 }
 
-// The team's ask_merge over the session's shared questions: it waits its
-// turn behind a question that is already up, and only Merge merges.
 export const merge_asker =
 	(questions: Questions) =>
 	async (branch: MergeQuestion): Promise<boolean> => {

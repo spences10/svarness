@@ -21,7 +21,6 @@ type Wire =
 	| Wire[]
 	| { [key: string]: Wire };
 
-/** What the provider sends: a create, a command or a sign-in. */
 const request_schema = v.looseObject({
 	cmd: v.optional(v.array(v.string()), []),
 	displayName: v.optional(v.string(), ''),
@@ -38,7 +37,6 @@ const json = (status: number, body: Wire, etag?: string) =>
 		headers: etag ? { etag } : {},
 	});
 
-/** An API token whose claims say it expires in `seconds`. */
 const jwt = (seconds: number) =>
 	`h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds })).toString('base64url')}.s`;
 
@@ -56,7 +54,6 @@ type Command = {
 	exit_code?: number;
 };
 
-/** A Docker account with no sandboxes. Commands answer `respond`. */
 function fake_docker(
 	options: {
 		token_seconds?: number;
@@ -302,7 +299,6 @@ test('open creates a labelled sandbox that stops after 24 hours', async () => {
 	});
 	expect(docker.commands).toEqual(['mkdir -p /work']);
 
-	// A second open finds it rather than making another.
 	await provider.open('alice');
 	expect(docker.stored.size).toBe(1);
 });
@@ -531,7 +527,6 @@ test('upload writes and download reads through the transfer helpers', async () =
 	const content = new Uint8Array(1_000_000).map((_, i) => i % 251);
 
 	await write_sandbox_file(sandbox, '/work/big.bin', content);
-	// The fake does not run the final move: the bytes are in `.part`.
 	const part = docker.files.get('/work/big.bin.part');
 
 	expect(part?.equals(Buffer.from(content))).toBe(true);
@@ -623,7 +618,6 @@ test('errors never carry the key', async () => {
 		'DockerCloudError: Docker refused the Docker ID and access token.',
 	);
 
-	// Docker's own message quoting the token is cut.
 	const quoting = fake_docker();
 	const original = quoting.fetch;
 

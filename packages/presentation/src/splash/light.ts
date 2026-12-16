@@ -1,33 +1,21 @@
-// Lit shapes for the splash, drawn as pixel art: a shape is a filled
-// outline or a line along a path, hard-edged so every pixel is fully on
-// or off, with its glow falling off in steps around it. Each shape is
-// drawn once into its own layer; a frame only adds the layers up, each
-// at its own brightness.
 import type { Rgb } from './color.ts';
 
 export type Point = readonly [number, number];
 
-// One shape's light over the box of pixels it reaches.
 export type LightLayer = {
 	color: Rgb;
 	left: number;
 	top: number;
 	width: number;
 	height: number;
-	// 1 where the shape itself is, 0 elsewhere.
 	core: Uint8Array;
-	// 1 deep inside the shape, where it burns whiter.
 	heat: Uint8Array;
-	// Glow around the shape, 0 to 1.
 	halo: Float32Array;
 };
 
 export type LightStyle = {
 	color: Rgb;
-	// A line this thick along the paths, in pixels; without it, the
-	// paths are outlines and filled in.
 	thickness?: number;
-	// How far the glow carries, in pixels.
 	glow: number;
 };
 
@@ -50,7 +38,6 @@ const segments_of = (paths: readonly (readonly Point[])[]) =>
 		}),
 	);
 
-// Distance from a pixel to the nearest segment.
 function distance_to(
 	segments: readonly Segment[],
 	x: number,
@@ -73,8 +60,6 @@ function distance_to(
 	return Math.sqrt(best);
 }
 
-// True when a pixel is inside the outlines: a line from it to the right
-// crosses them an odd number of times.
 function within_outline(
 	segments: readonly Segment[],
 	x: number,
@@ -91,12 +76,8 @@ function within_outline(
 	return crossings % 2 === 1;
 }
 
-// How many brightness steps the glow falls off in: few enough that the
-// steps show as rings of pixels.
 const glow_steps = 10;
 
-// The glow at `distance` pixels from the shape's edge: a bright rim and
-// a wide faint bloom, in steps.
 function glow_at(distance: number, glow: number) {
 	const smooth =
 		0.42 * Math.exp(-distance / (glow * 0.4)) +
@@ -105,8 +86,6 @@ function glow_at(distance: number, glow: number) {
 	return Math.round(smooth * glow_steps) / glow_steps;
 }
 
-// Draws the shape along `paths` (in pixels) into a layer, clipped to a
-// canvas of `width` by `height`.
 export function light_layer(
 	paths: readonly (readonly Point[])[],
 	style: LightStyle,
@@ -125,7 +104,6 @@ export function light_layer(
 	const segments = segments_of(paths);
 	const { thickness } = style;
 
-	// How far a pixel is outside the shape; negative inside it.
 	const outside = (x: number, y: number) => {
 		const edge = distance_to(segments, x, y);
 

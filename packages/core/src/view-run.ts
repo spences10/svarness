@@ -13,13 +13,9 @@ import {
 } from '@svarness/views';
 import { view_marker } from './markers.ts';
 
-// Views one reply may hold.
 export const max_views = 8;
 const view_name = /^[\p{L}\p{N} ._-]{1,64}$/u;
 
-// Validates first, so a rejected template runs nothing and stores nothing.
-// `current` is false once the reply has ended. Resolves to the result text
-// for the model.
 export async function create_view(
 	runner: ViewRunner,
 	reply: ChatMessage,
@@ -69,7 +65,6 @@ export async function create_view(
 		return `View data is ${bytes} bytes; the limit is ${max_view_data_bytes}. Return less. Nothing was shown.`;
 
 	if (!current()) throw new Error('This reply has ended.');
-	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.views ??= [];
 	const kept: ViewData = JSON.parse(json);
 	reply.views.push({ name: label, template, data: kept });
@@ -84,7 +79,6 @@ export async function create_view(
 		: shown;
 }
 
-// Steering can change the current reply while a view is running.
 export function view_port(
 	runner: ViewRunner,
 	at: () => ChatMessage,

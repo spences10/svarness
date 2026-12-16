@@ -2,7 +2,6 @@ import { untitled_session_text } from '@svarness/presentation';
 import type { Choice } from './commands/commands.ts';
 import type { AppServices } from './services.ts';
 
-// Group forks and earlier-turn branches under their parent when listed.
 export function history_options(
 	services?: AppServices,
 	query?: string,

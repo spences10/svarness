@@ -51,7 +51,6 @@ const call = (id: string, args: ToolCall['arguments']): ToolCall => ({
 	arguments: args,
 });
 
-// Asks for the given calls once, then answers. Returns the requests sent.
 async function run(
 	calls: ToolCall[],
 	overrides: Partial<ReplyInput> = {},

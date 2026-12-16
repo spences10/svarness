@@ -1,6 +1,3 @@
--- Requests made beside the conversation: a next-prompt suggestion, a session
--- name. They belong to a session, not to a turn, so a rewind keeps them: the
--- request was made and billed either way. Numbers only, like model_requests.
 CREATE TABLE side_requests (
     id INTEGER PRIMARY KEY,
     workspace TEXT NOT NULL,

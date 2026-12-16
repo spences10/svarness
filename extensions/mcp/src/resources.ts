@@ -1,5 +1,3 @@
-// The tools that list and read the resources of the connected MCP servers,
-// as Pi offers them: one set for all servers, naming the server in each call.
 import {
 	McpHttpError,
 	type McpClient,
@@ -23,7 +21,6 @@ export type ResourceServer = { name: string; client: ResourceClient };
 
 const app_mime = 'text/html;profile=mcp-app';
 
-// MCP Apps are not rendered, so they are not offered.
 function is_app(uri: string, mime: string | undefined): boolean {
 	return (
 		uri.startsWith('ui://') ||
@@ -31,8 +28,6 @@ function is_app(uri: string, mime: string | undefined): boolean {
 	);
 }
 
-// A transient HTTP error is tried once more. Listing and reading have no
-// effect on the server, so this is safe; tool calls are not retried.
 async function retried<T>(run: () => Promise<T>): Promise<T> {
 	try {
 		return await run();
@@ -74,8 +69,6 @@ const template_entry = (template: ResourceTemplate) => ({
 	mimeType: template.mimeType,
 });
 
-// What the model reads for the contents of one resource. Text is text; an
-// image or other binary content is a placeholder until results carry them.
 export function contents_text(
 	contents: Awaited<
 		ReturnType<McpClient['readResource']>
@@ -309,8 +302,6 @@ function read_resource_tool(
 	};
 }
 
-// The three tools for the servers that offer resources; none when no
-// server does.
 export function resource_tools(
 	connected: readonly ResourceServer[],
 ): ExtraTool[] {

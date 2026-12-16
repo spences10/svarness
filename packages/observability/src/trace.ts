@@ -1,6 +1,3 @@
-// What one session did, read back from the event log as a trace: each
-// prompt as runs, each run as spans (model requests and tool calls) on
-// one time axis.
 import type {
 	SessionTrace,
 	TracePrompt,
@@ -15,7 +12,6 @@ import type { Redact } from './payload.ts';
 import { raw_event, search_events } from './raw-events.ts';
 import type { Where } from './rows.ts';
 
-// The most events one trace reads, newest kept.
 export const max_trace_events = 5000;
 
 type Row = {
@@ -41,7 +37,6 @@ type Row = {
 	cost_usd: number | null;
 	context_window: number | null;
 	response_model: string | null;
-	// For a revert row, what it recorded.
 	revert_kind: 'undo' | 'rewind' | null;
 };
 
@@ -94,8 +89,6 @@ function request_span(row: Row): TraceSpan {
 	};
 }
 
-// The check command that ran after the turn. A stopped check has no
-// verdict, so it is not drawn as failed.
 function check_span(row: Row): TraceSpan {
 	return {
 		id: row.id,
@@ -119,9 +112,6 @@ function check_span(row: Row): TraceSpan {
 	};
 }
 
-// A tool call from its start row and its end row. Either can be missing: a
-// call still running or never finished has no end; a dropped write can
-// leave an end with no start.
 function tool_span(
 	start: Row | undefined,
 	end: Row | undefined,
@@ -176,7 +166,6 @@ function run_of(
 		else if (row.type === 'check') spans.push(check_span(row));
 		else if (row.type === 'tool_start' && row.call_id)
 			spans.push(tool_span(row, ends.get(row.call_id), children));
-		// An end whose start was never written.
 		else if (
 			row.type === 'tool_end' &&
 			!(row.call_id && starts.has(row.call_id))
@@ -214,16 +203,12 @@ function run_of(
 	};
 }
 
-// A session's trace. Prompts are in turn order, runs of one prompt in the
-// order they started. Session IDs are UUIDs, so the id alone finds it,
-// whichever workspace recorded it.
 export function session_trace(
 	db: Database,
 	session_id: string,
 	limit = max_trace_events,
 	agents?: (workspace: string) => AgentLinks,
 ): SessionTrace {
-	// Newest first so the cap drops the oldest, then back into order.
 	const newest = db
 		.prepare<Row, [string, number]>(
 			`SELECT ${columns} FROM events WHERE session_id = ?
@@ -246,7 +231,6 @@ export function session_trace(
 	const children = workspace ? agents?.(workspace) : undefined;
 
 	for (const [turn_id, held] of by_run) {
-		// Only a revert is left, the run's own events having been pruned.
 		if (held.every((r) => r.type === 'revert')) continue;
 
 		const ordinal = held[0].turn_ordinal;
@@ -296,8 +280,6 @@ type DetailRow = Row & {
 
 const detail_columns = `${columns}, sequence, payload_json, truncated`;
 
-// What a row's payload holds that the page shows. Arguments are parsed
-// JSON when they were valid, so they are written out again as text.
 const payload_schema = v.object({
 	arguments: v.optional(
 		v.pipe(
@@ -323,8 +305,6 @@ function event_row(db: Database, session: string, id: number) {
 		.get(id, session);
 }
 
-// The event table can open either half of a call. Never pair an ID
-// reused in another run, or an end recorded before the start.
 function paired_rows(db: Database, session: string, row: DetailRow) {
 	if (
 		!row.call_id ||
@@ -363,7 +343,6 @@ function detail_span(row: Row, end: Row) {
 	);
 }
 
-// One span of a session by span or event ID. A revert is not a span.
 export function span_detail(
 	db: Database,
 	session_id: string,
@@ -395,7 +374,6 @@ export function span_detail(
 	};
 }
 
-// A read flushes buffered events so even unfinished calls are visible.
 export function trace_reader(
 	db: Database,
 	flush: () => void,
@@ -407,13 +385,11 @@ export function trace_reader(
 	);
 
 	return {
-		// Buffered starts, local writes and changes committed by other connections.
 		revision() {
 			flush();
 
 			return revision.get()!.revision;
 		},
-		// The saved transcript cannot belong to a rewound or superseded run.
 		current_request_run(
 			workspace: string,
 			session: string,

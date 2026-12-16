@@ -1,6 +1,3 @@
-// Project trust: whether files in the workspace that start programs may
-// load (docs/trust.md).
-// Ask once per folder. The closest saved parent decides for a folder below.
 import type { AskOption, Questions } from '@svarness/ask-user';
 import {
 	decide_trust,
@@ -11,19 +8,15 @@ import { dirname } from 'node:path';
 import { aborted } from 'node:util';
 
 export type TrustOptions = {
-	// The workspace folder, already a real path.
 	cwd: string;
 	store: TrustStore;
 	questions: Questions;
-	// --approve (true) or --no-approve (false), for this run.
 	override?: boolean;
-	// The Project trust setting (ask, always, never), read at each decision.
 	setting: () => string;
 };
 
 type TrustChoice = AskOption & {
 	trusted: boolean;
-	// Saves the decision; absent for this session only.
 	save?: () => void;
 };
 
@@ -33,23 +26,18 @@ const why_default =
 export class ProjectTrust {
 	readonly #options: TrustOptions;
 	readonly #listeners = new Set<() => void>();
-	// The answer given in this session, which wins over everything else.
 	#answer?: boolean;
 	#asking?: Promise<void>;
-	// Why the last save failed.
 	#error?: string;
 
 	constructor(options: TrustOptions) {
 		this.#options = options;
 	}
 
-	// True or false once decided; undefined while the user is to be asked.
 	trusted(): boolean | undefined {
 		return this.#decision().trusted;
 	}
 
-	// The decision and where it came from: this session's answer first,
-	// then what `decide_trust` reads.
 	#decision(): TrustDecision {
 		if (this.#answer !== undefined)
 			return {
@@ -68,7 +56,6 @@ export class ProjectTrust {
 		});
 	}
 
-	// What /trust says before it asks.
 	describe(): string {
 		const { trusted, from } = this.#decision();
 
@@ -86,16 +73,12 @@ export class ProjectTrust {
 			.join(' ');
 	}
 
-	// Calls `fn` when the decision changes in this session. Returns how to stop.
 	listen(fn: () => void): () => void {
 		this.#listeners.add(fn);
 
 		return () => void this.#listeners.delete(fn);
 	}
 
-	// Asks the user unless already decided, or always with `again`. `why`
-	// is the question's second half: what waits on the answer. False when
-	// another question is waiting.
 	ask(why = why_default, again = false): boolean {
 		if (this.#asking) return true;
 
@@ -108,7 +91,6 @@ export class ProjectTrust {
 		return true;
 	}
 
-	// Wait for trust without cancelling a question someone else started.
 	async allow(why: string, signal: AbortSignal): Promise<boolean> {
 		if (signal.aborted) return false;
 
@@ -178,7 +160,6 @@ export class ProjectTrust {
 		const { cwd, store } = this.#options;
 		const parent = dirname(cwd);
 
-		// No parent choice when the parent is the filesystem root.
 		return [
 			{
 				label: 'Trust',
@@ -214,7 +195,6 @@ export class ProjectTrust {
 	}
 }
 
-// /trust: says how the folder stands, then asks again.
 export function trust_command(trust: ProjectTrust | undefined) {
 	if (!trust) return 'Project trust applies to a live session.';
 

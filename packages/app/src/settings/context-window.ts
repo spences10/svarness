@@ -2,8 +2,6 @@ import type { SettingsStore } from '@svarness/settings';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ModelCatalog } from '../model-catalog.ts';
 
-// Use the supported Codex maximum by default for these models.
-// https://developers.openai.com/codex/models
 export const codex_windows = new Map([
 	['openai-codex/gpt-6.3-astra', 872_000],
 ]);
@@ -12,7 +10,6 @@ type Target = { provider: string; model: string };
 
 export const window_key = (id: string) => `context_window:${id}`;
 
-// The panel edits the session's model. Agents can request a different one.
 export function context_windows(store?: SettingsStore) {
 	const edits = new SvelteMap<string, string>();
 

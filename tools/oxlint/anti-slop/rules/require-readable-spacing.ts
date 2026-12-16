@@ -4,7 +4,6 @@ import createPaddingLineRule from '../vendor/eslint-stylistic/padding-line-betwe
 
 import type { NodeTestObject } from '../vendor/eslint-stylistic/padding-line-between-statements.ts';
 
-/** A `const`/`let`/`var`/`using` declaration, optionally exported, written on one line. */
 function isSinglelineBinding(node: ESTree.Node): boolean {
 	const declaration =
 		node.type === 'ExportNamedDeclaration' ? node.declaration : node;
@@ -14,7 +13,6 @@ function isSinglelineBinding(node: ESTree.Node): boolean {
 	);
 }
 
-/** Comments above a statement belong to it; a comment trailing the previous line does not. */
 function hasLeadingComment(
 	node: ESTree.Node,
 	sourceCode: SourceCode,
@@ -84,8 +82,6 @@ const paddingRule = createPaddingLineRule(
 		},
 		{ blankLine: 'always', prev: 'block-like', next: '*' },
 		{ blankLine: 'any', prev: 'import', next: 'import' },
-		// Consecutive single-line bindings form one group at any scope, including
-		// module scope. A binding with its own leading comment starts a new group.
 		{
 			blankLine: 'any',
 			prev: 'singleline-binding',
@@ -109,7 +105,6 @@ const paddingRule = createPaddingLineRule(
 	},
 );
 
-/** Restore structural blank lines with whitespace-only fixes; keep single-line binding groups and overloads grouped. */
 export const requireReadableSpacingRule: CreateRule = {
 	...paddingRule,
 	meta: {

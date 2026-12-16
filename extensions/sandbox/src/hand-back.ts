@@ -1,10 +1,3 @@
-// Hand-back: the agent's changes, `git diff` against the sandbox's
-// baseline, come back as a commit on a new local branch `agents/<name>`
-// on top of the hand-in's base. The user's checkout and index are never
-// touched: the patch is applied to a temporary index and the branch is
-// written with plumbing. Files the repository's .gitignore ignores do
-// not come back, nor does the user's folder (`user_folder`) of files
-// copied in (user-context.ts), whatever the sandbox's own git says.
 import { user_folder } from '@svarness/model';
 import {
 	commit_index,
@@ -16,15 +9,12 @@ import type { HandIn } from './hand-in.ts';
 import { read_sandbox_file, shell_step } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
-/** The largest patch hand-back accepts. */
 export const max_patch_bytes = 64 * 1024 * 1024;
 
 export type HandBackInput = {
-	/** A folder in the repository the hand-in came from. */
 	repo: string;
 	sandbox: Sandbox;
 	hand_in: Pick<HandIn, 'base' | 'baseline'>;
-	/** The agent's name: the branch is `agents/<name>`. */
 	name: string;
 	signal?: AbortSignal;
 };
@@ -32,11 +22,9 @@ export type HandBackInput = {
 export type HandBack = {
 	branch: string;
 	commit: string;
-	/** False when the agent changed nothing: the branch is the base. */
 	changed: boolean;
 };
 
-// The agent's changes as a binary patch, made and downloaded.
 async function download_patch(
 	sandbox: Sandbox,
 	baseline: string,
@@ -62,7 +50,6 @@ async function download_patch(
 	);
 }
 
-// The base with the patch applied, as a new commit.
 function commit_patch(
 	top: string,
 	base: string,
@@ -80,7 +67,6 @@ function commit_patch(
 				input: patch,
 				signal,
 			});
-			// Drop the user's files here, where the sandbox cannot keep them.
 			await run_git(
 				top,
 				[
@@ -99,7 +85,6 @@ function commit_patch(
 	);
 }
 
-/** Brings the agent's changes back as branch `agents/<name>`. */
 export async function hand_back(
 	input: HandBackInput,
 ): Promise<HandBack> {
@@ -119,7 +104,6 @@ export async function hand_back(
 		? await commit_patch(top, hand_in.base, patch, name, signal)
 		: hand_in.base;
 
-	// The empty old value refuses to move a branch that already exists.
 	await run_git(top, [
 		'update-ref',
 		`refs/heads/${branch}`,
@@ -133,19 +117,13 @@ export async function hand_back(
 export type Returned =
 	| (HandBack & {
 			ok: true;
-			/** The sandbox could not be deleted; the branch is there. */
 			delete_error?: string;
 	  })
 	| {
 			ok: false;
-			/** Why the changes did not reach a branch. The sandbox is kept. */
 			error: string;
 	  };
 
-/**
- * Hand-back, then the sandbox is deleted, only once the branch exists.
- * If hand-back fails the sandbox stays, so nothing the agent did is lost.
- */
 export async function return_changes(
 	input: HandBackInput,
 ): Promise<Returned> {

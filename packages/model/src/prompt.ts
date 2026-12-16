@@ -18,12 +18,10 @@ import { docs_tool_name } from './tools/docs.ts';
 import { declared } from './tools/extra.ts';
 import { recall_tool_name } from './tools/recall.ts';
 
-// Which tools this reply offers, so the system prompt names only those.
 export type PromptParts = {
 	redirected?: boolean;
 	role?: string;
 	role_file?: string;
-	// The role is a file on the user's machine that this agent cannot edit.
 	role_remote?: boolean;
 	tools: boolean;
 	change: boolean;
@@ -37,20 +35,14 @@ export type PromptParts = {
 	workflow_actions?: boolean;
 	preference_hint?: string;
 	docs: boolean;
-	// Groups of tools only codemode scripts call, such as MCP servers.
 	script_groups?: readonly ScriptGroup[];
-	// Groups of tools declared to the model that say what they are for.
 	declared_groups?: readonly ScriptGroup[];
-	// The user's own extensions, already written out.
 	extensions?: string;
-	// Project instructions and the skill list, already written out.
 	agent?: string;
 };
 
 type ScriptGroup = NonNullable<ExtraTool['group']>;
 
-// One named piece of the system prompt. The text includes the space that
-// separates it from the next piece, so the pieces join into the prompt.
 export type PromptSection = { name: string; text: string };
 
 function workflow_hint(parts: PromptParts) {
@@ -80,8 +72,6 @@ function workflow_hint(parts: PromptParts) {
 const resume_hint =
 	' The latest user message arrived mid-task. Continue the unfinished work from where you left off, incorporating the update. Follow any change of direction or request to stop.';
 
-// The prompt in its pieces, in order. Project files and the skill list are
-// not here: they come from the agent context (`agent_prompt`).
 export function prompt_sections(parts: PromptParts): PromptSection[] {
 	const sections: PromptSection[] = [
 		{
@@ -181,7 +171,6 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 	return sections.filter((section) => section.text);
 }
 
-// Longest summary a group line carries, as in Pi's MCP section.
 const max_summary_chars = 250;
 
 function group_line({ name, summary }: ScriptGroup) {
@@ -196,21 +185,16 @@ function group_line({ name, summary }: ScriptGroup) {
 	return text ? `- ${name}: ${text}` : `- ${name}`;
 }
 
-// The groups whose tools are declared to the model: what each is for, once,
-// not what its tools do (their own descriptions say that).
 function declared_groups_text(groups: readonly ScriptGroup[]) {
 	return `These tool groups are declared to you; what each is for:\n${groups.map(group_line).join('\n')}\n`;
 }
 
-// The groups with tools not declared to the model, by name, each with
-// its line when it has one.
 function script_groups_text(groups: readonly ScriptGroup[]) {
 	const lines = groups.map(group_line);
 
 	return `These tool groups have tools not declared to you; call those from codemode as tools.<group>__<tool>(args), after finding them with ALL_TOOLS or await describeTool(name):\n${lines.join('\n')}\n`;
 }
 
-// The groups of the tools only codemode scripts call, once each.
 function script_groups(tools: readonly ExtraTool[]): ScriptGroup[] {
 	const groups = new Map<string, ScriptGroup>();
 
@@ -221,8 +205,6 @@ function script_groups(tools: readonly ExtraTool[]): ScriptGroup[] {
 	return [...groups.values()];
 }
 
-// The groups of declared tools that have a summary, once each, leaving out
-// any a codemode-only tool already lists.
 function declared_groups(
 	tools: readonly ExtraTool[],
 	scripted: readonly ScriptGroup[],
@@ -250,8 +232,6 @@ export function system_prompt(parts: PromptParts) {
 	);
 }
 
-// The prompt parts a reply is built from: what its input offers, what the
-// app can do, and the project context it loaded.
 export function reply_parts(
 	input: ReplyInput,
 	app: { tools: boolean; capabilities?: string; docs: boolean },

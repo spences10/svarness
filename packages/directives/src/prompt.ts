@@ -25,7 +25,6 @@ function group(kind: DirectiveSpec['kind']) {
 		.join('\n');
 }
 
-// Generated from the specs, so the prompt and the validator cannot disagree.
 export const directives_prompt =
 	'You can place small components in a reply with directives. ' +
 	'Quote values that contain spaces. Arguments in [brackets] are optional. ' +

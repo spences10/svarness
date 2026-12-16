@@ -1,4 +1,3 @@
-/** Reading order for the index, sidebar, adjacent pages, search and llms.txt. */
 export const doc_groups: readonly {
 	readonly title: string;
 	readonly slugs: readonly string[];

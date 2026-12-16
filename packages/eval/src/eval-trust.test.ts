@@ -1,8 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import { cases_trust_problem } from './eval-trust.ts';
 
-// Saved decisions by folder; the closest saved parent decides, as the
-// real store does.
 const store = (saved: Record<string, boolean> = {}) => ({
 	saved(cwd: string) {
 		const path = Object.keys(saved)

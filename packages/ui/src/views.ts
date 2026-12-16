@@ -3,9 +3,6 @@ import type { ThemeColors } from '@svarness/presentation';
 import { max_items } from '@svarness/views/runtime';
 import { getContext, setContext } from 'svelte';
 
-// For the components a model-written view uses (@svarness/views). Their props come
-// from untrusted JSON, so each one is read defensively here.
-
 const view_theme_key = Symbol('view-theme');
 
 export const set_view_theme = (theme: () => ThemeColors) =>
@@ -35,7 +32,6 @@ export const view_number = (value: unknown, fallback: number) => {
 	return typeof n === 'number' && Number.isFinite(n) ? n : fallback;
 };
 
-// Chart rows: {label, value} objects with a finite value.
 export function view_rows(rows: unknown) {
 	if (!Array.isArray(rows)) return [];
 
@@ -50,7 +46,6 @@ export function view_rows(rows: unknown) {
 	});
 }
 
-// Tree entries from "a/b/c" paths; a path ending in / is a folder.
 export function view_tree(paths: unknown): TreeEntry[] {
 	const root: TreeEntry[] = [];
 

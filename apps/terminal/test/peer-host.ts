@@ -1,5 +1,3 @@
-// Independent test process: stdin drives local user turns; only the Unix
-// channel carries letters between these conversations.
 import { open_session_stores } from '@svarness/app/open-stores';
 import { bind_session_services } from '@svarness/app/session-services.svelte';
 import { Conversation } from '@svarness/core';

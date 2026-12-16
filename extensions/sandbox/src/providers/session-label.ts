@@ -1,5 +1,3 @@
-// Only agent sandboxes have a creating session. Probes and sandboxes
-// created before this label was added belong in manual cleanup only.
 const session_key = 'svarness.session';
 
 export function session_label(

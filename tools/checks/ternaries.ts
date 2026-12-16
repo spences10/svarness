@@ -26,7 +26,6 @@ function unwrap(node: ts.Node): ts.Node {
 	return node;
 }
 
-/** Whether this ternary is itself a part of an outer ternary. */
 function in_ternary(node: ts.Node) {
 	let parent = node.parent;
 
@@ -57,13 +56,10 @@ function script_lines(file: string, source: string) {
 	return lines;
 }
 
-/** Template expressions, which script_regions leaves out. */
 function markup_lines(file: string, source: string) {
 	if (!file.endsWith('.svelte')) return [];
 	const lines: number[] = [];
 
-	// Svelte's markup tree is walked as plain data: lists, and nodes
-	// read field by field.
 	const pending: { value: unknown; inside: boolean }[] = [];
 
 	pending.push({
@@ -101,11 +97,6 @@ function markup_lines(file: string, source: string) {
 	return lines;
 }
 
-/**
- * A ternary is one either/or; a chain of them hides the branches.
- * Returns the line of each outermost ternary that has another ternary
- * directly in its condition or a branch, in scripts and Svelte markup.
- */
 export function nested_ternary_lines(
 	file: string,
 	source: string,

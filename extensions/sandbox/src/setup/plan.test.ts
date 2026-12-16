@@ -24,7 +24,6 @@ import { left_over, sandbox_name } from './workspace.ts';
 
 const fake = offline_test_entry;
 
-// The offline provider, as if it took a key and could keep any network.
 const keyed: ProviderEntry = {
 	...fake,
 	id: 'keyed',
@@ -40,7 +39,6 @@ const open_only: ProviderEntry = {
 	networks: ['open'],
 };
 
-// As if it had no image of its own, like Docker Cloud.
 const needs_image: ProviderEntry = {
 	...keyed,
 	id: 'needs-image',

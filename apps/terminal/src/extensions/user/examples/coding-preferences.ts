@@ -1,19 +1,10 @@
-// Blocks tool calls that break your coding preferences, and tells the
-// model which rule it broke. Edit the rules below, then copy this file
-// to ~/.config/svarness/extensions/ to use it.
 import type { ExtensionApi, ExtensionJson } from 'svarness';
 
 type Rule = {
 	name: string;
-	// Tool names the rule applies to.
 	tools: string[];
-	// What the pattern is matched against: the shell `command`, the file
-	// `path`, or the new text of a write or edit (`content`). `content`
-	// never looks at the old text, so removing a violation is allowed.
 	target: 'command' | 'path' | 'content';
-	// A regular expression.
 	pattern: string;
-	// Optional: the rule applies only to files whose path matches this.
 	only_paths?: string;
 	reason: string;
 };
@@ -41,7 +32,6 @@ export default function (svarness: ExtensionApi) {
 	const text = (value: ExtensionJson | undefined) =>
 		svarness.helpers.text(value);
 
-	// The strings a rule looks at for one call.
 	function targets(rule: Rule, input: Record<string, ExtensionJson>) {
 		if (rule.target === 'command') return [text(input.command)];
 

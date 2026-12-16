@@ -3,10 +3,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import * as v from 'valibot';
 
-// Talk's choices and keys, in talk.json beside the model credentials
-// (auth.json). Same rules: directory 0700, file 0600,
-// owned by this user and not a symlink.
-
 const choice_schema = v.object({
 	endpoint: v.optional(v.string()),
 	model: v.optional(v.string()),
@@ -28,7 +24,6 @@ const empty = (): TalkFile => ({ enabled: false, providers: {} });
 export const talk_path = (config_dir: string) =>
 	join(config_dir, 'talk.json');
 
-// An unreadable file counts as empty; the next write replaces it.
 export function parse_talk_file(json: string): TalkFile {
 	const parsed = v.safeParse(
 		v.pipe(v.string(), v.parseJson(), file_schema),
@@ -51,8 +46,6 @@ export function write_talk_file(path: string, file: TalkFile) {
 	});
 }
 
-// The speech providers' keys, so the stored event log can mask them. Reads without
-// creating or fixing the file; a missing one holds none.
 export function talk_keys(auth_path: string): string[] {
 	let json: string;
 

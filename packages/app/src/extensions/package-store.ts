@@ -9,7 +9,6 @@ import { basename, dirname, join, resolve } from 'node:path';
 import * as v from 'valibot';
 import { package_spec } from './package-spec.ts';
 
-// Keep npm trees outside the directory scanned for loose extension files.
 export const personal_home = (auth_path: string) =>
 	dirname(resolve(auth_path));
 
@@ -19,9 +18,6 @@ export const project_home = (cwd: string) =>
 export const package_folder = (home: string) =>
 	join(home, 'extension-packages');
 
-// Only a completed install has a record. Each update gets fresh module URLs
-// (including relative imports), but the switch, settings and secrets keep
-// the same identity across versions.
 export const package_key = (name: string) =>
 	`npm-${name.replace('/', '+')}`;
 
@@ -88,7 +84,6 @@ const extension_manifest = v.pipe(
 	}),
 );
 
-// Validate the published files without importing code in the installer.
 export function package_entries(
 	folder: string,
 	name: string,

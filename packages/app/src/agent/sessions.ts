@@ -9,11 +9,9 @@ import {
 	type SessionStores,
 } from '../session-services.svelte.ts';
 
-// What agents of a session are recorded with.
 export type AgentRecording = {
 	stores: SessionStores;
 	workspace: string;
-	// The coordinator's session now; undefined before the app has one.
 	session: () => string | undefined;
 };
 
@@ -28,20 +26,12 @@ type OpenAgentModel = (
 	session: () => string,
 ) => { model: ChatModel; selection: SavedModel };
 
-// The agents of one team as sessions of their own: each has an id, its
-// requests and tool calls are logged under it, and its transcript and
-// telemetry are saved when a turn ends, linked to the coordinator's
-// session. A coordinator session that is not saved yet (it saves when its
-// own turn ends, and agents finish during it) holds the agents back until
-// it is.
 export function create_agent_sessions(
 	{ stores, workspace, session }: AgentRecording,
-	// The team's agents, by name.
 	find: (name: string) => Agent | undefined,
 ) {
 	const entries = new Map<string, RecordedAgent>();
 
-	// What each agent's telemetry was last saved from.
 	const saved = new Map<string, ChatMessage[]>();
 	const waiting = new Set<string>();
 
@@ -94,18 +84,15 @@ export function create_agent_sessions(
 
 			return true;
 		} catch {
-			// The coordinator is not saved yet; tried again when it is.
 			return false;
 		}
 	}
 
-	// The coordinator's session was saved: save the agents that waited.
 	const saved_coordinator = () => {
 		for (const name of waiting) if (save(name)) waiting.delete(name);
 	};
 
 	return {
-		// The agents' models, each recorded under the agent's own session.
 		model_for:
 			(open: OpenAgentModel): ModelFor =>
 			(agent) => {
@@ -121,7 +108,6 @@ export function create_agent_sessions(
 						find(agent.name)?.conversation.messages ?? [],
 				});
 			},
-		// An agent's turn has ended.
 		turn_ended(name: string) {
 			waiting.add(name);
 			saved_coordinator();
@@ -129,7 +115,6 @@ export function create_agent_sessions(
 		saved_coordinator,
 		saved_status: (id: string, name: string) =>
 			entries.get(name)?.id === id ? find(name)?.status : undefined,
-		// The session an agent is saved as.
 		session_of: (name: string) => entry(name).id,
 	};
 }

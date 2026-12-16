@@ -21,7 +21,6 @@
 		theme: Theme;
 	} = $props();
 
-	// A whole file in one OpenTUI buffer, not a Svelte component per token.
 	const segments = $derived(highlight(text, language));
 
 	const content = $derived(

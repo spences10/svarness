@@ -1,7 +1,5 @@
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
 
-// Where a link goes in the app: its own URL for a web link, a file URL or file
-// view for a workspace path, an empty string for nowhere.
 export type LinkResolver = (href: string, kind?: 'path') => string;
 
 export function nodes_of(parent: MarkdownNode, kind: string) {
@@ -11,10 +9,8 @@ export function nodes_of(parent: MarkdownNode, kind: string) {
 	);
 }
 
-// How many cells a string occupies.
 export type TextWidth = (text: string) => number;
 
-// Where a link node points, as written; empty for none.
 export function href_of(node: MarkdownNode): string {
 	const href = node.attrs.href;
 
@@ -23,10 +19,8 @@ export function href_of(node: MarkdownNode): string {
 
 const scheme = /^[a-z][a-z0-9+.-]*:/i;
 
-// Whether a link starts with a scheme (https:, mailto:, file:), so it is not a path.
 export const has_scheme = (href: string) => scheme.test(href);
 
-// Markdown targets are URLs. Read rows already have the literal filename.
 export function linked_path(href: string, kind?: 'path') {
 	if (kind === 'path') return href;
 
@@ -40,8 +34,6 @@ export function linked_path(href: string, kind?: 'path') {
 	}
 }
 
-// A link shows its text, then the target in muted text, unless they match or
-// the link is a file the text already names.
 export function link_target(
 	node: MarkdownNode,
 	resolve: LinkResolver,
@@ -59,7 +51,6 @@ export function link_target(
 	return text === href || 'mailto:' + text === href ? '' : href;
 }
 
-// Shrink table columns, widest first, until the table (borders and padding included) fits.
 export function fit_widths(
 	widths: number[],
 	available: number,

@@ -1,22 +1,10 @@
-// Commands and uploads in a Docker cloud sandbox, through its own
-// endpoint. Ported from werker's docker-cloud/exec.ts and adapter.ts
-// (MIT).
 import { write_chunk_bytes } from '../../transfer.ts';
 import type { ShellOptions, ShellResult } from '../../types.ts';
 import type { Endpoint } from './api.ts';
 import { wait } from './sandboxes.ts';
 
-/**
- * The most of each output stream one command returns. Docker drops
- * output past about 8 MB a command, so each stream stays under half.
- */
 export const docker_cloud_output_bytes = 3 * 1024 * 1024;
 
-/**
- * Runs the command with its output in files, then prints them. A
- * process the command leaves running would otherwise hold the output
- * open, and the command would never be reported finished.
- */
 const wrapper = [
 	'o=$(mktemp); e=$(mktemp)',
 	'sh -c "$1" >"$o" 2>"$e" </dev/null',
@@ -27,19 +15,11 @@ const wrapper = [
 	'exit "$c"',
 ].join('\n');
 
-/** A command's output is read this soon, then half as often each time. */
 const first_poll_ms = 100;
 const slowest_poll_ms = 2000;
 
-/** Reads of a running command that may fail in a row before it does. */
 const poll_failures = 5;
 
-/**
- * Starts `command` with `sh -c` in `cwd` and reads its output until it
- * exits. One request held open for the whole command fails after five
- * minutes, so a command of any length is polled instead. The output
- * comes at the end, in one piece.
- */
 export async function run_in_sandbox(
 	endpoint: Endpoint,
 	cwd: string,
@@ -89,8 +69,6 @@ export async function run_in_sandbox(
 		const timed_out = until !== undefined && Date.now() > until;
 
 		if (signal?.aborted || timed_out) {
-			// Ends the command's shell; a process it left running goes
-			// on until the sandbox is deleted.
 			await endpoint.kill(process_name).catch(() => {});
 
 			return result(null, timed_out);
@@ -99,8 +77,6 @@ export async function run_in_sandbox(
 		const page = await endpoint
 			.output(process_name, from)
 			.catch((cause: unknown) => {
-				// The command runs on whether or not one read of it gets
-				// through.
 				if (++failures > poll_failures) throw cause;
 
 				return null;
@@ -125,14 +101,11 @@ export async function run_in_sandbox(
 	}
 }
 
-/** Chunks sent in one exec, keeping its arguments below Linux's limit. */
 const chunks_per_exec = 12;
 
 const upload_script =
 	'p=$1; m=$2; shift 2; [ "$m" = w ] && : > "$p"; printf %s "$@" | base64 -d >> "$p"';
 
-/** Writes `content` to `path` by exec, a batch of base64 chunks at a
- * time: Docker's endpoint has no file upload. */
 export async function upload(
 	endpoint: Endpoint,
 	path: string,

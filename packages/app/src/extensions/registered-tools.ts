@@ -6,7 +6,6 @@ type ToolSource = {
 	read: () => readonly ExtensionTool[];
 };
 
-// Snapshot the offered name without losing rich results or a method's receiver.
 const offered_tool = (tool: ExtensionTool): ExtensionTool => ({
 	...tool,
 	name: tool.name,
@@ -16,7 +15,6 @@ const offered_tool = (tool: ExtensionTool): ExtensionTool => ({
 const duplicate_tool = (name: string) =>
 	new Error(`Tool name "${name}" is already taken.`);
 
-// Reservations belong to a source even on turns when it offers no tools.
 export class RegisteredTools {
 	readonly #files: readonly { tools: RegisteredTools }[];
 	#fixed: ExtensionTool[] = [];
@@ -33,7 +31,6 @@ export class RegisteredTools {
 		];
 	}
 
-	// Check on each update and again when an async setup publishes.
 	check(fixed = this.#fixed, sources = this.#sources) {
 		const taken = new Set(built_in_tool_names);
 

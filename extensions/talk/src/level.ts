@@ -1,5 +1,3 @@
-// How loud a chunk of mono s16 PCM is, as one of eight bar heights
-// (0 to 7) over the range speech usually covers.
 export function mic_level(pcm: Uint8Array): number {
 	const view = new DataView(
 		pcm.buffer,

@@ -11,7 +11,6 @@ import { expect, test } from 'vite-plus/test';
 import { compaction_plan } from './compaction.ts';
 import { faux_model } from './test/live-model.ts';
 
-// Turns of about `tokens` each: a user message and a reply.
 function turns(count: number, tokens = 1000): ChatMessage[] {
 	return Array.from({ length: count }, (_, i): ChatMessage[] => [
 		{ role: 'user', text: `question ${i} ` + 'q'.repeat(tokens * 2) },
@@ -88,7 +87,6 @@ test('the cut is at a user message and keeps about the recent tokens', () => {
 	})!;
 
 	expect(messages[plan.at].role).toBe('user');
-	// Each turn is about 1000 tokens: five or so are kept.
 	expect(messages.length - plan.at).toBeGreaterThanOrEqual(8);
 	expect(messages.length - plan.at).toBeLessThanOrEqual(12);
 	expect(plan.from).toBe(0);
@@ -145,7 +143,6 @@ test('a later compaction starts at the last one and counts its summary', () => {
 		force: true,
 	})!;
 
-	// 1000 summary tokens, plus 1006 tokens per turn for turns 10..29.
 	expect(plan).toEqual({
 		from: 20,
 		at: 50,
@@ -187,7 +184,6 @@ test('a budget inside a trailing tool result advances to the next turn, never th
 		force: true,
 	};
 
-	// 1 user token, 8 for the call with text and thinking, 502 for its result.
 	expect(compaction_plan(input)).toEqual({
 		from: 0,
 		at: 2,

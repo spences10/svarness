@@ -1,12 +1,3 @@
-// Packing the published `svarness` package: `node pack.ts strip` before
-// pnpm packs it (prepack), `node pack.ts restore` after (postpack).
-//
-// The @svarness/* workspace packages are bundled into dist/ (build.ts),
-// so the published package.json must not list them: their `workspace:*`
-// versions mean nothing outside this repository, and pnpm cannot
-// resolve them (the packages have no version). pnpm resolves
-// `catalog:` itself. strip keeps the file as it was in
-// package.json.packing, and restore puts it back.
 import { existsSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

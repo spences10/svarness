@@ -23,7 +23,6 @@ test('a row shows the tool, else the latest status, else nothing', () => {
 		agent_row({ ...source, latest_status: 'half way' }).detail,
 	).toBe('half way');
 	expect(agent_row(source).detail).toBe('');
-	// Where its branch landed comes before what it last posted.
 	expect(
 		agent_row({
 			...source,

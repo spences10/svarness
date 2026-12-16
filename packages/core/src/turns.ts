@@ -1,7 +1,5 @@
 import type { ChatMessage, Turn } from '@svarness/domain';
 
-// The turns of a transcript: a user message starts one, and the replies that
-// follow it record what they changed.
 export function build_turns(
 	messages: readonly ChatMessage[],
 ): Turn[] {

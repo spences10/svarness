@@ -1,23 +1,16 @@
-// Tools extensions add: how they are offered and how a call runs.
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import type { ExtraTool } from '@svarness/domain';
 import { tool_result } from './workspace.ts';
 
-// The most an extension tool may send back to the model.
 const result_limit = 32_000;
 
-// The most base64 data one image may have, about the 5 MB an attached
-// image may be.
 const image_limit = 7_000_000;
 
-// A tool may be available to the model directly, to scripts, or both.
 export const declared = (tool: ExtraTool) => tool.codemode !== 'only';
 
 export const scriptable = (tool: ExtraTool) =>
 	tool.codemode !== undefined;
 
-// The tools as the model is offered them, leaving out any whose name another
-// tool already has.
 export const extra_tool_definitions = (
 	tools: readonly ExtraTool[],
 	taken: readonly Tool[],
@@ -27,15 +20,7 @@ export const extra_tool_definitions = (
 		.flatMap(({ name, description, parameters }) =>
 			taken.some((other) => other.name === name)
 				? []
-				: [
-						{
-							name,
-							description,
-							// SAFETY: an extension declares a JSON Schema object, which
-							// is what a Tool's parameters hold.
-							parameters: parameters as Tool['parameters'],
-						},
-					],
+				: [{ name, description, parameters }],
 		);
 
 export async function run_extra(

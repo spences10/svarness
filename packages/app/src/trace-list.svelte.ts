@@ -23,8 +23,6 @@ type TraceLine = {
 	span?: TraceSpan;
 };
 
-// The cursor follows an id, not the row number: finishing a parallel call
-// can move it in either sort order. No cursor means follow the newest call.
 export class TraceList {
 	readonly #services: () => AppServices | undefined;
 	constructor(services: () => AppServices | undefined) {
@@ -76,7 +74,6 @@ export class TraceList {
 	});
 	current = $derived(this.rows[this.index]);
 
-	// Keep the heading in view even for a single run longer than the screen.
 	window(capacity: number) {
 		const start = Math.max(
 			0,

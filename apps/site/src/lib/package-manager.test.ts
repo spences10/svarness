@@ -13,12 +13,16 @@ const store = new Map<string, string>();
 beforeEach(() => {
 	store.clear();
 	package_manager.current = 'npm';
-	// SAFETY: the code under test calls only getItem and setItem.
 	globalThis.localStorage = {
-		getItem: (key: string) => store.get(key) ?? null,
-		setItem: (key: string, value: string) =>
-			void store.set(key, value),
-	} as Storage;
+		get length() {
+			return store.size;
+		},
+		clear: () => store.clear(),
+		getItem: (key) => store.get(key) ?? null,
+		key: (index) => [...store.keys()][index] ?? null,
+		removeItem: (key) => void store.delete(key),
+		setItem: (key, value) => void store.set(key, value),
+	};
 });
 
 describe('launch_command', () => {

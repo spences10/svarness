@@ -18,7 +18,6 @@ test('observability hashes leave defaults out and carry the sessions filters', (
 	).toBe(
 		'#/observability/sessions?range=all&q=a+b&workspace=%2Frepo',
 	);
-	// Filters belong to the sessions view only.
 	expect(
 		observability_hash({ view: 'tools', range: '7d', search: 'x' }),
 	).toBe('#/observability/tools');

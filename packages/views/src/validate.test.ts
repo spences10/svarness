@@ -363,7 +363,6 @@ test('level gives every list what it asks for when they fit, and shares the rest
 	);
 	expect(level(lists(20, 190), max_render_items)).toBe(100);
 	expect(level([], max_render_items)).toBe(max_items);
-	// Short lists keep all of theirs; the long ones split the rest.
 	expect(level([10, 500, 500], 210)).toBe(100);
 	expect(level([5], 0)).toBe(0);
 });

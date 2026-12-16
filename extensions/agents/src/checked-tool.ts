@@ -10,7 +10,6 @@ const tool_error = (text: string): ExtraToolResult => ({
 	is_error: true,
 });
 
-// Check the model's arguments before running a mailbox tool.
 export function checked_tool<
 	S extends v.GenericSchema<unknown, object>,
 >(

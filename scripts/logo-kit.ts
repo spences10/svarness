@@ -1,7 +1,3 @@
-// Shared by make-logo.ts and make-hero.ts: the fonts, the colours and
-// the helpers that turn text into SVG outlines (so images render without
-// the fonts installed). Needs JetBrains Mono installed; Space Grotesk is
-// scripts/fonts/SpaceGrotesk.ttf.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +24,6 @@ const space_grotesk = load(
 	),
 );
 
-// A face is a font, plus a weight when the font is variable.
 type Face = { font: opentype.Font; wght?: number };
 
 const mono = (file: string): Face => ({
@@ -37,7 +32,6 @@ const mono = (file: string): Face => ({
 
 const sans = (wght: number): Face => ({ font: space_grotesk, wght });
 
-// opentype.js 2 has font.variation, which @types/opentype.js lacks.
 type Variable = opentype.Font & {
 	variation: {
 		getTransform(
@@ -72,7 +66,6 @@ export const colors = {
 
 export type Weight = keyof typeof faces;
 
-// opentype.js 2's toPathData can emit NaN while rounding; format it here.
 const n = (v: number) => String(Math.round(v * 100) / 100);
 
 function path_data(path: opentype.Path) {
@@ -93,7 +86,6 @@ function path_data(path: opentype.Path) {
 		.join('');
 }
 
-// Path data for text with its baseline at (x, y), and its advance width.
 export function run(
 	text: string,
 	weight: Weight,
@@ -130,7 +122,6 @@ export const glow = (id: string, color: string, std: number) =>
 	`<feFlood flood-color="${color}" flood-opacity="0.9"/><feComposite in2="b" operator="in" result="g"/>` +
 	`<feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
 
-// The `›s_` tile at the origin; compact drops the chevron for small sizes.
 export function icon(size: number, compact = false, glows = true) {
 	const r = size * 0.19;
 	const bw = Math.max(1, size * 0.012);
@@ -182,7 +173,6 @@ export function icon(size: number, compact = false, glows = true) {
 	);
 }
 
-// "sv" pink + "arness" white, a cyan underline and the tagline.
 export function wordmark(x: number, y: number, fs: number) {
 	const sp = -0.045;
 	const sv = run('sv', 'bold', fs, x, y, sp);

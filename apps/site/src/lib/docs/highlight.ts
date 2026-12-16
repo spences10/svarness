@@ -1,15 +1,11 @@
-/** Showing where the words of a search are, in results and in a doc. */
 import { search_words } from './search.ts';
 
-/** The name the found words are styled by (`::highlight` in layout.css). */
 const highlight_name = 'doc-search';
 
-/** The attribute a found section's blocks are styled by. */
 const found_attribute = 'data-found';
 
 type Span = { readonly start: number; readonly end: number };
 
-/** Where any of the words are in a text, in order, not overlapping. */
 export function word_spans(
 	text: string,
 	words: readonly string[],
@@ -44,7 +40,6 @@ export function word_spans(
 	return merged;
 }
 
-/** A text in parts, each saying whether a search's words found it. */
 export function marked_parts(text: string, query: string) {
 	const parts: { text: string; found: boolean }[] = [];
 	let cursor = 0;
@@ -68,7 +63,6 @@ export function marked_parts(text: string, query: string) {
 const depth_of = (element: Element) =>
 	Number(/^H([1-6])$/.exec(element.tagName)?.[1] ?? Infinity);
 
-/** A heading and the blocks under it, to the next heading as high. */
 function section_blocks(heading: Element) {
 	const blocks = [heading];
 	let next = heading.nextElementSibling;
@@ -101,11 +95,6 @@ function word_ranges(root: Element, words: readonly string[]) {
 	return ranges;
 }
 
-/**
- * Marks a search's words in a doc and the section it was opened at.
- * The words are drawn over the text, which is not changed. Returns
- * what takes the marks away.
- */
 export function highlight_search(
 	article: Element,
 	query: string,
@@ -123,7 +112,6 @@ export function highlight_search(
 
 	for (const block of blocks) block.setAttribute(found_attribute, '');
 
-	// Older browsers show the section without the words.
 	if ('highlights' in CSS)
 		CSS.highlights.set(
 			highlight_name,

@@ -3,8 +3,6 @@ import { expect, test } from 'vite-plus/test';
 import { Conversation } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
-// A model that edits a.ts to the prompt's text and records what the
-// conversation tells it about each turn's outcome.
 function worked() {
 	const { files, writer } = memory_writer({ 'a.ts': 'zero' });
 	const outcomes: [number, TurnOutcome][] = [];

@@ -34,14 +34,10 @@
 	}: {
 		widget: WidgetRecord;
 		theme: CodeColors;
-		// Pins keep bounded previews. Replies follow Activity and Ctrl+T.
 		compact?: boolean;
 		open?: boolean;
-		// Present: a × in the header stops and unpins the widget.
 		onclose?: () => void;
-		// Present on a live widget: a pin control in the header (Ctrl+P pins the newest).
 		onpin?: () => void;
-		// Cells for the widget's content; the pinned column passes its own.
 		width?: number;
 	} = $props();
 
@@ -64,7 +60,6 @@
 
 	const args = $derived(widget_args_text(widget.args));
 
-	// Only a live widget reads the clock, so an ended one does not tick.
 	const updated = $derived(
 		live
 			? ago_short(
@@ -74,7 +69,6 @@
 			: '',
 	);
 
-	// The header stays on one line: the arguments (the file name) give way with an ellipsis.
 	const tail = $derived(live ? updated : 'last value');
 
 	const head_args = $derived.by(() => {
@@ -95,7 +89,6 @@
 	const file = $derived(file_widget_data(widget.value.data));
 	const git = $derived(git_widget_data(widget.value.data));
 
-	// Highlighted as one text so a block comment colours across its lines.
 	const file_lines = $derived(
 		code_lines(
 			(file?.text ?? '').replaceAll('\t', '  '),
@@ -109,7 +102,6 @@
 		`${file?.path} · ${file?.lines} ${file?.lines === 1 ? 'line' : 'lines'}`,
 	);
 
-	// Longer code ends in an ellipsis instead of wrapping.
 	const clipped = (segments: readonly Segment[], lead: string) =>
 		clip_segments(
 			segments,
@@ -213,7 +205,6 @@
 	{:else if widget.source === 'check'}
 		<Text wrap fg={theme.warning} content={widget.value.text} />
 	{:else if widget.source === 'usage' && live}
-		<!-- The source already refreshes these totals after each turn. -->
 		<Text
 			wrap
 			fg={theme.text}

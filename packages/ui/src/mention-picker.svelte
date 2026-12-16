@@ -31,7 +31,6 @@
 
 	const { Box, Text, on_key } = get_primitives();
 
-	// Only crossing a directory boundary starts another walk.
 	const directory = $derived(mention.directory);
 
 	const listing = $derived(
@@ -53,7 +52,6 @@
 			results?.choose(press.name === 'tab');
 		else return false;
 
-		// Enter never submits the draft while loading or on an empty result.
 		return true;
 	}
 

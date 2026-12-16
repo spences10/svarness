@@ -3,7 +3,6 @@ import { extname, resolve } from 'node:path';
 
 export const test_file = /\.(test|spec)\.[jt]sx?$/;
 
-// Files a model edits during an eval, not the project's own code.
 export const eval_fixture = /^packages\/eval\/cases\/.+\/fixture\//;
 
 const ignored = new Set([
@@ -17,7 +16,6 @@ const ignored = new Set([
 	'playwright-report',
 ]);
 
-/** Every file under a directory, without dependencies and build output. */
 export function all_files(directory: string): string[] {
 	if (!existsSync(directory)) return [];
 

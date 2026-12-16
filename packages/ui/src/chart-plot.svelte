@@ -21,7 +21,6 @@
 		title: string;
 		spark: boolean;
 		max_label_width?: number;
-		// Directives keep the plot line while streaming, with a note below it.
 		note?: string;
 	} = $props();
 

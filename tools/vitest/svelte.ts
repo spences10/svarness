@@ -1,14 +1,3 @@
-// Vite plugin for the test projects: compiles Svelte the way the app does
-// at run time, so tests need no preload.
-//
-// - `.svelte.ts` and `.svelte.js` rune modules compile for the client,
-//   except web component dependencies rendered on the server. Vite has
-//   already stripped types.
-// - `.svelte` components compile for OpenTUI's custom renderer in the
-//   terminal project (`components: 'terminal'`, as
-//   `opentui-svelte/register` does when the app runs), and for the
-//   server in the web project (`components: 'server'`) so
-//   `svelte/server` can render them.
 import { readFileSync } from 'node:fs';
 import {
 	compile_component,
@@ -31,8 +20,6 @@ export function svelte_tests(
 
 				if (!/\.svelte\.[jt]s$/.test(path)) return;
 
-				// Component libraries create effects in their rune modules. Match
-				// the server renderer for those, not the app's client state tests.
 				const server =
 					options.components === 'server' &&
 					path.includes('/node_modules/');

@@ -46,8 +46,6 @@ const change = (
 	status: FileChange['status'] = 'applied',
 ): FileChange => ({ path: 'a.txt', before, after, status });
 
-// A session: each turn's user message and an assistant reply that made
-// the given changes.
 function session(...turns: [string, FileChange[]][]) {
 	const chat = new Conversation({ model });
 
@@ -125,7 +123,6 @@ test('it saves the latest turn that changed files and prompts for checks', async
 		checks: [],
 	});
 
-	// The start is what the turn began with: `one`, the first turn's text.
 	expect(await readFile(join(dir, 'start.patch'), 'utf8')).toContain(
 		'+one',
 	);
@@ -342,7 +339,6 @@ test('it refuses outside a repository, with no turn that changed files, over a c
 		),
 	).rejects.toThrow('256 KiB');
 
-	// Nothing was written by the refusals.
 	expect(
 		await readdir(join(root, '.svarness')).catch(() => []),
 	).toEqual([]);

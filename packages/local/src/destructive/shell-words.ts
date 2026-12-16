@@ -1,15 +1,7 @@
-// What a shell command line runs: each simple command with its
-// arguments, across pipelines, separators, substitutions, heredocs and
-// wrappers (`sudo`, `env`, `xargs`, `sh -c`, `find -exec`). A reading of
-// intent, not a shell parser: aliases, functions and names
-// built at run time are not seen. Ported from pi-confirm-destructive
-// (../my-pi/packages/pi-confirm-destructive/src/destructive/shell.ts).
 import { basename } from 'node:path';
 
 type Token = { kind: 'word' | 'operator'; value: string };
 
-// One command and its arguments, wrappers removed. `command` is the
-// lower-case base name; for git, `args` start at the subcommand.
 export type Invocation = { command: string; args: string[] };
 
 const control_operators = new Set([
@@ -41,8 +33,6 @@ const leading_keywords = new Set([
 
 const shells = new Set(['bash', 'dash', 'ksh', 'sh', 'zsh']);
 
-// Wrappers that run the rest of the line, with the options that take a
-// value (so the value is not read as the command).
 const wrappers = new Map<string, readonly string[]>([
 	[
 		'sudo',
@@ -115,8 +105,6 @@ const xargs_value_options = [
 	'-s',
 ];
 
-// Skips quoted text and backslash escapes; calls `visit` for each
-// unquoted character. `visit` returns how far to jump, if anywhere.
 function each_unquoted(
 	text: string,
 	visit: (index: number) => number | void,
@@ -136,7 +124,6 @@ function each_unquoted(
 
 type Heredoc = { word: string; strip_tabs: boolean };
 
-// The delimiter word after `<<` or `<<-`, quotes removed.
 function heredoc_word(line: string, start: number) {
 	let i = start;
 	let word = '';
@@ -179,7 +166,6 @@ function heredocs(line: string) {
 	return found;
 }
 
-// Heredoc bodies are data, not commands.
 function strip_heredoc_bodies(command: string) {
 	const pending: Heredoc[] = [];
 
@@ -203,7 +189,6 @@ function strip_heredoc_bodies(command: string) {
 		.join('\n');
 }
 
-// The operator starting at `i`, two characters when they pair.
 function operator_at(command: string, i: number) {
 	const pair = command.slice(i, i + 2);
 
@@ -251,7 +236,6 @@ function tokenize(command: string): Token[] {
 			i += value.length - 1;
 			const previous = tokens.at(-1);
 
-			// `2>` is one operator, not the word 2 and `>`.
 			if (
 				value === '>' &&
 				previous?.kind === 'word' &&
@@ -275,7 +259,6 @@ function tokenize(command: string): Token[] {
 const assignment = (word: string) =>
 	/^[A-Za-z_][A-Za-z0-9_]*=/.test(word);
 
-// The index after the options starting at `start`.
 function skip_options(
 	words: readonly string[],
 	start: number,
@@ -295,7 +278,6 @@ function skip_options(
 	return i;
 }
 
-// The command a word list runs, after keywords, assignments and wrappers.
 function unwrap(words: readonly string[]): Invocation | undefined {
 	let i = 0;
 
@@ -335,7 +317,6 @@ function unwrap(words: readonly string[]): Invocation | undefined {
 	}
 }
 
-// What `-exec ... ;` and `-execdir ... +` in a find run.
 function find_exec(args: readonly string[]) {
 	const nested: Invocation[] = [];
 
@@ -358,7 +339,6 @@ function find_exec(args: readonly string[]) {
 	return nested;
 }
 
-// The invocation plus what it runs in turn.
 function expand(invocation: Invocation): Invocation[] {
 	const { command, args } = invocation;
 	const found = [invocation];
@@ -389,7 +369,6 @@ function expand(invocation: Invocation): Invocation[] {
 	return found;
 }
 
-// The end of `$(...)` starting at `start` (after the paren), or -1.
 function substitution_end(command: string, start: number) {
 	let depth = 1;
 	let end = -1;
@@ -409,7 +388,6 @@ function substitution_end(command: string, start: number) {
 	return end;
 }
 
-// The text of each `$(...)` and backtick substitution.
 function substitutions(command: string) {
 	const found: string[] = [];
 	let single = false;
@@ -445,7 +423,6 @@ function substitutions(command: string) {
 	return found;
 }
 
-// Every command the line may run, in order of appearance.
 export function shell_invocations(command: string): Invocation[] {
 	const text = strip_heredoc_bodies(command);
 	const found: Invocation[] = [];
@@ -471,8 +448,6 @@ export function shell_invocations(command: string): Invocation[] {
 	return found;
 }
 
-// Files a `>`, `>|`, `2>` or `&>` redirect replaces. `>>` appends, so it
-// is not one.
 export function overwrite_targets(command: string) {
 	const tokens = tokenize(strip_heredoc_bodies(command));
 

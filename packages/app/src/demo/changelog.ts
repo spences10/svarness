@@ -1,5 +1,3 @@
-// A scripted changelog over the 16 KiB tool-result limit, so reading it
-// exercises the context sidecar.
 export function make_changelog(versions = 130) {
 	const added = [
 		'a `{kind}` option on the file picker',

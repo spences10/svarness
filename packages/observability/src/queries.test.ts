@@ -52,7 +52,6 @@ const request = (
 	cost_usd: cost,
 });
 
-// Session aaa in /w1: two turns, two days. Session bbb in /w2: one turn.
 function seeded() {
 	const store = open();
 	const a = { workspace: '/w1', session_id: 'aaa' };
@@ -117,7 +116,6 @@ test('overview buckets cost and turns per day, in the range offset', () => {
 		{ day: '2026-01-12', cost_usd: 1, turns: 1 },
 	]);
 
-	// 12:00 UTC is 01:00 the next day at +13h.
 	const shifted = store.overview({
 		...everything,
 		offset_ms: 13 * hour,
@@ -161,7 +159,6 @@ test('the range limits every view', () => {
 		'read',
 	]);
 	expect(store.tools(second_day).failures).toEqual([]);
-	// `to` is not included.
 	expect(
 		store.overview({ from: base, to: base }).totals.requests,
 	).toBe(0);
@@ -344,7 +341,6 @@ test('history excludes evals, other workspaces, mixed or unidentified requests a
 
 	store.record(where, 3, { ...ask, model: 'secret' });
 	store.end_turn();
-	// The eval started before the cutoff but its request is still here.
 	now = base + day;
 	store.prune();
 	expect(store.model_history('/other')).toMatchObject([{ turns: 1 }]);

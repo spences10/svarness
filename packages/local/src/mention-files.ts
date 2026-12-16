@@ -5,12 +5,8 @@ import { has_control } from './file-checks.ts';
 import { read_file } from './file-read.ts';
 import { git_in } from './worktree.ts';
 
-// A directory is one search corpus, not a page of model tool output. Typing
-// a narrower directory starts a fresh search with its own budget.
 const max_paths = 50_000;
 
-// Outside Git, walk without following directory symlinks. Each ignore file
-// applies to names relative to the folder that contains it.
 async function walk_files(root: string, signal: AbortSignal) {
 	const entries: string[] = [];
 	let omitted = false;
@@ -104,7 +100,6 @@ export async function mention_files(
 
 	if (files === undefined) return walk_files(cwd, signal);
 
-	// Git reports a deleted tracked file twice: as cached, then as removed.
 	const paths = new Set<string>();
 
 	for (const tagged of files.split('\0')) {

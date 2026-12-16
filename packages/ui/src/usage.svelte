@@ -20,7 +20,6 @@
 		args.scope === 'workspace' ? 'workspace' : 'session',
 	);
 
-	// Reading the revision makes this re-read when a turn finishes.
 	const usage = $derived.by(() => {
 		data.revision?.();
 

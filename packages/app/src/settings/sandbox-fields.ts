@@ -5,8 +5,6 @@ import {
 } from '@svarness/sandbox';
 import type { Field, Settings } from './settings.svelte.ts';
 
-// What the Sandbox panel needs of the probes
-// (extensions/sandbox/src/probe/probes.svelte.ts).
 export type SandboxProbeView = {
 	probes: {
 		running: boolean;
@@ -28,8 +26,6 @@ export type SandboxText =
 	| 'sandbox_images'
 	| 'sandbox_sites';
 
-// The sandbox rows of the settings panel. What they become for the
-// providers: parse_sandbox_settings (extensions/sandbox/src/setup/settings.ts).
 export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_providers',
@@ -125,7 +121,6 @@ export const sandbox_fields: readonly Field[] = [
 	},
 ];
 
-// The row F2 shows for them; Enter opens the Sandbox panel, Esc comes back.
 export const sandbox_row = {
 	key: 'sandbox',
 	label: 'Sandbox',
@@ -133,10 +128,8 @@ export const sandbox_row = {
 	kind: 'group',
 } as const;
 
-// The one default of Sandbox user files.
 export const default_sandbox_user_files = 'off';
 
-// What building the sandbox providers takes from the settings.
 export const sandbox_settings = (
 	settings: Settings,
 ): SandboxSettings =>

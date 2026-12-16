@@ -4,7 +4,6 @@ import { extension_import_issue } from './extensions.ts';
 
 const src = 'apps/terminal/src';
 
-// Extension folders in these tests; extensions/extension.ts is a file.
 const is_folder = (path: string) =>
 	[`${src}/extensions/talk`, `${src}/extensions/review`].includes(
 		path,

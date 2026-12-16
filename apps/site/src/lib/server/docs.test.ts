@@ -12,7 +12,6 @@ import {
 	published_slugs,
 } from './docs.ts';
 
-/** A doc rendered to HTML, as its page shows it. */
 async function rendered(slug: string) {
 	const document = await load_doc(slug);
 
@@ -45,8 +44,6 @@ describe('docs', () => {
 		expect(doc_slugs).not.toContain('releases');
 	});
 
-	// releases.md and extensions.md have no description, so they are not
-	// published; the docs that link them reach them on GitHub.
 	it('only link docs that exist', () => {
 		for (const slug of doc_slugs)
 			for (const target of doc_targets(slug))

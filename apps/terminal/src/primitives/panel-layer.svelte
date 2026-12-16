@@ -8,9 +8,6 @@
 	} from 'opentui-svelte/core';
 	import type { Snippet } from 'svelte';
 
-	// A panel in the middle of the screen, over the app: the app shows
-	// round it and goes on running, but the panel has the keys and the
-	// mouse. `onclosed` runs when the layer goes.
 	let {
 		children,
 		onclosed,
@@ -18,8 +15,6 @@
 
 	const renderer = getRenderer();
 
-	// A click outside the panel is Esc: each panel closes, or steps back,
-	// as its own Esc does.
 	function outside(this: Renderable, event: MouseEvent) {
 		if (event.target !== this || event.button !== MouseButton.LEFT)
 			return;

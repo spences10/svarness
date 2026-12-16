@@ -12,14 +12,9 @@ export type SourceImport = {
 export type ScriptRegion = {
 	start: number;
 	parsed: ts.SourceFile;
-	/** A component's instance script runs once per instance. */
 	instance: boolean;
 };
 
-/**
- * The TypeScript in a file, parsed: the whole file, or for Svelte
- * components their module and instance scripts (markup is skipped).
- */
 export function script_regions(
 	file: string,
 	source: string,
@@ -31,7 +26,6 @@ export function script_regions(
 		regions = [root.module, root.instance].flatMap((script) => {
 			if (!script) return [];
 			const instance = script === root.instance;
-			// Svelte supplies offsets that ESTree's Program type omits.
 			const content = v.safeParse(offsets, script.content);
 
 			if (!content.success) {
@@ -57,7 +51,6 @@ export function script_regions(
 	}));
 }
 
-/** 1-based line of an offset within one script region. */
 export function line_of(
 	source: string,
 	region: ScriptRegion,
@@ -112,10 +105,6 @@ export function collect_imports(file: string, source: string) {
 	return imports;
 }
 
-/**
- * A node of a Svelte component's markup as svelte/compiler gives it:
- * an element, attribute, text or expression node, told apart by type.
- */
 const markup_node = v.looseObject({
 	type: v.string(),
 	start: v.optional(v.number()),
@@ -123,17 +112,11 @@ const markup_node = v.looseObject({
 
 type MarkupNode = v.InferOutput<typeof markup_node>;
 
-/** The nodes directly inside one, in its properties or their arrays. */
 const children_of = (node: MarkupNode): MarkupNode[] =>
 	Object.values(node)
 		.flatMap((child) => (Array.isArray(child) ? child : [child]))
 		.flatMap((child) => (v.is(markup_node, child) ? [child] : []));
 
-/**
- * Every node of a component's markup with its 1-based line: elements,
- * attributes, text and the expressions inside them. Scripts and styles
- * are not markup.
- */
 export function markup_nodes(
 	file: string,
 	source: string,

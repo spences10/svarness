@@ -1,4 +1,3 @@
-<!-- "On this page": the doc's headings, marking the one being read. -->
 <script lang="ts">
 	import type { DocHeading } from '#lib/docs/types.ts';
 	import { doc_commands, docs_copy } from '#lib/messaging.ts';
@@ -8,7 +7,6 @@
 
 	let active = $state('');
 
-	/** Marks the heading nearest the top of the screen. */
 	function follow_headings() {
 		const observer = new IntersectionObserver(
 			(entries) => {

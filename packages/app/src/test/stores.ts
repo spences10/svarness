@@ -8,7 +8,6 @@ export function test_stores({
 	redact = (text) => text,
 }: { database?: string; redact?: Redact } = {}) {
 	const db = open_database(database);
-	// A restart test can close the connection before teardown.
 	onTestFinished(() => db[Symbol.dispose]());
 	const stores = open_session_stores(db, () => false, redact);
 

@@ -12,8 +12,6 @@ import {
 import { tick } from 'svelte';
 import { smooth_wheel } from './primitives/smooth-wheel.ts';
 
-// Tells whether the log is scrolled away from its end, so the app can offer a
-// jump, and keeps its scroll bar in the theme.
 export class ScrollWatch {
 	behind = $state(false);
 	#box: ScrollBoxRenderable | undefined;
@@ -34,12 +32,10 @@ export class ScrollWatch {
 				bar.scrollSize - bar.viewportSize - bar.scrollPosition > 1;
 		};
 
-		// Keep the clicked row under the pointer through the fold's layout.
 		box.onMouseDown = ({ button, target }) => {
 			if (button !== MouseButton.LEFT || !target || target === box)
 				return;
 
-			// At the last row follow instead, or the details open off screen.
 			if (
 				target.screenY + target.height <
 				box.viewport.screenY + box.viewport.height
@@ -59,7 +55,6 @@ export class ScrollWatch {
 
 		if (!Array.isArray(content)) return this.bottom();
 
-		// The report is not in the transcript until Svelte mounts it.
 		await tick();
 
 		if (box.isDestroyed) return;
@@ -67,7 +62,6 @@ export class ScrollWatch {
 		box.scrollChildIntoView(notice_box_id, { align: 'start' });
 	}
 
-	// Scrolling to the end also resumes following new output.
 	bottom() {
 		this.#box?.scrollAcceleration.reset();
 		this.#box?.scrollTo(Infinity);

@@ -38,15 +38,12 @@ import { file_text, read_file } from './file-read.ts';
 import { mention_files } from './mention-files.ts';
 import { for_model, fs_error } from './read-failure.ts';
 
-// The names in a folder, sorted, folders with a trailing slash. A symlink
-// to a folder counts as a folder.
 async function list_directory(dir: string, signal: AbortSignal) {
 	const entries: string[] = [];
 
 	let inspected = 0,
 		omitted = false;
 
-	// Async iteration closes the listing on exhaustion, break, and cancellation.
 	for await (const entry of await opendir(dir)) {
 		signal.throwIfAborted();
 
@@ -75,15 +72,9 @@ async function list_directory(dir: string, signal: AbortSignal) {
 }
 
 export type WorkspaceToolsOptions = {
-	// What ~/ expands to. Defaults to the user's home folder.
 	home?: string;
 };
 
-/**
- * The model's file tools for the workspace at `cwd`. They read, list and
- * write any path the operating system lets this process touch: relative
- * to the workspace, absolute, or under ~/. Symlinks are followed.
- */
 export async function create_workspace_tools(
 	cwd: string,
 	options: WorkspaceToolsOptions = {},
@@ -94,7 +85,6 @@ export async function create_workspace_tools(
 		throw new Error('Expected a workspace directory.');
 	const home = options.home ?? homedir();
 
-	// The absolute, normalized path the model named.
 	function locate(path: string) {
 		if (typeof path !== 'string' || !path)
 			throw new ToolFailure(
@@ -109,7 +99,6 @@ export async function create_workspace_tools(
 		return resolve(root, expanded);
 	}
 
-	// Node filesystem errors name host paths; keep only their code.
 	async function plain<T>(run: () => Promise<T>) {
 		try {
 			return await run();
@@ -144,7 +133,6 @@ export async function create_workspace_tools(
 		},
 	};
 
-	// The absolute path of a file: not a folder name, not the workspace.
 	function file_path(path: string) {
 		const last =
 			typeof path === 'string' ? path.split('/').at(-1) : undefined;
@@ -158,12 +146,10 @@ export async function create_workspace_tools(
 		return file;
 	}
 
-	// Never passed into the read-only codemode VM.
 	const writer: WorkspaceWriter = {
 		async resolve(path, signal) {
 			signal.throwIfAborted();
 			const named = file_path(path);
-			// Resolve the deepest folder that exists; keep the missing ones as named.
 			let head = dirname(named);
 			const tail: string[] = [basename(named)];
 
@@ -182,7 +168,6 @@ export async function create_workspace_tools(
 				}
 			}
 
-			// The file itself may be a symlink: the write goes to its target.
 			let file = join(head, ...tail);
 
 			if (tail.length === 1)
@@ -206,8 +191,6 @@ export async function create_workspace_tools(
 			const bytes = writable_bytes(after);
 
 			return plain(async () => {
-				// Compare-and-swap: a file changed since `before` was read
-				// is not overwritten.
 				if ((await file_text(target, signal)) !== before)
 					return 'stale' as const;
 
@@ -239,7 +222,6 @@ export async function create_workspace_tools(
 					signal.throwIfAborted();
 
 					if (before === null) {
-						// Publish only if the destination is still absent.
 						try {
 							await link(staged, target);
 						} catch (error) {
@@ -251,7 +233,6 @@ export async function create_workspace_tools(
 						return 'applied' as const;
 					}
 
-					// Recheck immediately before replacing.
 					if ((await file_text(target, signal)) !== before)
 						return 'stale' as const;
 					await rename(staged, target);
@@ -269,7 +250,6 @@ export async function create_workspace_tools(
 			return plain(async () => {
 				signal.throwIfAborted();
 
-				// Checked immediately before unlinking.
 				if ((await file_text(target, signal)) !== expected)
 					return 'stale' as const;
 				await unlink(target);
@@ -282,11 +262,9 @@ export async function create_workspace_tools(
 	return {
 		...files,
 		writer,
-		// Only the composer needs recursive search. The list tool stays shallow.
 		list_files: (directory: string, signal: AbortSignal) =>
 			mention_files(root, locate(directory), signal),
 		codemode: run_codemode.bind(undefined, files),
-		// Same limits as codemode; resolves to the script's JSON return value.
 		view_script: (code: string, signal: AbortSignal) =>
 			run_view_script(files, code, signal),
 	};

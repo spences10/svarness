@@ -1,10 +1,3 @@
-/**
- * Draws a share card as SVG and renders it to PNG with Resvg (WASM),
- * after the README hero: the icon and wordmark in Neon Afterglow over
- * the page's title. It runs only while the site is built; each card is
- * prerendered to a file. The fonts and the WASM module are inline
- * data, so rendering reads nothing from disk or the network.
- */
 import { chrome_copy, product } from '#lib/messaging.ts';
 import { card_height, card_width, type Card } from '#lib/og/cards.ts';
 import { xml_text } from '#lib/server/machine-files.ts';
@@ -28,7 +21,6 @@ const font_options = {
 
 let wasm_ready: Promise<void> | undefined;
 
-/** Starts Resvg once, however many cards are asked for at the same time. */
 async function initialize_wasm() {
 	wasm_ready ??= (async () => {
 		const { default: data_url } =
@@ -39,7 +31,6 @@ async function initialize_wasm() {
 	await wasm_ready;
 }
 
-// The site's default theme (src/lib/themes.ts), as the app defines it.
 function neon_afterglow() {
 	const found = themes.find(({ name }) => name === 'Neon Afterglow');
 
@@ -57,12 +48,10 @@ const pink = theme.accent;
 const cyan = markup_colors(theme).link;
 const lime = theme.success;
 
-/** The widest a line of text may be: the card less its margins. */
 const text_width = card_width - 160;
 
 type TextStyle = { readonly size: number; readonly weight: number };
 
-/** How wide a line would be drawn, measured by Resvg itself. */
 function measure(text: string, style: TextStyle) {
 	const renderer = new Resvg(
 		`<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="160"><text y="100" font-size="${style.size}" font-weight="${style.weight}">${xml_text(text)}</text></svg>`,
@@ -82,7 +71,6 @@ function measure(text: string, style: TextStyle) {
 	}
 }
 
-/** The text as lines no wider than the card's text column. */
 export function wrap_text(text: string, style: TextStyle) {
 	const lines: string[] = [];
 	let line = '';
@@ -103,7 +91,6 @@ export function wrap_text(text: string, style: TextStyle) {
 	return lines;
 }
 
-/** At most `count` lines; the last ends in an ellipsis when some were cut. */
 export const clamp_lines = (
 	lines: readonly string[],
 	count: number,
@@ -115,8 +102,6 @@ export const clamp_lines = (
 				`${lines[count - 1]?.replace(/[\s.,;:]+$/, '') ?? ''}…`,
 			];
 
-// The icon from assets/icon.svg as the README hero draws it: a prompt,
-// `›s_`, on a violet-edged tile.
 const icon = `<g transform="translate(80 64)">
 	<rect width="72" height="72" rx="14" fill="${theme.surface}" stroke="${theme.border}" stroke-width="2"/>
 	<text x="36" y="49" text-anchor="middle" font-size="30" font-weight="800" letter-spacing="-1.5"><tspan fill="${cyan}">›</tspan><tspan fill="${pink}">s</tspan><tspan fill="${lime}">_</tspan></text>
@@ -127,9 +112,7 @@ const glow = `<filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
 	<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
 </filter>`;
 
-/** The card as SVG: the lockup, the category, the title and the description. */
 export function card_svg(card: Card) {
-	// A long title is set smaller, so three lines leave room below.
 	const long_title =
 		wrap_text(card.title, { size: 64, weight: 800 }).length > 2;
 
@@ -140,7 +123,6 @@ export function card_svg(card: Card) {
 	const title_lines = clamp_lines(wrap_text(card.title, title), 3);
 	const description_top = 300 + title_lines.length * title.step;
 
-	// The description takes the lines left above the rule.
 	const room = Math.max(
 		1,
 		Math.floor((500 - description_top) / 40) + 1,
@@ -165,7 +147,6 @@ export function card_svg(card: Card) {
 </svg>`;
 }
 
-/** The card as a PNG file's bytes. */
 export async function render_card(
 	card: Card,
 ): Promise<Uint8Array<ArrayBuffer>> {

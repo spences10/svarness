@@ -5,18 +5,16 @@ import { plan_view, type Read, type ViewData } from './runtime.ts';
 type Expression = AST.EachBlock['expression'];
 
 type Scope = {
-	// {#each} item names.
 	names: ReadonlyMap<string, ViewData>;
-	// {#each} index names.
 	indexes: ReadonlyMap<string, number>;
 };
 
-// An expression that is not a plain read of `data` or an {#each} name.
 class Unsupported extends Error {}
 
-// What a plain read gives: `data`, an {#each} name, member reads of those and
-// `!`. Anything else throws Unsupported, so the answer is "not known", never a
-// guess from running the template's expressions.
+function check_index(value: ViewData): asserts value is number {
+	if (!Number.isSafeInteger(value)) throw new Unsupported();
+}
+
 function read_data(
 	node: Expression,
 	data: ViewData,
@@ -37,8 +35,10 @@ function read_data(
 		}
 
 		case 'Literal':
-			// SAFETY: a validated template has no regular expression or BigInt literals.
-			return node.value as ViewData;
+			if ('regex' in node || 'bigint' in node)
+				throw new Unsupported();
+
+			return node.value;
 		case 'ChainExpression':
 			return read_data(node.expression, data, scope);
 		case 'UnaryExpression':
@@ -75,12 +75,6 @@ function read_data(
 	}
 }
 
-// Whether a view with this template and data would be cut when drawn: the
-// template's shape is planned over the data with the same walk the view runs
-// (plan_view in runtime.ts), reading expressions here without running them.
-// Only for a template validate_template accepted. A block whose list or
-// condition is not a plain read of the data is left out, so the answer can
-// miss a cut but never invents one.
 export function view_is_cut(
 	template: string,
 	data: ViewData,
@@ -95,9 +89,10 @@ export function view_is_cut(
 				};
 
 				for (let i = 0; i < values.length; i += 2) {
+					const index = values[i + 1];
+					check_index(index);
 					scope.names.set(names[i], values[i]);
-					// SAFETY: an {#each} index is always a number.
-					scope.indexes.set(names[i + 1], values[i + 1] as number);
+					scope.indexes.set(names[i + 1], index);
 				}
 
 				return read_data(expression, data, scope);

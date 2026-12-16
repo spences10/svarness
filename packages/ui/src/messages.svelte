@@ -33,11 +33,9 @@
 		width: number;
 		max_lines: number;
 		welcome?: string;
-		// Ctrl+T: open team messages and reply activity.
 		open: boolean;
 		compact?: boolean;
 		onpin?: (id: number) => void;
-		// What an empty conversation shows before the welcome.
 		empty?: Snippet;
 	} = $props();
 

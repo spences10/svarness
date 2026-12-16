@@ -55,7 +55,6 @@ const aliases: Record<string, string> = {
 
 const compiled = new Map<string, LanguageFn>();
 
-// The language of a fence info string ("ts title=x" gives typescript), or undefined.
 export function language_of(info: unknown): string | undefined {
 	if (typeof info !== 'string') return undefined;
 	const word = info.trim().split(/[\s{]/)[0].toLowerCase();
@@ -64,11 +63,8 @@ export function language_of(info: unknown): string | undefined {
 	return Object.hasOwn(factories, name) ? name : undefined;
 }
 
-// A segment names its token group (a theme syntax token, or a diff marker);
-// each renderer maps the group to its own colour.
 export type Segment = { text: string; token?: string };
 
-// Token type names across the twinkleplop grammars, grouped into the theme's syntax colours.
 const groups: Record<string, string[]> = {
 	keyword: [
 		'keyword',
@@ -123,7 +119,6 @@ const groups: Record<string, string[]> = {
 	],
 };
 
-// Diff markers read as changes, not as syntax.
 const diff_colors = {
 	inserted: 'success',
 	deleted: 'danger',
@@ -132,7 +127,6 @@ const diff_colors = {
 
 const diff_tokens = new Set(Object.keys(diff_colors));
 
-// Plain text inherits the enclosing text attributes.
 export function token_style(
 	token: string | undefined,
 	theme: CodeColors,
@@ -154,8 +148,6 @@ const group_of = new Map<string, string>();
 for (const [group, types] of Object.entries(groups))
 	for (const type of types) group_of.set(type, group);
 
-// Split a code string into token groups. While `open` (still streaming), the last unstable
-// lines stay plain so a half-typed token never flashes a colour it will lose.
 export function highlight(
 	code: string,
 	language: string | undefined,
@@ -179,8 +171,6 @@ export function highlight(
 
 	const limit = open ? (result.stable_end ?? 0) : code.length;
 
-	// While open, the line being typed is coloured from the tokenizer's best guess; any
-	// unstable lines before it stay plain.
 	const line_start = open
 		? Math.max(limit, code.lastIndexOf('\n') + 1)
 		: limit;

@@ -10,7 +10,6 @@
 
 	let { groups, current }: Props = $props();
 
-	/** Keep the selected doc in view without scrolling the article. */
 	function reveal(link: HTMLAnchorElement) {
 		const menu = link.closest('aside');
 

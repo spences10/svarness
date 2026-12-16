@@ -16,18 +16,14 @@ import {
 	type TalkFile,
 } from './store.ts';
 
-// What /talk status and the setup panel show. Never the key itself.
 export type TalkStatus = {
 	enabled: boolean;
 	provider: Pick<SpeechProvider, 'id' | 'name' | 'streams' | 'key'>;
 	endpoint: string;
 	model: string;
-	// Host the audio goes to, and whether that is this machine.
 	destination: string;
 	local: boolean;
-	// 'stored', the environment variable's name, or undefined for none.
 	key_source?: string;
-	// On, with a key wherever the provider needs one.
 	ready: boolean;
 };
 
@@ -35,22 +31,17 @@ export type SetupChoice = {
 	provider: string;
 	endpoint?: string;
 	model?: string;
-	// undefined keeps the stored key; '' removes it.
 	key?: string;
 };
 
 export type Dictation = {
-	// Ends the recording; resolves once the last transcript arrived.
 	stop(): Promise<void>;
 	cancel(): void;
 };
 
-// undefined keeps what was there; '' clears it.
 const keep = (value: string | undefined, before?: string) =>
 	value === undefined ? before : value || undefined;
 
-// Voice input's settings, keys and sessions. The speech service is
-// whichever adapter the user chose; nothing here knows any one service.
 export class Talk {
 	readonly path: string;
 	#cached?: TalkFile;
@@ -76,14 +67,12 @@ export class Talk {
 		this.#recorder = recorder;
 	}
 
-	// Why talk.json cannot be used, if it cannot.
 	get error() {
 		this.#read();
 
 		return this.#error;
 	}
 
-	// Every adapter, with what the user chose and where its key comes from.
 	providers() {
 		const file = this.#read();
 
@@ -115,7 +104,6 @@ export class Talk {
 		};
 	}
 
-	// Chooses a provider, its endpoint, model and key, and turns talk on.
 	setup(choice: SetupChoice) {
 		const file = this.#read();
 		const provider = this.#find(choice.provider);
@@ -141,7 +129,6 @@ export class Talk {
 		return this.status();
 	}
 
-	// Turns talk off and removes every stored key. False when none was stored.
 	forget() {
 		const file = this.#read();
 		const had = Object.values(file.providers).some((p) => p.key);
@@ -171,8 +158,6 @@ export class Talk {
 		);
 	}
 
-	// Records from this machine's microphone into a session. `level` gets
-	// each chunk's loudness, 0 to 7, for a meter.
 	record(
 		on: SpeechHandlers & { level?(level: number): void },
 	): Dictation {
@@ -202,7 +187,6 @@ export class Talk {
 		};
 	}
 
-	// The file is read once and after each write; svarness is its only writer.
 	#read(): TalkFile {
 		try {
 			this.#cached ??= read_talk_file(this.path);

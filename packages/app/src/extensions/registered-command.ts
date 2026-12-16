@@ -15,7 +15,6 @@ const command_spec = v.object({
 export const duplicate_command = (name: string) =>
 	new Error(`Command name "${name}" is already taken.`);
 
-// Only the bundled owner may fill a reserved slot, with its published metadata.
 export function registered_command(
 	command: ExtensionSlashCommand,
 	owned: readonly ExtensionCommand[],

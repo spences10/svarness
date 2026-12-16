@@ -7,8 +7,6 @@ export type RequestChoice =
 
 export type RequestText = 'http_proxy';
 
-// The rows of the settings panel for how model requests are made; what
-// they become: request_settings (turn-settings.ts).
 export const request_fields: readonly Field[] = [
 	{
 		key: 'request_timeout',

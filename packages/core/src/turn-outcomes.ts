@@ -1,10 +1,6 @@
 import type { ChatModel, Turn } from '@svarness/domain';
 import type { RevertSummary } from './change-run.ts';
 
-// Tells the model's log that `turns` were reverted: an undo of one turn's
-// file changes (nothing when none were reverted), or a rewind that dropped
-// them, with or without their file changes. The counts are the whole
-// operation's.
 export function report_revert(
 	model: ChatModel,
 	turns: readonly Turn[],

@@ -1,7 +1,3 @@
-// A tar archive of files and symlinks, built in memory from bytes the
-// caller already read and checked, so nothing else from disk goes in.
-// POSIX ustar, with a pax header for long or non-ASCII names.
-
 export type TarEntry =
 	| { path: string; mode: number; content: Uint8Array }
 	| { path: string; link: string };
@@ -18,7 +14,6 @@ function put(
 	header.set(utf8_encoder.encode(text).subarray(0, size), offset);
 }
 
-// A number as zero-padded octal, ending in NUL.
 const octal = (value: number, size: number) =>
 	value.toString(8).padStart(size - 1, '0');
 
@@ -48,12 +43,10 @@ function header_block(
 	return header;
 }
 
-// Whether `text` fits a ustar field as it is.
 const fits = (text: string) =>
 	utf8_encoder.encode(text).length <= 100 &&
 	/^[\x20-\x7e]*$/.test(text);
 
-// A pax record: "<length> <key>=<value>\n", the length counting itself.
 function pax_record(key: string, value: string) {
 	const body = ` ${key}=${value}\n`;
 	const bytes = utf8_encoder.encode(body).length;

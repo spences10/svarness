@@ -5,7 +5,6 @@ import { promisify } from 'node:util';
 
 const exec_npm = promisify(execFile);
 
-// Resolve releases with the user's npm settings in an isolated prefix.
 export async function fetch_extension(
 	cwd: string,
 	name: string,

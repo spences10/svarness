@@ -1,4 +1,3 @@
-// Read-only observability server with a private loopback listener and event stream.
 import type {
 	ContextBreakdown,
 	DashboardContext,
@@ -33,8 +32,6 @@ export type DashboardReaders = TraceServices & {
 	context(): ContextBreakdown | undefined;
 };
 
-// Only an invalidation goes over SSE. Read the log watermark to see commits
-// from other svarness processes sharing this database, not just this session.
 function revisions(readers: DashboardReaders) {
 	const clients = new Set<
 		ReadableStreamDefaultController<Uint8Array>
@@ -57,7 +54,6 @@ function revisions(readers: DashboardReaders) {
 			for (const client of clients)
 				client.enqueue(Buffer.from('data: changed\n\n'));
 		} catch {
-			// A transient database lock should not stop future refreshes.
 			previous = '';
 		}
 	}
@@ -170,8 +166,6 @@ export async function start_dashboard(
 	async function route(req: Request) {
 		const url = new URL(req.url);
 
-		// Only static assets can load before the browser exchanges the URL
-		// fragment for a private, HttpOnly dashboard cookie.
 		if (req.method === 'GET') {
 			if (url.pathname === '/')
 				return respond(shell_html, 200, 'text/html; charset=utf-8');

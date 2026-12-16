@@ -9,7 +9,6 @@ export type CompletionSources<W> = {
 	files: () => boolean;
 };
 
-// A picker dismissed with Esc stays closed until the draft changes.
 export class Completions<W> {
 	commands: boolean;
 	watching: W | undefined;

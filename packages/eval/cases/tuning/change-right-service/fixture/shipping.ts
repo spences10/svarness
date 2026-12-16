@@ -1,4 +1,3 @@
-// The email sent when an order leaves the warehouse.
 export function shipping_subject(order: {
 	id: number;
 	status: string;

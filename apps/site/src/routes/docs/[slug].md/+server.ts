@@ -11,7 +11,6 @@ export const prerender = true;
 export const entries: EntryGenerator = () =>
 	docs.map(({ slug }) => ({ slug }));
 
-/** A doc as markdown, for a reader that is a program. */
 const get_doc: RequestHandler = ({ params }) => {
 	const markdown = doc_markdown(params.slug);
 

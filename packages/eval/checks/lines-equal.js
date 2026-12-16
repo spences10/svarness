@@ -1,7 +1,3 @@
-// Fails unless the file lists exactly the given items, one per line, in
-// any order, without repeats. Blank lines, a leading `./` and a leading
-// `- ` are ignored.
-// Usage: node lines-equal.js <file> [item...]
 import { readFileSync } from 'node:fs';
 
 const [file, ...expected] = process.argv.slice(2);

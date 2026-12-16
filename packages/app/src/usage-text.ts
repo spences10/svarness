@@ -27,7 +27,6 @@ const model_name = (
 	model?: string | null,
 ) => [provider, model].filter(Boolean).join('/') || 'Unknown model';
 
-// A snapshot: live ::usage totals would drift away from these charts.
 export function usage_notice(
 	services: Pick<
 		AppServices,

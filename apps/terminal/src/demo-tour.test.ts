@@ -15,8 +15,6 @@ import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
 import { retry_frame_waits } from './test/frames.ts';
 
-// app.test.ts walks the whole tour. Start a fresh step here for interactions
-// that need a clean transcript, streaming output or a real shell.
 async function with_step(
 	prompt: string,
 	run: (ui: Awaited<ReturnType<typeof testRender>>) => Promise<void>,

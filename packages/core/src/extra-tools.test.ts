@@ -16,7 +16,6 @@ const ask: ExtraTool = {
 	}),
 };
 
-// A model that calls the first extra tool between two lines of text.
 function calling(inputs: ReplyInput[] = []): ChatModel {
 	return {
 		async reply(input) {

@@ -13,8 +13,6 @@
 		bg?: string;
 	} = $props();
 
-	// Assign content directly: inline text normalizes the spaces that mask
-	// the rule on either side of the label.
 	const label = $derived(
 		Array.isArray(content)
 			? new StyledText(

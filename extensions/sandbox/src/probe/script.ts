@@ -1,10 +1,3 @@
-// What a probe looks for in an image, and how its output becomes the
-// one line a model is shown. Ported from werker's image probe
-// (../werkerai/packages/runtime/src/sandbox/probe-script.ts, MIT).
-// A probe finds only what is on these lists: a tool that is not on
-// one is invisible to it.
-
-/** Languages, each with the command that prints its version. */
 const languages = [
 	['python3', 'python3 --version'],
 	['node', 'node --version'],
@@ -18,7 +11,6 @@ const languages = [
 	['Rscript', 'Rscript --version'],
 ] as const;
 
-/** Package managers, named after the languages when found. */
 const package_managers = [
 	'pip',
 	'pip3',
@@ -31,7 +23,6 @@ const package_managers = [
 	'apt-get',
 ] as const;
 
-/** Command-line tools work is often written against. */
 const probed_tools = [
 	'git',
 	'curl',
@@ -58,7 +49,6 @@ const probed_tools = [
 	'google-chrome',
 ] as const;
 
-/** Python modules looked for by import name. */
 const python_modules = [
 	'numpy',
 	'pandas',
@@ -78,19 +68,10 @@ const python_modules = [
 	'playwright',
 ] as const;
 
-/**
- * What an image needs to be used: the hand-in runs both inside the
- * sandbox (hand-in.ts). An image without one is not used.
- */
 export const required_tools = ['git', 'tar'] as const;
 
-/**
- * What is said to be missing when it is: the tools an agent most often
- * assumes, so their absence is stated instead of left to be guessed.
- */
 const expected = ['python3', 'node', 'git', 'curl'] as const;
 
-/** The Python packages said to be missing when Python is there without them. */
 const expected_modules = ['numpy', 'pandas', 'matplotlib'] as const;
 
 const probed_commands = [
@@ -99,11 +80,6 @@ const probed_commands = [
 	...probed_tools,
 ];
 
-/**
- * The probe: one POSIX `sh` command that prints a line per thing
- * found (`os=`, `cmd=`, `ver=`, `py=`, `npm=`). It only reads, and
- * needs no network.
- */
 export const probe_script = [
 	'if [ -r /etc/os-release ]; then . /etc/os-release; echo "os=${PRETTY_NAME:-$NAME}"; fi',
 	`for c in ${probed_commands.join(' ')}; do command -v "$c" >/dev/null 2>&1 && echo "cmd=$c"; done`,
@@ -121,26 +97,17 @@ for m in (${python_modules.map((name) => `"${name}"`).join(', ')}):
 	'echo probe=done',
 ].join('\n');
 
-/** What a probe found, read from its output. */
 export type ImageContents = {
 	os: string | null;
-	/** Commands found on the path. */
 	commands: string[];
-	/** A language's version, by its command. */
 	versions: Record<string, string>;
 	python_modules: string[];
-	/** Packages installed globally with npm, beside npm itself. */
 	npm_packages: string[];
 };
 
-/** The first version number in a line a `--version` command printed. */
 const version_in = (line: string) =>
 	/\d+(\.\d+)+/.exec(line)?.[0] ?? null;
 
-/**
- * Reads a probe's output. Null when the probe did not run to its
- * end, so half an answer is never taken for the whole.
- */
 export function read_probe(output: string): ImageContents | null {
 	const lines = output.split('\n').map((line) => line.trim());
 
@@ -172,7 +139,6 @@ export function read_probe(output: string): ImageContents | null {
 	};
 }
 
-/** At most `most` names, then how many more there were. */
 function some(names: readonly string[], most = 20) {
 	const shown = names.slice(0, most).join(', ');
 
@@ -181,11 +147,6 @@ function some(names: readonly string[], most = 20) {
 		: shown;
 }
 
-/**
- * What a probe found, in the one line the model and an agent
- * are shown: the system, languages with versions, package managers,
- * packages, tools, and which of the usual tools are missing.
- */
 export function contents_line(found: ImageContents) {
 	const has = (name: string) => found.commands.includes(name);
 
@@ -220,9 +181,6 @@ export function contents_line(found: ImageContents) {
 	if (found_tools.length)
 		parts.push(`Tools: ${found_tools.join(', ')}.`);
 
-	// With Python, the packages a plan most often assumes are named
-	// when they are missing too. Nothing absent is named anywhere but
-	// here, so a reader never takes it for installed.
 	const missing = [
 		...expected.filter((name) => !has(name)),
 		...(has('python3')
@@ -238,6 +196,5 @@ export function contents_line(found: ImageContents) {
 	return parts.filter(Boolean).join(' ');
 }
 
-/** Which of the required tools the image lacks. */
 export const missing_required = (found: ImageContents) =>
 	required_tools.filter((name) => !found.commands.includes(name));

@@ -16,7 +16,6 @@ import App from './app.svelte';
 import { retry_frame_waits } from './test/frames.ts';
 import { click_on } from './transcript/test-transcript.ts';
 
-// The reply only finishes on release or interruption.
 async function replying(width = 96) {
 	const sent: string[] = [];
 	let release!: () => void;
@@ -89,7 +88,6 @@ test('click and ↑ edit queued messages in place; × removes one before deliver
 	await ui.waitForFrame((s) => !s.includes('third ×'));
 	await queue(' edited');
 
-	// The next message must not inherit the edited item's position.
 	await queue('fifth');
 	keys.pressArrow('up');
 	await ui.waitForFrame((s) => !s.includes('fifth ×'));

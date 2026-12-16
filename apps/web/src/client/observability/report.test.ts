@@ -5,8 +5,6 @@ import { parse_hash, report_days } from './report.ts';
 import Sessions from './sessions.svelte';
 import Tools from './tools.svelte';
 
-// The page reads what the shared builder (also used by the terminal's
-// /observability) writes.
 test('parse_hash reads back what observability_hash builds', () => {
 	for (const where of [
 		{ view: 'overview', range: '7d', search: '', workspace: '' },

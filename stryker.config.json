@@ -1,8 +1,12 @@
 {
-	"mutate": ["packages/app/src/composer/key-plan.ts"],
+	"mutate": [
+		"packages/app/src/composer/key-plan.ts",
+		"packages/core/src/change-run.ts",
+		"packages/core/src/queue.svelte.ts"
+	],
 	"testRunner": "command",
 	"commandRunner": {
-		"command": "vp test run packages/app/src/composer/key-plan.test.ts"
+		"command": "vp test run packages/app/src/composer/key-plan.test.ts packages/core/src/conversation.test.ts packages/core/src/queue.test.ts"
 	},
 	"coverageAnalysis": "off",
 	"reporters": ["clear-text"],

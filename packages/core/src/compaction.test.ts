@@ -11,21 +11,16 @@ import { expect, test } from 'vite-plus/test';
 import { Conversation, sent_messages } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
-// Conversation state as plain data, outside its proxies.
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-// Lets the turn settle and an automatic compaction after it run.
 async function idle(chat: Conversation) {
 	for (let i = 0; i < 10; i++) await tick();
 
 	if (chat.phase !== 'idle') throw new Error(`Still ${chat.phase}.`);
 }
 
-// A model that reports `used` tokens of a 1000-token window for each
-// reply, edits `notes.md` once, and compacts at the second-to-last turn
-// once more than 900 are used (or always, when forced).
 function model_with(used: number[]) {
 	const inputs: ReplyInput[] = [];
 	const summaries: SummarizeInput[] = [];
@@ -134,7 +129,6 @@ test('compacts after a turn once the context is nearly full, recorded as a side 
 		tokens_after: 170,
 		files: ['notes.md'],
 	});
-	// The summary request saw the turns before the cut, as text.
 	expect(summaries[0].messages.map((m) => m.text)).toEqual([
 		'one',
 		expect.stringContaining('reply 0'),
@@ -142,9 +136,7 @@ test('compacts after a turn once the context is nearly full, recorded as a side 
 		'reply 1',
 	]);
 	expect(side.map((r) => r.kind)).toEqual(['compaction']);
-	// The meter drops to the estimate until the next request.
 	expect(context_meter(chat.messages)?.used).toBe(170);
-	// Every message stays in the transcript.
 	expect(chat.messages).toHaveLength(6);
 });
 

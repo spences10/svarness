@@ -51,7 +51,6 @@ import { UserSlot } from './user/index.ts';
 
 export type { ExtensionPanel } from './extension.ts';
 
-// Metadata is available before any extension runs, including for disabled entries.
 function bundled(
 	id: string,
 	label: string,
@@ -134,8 +133,6 @@ type Services = {
 	talk?: Talk;
 };
 
-// Services also used outside extensions (F2, the agent picker, session storage).
-// Neither bundled modules nor user files get the runtime or the terminal host.
 export type ExtensionRuntime = {
 	user: UserSlot;
 	questions: Questions;
@@ -169,7 +166,6 @@ function selected_bundles(
 			const { id, label, hint } = bundle;
 			const active = live?.extensions?.add(id, label, hint);
 
-			// The model-question switch is sampled for each turn, not at startup.
 			return bundle === ask_user || active !== false;
 		}),
 	);
@@ -331,8 +327,6 @@ export const extension_ports = (runtime: ExtensionRuntime) => ({
 export const session_commands = (runtime: ExtensionRuntime) =>
 	commands_with(runtime.user.commands);
 
-// One terminal attachment per registry. Questions are host UI even when the
-// model's ask_user tool is disabled (trust and other prompts still need it).
 export class MountedExtensions {
 	readonly #runtime: ExtensionRuntime;
 	readonly #questions: ReturnType<typeof mount_questions>;

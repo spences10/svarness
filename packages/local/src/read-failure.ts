@@ -1,9 +1,6 @@
-// What the model is told when read or list fails. Only the failures below
-// become a ToolFailure; any other error stays hidden (run_tool).
 import { ToolFailure } from '@svarness/core';
 import { missing_error } from './file-checks.ts';
 
-// An error carrying only an errno-style code; the text never leaves here.
 export const coded = (code: string) =>
 	Object.assign(new Error(code), { code });
 
@@ -16,8 +13,6 @@ export class TooLarge extends Error {
 	}
 }
 
-// Node filesystem errors include absolute host paths; do not return those to the VM/model.
-// The code stays so that read and list can say what went wrong.
 export function fs_error<E>(error: E) {
 	return error instanceof Error && 'code' in error
 		? Object.assign(new Error(missing_error), { code: error.code })
@@ -27,9 +22,6 @@ export function fs_error<E>(error: E) {
 const shown = (path: string) =>
 	path.length > 200 ? path.slice(0, 200) + '...' : path;
 
-// The failure to show the model for a read or list of `given`, the path as
-// the model wrote it (never expanded). Anything else is returned as it is,
-// for run_tool to hide.
 function model_failure(
 	error: Error,
 	given: string,
@@ -72,11 +64,9 @@ function model_failure(
 	return error;
 }
 
-// How the model may write a path, for the not-found message.
 export const local_path_forms =
 	'relative to the workspace root (. is the root), absolute, or start with ~/';
 
-// Run a read or list of `given`; its failures reach the model as messages.
 export async function for_model<T>(
 	verb: 'read' | 'list',
 	given: string,

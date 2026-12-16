@@ -15,7 +15,6 @@ import { expect, test } from 'vite-plus/test';
 
 const docs = join(import.meta.dirname, '../../../docs');
 
-// Pages for contributors, which the site leaves out.
 const contributor_pages = ['releases.md', 'extensions.md'];
 
 const pages = readdirSync(docs)
@@ -45,7 +44,6 @@ test('has_word matches whole words only', () => {
 test('docs/commands.md names every subcommand a command lists', () => {
 	const page = readFileSync(join(docs, 'commands.md'), 'utf8');
 
-	// "Dictate (hold Space) · setup, on, off": the words after the dot.
 	const missing = commands.flatMap((c) => {
 		const row =
 			page.split('\n').find((l) => l.includes(`| \`${c.label}\` `)) ??
@@ -83,7 +81,6 @@ test('docs/commands.md lists exactly the commands that wait for a reply', () => 
 });
 
 test('every command with a feature page is described there', () => {
-	// help and tools are documented on commands.md itself.
 	const own = ['help', 'tools'];
 
 	const missing = commands.filter(
@@ -116,7 +113,6 @@ test('docs/settings.md lists every setting with its default', () => {
 	const page = readFileSync(join(docs, 'settings.md'), 'utf8');
 	const settings = new Settings();
 
-	// Each row's Setting and Default cells, as the panel shows them.
 	const rows = page
 		.split('\n')
 		.filter((line) => line.startsWith('| '))

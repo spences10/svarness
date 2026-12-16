@@ -1,6 +1,3 @@
-// A fake OAuth-protected MCP server with its own authorization server, on
-// loopback, for tests: discovery, client registration, an authorize step
-// the user approves at once, and the code exchange. Imported by tests only.
 import type { JsonObject, JsonValue } from '@svarness/domain';
 import {
 	createServer,
@@ -8,7 +5,6 @@ import {
 	type Server,
 	type ServerResponse,
 } from 'node:http';
-import type { AddressInfo } from 'node:net';
 
 const fake_json = (
 	res: ServerResponse,
@@ -34,7 +30,6 @@ async function read_body(req: IncomingMessage) {
 	return Buffer.concat(chunks).toString('utf8');
 }
 
-// What the fake MCP server answers, by method.
 const results = new Map<string, JsonObject>([
 	[
 		'initialize',
@@ -47,7 +42,6 @@ const results = new Map<string, JsonObject>([
 	['tools/list', { tools: [{ name: 'echo', inputSchema: {} }] }],
 ]);
 
-// One JSON-RPC answer of the fake MCP server.
 function rpc(
 	res: ServerResponse,
 	message: { id?: number; method: string },
@@ -61,14 +55,17 @@ function rpc(
 	});
 }
 
-// Listens on any free loopback port; the origin it answers at.
 async function listen_loopback(server: Server) {
 	await new Promise<void>((resolve) =>
 		server.listen(0, '127.0.0.1', resolve),
 	);
 
-	// SAFETY: the server listens on a TCP port, so its address is not a pipe.
-	return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+	const address = server.address();
+
+	if (!(address instanceof Object))
+		throw new Error('No loopback port.');
+
+	return `http://127.0.0.1:${address.port}`;
 }
 
 const close_server = (server: Server) =>
@@ -78,13 +75,11 @@ const close_server = (server: Server) =>
 	});
 
 export type FakeOAuthServer = {
-	// The MCP endpoint.
 	url: string;
 	stop(): Promise<void>;
 };
 
 export async function start_fake_oauth_server(): Promise<FakeOAuthServer> {
-	// Tokens the server accepts.
 	const issued = new Set<string>();
 	let codes = 0;
 	let origin = '';
@@ -134,7 +129,6 @@ export async function start_fake_oauth_server(): Promise<FakeOAuthServer> {
 					201,
 				);
 			case '/authorize': {
-				// The user approves at once: back to the client with a code.
 				const back = new URL(url.searchParams.get('redirect_uri')!);
 
 				back.searchParams.set('code', `code-${++codes}`);

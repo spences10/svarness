@@ -1,43 +1,27 @@
-// Which of svarness's sandboxes belong to this workspace. Providers
-// label each sandbox with its svarness name (`svarness.name`), and the
-// name starts with an id of the workspace's path, so clean-up finds
-// this workspace's sandboxes without sending the path to the provider.
 import { createHash } from 'node:crypto';
 import type { BuiltProvider, SkippedProvider } from './plan.ts';
 
-/** Eight hex characters of the path's SHA-256. */
 export const workspace_id = (cwd: string) =>
 	createHash('sha256').update(cwd).digest('hex').slice(0, 8);
 
-/** What a probe's throwaway sandbox is named from (probe/run.ts). */
 export const probe_sandbox_prefix = 'svarness-probe-';
 
-/** The sandbox name for an agent in this workspace. */
 export const sandbox_name = (cwd: string, agent: string) =>
 	`${workspace_id(cwd)}-${agent}`;
 
-/** One of this workspace's sandboxes at a provider. */
 export type LeftSandbox = {
 	provider: string;
 	label: string;
 	name: string;
 	agent: string;
-	/** An image probe's sandbox: it holds no work, so it is only deleted. */
 	probe?: true;
 };
 
 export type LeftOver = {
 	sandboxes: LeftSandbox[];
-	/** Providers that could not be asked, with their error. */
 	failed: { label: string; error: string }[];
 };
 
-/**
- * This workspace's sandboxes whose agent is not in `live` and that
- * `elsewhere` does not say another svarness window is using (owners.ts),
- * and every image probe's sandbox unless `probing` says this session
- * is probing now.
- */
 export async function left_over(
 	providers: readonly (BuiltProvider | SkippedProvider)[],
 	cwd: string,

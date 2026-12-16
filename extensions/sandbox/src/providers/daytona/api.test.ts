@@ -10,11 +10,6 @@ const reply: DaytonaFetch = async () =>
 
 const schema = v.object({ ok: v.boolean() });
 
-// Built-in fetch gives up on a reply with no headers after 5 minutes
-// (headersTimeout, measured on Node 26.15 in the pull request for this
-// test), too long to wait in a test. So the test checks which sender
-// carries which call, and that the node:https sender completes a reply
-// that arrives late.
 test('only a call that waits for a command goes to the sender with no timeout', async () => {
 	const sent: string[] = [];
 
@@ -76,8 +71,6 @@ test('a command whose reply comes late still completes over the default sender',
 	}
 });
 
-// exec.ts must ask for the sender with no timeout, or a command that
-// runs longer than Node's 5 minutes is cut off.
 test('running a command goes through the sender with no timeout', async () => {
 	const sent: string[] = [];
 

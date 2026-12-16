@@ -1,5 +1,3 @@
-// Which providers the coordinator may use, from the stored keys and the
-// settings, and each one built from the providers list.
 import {
 	image_status,
 	type ProbeResult,
@@ -16,15 +14,12 @@ import type { SandboxKeys } from './keys.ts';
 import { SandboxLimits, managed } from './managed.ts';
 import type { SandboxSettings } from './settings.ts';
 
-/** A provider the coordinator may use, with what it is built with. */
 export type ReadyProvider = {
 	entry: ProviderEntry;
 	options: Omit<ProviderOptions, 'folder'>;
-	/** What the probe found in `options.image`; absent: not probed. */
 	image_contents?: string;
 };
 
-/** A provider left out, and why, for `/sandbox`. */
 export type SkippedProvider = {
 	entry: ProviderEntry;
 	reason: string;
@@ -33,17 +28,12 @@ export type SkippedProvider = {
 export type SandboxPlan = {
 	ready: ReadyProvider[];
 	skipped: SkippedProvider[];
-	/**
-	 * Ids named in Sandbox providers that are not a provider, such as
-	 * one that was removed. Never run; `/sandbox` says so.
-	 */
 	unknown: string[];
 };
 
 const network_kind = (network: SandboxNetwork): NetworkKind =>
 	network === 'open' || network === 'none' ? network : 'allow';
 
-/** Why `entry` cannot keep the Sandbox sites list; undefined when it can. */
 const sites_reason = (
 	entry: ProviderEntry,
 	network: SandboxNetwork,
@@ -52,7 +42,6 @@ const sites_reason = (
 		? undefined
 		: entry.check_sites(network.allow);
 
-// Extension providers are keyless even if their id occurs in a keys file.
 export const provider_key = (
 	entry: ProviderEntry,
 	keys: SandboxKeys,
@@ -70,15 +59,9 @@ export function provider_allowed(
 type ImageChoice = {
 	image?: string;
 	contents?: string;
-	/** Set when the listed images cannot be used. */
 	reason?: string;
 };
 
-/**
- * The image a provider starts from: the first listed one that passed
- * its probe, else the first not probed yet, never one that failed.
- * Nothing listed leaves the provider's own default.
- */
 function choose_image(
 	listed: readonly string[],
 	results: Readonly<Record<string, ProbeResult>>,
@@ -110,11 +93,6 @@ function choose_image(
 	};
 }
 
-/**
- * Providers with a key (or needing none) that the settings allow, with
- * an image where they have no default of their own, and whose network
- * setting they can keep. Never offers one it cannot open.
- */
 export function sandbox_plan(
 	keys: SandboxKeys,
 	settings: SandboxSettings,
@@ -175,10 +153,6 @@ export type BuiltProvider = {
 	provider: SandboxProvider;
 };
 
-/**
- * Builds the ready providers. They share `limits`, which keeps the most
- * open at once and the longest life, and records each sandbox's time.
- */
 export async function build_providers(
 	ready: readonly ReadyProvider[],
 	folder: string,
@@ -200,7 +174,6 @@ export async function build_providers(
 	);
 }
 
-/** Every provider with a stored key, plus explicitly enabled keyless providers. */
 export async function cleanup_providers(
 	keys: SandboxKeys,
 	folder: string,
@@ -226,7 +199,6 @@ export async function cleanup_providers(
 					}),
 				};
 			} catch (cause) {
-				// One broken extension must not prevent another provider's clean-up.
 				return {
 					entry,
 					reason:

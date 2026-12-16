@@ -27,11 +27,8 @@
 			| 'warning'
 			| 'syntax'
 		>;
-		// Cells the sign may be across.
 		width: number;
-		// The lines under the sign.
 		facts: readonly SplashFact[];
-		// Off: the finished sign and lines straight away, nothing moving.
 		animate?: boolean;
 	} = $props();
 
@@ -40,18 +37,15 @@
 
 	const moves = $derived(animate && !reduced_motion());
 
-	// Seconds since the sign was lit, for typing the lines under it.
 	let typing = $state(0);
 
 	const typed = $derived(
 		typed_facts(facts, moves ? typing : Infinity),
 	);
 
-	// One gradient of the theme's colours across the values.
 	const value_colors = $derived(fact_colors(facts, theme));
 </script>
 
-<!-- Grows to fill the empty conversation, so the sign sits mid-way down. -->
 <Box
 	alignItems="center"
 	justifyContent="center"

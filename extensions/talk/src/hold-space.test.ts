@@ -3,7 +3,6 @@ import { HoldSpace, type SpaceEvent } from './hold-space.ts';
 
 function setup(starts = true) {
 	const calls: string[] = [];
-	// A manual clock for the end-of-run timer.
 	let due: (() => void) | undefined;
 
 	const hold = new HoldSpace(
@@ -29,7 +28,6 @@ describe('with repeat and release events', () => {
 		expect(space('repeat', 320)).toBe(true);
 		expect(space('repeat', 360)).toBe(true);
 		expect(space('release', 400)).toBe(true);
-		// The press and the first repeat were typed.
 		expect(calls).toEqual(['start 2', 'stop']);
 	});
 

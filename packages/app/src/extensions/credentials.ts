@@ -28,8 +28,6 @@ const secret_value = v.pipe(
 	v.minLength(min_known_length),
 );
 
-// Names are data, not paths or object properties. An empty object is
-// the initial file created by secure_auth_file.
 const secret_entries = v.pipe(
 	v.string(),
 	v.parseJson(),
@@ -64,7 +62,6 @@ function extension_secret_path(auth_path: string) {
 	return path;
 }
 
-// Check before chmod, including hard links, and on read-only log scans.
 function secrets_exist(path: string) {
 	const dir = lstatSync(dirname(path), { throwIfNoEntry: false });
 	const uid = process.getuid?.();
@@ -98,7 +95,6 @@ function read_extension_entries(path: string) {
 
 	const parsed = v.safeParse(secret_entries, json);
 
-	// Neither parse errors nor schema errors should quote stored values.
 	if (!parsed.success)
 		throw new AuthFileError('Invalid extension secrets file.');
 	const { entries } = parsed.output;
@@ -113,8 +109,6 @@ function read_extension_entries(path: string) {
 	return entries;
 }
 
-// The exclusive temporary file also serializes read-modify-write across
-// processes. Readers (including the log redactor) see only complete files.
 function replace_secret(
 	path: string,
 	file: string,
@@ -146,8 +140,6 @@ function replace_secret(
 	}
 }
 
-// Only the host supplies the absolute registration path. A context can
-// outlive its turn or extension, so check its signal on every use.
 export function extension_secrets(
 	auth_path: string,
 	file: string,
@@ -208,7 +200,6 @@ export function extension_secrets(
 	};
 }
 
-// Host only. Masking never creates or changes credential files.
 export function stored_extension_secrets(
 	auth_path: string,
 ): string[] {

@@ -16,35 +16,33 @@ import {
 } from 'node:sqlite';
 import { database_location } from './location.ts';
 
-// What a statement takes: a list of positional values, or one object of
-// named ones ($name).
-type Args<Params> = Params extends unknown[] ? Params : [Params];
+type Named = Record<string, SQLInputValue>;
 
-export type Statement<Row = unknown, Params = unknown[]> = {
-	// The first row, or undefined when there is none.
+type Bindings = SQLInputValue[] | Named;
+
+type Args<Params> = Params extends SQLInputValue[]
+	? Params
+	: [Params];
+
+export type Statement<
+	Row = unknown,
+	Params extends Bindings = SQLInputValue[],
+> = {
 	get(...params: Args<Params>): Row | undefined;
 	all(...params: Args<Params>): Row[];
-	// Rows as arrays of column values.
 	values(...params: Args<Params>): unknown[][];
-	// Rows changed, and the rowid of the last row inserted.
 	run(...params: Args<Params>): {
 		changes: number;
 		rowid: number;
 	};
 };
 
-// The one database type svarness code uses. It wraps node:sqlite, so no
-// other package imports the driver.
 export type Database = {
 	readonly filename: string;
-	// Runs SQL that takes no parameters, possibly several statements.
 	exec(sql: string): void;
-	prepare<Row = unknown, Params = unknown[]>(
+	prepare<Row = unknown, Params extends Bindings = SQLInputValue[]>(
 		sql: string,
 	): Statement<Row, Params>;
-	// Wraps `fn` in BEGIN ... COMMIT, ROLLBACK when it throws. Inside another
-	// transaction it is a savepoint. `immediate` takes the write lock at
-	// BEGIN, so what `fn` reads cannot change before it writes.
 	transaction<A extends unknown[], R>(
 		fn: (...args: A) => R,
 		mode?: 'deferred' | 'immediate',
@@ -53,42 +51,40 @@ export type Database = {
 	[Symbol.dispose](): void;
 };
 
-function wrap_statement<Row, Params>(
-	statement: StatementSync,
-): Statement<Row, Params> {
-	// Statement types the params per call site; node:sqlite takes them as
-	// one list of values, or one object of named ones.
-	const bind = (params: unknown[]): SQLInputValue[] =>
-		// SAFETY: the caller's Params type is the statement's own parameters.
-		params as SQLInputValue[];
+type SqliteStatement = Pick<StatementSync, 'setReturnArrays'> & {
+	get(...params: Args<Bindings>): ReturnType<StatementSync['get']>;
+	all(...params: Args<Bindings>): ReturnType<StatementSync['all']>;
+	run(...params: Args<Bindings>): ReturnType<StatementSync['run']>;
+};
 
+function wrap_statement<Row>(
+	statement: SqliteStatement,
+): Statement<Row, Bindings> {
 	return {
-		get: (...params) => {
-			const row: unknown = statement.get(...bind(params));
-
-			// SAFETY: Row is the caller's declaration of the selected columns.
-			return row as Row | undefined;
+		get(...params) {
+			// SAFETY: prepare<Row> declares the columns of this SQL query; Node returns a record or undefined.
+			return statement.get(...params) as Row | undefined;
 		},
-		all: (...params) => {
-			const rows: unknown = statement.all(...bind(params));
-
-			// SAFETY: Row is the caller's declaration of the selected columns.
-			return rows as Row[];
+		all(...params) {
+			// SAFETY: all uses the same prepared query and column declaration as get.
+			return statement.all(...params) as Row[];
 		},
 		values(...params) {
 			statement.setReturnArrays(true);
 
 			try {
-				const rows: unknown = statement.all(...bind(params));
+				const rows = statement.all(...params);
 
-				// SAFETY: with return arrays on, every row is an array of columns.
-				return rows as unknown[][];
+				if (!rows.every((row) => Array.isArray(row)))
+					throw new Error('Expected SQLite array rows.');
+
+				return rows;
 			} finally {
 				statement.setReturnArrays(false);
 			}
 		},
 		run(...params) {
-			const result = statement.run(...bind(params));
+			const result = statement.run(...params);
 
 			return {
 				changes: Number(result.changes),
@@ -167,7 +163,6 @@ function database_path(path: string | undefined) {
 	const file = resolve(path ?? database_location().path);
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 
-	// SQLite's creation mode depends on the caller's umask. Create privately before opening it.
 	const fd = openSync(
 		file,
 		constants.O_CREAT |
@@ -198,9 +193,6 @@ export function open_database(
 		db.exec('PRAGMA foreign_keys = ON');
 
 		if (file !== ':memory:') {
-			// Concurrent svarness sessions share one file: wait up to 5 s for
-			// another writer instead of failing with "database is locked".
-			// NORMAL is crash-safe in WAL mode and skips a sync per commit.
 			db.exec('PRAGMA journal_mode = WAL');
 			db.exec('PRAGMA busy_timeout = 5000');
 			db.exec('PRAGMA synchronous = NORMAL');
@@ -215,11 +207,6 @@ export function open_database(
 
 export type Migration = { version: number; sql: string };
 
-// Brings a module's tables to `version`. A new database gets `sql`, the full
-// current schema. An older one runs each migration newer than its recorded
-// version, in order and in one transaction, then records `version`. Each
-// migration upgrades from the version before its own, so the list must cover
-// every step. A database from a newer build is refused.
 export function apply_schema(
 	db: Database,
 	module: string,
@@ -236,7 +223,6 @@ export function apply_schema(
 	);
 
 	const apply = db.transaction(() => {
-		// Read under the write lock: another opener may have applied it first.
 		const found = read.get(module)?.version;
 
 		if (found === undefined) {
@@ -270,13 +256,9 @@ export function apply_schema(
 	apply();
 }
 
-// Reads a .sql file that sits next to the module calling it:
-// read_sql(new URL("./schema.sql", import.meta.url)).
 export const read_sql = (url: URL): string =>
 	readFileSync(url, 'utf8');
 
-// The bytes the database takes on disk: the file and its write-ahead log.
-// Zero for an in-memory database.
 export function database_bytes(db: Database): number {
 	if (db.filename === ':memory:' || db.filename === '') return 0;
 
@@ -289,10 +271,6 @@ export function database_bytes(db: Database): number {
 	}, 0);
 }
 
-// Rewrites the file without its free pages, so deleted rows give their disk
-// space back. Takes the write lock and copies the whole file: it waits up to
-// the busy timeout for other svarness sessions, then throws. Returns the
-// bytes on disk before and after.
 export function compact_database(db: Database) {
 	const before = database_bytes(db);
 	db.exec('PRAGMA wal_checkpoint(TRUNCATE)');

@@ -839,8 +839,6 @@ test('emits request and tool records with usage and sizes, contents only in the 
 	});
 	expect(records[2]).toMatchObject({ call_id: 't2', is_error: true });
 
-	// The record itself holds sizes; what the call was given and returned is
-	// only in `detail`, which the conversation does not save.
 	const json = JSON.stringify(
 		records.map((r) =>
 			r.type === 'tool_end' ? { ...r, detail: undefined } : r,
@@ -1348,6 +1346,33 @@ test('a follow-up reuses complete native rounds once, without adding tool payloa
 	expect(requests.at(-1)?.messages).toHaveLength(1);
 });
 
+test('a malformed saved result cannot leave an unpaired call in replay', () => {
+	const messages = [
+		asking(tool_call('a', 'list', { path: '.' })),
+		{
+			role: 'toolResult',
+			toolCallId: 'a',
+			toolName: 'list',
+			content: [{ type: 'text', text: null }],
+		},
+	];
+
+	const sent = replay(
+		[
+			{
+				role: 'assistant',
+				text: 'Done.',
+				tool_context: { messages, text_end: 0 },
+			},
+		],
+		model_info,
+	);
+
+	expect(sent.map((m) => m.content)).toEqual([
+		[{ type: 'text', text: 'Done.' }],
+	]);
+});
+
 test('compaction measures tool results, summarises old rounds and keeps recent ones paired', async () => {
 	const requests: Context[] = [];
 	const tools = fixture();
@@ -1480,6 +1505,5 @@ test('a steering message joins the turn after the tool results, before the next 
 	expect(requests[1].messages.at(-1)?.content).toEqual([
 		{ type: 'text', text: 'Check the tests too' },
 	]);
-	// Asked once per tool round only, never after the final answer.
 	expect(steered).toBe(1);
 });

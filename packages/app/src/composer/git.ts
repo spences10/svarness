@@ -5,8 +5,6 @@ import type { Settings } from '../settings/settings.svelte.ts';
 import { border_label, clip_label } from '../status.ts';
 import { string_width } from '../string-width.ts';
 
-// Only subscribe while the workspace label is visible. Changing a colour
-// does not need a new watcher, but turning a Git command on or off does.
 export function composer_git(
 	workspace: string | undefined,
 	status: boolean,
@@ -73,8 +71,6 @@ export type GitPart = {
 	tone: 'accent' | 'muted' | 'text' | 'success' | 'danger';
 };
 
-// Leave a readable branch prefix, then fit the line totals as a pair and
-// as many whole file and commit counts as the remaining columns allow.
 export function git_border(
 	{ branch, counts, diff }: GitSummary,
 	{ git_status, git_diff }: Pick<Settings, 'git_status' | 'git_diff'>,

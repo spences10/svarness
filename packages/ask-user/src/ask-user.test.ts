@@ -94,7 +94,6 @@ test('stopping the turn cancels the wait and clears the question', async () => {
 	expect(questions.pending).toBeUndefined();
 	expect(seen).toEqual([undefined]);
 
-	// Already stopped: it never asks.
 	expect((await asked(questions, args, stop.signal)).text).toContain(
 		'stopped',
 	);
@@ -230,7 +229,6 @@ test('ask_in_turn waits behind the question that is waiting, in the order asked'
 
 	await settled();
 	expect(questions.pending?.items[0].question).toBe('one');
-	// `ask` itself still refuses while one is waiting.
 	expect(() => questions.ask(spec('four'), live().signal)).toThrow(
 		'Another question',
 	);

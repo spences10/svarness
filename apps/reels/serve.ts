@@ -1,4 +1,3 @@
-/** Serve the production build locally for the Playwright scripts. */
 import type { Page } from 'playwright';
 import { preview } from 'vite';
 import type { ReelName, Shape } from './src/frames.ts';

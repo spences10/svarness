@@ -1,4 +1,3 @@
-// The model can ask one question or group independent choices in one form.
 import type {
 	ExtraTool,
 	ExtraToolResult,
@@ -25,7 +24,6 @@ const max_question = 500;
 const max_label = 200;
 const max_description = 500;
 
-// Text as one line, so it sits in a quote and a list.
 const line = (max: number) =>
 	v.pipe(
 		v.string(),
@@ -57,7 +55,6 @@ const question_schema = v.strictObject({
 	free_text: v.optional(v.boolean(), true),
 });
 
-// Only extension forms may omit options for a text field.
 const form_question = v.pipe(
 	v.partial(question_schema, ['options']),
 	v.check(
@@ -114,8 +111,6 @@ const typed_words = (answer: SelectionAnswer) =>
 export const answer_label = (answer: SelectionAnswer) =>
 	[...answer.picked, typed_words(answer)].filter(Boolean).join('; ');
 
-// A single question keeps its original result. A group is returned in
-// question order, even when the user answered the tabs in a different order.
 export function ask_result(
 	items: readonly ExtensionQuestion[],
 	answer: Answer,

@@ -19,8 +19,6 @@ const result: WorkspaceResult = {
 	base: 'abc',
 };
 
-// A port whose publish and merge answer as the test sets them: no pull
-// request can be opened unless the test says so.
 function port() {
 	const calls: string[] = [];
 
@@ -48,7 +46,6 @@ function port() {
 	return { branches, calls, answers };
 }
 
-// The user's answer to the merge question, given by the test.
 function user() {
 	const questions: MergeQuestion[] = [];
 	const answer = Promise.withResolvers<boolean>();
@@ -62,7 +59,6 @@ function user() {
 	return { questions, answer, ask_merge };
 }
 
-// A team whose one worktree agent finished and left `result`.
 async function finished(
 	options: Pick<
 		TeamOptions,
@@ -200,7 +196,6 @@ test('a refused merge keeps the branch with the reason, and the coordinator is t
 		to: 'coordinator',
 		text: 'agents/a (2 commits by agent a) was not merged: The merge conflicts in a.txt. The branch is kept, and its changes are not in the checkout.',
 	});
-	// The user is not asked again.
 	expect(questions).toHaveLength(1);
 	team.dispose();
 });

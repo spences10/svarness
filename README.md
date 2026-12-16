@@ -194,15 +194,15 @@ pnpm run test                      # offline, all workspace packages
 ```
 
 `pnpm run test:mutation` runs Stryker separately from the normal
-suite. It downloads the runner on first use, changes a copy of the
-composer key handling and runs its unit tests. A surviving mutation
-means the selected tests still passed after that change. To check a
-specific branch against terminal behaviour, pass the source range and
-test command together:
+suite. It downloads the runner on first use and mutates copies of the
+composer shortcuts, file edits and undo, and message queue. A
+surviving mutation means the [selected tests](stryker.config.json)
+still passed after that change. To focus on one area, pass the source
+and test command together:
 
 ```sh
-pnpm run test:mutation --mutate packages/app/src/composer/key-plan.ts:82-82 \
-  --commandRunner.command "vp test run apps/terminal/src/pins.test.ts packages/app/src/composer/key-plan.test.ts -t '/watch pins|ctrl keys'"
+pnpm run test:mutation --mutate packages/core/src/queue.svelte.ts \
+  --commandRunner.command "vp test run packages/core/src/queue.test.ts"
 ```
 
 The original read-only prototype is at commit `cef146a`.

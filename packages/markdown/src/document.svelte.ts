@@ -3,7 +3,6 @@ import { MarkdownEmitter } from './emitter.ts';
 
 export type MarkdownChild = string | MarkdownNode;
 
-// One node of the document. Instances are stable: wire opcodes mutate them in place.
 export class MarkdownNode {
 	id: number;
 	kind = $state('');
@@ -30,7 +29,6 @@ export type PlainNode = {
 	closed: boolean;
 };
 
-// A plain copy without ids, for comparing trees and for non-reactive consumers.
 export function to_plain(node: MarkdownNode): PlainNode {
 	return {
 		kind: node.kind,
@@ -44,7 +42,6 @@ export function to_plain(node: MarkdownNode): PlainNode {
 	};
 }
 
-// Kinds that hold or are blocks, used when an unclosed html element is repaired.
 const block_kinds = new Set([
 	'paragraph',
 	'heading',
@@ -103,7 +100,6 @@ export class MarkdownDocument {
 	#emitter = new MarkdownEmitter();
 	#parser = new PFMParser(this.#emitter);
 	#source = '';
-	// Everything fed so far, including a held half of a surrogate pair.
 	#fed = '';
 	#held = '';
 	#schema: string[] = [];
@@ -116,7 +112,6 @@ export class MarkdownDocument {
 		this.root.kind = 'root';
 	}
 
-	// Parse a complete document in one call.
 	static parse(source: string) {
 		const doc = new MarkdownDocument();
 		doc.#load(source);
@@ -132,8 +127,6 @@ export class MarkdownDocument {
 		this.finished = true;
 	}
 
-	// Follow text that grows: feed only the new suffix, or start over if the
-	// text was replaced. `done` finishes the document; a complete text parses in one call.
 	sync(text: string, done = false) {
 		if (this.finished && (!done || text !== this.#fed)) this.reset();
 
@@ -153,14 +146,12 @@ export class MarkdownDocument {
 		);
 	}
 
-	// Add the next piece of streamed text.
 	feed(delta: string) {
 		if (this.finished) return;
 		this.#fed += delta;
 		let text = this.#held + delta;
 		this.#held = '';
 
-		// A chunk can end between the two halves of a surrogate pair.
 		if (ends_in_high_surrogate(text)) {
 			this.#held = text.slice(-1);
 			text = text.slice(0, -1);
@@ -173,7 +164,6 @@ export class MarkdownDocument {
 		this.#apply(this.#emitter.flush());
 	}
 
-	// End of input: close every open node.
 	finish() {
 		if (this.finished) return;
 		this.finished = true;
@@ -189,7 +179,6 @@ export class MarkdownDocument {
 		this.#apply(this.#emitter.flush());
 	}
 
-	// Drop everything and start a new document.
 	reset() {
 		this.#emitter = new MarkdownEmitter();
 		this.#parser = new PFMParser(this.#emitter);
@@ -235,7 +224,6 @@ export class MarkdownDocument {
 					if (!node) break;
 					node.closed = true;
 
-					// A pending paragraph and a delimiter closed unmatched settle at K or R.
 					if (
 						op[2] !== 1 &&
 						!(node.kind === 'paragraph' && node.pending)
@@ -320,7 +308,6 @@ export class MarkdownDocument {
 				this.#parents.set(child.id, parent);
 	}
 
-	// R: the node was only a guess. Its delimiter and children rejoin the parent.
 	#revoke(id: number, delimiter: string) {
 		const node = this.#nodes.get(id);
 		const parent = this.#parents.get(id);
@@ -345,7 +332,6 @@ export class MarkdownDocument {
 		this.#parents.delete(id);
 	}
 
-	// An html element with no close tag in a block context: its line becomes a paragraph.
 	#revoke_html(
 		node: MarkdownNode,
 		parent: MarkdownNode,

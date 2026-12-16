@@ -1,4 +1,3 @@
-// The page the browser loads first; the client bundle does the rest.
 export const shell_html = `<!doctype html>
 <html lang="en">
 <head>

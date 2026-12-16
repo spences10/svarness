@@ -12,7 +12,6 @@ import {
 const file = 'packages/core/src/example.ts';
 const body = (lines: number) => '\tvalue += 1;\n'.repeat(lines);
 
-/** A function whose text spans exactly `lines` lines. */
 const fn = (name: string, lines: number) =>
 	`export function ${name}() {\n${body(lines - 2)}}\n`;
 

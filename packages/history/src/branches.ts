@@ -2,8 +2,6 @@ import type { ChatMessage } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import type { open_titles } from './titles.ts';
 
-// A branch inherits the parent's model, not its name or usage. The parent
-// turn is null when the copy includes the entire conversation.
 export function open_branches(
 	db: Database,
 	titles: ReturnType<typeof open_titles>,

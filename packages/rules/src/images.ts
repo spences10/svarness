@@ -1,4 +1,3 @@
-// The mime type the bytes really have, from their magic numbers.
 export function image_mime(bytes: Uint8Array): string | undefined {
 	const at = (i: number, ...values: number[]) =>
 		values.every((v, k) => bytes[i + k] === v);

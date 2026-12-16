@@ -1,7 +1,6 @@
 import {
 	CodemodeSandbox,
 	renderToolSample,
-	type CodemodeJsonSchema,
 	type CodemodeTool,
 } from '@earendil-works/pi-codemode';
 import { ToolFailure } from '@svarness/core';
@@ -19,8 +18,6 @@ type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
 const max_tool_calls = 16;
 const max_workers = 2;
 
-// How long a script may run. Time it waits on an extension tool, such as
-// an MCP call, does not count.
 const max_script_ms = 2_000;
 
 let executions = 0,
@@ -56,8 +53,6 @@ function tool_path(args: unknown, optional: boolean) {
 	return args.path;
 }
 
-// The script's deadline: calls `expired` once the script has run for
-// max_script_ms, not counting the time it waits on extension tools.
 function script_clock(expired: () => void) {
 	let left = max_script_ms,
 		since = Date.now(),
@@ -87,10 +82,6 @@ function script_clock(expired: () => void) {
 const is_object = (value: unknown): value is JsonObject =>
 	!!value && typeof value === 'object' && !Array.isArray(value);
 
-// An extension tool as a script calls it: one object of arguments; resolves
-// to the result text, with a placeholder line per image, and rejects with
-// it when the tool fails. `count` counts the call against the limit,
-// `wait` stops the clock meanwhile.
 function script_tool(
 	tool: ExtraTool,
 	count: () => void,
@@ -99,8 +90,7 @@ function script_tool(
 	return {
 		name: tool.name,
 		description: tool.description,
-		// SAFETY: an extension declares a JSON Schema object.
-		inputSchema: tool.parameters as CodemodeJsonSchema,
+		inputSchema: tool.parameters,
 		outputSchema: { type: 'string' },
 		async execute(args, context) {
 			count();
@@ -130,7 +120,6 @@ function script_tool(
 	};
 }
 
-// describeTool(name) in a script: the tool's description and declaration.
 const describe_global = (
 	tools: readonly CodemodeTool[],
 ): CodemodeTool => ({
@@ -142,8 +131,6 @@ const describe_global = (
 	},
 });
 
-// The sandbox aborts unawaited calls when a script exits. Never report
-// their eventual completion as work done by a later script.
 function traced_tool(
 	tool: CodemodeTool,
 	trace: NonNullable<ScriptTrace>,
@@ -156,7 +143,6 @@ function traced_tool(
 			try {
 				if (!context.signal.aborted) finish = trace(tool.name);
 			} catch {
-				// Trace failures must not change what runs or what the script sees.
 				return tool.execute(args, context);
 			}
 
@@ -170,16 +156,12 @@ function traced_tool(
 			} finally {
 				try {
 					if (!context.signal.aborted) finish?.(failed);
-				} catch {
-					// Never replace the tool's result or error with a trace error.
-				}
+				} catch {}
 			}
 		},
 	};
 }
 
-// The tools one script calls, and the clock that is its deadline. Past
-// the call limit or the deadline, `quota` aborts with the reason.
 function sandbox_tools(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	extra: readonly ExtraTool[],
@@ -227,9 +209,6 @@ function sandbox_tools(
 	return { tools, clock };
 }
 
-// Runs `code` in the sandbox and resolves to its printed output and return
-// value. Throws on a sandbox error, a limit or an abort. `extra` are the
-// extension tools the script may call besides read and list.
 async function execute(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	code: string,
@@ -252,10 +231,8 @@ async function execute(
 	const { tools, clock } = sandbox_tools(files, extra, quota);
 
 	const sandbox = new CodemodeSandbox({
-		// The clock above is the deadline.
 		timeoutMs: Infinity,
 		memoryLimitBytes: 16 * 1024 * 1024,
-		// A terminated worker may outlive its result. Count it until its actual exit.
 		onWorkerStarted(done) {
 			exited = done;
 		},
@@ -302,8 +279,6 @@ async function execute(
 		try {
 			await sandbox.close();
 
-			// Usually termination completes within a few ms. Give sequential invocations a
-			// fresh slot, without hanging on a non-interruptible VM built-in.
 			if (exited) {
 				let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -349,8 +324,6 @@ export async function run_codemode(
 
 const max_data_depth = 32;
 
-// Throws unless `value` is plain JSON: null, booleans, finite numbers,
-// strings, arrays and plain objects, at most max_data_depth deep.
 function check_json(value: unknown, depth = 0): void {
 	if (depth > max_data_depth)
 		throw new Error(
@@ -394,8 +367,6 @@ function check_json(value: unknown, depth = 0): void {
 	throw new Error(`View data cannot hold a ${typeof value}.`);
 }
 
-// Runs a view script with the codemode limits and resolves to its return
-// value as a fresh JSON copy, at most max_view_data_bytes serialized.
 export async function run_view_script(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	code: string,

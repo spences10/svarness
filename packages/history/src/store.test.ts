@@ -7,7 +7,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { max_image_bytes, open_history } from './index.ts';
 
-// Takes a current database back to the shape it had before migration 006.
 function drop_agents(db: Database) {
 	for (const column of ['provider', 'model', 'thinking'])
 		db.exec(`ALTER TABLE sessions DROP COLUMN ${column}`);
@@ -174,7 +173,6 @@ test('changes and the check result survive a reload; an oversized diff keeps onl
 	expect(
 		db.prepare('SELECT count(*) AS n FROM messages').get(),
 	).toEqual({ n: 2 });
-	// Changing only the parts rewrites that message.
 	history.save('w', 's', [
 		messages[0],
 		{ ...messages[1], check: { ...check, exitCode: 0 } },
@@ -336,7 +334,6 @@ test('a user message keeps small images, and a large one keeps only its details'
 		{ ...large, data: '', omitted: true },
 	]);
 	expect(reply.images).toBeUndefined();
-	// Saving the restored transcript again changes nothing.
 	history.save('w', 's', [user, reply]);
 	expect(history.load('w', 's')![0].images).toEqual(user.images);
 });
@@ -364,7 +361,6 @@ test('a compaction stays on its user message, so a resume sends the same summary
 	];
 
 	history.save('w', 's', messages);
-	// Compacting later rewrites the message it sits on.
 	history.save('w', 's', [
 		...messages.slice(0, 2),
 		{ ...messages[2], compaction },
@@ -443,7 +439,6 @@ test('a branch is a new session that remembers its parent and turn, leaving the 
 	expect(
 		sessions.find((s) => s.id === 'parent')?.parent_id,
 	).toBeNull();
-	// Saving the branch later keeps its parent; a search still finds it.
 	history.save('w', 'child', [
 		...original.slice(0, 2),
 		{ role: 'user', text: 'third' },
@@ -453,7 +448,6 @@ test('a branch is a new session that remembers its parent and turn, leaving the 
 		parent_id: 'parent',
 		parent_turn: 1,
 	});
-	// Branching from turn 0 has no messages yet but still exists.
 	history.branch('w', 'parent', 0, 'empty', []);
 	expect(history.load('w', 'empty')).toEqual([]);
 	expect(() => history.branch('w', 'missing', 0, 'x', [])).toThrow(
@@ -822,7 +816,6 @@ test('saving an agent again replaces its transcript and keeps its link', () => {
 	]);
 	expect(history.agents('w', 'c')).toHaveLength(2);
 	expect(history.load('w', 'a2')).toHaveLength(2);
-	// A plain save of the agent session keeps it an agent.
 	history.save('w', 'a2', [
 		{ role: 'user', text: 'run the tests' },
 		{ role: 'assistant', text: 'all pass' },
@@ -901,7 +894,6 @@ test('deleting a coordinator deletes its agents, their messages and search entri
 	expect(db.prepare('SELECT count(*) FROM turns').values()).toEqual([
 		[2],
 	]);
-	// Deleting one agent leaves its coordinator.
 	expect(history.remove('w', 'b1')).toBe(true);
 	expect(history.load('w', 'c2')).toHaveLength(1);
 });

@@ -10,22 +10,17 @@ import { resolve } from 'node:path';
 import * as v from 'valibot';
 import { exposure_fields, type Exposures } from './exposure.ts';
 
-// Where the two config files are. The project one wins by server name.
 export type McpFiles = { user: string; project: string };
 
 export type McpSource = 'user' | 'project';
 
 type Common = {
 	name: string;
-	// A project override changes settings, not where the server was defined.
 	source: McpSource;
 	project_override?: 'basic' | 'requires_trust';
 	enabled: boolean;
-	// Per-request timeout in milliseconds, when the entry sets one.
 	timeout_ms: number | undefined;
-	// What the server offers, in a sentence, when the entry says.
 	description: string | undefined;
-	// How the model reaches its tools.
 	exposures: Exposures;
 };
 
@@ -42,17 +37,13 @@ export type McpServer = Common &
 				kind: 'http';
 				url: string;
 				headers: Record<string, string>;
-				// How to sign in when the server asks; undefined when the
-				// headers set Authorization themselves.
 				oauth: McpOAuthSettings | undefined;
 		  }
 	);
 
 export type LoadedMcp = {
 	servers: McpServer[];
-	// One line per file or entry that was skipped, with the reason.
 	problems: string[];
-	// Project entries skipped because the folder is not trusted.
 	untrusted: string[];
 };
 
@@ -71,14 +62,10 @@ export const json_value: v.GenericSchema<JsonValue> = v.lazy(() =>
 
 export const json_object = v.record(v.string(), json_value);
 
-// A file is an object with `mcpServers`; each entry is checked on its own
-// so one bad server does not stop the others.
 const mcp_file_schema = v.looseObject({ mcpServers: json_object });
 
 type ConfigEnv = Readonly<Record<string, string | undefined>>;
 
-// Replaces ${VAR} with the environment's value. A name that is not set
-// is an error, not an empty string.
 export function expand_env(
 	text: string,
 	env: ConfigEnv,
@@ -147,8 +134,6 @@ const has_authorization = (headers: Record<string, string>) =>
 		(key) => key.toLowerCase() === 'authorization',
 	);
 
-// The `oauth` settings as pi-mcp takes them: `${VAR}` in clientSecret
-// expanded, the metadata URL parsed.
 function oauth_settings(
 	config: McpHttpServerConfig,
 	env: ConfigEnv,
@@ -216,7 +201,6 @@ function http_server(
 	};
 }
 
-// One entry as a server, or why it is not usable.
 function server_of(
 	name: string,
 	raw: JsonValue,
@@ -248,8 +232,6 @@ function server_of(
 		: http_server(common, checked.config, env);
 }
 
-// The entries of one file, or why it could not be read. A missing file has
-// no entries and is not a problem.
 export function read_mcp_file(path: string): Made<{
 	text: string;
 	file: v.InferOutput<typeof mcp_file_schema>;
@@ -290,8 +272,6 @@ export function read_mcp_file(path: string): Made<{
 			};
 }
 
-// What a project entry may set on a user server. Nothing here changes what
-// runs or where it connects.
 const override_fields = {
 	enabled: v.optional(v.boolean()),
 	timeout: v.optional(v.pipe(v.number(), v.gtValue(0))),
@@ -299,8 +279,6 @@ const override_fields = {
 
 const override_schema = v.strictObject(override_fields);
 
-// What a project entry may also set on a user server once the folder is
-// trusted.
 const trusted_override_schema = v.strictObject({
 	...override_fields,
 	exposure: v.optional(v.unknown()),
@@ -313,7 +291,6 @@ const issue_text = (issue: v.BaseIssue<unknown>) =>
 const project_trust =
 	'this folder is not trusted to add servers (/trust, docs/trust.md)';
 
-// A project entry applied to the user's server of that name.
 function override_of(
 	user: McpServer | undefined,
 	raw: JsonValue,
@@ -347,8 +324,6 @@ function override_of(
 	};
 }
 
-// The user server's exposures with those a trusted project entry sets on
-// top.
 function exposures_over(
 	user: McpServer,
 	entry: v.InferOutput<typeof trusted_override_schema>,
@@ -373,11 +348,6 @@ function exposures_over(
 	};
 }
 
-// Reads the user and project files. The user file defines the servers. A
-// project entry may set `enabled` and `timeout` on one of them; once the
-// folder is trusted it may also add a server or replace one by name. Bad
-// entries and files are listed in `problems` and skipped, and a skipped
-// project entry leaves the user's server as it was.
 export function load_mcp(
 	files: McpFiles,
 	cwd: string,

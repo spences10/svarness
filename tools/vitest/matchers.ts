@@ -1,6 +1,3 @@
-// The few matchers the tests use that Vitest lacks.
-// Loaded by every test project (setupFiles in projects.ts); the
-// declaration below types them for the tests.
 import { expect } from 'vite-plus/test';
 
 declare module 'vitest' {

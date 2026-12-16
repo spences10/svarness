@@ -3,7 +3,6 @@ import source from '$repo/apps/terminal/CHANGELOG.md?raw';
 import type { PageServerLoad } from './$types';
 import { release_notes } from './changelog.server.ts';
 
-/** Changesets creates annotated tags on publish. A shallow checkout may have none. */
 function release_tags() {
 	try {
 		return execFileSync(
@@ -16,7 +15,6 @@ function release_tags() {
 			{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
 		);
 	} catch {
-		// A source archive builds without Git as well.
 		return '';
 	}
 }

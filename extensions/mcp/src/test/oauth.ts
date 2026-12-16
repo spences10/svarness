@@ -18,7 +18,6 @@ export function oauth_dir() {
 	return dir;
 }
 
-// Fresh sessions share only this test's config and stored sign-ins.
 export async function oauth_fixture() {
 	const dir = oauth_dir();
 	const auth_path = join(dir, 'auth.json');

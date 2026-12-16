@@ -24,7 +24,6 @@ type Remote = {
 	state: string;
 	labels: Record<string, string>;
 	toolboxProxyUrl: string;
-	/** Daytona sends null while there is nothing to report. */
 	errorReason: string | null;
 };
 
@@ -52,16 +51,11 @@ afterEach(async () => {
 	await rm(home, { recursive: true, force: true });
 });
 
-/**
- * A Daytona whose sandboxes run each command with this machine's `sh`
- * and a HOME of their own, so the wrapper runs for real.
- */
 function fake_daytona() {
 	const remotes = new Map<string, Remote>();
 	const created: Created[] = [];
 	const calls: string[] = [];
 	let next = 1;
-	// Daytona's list is eventually consistent: while set, it shows this.
 	let frozen: Remote[] | undefined;
 
 	const by = (id_or_name: string) =>
@@ -136,11 +130,9 @@ function fake_daytona() {
 			const remote: Remote = {
 				id,
 				name: body.name,
-				// Started by the next read, so open waits once.
 				state: 'creating',
 				labels: body.labels,
 				toolboxProxyUrl: toolbox,
-				// A real reply has null here; the schema reads it as nothing.
 				errorReason: null,
 			};
 
@@ -162,7 +154,6 @@ function fake_daytona() {
 					),
 			);
 
-			// Two pages: the cursor is followed.
 			const cursor = url.searchParams.get('cursor');
 
 			return Response.json(
@@ -204,14 +195,12 @@ function fake_daytona() {
 		created,
 		calls,
 		fetch: send,
-		/** From now on the list keeps showing what it shows now. */
 		freeze: () => {
 			frozen = [...remotes.values()];
 		},
 	};
 }
 
-/** The message a promise rejects with; empty when it resolves. */
 const failure = (work: Promise<unknown>) =>
 	work.then(
 		() => '',
@@ -456,10 +445,6 @@ test('errors never carry the key', async () => {
 test('a command Daytona ends at its timeout is timed out, not failed', async () => {
 	const daytona = fake_daytona();
 
-	// Daytona answers 408 at its own timeout, before svarness's reply
-	// deadline, so the reply is read as the timeout it is.
-	// `open` runs its work-folder command first; the second execute is
-	// the command under test.
 	let executes = 0;
 
 	const timed_out_fetch: DaytonaFetch = (url, init) =>

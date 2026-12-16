@@ -184,9 +184,6 @@ async function inspect_workflow(
 		.join('\n');
 }
 
-// Use the CLI's parser and runner, not a shell. Only names in this project
-// are accepted; trust, workspace, output and billing settings are not flags
-// the model can override.
 function trial_args(
 	host: WorkflowHost,
 	input: WorkflowInput,

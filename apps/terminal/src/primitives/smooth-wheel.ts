@@ -11,9 +11,6 @@ export function vertical_tick(event: MouseEvent) {
 	return event.scroll?.direction === 'down' ? 1 : 0;
 }
 
-// Keep the scrollbox's children directly in its viewport for culling. OpenTUI
-// delivers the mouse event first, then calls tick only if this box can scroll
-// and a nested scroller hasn't already taken the wheel event.
 export function smooth_wheel(
 	box: ScrollBoxRenderable,
 	reduced_motion: () => boolean,
@@ -26,7 +23,6 @@ export function smooth_wheel(
 		pending = 0;
 	}
 
-	// Spread a burst across frames, but move a single tick by one row.
 	function step() {
 		scheduled = false;
 
@@ -61,7 +57,6 @@ export function smooth_wheel(
 			pending += delta;
 			schedule();
 
-			// The queued step replaces the immediate native step.
 			return 0;
 		},
 	};

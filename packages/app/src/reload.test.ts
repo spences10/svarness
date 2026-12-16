@@ -7,7 +7,6 @@ import {
 	until_stopped,
 } from './reload.ts';
 
-// A renderer that says when it is destroyed and closes, as opentui's does.
 function fake_renderer() {
 	const listeners = new Set<() => void>();
 	const closed = Promise.withResolvers<unknown>();
@@ -32,7 +31,6 @@ function fake_renderer() {
 
 const flush = () => new Promise<void>((end) => setTimeout(end, 0));
 
-// What the app does once it has cleared /reload from the composer.
 function reload_asked() {
 	const result = reload_command({
 		current_session: () => 'session-1',
@@ -83,7 +81,6 @@ describe('/reload stops the app it is in', () => {
 });
 
 describe('/reload opens the session it was in', () => {
-	// Opens `resume` and says whether the app was already in that session.
 	const reopen = (resume: string | undefined, saved: boolean) => {
 		const resumed: string[] = [];
 

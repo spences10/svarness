@@ -9,9 +9,6 @@ function chart_number(text: string) {
 	return Number.isFinite(value) ? value : undefined;
 }
 
-// A row is [label, value text]. Non-numeric rows are skipped and counted. While
-// the body is still `open`, a last row with no value yet is being written, so
-// it is not counted.
 export function chart_bars(
 	rows: readonly (readonly [string, string])[],
 	open = false,
@@ -30,7 +27,6 @@ export function chart_bars(
 	return { bars, skipped };
 }
 
-// `label: number` splits at the last colon, so labels may contain colons.
 export function split_list_row(text: string): [string, string] {
 	const at = text.lastIndexOf(':');
 

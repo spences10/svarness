@@ -1,4 +1,3 @@
-/** Export the last frame directly from the player's canvas. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { serve_stage } from './serve.ts';

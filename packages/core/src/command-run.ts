@@ -1,5 +1,3 @@
-// The run_command flow: record the command in the reply, run it, and keep
-// its output tail live for display.
 import {
 	max_output_chars,
 	type ChatMessage,
@@ -9,13 +7,11 @@ import {
 	type CommandRunner,
 } from '@svarness/domain';
 
-// How often live output reaches the reply.
 const flush_ms = 100;
 
 export const command_marker = (index: number) =>
 	`\n\n::command(index=${index})\n\n`;
 
-// One line for transcripts: what happened, never the output.
 export function command_note(run: CommandRun) {
 	const name = `\`${run.command.replace(/\s+/g, ' ').slice(0, 200)}\``;
 
@@ -25,8 +21,6 @@ export function command_note(run: CommandRun) {
 	if (run.tool) return `${run.exit_code ? 'Failed' : 'Ran'} ${name}.`;
 
 	switch (run.status) {
-		// Declined and blocked: only in sessions saved while commands were
-		// reviewed.
 		case 'declined':
 			return `Declined command ${name}.`;
 		case 'blocked':
@@ -44,12 +38,9 @@ export function command_note(run: CommandRun) {
 	}
 }
 
-// Whether a command did not finish cleanly: any end but exit code 0.
 export const command_failed = (run: CommandRun) =>
 	run.status !== 'done' || run.exit_code !== 0;
 
-// "54 commands run, 2 failed": the count a collapsed history shows, and
-// what a model is told in place of the commands. Empty for none.
 export function commands_summary(
 	commands: readonly CommandRun[] | undefined,
 ) {
@@ -82,7 +73,6 @@ export type CommandFlow = {
 };
 
 export function append_command(reply: ChatMessage, card: CommandRun) {
-	// Read back the proxy so streamed output updates the card.
 	reply.commands ??= [];
 	reply.commands.push(card);
 
@@ -152,7 +142,6 @@ export async function run_command({
 	}
 }
 
-// Telemetry keeps the command and how it ended, never its output.
 function record(reply: ChatMessage, run: CommandRun) {
 	run.ended_at = Date.now();
 

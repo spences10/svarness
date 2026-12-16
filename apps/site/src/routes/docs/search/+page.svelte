@@ -17,12 +17,10 @@
 	const copy = docs_copy.search;
 	const most_hits = 30;
 
-	// The page is built ahead, when there is no query to read.
 	let query = $derived(
 		browser ? (page.url.searchParams.get('q') ?? '') : '',
 	);
 
-	// Back from a result restores even a search opened without pressing Enter.
 	snapshot({
 		capture: () => query,
 		restore: (value) => (query = value),

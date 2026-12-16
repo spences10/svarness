@@ -20,7 +20,6 @@
 		head: MarkdownNode[][];
 		body: MarkdownNode[][];
 		widths: number[];
-		// The colours of the grid and of cell text.
 		border: string;
 		text: string;
 		colors: CellColors;
@@ -65,7 +64,6 @@
 		}));
 	}
 
-	// One grid: borders, header, joined rules between rows, no padding lines.
 	const lines = $derived.by(() => {
 		const out: Line[] = [{ kind: 'rule', text: rule('┌', '┬', '┐') }];
 

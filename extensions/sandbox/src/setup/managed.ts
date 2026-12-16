@@ -1,13 +1,7 @@
-// The Sandboxes at once and Sandbox longest life settings, kept in
-// svarness for every provider, and the time each sandbox was open, for
-// /usage. Providers that can stop a sandbox at an age (Docker Cloud) are
-// told the longest life too.
 import type { Sandbox, SandboxProvider } from '../types.ts';
 
-/** How long one sandbox was open. */
 export type SandboxTime = {
 	provider: string;
-	/** The sandbox's name: `<workspace>-<agent>` (workspace.ts). */
 	name: string;
 	started: number;
 	ms: number;
@@ -16,22 +10,14 @@ export type SandboxTime = {
 type OpenSandbox = {
 	provider: string;
 	started: number;
-	/** False while only claimed. */
 	opened: boolean;
 	timer?: ReturnType<typeof setTimeout>;
 };
 
-/**
- * Shared by every provider built for one session. `on_time` is the hook
- * /usage reads from: it is called once each time a sandbox stops or is
- * deleted.
- */
 export class SandboxLimits {
 	readonly #open = new Map<string, OpenSandbox>();
 
-	/** Set again from the settings before an open, so F2 applies. */
 	limit: number;
-	/** Absent: no stop of svarness's own; the provider's applies. */
 	longest_life_ms: number | undefined;
 	readonly on_time: (time: SandboxTime) => void;
 	readonly now: () => number;
@@ -48,7 +34,6 @@ export class SandboxLimits {
 		this.now = now;
 	}
 
-	/** Sandboxes open now, with their time so far. */
 	running(): SandboxTime[] {
 		const now = this.now();
 
@@ -60,10 +45,6 @@ export class SandboxLimits {
 		}));
 	}
 
-	/**
-	 * Counts `name` as open before the provider is asked, so two opens at
-	 * once cannot pass the limit. Throws when it would pass it.
-	 */
 	claim(provider: string, name: string) {
 		if (this.#open.has(name)) return;
 
@@ -78,14 +59,12 @@ export class SandboxLimits {
 		});
 	}
 
-	/** A claim whose open failed: nothing ran, so no time is recorded. */
 	release(name: string) {
 		const open = this.#open.get(name);
 
 		if (open && !open.opened) this.#open.delete(name);
 	}
 
-	/** Starts the clock and the longest-life stop. */
 	opened(name: string, stop: () => void) {
 		const open = this.#open.get(name);
 
@@ -96,7 +75,6 @@ export class SandboxLimits {
 
 		if (this.longest_life_ms === undefined) return;
 		open.timer = setTimeout(stop, this.longest_life_ms);
-		// A pending stop does not keep svarness running.
 		open.timer.unref();
 	}
 
@@ -115,7 +93,6 @@ export class SandboxLimits {
 	}
 }
 
-/** `provider` within `limits`: opens are counted, and stopped at the longest life. */
 export function managed(
 	provider: SandboxProvider,
 	limits: SandboxLimits,
@@ -145,8 +122,6 @@ export function managed(
 				throw cause;
 			}
 
-			// A failed stop is left to the provider's own: Daytona's idle stop,
-			// Docker's longest life.
 			limits.opened(name, () => {
 				sandbox.stop().catch(() => undefined);
 			});

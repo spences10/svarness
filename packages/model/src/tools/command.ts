@@ -15,7 +15,6 @@ import { bounded_result, tool_result } from './workspace.ts';
 export const command_tool_name = 'run_command';
 export const max_timeout_seconds = 600;
 
-// One object, so the argument validator is compiled once.
 const parameters: Tool['parameters'] = {
 	type: 'object',
 	properties: {
@@ -46,7 +45,6 @@ export const command_tool: Tool = {
 
 type CommandArgs = { command: string; timeout_seconds?: number };
 
-// The arguments checked against the schema, or nothing when they fail.
 function parse_args(call: ToolCall): CommandArgs | undefined {
 	try {
 		const args: CommandArgs = validateToolArguments(
@@ -84,7 +82,6 @@ export async function run_command_call(
 		timeout_seconds: args.timeout_seconds ?? default_timeout_seconds,
 	});
 
-	// Without a sidecar, keep the end: that is where errors and summaries are.
 	const output =
 		context || outcome.text.length <= max_output_chars
 			? outcome

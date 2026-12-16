@@ -11,8 +11,6 @@ export function writes(...files: [string, string][]): ScriptStep {
 	};
 }
 
-// A model's steps that make the change each case asks for and pass
-// every one of its checks, types and lint included.
 export const solutions = new Map<string, ScriptStep[]>(
 	Object.entries({
 		'fix-failing-test': [

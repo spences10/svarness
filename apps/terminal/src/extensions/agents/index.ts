@@ -27,7 +27,6 @@ import {
 	type TeamOptions,
 } from '@svarness/team';
 
-// The session's team, made once the coordinator's conversation exists.
 export class TeamSlot {
 	team?: Team;
 	peers?: ReturnType<typeof connect_session_peers>;
@@ -96,7 +95,6 @@ export class TeamSlot {
 		];
 	}
 
-	// Which models agent_spawn may choose, for its description.
 	models?: () => string;
 
 	bind(options: TeamOptions, models?: () => string) {
@@ -118,7 +116,6 @@ export function agents_registration(slot: TeamSlot | undefined) {
 			run(args, ctx) {
 				const name = agent_argument(args);
 
-				// Clear the command before switching to another draft.
 				ctx.after_command(() => ctx.ui.open_agents(name));
 			},
 		});

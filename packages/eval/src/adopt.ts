@@ -35,7 +35,6 @@ function playbook_step(
 			'Cannot save skill: possible secret in strategy.',
 		);
 
-	// Quoted on one line so even Markdown fences stay inside the step.
 	return [
 		`## ${role}`,
 		assignments[role],
@@ -102,7 +101,6 @@ export async function adopt_strategy(
 	if (realpathSync(parent) !== parent)
 		throw new Error('Cannot save through a symlinked workspace.');
 
-	// Never use recursive mkdir: it accepts links to existing directories.
 	for (const part of ['.agents', 'skills']) {
 		parent = join(parent, part);
 		const entry = lstatSync(parent, { throwIfNoEntry: false });

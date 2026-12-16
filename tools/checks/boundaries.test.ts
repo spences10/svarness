@@ -389,7 +389,6 @@ test('allows test utilities in otherwise runtime-agnostic packages', () => {
 });
 
 test('copied test steps match across files, not production code, vendored code or eval fixtures', () => {
-	// Ten complete calls of five tokens each.
 	const steps = Array.from(
 		{ length: 10 },
 		(_, i) => `step(${i});`,

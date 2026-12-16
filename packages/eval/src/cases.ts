@@ -5,24 +5,15 @@ import * as v from 'valibot';
 
 export type EvalCheck = { name: string; argv: readonly string[] };
 
-/**
- * What the model starts from: a `fixture/` folder, copied, never
- * edited; or a commit of the project's own repository, checked out
- * in a worktree, with an optional patch from the case's folder
- * applied on top.
- */
 export type CaseStart =
 	| { kind: 'fixture'; dir: string }
 	| { kind: 'base'; commit: string; patch?: string };
 
 export type EvalCase = {
 	name: string;
-	// The case's folder, for `{case}` in a check's argv.
 	dir: string;
 	start: CaseStart;
 	prompt: string;
-	// Run in the copy, in order, before the turn: the cases directory's
-	// `defaults.json` setup first, then the case's own.
 	setup: readonly (readonly string[])[];
 	checks: readonly EvalCheck[];
 };
@@ -31,7 +22,6 @@ const defaults_schema = v.object({
 	setup: v.optional(v.array(argv_schema), []),
 });
 
-/** `defaults.json` in a cases directory: setup every case runs first. */
 async function load_defaults(root: string) {
 	const file = join(root, 'defaults.json');
 
@@ -122,11 +112,6 @@ async function load_case(
 	} satisfies EvalCase;
 }
 
-/**
- * The cases in a directory: one folder each, holding `case.json` and
- * either a `fixture/` folder or a `base` commit. `defaults.json` in the
- * directory adds setup to every case. `only` keeps the named cases.
- */
 export async function load_cases(
 	root: string,
 	only?: readonly string[],

@@ -1,4 +1,3 @@
-<!-- Only the selected demo mounts its frame. Reduced motion starts on the still. -->
 <script lang="ts">
 	import { doc_path } from '#lib/docs/links.ts';
 	import { landing_copy } from '#lib/messaging.ts';
@@ -66,8 +65,6 @@
 	const still = $derived(reel_still(scene.name, shape, theme));
 	const caption = $derived(live && previous ? previous : scene);
 
-	// Freeze the outgoing canvas, not its end-of-reel poster. Keep that
-	// snapshot across successive clicks until a replacement actually draws.
 	function freeze() {
 		if (!ready || !duration) return;
 		const canvas = iframe?.contentDocument?.querySelector('canvas');
@@ -83,7 +80,6 @@
 			cover.height = canvas.height;
 		}
 
-		// A second click can interrupt a crossfade. Capture the blend.
 		context.globalAlpha = 1 - Number(getComputedStyle(cover).opacity);
 		context.drawImage(canvas, 0, 0);
 		previous = scene;

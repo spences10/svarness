@@ -6,20 +6,15 @@ import {
 } from './git-identity.ts';
 import { git_in, type Git } from './worktree.ts';
 
-/** What landing needs of a branch an agent left. */
 export type ReviewedBranch = {
-	/** `agents/<name>`. */
 	branch: string;
-	/** The commit it started from; absent: the merge base with the checkout. */
 	base?: string;
 };
 
-/** The result of publishing or merging: what happened, or why not. */
 export type BranchDone =
 	| { ok: true; text: string }
 	| { ok: false; reason: string };
 
-// Only a branch of an agent is ever pushed or merged here.
 const agent_branch = /^agents\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 async function exists(here: Git, ref: string) {
@@ -29,7 +24,6 @@ async function exists(here: Git, ref: string) {
 	);
 }
 
-// Why the branch cannot be landed, if it cannot.
 async function refusal(here: Git, { branch }: ReviewedBranch) {
 	if (!agent_branch.test(branch))
 		return `${branch} is not a branch an agent made.`;
@@ -40,7 +34,6 @@ async function refusal(here: Git, { branch }: ReviewedBranch) {
 	return undefined;
 }
 
-// The commit the branch's own work starts from.
 async function base_of(here: Git, { branch, base }: ReviewedBranch) {
 	if (base && (await exists(here, `${base}^{commit}`))) return base;
 
@@ -54,7 +47,6 @@ const some_paths = (paths: string[]) =>
 
 const split_z = (text: string) => text.split('\0').filter(Boolean);
 
-// Why a merge must not start, if it must not.
 async function merge_refusal(here: Git, reviewed: ReviewedBranch) {
 	if (await exists(here, 'MERGE_HEAD'))
 		return 'The checkout is in the middle of a merge. Finish or abort it first.';
@@ -63,7 +55,6 @@ async function merge_refusal(here: Git, reviewed: ReviewedBranch) {
 		await here('diff', '--cached', '--name-only', '-z'),
 	);
 
-	// A merge commit would take staged changes in with the branch.
 	if (staged.length)
 		return `The checkout has staged changes (${some_paths(staged)}). Commit or unstage them first.`;
 
@@ -98,13 +89,6 @@ async function merge_refusal(here: Git, reviewed: ReviewedBranch) {
 	return undefined;
 }
 
-/**
- * Merges the branch into the checkout's current branch. Refuses, and
- * leaves the checkout and the branch as they are, when the checkout is
- * mid-merge, has staged changes, has uncommitted or untracked changes to
- * a file the branch changes, or when the merge conflicts (it is aborted).
- * Git decides whether to fast-forward or to make a merge commit.
- */
 export async function merge_branch(
 	cwd: string,
 	reviewed: ReviewedBranch,
@@ -173,7 +157,6 @@ export async function merge_branch(
 	}
 }
 
-// `gh` in `cwd`, never waiting for an answer at a prompt.
 const gh = (cwd: string, ...args: string[]) =>
 	new Promise<string>((resolve, reject) => {
 		execFile(
@@ -187,13 +170,6 @@ const gh = (cwd: string, ...args: string[]) =>
 		);
 	});
 
-/**
- * Pushes the branch to the remote the checkout's current branch follows
- * and opens a pull request into that branch with `gh`, so the review
- * happens there and the checkout is not touched. Refuses, before anything
- * is pushed, when the current branch follows no remote or `gh` cannot
- * reach the repository (not installed, not signed in, not GitHub).
- */
 export async function publish_branch(
 	cwd: string,
 	reviewed: ReviewedBranch,
@@ -239,7 +215,6 @@ export async function publish_branch(
 	}
 }
 
-/** The two ways a finished branch lands, for the checkout at `cwd`. */
 export function create_branch_lander(cwd: string) {
 	return {
 		publish: (reviewed: ReviewedBranch) =>

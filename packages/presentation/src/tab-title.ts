@@ -1,9 +1,5 @@
-// The terminal tab's title: a state glyph, the
-// session name and the project, e.g. "◑ Fix the login - svarness".
-
 export const brand_text = 'SVARNESS';
 
-// The Title spinner setting's choices. One frame never animates.
 export const spinners = [
 	{ value: 'quarters', label: '◔ ◑ ◕', frames: ['◔', '◑', '◕'] },
 	{
@@ -23,11 +19,8 @@ export const spinner_speeds = [
 
 const still_glyphs = { idle: '○', waiting: '◉' } as const;
 
-// working: the model or a command is running; waiting: a question needs
-// the user; idle: nothing to do.
 export type TabState = 'working' | 'waiting' | 'idle';
 
-// Waiting wins over working: a question pauses the running turn.
 export function tab_state(
 	working: boolean,
 	waiting: boolean,
@@ -40,10 +33,8 @@ export function tab_state(
 export const spinner_frames = (spinner: string): readonly string[] =>
 	(spinners.find((s) => s.value === spinner) ?? spinners[0]).frames;
 
-// Terminal titles end at a control character; names come from the model.
 const printable = (text: string) =>
-	// eslint-disable-next-line no-control-regex
-	text.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').trim();
+	text.replace(/\p{Cc}/gu, ' ').trim();
 
 export function tab_title({
 	state,
@@ -54,7 +45,6 @@ export function tab_title({
 	project,
 }: {
 	state: TabState;
-	// Read only for a moving spinner, so a static title needs no timer.
 	tick: () => number;
 	spinner: string;
 	reduced_motion: boolean;

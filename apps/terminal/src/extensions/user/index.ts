@@ -47,18 +47,14 @@ type FileScope = ExtensionsInfo['folders'][number]['scope'] | '-e';
 
 const edit_tools = ['edit_file', 'write_file'];
 
-/** Where the user's own extensions live, beside their other svarness files. */
 export const user_extensions_folder = (auth_path: string) =>
 	join(personal_home(auth_path), 'extensions');
 
-/** Where a project's extensions live. They load only in a trusted folder. */
 export const project_extensions_folder = (cwd: string) =>
 	join(project_home(cwd), 'extensions');
 
-// The user's extensions in one live session.
 export class UserSlot {
 	readonly found: UserExtensions;
-	// Settles when the files found so far have loaded.
 	ready: Promise<void> = Promise.resolve();
 	readonly hooks: ToolHooks;
 	readonly #cwd: string;
@@ -199,8 +195,6 @@ export class UserSlot {
 		};
 	}
 
-	// The extension file an edit_file or write_file path belongs to: the
-	// file itself, or the index of the folder extension it is in.
 	#entry(path: string) {
 		const file = resolve(
 			this.#cwd,
@@ -229,8 +223,6 @@ export class UserSlot {
 		return undefined;
 	}
 
-	// Test edited files without replacing the running version. A probe imports
-	// code too, so it must respect both trust and the switch in F2.
 	async #edit_note(call: HookedCall, is_error: boolean) {
 		if (
 			is_error ||
@@ -272,7 +264,6 @@ export class UserSlot {
 			: `The extension ${file} does not load: ${error}\nFix it; until it loads, /reload leaves it out.`;
 	}
 
-	// The folders and files the model is told about.
 	info(): ExtensionsInfo {
 		const { loaded, failed } = this.found;
 
@@ -345,7 +336,6 @@ export class UserSlot {
 		);
 		this.#load(this.#named, '-e');
 
-		// Only look for records until the project is trusted. Never run npm on startup.
 		const project = this.#records(this.#project);
 
 		const trusted = () => {
@@ -370,7 +360,6 @@ export class UserSlot {
 		}
 	}
 
-	// What /extensions shows.
 	describe() {
 		const { loaded, failed } = this.found;
 		const state = (on: boolean) => (on ? 'On' : 'Off');

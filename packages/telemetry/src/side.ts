@@ -5,8 +5,6 @@ import type {
 } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
-// Side requests: recorded one by one, summed by kind, and folded into the
-// totals so tokens and cost are what was really spent.
 export function side_store(db: Database) {
 	const add = db.prepare(`INSERT INTO side_requests
 		(workspace, session_id, kind, provider, model, started_at, ended_at, stop_reason,

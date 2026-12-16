@@ -30,15 +30,8 @@ function declared_names(statement: ts.Statement): ts.Node[] {
 	return [];
 }
 
-/** SvelteKit route files, whose exports the framework names (`load`). */
 const sveltekit_route = /(^|\/)\+[^/]*$/;
 
-/**
- * The names a module declares at its top level: functions, classes,
- * types, interfaces, enums and variables, exported or not. Re-exports
- * declare nothing. In a component only `<script module>` is a module;
- * its instance script belongs to each instance.
- */
 export function top_level_names(
 	file: string,
 	source: string,
@@ -77,12 +70,6 @@ export function top_level_names(
 
 type Place = { file: string; line: number };
 
-/**
- * Names declared in more than one package or app, or exported from more
- * than one file: one finding for each package's first declaration and
- * each exporting file. A name is left out while every file declaring
- * it is listed for it in `exempt`; a copy anywhere else is reported.
- */
 export function declaration_findings(
 	declared: readonly (Declared & { file: string; owner: string })[],
 	exempt: ReadonlyMap<string, ReadonlySet<string>>,
@@ -109,8 +96,6 @@ export function declaration_findings(
 	return [...by_name].flatMap(([name, { owners, exports }]) => {
 		if (owners.size < 2 && exports.size < 2) return [];
 
-		// A name shared by several exports is not blamed on the one
-		// package's own private copy, and the reverse.
 		const blamed = [
 			...(owners.size > 1 ? owners.values() : []),
 			...(exports.size > 1 ? exports.values() : []),

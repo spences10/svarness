@@ -28,9 +28,6 @@ import { invalid_view_template_text } from '@svarness/presentation';
 
 export type ViewComponent = Component<{ data: unknown }>;
 
-// What a compiled view may import: the instances this process already runs,
-// so a view shares the app's Svelte runtime and primitives whether the app
-// runs from source or from the published bundle (see link_view).
 const modules: ViewModules = {
 	'opentui-svelte/renderer': { default: renderer },
 	'svelte/internal/client': svelte_client,
@@ -48,17 +45,11 @@ const modules: ViewModules = {
 
 (globalThis as Record<symbol, unknown>)[view_modules] = modules;
 
-// Compiled views are cached under the state directory. They import nothing,
-// so where they live does not matter for resolution.
 export const view_cache = () => join(state_dir(), 'views');
 const renderer_module = 'opentui-svelte/renderer';
 
 const loaded = new Map<string, Promise<ViewComponent>>();
 
-// Validates the template again (it may come from a saved session), compiles it
-// for OpenTUI, writes the module under a content hash and imports it. The file
-// is rewritten whenever its contents differ, so a stale or edited file in the
-// cache is never imported as is.
 export function load_view(template: string): Promise<ViewComponent> {
 	const checked = validate_template(template);
 

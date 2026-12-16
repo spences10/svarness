@@ -10,29 +10,19 @@ import {
 } from './git-identity.ts';
 
 export type Worktree = {
-	/** The folder the agent works in. */
 	root: string;
-	/** The top folder of the checkout it was opened from. */
 	repo: string;
-	/** `agents/<name>`. */
 	branch: string;
-	/** What the coordinator should know, such as changes not carried over. */
 	notes: string[];
-	/** Commits what is left, removes the folder, and keeps or deletes the branch. */
 	close(): Promise<WorktreeResult>;
 };
 
 export type WorktreeResult = {
 	branch: string;
-	/** A branch with no commits and no changes is deleted. */
 	kept: boolean;
-	/** Commits on the branch since it left the parent's HEAD. */
 	commits: number;
-	/** `git diff --stat` of those commits. */
 	diffstat: string;
-	/** The commit it started from, which its diff is taken against. */
 	base: string;
-	/** What else the user should know, such as a placeholder author. */
 	note?: string;
 };
 
@@ -54,7 +44,6 @@ export function git_in(cwd: string, signal?: AbortSignal): Git {
 		});
 }
 
-// Git's own variables would point it at another repository.
 const repository_vars = new Set([
 	'GIT_DIR',
 	'GIT_WORK_TREE',
@@ -76,7 +65,6 @@ export function git_env() {
 const name_pattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 export type WorktreeOptions = {
-	/** Where worktrees live. Default `$XDG_DATA_HOME/svarness/worktrees`. */
 	folder?: string;
 };
 
@@ -88,7 +76,6 @@ function default_folder() {
 	);
 }
 
-// The repository's top folder and the commit a worktree starts from.
 async function repository_of(here: Git) {
 	let top: string;
 
@@ -111,8 +98,6 @@ async function repository_of(here: Git) {
 	}
 }
 
-// Commits what is left in the worktree, removes it, and deletes the
-// branch when nothing is on it.
 async function close_worktree(
 	here: Git,
 	worktree: {
@@ -165,17 +150,6 @@ async function close_worktree(
 	};
 }
 
-/**
- * Gives an agent its own checkout: `git worktree add` on a new branch
- * `agents/<name>` from the HEAD of the repository `cwd` is in.
- *
- * The folder is `<data>/svarness/worktrees/<repo>-<hash>/<name>`, in the
- * user's data folder: outside the checkout, so git never lists it as
- * untracked and no `.gitignore` changes.
- *
- * Rejects when `cwd` is not in a git repository, the repository has no
- * commit, or the branch already exists (an earlier agent's, kept).
- */
 export async function open_worktree(
 	cwd: string,
 	name: string,

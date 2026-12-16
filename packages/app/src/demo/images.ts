@@ -1,7 +1,6 @@
 import { max_attachment_label } from '@svarness/core';
 import type { Step } from './step.ts';
 
-// A 1 x 1 PNG the tour puts in the workspace for step "Images".
 export const sample_image = {
 	path: 'images/sample.png',
 	data: Buffer.from(

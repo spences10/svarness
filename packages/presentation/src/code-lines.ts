@@ -2,14 +2,12 @@ import { highlight, language_of, type Segment } from './highlight.ts';
 
 export type DiffKind = 'add' | 'del' | 'hunk' | 'note' | 'ctx';
 
-// A diff line split into its two-column marker and the code after it.
 export type DiffRow = {
 	kind: DiffKind;
 	marker: string;
 	segments: Segment[];
 };
 
-// The highlight language of a file path, by extension (greet.ts gives typescript).
 export function path_language(path: string): string | undefined {
 	const name = path.slice(path.lastIndexOf('/') + 1);
 	const dot = name.lastIndexOf('.');
@@ -17,7 +15,6 @@ export function path_language(path: string): string | undefined {
 	return dot < 1 ? undefined : language_of(name.slice(dot + 1));
 }
 
-// Highlight a whole text, then cut the segments at newlines so each line keeps its colours.
 export function code_lines(
 	text: string,
 	language: string | undefined,
@@ -35,7 +32,6 @@ export function code_lines(
 	return lines;
 }
 
-// Cut segments to `width` columns, ending in an ellipsis; leading spaces stay.
 export function clip_segments<T extends Segment>(
 	segments: readonly T[],
 	width: number,
@@ -77,7 +73,6 @@ const kind_of = (line: string): DiffKind => {
 	return line.startsWith('\\') ? 'note' : 'ctx';
 };
 
-// Diff lines with the code after each "+ ", "- " or "  " marker highlighted for `language`.
 export function diff_rows(
 	lines: readonly string[],
 	language: string | undefined,
@@ -88,7 +83,6 @@ export function diff_rows(
 		['add', 'del', 'ctx'].includes(kinds[i]),
 	);
 
-	// One pass over all code lines, so multi-line comments and strings colour together.
 	const marked = code_lines(
 		lines
 			.flatMap((l, i) => (coded[i] ? [l.slice(2)] : []))

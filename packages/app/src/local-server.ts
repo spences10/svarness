@@ -1,7 +1,5 @@
 export type LocalServer = { url: string; stop(): void };
 
-// Concurrent opens share one start; shutdown also closes a listener
-// whose start is still in flight.
 export function local_server(launch: () => Promise<LocalServer>) {
 	let pending: Promise<LocalServer> | undefined;
 	let running: string | undefined;

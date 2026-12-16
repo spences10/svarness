@@ -1,5 +1,3 @@
-// The rows of the settings panel (panel.svelte): which show in
-// each of its panels and under a filter, and the key hint for one.
 import type { ExtensionChoiceRow } from './extension-choices.svelte.ts';
 import {
 	mcp_row,
@@ -33,9 +31,6 @@ const role_row = {
 	hint: 'Open your role.md. You can also ask the agent to change your role.',
 } as const;
 
-// The heading of a section of the first screen. Enter or Left / Right
-// folds it; its rows stay out of the list while it is folded. Unfolding
-// one folds the one that was open (section-folds.svelte.ts).
 export type SectionRow = {
 	kind: 'heading';
 	key: string;
@@ -62,7 +57,6 @@ const widest_label = Math.max(
 	...settings_sections.map((s) => s.title.length + 2),
 );
 
-// Reserve the longest hint so moving the selection doesn't shift the panel.
 export function longest_settings_hint(settings: Settings) {
 	const rows = [
 		...fields,
@@ -77,11 +71,9 @@ export function longest_settings_hint(settings: Settings) {
 	);
 }
 
-// Leave four cells for the row markers and eight for the value.
 export const settings_label_width = (room: number) =>
 	Math.min(widest_label + 2, Math.max(1, room - 12));
 
-// A row asked for by key shows even when its section was folded.
 export function initial_section(
 	settings: Settings,
 	initial?: Field['key'],
@@ -102,8 +94,6 @@ export function initial_section(
 	return { key, section: sandbox ? ('sandbox' as const) : undefined };
 }
 
-// The sandbox fields and the MCP servers sit behind one row each, in a
-// panel of their own.
 const general: readonly SettingsRow[] = [
 	...fields.filter((f) => !sandbox_fields.includes(f)),
 	default_row,
@@ -112,9 +102,6 @@ const general: readonly SettingsRow[] = [
 	sandbox_row,
 ];
 
-// The rows of a panel that match `search` (lowercase; empty for all). A
-// search in the general panel also finds the sandbox fields.
-// Model fields need the catalogue; thinking only shows for models that reason.
 export function settings_rows(
 	settings: Settings,
 	section: SettingsSection,
@@ -172,8 +159,6 @@ export function settings_rows(
 	return section || search ? rows : with_headings(rows, settings);
 }
 
-// The rows of the first screen under a heading per section, less the
-// rows of a folded one.
 function with_headings(
 	rows: SettingsRow[],
 	settings: Settings,
@@ -203,7 +188,6 @@ function with_headings(
 	});
 }
 
-// Start a section change and tell the panel whether to schedule steps.
 export function turn_section(
 	settings: Settings,
 	shown: readonly SettingsRow[],
@@ -227,7 +211,6 @@ export function turn_section(
 	return true;
 }
 
-// The keys line under the panel for the selected row.
 export function settings_key_hint(
 	row: SettingsRow | undefined,
 	state: {

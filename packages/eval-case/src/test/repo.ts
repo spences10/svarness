@@ -39,7 +39,6 @@ export async function write_files(
 	}
 }
 
-// One scratch directory per suite, a fresh repository per call.
 export async function eval_workspace() {
 	const scratch = await realpath(
 		await mkdtemp(join(tmpdir(), 'svarness-eval-')),

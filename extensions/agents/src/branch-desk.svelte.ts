@@ -7,29 +7,18 @@ import {
 	type MergeQuestion,
 } from './branch-review.ts';
 
-// A port that throws has refused, with what it threw as the reason.
 const tried = (outcome: Promise<BranchOutcome>) =>
 	outcome.catch((error): BranchOutcome => ({
 		ok: false,
 		reason: error instanceof Error ? error.message : String(error),
 	}));
 
-/**
- * Lands the branches the team's agents leave. A pull request is opened
- * when one can be, and the user is only told. Otherwise the user is
- * asked once whether to merge it. The coordinator is told the outcome.
- */
 export class BranchDesk {
 	readonly #port?: BranchPort;
 	readonly #tell: (text: string) => void;
 	readonly #open: () => boolean;
 	readonly #ask?: (branch: MergeQuestion) => Promise<boolean>;
 
-	/**
-	 * `tell` posts to the coordinator from the system; `open` is false once
-	 * the team is shut down; `ask` asks the user whether to merge a branch
-	 * (absent: a branch with no pull request is kept).
-	 */
 	constructor(
 		port: BranchPort | undefined,
 		tell: (text: string) => void,
@@ -42,13 +31,6 @@ export class BranchDesk {
 		this.#ask = ask;
 	}
 
-	/**
-	 * Lands the branch of an agent whose checkout is closed: publishes
-	 * it, or else asks whether to merge it and merges on a yes. A merge
-	 * that is refused, because the checkout has uncommitted changes to
-	 * the branch's files or the merge conflicts, keeps the branch, with
-	 * the reason in `agent.landed`.
-	 */
 	async arrived(agent: Agent) {
 		const { result } = agent;
 		const port = this.#port;

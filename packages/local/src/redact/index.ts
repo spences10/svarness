@@ -1,8 +1,3 @@
-// Finds likely secrets in text and replaces each with a marker: provider
-// token formats, credential fields, authorization headers, credential
-// URLs, private-key blocks and exact values the caller holds. A library:
-// nothing in svarness calls it; an extension can. Ported from pi-redact
-// (github.com/spences10/my-pi, packages/pi-redact).
 import {
 	find_authorization_spans,
 	find_field_spans,
@@ -17,7 +12,6 @@ import { find_private_key_spans } from './private-key.ts';
 
 export { known_value_forms } from './known-values.ts';
 
-// Overlapping spans become one, so no part of a secret survives.
 function merge_spans(
 	spans: readonly RedactionSpan[],
 ): RedactionSpan[] {
@@ -38,15 +32,8 @@ function merge_spans(
 	return merged;
 }
 
-/** `text` with its secrets replaced, and how many were replaced. */
 export type Redacted = { text: string; count: number };
 
-/**
- * `text` with each likely secret replaced by `[REDACTED:<label>]`.
- * `known_values` are exact values to replace as well, such as stored
- * keys. Every match is found on the original text, then overlaps are
- * joined.
- */
 export function redact_text(
 	text: string,
 	known_values: readonly string[] = [],

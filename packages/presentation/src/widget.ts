@@ -11,7 +11,6 @@ export const no_live_widgets_text =
 
 export type Tone = 'muted' | 'success' | 'warning' | 'danger';
 
-// The tone of a widget's status dot: ended widgets are muted.
 export function widget_tone(
 	live: boolean,
 	status: string,
@@ -21,13 +20,11 @@ export function widget_tone(
 
 	if (status === 'running') return 'warning';
 
-	// Older check widgets reported ok for every completed run.
 	if (exit_code !== undefined && exit_code !== 0) return 'danger';
 
 	return status === 'ok' ? 'success' : 'danger';
 }
 
-// A widget's arguments as one line: `path` bare, others as key=value.
 export function widget_args_text(
 	args: Readonly<Record<string, string>>,
 ) {
@@ -44,7 +41,6 @@ export function widget_args_text(
 		.join(' ');
 }
 
-// The tone of a `git status --short` code: added green, deleted or unmerged red.
 export function git_tone(
 	status: string,
 ): 'success' | 'danger' | 'warning' {
@@ -55,8 +51,6 @@ export function git_tone(
 		: 'warning';
 }
 
-// Lines of a file widget's code, git entries and any other widget's text
-// shown before "… N more".
 export const widget_file_lines = 40;
 export const widget_git_entries = 20;
 export const widget_text_lines = 12;
@@ -81,21 +75,18 @@ const check_data = v.looseObject({
 	output: v.optional(v.string(), ''),
 });
 
-// What a file widget's value carries, or undefined while it is still reading.
 export function file_widget_data(data: WidgetValue['data']) {
 	const parsed = v.safeParse(file_data, data);
 
 	return parsed.success ? parsed.output : undefined;
 }
 
-// What a git_status widget's value carries.
 export function git_widget_data(data: WidgetValue['data']) {
 	const parsed = v.safeParse(git_data, data);
 
 	return parsed.success ? parsed.output : undefined;
 }
 
-// A failed run has structured output too; an error starting it has only text.
 export function check_widget_data({ source, value }: WidgetRecord) {
 	if (source !== 'check' || value.status === 'running') return;
 	const parsed = v.safeParse(check_data, value.data);

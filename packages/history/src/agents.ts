@@ -2,20 +2,15 @@ import type { ChatMessage } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { clean_title } from './titles.ts';
 
-// A session saved for an agent of another session.
 export type AgentSummary = {
 	id: string;
 	name: string;
 	title: string;
 	updated: number;
 	panel_hidden: number;
-	// The tool call that started it, when known.
 	call: string | null;
 };
 
-// Agent sessions: rows of `sessions` whose agent_of names the coordinator
-// session in the same workspace. `save` writes a transcript the way a plain
-// save does.
 export function open_agents(
 	db: Database,
 	save: (
@@ -50,9 +45,6 @@ export function open_agents(
 	);
 
 	return {
-		// Saves an agent's transcript as a session of its own, linked to the
-		// coordinator's session, which must be saved already. Not listed by
-		// `list`; found by `agents` and by search.
 		save: db.transaction(
 			(
 				workspace: string,
@@ -98,13 +90,10 @@ export function open_agents(
 				? { parent: row.agent_of, name: row.agent_name }
 				: undefined;
 		},
-		// The agents of a session, oldest first.
 		list: (workspace: string, coordinator: string) =>
 			of_session.all(workspace, coordinator),
 		hide: (workspace: string, coordinator: string, id: string) =>
 			hide.run(workspace, coordinator, id).changes > 0,
-		// Deletes a session with its turns, messages and agents. True when it
-		// existed.
 		remove: (workspace: string, id: string) =>
 			delete_session.run(workspace, id).changes > 0,
 	};

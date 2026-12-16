@@ -3,9 +3,6 @@
 	import { site } from '#lib/site.ts';
 	import SelectionPill from './selection-pill.svelte';
 
-	// Fireworks, DeepSeek V4.1 Flash and Flash 1017 Ultra-fast. Three
-	// attempts per endpoint per case in the held-out suite. Each pair is
-	// the provider-reported USD and elapsed milliseconds for a passing run.
 	const cases = [
 		{
 			id: 'rename-across-files',

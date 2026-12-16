@@ -22,7 +22,6 @@ test.each([44, 110])(
 		await click_on(ui, await ui.frame('Try !'), 'Thought for');
 		await ui.frame('▾ Thought for');
 
-		// Navigation still belongs to the transcript until text arrives.
 		keys.pressArrow('left');
 		await keys.typeText('Écho');
 		await ui.renderOnce();

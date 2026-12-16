@@ -1,7 +1,7 @@
-import type { AppServices } from '@svarness/app/services';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { name_label } from '@svarness/app/status';
 import { string_width } from '@svarness/app/string-width';
+import { test_services } from '@svarness/app/test/services';
 import { Conversation } from '@svarness/core';
 import { execFileSync } from 'node:child_process';
 import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,6 @@ test('the label is padded, cut to the room the title leaves, and hidden without 
 	expect(name_label('modular-app-features', '', 8)).toBe('');
 	expect(name_label('modular-app-features', status, 20)).toBe('');
 
-	// The lines the composer hides share the rule with the status.
 	expect(
 		string_width(
 			name_label('modular-app-features', '↑ 12 more lines', 40) ?? '',
@@ -36,14 +35,6 @@ test('the label is padded, cut to the room the title leaves, and hidden without 
 	).toBeLessThanOrEqual(40 - 4 - 17 - 1);
 });
 
-function services(name: string, workspace = ''): AppServices {
-	// SAFETY: this fixture reads only the session name and workspace.
-	return { workspace, session_name: () => name } as AppServices;
-}
-
-// The app's composer, with `text` pasted into it. `pasted` is the frame the
-// text landed in; tests that move the caret read a later one. `reply` is the
-// model's answer, which a test can leave hanging to keep a turn running.
 async function composer_app(
 	width: number,
 	name = '',
@@ -61,7 +52,10 @@ async function composer_app(
 		props: {
 			conversation: chat,
 			mode: 'Offline fixture',
-			services: services(name, workspace),
+			services: test_services({
+				workspace,
+				session_name: () => name,
+			}),
 			settings,
 		},
 	});
@@ -86,8 +80,6 @@ async function composer_app(
 	};
 }
 
-// The composer's box: its top border's rule, the text of each line inside
-// it, and how many rows it takes.
 function composer_box(frame: string) {
 	const lines = frame.split('\n');
 	const top = lines.findIndex((line) => line.includes('╭'));
@@ -292,7 +284,6 @@ test('the box grows with the draft and numbers it past a few lines', async () =>
 		await ui.mockInput.pasteBracketedText('\ndd');
 		const { body, height } = composer_box(await frame_with(ui, 'dd'));
 
-		// Four lines fit: the border row either side, and a number each.
 		expect(height).toBe(4 + 2);
 		expect(body).toEqual(['1 aa', '2 bb', '3 cc', '4 dd']);
 	} finally {
@@ -314,13 +305,10 @@ test('a long paste grows to a third of the terminal and counts the rest', async 
 			await frame_with(ui, 'line 20'),
 		);
 
-		// Eight of the 24 rows, the two borders included.
 		expect(height).toBe(8 + 2);
 		expect(top).toContain('↑ 12 more lines');
 		expect(top).toContain('dictation');
 
-		// The caret is at the end, so the window holds the last eight lines,
-		// numbered in the gutter.
 		expect(body[0]).toBe('13 line 13');
 		expect(body.at(-1)).toBe('20 line 20');
 
@@ -409,8 +397,6 @@ test('a resize wraps the draft again, so the count and the gutter follow', async
 
 		expect(narrow.top).toContain('↑ 16 more lines');
 
-		// Half the width doubles the rows; only the first row of a wrapped
-		// line takes a number.
 		expect(narrow.body[0]).toBe('9 line 9 with enough');
 		expect(narrow.body[1]).toBe('words to wrap');
 	} finally {

@@ -1,7 +1,3 @@
-// RGBA pixels with each pair of rows averaged into one. A terminal
-// without images draws 2 by 2 blocks a cell, which are twice as tall as
-// wide; the scene is drawn 2 by 4 a cell, so its pixels are square, and
-// halved to fit.
 export function halve_rows(
 	pixels: Uint8Array,
 	width: number,

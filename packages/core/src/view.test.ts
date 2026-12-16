@@ -4,7 +4,6 @@ import { Conversation, transcript_text } from './index.ts';
 
 const lines_template = '<Text>{data.lines} lines</Text>';
 
-// A model that builds one view with the given template, then says after.
 function building(template = lines_template, name = 'Lines') {
 	const results: string[] = [];
 

@@ -6,8 +6,6 @@ import {
 import type { ReelPalette } from './palette.ts';
 import type { ReelPicture } from './recording.ts';
 
-// Lit quadrants in reading order. Painting the splash as rectangles
-// avoids the seams a font leaves between adjacent block glyphs.
 const blocks = new Map([
 	['▘', 1],
 	['▝', 2],
@@ -31,7 +29,6 @@ const segmenter = new Intl.Segmenter();
 const wide =
 	/[\p{Emoji_Presentation}\p{Script=Han}\p{Script=Hangul}\p{Script=Katakana}\p{Script=Hiragana}\uFE0F]/u;
 
-/** The next span always starts at OpenTUI's recorded cell boundary. */
 export function glyphs(text: string, cells: number) {
 	const chars = /[^\x20-\x7e]/.test(text)
 		? Array.from(segmenter.segment(text), (item) => item.segment)
@@ -52,8 +49,6 @@ export function glyphs(text: string, cells: number) {
 	});
 }
 
-// Splash gradients are already blended into the recording. Map the
-// intermediate shades relative to the new background, even on Paper.
 function painter(original: ReelPalette, theme: ReelPalette) {
 	const swatches = new Map(theme.swatches);
 
@@ -114,8 +109,6 @@ function draw_pointer(
 	ctx.restore();
 }
 
-// Fractional cell sizes are normal in fullscreen and at browser zoom.
-// Round shared edges, not individual widths, to avoid seams in solid bars.
 function cell_painter(
 	ctx: CanvasRenderingContext2D,
 	{ width, height, cw, ch }: ReelRecording,
@@ -222,7 +215,6 @@ export function renderer(
 			ctx.drawImage(logo, left, top, side, side);
 		}
 
-		// OpenTUI counts cursor positions from one, mouse cells from zero.
 		if (picture.cursor) {
 			const [cx, cy, color] = picture.cursor;
 			ctx.fillStyle = paint(color);

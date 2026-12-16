@@ -1,5 +1,3 @@
-// The edit_file / write_file flow: resolve the path, record the change in
-// the reply and write it. Undo lives here too.
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -8,12 +6,10 @@ import type {
 } from '@svarness/domain';
 import { change_marker } from './markers.ts';
 
-// A settings control builds its proposal from the same snapshot the writer checks.
 type FileRequest =
 	| ChangeRequest
 	| { path: string; update(before: string | null): string };
 
-// The file text after the request, or why it cannot apply.
 function new_text(
 	request: FileRequest,
 	before: string | null,
@@ -44,7 +40,6 @@ function new_text(
 	};
 }
 
-// The new text, or why there is nothing to write.
 function change_text(
 	request: FileRequest,
 	before: string | null,
@@ -73,7 +68,6 @@ export async function run_change({
 	let before: string | null;
 
 	try {
-		// From here on `path` is the resolved path.
 		({ path } = await writer.resolve(path, signal));
 		before = await writer.snapshot(path, signal);
 	} catch (error) {
@@ -85,7 +79,6 @@ export async function run_change({
 	if (after.error !== undefined) return after.error;
 	signal.throwIfAborted();
 
-	// Assign then read back: `??=` would return the raw array, not the proxy.
 	reply.changes ??= [];
 	reply.changes.push({
 		path,
@@ -119,13 +112,11 @@ export async function run_change({
 	return before === null ? `Created ${path}.` : `Updated ${path}.`;
 }
 
-// Puts a change back. A file that changed since is skipped, not overwritten.
 export async function revert_change(
 	writer: WorkspaceWriter,
 	change: FileChange,
 	signal: AbortSignal,
 ): Promise<'reverted' | 'stale' | 'failed'> {
-	// Without the saved text there is nothing safe to put back.
 	if (change.omitted) return 'failed';
 
 	try {
@@ -150,13 +141,10 @@ export async function revert_change(
 
 export type RevertSummary = {
 	reverted: number;
-	// Paths whose file changed since; left as they are.
 	stale: string[];
 	failed: string[];
 };
 
-// Puts the changes back, newest first, so each file passes back through the
-// states it was in.
 export async function revert_all(
 	writer: WorkspaceWriter,
 	changes: readonly FileChange[],

@@ -3,10 +3,6 @@ import { package_manager } from '#lib/package-manager.svelte.ts';
 import { resolve } from '$app/paths';
 import type { DocSection } from './search.ts';
 
-/**
- * Every section of the docs, for searching: fetched once, the first
- * time anything searches.
- */
 class DocSections {
 	#source = $state.raw<readonly DocSection[]>([]);
 

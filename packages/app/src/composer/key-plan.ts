@@ -1,6 +1,3 @@
-// What a key press in the main view means. The handlers that act on their own
-// (an extension's key, the agent list, scrolling) are asked in order and the
-// first to take the key wins; the rest come back as an action for the view.
 export type PlanKey = {
 	name: string;
 	ctrl?: boolean;
@@ -9,18 +6,13 @@ export type PlanKey = {
 };
 
 export type KeyPlanContext<K extends PlanKey = PlanKey> = {
-	// A panel is up: it owns every key.
 	panel: boolean;
-	// A picker or a file listing is up: it owns the keys below.
 	picker: boolean;
-	// Runs an extension's or the agent list's key handling.
 	taken: (key: K) => boolean;
 	tab: () => boolean;
-	// Ctrl or Alt with Enter.
 	ctrl_enter: boolean;
 	remove_chip: () => boolean;
 	recall: (direction: 'up' | 'down') => boolean;
-	// Runs the transcript's scroll and output keys.
 	scrolled: (key: K) => boolean;
 	ready: boolean;
 	idle: boolean;
@@ -88,11 +80,9 @@ export function key_action<K extends PlanKey>(
 	return 'pass';
 }
 
-// Esc twice in a row on an empty composer opens the rewind panel.
 export class EscapeTap {
 	#last = 0;
 
-	// True when this press follows another within `window` ms and `armed`.
 	twice(at: number, armed = true, window = 800) {
 		const hit = armed && at - this.#last < window;
 		this.#last = hit ? 0 : at;

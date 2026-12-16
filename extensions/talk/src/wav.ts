@@ -1,6 +1,5 @@
 import { sample_rate } from './provider.ts';
 
-// A WAV file around mono s16 PCM, for services that take an upload.
 export function wav(
 	pcm: Uint8Array,
 	rate = sample_rate,
@@ -18,8 +17,8 @@ export function wav(
 	ascii(8, 'WAVE');
 	ascii(12, 'fmt ');
 	view.setUint32(16, 16, true);
-	view.setUint16(20, 1, true); // PCM
-	view.setUint16(22, 1, true); // mono
+	view.setUint16(20, 1, true);
+	view.setUint16(22, 1, true);
 	view.setUint32(24, rate, true);
 	view.setUint32(28, rate * 2, true);
 	view.setUint16(32, 2, true);

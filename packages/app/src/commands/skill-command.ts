@@ -17,7 +17,6 @@ export function skill_command(
 	const skill = skill_prompt(info, name, args);
 	const text = `/${skill_prefix}${name}` + (args ? ` ${args}` : '');
 
-	// Clear the command and release the composer before starting the turn.
 	return {
 		kind: 'done',
 		after: () => void chat.send_batch([{ text, skill }]),

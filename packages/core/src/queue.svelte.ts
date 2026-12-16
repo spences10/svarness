@@ -1,6 +1,3 @@
-// What the user sent while a turn was running. Messages and commands wait
-// for the turn to end; a steering message joins the running turn at its
-// next tool step, or waits like a message if the turn has none.
 import {
 	default_queue_modes,
 	type CommandRun,
@@ -15,7 +12,6 @@ import type { Conversation } from './conversation.svelte.ts';
 export class MessageQueue {
 	#draining = false;
 	items = $state<QueuedItem[]>([]);
-	// Read each time a message goes out, so it can follow a setting.
 	#modes: () => QueueModes;
 
 	constructor(modes: () => QueueModes = () => default_queue_modes) {
@@ -23,8 +19,6 @@ export class MessageQueue {
 	}
 	#next = 1;
 
-	// Undefined for empty text. With `before`, it goes in front of that
-	// item; if that item has gone (sent), at the front.
 	add(
 		text: string,
 		images: readonly ImageAttachment[] = [],
@@ -59,7 +53,6 @@ export class MessageQueue {
 		return $state.snapshot(this.items[at]);
 	}
 
-	// Removes and returns an item; without an id, the newest one.
 	take(id?: number): TakenItem | undefined {
 		const at =
 			id === undefined
@@ -73,8 +66,6 @@ export class MessageQueue {
 		return before === undefined ? item : { ...item, before };
 	}
 
-	// The oldest item, removed. In follow-up mode `all`, a message also
-	// takes the messages right behind it, up to the next command.
 	shift(mode = this.#modes().follow_up): QueuedItem[] {
 		const first = this.items[0];
 
@@ -87,7 +78,6 @@ export class MessageQueue {
 		return $state.snapshot(this.items.splice(0, count));
 	}
 
-	// A failed request returns its own items, not the turn it redirected.
 	async restore_if_unsent(
 		items: QueuedItem[],
 		sent: Promise<boolean | undefined>,
@@ -105,21 +95,17 @@ export class MessageQueue {
 		if (items[0].kind === 'command') {
 			try {
 				await chat.run_queued_command?.(items[0].text);
-			} catch {
-				/* the app reports its own command errors */
-			}
+			} catch {}
 		} else
 			await this.restore_if_unsent(items, chat.send_batch(items));
 	}
 
-	// Only one delivery loop can run, even when settling a reply resumes it.
 	async drain(step: () => Promise<boolean>) {
 		if (this.#draining) return;
 		this.#draining = true;
 
 		try {
 			do {
-				// Let the app see the turn end (and save it) first.
 				await new Promise((resolve) => setTimeout(resolve, 0));
 			} while (await step());
 		} finally {
@@ -127,8 +113,6 @@ export class MessageQueue {
 		}
 	}
 
-	// The steering messages, removed, oldest first; in steering mode
-	// one-at-a-time, only the oldest.
 	take_steering(): QueuedItem[] {
 		const first = this.items.findIndex((i) => i.kind === 'steer');
 
@@ -142,7 +126,6 @@ export class MessageQueue {
 		return $state.snapshot(steering);
 	}
 
-	// Send now delivers waiting messages together, never a slash command.
 	take_redirect() {
 		if (this.items[0]?.kind === 'command') return [];
 		this.settle();
@@ -150,7 +133,6 @@ export class MessageQueue {
 		return this.shift('all');
 	}
 
-	// The turn ended: steering it did not take waits for the next turn.
 	settle() {
 		for (const item of this.items)
 			if (item.kind === 'steer') item.kind = 'message';

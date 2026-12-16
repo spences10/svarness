@@ -3,9 +3,8 @@ import {
 	type IncomingMessage,
 	type ServerResponse,
 } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
-import type { ReadableStream as WebReadable } from 'node:stream/web';
+import { ReadableStream as WebReadable } from 'node:stream/web';
 
 function to_request(
 	req: IncomingMessage,
@@ -21,22 +20,25 @@ function to_request(
 				Array.isArray(value) ? value.join(', ') : value,
 			);
 
-	const bodiless = req.method === 'GET' || req.method === 'HEAD';
-
-	// SAFETY: Node's web stream type and the DOM's differ only in name, and
-	// `duplex` is the field Node's fetch needs for a streamed body.
-	return new Request(new URL(req.url ?? '/', `http://${host}`), {
+	const init: RequestInit & { duplex?: 'half' } = {
 		method: req.method,
 		headers,
 		signal,
-		...(!bodiless && {
-			body: Readable.toWeb(req) as WebReadable<Uint8Array>,
-			duplex: 'half',
-		}),
-	} as RequestInit);
+	};
+
+	if (req.method !== 'GET' && req.method !== 'HEAD') {
+		const body = Readable.toWeb(req);
+
+		if (!(body instanceof ReadableStream))
+			throw new TypeError('Expected a web request stream.');
+
+		init.body = body;
+		init.duplex = 'half';
+	}
+
+	return new Request(new URL(req.url ?? '/', `http://${host}`), init);
 }
 
-// Writes `response`, streaming its body until the client goes.
 function write_response(res: ServerResponse, response: Response) {
 	res.writeHead(
 		response.status,
@@ -49,8 +51,10 @@ function write_response(res: ServerResponse, response: Response) {
 		return;
 	}
 
-	// SAFETY: the same stream under Node's type name.
-	const body = Readable.fromWeb(response.body as WebReadable);
+	if (!(response.body instanceof WebReadable))
+		throw new TypeError('Expected a web response stream.');
+
+	const body = Readable.fromWeb(response.body);
 
 	res.on('close', () => body.destroy());
 	res.flushHeaders();
@@ -62,7 +66,6 @@ export async function listen(
 	handler: (req: Request) => Promise<Response>,
 ) {
 	const server = createServer(async (req, res) => {
-		// A rebinding request can reach loopback with an unrelated Host.
 		const host = req.headers.host?.toLowerCase();
 		const port = req.socket.localPort;
 
@@ -103,9 +106,15 @@ export async function listen(
 		});
 	});
 
+	const address = server.address();
+
+	if (!(address instanceof Object)) {
+		server.close();
+		throw new Error('The server has no port.');
+	}
+
 	return {
-		// SAFETY: the server listens on a TCP port, so its address is not a pipe.
-		port: (server.address() as AddressInfo).port,
+		port: address.port,
 		stop() {
 			server.close();
 			server.closeAllConnections();

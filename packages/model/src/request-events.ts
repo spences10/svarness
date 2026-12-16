@@ -9,7 +9,6 @@ import { workspace_input } from './tools/workspace.ts';
 
 type RequestEvent = { type: 'request' } & RequestRecord;
 
-// The record of a request that failed or was stopped.
 export const failed_request = (
 	started_at: number,
 	stopped: boolean,
@@ -25,7 +24,6 @@ export const failed_request = (
 	error: stopped ? 'Request stopped.' : 'Request failed.',
 });
 
-// The record of a request that finished.
 export const finished_request = (
 	reply: AssistantMessage & { context_window?: number },
 	started_at: number,
@@ -50,8 +48,6 @@ export const finished_request = (
 	}),
 });
 
-// The record of a tool call that finished, with the size of its result and,
-// for the observability log, its arguments and output.
 export const finished_tool = (
 	call: ToolCall,
 	started_at: number,

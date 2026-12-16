@@ -38,7 +38,6 @@ export async function render_extension(
 		}),
 	);
 
-	// Some tests close the app mid-interaction to check the cleanup itself.
 	let cleanup: Promise<void> | undefined;
 	const dispose = () => (cleanup ??= ui.dispose());
 	onTestFinished(dispose);

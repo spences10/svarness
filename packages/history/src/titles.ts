@@ -1,17 +1,12 @@
 import type { ChatMessage } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
-// Long enough for a sentence, short enough for the history picker.
 const max_title_chars = 80;
 
-// Where a session title came from. Only a derived title follows the transcript;
-// an auto or manual name is kept.
 export type TitleSource = 'derived' | 'auto' | 'manual';
 
 export type Title = { title: string; source: TitleSource };
 
-// One line, at most max_title_chars code points, for a title derived from the
-// transcript and a name written by hand alike.
 export function clean_title(text: string) {
 	const one_line = text.trim().replace(/\s+/gu, ' ');
 
@@ -25,9 +20,7 @@ function title_of(messages: readonly ChatMessage[]) {
 	return clean_title(first.text) || 'Untitled';
 }
 
-// The title column of a session row: what a save writes, and what a name sets.
 export function open_titles(db: Database) {
-	// Preserve save order when timestamps tie, without REPLACE cascading to turns.
 	const upsert =
 		db.prepare(`INSERT INTO sessions (workspace, id, title, title_source, updated)
 		VALUES (?, ?, ?, ?, ?) ON CONFLICT(workspace, id) DO UPDATE SET
@@ -42,7 +35,6 @@ export function open_titles(db: Database) {
 	);
 
 	return {
-		// Resolve a report's names in one query, without loading any transcripts.
 		names: (keys: readonly [string, string][]) => {
 			const rows = db
 				.prepare<{ position: number; title: string }>(`
@@ -53,9 +45,6 @@ export function open_titles(db: Database) {
 
 			return new Map(rows.map((row) => [row.position, row.title]));
 		},
-		// The title a save writes: a name that is not derived outlives the
-		// message the title first came from, so only a derived title follows
-		// the transcript.
 		for_save: (
 			workspace: string,
 			id: string,
@@ -67,7 +56,6 @@ export function open_titles(db: Database) {
 				? { title: stored.title, source: stored.title_source }
 				: { title: title_of(messages), source: 'derived' };
 		},
-		// Writes a title as part of a save, inside the save's transaction.
 		put: (
 			workspace: string,
 			id: string,
@@ -76,9 +64,6 @@ export function open_titles(db: Database) {
 		) => {
 			upsert.run(workspace, id, title, source, updated);
 		},
-		// Names a session now, creating the row when there is no message yet, so
-		// a name set before the first turn is the one that turn is saved under.
-		// Returns the name as stored.
 		set: (
 			workspace: string,
 			id: string,
@@ -92,7 +77,6 @@ export function open_titles(db: Database) {
 
 			return name;
 		},
-		// The name and where it came from, or undefined until the session is saved.
 		get: (workspace: string, id: string): Title | undefined => {
 			const stored = read.get(workspace, id);
 

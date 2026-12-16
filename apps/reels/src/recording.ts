@@ -3,8 +3,6 @@ import type {
 	ReelRow,
 } from '@svarness/presentation/reels';
 
-// Only look for the block-art sign in the opening frame. Later replies
-// can contain block characters too, for example in a chart.
 function opening_sign(recording: ReelRecording) {
 	const { cw, ch, width, height, rows } = recording;
 
@@ -33,7 +31,6 @@ function opening_sign(recording: ReelRecording) {
 	};
 }
 
-/** Expand only the row references, keeping unchanged spans shared. */
 export function pictures(recording: ReelRecording) {
 	const rows: ReelRow[] = [];
 	const opening = opening_sign(recording);
@@ -41,7 +38,6 @@ export function pictures(recording: ReelRecording) {
 	return recording.frames.map(([tick, changes, cursor, mouse]) => {
 		for (const [index, row] of changes) rows[index] = row;
 
-		// The logo stays in place while the prompt is typed.
 		const splash = opening?.sign.every(
 			({ index, row }) => rows[index] === row,
 		)

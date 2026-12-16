@@ -1,10 +1,7 @@
-/** Searching the docs in the browser, one section at a time. */
 import { doc_path, find_parameter } from './links.ts';
 import type { DocLink } from './types.ts';
 
-/** A heading of a doc and the text under it. */
 export type DocSection = DocLink & {
-	/** The heading's id, or empty for the start of the doc. */
 	readonly id: string;
 	readonly heading: string;
 	readonly text: string;
@@ -12,13 +9,11 @@ export type DocSection = DocLink & {
 
 export type DocHit = {
 	readonly section: DocSection;
-	/** The text around the first word found. */
 	readonly excerpt: string;
 };
 
 const excerpt_length = 180;
 
-/** A heading beats repeated mentions in an unrelated section. */
 const weights = {
 	exact: 10,
 	heading: 6,
@@ -28,7 +23,6 @@ const weights = {
 
 const most_in_text = 3;
 
-/** The words of a search, as they are looked for. */
 export const search_words = (query: string) =>
 	query.toLowerCase().match(/[\p{L}\p{N}_@./-]+/gu) ?? [];
 
@@ -44,7 +38,6 @@ function count(text: string, word: string) {
 	return found;
 }
 
-/** How well a section matches; 0 unless every word is in it. */
 function score(section: DocSection, words: readonly string[]) {
 	const name = section.title.toLowerCase();
 	const heading = section.heading.toLowerCase();
@@ -63,7 +56,6 @@ function score(section: DocSection, words: readonly string[]) {
 			(heading.includes(word) ? weights.heading : 0) +
 			count(text, word);
 
-		// A description can lead to the page, but not to an arbitrary heading.
 		if (!points && (heading || !described)) return 0;
 		total += points + (described ? weights.description : 0);
 	}
@@ -102,7 +94,6 @@ function excerpt(section: DocSection, words: readonly string[]) {
 	].join('');
 }
 
-/** The best section of each doc that has every word, best first. */
 export function search_docs(
 	sections: readonly DocSection[],
 	query: string,
@@ -133,7 +124,6 @@ export function search_docs(
 		}));
 }
 
-/** Where a section is read, with a search's words marked if given. */
 export function section_href(
 	{ slug, id }: Pick<DocSection, 'slug' | 'id'>,
 	query = '',

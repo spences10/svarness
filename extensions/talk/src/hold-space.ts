@@ -1,11 +1,5 @@
-// Hold Space to talk; a quick tap is still a space. Ghostty can send
-// repeats as plain spaces but still report release. Detect each hold
-// from its own events and honour release even during a run of presses.
-
 export const hold_ms = 300;
 
-// Without release events: the longest gap that still counts as the same
-// hold, before and after the key starts repeating.
 const first_repeat_ms = 650;
 const repeat_ms = 180;
 
@@ -14,7 +8,6 @@ export type SpaceEvent = {
 	at: number;
 };
 
-// Runs `fn` after `ms`; returns a cancel function.
 export type Schedule = (fn: () => void, ms: number) => () => void;
 
 const timeout: Schedule = (fn, ms) => {
@@ -25,18 +18,12 @@ const timeout: Schedule = (fn, ms) => {
 
 type State =
 	| { name: 'idle' }
-	// Space is down; `typed` events went into the draft as spaces.
 	| { name: 'pending'; since: number; last: number; typed: number }
-	// Recording until the release this input reports.
 	| { name: 'holding' }
-	// Recording until the run of presses ends.
 	| { name: 'run'; cancel: () => void }
-	// Started by /talk: the next Space press stops.
 	| { name: 'toggled' };
 
 type HoldHandlers<Context> = {
-	// Starts recording. `typed`: how many spaces the hold already put
-	// in the draft, to take back out. False when it could not start.
 	start(typed: number, context: Context): boolean;
 	stop(): void;
 };
@@ -58,8 +45,6 @@ export class HoldSpace<Context = void> {
 		return !['idle', 'pending'].includes(this.#state.name);
 	}
 
-	// A Space event. Returns true when the event is consumed, so the space
-	// is not typed.
 	space(event: SpaceEvent, context: Context): boolean {
 		const state = this.#state;
 
@@ -98,12 +83,10 @@ export class HoldSpace<Context = void> {
 		return false;
 	}
 
-	// Any other key: a pending hold becomes ordinary typing.
 	other() {
 		if (this.#state.name === 'pending') this.reset();
 	}
 
-	// Recording started another way (/talk): the next Space press stops it.
 	started() {
 		this.reset();
 		this.#state = { name: 'toggled' };
@@ -134,7 +117,6 @@ export class HoldSpace<Context = void> {
 	) {
 		state.last = event.at;
 
-		// Without repeat events a double tap must stay text: wait for a run.
 		const repeat = event.kind === 'repeat';
 
 		const held =

@@ -1,5 +1,3 @@
-// How the model reaches a server's tools: the entry's `exposure` and
-// `toolExposure`, as in Pi's mcp.json (docs/mcp.md).
 import type { ExtraTool } from '@svarness/domain';
 import * as v from 'valibot';
 
@@ -9,10 +7,8 @@ export type McpExposure =
 	| 'deferred'
 	| 'hidden';
 
-// What an entry without `exposure` gets. Pi's default is codemode.
 export const default_exposure: McpExposure = 'direct';
 
-// `codemode-deferred` is Pi's alias for codemode.
 const exposure_schema = v.pipe(
 	v.picklist([
 		'direct',
@@ -31,7 +27,6 @@ export type Exposures = {
 	tool_exposure: Readonly<Record<string, McpExposure>>;
 };
 
-// The two fields of a server entry.
 export const exposure_fields = v.pipe(
 	v.object({
 		exposure: v.optional(exposure_schema, default_exposure),
@@ -54,9 +49,6 @@ const pattern = (key: string) =>
 			.join('.*')}$`,
 	);
 
-// The exposure of one tool, by its name on the server: its own entry in
-// `toolExposure`, else the first `*` pattern there that matches it, else
-// the server's.
 export function tool_exposure(
 	{ exposure, tool_exposure }: Exposures,
 	tool: string,
@@ -71,10 +63,6 @@ export function tool_exposure(
 	return exposure;
 }
 
-// The tool as the model reaches it: declared and callable from codemode
-// (direct), or callable from codemode only (codemode, deferred). Either way
-// it carries its server's `group`, which the system prompt lists once.
-// Undefined when hidden.
 export function exposed(
 	tool: ExtraTool,
 	exposure: McpExposure,
@@ -87,9 +75,6 @@ export function exposed(
 		: { ...tool, codemode: 'only', ...(group && { group }) };
 }
 
-// The widest of some exposures: direct, then codemode or deferred, then
-// hidden. The resource tools serve every server that offers resources, so
-// they are reached the widest way any of those servers is, as in Pi.
 export function widest(
 	exposures: readonly McpExposure[],
 ): McpExposure {

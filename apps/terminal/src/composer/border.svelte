@@ -33,7 +33,6 @@
 	const diff = $derived(settings.git_diff !== 'off');
 	const checkout = $derived(composer_git(workspace, status, diff));
 
-	// An agent in another checkout must not inherit the parent's counts.
 	const summary = $derived(
 		agent_branch ? { branch: agent_branch } : checkout(),
 	);

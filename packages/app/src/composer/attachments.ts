@@ -1,5 +1,3 @@
-// Image attachments for the composer: find image paths in a draft, check the
-// files and swap each path for a `[Image #N]` chip.
 import {
 	chip_at_end,
 	chip_token,
@@ -18,7 +16,6 @@ import { basename, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export type Attachment = ImageAttachment & {
-	// The chip token in the draft, e.g. `[Image #1]`.
 	token: string;
 	path: string;
 };
@@ -27,7 +24,6 @@ export type PathMatch = {
 	start: number;
 	end: number;
 	path: string;
-	// The mime type the extension promises; the bytes must agree.
 	mime: string;
 };
 
@@ -39,7 +35,6 @@ const extension_mime: Record<string, string> = {
 	webp: 'image/webp',
 };
 
-// A quoted string, or a run of characters where `\ ` escapes a space.
 const candidate_pattern =
 	/'([^'\n]+)'|"([^"\n]+)"|((?:\\.|[^\s'"\\])+)/gu;
 
@@ -60,9 +55,6 @@ function expand(raw: string, cwd: string) {
 	return isAbsolute(path) ? path : resolve(cwd, path);
 }
 
-// Paths in `text` that end in an image extension: absolute, `~/`, relative to
-// `cwd`, quoted, with escaped spaces, or `file://` URLs. Whether the files
-// exist is for `load_image` to say.
 export function find_image_paths(
 	text: string,
 	cwd: string,
@@ -78,7 +70,6 @@ export function find_image_paths(
 		const path = mime ? expand(raw, cwd) : undefined;
 
 		if (!mime || !path) {
-			// An apostrophe in prose must not swallow a path after it.
 			if (quoted !== undefined) pattern.lastIndex = m.index + 1;
 			continue;
 		}
@@ -94,8 +85,6 @@ export function find_image_paths(
 	return found;
 }
 
-// Reads the image, or says why not (missing, not a regular file, too big, or
-// bytes that are not the type the extension claims) with undefined.
 export async function load_image(
 	path: string,
 	mime: string,
@@ -113,7 +102,6 @@ export async function load_image(
 		let bytes: Uint8Array;
 
 		try {
-			// Read one byte past the limit in case the file grew since stat.
 			const buffer = Buffer.alloc(max_attachment_bytes + 1);
 
 			const { bytesRead: bytes_read } = await file.read(
@@ -144,9 +132,6 @@ export async function load_image(
 	}
 }
 
-// Replaces each image path in `text` that names a valid image with a chip,
-// numbering from `first`. Paths that are not usable images stay as typed, and
-// so do those past `max_images` with `held` already attached, with a notice.
 export async function attach_images(
 	text: string,
 	cwd: string,
@@ -183,9 +168,6 @@ export async function attach_images(
 	return { text: out + text.slice(from), attachments, notice };
 }
 
-// Attachments for the images of a rewound message. Their chips in its text
-// are already numbered `[Image #1]`... in order. Images that were too large to
-// keep have no data to resend and are left out.
 export function restore_attachments(
 	images: readonly ImageAttachment[],
 ): Attachment[] {
@@ -208,7 +190,6 @@ export function chip_line(
 	return `${a.token} ${a.name} · ${format_size(a.bytes)}`;
 }
 
-// Removes the chip token that ends right before `caret`, if there is one.
 export function remove_chip_before(text: string, caret: number) {
 	const before = text.slice(0, caret);
 	const m = chip_at_end.exec(before);
@@ -222,8 +203,6 @@ export function remove_chip_before(text: string, caret: number) {
 	};
 }
 
-// The attachments whose chip is still in `text`, in the order they appear,
-// with the chips renumbered from 1 so the message reads `[Image #1]`, `[Image #2]`.
 export function finalize(
 	text: string,
 	attachments: readonly Attachment[],
@@ -244,7 +223,6 @@ export function finalize(
 	};
 }
 
-// Width and height from the file header, or undefined if it cannot be read.
 export function image_dimensions(
 	bytes: Uint8Array,
 ): { width: number; height: number } | undefined {
@@ -276,7 +254,6 @@ export function image_dimensions(
 				if (bytes[i] !== 0xff) return undefined;
 				const marker = bytes[i + 1];
 
-				// Start-of-frame markers, except DHT, JPG and DAC.
 				if (
 					marker >= 0xc0 &&
 					marker <= 0xcf &&

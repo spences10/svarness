@@ -1,7 +1,3 @@
-// Compares the current defaults with tools/checks/defaults-snapshot.json
-// and fails on any difference; `--update` records the current values.
-// The snapshot holds values only, so a changed default is a visible line
-// in the pull request's diff for the reviewer.
 import {
 	current_defaults,
 	default_changes,
@@ -20,7 +16,6 @@ if (process.argv.includes('--update')) {
 	writeFileSync(snapshot, `${JSON.stringify(current, null, '\t')}\n`);
 	console.log('Defaults snapshot updated.');
 } else {
-	// Written by --update above, from the same type.
 	const recorded: Defaults = JSON.parse(
 		readFileSync(snapshot, 'utf8'),
 	);

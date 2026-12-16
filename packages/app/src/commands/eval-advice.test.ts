@@ -1,6 +1,7 @@
 import { Conversation } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import type { AdviceServices, AppServices } from '../services.ts';
+import type { AdviceServices } from '../services.ts';
+import { test_services } from '../test/services.ts';
 import { eval_request } from './eval-advice.ts';
 
 const chat = new Conversation({ model: { async reply() {} } });
@@ -8,11 +9,10 @@ const project = 'Project evals · latest comparison';
 const history = 'Workspace history: tasks may differ.';
 
 async function ask(args: string, services: AdviceServices) {
-	// SAFETY: the read-only eval commands need only these two services.
 	const result = await eval_request(
 		args,
 		chat,
-		services as AppServices,
+		test_services(services),
 	);
 
 	return result.text;

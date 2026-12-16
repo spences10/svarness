@@ -81,7 +81,6 @@ test('file shows the file, follows edits and renames over it, and reports missin
 	await sleep(50);
 	await writeFile(join(root, 'a.txt'), 'changed\n');
 	await wait_for(widget, (v) => v.text === 'changed\n');
-	// An atomic replace, as the workspace writer does.
 	await tools.writer.write(
 		'a.txt',
 		'changed\n',

@@ -17,7 +17,6 @@ import lockfile from 'proper-lockfile';
 import * as v from 'valibot';
 import { AuthFileError, secure_auth_file } from './auth-file.ts';
 
-// Keep provider-specific fields, including OAuth account and tenant IDs.
 const auth_entries = v.record(
 	v.string(),
 	v.variant('type', [
@@ -44,7 +43,6 @@ function load_credentials(path: string): Map<string, Credential> {
 			Object.entries(v.parse(auth_entries, JSON.parse(text || '{}'))),
 		);
 	} catch {
-		// Neither JSON nor schema errors should expose credential values.
 		throw new AuthFileError(
 			`Cannot read credentials from ${path}. Check the file format.`,
 		);
@@ -70,8 +68,6 @@ function save_credentials(
 	}
 }
 
-// Existing auth.json files can refer to environment variables or a key
-// helper. Resolve these only for requests, never when listing accounts.
 function expanded_key({ key, env }: ApiKeyCredential) {
 	let missing = false;
 
@@ -100,13 +96,10 @@ async function helper_key(command: string) {
 
 		return stdout.trim() || undefined;
 	} catch {
-		// Do not expose the command or its output in an error message.
 		return undefined;
 	}
 }
 
-// Use the same auth.json.lock directory as older clients. A signal can
-// cancel the wait, but not persistence after a refresh rotates a token.
 async function acquire(path: string, signal?: AbortSignal) {
 	const deadline = Date.now() + 30_000;
 	let lost: Error | undefined;

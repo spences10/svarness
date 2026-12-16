@@ -9,8 +9,6 @@ import type { Component } from 'svelte';
 import * as v from 'valibot';
 import Prompt from './prompt.svelte';
 
-// Terminal services used to build handler contexts. Renderables never cross
-// the registration boundary, even for bundled extensions.
 export type ExtensionHost = {
 	draft?(signal?: AbortSignal): ExtensionComposer | undefined;
 	main?(): boolean;
@@ -29,20 +27,18 @@ export type PanelProps = {
 };
 
 export type ExtensionPanel = {
-	component: Component<PanelProps>;
-	props: object;
+	readonly component: Component<PanelProps>;
+	readonly props: object;
 };
 
 export function extension_panel<P extends object>(
 	component: Component<P & PanelProps>,
 	props: P,
 ): ExtensionPanel {
-	// SAFETY: the app renders it with `props` and PanelProps, which is P & PanelProps.
+	// SAFETY: panels.svelte spreads the paired P props before supplying theme and onclose.
 	return { component: component as Component<PanelProps>, props };
 }
 
-// Snapshot data from JS extensions before queueing it. A later mutation
-// must not turn a masked field into a plain one or break the renderer.
 const optional_text = v.optional(v.string());
 
 const panel_text = {
@@ -76,8 +72,6 @@ const prompt_spec = v.variant('kind', [
 	}),
 ]);
 
-// A panel can be removed while queued or closed while visible. A private
-// handle ensures an abort only ever affects the prompt that created it.
 export function prompt_user(
 	open: ExtensionHost['open_panel'],
 	spec: ExtensionPrompt,

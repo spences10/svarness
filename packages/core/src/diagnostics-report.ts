@@ -1,4 +1,3 @@
-// New reports keep counts in the Markdown heading for the fold label.
 const report_title =
 	'Language server diagnostics for the changed files';
 
@@ -30,8 +29,6 @@ function count_labels({
 		.join(' · ');
 }
 
-// Only the fence labels carry presentation. Server output and paths stay
-// literal text, including in a saved transcript or the model's context.
 export const diagnostics_warning = 'lsp-warning';
 
 function diagnostic_fence(label: string, text: string) {
@@ -62,7 +59,6 @@ export function read_diagnostics_summary(
 	heading: string,
 	legacy_body: () => string,
 ) {
-	// Older saved reports used the tool's wording. Ignore lookalike prose.
 	const legacy = heading === `${report_title}:`;
 
 	if (!legacy && !heading.startsWith(report_prefix)) return;

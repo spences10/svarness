@@ -11,7 +11,6 @@ type DashboardStores = Pick<
 	'transaction' | 'history' | 'telemetry' | 'observability'
 >;
 
-// Agent sessions point to their spawning tool call, not to its position in a run.
 function children(
 	stores: DashboardStores,
 	workspace: string,
@@ -52,8 +51,6 @@ function live_text(chat: Conversation | undefined, ordinal: number) {
 		: undefined;
 }
 
-// For older rows without text boundaries, only one matching completed
-// request can unambiguously own the saved assistant message.
 function single_reply(
 	stores: DashboardStores,
 	turn: [string, string, number],
@@ -125,7 +122,6 @@ export function dashboard_response(
 
 			if (response.length > max_payload_chars) span.truncated = true;
 		} catch {
-			// Keep the log record, never unmasked history or a redactor's error.
 			return span;
 		}
 

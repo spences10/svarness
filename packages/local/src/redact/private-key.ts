@@ -1,5 +1,3 @@
-// PEM private-key blocks: a BEGIN line followed by key body or an END
-// line. A header alone is not a key. Ported from pi-redact.
 import type { RedactionSpan } from './patterns.ts';
 
 const pem_begin = /^-----BEGIN (?:[A-Z0-9-]+ )*PRIVATE KEY-----$/;
@@ -21,7 +19,6 @@ type LineKind =
 
 function classify(line: string): LineKind {
 	const trimmed = line.trim();
-	// Only the last BEGIN on a line can precede the following body.
 	const header_start = line.lastIndexOf('-----BEGIN ');
 
 	if (
@@ -41,7 +38,6 @@ function classify(line: string): LineKind {
 	return trimmed ? 'other' : 'blank';
 }
 
-// The index past the block's last line, and whether it had body or END.
 function block_end(lines: readonly string[], header: number) {
 	let end = header + 1;
 	let has_body = false;

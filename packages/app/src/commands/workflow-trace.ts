@@ -13,7 +13,6 @@ import {
 const runs_shown = 3;
 const failures_per_run = 3;
 
-// Only identifiers, never error_text: it can contain commands and output.
 function call_label(span: TraceSpan) {
 	if (span.kind === 'check') return 'check';
 	const model = span.kind === 'request';
@@ -39,8 +38,6 @@ function call_facts(span: TraceSpan) {
 		.join(' · ');
 }
 
-// A later request or call to the same tool may be relevant. Do not
-// count a parallel call or report the same follow-up for every failure.
 function follow_up(completed: TraceSpan[], failure: TraceSpan) {
 	const same = (span: TraceSpan) =>
 		span.kind === failure.kind &&
@@ -76,7 +73,6 @@ function trace_run_evidence({
 		unfinished && 'unfinished calls',
 	].filter(Boolean);
 
-	// Parallel calls can finish in a different order from their starts.
 	const completed = run.spans
 		.filter((span) => span.ended_at !== null)
 		.sort((a, b) => a.ended_at! - b.ended_at! || a.id - b.id);
@@ -87,7 +83,6 @@ function trace_run_evidence({
 
 	if (!failures.length) lines.push('No failures recorded.');
 
-	// Keep the first failure and the most recent ones.
 	if (omitted > 0) failures.splice(1, omitted);
 
 	for (const [index, failure] of failures.entries()) {

@@ -5,8 +5,6 @@ import { homedir } from 'node:os';
 import type { EvalCase } from './cases.ts';
 import type { Results } from './results.ts';
 
-// Freeze the selected instructions once, even when the case checks out a
-// commit from before the skill existed. No automatic discovery in the turn.
 export async function read_eval_skill(cwd: string, name: string) {
 	const { skills } = agent_info(
 		load_agent_context({ cwd, home: homedir(), project: true }),
@@ -46,8 +44,6 @@ export async function with_eval_skill(
 	};
 }
 
-// Older results have only check names. New files also fingerprint the task,
-// setup, starting commit and check arguments, not the external scripts.
 export function skill_trials(results: Results) {
 	return results.runs
 		.map((run) =>

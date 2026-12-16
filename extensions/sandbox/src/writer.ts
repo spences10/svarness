@@ -1,5 +1,3 @@
-// The model's writes in a sandbox: the `WorkspaceWriter` a Conversation
-// takes, compare-and-swap as on the user's machine.
 import { write_bytes, type WorkspaceWriter } from '@svarness/domain';
 import { file_error, writable_bytes } from '@svarness/local';
 import { createHash, randomUUID } from 'node:crypto';
@@ -17,8 +15,6 @@ import { utf8_text, type SandboxPaths } from './paths.ts';
 import { write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
-// What a compare-and-swap script compares: the SHA-256 of the text, or
-// `-` for a file that does not exist.
 const fingerprint = (text: string | null) =>
 	text === null
 		? '-'
@@ -32,7 +28,6 @@ export function create_sandbox_writer(
 ): WorkspaceWriter {
 	const { root, file_path } = paths;
 
-	// Runs a compare-and-swap script; exit 9 means the file changed.
 	async function swap(
 		script: string,
 		args: string[],

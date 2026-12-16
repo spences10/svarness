@@ -1,5 +1,4 @@
 <script lang="ts">
-	// Test-only: mounts Markdown with the contexts the app sets.
 	import type { MarkdownNode } from '@svarness/markdown';
 	import {
 		set_directive_data,
@@ -10,6 +9,7 @@
 	} from '@svarness/ui';
 	import Markdown from '@svarness/ui/markdown.svelte';
 	import type { Theme } from '@svarness/presentation';
+	import { untrack } from 'svelte';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
@@ -26,14 +26,13 @@
 		parts?: ReplyParts;
 	} = $props();
 
-	// The test mounts once with fixed data.
 	set_primitives(terminal_primitives());
 
-	// svelte-ignore state_referenced_locally
-	set_directive_data(data);
+	untrack(() => {
+		set_directive_data(data);
 
-	// svelte-ignore state_referenced_locally
-	if (parts) set_reply_parts(parts);
+		if (parts) set_reply_parts(parts);
+	});
 </script>
 
 <Markdown {node} {theme} {streaming} />

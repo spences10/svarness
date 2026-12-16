@@ -11,7 +11,6 @@ export const docs_copy = {
 	next: 'Next',
 	source: 'Edit on GitHub',
 	markdown: 'Markdown',
-	/** Read out after a link to another site. */
 	new_tab: ' (opens in a new tab)',
 	questions: [
 		[

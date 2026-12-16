@@ -7,7 +7,6 @@ import {
 	sep,
 } from 'node:path';
 
-// Keep the spelling used to open a file separate from its comparison key.
 export function canonical_path(path: string) {
 	try {
 		return realpathSync(path);
@@ -32,7 +31,6 @@ export function within_folder(parent: string, path: string) {
 	);
 }
 
-// Nearest first. When the workspace is outside home, walk to the root.
 export function* folder_chain(start: string, home?: string) {
 	let dir = resolve(start);
 

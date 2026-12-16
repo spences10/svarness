@@ -1,4 +1,3 @@
-// Which language server handles a file, and where its workspace starts.
 import { existsSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 
@@ -46,7 +45,6 @@ const servers: readonly ServerConfig[] = [
 	},
 ];
 
-// The language id the server expects, by extension.
 const language_ids = new Map([
 	['.ts', 'typescript'],
 	['.mts', 'typescript'],
@@ -84,7 +82,6 @@ const workspace_markers = [
 
 const extension_of = (file: string) => extname(file).toLowerCase();
 
-// The language of a file, or undefined when no server handles it.
 export const language_of = (file: string) =>
 	server_languages.get(extension_of(file));
 
@@ -94,7 +91,6 @@ export const language_id_of = (file: string) =>
 export const server_for = (language: string) =>
 	servers.find((server) => server.language === language);
 
-// Whether a path is inside a directory.
 export function inside(directory: string, path: string) {
 	const from = relative(directory, path);
 
@@ -103,8 +99,6 @@ export function inside(directory: string, path: string) {
 	);
 }
 
-// The nearest folder above the file with a project marker, kept inside the
-// workspace; the workspace itself when none has one.
 export function workspace_root(file: string, cwd: string) {
 	for (
 		let directory = dirname(resolve(file));

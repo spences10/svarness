@@ -11,7 +11,6 @@ export function open_model_selection(db: Database) {
 		'SELECT provider, model, thinking FROM sessions WHERE workspace = ? AND id = ? AND model IS NOT NULL',
 	);
 
-	// A choice before the first turn creates a resumable, untitled session.
 	const write =
 		db.prepare(`INSERT INTO sessions (workspace,id,provider,model,thinking,title,updated)
 		VALUES (?,?,?,?,?,'Untitled',?) ON CONFLICT(workspace,id) DO UPDATE SET

@@ -14,8 +14,6 @@ export const sandbox_command_info = {
 const sandbox_usage =
 	'/sandbox · /sandbox key [provider] · /sandbox forget <provider> · /sandbox clean · /sandbox probe';
 
-// What /sandbox says: each provider, whether agents may use it and why
-// not, and where keys are stored. Never a key.
 function sandbox_status_text(setup: SandboxSetup) {
 	const plan = setup.plan();
 	const keys = setup.keys();
@@ -67,8 +65,6 @@ function sandbox_status_text(setup: SandboxSetup) {
 	].join('\n');
 }
 
-// Starts probing every listed image in the background; /sandbox and
-// F2 Sandbox show the results as they come.
 function probe_now(setup: SandboxSetup) {
 	const settings = setup.settings();
 
@@ -133,7 +129,6 @@ async function enter_key(
 
 			return `Saved the ${label} key · stored in ${setup.path}. /sandbox shows what agents may use.`;
 		} catch (cause) {
-			// Save errors never quote the submitted key.
 			error = cause instanceof Error ? cause.message : String(cause);
 		}
 	}

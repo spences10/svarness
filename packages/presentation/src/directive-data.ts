@@ -22,7 +22,16 @@ export const invalid_view_template_text = (
 export const view_cut_text =
 	'View cut short: it had too many rows to show.';
 
-// The transcript and activity fold must accept the same markers.
+function valid_args(
+	attrs: MarkdownNode['attrs'],
+): attrs is { args?: MarkdownNode['attrs'] | null } {
+	const { args } = attrs;
+
+	return (
+		args == null || (typeof args === 'object' && !Array.isArray(args))
+	);
+}
+
 export function read_directive(node: MarkdownNode) {
 	const name =
 		typeof node.attrs.name === 'string' ? node.attrs.name : '';
@@ -42,15 +51,11 @@ export function read_directive(node: MarkdownNode) {
 					: `is a ${spec.kind} directive; write it as ${marker}${name}`,
 		};
 	} else {
-		// SAFETY: the Markdown parser supplies a record; validate checks each field.
-		checked = validate(
-			name,
-			node.attrs.args as Parameters<typeof validate>[1],
-		);
+		checked = valid_args(node.attrs)
+			? validate(name, node.attrs.args ?? undefined)
+			: { ok: false, error: 'invalid directive arguments' };
 	}
 
-	// Skills are self-contained. Other internal directives refer to one
-	// record per reply, which only the first valid marker can display.
 	const record =
 		spec?.internal && name !== 'skill' && checked.ok
 			? `${name}:${checked.args.index ?? checked.args.id ?? ''}`
@@ -59,7 +64,6 @@ export function read_directive(node: MarkdownNode) {
 	return { name, spec, container, checked, record };
 }
 
-// Label and value text of each row of a chart body: a 2-column table or a list.
 export function chart_rows(node: MarkdownNode): [string, string][] {
 	const out: [string, string][] = [];
 

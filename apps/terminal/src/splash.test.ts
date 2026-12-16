@@ -12,7 +12,6 @@ import Splash from './test/splash-host.svelte';
 
 const theme = themes[0];
 
-// How bright the scene is overall, 0 to 255.
 const brightness = (pixels: Uint8Array) =>
 	pixels.reduce((total, value) => total + value, 0) / pixels.length;
 
@@ -74,7 +73,6 @@ test('a lit sign is not redrawn: the frame count stays put', () => {
 	expect(still.frame).toBe(frame);
 });
 
-// The rows above the characters and their glow: the frame alone.
 const frame_band = (lit: SplashScene, pixels: Uint8Array) => {
 	const { width, height, tile } = lit.size;
 	const rows = Math.floor((height - tile) / 2 + tile * 0.1);
@@ -87,7 +85,6 @@ test('the pointer pushes the characters aside, the frame stays, and the sign com
 	const still = lit.render().slice();
 	const { width, height } = lit.size;
 
-	// On the `s`, a little left of its middle.
 	lit.stir(width * 0.47, height * 0.5);
 	expect(lit.done).toBe(false);
 	lit.step(1 / 24);
@@ -121,7 +118,6 @@ test('a pointer in the corner, away from the characters, moves nothing', () => {
 test('the mouse over the picture stirs its source at that pixel, unless it is not animated', async () => {
 	const stirs: [number, number][] = [];
 
-	// 10 cells by 5, each 2 pixels across and 4 down.
 	const source = () => ({
 		size: { columns: 10, rows: 5, width: 20, height: 20 },
 		render: () => new Uint8Array(20 * 20 * 4),
@@ -147,7 +143,6 @@ test('the mouse over the picture stirs its source at that pixel, unless it is no
 		}
 	}
 
-	// The middle of cell 3, 2, and nothing from the still picture.
 	expect(stirs).toEqual([[7, 10]]);
 });
 

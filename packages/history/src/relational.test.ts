@@ -45,7 +45,6 @@ test('append preserves existing turn and message rows, including irregular turn 
 			FROM turns t JOIN messages m ON t.id = m.turn_id ORDER BY t.ordinal, m.ordinal`);
 
 		const before = rows.all();
-		// Identical integer IDs alone could mask a delete/reinsert of the last rows.
 		db.exec(`CREATE TRIGGER no_message_delete BEFORE DELETE ON messages BEGIN SELECT RAISE(ABORT, 'delete'); END;
 			CREATE TRIGGER no_message_update BEFORE UPDATE ON messages BEGIN SELECT RAISE(ABORT, 'update'); END;`);
 

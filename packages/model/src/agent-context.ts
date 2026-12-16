@@ -12,18 +12,13 @@ import { workspace_input } from './tools/workspace.ts';
 
 export type AgentContext = {
 	role_file?: string;
-	// The role's text when it was read for the model already, and whether
-	// its file is on the user's machine, out of the agent's reach.
 	role?: string;
 	role_remote?: boolean;
-	// The user's own extensions, when the app has them (docs/extensions.md).
 	extensions?: ExtensionsInfo;
-	// An empty skill list doesn't tell us whether project discovery is on.
 	project?: boolean;
 	files: { path: string; content: string }[];
 	skills: AgentSkill[];
 	warnings: string[];
-	// To resolve the paths the model reads.
 	cwd: string;
 	home: string;
 };
@@ -31,7 +26,6 @@ export type AgentContext = {
 const project_skills = (cwd: string) =>
 	resolve(cwd, '.agents', 'skills');
 
-// Only inherit skills inside a repository. A worktree's .git is a file.
 function project_skill_dirs(cwd: string) {
 	const dirs: string[] = [];
 
@@ -82,7 +76,6 @@ export function workflow_preference_hint(
 	return `For a project workflow preference ("always use this for …"), edit the matching project skill or create ${JSON.stringify(path)}, never a personal skill. Use YAML frontmatter with "name: <name>" and a narrow "description: Use when …". Give steps and checks or reference an existing skill. Edit the description to change the preference. To remove it, use "Use when explicitly requested by name."`;
 }
 
-// For /context and /skills: where things came from, never their text.
 export function agent_info(context: AgentContext): AgentInfo {
 	return {
 		files: context.files.map((f) => ({
@@ -100,12 +93,10 @@ export function agent_info(context: AgentContext): AgentInfo {
 	};
 }
 
-// What the app reads from: the model gets `context`, /skills and /context `info`.
 export function create_agent_source(
 	cwd: string,
 	project: () => boolean,
 	home = homedir(),
-	// Read at each reply: the folders extensions load from and what loaded.
 	extensions?: () => ExtensionsInfo | undefined,
 ) {
 	const context = () => ({
@@ -124,7 +115,6 @@ export function create_agent_source(
 export const skills_for_model = (context: AgentContext) =>
 	context.skills.filter((s) => !s.disableModelInvocation);
 
-// Escape metadata, not the Markdown instructions inside the wrapper.
 export const prompt_xml = (text: string) =>
 	text
 		.replaceAll('&', '&amp;')
@@ -139,7 +129,6 @@ export const file_block = ({
 }: AgentContext['files'][number]) =>
 	`<project_instructions${path ? ` path="${prompt_xml(path)}"` : ''}>\n${content}\n</project_instructions>`;
 
-// The skill list as the model reads it; empty when it cannot read files.
 export function skills_block(
 	context: AgentContext,
 	can_read: boolean,
@@ -187,7 +176,6 @@ export function agent_prompt(
 	return parts.join('\n\n');
 }
 
-// A successful skill load gets a skill receipt instead of a second read row.
 export function read_receipt(
 	call: ToolCall,
 	failed: boolean,

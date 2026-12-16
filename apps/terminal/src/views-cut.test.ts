@@ -26,8 +26,6 @@ const items = (n: number) => ({
 	a: Array.from({ length: n }, (_, i) => `n${i}`),
 });
 
-// A view drawn in a terminal tall enough for every row it keeps; `show`
-// replaces its data and draws again.
 async function mount(
 	template: string,
 	data: ViewData,
@@ -57,7 +55,6 @@ async function mount(
 const drawn = (frame: string) =>
 	frame.match(/\bn\d+\b/g)?.length ?? 0;
 
-// Lists data.l0 .. data.l<n-1>, one {#each} each, items like "l3-17".
 const many = (n: number) =>
 	`<Box>${Array.from({ length: n }, (_, k) => `{#each data.l${k} as x}<Text>{x}</Text>{/each}`).join('')}</Box>`;
 
@@ -69,7 +66,6 @@ const lists = (...lengths: number[]) =>
 		]),
 	);
 
-// How many items of each list `many` drew.
 function counts(frame: string, n: number) {
 	const found = Array.from({ length: n }, () => 0);
 
@@ -150,7 +146,6 @@ test('30 groups of 100 are cut evenly with the note', async () => {
 	const view = await mount(nested, groups(30, 100), 100);
 	const out = view.frame();
 	await view.dispose();
-	// 30 outer rows leave 1970 for the 30 inner lists: 65 each.
 	expect(group_rows(out)).toBe(30 * 65);
 	expect(out).toContain('g29-row-64');
 	expect(out).not.toContain('g0-row-65');
@@ -161,7 +156,6 @@ test('250 groups of 100 never draw more than 2000 items', async () => {
 	const view = await mount(nested, groups(250, 100), 100);
 	const out = view.frame();
 	await view.dispose();
-	// 200 groups draw (the outer list is cut to 200) and share the other 1800.
 	expect(group_rows(out)).toBeLessThanOrEqual(2000 - 200);
 	expect(group_rows(out)).toBeGreaterThan(1700);
 	expect(note(out)).toBe(true);

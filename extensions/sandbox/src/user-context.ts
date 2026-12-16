@@ -1,15 +1,3 @@
-// The user's instruction files and skills that live outside the
-// repository (for example `~/.agents/skills`), copied into a sandbox so
-// the agent can read what its prompt names. They go under `user_folder`
-// of the root, which the sandbox's `.git/info/exclude` lists and which
-// hand-back drops host side whatever the agent does (hand-back.ts), so
-// they never come back on the agent's branch.
-//
-// A symlink is followed to a regular file or folder, as these are the
-// user's own files (a dotfiles layout links them); a link that does not
-// resolve to one, a device or a pipe, and anything over the limits are
-// left out and counted. Only a copied file is named in the prompt
-// (box-context.ts).
 import { user_folder, type BoxCopy } from '@svarness/model';
 import { constants } from 'node:fs';
 import { lstat, open, readdir, realpath } from 'node:fs/promises';
@@ -19,18 +7,14 @@ import { tar_archive, type TarEntry } from './tar.ts';
 import { shell_step, write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
-/** Most one file and all the files together may hold. */
 export const user_file_bytes = 1024 * 1024;
 export const user_total_bytes = 8 * 1024 * 1024;
 
-/** What was left out, by what it was: a file or a folder. */
 export type LeftOut = { path: string; folder: boolean };
 
 export type UserCopied = {
-	/** The paths under the root that arrived. */
 	copied: Set<string>;
 	left_out: LeftOut[];
-	/** What the coordinator is told of it. */
 	notes: string[];
 };
 
@@ -38,15 +22,12 @@ type Walked = {
 	entries: TarEntry[];
 	bytes: number;
 	left_out: LeftOut[];
-	// The real folders walked, so a link back into one ends the walk.
 	seen: Set<string>;
 };
 
 const leave = (into: Walked, path: string, folder: boolean) =>
 	void into.left_out.push({ path, folder });
 
-// The regular files under `path` (a name as the user has it), by their
-// real paths, that the limits allow.
 async function walk(path: string, to: string, into: Walked) {
 	const real = await realpath(path).catch(() => undefined);
 
@@ -68,8 +49,6 @@ async function walk(path: string, to: string, into: Walked) {
 
 	if (!info.isFile()) return leave(into, path, false);
 
-	// Opened without following a link, and read from the descriptor, so
-	// a link swapped in since the path was resolved is not followed.
 	const handle = await open(
 		real,
 		constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -100,10 +79,6 @@ async function walk(path: string, to: string, into: Walked) {
 	}
 }
 
-/**
- * Copies `copies` into the sandbox under its root and has its git
- * ignore `user_folder`. Returns what arrived and what was left out.
- */
 export async function copy_user_context(
 	sandbox: Sandbox,
 	copies: readonly BoxCopy[],
@@ -158,10 +133,6 @@ export async function copy_user_context(
 const plural_of = (n: number, noun: string) =>
 	`${n} ${noun}${n === 1 ? '' : 's'}`;
 
-/**
- * What the coordinator is told: the files that were copied, by top-level
- * item, and how many were left out, as files and folders.
- */
 export function user_context_notes(
 	copies: readonly Pick<BoxCopy, 'main' | 'label' | 'skill'>[],
 	result: Pick<UserCopied, 'copied' | 'left_out'>,

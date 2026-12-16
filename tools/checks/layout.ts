@@ -7,16 +7,8 @@ export type LayoutIssue = {
 	message: string;
 };
 
-/** `sandbox-docker-cloud.test.ts` is the file `sandbox-docker-cloud`. */
 const stem_of = (path: string) => basename(path).split('.')[0] ?? '';
 
-/**
- * Files in one folder that share a first word (`sandbox-types`,
- * `sandbox-files`, ...) are a folder that has not been made yet.
- * Reports each group of `prefix_group_limit` or more, once, at its
- * first file. A file and its test count as one. A group named after
- * the folder it is already in is left alone.
- */
 export function prefix_group_issues(
 	paths: readonly string[],
 ): LayoutIssue[] {
@@ -26,7 +18,6 @@ export function prefix_group_issues(
 		const stem = stem_of(path);
 		const cut = stem.indexOf('-');
 
-		// SvelteKit route files (+page, +server) are named by the framework.
 		if (cut < 1 || stem.startsWith('+')) continue;
 		const directory = dirname(path);
 		const prefix = stem.slice(0, cut);

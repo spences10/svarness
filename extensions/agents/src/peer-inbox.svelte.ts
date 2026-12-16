@@ -16,8 +16,6 @@ export const peer_tool_names = [
 const [list, send, read] = peer_tool_names;
 const no_peer_arguments = v.strictObject({});
 
-// Unlike a team question, a peer letter is neither steering nor a user
-// turn. Only a local tool read can bring its contents to the model.
 export class PeerInbox {
 	#pending = new SvelteMap<string, PeerLetter[]>();
 	#id: () => string;

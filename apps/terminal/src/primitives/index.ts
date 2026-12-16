@@ -12,7 +12,6 @@ import Scroll from './scroll.svelte';
 import Span from './span.svelte';
 import Text from './text.svelte';
 
-// The terminal's drawing primitives for @svarness/ui: OpenTUI elements.
 export const terminal_primitives = (
 	reduced_motion = () => false,
 ): Primitives => ({
@@ -30,7 +29,6 @@ export const terminal_primitives = (
 	text_room: () => {
 		const width = use_chat_width();
 
-		// Less the scrollbar, card border and padding.
 		return () => Math.max(10, width() - 5);
 	},
 	on_key: (handler) =>
@@ -41,7 +39,6 @@ export const terminal_primitives = (
 					: undefined;
 
 			const used = handler({
-				// The keypad's Enter is Enter.
 				name: key.name === 'kpenter' ? 'return' : key.name,
 				ctrl: key.ctrl,
 				shift: key.shift,
@@ -54,7 +51,6 @@ export const terminal_primitives = (
 	block_room: () => {
 		const width = use_chat_width();
 
-		// Leave one cell for the scrollbar.
 		return () => Math.max(10, width() - 1);
 	},
 });

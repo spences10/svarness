@@ -22,7 +22,6 @@ export type NavKey = {
 	shift?: boolean;
 };
 
-/** The terminal's agent picker and the conversation the composer sends to. */
 export class AgentNav {
 	#viewing = $state<string>();
 	readonly #picker = new AgentPicker(() => this.rows);
@@ -127,7 +126,6 @@ export class AgentNav {
 		this.#changed();
 	}
 
-	/** Leave agent navigation altogether, for example after resuming a session. */
 	back() {
 		this.#viewing = undefined;
 		this.#picker.close();
@@ -195,7 +193,6 @@ export class AgentNav {
 			return true;
 		}
 
-		// An empty agent composer must never undo a coordinator turn.
 		return key.ctrl && key.name === 'z' && !draft;
 	}
 }

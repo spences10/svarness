@@ -1,14 +1,7 @@
-/**
- * Plays every reel to its end in both shapes, at real speed, and fails
- * if one does not end, or the page logs an error on the way.
- *
- *   pnpm run reels:build && pnpm run reels:play
- */
 import { chromium, type Page } from 'playwright';
 import { serve_stage } from './serve.ts';
 import { frames, reel_names, shapes } from './src/frames.ts';
 
-// A resize must repaint even when playback won't advance to another frame.
 async function check_resize(page: Page) {
 	await page.evaluate(() => {
 		window.postMessage({ reel_control: 'pause' }, location.origin);
@@ -23,7 +16,6 @@ async function check_resize(page: Page) {
 		)
 			return false;
 
-		// Changing the bitmap dimensions alone would leave a blank canvas.
 		const top = canvas
 			.getContext('2d')!
 			.getImageData(

@@ -1,7 +1,3 @@
-// Regenerates assets/readme-hero.png (2560x1280, the top of the README
-// and the GitHub release notes) and assets/social-preview.png (the same
-// picture at 1280x640). Text becomes outlines, as in make-logo.ts.
-// Needs JetBrains Mono installed: node scripts/make-hero.ts [out-dir]
 import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,7 +24,6 @@ const test_command = 'pnpm test';
 
 type RunSpan = [text: string, color: string, weight?: Weight];
 
-// One line of text at baseline y, as coloured runs that follow each other.
 function styled_line(
 	spans: RunSpan[],
 	x: number,

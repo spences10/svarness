@@ -65,9 +65,6 @@ test('clip_label fits a label to its columns with an ellipsis', () => {
 	expect(clip_label('fireworks/deepseek', 0)).toBe('');
 });
 
-// The row above the composer's border is empty at a normal height and gone
-// on a short terminal. A reply long enough to fill the transcript puts text
-// directly above it when there is no gap.
 async function rows_above_composer(height: number) {
 	const chat = new Conversation({
 		model: {

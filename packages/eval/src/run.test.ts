@@ -92,7 +92,6 @@ test('records rounds, tokens, cost and the check outcomes', async () => {
 });
 
 test('a partial change scores the checks it meets and fails the task', async () => {
-	// Breaks the exported name only: the old name is gone, the tests fail.
 	const record = await run_attempt(
 		named('rename-across-files'),
 		1,
@@ -150,7 +149,6 @@ test('runs in a fresh directory and never touches the fixture', async () => {
 				{ rounds: 5, timeout_ms: 60_000, tmp: root },
 			);
 
-			// The model changed its copy, not the fixture, and the copy is gone.
 			expect(await readFile(join(fixture, 'slug.ts'))).toEqual(
 				before,
 			);
@@ -182,7 +180,6 @@ test('each attempt gets its own directory', async () => {
 		const case_ = named('fix-failing-test');
 		await run_attempt(case_, 1, source, options);
 
-		// The second attempt starts from the fixture, not the first's result.
 		const second = await run_attempt(case_, 2, source, options);
 
 		expect(second.passed).toBe(true);

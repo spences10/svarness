@@ -38,7 +38,6 @@
 			.map((s) => s.text)
 			.join('');
 
-	// Leave room for the chevron, verdict and exit even on a narrow pin.
 	const brief = $derived(
 		clip(command, cells - text_width(heading) - 5),
 	);
@@ -49,7 +48,6 @@
 		passed ? undefined : log.preview(Math.max(1, cells), text_width),
 	);
 
-	// Ignore a closing newline when deciding whether there is more to show.
 	const foldable = $derived(
 		compact &&
 			(brief !== command ||

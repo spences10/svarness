@@ -1,4 +1,3 @@
-// The mailbox writes the header. Only the queue knows where each item ends.
 import {
 	team_header_pattern,
 	transcript_lines,
@@ -23,11 +22,12 @@ export type TeamMessage = {
 	id: string;
 	kind: keyof typeof team_kind_titles;
 	sender: TeamSender;
-	// The text after the header, without the command and change markers.
 	body: string;
-	// Changes a result made, counted from their markers.
 	changes: number;
 };
+
+const is_team_kind = (kind: string): kind is TeamMessage['kind'] =>
+	Object.hasOwn(team_kind_titles, kind);
 
 const report_marker_line =
 	/^::(?:(?:command|change|view|widget|skill)\([^)\n]*\)|check)[ \t]*$/;
@@ -44,13 +44,12 @@ function sender_of(who: string, quoted?: string): TeamSender {
 	}
 }
 
-/** The parts of a delivered team message, or nothing for any other text. */
 export function parse_team_message(
 	text: string,
 ): TeamMessage | undefined {
 	const found = team_header_pattern.exec(text);
 
-	if (!found) return undefined;
+	if (!found || !is_team_kind(found[2])) return undefined;
 
 	let changes = 0;
 	const kept: string[] = [];
@@ -63,8 +62,7 @@ export function parse_team_message(
 
 	return {
 		id: found[1],
-		// SAFETY: the header pattern admits only these three words.
-		kind: found[2] as TeamMessage['kind'],
+		kind: found[2],
 		sender: sender_of(found[3], found[4]),
 		body: kept.join('\n').trim(),
 		changes,
@@ -75,7 +73,6 @@ type UserPart = Pick<ChatMessage, 'text' | 'commands'> & {
 	team?: TeamMessage;
 };
 
-/** Slice by queue boundaries, never by another header in untrusted text. */
 export function user_message_parts({
 	text,
 	commands,
@@ -84,7 +81,6 @@ export function user_message_parts({
 	const whole: UserPart = { text, commands };
 
 	if (!delivery) {
-		// In old sessions a blank line could start a separate user message.
 		if (!text.includes('\n\n')) whole.team = parse_team_message(text);
 
 		return [whole];
@@ -115,7 +111,6 @@ export function user_message_parts({
 		: [whole];
 }
 
-/** The row's words: who sent it and what kind; a system note adds its first line. */
 export function team_message_title(message: TeamMessage, max = 80) {
 	const { sender } = message;
 
@@ -134,7 +129,6 @@ export function team_message_title(message: TeamMessage, max = 80) {
 	return `${who}: ${first.length > max ? `${first.slice(0, max - 1)}…` : first}`;
 }
 
-/** What follows the title in the closed row: the changes the result made. */
 export function team_message_changes({ changes }: TeamMessage) {
 	if (!changes) return '';
 

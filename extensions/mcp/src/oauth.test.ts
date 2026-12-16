@@ -18,7 +18,6 @@ import {
 import type { McpSession } from './session.ts';
 import { oauth_dir, oauth_session } from './test/oauth.ts';
 
-// Follow the loopback redirect. The terminal tests cover pasted redirects.
 const browser = {
 	open: (url: string) => void fetch(url),
 	paste: () => new Promise<undefined>(() => undefined),
@@ -111,7 +110,6 @@ test('enable, disable and reconnect keep the sign-in', async () => {
 	expect(remote_state(s)).toBe('connected');
 
 	await s.reconnect('remote');
-	// The tool keeps its name: the old connection's names were freed.
 	expect(s.tools().map((t) => t.name)).toEqual(['mcp__remote__echo']);
 });
 
@@ -119,6 +117,37 @@ test('restart keeps a sign-in and connects with it', async () => {
 	const s = await signed_in();
 	await s.restart();
 	expect(remote_state(s)).toBe('connected');
+});
+
+test('invalid sign-ins are not used but their tokens are still redacted', async () => {
+	const auth_path = join(oauth_dir(), 'auth.json');
+	const path = mcp_auth_path(auth_path);
+	const url = 'https://example.test/mcp';
+	const store = mcp_oauth_store(path, 'remote', url);
+	const tokens = { access_token: 'secret', token_type: 'Bearer' };
+
+	for (const invalid of [
+		{ serverUrl: 'https://other.test/mcp' },
+		{ tokens: { access_token: 'secret' } },
+		{ tokens: { ...tokens, expires_in: 'later' } },
+		{ tokensExpireAt: 'never' },
+		{ clientInformation: { client_id: 'id', redirect_uris: [1] } },
+		{ discovery: { authorizationServerUrl: 'file:///tmp' } },
+		{
+			discovery: {
+				authorizationServerUrl: url,
+				resourceMetadata: {},
+			},
+		},
+	]) {
+		const state = { serverUrl: url, tokens, ...invalid };
+		writeFileSync(
+			path,
+			JSON.stringify({ servers: { [`remote ${url}`]: state } }),
+		);
+		expect(await store.load()).toBeUndefined();
+		expect(stored_mcp_tokens(auth_path)).toEqual(['secret']);
+	}
 });
 
 test('forget_mcp_sign_in on a missing file is false', () => {
@@ -170,7 +199,6 @@ test('a trusted project server with a user server name keeps its own sign-in', a
 	const user = await start();
 	expect(remote_state(user)).toBe('connected');
 
-	// Signing out of the project must not remove the user's sign-in.
 	expect(await trusted.sign_out('remote')).toBe(true);
 	expect(remote_state(trusted)).toBe('sign-in');
 	await user.reconnect('remote');

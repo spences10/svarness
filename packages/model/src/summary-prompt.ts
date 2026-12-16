@@ -32,7 +32,6 @@ const tool_excerpt = (text: string) => {
 
 	if (text.length <= limit) return text;
 
-	// Do not leave half a surrogate pair at the cut.
 	const end =
 		text.codePointAt(limit - 1)! > 0xffff ? limit - 1 : limit;
 
@@ -47,7 +46,6 @@ function render_call(call: ToolCall) {
 	return `${call.name}(${args.join(', ')})`;
 }
 
-// Only visible text and tool activity belong in the summary request.
 function conversation_lines(message: Message): string[] {
 	if (message.role === 'assistant') {
 		const lines: string[] = [];

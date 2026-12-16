@@ -41,7 +41,6 @@ function scripted_reply(step: ScriptStep): ModelReply {
 	};
 }
 
-/** A `write_file` tool call. */
 export function write_call(
 	id: string,
 	path: string,
@@ -55,11 +54,6 @@ export function write_call(
 	};
 }
 
-/**
- * A model that makes the given replies in order, one per request, with
- * the real loop and tools around it. Text replies stream like a real model's. Each attempt starts the script
- * again. A `throw` step makes that request fail.
- */
 export function scripted_source(
 	name: string,
 	steps: readonly ScriptStep[],

@@ -1,4 +1,3 @@
-<!-- A page's title, description, canonical address and share card, through svead. -->
 <script lang="ts">
 	import { product } from '#lib/messaging.ts';
 	import {
@@ -17,16 +16,11 @@
 	} from 'svead';
 
 	type Props = {
-		/** The page's own title; the product name is added after it. */
 		title?: string;
 		description: string;
-		/** The page's path, such as `/docs/queue`. */
 		path: string;
-		/** The same page as markdown, such as `/docs/queue.md`. */
 		markdown?: string;
-		/** The share card (src/lib/og/cards.ts); the site's by default. */
 		card?: Card;
-		/** What the page is, in schema.org terms (src/lib/structured-data.ts). */
 		data?: SchemaOrgProps['schema'];
 	};
 
@@ -64,7 +58,6 @@
 {/if}
 
 <svelte:head>
-	<!-- Where an agent finds every doc as markdown. -->
 	<link
 		rel="alternate"
 		type="text/plain"

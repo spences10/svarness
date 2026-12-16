@@ -34,7 +34,6 @@ export const widget: Step = async (ctx) => {
 	);
 };
 
-// The id in "Watching file greet.ts as widget 3. ..."
 const watched_widget_id = (text: string) =>
 	Number(/as widget (\d+)/.exec(text)?.[1]);
 

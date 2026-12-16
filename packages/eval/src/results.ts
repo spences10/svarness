@@ -30,13 +30,9 @@ const run_record = v.object({
 	attempt: v.number(),
 	...usage_fields,
 	steps: v.optional(v.array(step_record)),
-	// The observability session of this attempt's trace. Absent in
-	// results written before eval runs were recorded.
 	session_id: v.optional(v.string()),
 	checks: v.array(check_result),
-	// Every check passed.
 	passed: v.boolean(),
-	// Why the turn threw; the checks still ran on what it left.
 	error: v.optional(v.string()),
 });
 
@@ -69,16 +65,13 @@ export type ModelSummary = {
 	model: string;
 	runs: number;
 	errors: number;
-	// Share of runs where every check passed.
 	all_pass_rate: number;
-	// Share of all checks, pooled across runs, that passed.
 	check_pass_rate: number;
 	mean_rounds: number;
 	mean_input_tokens: number;
 	mean_output_tokens: number;
 	mean_cache_read_tokens: number;
 	mean_cost_usd: number;
-	// Includes failed attempts. A zero can mean no price was reported.
 	cost_per_pass_usd?: number;
 	mean_duration_ms: number;
 };
@@ -121,7 +114,6 @@ function summarize_model(
 	};
 }
 
-/** One summary per model, in the order the models first appear. */
 export function summarize_runs(
 	runs: readonly RunRecord[],
 ): ModelSummary[] {
@@ -144,17 +136,13 @@ export type ModelComparison = {
 	model: string;
 	baseline: ModelSummary;
 	candidate: ModelSummary;
-	// The whole-task pass rate decides; the pooled check rate breaks a tie.
 	change: ModelChange;
 };
 
 export type Comparison = {
 	models: ModelComparison[];
-	// In one file only, so there is nothing to compare.
 	unmatched: string[];
-	// Models compared, and none got worse.
 	none_worse: boolean;
-	// Models compared, and every one got better.
 	all_better: boolean;
 };
 
@@ -174,10 +162,6 @@ function change_of(
 	return decisive < 0 ? 'worse' : 'same';
 }
 
-/**
- * Baseline against candidate, model by model. Adopt a harness change
- * when `none_worse`; it is a clear win when `all_better`.
- */
 export function compare(
 	baseline: Results,
 	candidate: Results,
@@ -241,7 +225,6 @@ export const per_pass = (s: ModelSummary) =>
 		? '—'
 		: dollars(s.cost_per_pass_usd);
 
-// Only rank models tried together. Never trade a failed case for lower cost.
 export function observed_pick(rows: readonly ModelSummary[]) {
 	if (rows.length < 2)
 		return { text: 'Only one setup tested. No comparison yet.' };
@@ -279,7 +262,6 @@ export function observed_pick(rows: readonly ModelSummary[]) {
 	};
 }
 
-/** The console table: one row per model. */
 export function summary_table(
 	summaries: readonly ModelSummary[],
 ): string {
@@ -349,7 +331,6 @@ function verdict(result: Comparison) {
 	return 'No model got worse. Adopt if at least one got better or cost fell.';
 }
 
-/** The compare output: per model, then the verdict. */
 export function comparison_text(result: Comparison): string {
 	const rows = [
 		[

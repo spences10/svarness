@@ -62,7 +62,6 @@ const policies = new Map<string, PackagePolicy>(
 
 const dependency_map = v.optional(v.record(v.string(), v.string()));
 
-/** The parts of a package.json the checks read. */
 const manifest_schema = v.object({
 	name: v.string(),
 	exports: v.optional(
@@ -130,7 +129,6 @@ function within(directory: string, file: string) {
 	);
 }
 
-/** Whether `target` is an app the importing package may not import. */
 function private_app(
 	root: string,
 	target: Package,
@@ -163,7 +161,6 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 	});
 }
 
-/** A manifest's dependencies that its policy or an owner rule forbids. */
 function dependency_issues(
 	context: PackageContext,
 	manifest_file: string,
@@ -204,7 +201,6 @@ function dependency_issues(
 	return issues;
 }
 
-/** What the checks on one package's files share. */
 type PackageContext = {
 	root: string;
 	found: Package;
@@ -216,7 +212,6 @@ type PackageContext = {
 
 type Report = (line: number, message: string) => void;
 
-/** The issues for one `@svarness/...` import. */
 function workspace_import_issues(
 	context: PackageContext,
 	specifier: string,
@@ -251,7 +246,6 @@ function workspace_import_issues(
 	return issues;
 }
 
-/** Check each import of one file against the package's policy. */
 function check_imports(
 	context: PackageContext,
 	file: string,
@@ -309,7 +303,6 @@ function check_imports(
 	}
 }
 
-/** The source files a package owns, or the repo's own tooling for the root. */
 function package_files(root: string, path: string) {
 	if (path !== root) return source_files(path);
 
@@ -329,7 +322,6 @@ type Inspected = {
 	drift: DriftSources;
 };
 
-/** Every check that reads one source file. */
 function inspect_file(
 	context: PackageContext,
 	file: string,

@@ -34,7 +34,6 @@ test('a case saved from a turn on a dirty tree, in a workspace below the reposit
 	});
 
 	const workspace = join(root, 'pkg');
-	// Only the change to answer.txt belongs to the turn.
 	await write_files(workspace, {
 		'user.txt': 'mine\n',
 		'draft.txt': 'draft\n',
@@ -90,7 +89,6 @@ test('a case saved from a turn on a dirty tree, in a workspace below the reposit
 
 	expect(good.error).toBeUndefined();
 	expect(good.passed).toBe(true);
-	// The starting files are the ones the turn began with.
 	expect(bare.checks.map((check) => check.passed)).toEqual([
 		false,
 		true,

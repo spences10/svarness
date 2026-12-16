@@ -12,7 +12,6 @@
 	const parts = reply_parts();
 	const view = $derived(parts?.view(index));
 
-	// A plain copy: the view reads data, never the reply's state.
 	const data = $derived(view && $state.snapshot(view.data));
 
 	const loading = $derived(

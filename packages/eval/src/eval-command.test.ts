@@ -47,7 +47,6 @@ test('eval run writes project results without pruning earlier sessions', async (
 	const path = join(scratch, 'events.db');
 	using db = open_database(path);
 
-	// Older than the default 14 days, still within the terminal's limit.
 	const log_store = open_observability(db, {
 		redact: (text) => text,
 		days: 365,
@@ -116,7 +115,6 @@ test('eval run writes project results without pruning earlier sessions', async (
 		['change-answer', true],
 	]);
 	expect(lines.join('\n')).toContain('script/one');
-	// The attempts' worktrees are gone from the project's repository.
 	expect(git(root, 'worktree', 'list').split('\n')).toHaveLength(1);
 });
 

@@ -8,13 +8,10 @@ import {
 	path_key,
 } from './context-paths.ts';
 
-// A saved decision and the folder it was saved for.
 export type SavedTrust = { path: string; trusted: boolean };
 
 export type TrustStore = {
-	// The decision that applies to `cwd`, if any.
 	saved(cwd: string): SavedTrust | undefined;
-	// Saves a decision for `path`; null removes it.
 	save(path: string, trusted: boolean | null): void;
 };
 
@@ -65,8 +62,6 @@ function trust_entries(file: string): TrustEntries {
 	return entries;
 }
 
-// Older clients also lock trust.json.lock around reads and updates. The
-// store API is synchronous, so wait briefly without spinning on contention.
 function lock_trust(file: string) {
 	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
 
@@ -91,7 +86,6 @@ function lock_trust(file: string) {
 	}
 }
 
-// The store in the folder of `auth_path` ($XDG_CONFIG_HOME/svarness).
 export function open_trust_store(auth_path: string): TrustStore {
 	const file = join(dirname(resolve(auth_path)), 'trust.json');
 
@@ -147,28 +141,16 @@ export function open_trust_store(auth_path: string): TrustStore {
 	};
 }
 
-/** Trusted or not (undefined: not decided), and what decided it. */
 export type TrustDecision = { trusted?: boolean; from: string };
 
 export type TrustInput = {
-	// The workspace folder, already a real path.
 	cwd: string;
 	store: TrustStore;
-	// --approve (true) or --no-approve (false), for this run.
 	override?: boolean;
-	// The Project trust setting: ask, always or never.
 	setting: string;
-	// Told why the saved decisions could not be read.
 	on_error?: (message: string) => void;
 };
 
-/**
- * The decision that needs no question: the command line's, then the
- * saved one for the folder or its closest parent, then the Project
- * trust setting. Both `ProjectTrust` (the app, which puts an answer
- * given this session first and asks when this is undecided) and
- * `svarness eval` use it.
- */
 export function decide_trust(input: TrustInput): TrustDecision {
 	const { cwd, store, override, setting, on_error } = input;
 

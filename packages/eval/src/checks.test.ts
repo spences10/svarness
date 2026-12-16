@@ -21,7 +21,6 @@ function named(name: string): EvalCase {
 	return found;
 }
 
-/** Which of a run's checks passed, by name. */
 async function outcomes(
 	eval_case: EvalCase,
 	steps: readonly ScriptStep[],
@@ -37,7 +36,6 @@ async function outcomes(
 	);
 }
 
-/** A case's reference solution with one file's text changed. */
 function changed(
 	name: string,
 	path: string,
@@ -74,8 +72,6 @@ const report = (text: string) =>
 const below_check = 'below-level list is right';
 
 test('the below section passes whatever else the report says', async () => {
-	// Shaped like DeepSeek's reports: a table, a "Not below" heading and
-	// prose naming the other items.
 	const text = `# Stock Reorder Summary
 
 | Item | Quantity | Reorder level |
@@ -117,8 +113,6 @@ test('a below section with a wrong or missing item fails', async () => {
 	expect((await report(missing))[below_check]).toBe(false);
 });
 
-// An obvious change that the tests accept and a type check or lint
-// rejects: the check for it must fail while everything else passes.
 const only_failing = (
 	result: Record<string, boolean>,
 	name: string,

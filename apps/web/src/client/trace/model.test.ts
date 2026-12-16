@@ -116,7 +116,6 @@ test('next failure moves on in page order across prompts and wraps', () => {
 	expect(failure_after(t, undefined)).toBe(2);
 	expect(failure_after(t, 2)).toBe(4);
 	expect(failure_after(t, 4)).toBe(2);
-	// From a span that is not a failure, the next failure after it.
 	expect(failure_after(t, 3)).toBe(4);
 	expect(failure_after(t, 5)).toBe(2);
 	expect(failure_after(t, 999)).toBe(2);
@@ -130,7 +129,6 @@ test('bars sit on the axis, keep a visible width, and open spans run to the end'
 	const end = time_bar(100, 100, 0, 100);
 
 	expect(end.left + end.width).toBeLessThanOrEqual(100);
-	// An empty axis does not divide by zero.
 	expect(Number.isFinite(time_bar(5, 5, 5, 5).left)).toBe(true);
 });
 

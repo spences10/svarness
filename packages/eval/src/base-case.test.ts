@@ -13,7 +13,6 @@ import { done, writes } from './solutions.ts';
 
 const { scratch, repo: create_repo } = await eval_workspace();
 
-// A base case must start at the requested commit, not HEAD.
 const project = await create_repo({ 'answer.txt': 'old\n' });
 
 const repo = {
@@ -89,7 +88,6 @@ test('a base case starts from the commit, passes when the model changes the file
 		options,
 	);
 
-	// The file started as `old` from the first commit, not `later` from HEAD.
 	const bare = await run_attempt(
 		eval_case!,
 		1,
@@ -111,7 +109,6 @@ test('a base case starts from the commit, passes when the model changes the file
 		false,
 		true,
 	]);
-	// No worktree is left in the project's repository.
 	expect(git(repo.root, 'worktree', 'list').split('\n')).toHaveLength(
 		1,
 	);

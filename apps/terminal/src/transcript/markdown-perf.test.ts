@@ -7,12 +7,8 @@ import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 
-// A wall-clock comparison flakes when the machine is loaded, so it runs
-// only on request (`pnpm run test:perf`). The default suite checks the
-// work per chunk instead (packages/markdown/src/document.test.ts).
 const perf = process.env.SVARNESS_PERF === '1';
 
-// The fixture is shared with the document test so docs edits cannot change either.
 test.skipIf(!perf)(
 	'streaming a long document in 4-character chunks renders fast',
 	async () => {
@@ -75,9 +71,6 @@ test.skipIf(!perf)(
 				`markdown stream: ${chunks} chunks, ${elapsed.toFixed(0)} ms`,
 			);
 			marks.push(started + elapsed);
-			// Compare the last quarter of the stream with the first. Machine load
-			// slows both alike, so unlike a fixed time budget the ratio holds under
-			// load; a re-render that grows with the text would push it far above 3.
 			const first = marks[1] - marks[0];
 			const last = marks[3] - marks[2];
 			expect(last / first).toBeLessThan(3);

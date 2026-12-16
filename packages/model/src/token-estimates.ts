@@ -3,14 +3,11 @@ import type { Message } from '@earendil-works/pi-ai';
 const chars_per_token = 4;
 export const image_tokens = 1200;
 
-// For telemetry without the original text, use its byte count as the size.
 export const size_tokens = (size: number) =>
 	Math.ceil(size / chars_per_token);
 
 export const text_tokens = (text: string) => size_tokens(text.length);
 
-// Round once per replayed message, or per block when the context breakdown
-// separates the assistant's text, thinking and tool calls.
 export function content_tokens(content: Message['content']) {
 	if (!Array.isArray(content)) return text_tokens(content);
 

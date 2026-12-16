@@ -16,10 +16,7 @@
 		widgets: readonly WidgetRecord[];
 		theme: CodeColors;
 		onclose: (id: number) => void;
-		// The colour the column sits on, which the scroll bar's track takes.
 		background: string;
-		// Cells across, with `text_width` for the widgets' text and `indent`
-		// cells from what is to its left.
 		width: number;
 		text_width: number;
 		indent: number;

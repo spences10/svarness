@@ -15,7 +15,6 @@ import {
 	type ObservabilityViewId,
 } from '@svarness/presentation';
 
-// What the URL holds: the view, the range, and the sessions filters.
 export type ObservabilityLocation = {
 	view: ObservabilityViewId;
 	range: ObservabilityRangeName;
@@ -25,7 +24,6 @@ export type ObservabilityLocation = {
 
 const prefix = '#/observability';
 
-// #/observability/sessions?range=30d&q=abc&workspace=/repo
 export function parse_hash(hash: string): ObservabilityLocation {
 	const [path, query = ''] = hash.slice(prefix.length).split('?');
 	const params = new URLSearchParams(query);
@@ -49,7 +47,6 @@ export type ObservabilityData =
 	| { view: 'sessions'; data: ObservabilitySessions }
 	| { view: 'tools'; data: ObservabilityTools };
 
-// The report for a location, from GET /api/observability/<view>.
 export async function load_report(
 	where: ObservabilityLocation,
 	signal: AbortSignal,
@@ -75,9 +72,6 @@ export async function load_report(
 export const project_label = (workspace: string) =>
 	workspace.split(/[\\/]/).filter(Boolean).at(-1) || workspace;
 
-// Queries use the current offset for the whole window. A rolling seven
-// days usually crosses eight dates. Keep gaps, including quiet days at
-// the ends, without losing a returned day if the clocks differ.
 export function report_days(
 	rows: ObservabilityDay[],
 	range: ObservabilityRangeName,

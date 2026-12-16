@@ -3,8 +3,6 @@ import { dirname } from 'node:path';
 import { prompt_xml } from './agent-context.ts';
 import { skill_body } from './agent-skills.ts';
 
-// Only an explicit user command can select a hidden skill. Never resolve
-// the typed name as a path, or expand old commands during model replay.
 export function skill_prompt(
 	info: AgentInfo,
 	name: string,

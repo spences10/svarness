@@ -9,7 +9,6 @@ import { join } from 'node:path';
 import { open_peer_channel } from './peer-channel.ts';
 import { peer_sockets } from './peer-sockets.ts';
 
-// Disconnect after send's own live probe, not just after session_list.
 test('a successful lookup and even writing a request are not receipts', async () => {
 	const dir = await mkdtemp(join(tmpdir(), 'svarness-disconnect-'));
 	const target = { id: randomUUID(), name: 'target', workspace: dir };
@@ -33,7 +32,6 @@ test('a successful lookup and even writing a request are not receipts', async ()
 			return;
 		}
 
-		// Accept the offer, then vanish before any receipt.
 		res.writeHead(503).end();
 		server.close();
 		server.closeAllConnections();
@@ -58,7 +56,6 @@ test('a successful lookup and even writing a request are not receipts', async ()
 			),
 			/Receipt not confirmed/,
 		);
-		// Other sessions may also probe the server, but only the sender posts.
 		expect(attempts[0]).toBe('GET');
 		expect(
 			attempts.filter((method) => method === 'POST'),

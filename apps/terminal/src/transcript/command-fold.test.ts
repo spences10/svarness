@@ -15,7 +15,6 @@ type Fake = {
 	hold?: Promise<void>;
 };
 
-// Run the fixture commands in the order they were given.
 function commands(
 	fakes: Record<string, Fake>,
 	width = 90,
@@ -404,7 +403,6 @@ test('a long MCP JSON line wraps and highlights the last field', async () => {
 	);
 });
 
-// The colours of "export" in the opened output of one command.
 async function export_colours(command: string, width: number) {
 	await using ui = await commands(
 		{

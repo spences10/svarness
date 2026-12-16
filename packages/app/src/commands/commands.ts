@@ -8,8 +8,6 @@ import type { ExtensionCommand } from '../extensions/types.ts';
 import { skill_prefix } from './skill-command.ts';
 
 export type Choice = PickerOption & {
-	// Changes or reads the conversation as it stands, so it waits for the
-	// turn to end.
 	changes?: boolean;
 };
 
@@ -186,15 +184,12 @@ export const commands_with = (added: readonly ExtensionCommand[]) => [
 	...added,
 ];
 
-// Full bundled set for documentation, reserved names and the offline demo.
 export const commands: readonly ExtensionCommand[] = commands_with(
 	extension_commands,
 );
 
 const skill_options = { changes: true, takes_args: true };
 
-// The same parse decides what waits and what runs. Resolve a skill against
-// the live catalogue only at dispatch, including after editing a queued item.
 export function command_of(
 	text: string,
 	list: readonly Choice[] = commands,
@@ -221,7 +216,6 @@ export function command_of(
 	};
 }
 
-// While a turn runs, commands that change the conversation say they wait.
 export function commands_now(
 	idle: boolean,
 	list = commands,
@@ -257,8 +251,6 @@ export const tools_help = [
 	'edit_file / write_file / run_command · Change files or run shell commands. Each change is written and each command runs at once; /undo reverts the file changes of the last turn.',
 ].join('\n');
 
-// A compact system-prompt note generated from the registry, so a new
-// command shows up without editing prompt text.
 export const capabilities_summary = (
 	list: readonly Choice[] = commands,
 ) =>

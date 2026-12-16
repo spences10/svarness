@@ -102,7 +102,6 @@ export function palette_actions(
 	];
 }
 
-/** Keep the section deep link when a search matches both a guide and its shortcut. */
 export function palette_results(
 	actions: PaletteEntry[],
 	sections: readonly DocSection[],
@@ -128,7 +127,6 @@ export function palette_results(
 		return words.every((word) => text.includes(word));
 	});
 
-	// Searching for a launcher should open its docs, not change the clipboard.
 	const results = docs.map(({ section }) => ({
 		kind: 'doc' as const,
 		label: section.heading || section.title,

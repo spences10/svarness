@@ -10,23 +10,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import type {
-	ExtensionApi,
-	ExtensionContext,
-	ExtensionTool,
-	ExtensionToolCall,
-	FilesChangedHandler,
-	ToolCallHandler,
-	ToolResultHandler,
-} from 'svarness';
+import type { ExtensionTool, ExtensionToolCall } from 'svarness';
 import { is, string } from 'valibot';
-import architecture from './index.ts';
-
-type Hooks = {
-	tool_call: ToolCallHandler;
-	tool_result: ToolResultHandler;
-	files_changed: FilesChangedHandler;
-};
+import architecture, { type Hooks } from './index.ts';
 
 async function workspace(t: TestContext, policy?: string) {
 	const dir = mkdtempDisposableSync(join(tmpdir(), 'architecture-'));
@@ -45,7 +31,6 @@ async function workspace(t: TestContext, policy?: string) {
 	const notices: string[] = [];
 	const hooks: Partial<Hooks> = {};
 	const tools = new Map<string, ExtensionTool>();
-	// SAFETY: the fixture supplies only the public API used by this extension.
 	setup({
 		cwd,
 		trusted: () => true,
@@ -53,21 +38,14 @@ async function workspace(t: TestContext, policy?: string) {
 		register_tool(tool) {
 			tools.set(tool.name, tool);
 		},
-		on<K extends keyof Hooks>(event: K, handler: Hooks[K]) {
+		on(event, handler) {
 			hooks[event] = handler;
 		},
-	} as ExtensionApi);
+	});
 
-	// SAFETY: the hooks use only ui.notify from the context.
 	const ctx = {
-		cwd,
-		signal,
-		ui: {
-			notify(text) {
-				notices.push(text);
-			},
-		},
-	} as ExtensionContext;
+		ui: { notify: (text: string) => notices.push(text) },
+	};
 
 	const before = async (call: ExtensionToolCall) => {
 		const result = await hooks.tool_call!(call, ctx);

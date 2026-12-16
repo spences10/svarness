@@ -1,5 +1,3 @@
-// The tools of a team: the coordinator's agent_* tools, and post and
-// agent_read for each agent.
 import {
 	workflow_tool_name,
 	type ExtraTool,
@@ -30,7 +28,6 @@ export const team_tool_names = [
 	'agent_read',
 ] as const;
 
-/** An agent cannot start agents or run workflow trials. */
 export const coordinator_tool_names: ReadonlySet<string> = new Set([
 	...team_tool_names,
 	workflow_tool_name,
@@ -56,7 +53,6 @@ const spawn_schema = v.object({
 	model: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	thinking: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	tools: v.optional(v.array(v.picklist(agent_tools))),
-	// Checked against the places the team has now (Team.open).
 	workspace: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 });
 
@@ -82,7 +78,6 @@ const post_schema = v.object({
 	to: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 });
 
-// One line per agent: name, status, and its latest posted status.
 const roster = (team: Team, names?: readonly string[]) =>
 	team.agents
 		.filter((agent) => !names?.length || names.includes(agent.name))
@@ -116,11 +111,6 @@ const read_tool = (team: Team) =>
 		},
 	);
 
-/**
- * Where an agent works, as the coordinator is told when it starts. Always
- * said: an agent on this machine is the default, so a result that stays
- * quiet about the place cannot be told apart from one in a sandbox.
- */
 const place_text = (agent: { branch?: string; sandbox?: string }) => {
 	if (agent.sandbox) {
 		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys never enter it. Changes come back on branch ${agent.branch} when it is stopped`;
@@ -132,8 +122,6 @@ const place_text = (agent: { branch?: string; sandbox?: string }) => {
 	return ' on this machine, in this checkout';
 };
 
-// The places an agent can work, offered only when there is a choice.
-// Sandbox providers are listed only when ready (Team.sandbox_providers).
 function workspace_parameter(team: Team): JsonObject {
 	const sandboxes = team.sandbox_providers;
 
@@ -235,10 +223,6 @@ const wait_tool = (team: Team) =>
 		},
 	);
 
-/**
- * The coordinator's tools. `models` says which models and thinking levels
- * agent_spawn may choose; absent, agents use the coordinator's.
- */
 export function coordinator_tools(
 	team: Team,
 	models?: () => string,
@@ -281,7 +265,6 @@ export function coordinator_tools(
 	];
 }
 
-/** The tools of the agent named `name`: post and agent_read. */
 export function agent_own_tools(
 	team: Team,
 	name: string,

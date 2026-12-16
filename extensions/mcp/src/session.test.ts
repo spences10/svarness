@@ -128,7 +128,6 @@ test('load: trusted, project entries add servers and replace by name', () => {
 		['c', 'project', 'new', true],
 	]);
 	expect(untrusted).toEqual([]);
-	// d names no server and is not a full entry either.
 	expect(problems).toHaveLength(1);
 	expect(problems[0]).toContain('"d"');
 });
@@ -247,10 +246,8 @@ const sum_tool: JsonObject = {
 	inputSchema: { properties: { a: { type: 'number' } } },
 };
 
-// The answer a fake server gives to one request.
 type Answer = (method: string, params: JsonObject) => JsonObject;
 
-// A server on the other end of an in-memory transport.
 function fake_server(
 	tools: JsonObject[],
 	call: (params: JsonObject) => JsonObject,
@@ -658,7 +655,6 @@ test('session: set_enabled turns a server off and on, saved in its mcp.json', as
 	expect(JSON.parse(readFileSync(files.user, 'utf8'))).toEqual({
 		mcpServers: { files: { command: 'unused', enabled: false } },
 	});
-	// A new session reads it from the file.
 	expect(load_mcp(files, dir, {}).servers[0]!.enabled).toBe(false);
 
 	await s.set_enabled('files', true);

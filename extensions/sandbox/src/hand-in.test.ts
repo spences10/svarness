@@ -35,10 +35,8 @@ const base = await mkdtemp(join(tmpdir(), 'svarness-hand-in-'));
 const outside = join(base, 'outside.txt');
 const signal = new AbortController().signal;
 
-// Longer than a tar header holds, and not ASCII.
 const long_name = `deep/${'ü'.repeat(40)}/${'n'.repeat(90)}.md`;
 
-// Every file under `dir`, symlinks not followed, as path → contents.
 async function walk(
 	dir: string,
 	prefix = '',
@@ -80,29 +78,22 @@ async function checkout() {
 	await write('src/app.ts', 'export {};\n');
 	await write('src/old.ts', 'old\n');
 	await write('was-file.txt', 'a file in HEAD\n');
-	// Tracked dotfiles and keys go in like any other file.
 	await write('config/.env', env_text);
 	await write('keys/server.pem', 'pem\n');
 	await run_git(repo, ['add', '-A']);
 	await run_git(repo, ['commit', '-q', '-m', 'first']);
 
-	// Uncommitted changes.
 	await write('README.md', 'readme, edited\n');
 	await write('notes.md', 'notes\n');
 	await write(long_name, 'long\n');
 	await rm(join(repo, 'src/old.ts'));
 	await run_git(repo, ['add', 'notes.md']);
-	// Untracked dotfiles, at the top and in a subfolder.
 	await write('.env', env_text);
 	await write('deep/er/.env.local', 'local\n');
-	// Ignored.
 	await write('dist/out.js', 'built\n');
-	// Symlinks, to a file in the repository and to one outside it.
 	await symlink('.env', join(repo, 'env-link'));
 	await symlink(outside, join(repo, 'deep/outside-link'));
-	// A second name for a file.
 	await link(join(repo, '.env'), join(repo, 'twice.txt'));
-	// A tracked path that is no longer a regular file.
 	await rm(join(repo, 'was-file.txt'));
 	execFileSync('mkfifo', [join(repo, 'was-file.txt')]);
 
@@ -159,7 +150,6 @@ describe('hand-in', () => {
 			'env-link': '-> .env',
 			'deep/outside-link': `-> ${outside}`,
 		});
-		// With the history sent, only what differs from HEAD is uploaded.
 		expect(handed.history.sent).toBe(true);
 		expect(handed.files).toBe(8);
 	});
@@ -173,7 +163,6 @@ describe('hand-in', () => {
 				sent: false,
 			});
 
-		// Git's objects are compressed: read them back.
 		const objects = await sandbox.shell(
 			'git cat-file --batch-all-objects --batch',
 		);
@@ -212,7 +201,6 @@ describe('hand-in', () => {
 			'Test <test@example.com> / Test <test@example.com>',
 		);
 
-		// Keep the shared baseline untouched when the agent makes a commit.
 		const { sandbox: agent } = await handoff(repo, 'identity');
 
 		const own = await agent.shell(
@@ -435,7 +423,6 @@ test('without a git identity the placeholder is used, and the hand-in says so', 
 			'-m',
 			'first',
 		]);
-		// Uncommitted, so the sandbox makes a baseline commit of its own.
 		await writeFile(join(bare, 'b.txt'), 'b\n');
 
 		const { sandbox, hand_in: handed } = await handoff(bare, 'delta');

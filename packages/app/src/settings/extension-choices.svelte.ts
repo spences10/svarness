@@ -31,8 +31,6 @@ export type ExtensionChoiceRow = {
 	cycle(step: number): void;
 };
 
-// One file's choices. The getters work during setup, but F2 sees nothing
-// until the whole file has loaded successfully.
 export function extension_choices(
 	id: string,
 	store: SettingsStore | undefined,

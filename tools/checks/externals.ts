@@ -1,7 +1,6 @@
 import { isBuiltin } from 'node:module';
 import { external_owners, type PackagePolicy } from './policy.ts';
 
-/** Runtime built-ins, including bare Node module names. */
 export function is_runtime_builtin(specifier: string) {
 	return (
 		isBuiltin(specifier) ||
@@ -10,7 +9,6 @@ export function is_runtime_builtin(specifier: string) {
 	);
 }
 
-/** The npm package a bare import specifier refers to. */
 export function package_of(specifier: string) {
 	const parts = specifier.split('/');
 
@@ -19,7 +17,6 @@ export function package_of(specifier: string) {
 		: parts[0]!;
 }
 
-/** Why `importer` may not use third-party `name`, or undefined. */
 export function external_violation(
 	importer: string,
 	name: string,
@@ -36,7 +33,6 @@ export function external_violation(
 
 		if (!matches) continue;
 
-		// The first matching rule decides, so specific rules come first.
 		return rule.owners.includes(importer)
 			? undefined
 			: `${name} belongs to ${rule.owners.join(', ')}: ${rule.reason}.`;

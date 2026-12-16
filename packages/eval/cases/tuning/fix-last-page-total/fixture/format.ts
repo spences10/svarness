@@ -1,4 +1,3 @@
-// Labels the range of items a page shows, for the listing footer.
 export function format_range(
 	page: number,
 	page_size: number,

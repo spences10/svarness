@@ -36,7 +36,6 @@ export const view_tools: Tool[] = [
 	},
 ];
 
-// What is wrong with the arguments, or undefined when they are usable.
 function argument_problem(call: ToolCall) {
 	const args = call.arguments;
 

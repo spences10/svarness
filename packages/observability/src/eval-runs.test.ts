@@ -8,7 +8,6 @@ const label = { suite: 's', case_name: 'c', attempt: 1, model: 'm' };
 test('a version 1 database upgrades with its events kept, and can label eval runs', () => {
 	const db = open_database(':memory:');
 
-	// The tables as version 1 shipped them: no eval_runs.
 	db.exec(
 		'CREATE TABLE schema_versions (module TEXT PRIMARY KEY, version INTEGER NOT NULL)',
 	);

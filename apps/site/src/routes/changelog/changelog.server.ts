@@ -1,7 +1,6 @@
 import { site } from '#lib/site.ts';
 import { render_html } from 'mdsvex/runtime';
 
-/** Leave the change first and turn its Changesets prefix into a commit link. */
 function changes_html(markdown: string) {
 	const html = render_html(
 		markdown.replace(
@@ -10,7 +9,6 @@ function changes_html(markdown: string) {
 		),
 	);
 
-	// mdsvex preserves raw HTML. Only publish plain formatting and HTTPS links.
 	const unsupported =
 		/<(?!\/?(?:h3|ul|ol|li|p|code|pre|strong|em|del)>|a href="https:\/\/[^"<>]+">|\/a>)/;
 
@@ -22,7 +20,6 @@ function changes_html(markdown: string) {
 	return html;
 }
 
-/** Changesets prepends releases, newest first. No tag means no date. */
 export function release_notes(source: string, tags: string) {
 	const dates = new Map(
 		[...tags.matchAll(/^svarness@(\S+) (\d{4}-\d{2}-\d{2})$/gm)].map(

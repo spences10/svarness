@@ -4,33 +4,23 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { cases_folder } from './case-schema.ts';
 import { git_output } from './git.ts';
 
-/** A file write a session recorded: the text before it (null: none). */
 export type RecordedChange = {
 	path: string;
 	before: string | null;
-	// Too large to keep: the text before is unknown.
 	omitted?: boolean;
 };
 
 export type StartPatch = {
-	// `HEAD` of the workspace's repository now.
 	commit: string;
-	// A patch `git apply` accepts at the repository's root, from `commit`.
 	patch: Buffer;
 	files: number;
-	// Recorded paths outside the repository, left out of the patch.
 	outside: string[];
-	// Recorded paths excluded by the project's ignore rules or case folder.
 	excluded: number;
-	// Paths from the repository's root that were untracked and not
-	// ignored, and are copied into the patch in full. Not the files the
-	// turn created.
 	untracked: string[];
 };
 
 const forward = (path: string) => path.split(sep).join('/');
 
-// Where `path` is from the repository's root, or undefined outside it.
 function repo_path(
 	top: string,
 	workspace: { given: string; real: string },
@@ -47,7 +37,6 @@ function repo_path(
 		: forward(rel);
 }
 
-// Puts what the file said at the start into the index file `env` names.
 async function set_start_text(
 	top: string,
 	rel: string,
@@ -97,9 +86,6 @@ async function set_start_text(
 	);
 }
 
-// update-index --cacheinfo bypasses Git's ignore rules and the case
-// exclusion on git add. Filter before writing any recorded blobs. Ask
-// Git with the real index so tracked files matching an ignore rule stay.
 async function exclude_paths(
 	top: string,
 	cases: string,
@@ -112,7 +98,6 @@ async function exclude_paths(
 			starts.delete(path);
 
 	if (starts.size) {
-		// `./` makes a leading colon literal, not pathspec magic.
 		const ignored = await git_output(
 			top,
 			['check-ignore', '-z', '--stdin'],
@@ -131,9 +116,6 @@ async function exclude_paths(
 	return count - starts.size;
 }
 
-// `git add -A` treats even a negative pathspec under an ignored
-// .svarness as an explicit request to add it. Update tracked paths
-// separately and let ls-files select only non-ignored additions.
 async function stage_workspace(
 	top: string,
 	kept: string,
@@ -164,24 +146,9 @@ async function stage_workspace(
 		{ env, input: additions },
 	);
 
-	// Files staged by the user are new to HEAD, but not untracked.
 	return git_output(top, list);
 }
 
-/**
- * Reconstruct the start of a turn as a patch from the current `HEAD`:
- * the working tree (tracked changes and non-ignored untracked files)
- * with each included path put back to the text it had before its
- * first recorded change. `changes` are the
- * writes of that turn and every later one, oldest first.
- *
- * It builds the tree in a temporary index file and writes blobs to the
- * object database; the working tree and the repository's own index
- * are not touched. The case folders of the project are left out, so a
- * second saved case does not carry the first.
- *
- * Unrecorded writes (e.g. `run_command`) may remain in the result.
- */
 export async function start_patch(
 	workspace: string,
 	changes: readonly RecordedChange[],

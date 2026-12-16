@@ -4,7 +4,6 @@ import type { ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { settings_pick } from './settings-pick.ts';
 
-// A list to pick from; back returns to the settings panel.
 export type PickList = {
 	kind: 'model' | 'provider' | 'logout';
 	title: string;
@@ -12,24 +11,17 @@ export type PickList = {
 	back: boolean;
 };
 
-// What the flow needs from the app.
 export type PickHost = {
 	settings: () => Settings;
-	// Providers and models; absent in the offline demo.
 	models: () => ModelServices | undefined;
-	// Shows the pick list, the settings panel, or nothing.
 	show: (panel: 'pick' | 'settings' | undefined) => void;
-	// Shows why a list could not open or a choice failed.
 	report: (message: string) => void;
 	notice: (text: string) => void;
 	logout: (id: string) => void;
 };
 
-// The model, provider and log-out lists, opened by a command or from a
-// row of the settings panel. Choosing a provider goes on to its models.
 export class PickFlow {
 	list = $state.raw<PickList>();
-	// The settings row to focus when the settings panel shows again.
 	settings_focus = $state<'provider' | 'model'>();
 
 	readonly #host: PickHost;

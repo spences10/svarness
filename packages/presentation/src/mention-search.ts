@@ -38,9 +38,6 @@ export function mention_index(entries: readonly string[]) {
 
 type Entry = ReturnType<typeof mention_index>[number];
 
-// Both strings are lowercase. Prefer a whole substring; otherwise match
-// letters in order, penalising gaps less at the start of a path or word.
-// Only visible rows collect offsets for highlighting.
 function fuzzy_score(
 	text: string,
 	query: string,
@@ -132,8 +129,6 @@ export function mention_results(
 		.map((hit) => hit.entry);
 }
 
-// Match in path order, then draw the filename first. A match can cross the
-// separator (uicmd in ui/command.ts), even though the columns are reversed.
 export function mention_line(entry: Entry, query: string) {
 	const needle = query.toLowerCase();
 	const hits = new Set<number>();

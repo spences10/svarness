@@ -3,7 +3,6 @@ import type { EventColumns } from './columns.ts';
 
 export type Where = { workspace: string; session_id: string };
 
-// An event with its place in the log.
 export type LoggedEvent = Where &
 	EventColumns & {
 		turn_id: string;
@@ -17,8 +16,6 @@ const insert_sql = `INSERT INTO events
 	duration_ms, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-// Writes events, all of a call in one transaction: either every row is
-// stored or none.
 export function row_writer(db: Database) {
 	const insert = db.prepare(insert_sql);
 
@@ -51,7 +48,6 @@ export function row_writer(db: Database) {
 	});
 }
 
-// What an eval attempt's session is labelled with.
 export type EvalLabel = {
 	session_id: string;
 	eval_run_id: string;
@@ -61,7 +57,6 @@ export type EvalLabel = {
 	model: string;
 };
 
-// Writes the label of a session, replacing an earlier one.
 export function label_writer(db: Database, now: () => number) {
 	const insert = db.prepare(`INSERT OR REPLACE INTO eval_runs
 		(session_id, eval_run_id, suite, case_name, attempt, model, started_at)
@@ -79,9 +74,6 @@ export function label_writer(db: Database, now: () => number) {
 		);
 }
 
-// The newest run of a turn recorded for a prompt, and the sequence its next
-// row takes. A rewound prompt sent again has two runs; the newest is the
-// one that is current.
 export function run_finder(db: Database) {
 	const find = db.prepare<
 		{ turn_id: string; next: number },

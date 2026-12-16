@@ -63,7 +63,6 @@ const stores_for = (db: Database) =>
 		(t) => t,
 	);
 
-// Each session has one turn, an undoable edit and telemetry. Ages are in days.
 function setup(ages: Record<string, number>) {
 	const db = open_database(':memory:');
 	onTestFinished(() => db.close());

@@ -44,7 +44,6 @@
 
 	beforeNavigate(() => (open = null));
 
-	/** Keep source lists in the document and visible to full-text searches. */
 	function fold_sources(article: HTMLElement) {
 		if (page.url.searchParams.has(find_parameter)) return;
 
@@ -72,8 +71,6 @@
 		};
 	}
 
-	/** mdsvex highlights shell commands at build time. Change the text
-	 * inside the tokens without replacing the markup or heading ids. */
 	function show_commands(article: HTMLElement) {
 		const manager = package_manager.current;
 		const changed: [Text, string][] = [];
@@ -107,7 +104,6 @@
 		};
 	}
 
-	/** Shows what a search found here, until the next page. */
 	function show_found(article: Element) {
 		const { hash } = page.url;
 

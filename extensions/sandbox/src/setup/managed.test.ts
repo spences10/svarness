@@ -8,7 +8,6 @@ import {
 	type SandboxTime,
 } from './managed.ts';
 
-// A provider that records stops and can be told to fail an open.
 function recording() {
 	const stopped: string[] = [];
 	let fail = false;

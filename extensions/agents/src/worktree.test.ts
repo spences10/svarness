@@ -17,7 +17,6 @@ const kept = {
 	diffstat: ' a.txt | 1 +',
 };
 
-// An agent's own checkout whose close the test watches.
 function checkout() {
 	const { branch } = kept;
 	const { writer } = memory_writer();
@@ -119,7 +118,6 @@ test("a sandbox replaces every port and leaves none of the parent's", () => {
 	);
 
 	expect(options.writer).toBe(own.writer);
-	// The sandbox gave no shell: the parent's would run on this machine.
 	expect(options.shell).toBeUndefined();
 	expect(asked).toEqual([tools]);
 	expect(options.extra_tools?.()).toEqual([]);
@@ -297,7 +295,6 @@ test('a failed hand-back tells the coordinator the sandbox was kept', async () =
 	team.dispose();
 });
 
-// A team whose agent's model fails at once, in a checkout `close` settles.
 function failing(
 	close: ReturnType<typeof checkout>['opened']['close'],
 	options: Partial<TeamOptions> = {},

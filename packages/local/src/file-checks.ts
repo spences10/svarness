@@ -1,5 +1,3 @@
-// Limits, checks and messages the model's file tools share, here and in
-// a sandbox (extensions/sandbox/src/tools.ts).
 import { write_bytes } from '@svarness/domain';
 import { relative } from 'node:path';
 
@@ -16,7 +14,6 @@ export function has_control(
 
 		if (code >= 32 && code !== 127) continue;
 
-		// Text files can contain tabs, LF, form feed, and CR; paths cannot.
 		if (
 			allow_text_whitespace &&
 			(code === 9 || code === 10 || code === 12 || code === 13)
@@ -29,7 +26,6 @@ export function has_control(
 	return false;
 }
 
-// Compare-and-swap and undo must be able to read back exactly this text.
 export function writable_bytes(text: string) {
 	if (!text.isWellFormed() || has_control(text, true))
 		throw new Error('Expected UTF-8 text, not binary data.');
@@ -53,7 +49,6 @@ export const missing_error =
 
 export const file_error = 'Expected a file path.';
 
-// True when `path` is `root` or under it. Both are absolute.
 export function inside(path: string, root: string) {
 	const rel = relative(root, path);
 

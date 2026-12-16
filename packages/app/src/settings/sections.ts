@@ -1,10 +1,6 @@
 import { approval_fields } from './approval-fields.ts';
 import { display_fields } from './display-fields.ts';
 
-// The sections of the settings panel's first screen (rows.ts):
-// most used first. Each row key belongs to exactly one section; the
-// order here is the order on screen. settings.test.ts fails for a row
-// left out. Search ignores sections and lists matching rows flat.
 export const settings_sections = [
 	{
 		id: 'model',
@@ -94,7 +90,6 @@ export const extensions_section = {
 	hint: 'Turn extensions on or off. Changes marked * take effect on /reload.',
 } as const;
 
-// The section a row key is in.
 export function section_of(key?: string) {
 	if (key?.startsWith('extension:')) return extensions_section;
 

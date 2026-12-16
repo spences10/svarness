@@ -8,8 +8,6 @@ type KeyOwner = { file: string; handler: ExtensionKeyHandler };
 
 type HeldKey = { listeners: KeyOwner[]; owner?: KeyOwner };
 
-// A hold can be recognised on a repeat. An unclaimed quick tap still
-// needs a release, but only listeners present at the press should see it.
 export class ExtensionKeys {
 	readonly #held = new Map<string, HeldKey>();
 

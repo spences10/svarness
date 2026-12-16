@@ -1,7 +1,3 @@
-// Provider token formats and the marker labels masking produces. Ported
-// from pi-redact (github.com/spences10/my-pi, packages/pi-redact).
-
-/** UTF-16 offsets into the original text, with an exclusive end. */
 export type RedactionSpan = {
 	start: number;
 	end: number;
@@ -11,12 +7,9 @@ export type RedactionSpan = {
 type SecretPattern = {
 	name: string;
 	pattern: RegExp;
-	// The capture group that is the secret; absent: the whole match.
 	value_group?: number;
 };
 
-// Boundaries prevent restarting a failed variable-length match inside the
-// same token (notably JWT and URI schemes). No secret prefix is kept.
 export const secret_patterns: readonly SecretPattern[] = [
 	{
 		name: 'AWS Access Key',
@@ -108,7 +101,6 @@ export const secret_patterns: readonly SecretPattern[] = [
 		name: 'Connection String with Password',
 		pattern:
 			/(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/([^:\s/?#@]*:[^@\s/?#]+)@/dgi,
-		// The user and password; the scheme and host stay.
 		value_group: 1,
 	},
 	{
@@ -119,7 +111,6 @@ export const secret_patterns: readonly SecretPattern[] = [
 	},
 ];
 
-// Every label a marker can carry.
 const marker_labels = [
 	...secret_patterns.map(({ name }) => name),
 	'Known Secret',
@@ -134,11 +125,9 @@ export function escape_regexp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// What replaces a secret: the label says what kind it was.
 export const redaction_marker = (label: string) =>
 	`[REDACTED:${label}]`;
 
-// A marker this module produces; `[REDACTED:invented]` is not one.
 export const marker_pattern = new RegExp(
 	`\\[REDACTED:(?:${marker_labels.map(escape_regexp).join('|')})\\]`,
 	'g',
@@ -149,13 +138,10 @@ const whole_marker = new RegExp(`^${marker_pattern.source}$`);
 export const is_redaction_marker = (value: string) =>
 	whole_marker.test(value);
 
-// Markers and shell or template references, which name a value without
-// being one.
 export const is_placeholder = (value: string) =>
 	is_redaction_marker(value) ||
 	/^\$\{|^\$\([\s\S]*\)$|^\$[A-Za-z_][A-Za-z0-9_]*$/.test(value);
 
-// Spans for the provider formats in the text.
 export function find_pattern_spans(text: string): RedactionSpan[] {
 	const spans: RedactionSpan[] = [];
 

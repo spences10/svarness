@@ -30,7 +30,6 @@ Options for improve (svarness proposes a harness change and gates it):
 
 Real runs call your model providers and bill your account.`;
 
-// This repository's cases and results, as `pnpm run eval` has always used.
 const repo_defaults = {
 	cases: () => join(import.meta.dirname, '..', 'cases', 'tuning'),
 	results: (workspace: string) => join(workspace, 'eval-results'),
@@ -39,7 +38,6 @@ const repo_defaults = {
 
 const [command, ...rest] = process.argv.slice(2);
 
-// `pnpm --dir` moves the process; paths are read from where it started.
 const start_dir = process.env.PWD ?? process.cwd();
 
 try {

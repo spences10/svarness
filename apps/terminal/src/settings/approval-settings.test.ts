@@ -14,7 +14,6 @@ async function approvals(
 	width: number,
 	initial: ApprovalKey = approval_fields[0].key,
 ) {
-	// Asking for a row opens its folded section.
 	const ui = await testRender(SettingsPanel, {
 		width,
 		height: 25,

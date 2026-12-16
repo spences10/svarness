@@ -1,4 +1,3 @@
-// The diagnostics of the files a turn changed, as markdown for the reply.
 import { diagnostics_report } from '@svarness/core';
 import {
 	check_files,
@@ -7,8 +6,6 @@ import {
 } from './diagnostics.ts';
 import type { LspSession } from './session.ts';
 
-// Undefined when no changed file has a language server, or when the only
-// news is a server that was reported before.
 export async function report_changes(
 	session: LspSession,
 	files: readonly string[],

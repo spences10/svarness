@@ -44,7 +44,6 @@ test.each([60, 120])(
 
 		const { keys, frame } = await render_extension(runtime, width);
 
-		// The picker types `/mcp `, then Enter runs it.
 		await keys.typeText('/mcp');
 		keys.pressEnter();
 		await frame('/mcp  ');
@@ -63,7 +62,6 @@ test.each([60, 120])(
 		expect(session.tools()).toEqual([]);
 		await login();
 
-		// A browser on another machine cannot follow the loopback redirect.
 		const answer = await fetch(page, { redirect: 'manual' });
 		await keys.typeText(answer.headers.get('location')!);
 		keys.pressEnter();
@@ -74,7 +72,6 @@ test.each([60, 120])(
 	},
 );
 
-// A real stdio child marks both launch and EOF in its workspace.
 const server = `
 import { appendFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';

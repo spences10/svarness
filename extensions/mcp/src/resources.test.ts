@@ -40,7 +40,6 @@ function reply(
 	return answer(method, params);
 }
 
-// A server that offers `capabilities` and answers with `answer`.
 function fake_server(capabilities: JsonObject, answer: Answer) {
 	const pair = createInMemoryTransportPair();
 

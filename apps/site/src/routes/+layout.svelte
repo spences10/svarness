@@ -20,14 +20,12 @@
 		)
 			return;
 
-		// Let SvelteKit swap pages between the browser's two snapshots.
 		return new Promise<void>((resume) => {
 			const transition = document.startViewTransition(async () => {
 				resume();
 				await complete;
 			});
 
-			// A second navigation can skip an in-flight animation.
 			transition.ready.catch(() => {});
 		});
 	});

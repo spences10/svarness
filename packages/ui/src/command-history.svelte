@@ -23,7 +23,6 @@
 	const { Text } = get_primitives();
 </script>
 
-<!-- A teammate's past commands: read-only, nothing here runs. -->
 <ClickRow
 	summary={commands_summary(commands)}
 	{theme}

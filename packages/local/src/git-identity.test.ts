@@ -28,7 +28,6 @@ beforeEach(() => {
 		mkdtempSync(join(tmpdir(), 'svarness-identity-test-')),
 	);
 	data = mkdtempSync(join(tmpdir(), 'svarness-identity-data-'));
-	// No identity from the machine running the tests.
 	process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 	process.env.GIT_CONFIG_NOSYSTEM = '1';
 	process.env.GIT_CONFIG_COUNT = '0';
@@ -122,7 +121,6 @@ test('a merge commit is by the user', async () => {
 	writeFileSync(join(tree.root, 'd.txt'), 'agent\n');
 	const result = await tree.close();
 
-	// The checkout moves on, so the merge is not a fast-forward.
 	writeFileSync(join(repo, 'c.txt'), 'diverge\n');
 	git(repo, 'add', '.');
 	git(repo, 'commit', '-q', '-m', 'diverge');

@@ -1,4 +1,3 @@
-<!-- Copies a value and says so for two seconds. -->
 <script lang="ts">
 	import { chrome_copy } from '#lib/messaging.ts';
 	import { onDestroy } from 'svelte';

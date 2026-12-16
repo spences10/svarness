@@ -1,19 +1,9 @@
-// The test projects `vp test` runs (see `test.projects` in the root
-// vite.config.ts): one per package that has tests, so each keeps its
-// own root, setup and Node flags. apps/site is not one: SvelteKit
-// writes .svelte-kit into the folder the run starts in, so its tests run
-// from its own folder (`pnpm run test` does both). Run one with
-// `pnpm exec vp test run --project <dir>`, for example `packages/core`.
 import { fileURLToPath } from 'node:url';
 import type { TestProjectInlineConfiguration } from 'vitest/config';
 import { svelte_tests } from './svelte.ts';
 
 const setup = [fileURLToPath(import.meta.resolve('./matchers.ts'))];
 
-// OpenTUI loads its native library through `node:ffi`, and the terminal
-// app's components render with its renderer, which `svelte` only
-// resolves to under the `svelte-custom-renderer` condition (what
-// `opentui-svelte/register` sets when the app runs).
 const terminal_flags = [
 	'--experimental-ffi',
 	'--disable-warning=ExperimentalWarning',

@@ -5,7 +5,6 @@ const semver =
 	/^(\d+\.\d+\.\d+)(?:-([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*))?(?:\+[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?$/;
 
 function exact_version(version: string) {
-	// npm's semver parser limits the input and the three core numbers.
 	if (version.length > 256) return false;
 
 	const match = version.match(semver);
@@ -18,7 +17,6 @@ function exact_version(version: string) {
 	if (!numbers.every((n) => Number.isSafeInteger(Number(n))))
 		return false;
 
-	// Only build metadata allows leading zeros on numeric identifiers.
 	return !numbers
 		.concat(prerelease?.split('.') ?? [])
 		.some((part) => /^0\d+$/.test(part));

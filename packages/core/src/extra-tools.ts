@@ -1,7 +1,5 @@
 import type { ChatMessage, ExtraTool } from '@svarness/domain';
 
-// An extension's tools as one reply offers them: what a call shows the user
-// is added to the reply's text, if the reply is still running.
 export function reply_tools(
 	tools: readonly ExtraTool[],
 	reply: () => ChatMessage,

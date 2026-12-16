@@ -1,26 +1,20 @@
-// Highlight complete JSON tool results and shell output from one source file.
 import { max_output_chars, type CommandRun } from '@svarness/domain';
 import { code_lines, path_language } from './code-lines.ts';
 import type { Segment } from './highlight.ts';
 
 export type SourceOutput = {
 	language: string;
-	// Every line starts with a number and a tab (`cat -n`): kept as a
-	// muted gutter, and not given to the highlighter.
 	numbered: boolean;
 };
 
 export type SourceRow = { gutter: string; segments: Segment[] };
 
-// Nothing the shell would expand, join, redirect or continue, even in quotes.
 const unsafe = /[|;&<>$`\\(){}*?[\]~!#\n\r]/;
 
-// A line range the sed script prints: 5p, 1,40p, 10,$p.
 const sed_range = /^(\d+|\$)(,(\d+|\$))?p$/;
 
 const word = /'([^']*)'|"([^"]*)"|[^\s'"]+/g;
 
-// The command's words, or nothing when it has more than plain words.
 function words(command: string): string[] | undefined {
 	if (unsafe.test(command)) return undefined;
 
@@ -29,8 +23,6 @@ function words(command: string): string[] | undefined {
 	return [...command.matchAll(word)].map((m) => m[1] ?? m[2] ?? m[0]);
 }
 
-// The one file a cat, head, tail or sed -n command prints, when its
-// arguments leave the file's lines as they are.
 function shown_file(args: string[]): string | undefined {
 	const [name, ...rest] = args;
 	const files: string[] = [];
@@ -63,8 +55,6 @@ function shown_file(args: string[]): string | undefined {
 
 const numbered_line = /^ *\d+\t/;
 
-// Only highlight successful runs. For shell commands, exclude pipelines,
-// globs, multiple files and output cut at its start.
 export function source_output(
 	run: Pick<
 		CommandRun,
@@ -95,15 +85,12 @@ export function source_output(
 	const lines = run.output.replace(/\n$/, '').split('\n');
 	const numbered = lines.every((l) => numbered_line.test(l));
 
-	// Some lines numbered and some not is not a gutter this knows.
 	if (!numbered && lines.some((l) => numbered_line.test(l)))
 		return undefined;
 
 	return { language, numbered };
 }
 
-// The output as rows, one per line, highlighted as one text so a block
-// comment colours across its lines.
 export function source_rows(
 	output: string,
 	source: SourceOutput,
