@@ -19,7 +19,31 @@ export const theme_field = (palettes = themes) =>
 		})),
 	}) as const;
 
+const git_styles = [
+	{ value: 'accent', label: 'Accent' },
+	{ value: 'muted', label: 'Muted' },
+	{ value: 'plain', label: 'Plain' },
+] as const;
+
 export const display_fields = [
+	{
+		key: 'git_status',
+		label: 'Git status',
+		kind: 'choice',
+		hint: 'Branch and file counts on the composer border. Plain uses the normal text colour.',
+		options: [...git_styles, { value: 'off', label: 'Off' }],
+	},
+	{
+		key: 'git_diff',
+		label: 'Git diff',
+		kind: 'choice',
+		hint: 'Tracked lines added and removed since HEAD, including staged changes. Colour uses the theme’s addition and deletion colours.',
+		options: [
+			{ value: 'off', label: 'Off' },
+			{ value: 'colour', label: 'Colour' },
+			...git_styles,
+		],
+	},
 	{
 		key: 'activity_display',
 		label: 'Activity',
@@ -36,6 +60,18 @@ export const display_fields = [
 		kind: 'choice',
 		hint: 'Choose how inline statuses look in replies. Quiet uses muted text and a symbol instead of a fill.',
 		options: badge_styles,
+	},
+	{
+		key: 'diff_lines',
+		label: 'Inline diff',
+		hint: 'How many diff lines to show for each edit in the transcript.',
+		kind: 'choice',
+		options: [
+			{ value: '6', label: '6 lines' },
+			{ value: '12', label: '12 lines' },
+			{ value: '24', label: '24 lines' },
+			{ value: '0', label: 'Full' },
+		],
 	},
 	{
 		key: 'widget_width',

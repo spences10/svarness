@@ -3,7 +3,12 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { name_label } from '@svarness/app/status';
 import { string_width } from '@svarness/app/string-width';
 import { Conversation } from '@svarness/core';
+import { execFileSync } from 'node:child_process';
+import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
+import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import { frame_with, retry_frame_waits } from '../test/frames.ts';
@@ -31,9 +36,9 @@ test('the label is padded, cut to the room the title leaves, and hidden without 
 	).toBeLessThanOrEqual(40 - 4 - 17 - 1);
 });
 
-function services(name: string): AppServices {
-	// SAFETY: a render with no model reads only the name from the services.
-	return { session_name: () => name } as AppServices;
+function services(name: string, workspace = ''): AppServices {
+	// SAFETY: this fixture reads only the session name and workspace.
+	return { workspace, session_name: () => name } as AppServices;
 }
 
 // The app's composer, with `text` pasted into it. `pasted` is the frame the
@@ -43,20 +48,21 @@ async function composer_app(
 	width: number,
 	name = '',
 	text = '',
-	height = 24,
+	workspace = '',
 	reply: () => Promise<void> = async () => {},
 ) {
 	const chat = new Conversation({ model: { reply } });
+	const settings = new Settings();
 
 	const ui = await testRender(App, {
 		width,
-		height,
+		height: 24,
 		kittyKeyboard: true,
 		props: {
 			conversation: chat,
 			mode: 'Offline fixture',
-			services: services(name),
-			settings: new Settings(),
+			services: services(name, workspace),
+			settings,
 		},
 	});
 
@@ -72,6 +78,7 @@ async function composer_app(
 
 	return {
 		ui,
+		settings,
 		close: () => {
 			ui.renderer.destroy();
 			chat.dispose();
@@ -121,6 +128,135 @@ test('the session name sits at the right of the composer border, wide and narrow
 
 	const tiny = await composer_top(10, 'modular-app-features');
 	expect(tiny).not.toContain('modular');
+});
+
+function init_git(cwd: string) {
+	const git = (...args: string[]) =>
+		execFileSync('git', args, { cwd });
+
+	git('init', '-q', '-b', 'main');
+
+	return git;
+}
+
+test('the bottom border follows Git switches and clips long branches without moving the draft', async () => {
+	using repo = mkdtempDisposableSync(
+		join(tmpdir(), 'svarness-branch-'),
+	);
+
+	const git = init_git(repo.path);
+
+	const { ui, settings, close } = await composer_app(
+		84,
+		'Review',
+		'draft',
+		repo.path,
+	);
+
+	try {
+		const wide = await frame_with(ui, '⎇\u00a0main');
+		expect(wide).toMatch(/╰─\s⎇\smain\s─+╯/);
+		expect(composer_box(wide).top).toContain('Review');
+		git('switch', '-q', '-c', 'feature/a-long-branch-name');
+		await frame_with(ui, '⎇\u00a0feature/a-long-branch-name');
+		ui.resize(24, 24);
+
+		const narrow = await ui.waitForFrame((frame) =>
+			/╰─\s⎇\sfeature\/.*…\s─+╯/.test(frame),
+		);
+
+		expect(composer_box(narrow)).toMatchObject({
+			height: 4,
+			body: ['draft', ''],
+		});
+		git('switch', '-q', '-c', 'next');
+		await frame_with(ui, '⎇\u00a0next');
+		ui.resize(84, 24);
+		writeFileSync(join(repo.path, 'one'), 'staged');
+		git('add', 'one');
+		await frame_with(ui, 'next\u00a0●1');
+		writeFileSync(join(repo.path, 'one'), 'edited');
+		writeFileSync(join(repo.path, 'two'), 'untracked');
+		settings.preview_theme = 'Neon Afterglow';
+		const summary = '⎇\u00a0next\u00a0±1\u00a0●1\u00a0?1';
+		await frame_with(ui, summary);
+
+		const indicator = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans)
+			.find((span) => span.text.includes(summary));
+
+		expect(indicator?.fg.toInts()).toEqual(
+			RGBA.fromHex(settings.active_theme.accent).toInts(),
+		);
+		git('add', '-A');
+		const staged = await frame_with(ui, 'next\u00a0●2');
+		expect(staged).not.toContain('?1');
+	} finally {
+		close();
+	}
+});
+
+test('Git diff combines staged and unstaged edits and can stay visible without Git status', async () => {
+	using repo = mkdtempDisposableSync(
+		join(tmpdir(), 'svarness-diff-'),
+	);
+
+	const git = init_git(repo.path);
+	const file = join(repo.path, 'tracked');
+	writeFileSync(file, 'old\n');
+	git('add', 'tracked');
+	git(
+		'-c',
+		'user.name=t',
+		'-c',
+		'user.email=t@t',
+		'-c',
+		'commit.gpgsign=false',
+		'commit',
+		'-qm',
+		'fixture',
+	);
+	writeFileSync(file, 'staged\n');
+	git('add', 'tracked');
+	writeFileSync(file, 'staged\nmore\n');
+
+	const { ui, settings, close } = await composer_app(
+		84,
+		'',
+		'draft',
+		repo.path,
+	);
+
+	try {
+		const before = await frame_with(ui, '±1\u00a0●1');
+		expect(before).not.toContain('+2');
+		settings.set('git_status', 'muted');
+		settings.set('git_diff', 'colour');
+		await frame_with(ui, 'main\u00a0±1\u00a0●1\u00a0+2\u00a0-1');
+
+		const ink = (text: string) =>
+			ui
+				.captureSpans()
+				.lines.flatMap((line) => line.spans)
+				.find((span) => span.text.includes(text))
+				?.fg.toInts();
+
+		const theme = settings.active_theme;
+		expect(ink('⎇')).toEqual(RGBA.fromHex(theme.muted).toInts());
+		expect(ink('+2')).toEqual(RGBA.fromHex(theme.success).toInts());
+		expect(ink('-1')).toEqual(RGBA.fromHex(theme.danger).toInts());
+		settings.set('git_status', 'off');
+		settings.set('git_diff', 'plain');
+		ui.resize(24, 24);
+		await ui.waitForFrame((s) => /╰─\s\+2\s-1\s─+╯/.test(s));
+		expect(ink('+2')).toEqual(RGBA.fromHex(theme.text).toInts());
+		settings.set('git_diff', 'off');
+		const hidden = await ui.waitForFrame((s) => /╰─+╯/.test(s));
+		expect(hidden).toContain('draft');
+	} finally {
+		close();
+	}
 });
 
 test('a session without a title shows nothing on the border', async () => {
@@ -207,7 +343,7 @@ test('a narrow border fits the timer and hidden line count during a reply', asyn
 		44,
 		'modular-app-features',
 		'',
-		24,
+		'',
 		() => new Promise<void>(() => {}),
 	);
 

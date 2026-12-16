@@ -14,8 +14,13 @@ export {
 } from './git-identity.ts';
 
 export {
-	create_local_sources,
 	parse_status,
+	watch_git_status,
+	type GitSummary,
+} from './git-status.ts';
+
+export {
+	create_local_sources,
 	type LocalSourceOptions,
 } from './widgets.ts';
 

@@ -321,11 +321,10 @@
 			/>
 			<ComposerBox
 				{services}
-				{theme}
+				{settings}
 				{status}
 				terminal_height={dimensions.height}
-				agent_name={agents.viewed?.name ??
-					services?.saved_agent_name?.()}
+				agent={agents.viewed}
 				focused={!blocked()}
 				active={ready}
 				shell={composer.shell}

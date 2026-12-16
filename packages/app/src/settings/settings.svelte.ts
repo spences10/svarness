@@ -73,10 +73,7 @@ export type Field =
 			key:
 				| 'theme'
 				| ApprovalKey
-				| 'activity_display'
-				| 'badge_style'
-				| 'diff_lines'
-				| 'widget_width'
+				| (typeof display_fields)[number]['key']
 				| QueueChoice
 				| 'agent_limit'
 				| CompactionChoice
@@ -85,11 +82,6 @@ export type Field =
 				| 'project_context'
 				| 'suggest'
 				| 'auto_name'
-				| 'reduce_motion'
-				| 'splash'
-				| 'tab_title'
-				| 'title_spinner'
-				| 'spinner_speed'
 				| RequestChoice
 				| SandboxChoice
 				| ImageSettingKey
@@ -139,18 +131,6 @@ const comma_list = (text: string) =>
 export const fields: readonly Field[] = [
 	theme_field(),
 	...approval_fields,
-	{
-		key: 'diff_lines',
-		label: 'Inline diff',
-		hint: 'How many diff lines to show for each edit in the transcript.',
-		kind: 'choice',
-		options: [
-			{ value: '6', label: '6 lines' },
-			{ value: '12', label: '12 lines' },
-			{ value: '24', label: '24 lines' },
-			{ value: '0', label: 'Full' },
-		],
-	},
 	{
 		key: 'agent_limit',
 		label: 'Agents at once',
@@ -259,6 +239,8 @@ export class Settings {
 	set theme(name: string) {
 		this.#chosen = name;
 	}
+	git_status = $state('accent');
+	git_diff = $state('off');
 	activity_display = $state('compact');
 	badge_style = $state<string>(default_badge_style);
 	diff_lines = $state('12');

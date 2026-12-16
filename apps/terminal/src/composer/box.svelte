@@ -8,7 +8,8 @@
 		type ShellMode,
 	} from '@svarness/app/composer';
 	import type { AppServices } from '@svarness/app/services';
-	import type { Theme } from '@svarness/presentation';
+	import type { Settings } from '@svarness/app/settings/settings.svelte';
+	import type { AgentSource } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		LineNumberRenderable,
@@ -16,15 +17,15 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { use_dimensions } from '../dimensions.ts';
-	import ComposerName from './name.svelte';
+	import ComposerBorder from './border.svelte';
 
 	// The message box. It grows with the draft up to a third of the terminal,
 	// numbers the lines past a few, and counts the ones it cannot show on its
 	// top border, beside the status and the session name.
 	let {
 		services,
-		agent_name,
-		theme,
+		agent,
+		settings,
 		status,
 		terminal_height,
 		focused,
@@ -36,9 +37,15 @@
 		onsubmit,
 		onpaste,
 	}: {
-		services?: Pick<AppServices, 'session_name'>;
-		agent_name?: string;
-		theme: Theme;
+		services?: Pick<
+			AppServices,
+			'session_name' | 'workspace' | 'saved_agent_name'
+		>;
+		agent?: Pick<AgentSource, 'name' | 'branch'>;
+		settings: Pick<
+			Settings,
+			'active_theme' | 'git_status' | 'git_diff'
+		>;
 		// What the app is doing, on the left of the top border; "Ready" shows
 		// nothing.
 		status: string;
@@ -56,6 +63,12 @@
 		onsubmit: () => void;
 		onpaste: (event: PasteEvent) => void;
 	} = $props();
+
+	const theme = $derived(settings.active_theme);
+
+	const agent_name = $derived(
+		agent?.name ?? services?.saved_agent_name?.(),
+	);
 
 	let input: TextareaRenderable | undefined;
 
@@ -145,11 +158,13 @@
 	{height}
 	paddingX={1}
 >
-	<ComposerName
+	<ComposerBorder
 		name={agent_name ?? services?.session_name?.() ?? ''}
 		tinted={!!agent_name}
+		workspace={services?.workspace}
+		agent_branch={agent?.branch}
 		{title}
-		{theme}
+		{settings}
 	/>
 	<line-number
 		flexGrow={1}

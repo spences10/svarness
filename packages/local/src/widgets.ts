@@ -1,7 +1,7 @@
 import type { WidgetSource, WidgetValue } from '@svarness/domain';
-import { spawn } from 'node:child_process';
-import { watch } from 'node:fs';
 import { basename, dirname } from 'node:path';
+import { read_git_status } from './git-status.ts';
+import { debounced, watch_loader, watch_path } from './watch.ts';
 
 export type LocalSourceOptions = {
 	// The workspace root.
@@ -13,54 +13,6 @@ export type LocalSourceOptions = {
 export const file_display_lines = 200;
 const git_entries = 200;
 const git_listed = 100;
-
-// Runs `fn` once after `ms` of quiet. Nothing fires after `signal` aborts.
-function debounced(ms: number, fn: () => void, signal: AbortSignal) {
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	signal.addEventListener('abort', () => clearTimeout(timer), {
-		once: true,
-	});
-
-	return () => {
-		clearTimeout(timer);
-
-		if (!signal.aborted) timer = setTimeout(fn, ms);
-	};
-}
-
-// Calls `on_event` with the changed name (null when the platform did not say)
-// until `signal` aborts. Recursive where the platform supports it. The watcher
-// never keeps the process alive. False if nothing could be watched.
-function watch_path(
-	path: string,
-	recursive: boolean,
-	on_event: (name: string | null) => void,
-	signal: AbortSignal,
-) {
-	if (signal.aborted) return false;
-
-	for (const mode of recursive ? [true, false] : [false]) {
-		try {
-			const watcher = watch(
-				path,
-				{ recursive: mode, persistent: false },
-				(_event, name) =>
-					on_event(name === null ? null : String(name)),
-			);
-
-			watcher.on('error', () => watcher.close());
-			signal.addEventListener('abort', () => watcher.close(), {
-				once: true,
-			});
-
-			return true;
-		} catch {
-			/* try the next mode */
-		}
-	}
-
-	return false;
-}
 
 // Changes under .git other than HEAD and index are git's own bookkeeping, and
 // node_modules and our staged temp files are noise.
@@ -112,44 +64,32 @@ function file_source({
 			},
 		},
 		async start({ path }, emit, signal) {
-			let generation = 0;
-			let last = '';
+			const load = watch_loader<WidgetValue>(
+				async () => {
+					try {
+						const text = await read(path, signal);
+						const lines = text.replace(/\n$/, '').split('\n');
 
-			const publish = (value: WidgetValue) => {
-				const key = JSON.stringify(value);
-
-				if (key === last || signal.aborted) return;
-				last = key;
-				emit(value);
-			};
-
-			const load = async () => {
-				const mine = ++generation;
-				let value: WidgetValue;
-
-				try {
-					const text = await read(path, signal);
-					const lines = text.replace(/\n$/, '').split('\n');
-					value = {
-						status: 'ok',
-						text,
-						data: {
-							path,
-							lines: text ? lines.length : 0,
-							text: lines.slice(0, file_display_lines).join('\n'),
-						},
-					};
-				} catch (error) {
-					if (signal.aborted) return;
-					value = { status: 'error', text: read_error(error) };
-				}
-
-				if (mine === generation) publish(value);
-			};
+						return {
+							status: 'ok',
+							text,
+							data: {
+								path,
+								lines: text ? lines.length : 0,
+								text: lines.slice(0, file_display_lines).join('\n'),
+							},
+						};
+					} catch (error) {
+						return { status: 'error', text: read_error(error) };
+					}
+				},
+				emit,
+				signal,
+			);
 
 			await load();
 
-			if (!lexical_path(path)) return;
+			if (signal.aborted || !lexical_path(path)) return;
 			const name = basename(path);
 			const reload = debounced(100, () => void load(), signal);
 
@@ -177,100 +117,31 @@ function file_source({
 	};
 }
 
-type Captured = {
-	code: number | null;
-	stdout: string;
-	stderr: string;
-	unavailable: boolean;
-};
-
-// Runs a fixed argv without a shell. Output is bounded.
-function capture(
+async function git_value(
 	cwd: string,
-	argv: readonly string[],
 	signal: AbortSignal,
-): Promise<Captured> {
-	return new Promise((resolve) => {
-		const done = (extra: Partial<Captured> = {}) =>
-			resolve({
-				code: null,
-				stdout: '',
-				stderr: '',
-				unavailable: false,
-				...extra,
-			});
+): Promise<WidgetValue> {
+	const result = await read_git_status(cwd, signal);
 
-		if (signal.aborted) return done();
+	if ('error' in result)
+		return { status: 'error', text: result.error };
+	const { branch, entries } = result;
 
-		const child = spawn(argv[0], argv.slice(1), {
-			cwd,
-			stdio: ['ignore', 'pipe', 'pipe'],
-			env: {
-				...process.env,
-				LC_ALL: 'C',
-				GIT_OPTIONAL_LOCKS: '0',
-				GIT_TERMINAL_PROMPT: '0',
-			},
-		});
+	const shown = entries
+		.slice(0, git_listed)
+		.map((e) => `${e.status.padEnd(2)} ${e.path}`);
 
-		const stop = () => child.kill('SIGKILL');
-		signal.addEventListener('abort', stop, { once: true });
+	if (entries.length > git_listed)
+		shown.push(`… ${entries.length - git_listed} more`);
 
-		let stdout = '',
-			stderr = '';
-
-		child.stdout.setEncoding('utf8').on('data', (c: string) => {
-			if (stdout.length < 1_048_576) stdout += c;
-		});
-		child.stderr.setEncoding('utf8').on('data', (c: string) => {
-			if (stderr.length < 8192) stderr += c;
-		});
-		child.once('error', (error: NodeJS.ErrnoException) => {
-			signal.removeEventListener('abort', stop);
-			done({ unavailable: error.code === 'ENOENT' });
-		});
-		child.once('close', (code) => {
-			signal.removeEventListener('abort', stop);
-			done({ code, stdout, stderr });
-		});
-	});
+	return {
+		status: 'ok',
+		text:
+			`On branch ${branch}\n` +
+			(shown.join('\n') || 'Working tree clean.'),
+		data: { branch, entries: entries.slice(0, git_entries) },
+	};
 }
-
-export type GitEntry = { status: string; path: string };
-
-export function parse_status(output: string) {
-	const lines = output.split('\n').filter(Boolean);
-	let branch = '(unknown)';
-	const entries: GitEntry[] = [];
-
-	for (const line of lines) {
-		if (line.startsWith('## ')) {
-			branch = line
-				.slice(3)
-				.replace(/^No commits yet on /, '')
-				.replace(/\.\.\..*$/, '')
-				.replace(/ \[.*\]$/, '');
-			continue;
-		}
-
-		entries.push({
-			status: line.slice(0, 2).trim() || '?',
-			path: line.slice(3),
-		});
-	}
-
-	return { branch, entries };
-}
-
-const git_argv = [
-	'git',
-	'--no-optional-locks',
-	'-c',
-	'core.fsmonitor=false',
-	'status',
-	'--porcelain=v1',
-	'-b',
-] as const;
 
 function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 	return {
@@ -279,55 +150,12 @@ function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 			'`git status` of the workspace, refreshed when files change.',
 		args: {},
 		async start(_args, emit, signal) {
-			let generation = 0;
-			let last = '';
+			const load = watch_loader(
+				() => git_value(cwd, signal),
+				emit,
+				signal,
+			);
 
-			const publish = (value: WidgetValue) => {
-				const key = JSON.stringify(value);
-
-				if (key === last || signal.aborted) return;
-				last = key;
-				emit(value);
-			};
-
-			const load = async () => {
-				const mine = ++generation;
-				const result = await capture(cwd, git_argv, signal);
-
-				if (signal.aborted || mine !== generation) return;
-
-				if (result.unavailable)
-					return publish({
-						status: 'error',
-						text: 'git is not available.',
-					});
-
-				if (result.code !== 0)
-					return publish({
-						status: 'error',
-						text: /not a git repository/i.test(result.stderr)
-							? 'Not a git repository.'
-							: 'git status failed.',
-					});
-
-				const { branch, entries } = parse_status(result.stdout);
-
-				const shown = entries
-					.slice(0, git_listed)
-					.map((e) => `${e.status.padEnd(2)} ${e.path}`);
-
-				if (entries.length > git_listed)
-					shown.push(`… ${entries.length - git_listed} more`);
-				publish({
-					status: 'ok',
-					text:
-						`On branch ${branch}\n` +
-						(shown.join('\n') || 'Working tree clean.'),
-					data: { branch, entries: entries.slice(0, git_entries) },
-				});
-			};
-
-			await load();
 			const reload = debounced(300, () => void load(), signal);
 			watch_path(
 				cwd,
@@ -335,6 +163,7 @@ function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 				(name) => relevant(name) && reload(),
 				signal,
 			);
+			await load();
 		},
 	};
 }

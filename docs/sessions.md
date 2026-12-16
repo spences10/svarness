@@ -63,9 +63,20 @@ workspace. It is not available in the offline demo. See
   and absent before the session has a title. A narrow terminal cuts
   the status and the count from their end to fit the border, giving up
   the count before the status and leaving the name no room.
-  [apps/terminal/src/composer/name.svelte](../apps/terminal/src/composer/name.svelte),
+  [apps/terminal/src/composer/border.svelte](../apps/terminal/src/composer/border.svelte),
   [packages/app/src/composer.ts](../packages/app/src/composer.ts).
   `/name` changes it; it also follows automatic naming and `/history`.
+- The [composer](../apps/terminal/src/composer/box.svelte) shows the
+  Git branch at the bottom left, or `(detached)` for a detached HEAD.
+  [Counts](../packages/app/src/composer/git.ts) show conflicts `!`,
+  unstaged changes `±`, staged changes `●`, untracked files `?` and
+  commits ahead `↑` or behind `↓` the local upstream reference. Zero
+  counts are hidden.
+  [Git status and diff](../packages/local/src/git-status.ts) refresh
+  locally without fetching. The diff compares tracked files to `HEAD`,
+  including staged changes. An agent with its own checkout shows only
+  its branch. Style or hide each label in
+  [F2 → Appearance](settings.md#appearance).
 - After the first exchange of a new session settles, one request names
   it (2-5 words, lowercase with hyphens, at most 50 characters) from
   your first message and the last reply, each cut to 2000 characters.
