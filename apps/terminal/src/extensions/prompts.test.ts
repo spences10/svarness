@@ -1,3 +1,4 @@
+import type { ExtensionPrompt } from '@svarness/domain/extension-api';
 import { expect, test, vi } from 'vite-plus/test';
 import { render_extension } from '../test/extensions.ts';
 import { offline_extensions } from './index.ts';
@@ -60,13 +61,20 @@ test('aborting before mount and in the queue leaves other prompts and questions 
 
 test('invalid or mutated panel data cannot break the picker or unmask a field', async () => {
 	const { prompts, frame, keys } = await screen(64);
-	// SAFETY: a JavaScript caller can omit required picker options.
+	const broken = { kind: 'pick', title: 'Broken' } as const;
+
+	// SAFETY: simulate a JS extension omitting options; prompt_user validates before opening the panel.
 	await expect(
-		prompts.panel({ kind: 'pick', title: 'Broken' } as never),
+		prompts.panel(broken as ExtensionPrompt),
 	).rejects.toThrow('Invalid extension panel');
-	const spec = { kind: 'secret', title: 'Private entry' } as const;
+
+	const spec: ExtensionPrompt = {
+		kind: 'secret',
+		title: 'Private entry',
+	};
+
 	const answer = prompts.panel(spec);
-	Object.assign(spec, { kind: 'input' });
+	spec.kind = 'input';
 	await frame('Private entry');
 	await keys.typeText('private');
 	expect(await frame('•••••••')).not.toContain('private');
@@ -109,7 +117,6 @@ test.each([44, 110])(
 		keys.pressEnter();
 		expect(await optional).toBe('');
 
-		// OpenTUI logs exceptions in global key handlers instead of throwing.
 		using errors = vi.spyOn(console, 'error');
 		const cancel = prompts.panel({ kind: 'input', title: 'Address' });
 		await frame('Address');

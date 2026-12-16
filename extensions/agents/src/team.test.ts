@@ -15,7 +15,6 @@ function make(
 	const team = new Team({
 		parent: { model: parent_model.model, ...options, writer },
 		limit: limit === undefined ? undefined : () => limit,
-		// The parent's own model unless one is chosen, so tests can drive it.
 		model_for: ({ model, thinking }) =>
 			model || thinking
 				? held(`${model}/${thinking}`).model
@@ -227,11 +226,11 @@ test('names are unique and tasks are not empty', () => {
 	);
 	expect(() => team.spawn({ name: ' ', task: 'y' })).toThrow('name');
 	expect(() => team.spawn({ name: 'b', task: ' ' })).toThrow('task');
-	// SAFETY: the test passes a tool name no type allows, to see it refused.
 	expect(() =>
 		team.spawn({
 			name: 'c',
 			task: 'y',
+			// SAFETY: agent_options rejects this unknown tool before the team adds the agent.
 			tools: ['nope' as AgentTool],
 		}),
 	).toThrow('Unknown');

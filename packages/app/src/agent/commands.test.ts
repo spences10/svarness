@@ -3,8 +3,8 @@ import type { AgentInfo } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { command_of } from '../commands/commands.ts';
 import { run_command } from '../commands/run.ts';
-import type { AppServices } from '../services.ts';
 import { Settings } from '../settings/settings.svelte.ts';
+import { test_services } from '../test/services.ts';
 import {
 	breakdown_text,
 	context_text,
@@ -32,8 +32,8 @@ const info: AgentInfo = {
 	warnings: ['bad.md: description is required'],
 };
 
-// SAFETY: /skills and /context read only agent_info from the services.
-const services = { agent_info: () => info } as AppServices;
+const agent_only = { agent_info: () => info };
+const services = test_services(agent_only);
 
 async function ask(text: string, chat: Conversation) {
 	const result = await run_command(
@@ -67,8 +67,6 @@ test('/skills lists skills, their source and which were loaded this session', as
 	expect(text).toContain('Warning · bad.md');
 	chat.dispose();
 });
-
-const agent_only = { agent_info: () => info };
 
 test('/context lists the files in the prompt and says when project context is off', () => {
 	expect(context_text(agent_only, true)).toBe(

@@ -1,7 +1,11 @@
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
 import type { HookedCall } from '@svarness/domain';
-import { built_in_tool_names } from '@svarness/model';
+import {
+	built_in_tool_names,
+	open_trust_store,
+} from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import {
@@ -46,8 +50,6 @@ function write(path: string, text: string) {
 	writeFileSync(path, text);
 }
 
-// An extension as a user writes one: it blocks reads of .env, asks before
-// `rm`, hides a word in every result and adds a tool.
 const guard = `
 export default function (svarness) {
 	svarness.on('tool_call', async (call, ctx) => {
@@ -107,7 +109,6 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 		),
 	).toBe('pw [hidden]');
 
-	// The user is asked on the shared question channel; No blocks it.
 	for (const [picked, blocked] of [
 		['No', blocked_reason('Blocked by an extension.', guard_file)],
 		['Yes', undefined],
@@ -190,8 +191,14 @@ test('only successful files contribute skill directories, resolved beside each e
 test('a project extension loads only once the folder is trusted, and -e loads at once', async () => {
 	const project = join(project_extensions_folder(cwd), 'p.ts');
 	const named = join(cwd, 'named.ts');
-	let trusted = false;
-	let changed = () => {};
+	const questions = new Questions();
+
+	const trust = new ProjectTrust({
+		cwd,
+		questions,
+		store: open_trust_store(auth_path()),
+		setting: () => 'ask',
+	});
 
 	write(
 		project,
@@ -205,16 +212,8 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 		auth_path: auth_path(),
 		cwd,
 		extension_files: ['named.ts'],
-		// SAFETY: the extension reads only these three members of the trust.
-		trust: {
-			trusted: () => trusted,
-			listen: (fn: () => void) => {
-				changed = fn;
-
-				return () => {};
-			},
-			ask: () => true,
-		} as never,
+		trust,
+		questions,
 	});
 
 	await slot.ready;
@@ -227,8 +226,14 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 	});
 
 	expect(labels).not.toContain('/late');
-	trusted = true;
-	changed();
+	const pending = questions.pending;
+
+	if (!pending) throw new Error('Expected a project trust question');
+	questions.answer(pending.id, {
+		kind: 'answered',
+		picked: ['Trust this session only'],
+	});
+	await trust.allow('Load extensions', slot.found.signal);
 	await slot.ready;
 	flushSync();
 	stop();
@@ -334,7 +339,6 @@ test('the shipped examples load and do what they say', async () => {
 	await slot.ready;
 	expect(slot.found.failed).toEqual([]);
 
-	// A harmless command is not asked about.
 	expect(
 		await slot.hooks.before!(
 			{ name: 'run_command', input: { command: 'ls' } },
@@ -415,7 +419,6 @@ test('the coding-preferences example blocks what its rules name and lets the res
 		}),
 	).toContain('no-new-effect');
 
-	// Removing a violation is allowed: only the new text is checked.
 	expect(
 		await before('edit_file', {
 			path: 'a.svelte',
@@ -424,13 +427,11 @@ test('the coding-preferences example blocks what its rules name and lets the res
 		}),
 	).toBeUndefined();
 
-	// The rule is limited to .svelte files.
 	expect(
 		await before('write_file', { path: 'a.ts', contents: effect }),
 	).toBeUndefined();
 	expect(await before('read', { path: 'a.svelte' })).toBeUndefined();
 
-	// The example's tool names are real, so a rename breaks this test.
 	expect(built_in_tool_names).toEqual(
 		expect.arrayContaining([
 			'run_command',
@@ -475,7 +476,6 @@ test('an edited file loads as edited the next time, in the same process (/reload
 	expect(await reason()).toBe(blocked_reason('first', file));
 
 	write(file, saying('second'));
-	// A later time, whatever the file system's clock resolution.
 	utimesSync(file, new Date(), new Date(Date.now() + 5000));
 	expect(await reason()).toBe(blocked_reason('second', file));
 });

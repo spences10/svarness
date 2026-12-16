@@ -23,7 +23,6 @@ const stored = {
 	probe: 'change',
 };
 
-// Probes without a provider: an image named bare lacks git.
 const probe = async (
 	_entry: ProviderEntry,
 	{ image }: { image: string },
@@ -184,9 +183,9 @@ test('invalid or duplicate sandbox providers reject the entire file', () => {
 		{ load: false },
 		{ networks: [] },
 	])
-		// SAFETY: an untyped JavaScript extension can submit these values.
 		expect(() =>
-			s.add_providers([{ ...entry, ...invalid } as never]),
+			// SAFETY: add_providers validates the malformed extension input before registration.
+			s.add_providers([{ ...entry, ...invalid } as typeof entry]),
 		).toThrow('Invalid sandbox provider');
 	expect(s.places().providers()).toEqual([]);
 	const candidate = { ...entry };

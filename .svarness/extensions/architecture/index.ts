@@ -1,7 +1,38 @@
-import type { ExtensionApi, ExtensionJsonObject } from 'svarness';
+import type {
+	ExtensionApi,
+	ExtensionContext,
+	ExtensionJsonObject,
+	FilesChangedHandler,
+	ToolCallHandler,
+	ToolResultHandler,
+} from 'svarness';
 import create_project from './policy.ts';
 
-// The project supplies the analysis, not the terminal or the model.
+type NotificationContext = {
+	ui: Pick<ExtensionContext['ui'], 'notify'>;
+};
+
+type Hook<
+	H extends ToolCallHandler | ToolResultHandler | FilesChangedHandler,
+> = (
+	input: Parameters<H>[0],
+	ctx: NotificationContext,
+) => ReturnType<H>;
+
+export type Hooks = {
+	tool_call: Hook<ToolCallHandler>;
+	tool_result: Hook<ToolResultHandler>;
+	files_changed: Hook<FilesChangedHandler>;
+};
+
+type ArchitectureApi = Pick<
+	ExtensionApi,
+	'cwd' | 'trusted' | 'register_tool'
+> & {
+	helpers: Pick<ExtensionApi['helpers'], 'text'>;
+	on<K extends keyof Hooks>(event: K, handler: Hooks[K]): void;
+};
+
 export type Architecture = {
 	lookup(path: string, topic: string): string | undefined;
 	inspect(
@@ -31,7 +62,6 @@ function report_text(
 	].join('\n');
 }
 
-// Preview only unambiguous edits. The host still validates and writes.
 function preview(
 	before: string | null,
 	old_text: string,
@@ -43,7 +73,7 @@ function preview(
 	if (parts.length === 2) return parts.join(new_text);
 }
 
-export default function architecture(api: ExtensionApi) {
+export default function architecture(api: ArchitectureApi) {
 	if (!api.trusted()) return;
 	const project = create_project(api.cwd);
 
@@ -129,7 +159,6 @@ export default function architecture(api: ExtensionApi) {
 		)
 			return;
 		const { issues, notes } = report();
-		// Shell-only turns don't receive a files_changed callback.
 		const notice = issues[0]?.split('\n')[0] ?? '';
 
 		if (notice && notice !== last_notice)

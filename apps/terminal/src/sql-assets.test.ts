@@ -17,18 +17,12 @@ function setup() {
 		);
 
 	const { plugin, found } = sql_assets(root);
-
-	// SAFETY: the plugin's transform hook is a plain function here; the test calls it with a code string and an id.
-	const transform = plugin.transform as (
-		code: string,
-		id: string,
-	) => { code: string } | undefined;
+	const id = join(root, 'packages/history/src/store.ts');
 
 	return {
 		root,
 		found,
-		transform: (code: string) =>
-			transform(code, join(root, 'packages/history/src/store.ts')),
+		transform: (code: string) => plugin.transform(code, id),
 	};
 }
 
