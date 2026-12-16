@@ -1,5 +1,9 @@
 import { Conversation } from '@svarness/core';
-import { mkdtempDisposableSync } from 'node:fs';
+import {
+	mkdtempDisposableSync,
+	readFileSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
@@ -16,6 +20,28 @@ export function extension_workspace() {
 	onTestFinished(() => dir.remove());
 
 	return { cwd: dir.path, auth_path: join(dir.path, 'auth.json') };
+}
+
+export function documented_extension(cwd: string, file: string) {
+	const page = readFileSync(
+		join(
+			import.meta.dirname,
+			'../../../../docs/extension-examples.md',
+		),
+		'utf8',
+	);
+
+	const blocks = page.matchAll(
+		/^```ts\n\/\/ ([\w-]+\.ts)\n([\s\S]*?)^```$/gm,
+	);
+
+	const snippet = blocks.find((match) => match[1] === file);
+
+	if (!snippet) throw new Error(`Missing extension example: ${file}`);
+	const path = join(cwd, file);
+	writeFileSync(path, snippet[2]);
+
+	return path;
 }
 
 export async function render_extension(

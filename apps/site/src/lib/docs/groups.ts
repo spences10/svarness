@@ -43,6 +43,13 @@ export const doc_groups: readonly {
 	},
 	{
 		title: 'Extend svarness',
-		slugs: ['skills', 'custom-extensions', 'mcp', 'lsp', 'evals'],
+		slugs: [
+			'skills',
+			'custom-extensions',
+			'extension-examples',
+			'mcp',
+			'lsp',
+			'evals',
+		],
 	},
 ];

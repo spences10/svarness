@@ -50,13 +50,10 @@ npx svarness@latest -e confirm-shell.mts
    extension path. Dismissing the question or stopping the turn also
    counts as No.
 
-This checks `run_command` only. It doesn't restrict file tools, other
-programs or the extension itself. For narrower rules, see the examples
-for
-[destructive commands](../apps/terminal/src/extensions/user/examples/confirm-destructive.ts),
-[coding preferences](../apps/terminal/src/extensions/user/examples/coding-preferences.ts)
-and
-[redacting results](../apps/terminal/src/extensions/user/examples/redact.ts).
+This checks `run_command` only. For copyable rules covering file
+edits, outside writes, review-only sessions, secrets, destructive
+commands, timeouts and coding preferences, see
+[Extension examples](https://svarness.com/docs/extension-examples).
 
 ## Install an npm extension
 

@@ -164,13 +164,18 @@ for (const [name, source] of sql.found) {
 	await copyFile(source, join(dist, name));
 }
 
-const contributor_pages = ['releases.md', 'extensions.md'];
+const unbundled_pages = [
+	'releases.md',
+	'extensions.md',
+	'extension-examples.md',
+];
+
 const docs = join(dist, 'docs');
 
 await mkdir(docs, { recursive: true });
 
 for (const file of await readdir(join(here, '../..', 'docs')))
-	if (file.endsWith('.md') && !contributor_pages.includes(file))
+	if (file.endsWith('.md') && !unbundled_pages.includes(file))
 		await copyFile(
 			join(here, '../..', 'docs', file),
 			join(docs, file),
