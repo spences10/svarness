@@ -1,6 +1,34 @@
 import { Conversation } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { render_transcript } from './test-transcript.ts';
+import { click_on, render_transcript } from './test-transcript.ts';
+
+test.each([44, 110])(
+	'typing after a transcript click resumes at the draft caret at %i columns',
+	async (width) => {
+		await using ui = await render_transcript({
+			width,
+			messages: [
+				{
+					role: 'assistant',
+					text: 'Done.',
+					thinking: { text: 'Review notes', started_at: 0, ms: 1000 },
+				},
+			],
+		});
+
+		const keys = ui.mockInput;
+		await keys.typeText('Try !');
+		keys.pressArrow('left');
+		await click_on(ui, await ui.frame('Try !'), 'Thought for');
+		await ui.frame('▾ Thought for');
+
+		// Navigation still belongs to the transcript until text arrives.
+		keys.pressArrow('left');
+		await keys.typeText('Écho');
+		await ui.renderOnce();
+		expect(ui.captureCharFrame()).toContain('Try Écho!');
+	},
+);
 
 test('clicking the Thinking header opens the reasoning without selecting text', async () => {
 	const { promise, resolve } = Promise.withResolvers<void>();

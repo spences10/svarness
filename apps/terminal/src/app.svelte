@@ -22,8 +22,11 @@
 		track_messages,
 	} from '@svarness/presentation';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
-	import { onKeyPress } from 'opentui-svelte';
-	import type { TextareaRenderable } from 'opentui-svelte/core';
+	import { getRenderer, onKeyPress } from 'opentui-svelte';
+	import {
+		ScrollBoxRenderable,
+		type TextareaRenderable,
+	} from 'opentui-svelte/core';
 	import { untrack } from 'svelte';
 	import type { AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
@@ -72,6 +75,7 @@
 	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));
 	let input: TextareaRenderable;
+	const renderer = getRenderer();
 	const scroll = new ScrollWatch();
 
 	const commands: TerminalCommands = new TerminalCommands({
@@ -211,8 +215,26 @@
 			pins: has_pins,
 		});
 
-		if (action === 'pass') return;
-		else if (action === 'theme') show('theme');
+		if (action === 'pass') {
+			// A transcript click focuses the scrollbox. OpenTUI dispatches this
+			// same key to the focused editor after global handlers return.
+			if (
+				!blocked() &&
+				renderer.currentFocusedRenderable instanceof
+					ScrollBoxRenderable &&
+				!key.defaultPrevented &&
+				!key.ctrl &&
+				!key.meta &&
+				!key.super &&
+				!key.hyper &&
+				(key.name === 'space' || /^[^\p{Cc}]+$/u.test(key.sequence))
+			)
+				input.focus();
+
+			return;
+		}
+
+		if (action === 'theme') show('theme');
 		else if (action === 'settings') show('settings');
 		else if (action === 'ctrl_enter') void composer.submit(true);
 		else if (action === 'undo') void run('/undo', '');
