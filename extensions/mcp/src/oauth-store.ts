@@ -1,8 +1,3 @@
-// MCP sign-ins, in mcp-auth.json beside the model credentials (auth.json),
-// as sandboxes.json is. Same rules: directory 0700, file 0600, owned by
-// this user and not a symlink. One entry per server name and URL, so a
-// project server that reuses a user server's name keeps its own sign-in;
-// pi-mcp also ignores an entry saved for another URL.
 import {
 	McpRefreshLockBusyError,
 	type McpOAuthServerStore,
@@ -19,6 +14,7 @@ import {
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as v from 'valibot';
+import { oauth_state_schema } from './oauth-state.ts';
 
 export const mcp_auth_path = (auth_path: string) =>
 	join(dirname(auth_path), 'mcp-auth.json');
@@ -37,12 +33,13 @@ const sign_ins_schema = v.object({
 	servers: v.fallback(v.record(v.string(), sign_in_schema), {}),
 });
 
-type Entries = Record<string, McpOAuthState>;
+type Entries = Record<
+	string,
+	McpOAuthState | v.InferOutput<typeof sign_in_schema>
+>;
 
-// The key of one sign-in. Server names have no spaces.
 const key_of = (server: string, url: string) => `${server} ${url}`;
 
-// An unreadable file holds no sign-ins; the next save replaces it.
 function read_sign_ins(path: string): Entries {
 	let json: string;
 
@@ -57,9 +54,7 @@ function read_sign_ins(path: string): Entries {
 		json,
 	);
 
-	// SAFETY: entries are written by save() from pi-mcp's McpOAuthState;
-	// the schema checks the fields svarness reads itself.
-	return parsed.success ? (parsed.output.servers as Entries) : {};
+	return parsed.success ? parsed.output.servers : {};
 }
 
 function stored_sign_ins(path: string): Entries {
@@ -84,8 +79,6 @@ const lock_wait_ms = 10_000;
 const lock_stale_ms = 60_000;
 const lock_poll_ms = 50;
 
-// True when it made the lock file. A lock older than lock_stale_ms was
-// left by a process that died while refreshing and is taken over.
 function take_lock(lock: string) {
 	try {
 		writeFileSync(lock, String(process.pid), {
@@ -105,15 +98,11 @@ function take_lock(lock: string) {
 	try {
 		if (Date.now() - statSync(lock).mtimeMs > lock_stale_ms)
 			rmSync(lock, { force: true });
-	} catch {
-		// Removed by its owner meanwhile; the next try takes it.
-	}
+	} catch {}
 
 	return false;
 }
 
-// The refresh lock of every server: a lock file beside mcp-auth.json, so
-// two svarness processes never refresh with the same refresh token.
 async function with_lock<T>(path: string, fn: () => Promise<T>) {
 	const lock = `${path}.lock`;
 	const until = Date.now() + lock_wait_ms;
@@ -132,7 +121,6 @@ async function with_lock<T>(path: string, fn: () => Promise<T>) {
 	}
 }
 
-// The state store of one server, for pi-mcp's sign-in and refreshes.
 export function mcp_oauth_store(
 	path: string,
 	server: string,
@@ -141,7 +129,15 @@ export function mcp_oauth_store(
 	const key = key_of(server, url);
 
 	return {
-		load: () => stored_sign_ins(path)[key],
+		load() {
+			const state = stored_sign_ins(path)[key];
+
+			if (
+				v.is(oauth_state_schema, state) &&
+				new URL(state.serverUrl).href === URL.parse(url)?.href
+			)
+				return state;
+		},
 		save: (state) =>
 			write_sign_ins(path, {
 				...stored_sign_ins(path),
@@ -151,8 +147,6 @@ export function mcp_oauth_store(
 	};
 }
 
-// Removes the stored sign-in of `server` at `url`. False when there was
-// none.
 export function forget_mcp_sign_in(
 	path: string,
 	server: string,
@@ -168,10 +162,6 @@ export function forget_mcp_sign_in(
 	return true;
 }
 
-/**
- * The stored tokens, so the stored event log can mask them. Reads without
- * creating or fixing the file.
- */
 export const stored_mcp_tokens = (auth_path: string): string[] =>
 	Object.values(read_sign_ins(mcp_auth_path(auth_path))).flatMap(
 		({ tokens }) =>
