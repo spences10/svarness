@@ -1,0 +1,10 @@
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		"paths": {
+			"svarness": ["../../../packages/domain/src/extension-api.ts"]
+		}
+	},
+	"files": [],
+	"include": ["*.ts"]
+}
