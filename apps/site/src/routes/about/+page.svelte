@@ -144,7 +144,7 @@
 		<div
 			class={[
 				'relative scroll-ps-28 overflow-x-auto rounded-lg border',
-				'[&_table]:table [&_table]:w-full [&_table]:min-w-[64rem] [&_table]:table-fixed [&_table]:overflow-visible',
+				'[&_table]:table [&_table]:w-full [&_table]:min-w-5xl [&_table]:table-fixed [&_table]:overflow-visible',
 				'[&_thead]:bg-card [&_th]:text-foreground [&_tr>:nth-child(2)]:bg-primary/5',
 				'[&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:w-28 [&_tr>:first-child]:bg-card [&_tr>:first-child]:font-semibold',
 			]}
