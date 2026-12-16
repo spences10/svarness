@@ -22,28 +22,17 @@ See `.agents/skills/one-source/SKILL.md`.
 
 ## Checks
 
-`pnpm run check` runs lint, format, type checks and the deterministic
-checks in `tools/checks` (file and symbol naming, nested ternaries,
-`$effect` use, size limits, package boundaries) and the drift checks:
+`pnpm run check` checks lint, formatting, types, architecture and
+settings defaults. See `tools/checks/boundaries.ts` for source scope
+and `tools/checks/drift.ts` for the drift checks.
 
-- every dashboard `<button>` in `apps/web/src` names its key with
-  `aria-keyshortcuts` (`buttons.ts`);
-- raw OpenTUI elements in `apps/terminal/src` belong in `primitives/`;
-  dashboard HTML is outside this check (`raw-tags.ts`);
-- production `.ts` files in `apps/terminal/src` and
-  `apps/web/src/client` use their renderer, host or a `.svelte`
-  component. Declarations and terminal primitives are excluded. Logic
-  that needs none of these belongs in a package (`renderer-only.ts`);
-- no name declared in two packages, or exported from two files
-  (`declarations.ts`);
-- no new copies of 50 or more tokens in consecutive statements inside
-  `.test` or `.spec` blocks, within or across files
-  (`test-copies.ts`). Whitespace and comments between tokens do not
-  count. Share repeated setup or steps, not assertions that catch
-  different failures;
-- every default matches `tools/checks/defaults-snapshot.json`
-  (`apps/terminal/snapshot-defaults.ts`); after changing one, run
-  `pnpm run check:defaults:update` and commit the snapshot.
+- UI: keep raw OpenTUI in terminal primitives, put
+  renderer-independent logic in packages and name keyboard shortcuts
+  on dashboard buttons with `aria-keyshortcuts`.
+- Ownership: reuse existing declarations. Share repeated test setup or
+  steps, not assertions that catch different failures.
+- Changed a default? Run `pnpm run check:defaults:update` and commit
+  `tools/checks/defaults-snapshot.json`.
 
 Existing drift is recorded in `tools/checks/drift-baseline.json`,
 which may only shrink (`pnpm run check:drift:lower`; a new check's

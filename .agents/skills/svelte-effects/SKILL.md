@@ -6,9 +6,10 @@ description: Use when adding, reviewing or exempting a Svelte $effect in svarnes
 
 # When an $effect is right
 
-`pnpm run check` flags every `$effect` outside the `effect_exempt`
-list in `tools/checks/policy.ts`. The check cannot judge whether an
-exemption is valid; this skill does.
+`tools/checks/runes.ts` defines the UI paths checked for effect
+creation. Reading `$effect.tracking()` or `$effect.pending()` does not
+create an effect. See `effect_exempt` in `tools/checks/policy.ts` for
+file exceptions.
 
 Rule: an `$effect` syncs Svelte state with something Svelte does not
 track (https://svelte.dev/docs/svelte/$effect).
@@ -31,7 +32,6 @@ track (https://svelte.dev/docs/svelte/$effect).
 
 ## Exempting
 
-Add the file to `effect_exempt` with a reason that names the external
-system, e.g. "keeps the last value on screen while a refresh is
-pending". If a rewrite changes visible behaviour (a loading flash),
-say so and ask before keeping it.
+For a file in scope, name the external system in the exemption reason.
+If a rewrite changes visible behaviour (a loading flash), say so and
+ask before keeping it.

@@ -10,14 +10,9 @@ Look for facts or decisions maintained independently in several places
 (`.agents/skills/one-source/SKILL.md`). Identical labels alone do not
 establish a shared rule. Report first; fix what the user picks.
 
-## What the checks already catch
-
-`AGENTS.md` lists the checks and their scopes. The raw element check
-covers terminal OpenTUI, not dashboard HTML. The dashboard has a
-button key check. Both clients have a renderer-only check for
-TypeScript. Look past these checks for equivalent logic under
-different names and for conflicting values that come from separate
-sources.
+Check `tools/checks/boundaries.ts` and `tools/checks/drift.ts` for
+scope. Look for equivalent logic under different names and conflicting
+answers from separate sources.
 
 ## What to look for
 
@@ -28,11 +23,9 @@ sources.
   figure from its source to `apps/terminal` and `apps/web`. Check
   whether they recompute the same result, not whether the controls or
   words match.
-- **What the model is told versus what the code does:** tool
-  descriptions in `packages/model/src/tools/*.ts`, the system prompt
-  in `packages/model/src/prompt.ts`, and capability text against the
-  settings and policies that actually apply (for example, "always
-  needs approval" when a setting can turn the review off).
+- _Agent instructions:_ compare `AGENTS.md`, matching skills,
+  `packages/model/src/prompt.ts` and tool descriptions in
+  `packages/model/src/tools/` with the active settings and code.
 - **Docs versus code:** `docs/*.md`, the README and the demo tour
   (`packages/app/src/demo/`) describing commands, keys, settings,
   defaults or lists that the code has changed. A list copied into a
