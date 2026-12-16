@@ -77,10 +77,7 @@ export {
 export {
 	command_env,
 	create_command_runner,
-	default_hidden_env,
-	kept_env,
 	max_command_output,
-	merge_list,
 	run_shell,
 	type CommandRunnerOptions,
 } from './shell.ts';

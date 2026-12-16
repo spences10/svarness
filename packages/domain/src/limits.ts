@@ -1,7 +1,5 @@
 export const max_script_chars = 16_384;
 
-export const default_timeout_seconds = 120;
-
 export const max_output_chars = 16_384;
 
 export const write_bytes = 262_144;

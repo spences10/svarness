@@ -106,13 +106,14 @@ test('run_command is offered only with a command port, and says nothing of revie
 	expect(offered.requests[0].systemPrompt).not.toMatch(/declined/);
 });
 
-test('a valid call reaches the port with the default timeout and returns its result', async () => {
+test('long commands have no default timeout and explicit timeouts can exceed ten minutes', async () => {
 	const seen: CommandRequest[] = [];
+	const long = 'echo ' + 'x'.repeat(20_000);
 
 	const { results } = await run(
 		[
-			call('1', { command: 'pnpm test' }),
-			call('2', { command: 'false', timeout_seconds: 5 }),
+			call('1', { command: long }),
+			call('2', { command: 'false', timeout_seconds: 601.5 }),
 		],
 		{
 			async on_command(request) {
@@ -126,8 +127,8 @@ test('a valid call reaches the port with the default timeout and returns its res
 	);
 
 	expect(seen).toEqual([
-		{ command: 'pnpm test', timeout_seconds: 120 },
-		{ command: 'false', timeout_seconds: 5 },
+		{ command: long },
+		{ command: 'false', timeout_seconds: 601.5 },
 	]);
 	expect(results).toEqual([
 		{ error: false, text: 'Exit code 0.\n\nok' },
@@ -135,17 +136,31 @@ test('a valid call reaches the port with the default timeout and returns its res
 	]);
 });
 
+test('empty command strings reach the shell unchanged', async () => {
+	const commands: string[] = [];
+
+	await run(
+		[call('1', { command: '' }), call('2', { command: '   ' })],
+		{
+			async on_command({ command }) {
+				commands.push(command);
+
+				return { text: 'Exit code 0.', is_error: false };
+			},
+		},
+	);
+	expect(commands).toEqual(['', '   ']);
+});
+
 test('invalid arguments are refused without running anything', async () => {
 	let ran = 0;
 
 	const { results } = await run(
 		[
-			call('1', { command: '' }),
-			call('2', { command: '   ' }),
-			call('3', { command: 'ls', timeout_seconds: 0 }),
-			call('4', { command: 'ls', timeout_seconds: 601 }),
-			call('5', { command: 'ls', cwd: '/' }),
-			call('6', {}),
+			call('1', { command: 'ls', timeout_seconds: 0 }),
+			call('2', { command: 'ls', timeout_seconds: 2_147_484 }),
+			call('3', { command: 'ls', cwd: '/' }),
+			call('4', {}),
 		],
 		{
 			async on_command() {
@@ -186,8 +201,9 @@ test('large output goes to the context sidecar with a receipt', async () => {
 	expect(results[0].text).toContain('stored as context source src-1');
 });
 
-test('without a sidecar, large output keeps its end', async () => {
-	const big = 'x'.repeat(40_000) + 'THE END';
+test('without a sidecar, large output keeps the full output path and its end', async () => {
+	const note = 'Exit code 1.\nFull output: /tmp/example.log\n';
+	const big = note + 'x'.repeat(40_000) + 'THE END';
 
 	const { results } = await run([call('1', { command: 'cat big' })], {
 		on_command: async () => ({ text: big, is_error: true }),
@@ -195,8 +211,7 @@ test('without a sidecar, large output keeps its end', async () => {
 
 	expect(results[0].error).toBe(true);
 	expect(results[0].text.length).toBeLessThanOrEqual(16_384);
-	expect(results[0].text.startsWith('[earlier output omitted]')).toBe(
-		true,
-	);
+	expect(results[0].text.startsWith(note)).toBe(true);
+	expect(results[0].text).toContain('[output omitted]');
 	expect(results[0].text.endsWith('THE END')).toBe(true);
 });

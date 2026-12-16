@@ -199,12 +199,17 @@ export function bounded_result(
 	if (text.length <= max_output_chars)
 		return tool_result(call, text, is_error);
 
-	if (!context)
+	if (!context) {
+		const marker = '\n[output omitted]\n';
+		const half = Math.floor((max_output_chars - marker.length) / 2);
+
 		return tool_result(
 			call,
-			'Tool output invalid or too large.',
-			true,
+			text.slice(0, half) + marker + text.slice(-half),
+			is_error,
 		);
+	}
+
 	const title = summary.slice(0, 200);
 
 	const { id, bytes, lines, chunks } = context.capture({

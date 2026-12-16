@@ -51,6 +51,16 @@ export function commands_summary(
 	return `${commands.length} ${noun} run${failed ? `, ${failed} failed` : ''}`;
 }
 
+function output_note(result: CommandResult) {
+	if (result.full_output_path)
+		return `Full output: ${result.full_output_path}`;
+
+	if (result.full_output_error)
+		return `Could not save full output: ${result.full_output_error}`;
+
+	return '';
+}
+
 function result_text(run: CommandRun, result: CommandResult) {
 	const ended =
 		run.status === 'timed_out'
@@ -61,7 +71,10 @@ function result_text(run: CommandRun, result: CommandResult) {
 		? `[${result.omitted} earlier characters omitted]\n`
 		: '';
 
-	return `${ended}\n\n${omitted}${result.output || '(no output)'}`;
+	const note = output_note(result);
+	const header = note ? `${ended}\n${note}` : ended;
+
+	return `${header}\n\n${omitted}${result.output || '(no output)'}`;
 }
 
 export type CommandFlow = {
@@ -103,7 +116,10 @@ export async function run_command({
 
 	try {
 		const result = await runner.run(request.command, {
-			timeout_ms: request.timeout_seconds * 1000,
+			timeout_ms:
+				request.timeout_seconds === undefined
+					? undefined
+					: Math.ceil(request.timeout_seconds * 1000),
 			signal,
 			on_output: (text) => {
 				shown = (shown + text).slice(-max_output_chars);
@@ -114,7 +130,10 @@ export async function run_command({
 			},
 		});
 
-		run.output = result.output.slice(-max_output_chars);
+		const note = output_note(result);
+		run.output = (
+			note ? `${result.output}\n${note}` : result.output
+		).slice(-max_output_chars);
 		run.exit_code = result.exit_code;
 		run.status = 'done';
 

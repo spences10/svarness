@@ -1,14 +1,10 @@
-import { default_hidden_env } from '@svarness/local';
 import {
 	codex_windows,
 	window_key,
 } from './settings/context-window.ts';
 import { fields, Settings } from './settings/settings.svelte.ts';
 
-export type Defaults = {
-	settings: Record<string, string>;
-	lists: Record<string, readonly string[]>;
-};
+export type Defaults = { settings: Record<string, string> };
 
 export function current_defaults(): Defaults {
 	const settings = new Settings();
@@ -21,18 +17,13 @@ export function current_defaults(): Defaults {
 				String(tokens),
 			]),
 		]),
-		lists: { hidden_env: default_hidden_env },
 	};
 }
 
-const lines_of = ({ settings, lists }: Defaults) => [
-	...Object.entries(settings).map(
+const lines_of = ({ settings }: Defaults) =>
+	Object.entries(settings).map(
 		([key, value]) => `settings.${key}: ${JSON.stringify(value)}`,
-	),
-	...Object.entries(lists).map(
-		([key, value]) => `lists.${key}: ${JSON.stringify(value)}`,
-	),
-];
+	);
 
 export function default_changes(
 	recorded: Defaults,

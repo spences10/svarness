@@ -15,11 +15,13 @@ import {
 
 function fake_runner() {
 	const ran: string[] = [];
+	const timeouts: (number | undefined)[] = [];
 
 	const runner: CommandRunner = {
 		cwd: '/work',
-		async run(command, { on_output, signal }) {
+		async run(command, { on_output, signal, timeout_ms }) {
 			ran.push(command);
+			timeouts.push(timeout_ms);
 
 			if (command === 'hang')
 				await new Promise((_, reject) =>
@@ -39,7 +41,7 @@ function fake_runner() {
 		},
 	};
 
-	return { runner, ran };
+	return { runner, ran, timeouts };
 }
 
 function commanding(...commands: string[]) {
@@ -73,7 +75,7 @@ function chat_for(
 	commands: string[],
 	suggest?: ChatModel['suggest'],
 ) {
-	const { runner, ran } = fake_runner();
+	const { runner, ran, timeouts } = fake_runner();
 	const { model, results, inputs } = commanding(...commands);
 
 	const chat = new Conversation({
@@ -81,17 +83,18 @@ function chat_for(
 		shell: runner,
 	});
 
-	return { chat, ran, results, inputs };
+	return { chat, ran, timeouts, results, inputs };
 }
 
 test('shell commands do not call the model, even for suggestions, and only ! goes into the next request', async () => {
 	const suggest = vi.fn(async () => 'again');
-	const { chat, ran, inputs } = chat_for([], suggest);
+	const { chat, ran, inputs, timeouts } = chat_for([], suggest);
 
 	await chat.run_bang('!! local-only');
 	await chat.run_bang('!false');
 	await ticks();
 	expect(ran).toEqual(['local-only', 'false']);
+	expect(timeouts).toEqual([undefined, undefined]);
 	expect(inputs).toHaveLength(0);
 	expect(suggest).not.toHaveBeenCalled();
 	expect(chat.display_messages).toHaveLength(2);
@@ -258,10 +261,11 @@ test.each([false, true])(
 );
 
 test('commands run at once and show in the reply', async () => {
-	const { chat, ran, results } = chat_for(['ls', 'false']);
+	const { chat, ran, results, timeouts } = chat_for(['ls', 'false']);
 
 	await chat.send('look');
 	expect(ran).toEqual(['ls', 'false']);
+	expect(timeouts).toEqual([5000, 5000]);
 	expect(results).toEqual([
 		{ text: 'Exit code 0.\n\nline 1\nline 2\n', is_error: false },
 		{ text: 'Exit code 1.\n\nline 1\nline 2\n', is_error: true },

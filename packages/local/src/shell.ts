@@ -1,49 +1,15 @@
 import type { CommandResult, CommandRunner } from '@svarness/domain';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 import which from 'which';
 
 export const max_command_output = 1_048_576;
-
-const grace_ms = 2000;
-
-export const default_hidden_env: readonly string[] = [
-	'*TOKEN*',
-	'*SECRET*',
-	'*PASSWORD*',
-	'*PASSWD*',
-	'*API_KEY*',
-	'*APIKEY*',
-	'*_KEY',
-	'*CREDENTIAL*',
-	'*PRIVATE*',
-	'AWS_*',
-	'AZURE_*',
-	'GOOGLE_APPLICATION_CREDENTIALS',
-	'OPENAI_*',
-	'ANTHROPIC_*',
-	'GEMINI_*',
-	'GH_TOKEN',
-	'GITHUB_TOKEN',
-	'NPM_TOKEN',
-	'DATABASE_URL',
-	'SVARNESS_*',
-];
-
-export const kept_env: readonly string[] = [
-	'SSH_AUTH_SOCK',
-	'SSH_AGENT_PID',
-	'GPG_AGENT_INFO',
-	'GPG_TTY',
-];
-
-const command_settings = {
-	TERM: 'dumb',
-	NO_COLOR: '1',
-	PAGER: 'cat',
-	GIT_PAGER: 'cat',
-	GIT_EDITOR: 'true',
-	GIT_TERMINAL_PROMPT: '0',
-};
 
 const glob = (entry: string) =>
 	new RegExp(
@@ -59,116 +25,171 @@ export type CommandEnv = Record<string, string>;
 
 export function command_env(
 	source: Readonly<Record<string, string | undefined>>,
-	hidden: readonly string[] = default_hidden_env,
+	hidden: readonly string[] = [],
 ) {
 	const patterns = hidden.map(glob);
 	const env: CommandEnv = {};
 
 	for (const [name, value] of Object.entries(source)) {
-		if (value === undefined) continue;
-
 		if (
-			kept_env.includes(name) ||
+			value !== undefined &&
 			!patterns.some((pattern) => pattern.test(name))
 		)
 			env[name] = value;
 	}
 
-	Object.assign(env, command_settings);
-
 	return env;
-}
-
-export function merge_list(
-	defaults: readonly string[],
-	entries: readonly string[],
-) {
-	const list = new Set(defaults);
-
-	for (const entry of entries) {
-		if (entry.startsWith('!')) list.delete(entry.slice(1).trim());
-		else list.add(entry);
-	}
-
-	return [...list];
 }
 
 const shell = () =>
 	which.sync('bash', { nothrow: true }) ?? '/bin/sh';
 
-export function run_shell(
+function output_file(streams: Readable[]) {
+	const path = join(tmpdir(), `svarness-shell-${randomUUID()}.log`);
+	const file = createWriteStream(path, { flags: 'wx', mode: 0o600 });
+	let opened = false;
+	file.once('open', () => (opened = true));
+
+	const resume = () => {
+		for (const stream of streams) stream.resume();
+	};
+
+	file.on('drain', resume);
+
+	const saved = finished(file).then(
+		() => ({ full_output_path: path }),
+		async (error: Error) => {
+			resume();
+
+			if (opened) await rm(path, { force: true }).catch(() => {});
+
+			return { full_output_error: error.message };
+		},
+	);
+
+	return {
+		write(text: string) {
+			if (file.writable && !file.write(text))
+				for (const stream of streams) stream.pause();
+		},
+		close() {
+			file.end();
+
+			return saved;
+		},
+	};
+}
+
+// After shell exit a background job can hold the pipes open indefinitely.
+// Drain active writers, then release quiet pipes without killing the group.
+function collect_output(
+	streams: Readable[],
+	on_output?: (text: string) => void,
+) {
+	let idle: ReturnType<typeof setTimeout> | undefined;
+	let file: ReturnType<typeof output_file> | undefined;
+	let output = '';
+	let length = 0;
+
+	const append = (chunk: string) => {
+		idle?.refresh();
+		length += chunk.length;
+		output += chunk;
+
+		if (file) file.write(chunk);
+		else if (length > max_command_output) {
+			file = output_file(streams);
+			file.write(output);
+		}
+
+		if (output.length > 2 * max_command_output)
+			output = output.slice(-max_command_output);
+		on_output?.(chunk);
+	};
+
+	for (const stream of streams)
+		stream.setEncoding('utf8').on('data', append);
+
+	return {
+		exited: () => {
+			idle = setTimeout(() => {
+				if (streams.some((stream) => stream.isPaused()))
+					return idle?.refresh();
+
+				for (const stream of streams) stream.destroy();
+			}, 100);
+		},
+		async finish() {
+			clearTimeout(idle);
+			const tail = output.slice(-max_command_output);
+
+			return {
+				output: tail,
+				omitted: length - tail.length,
+				...(await file?.close()),
+			};
+		},
+	};
+}
+
+export async function run_shell(
 	cwd: string,
 	command: string,
 	options: {
-		timeout_ms: number;
+		timeout_ms?: number;
 		signal: AbortSignal;
 		env: Record<string, string>;
 		on_output?: (text: string) => void;
 	},
 ): Promise<CommandResult> {
 	const { signal, timeout_ms, env, on_output } = options;
+	signal.throwIfAborted();
+	const group = process.platform !== 'win32';
 
-	return new Promise((resolve, reject) => {
-		signal.throwIfAborted();
-		const group = process.platform !== 'win32';
+	const child = spawn(shell(), ['-c', command], {
+		cwd,
+		env,
+		stdio: ['ignore', 'pipe', 'pipe'],
+		detached: group,
+	});
 
-		const child = spawn(shell(), ['-c', command], {
-			cwd,
-			env,
-			stdio: ['ignore', 'pipe', 'pipe'],
-			detached: group,
-		});
+	const stop = () => {
+		try {
+			if (group && child.pid) process.kill(-child.pid, 'SIGKILL');
+			else child.kill('SIGKILL');
+		} catch {}
+	};
 
-		const kill = (name: NodeJS.Signals) => {
-			try {
-				if (group && child.pid) process.kill(-child.pid, name);
-				else child.kill(name);
-			} catch {}
-		};
+	let timed_out = false;
+	let timer: ReturnType<typeof setTimeout> | undefined;
 
-		let timed_out = false,
-			force: ReturnType<typeof setTimeout> | undefined;
-
-		const stop = () => {
-			kill('SIGTERM');
-			force ??= setTimeout(() => kill('SIGKILL'), grace_ms);
-		};
-
-		const timer = setTimeout(() => {
+	if (timeout_ms !== undefined)
+		timer = setTimeout(() => {
 			timed_out = true;
 			stop();
 		}, timeout_ms);
 
-		signal.addEventListener('abort', stop, { once: true });
+	signal.addEventListener('abort', stop, { once: true });
 
-		let output = '',
-			omitted = 0;
+	const output = collect_output(
+		[child.stdout, child.stderr],
+		on_output,
+	);
 
-		const append = (chunk: string) => {
-			output += chunk;
-			on_output?.(chunk);
+	let exit_code: number | null;
 
-			if (output.length > max_command_output) {
-				omitted += output.length - max_command_output;
-				output = output.slice(-max_command_output);
-			}
-		};
-
-		for (const stream of [child.stdout, child.stderr])
-			stream.setEncoding('utf8').on('data', append);
-
-		child.once('exit', () => kill('SIGKILL'));
-		child.once('error', (error) => {
-			clearTimeout(timer);
-			reject(error);
+	try {
+		exit_code = await new Promise((resolve, reject) => {
+			child.once('exit', output.exited);
+			child.once('error', reject);
+			child.once('close', resolve);
 		});
-		child.once('close', (code) => {
-			clearTimeout(timer);
-			clearTimeout(force);
-			signal.removeEventListener('abort', stop);
-			resolve({ exit_code: code, timed_out, output, omitted });
-		});
-	});
+	} finally {
+		clearTimeout(timer);
+		signal.removeEventListener('abort', stop);
+	}
+
+	return { exit_code, timed_out, ...(await output.finish()) };
 }
 
 export type CommandRunnerOptions = {
@@ -181,16 +202,16 @@ export function create_command_runner(
 	options: CommandRunnerOptions,
 ): CommandRunner {
 	const { cwd } = options;
-	const hidden = options.hidden_env ?? (() => default_hidden_env);
 
 	return {
 		cwd,
-		run: (command, { timeout_ms, signal, on_output }) =>
+		run: (command, options_for_run) =>
 			run_shell(cwd, command, {
-				timeout_ms,
-				signal,
-				on_output,
-				env: command_env(options.env ?? process.env, hidden()),
+				...options_for_run,
+				env: command_env(
+					options.env ?? process.env,
+					options.hidden_env?.(),
+				),
 			}),
 	};
 }

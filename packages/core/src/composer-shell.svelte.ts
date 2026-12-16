@@ -1,8 +1,4 @@
-import {
-	default_timeout_seconds,
-	type ChatMessage,
-	type CommandRunner,
-} from '@svarness/domain';
+import type { ChatMessage, CommandRunner } from '@svarness/domain';
 import { run_command } from './command-run.ts';
 
 export function shell_prefix(draft: string) {
@@ -51,10 +47,7 @@ export class ComposerShell {
 				reply: this.#pending.at(-1)!,
 				bang,
 				signal: controller.signal,
-				request: {
-					command,
-					timeout_seconds: default_timeout_seconds,
-				},
+				request: { command },
 			});
 		} catch (error) {
 			if (!controller.signal.aborted) throw error;

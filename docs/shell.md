@@ -14,10 +14,10 @@ prefix is optional. The composer border changes colour and shows
 whether the output will be shared with the model or kept local.
 Neither command asks the model for a reply.
 
-| Example           | Where the result goes                                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `! pnpm run test` | The command, exit status and output tail are saved in the session and included with your next prompt.                      |
-| `!! git status`   | The command and output appear only in the current terminal session. Switching sessions, reloading or quitting clears them. |
+| Example           | Where the result goes                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `! pnpm run test` | The command, exit status and output tail are saved in the session and included with your next prompt. |
+| `!! git status`   | The terminal shows the command and output. Neither goes into the conversation.                        |
 
 [Composer commands](../packages/app/src/composer/controller.svelte.ts)
 run in the workspace, not in an agent's directory. Output opens as it
@@ -26,9 +26,9 @@ the model replies. Esc stops the newest running composer command
 without stopping the reply. `!` adds its result after the current
 turn, not to the request in progress. Automatic
 [queue delivery](queue.md) waits for running commands to finish. Both
-prefixes use the same shell environment and 120-second timeout. `!!`
-keeps the command out of the conversation, not its effects: files it
-changes are still on disk. `/undo` does not revert shell edits.
+prefixes run without a timeout. `!!` keeps the command out of the
+conversation, not its effects: files it changes and any temporary
+output log are still on disk. `/undo` does not revert shell edits.
 
 ## From the model
 
@@ -49,13 +49,18 @@ trigger these hooks.
 
 - `bash -c` (`sh -c` without bash) in the workspace root, in its own
   process group, with no stdin.
-- Timeout: default 120 s, at most 600 s. Esc, the turn ending and the
-  timeout send SIGTERM to the group, then SIGKILL after 2 s.
-- Background jobs (`cmd &`) are stopped when the shell exits: what is
-  left of its process group gets SIGKILL. A dev server started with
-  `&` does not keep running; start it yourself instead.
-- The local runner combines stdout and stderr and keeps the last
-  1,048,576 UTF-16 code units. For large model results, see the
+- `run_command` has no default timeout. `timeout_seconds` accepts
+  positive seconds, including fractions, up to the Node timer limit
+  (2,147,483.647 seconds). Cancelling or timing out a local command
+  sends SIGKILL to its process group on Unix.
+- Shell exit does not kill background jobs. The runner reads output
+  until the pipes close or go quiet for 100 ms after exit. Redirect
+  both streams so a server can keep writing after the command returns:
+  `npm run dev >dev.log 2>&1 &`.
+- The local runner combines stdout and stderr. Beyond 1,048,576 UTF-16
+  code units it keeps the tail and writes the full text to a private
+  log in the system temporary directory. The result shows the path or
+  a save error. For large model results, see the
   [context sidecar](context-sidecar.md).
 - Each command updates in place as it finishes. Click its row to show
   the full command and output. Failed commands open automatically.
@@ -80,15 +85,12 @@ trigger these hooks.
 
 ## Environment
 
-- Variables matching Hidden env vars are removed: credential-like name
-  globs (tokens, secrets, keys, cloud and provider prefixes,
-  `SVARNESS_*`). Globs on the name, case ignored; `!entry` removes a
-  default. Defaults: `default_hidden_env` in
-  [packages/local/src/shell.ts](../packages/local/src/shell.ts).
-- Always kept: the SSH and GPG agent variables (`kept_env` in the same
-  file), so `git push` or a signed commit works.
-- Set: `TERM=dumb`, `NO_COLOR=1`, `PAGER=cat`, `GIT_PAGER=cat`,
-  `GIT_EDITOR=true`, `GIT_TERMINAL_PROMPT=0`.
+Local commands inherit the environment, including credentials. To omit
+variables, set [Hidden env vars](settings.md) in F2. Enter names or
+patterns separated by commas, for example `*_TOKEN, EXAMPLE_API_KEY`.
+Matching ignores case and `*` matches any sequence. The
+[setting](../packages/app/src/settings/settings.svelte.ts) ignores
+entries starting with `!`.
 
 ## Limits
 

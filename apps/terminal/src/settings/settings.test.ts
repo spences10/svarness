@@ -191,14 +191,13 @@ test('agent and queue delivery settings survive reopening', () => {
 	});
 });
 
-test('Hidden env vars adds to the default list, and !entry removes a default', () => {
+test('Hidden env vars starts empty and persists explicit globs', () => {
 	const store = memory();
 	const settings = new Settings(store);
-	expect(settings.hidden_env).toContain('*TOKEN*');
-	settings.set('shell_env', '*_DSN, !*TOKEN*');
+	expect(settings.hidden_env).toEqual([]);
+	settings.set('shell_env', '*_DSN, !*PASSWORD*, *TOKEN*');
 	const saved = new Settings(store);
-	expect(saved.hidden_env).toContain('*_DSN');
-	expect(saved.hidden_env).not.toContain('*TOKEN*');
+	expect(saved.hidden_env).toEqual(['*_DSN', '*TOKEN*']);
 });
 
 test('F2 saves choices and text fields', async () => {
