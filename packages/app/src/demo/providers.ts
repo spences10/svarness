@@ -18,7 +18,7 @@ export const providers: Step = async ({ say, head, next, num }) => {
 			'- When a model groups independent questions, :key[Tab] moves between them. Review your answers before sending them together.',
 			'- Personal role (F2) edits the role shared across projects. You can also ask the agent to change it.',
 			'- After a fix, ask “Save that as a replay” to try the same task again. “Could a cheaper model do this?” checks existing results without starting paid trials.',
-			'- “Always use that approach for migrations” saves an editable project skill. `/skills` lists skills and `/context` lists project instructions.',
+			'- “Always use that approach for migrations” saves an editable project skill. `/skills` lists skills, `/skill:name` uses one directly and `/context` lists project instructions.',
 			'',
 			'`/login`, `/model`, `/skills` and `/context` need a live launch, so they do nothing in this tour.',
 			'',

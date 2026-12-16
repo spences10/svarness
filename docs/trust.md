@@ -74,8 +74,9 @@ question again. If another question is waiting, answer it first.
 
 Project trust does not control these:
 
-- [Project instructions and skills](skills.md) are text for the model.
-  The Project context setting (F2) turns off the project's files.
+- [Project instructions and `.agents/skills`](skills.md) are text for
+  the model. Project context (F2) turns off these files, not skills
+  registered by a loaded extension.
 - The language servers are fixed commands in
   [extensions/lsp/src/servers.ts](../extensions/lsp/src/servers.ts),
   not set by a project file.

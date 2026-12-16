@@ -89,6 +89,7 @@ Each line links to the page that describes it.
   starting a trial. [Save a replay](docs/workflows.md) to compare
   approaches on the same task, or say “Always use that approach for
   migrations” to save an editable [project skill](docs/skills.md).
+  Type `/skill:` and press Tab to choose a skill by name.
 - [Background agents](docs/agents.md) report through a team mailbox.
   Use `/agents` to open an agent's conversation and watch it live.
 - [Software factories](docs/software-factories.md): test whether a

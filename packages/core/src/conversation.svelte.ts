@@ -228,7 +228,7 @@ export class Conversation {
 
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
-			else if (reply === first && untouched(reply)) {
+			else if (reply === first && untouched(reply, user)) {
 				this.messages.splice(-2, 2);
 				this.#prune();
 				this.error = error_text(error);
@@ -341,7 +341,7 @@ export class Conversation {
 
 	#append(user: ChatMessage, replies: ChatMessage[]) {
 		if (this.#reply) end_thinking(this.#reply);
-		this.messages.push(user, empty_reply());
+		this.messages.push(user, empty_reply(user));
 		this.#reply = this.messages.at(-1)!;
 		replies.push(this.#reply);
 

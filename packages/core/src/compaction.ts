@@ -83,7 +83,8 @@ export function model_message(message: ChatMessage): ChatMessage {
 
 	return {
 		role,
-		text: transcript_text({ ...message, text }),
+		text:
+			message.skill?.prompt ?? transcript_text({ ...message, text }),
 		...(tool_context && { tool_context }),
 		...(images?.length && { images }),
 		...(compaction && { compaction }),

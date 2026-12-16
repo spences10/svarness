@@ -14,7 +14,7 @@ import {
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { load_user_extensions } from './index.ts';
 
@@ -73,6 +73,7 @@ function package_workspace() {
 			export default api => {
 				const mode = api.register_setting({key:'mode', label:'Mode', hint:'Choose', default:'a', options:[{value:'a',label:'A'},{value:'b',label:'B'}]});
 				api.register_command({name:'pkg', description:'Check the package', run:()=>version + ':' + mode()});
+				api.register_skills('./skills');
 			};`,
 			);
 		},
@@ -118,6 +119,7 @@ test('project packages wait for trust, are separate from personal installs and n
 	expect(await run('list', '--project')).toContain(source);
 	const { slot } = await load();
 	expect(slot.found.loaded).toEqual([]);
+	expect(slot.info().skill_dirs).toEqual([]);
 	expect(existsSync(marker)).toBe(false);
 	questions.answer(questions.pending!.id, {
 		kind: 'answered',
@@ -126,6 +128,9 @@ test('project packages wait for trust, are separate from personal installs and n
 	await trust.allow('Load extensions', slot.found.signal);
 	await slot.ready;
 	expect(slot.describe()).toContain(`${source}@1.0.0 (project): On`);
+	expect(slot.info().skill_dirs).toEqual([
+		join(dirname(slot.found.loaded[0]), 'skills'),
+	]);
 	expect(await slot.run('pkg', '')).toEqual({
 		kind: 'message',
 		text: '1.0.0:a',
@@ -154,6 +159,7 @@ test('pinned packages stay put; updates reload relative imports and keep switche
 	await run('update', source);
 	const disabled = await load();
 	expect(disabled.slot.found.loaded).toEqual([]);
+	expect(disabled.slot.info().skill_dirs).toEqual([]);
 	expect(disabled.slot.describe()).toContain(
 		`${source}@2.0.0 (user): Off`,
 	);

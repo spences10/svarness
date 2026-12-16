@@ -1,9 +1,9 @@
 ---
 title: Custom extensions
 description:
-  Add commands, forms, composer keys, audio, tools, settings, themes
-  and sandbox providers. Inspect with /extensions and apply with
-  /reload.
+  Add commands, forms, composer keys, audio, tools, skills, settings,
+  themes and sandbox providers. Inspect with /extensions and apply
+  with /reload.
 ---
 
 # Custom extensions
@@ -120,6 +120,28 @@ The [loader](../packages/app/src/extensions/package-store.ts) reads
 more distinct `.js`, `.mjs` or `.cjs` files inside the package. Test
 with `svarness -e ./dist/index.js` and check `npm pack --dry-run`
 includes every entry and its imports before publishing to npm.
+
+## Ship skills with an extension
+
+Call `api.register_skills` during setup, once per directory:
+
+```ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.register_skills('./skills');
+}
+```
+
+The [path](../packages/app/src/extensions/registrations.ts) can be
+absolute or relative to the extension entry file. For `dist/index.js`
+above, include `dist/skills/review/SKILL.md` in the package. For a
+loose `review/index.ts`, put it in `review/skills/review/SKILL.md`.
+
+The [registry](../apps/terminal/src/extensions/user/registry.ts) adds
+the directory only when the enabled extension loads successfully. Run
+`/reload` after changing the registration, then check `/skills`. See
+[Skills](skills.md) for the file format and discovery rules.
 
 ## Load an extension automatically
 
@@ -362,9 +384,9 @@ export default function (api: ExtensionApi) {
   clear it with `ctx.set_status('')`.
 - A panel takes focus while open. To edit the draft after a slash
   command, use `ctx.after_command(() => ctx.composer?.insert(text))`.
-  The [command handler](../apps/terminal/src/app.svelte) clears the
-  unchanged command first. Returning text from `run` shows a notice
-  instead of editing the draft.
+  The [command handler](../apps/terminal/src/commands/flow.svelte.ts)
+  clears the unchanged command first. Returning text from `run` shows
+  a notice instead of editing the draft.
 - Keys include `name`, `ctrl`, `meta`, `shift` and `kind`. Return
   `true` synchronously to consume a `press` or `repeat`. The first
   handler to claim it owns subsequent repeats and the `release`. Blur

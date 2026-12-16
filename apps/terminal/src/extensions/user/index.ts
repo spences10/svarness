@@ -284,6 +284,7 @@ export class UserSlot {
 					: []),
 			],
 			loaded: [...loaded],
+			skill_dirs: this.found.skill_dirs,
 			failed: [...failed],
 		};
 	}

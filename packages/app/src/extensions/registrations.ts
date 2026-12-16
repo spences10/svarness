@@ -1,0 +1,132 @@
+import type {
+	ExtensionApi,
+	ExtensionContext,
+	ExtensionKeyHandler,
+	FilesChangedHandler,
+	ToolCallHandler,
+	ToolResultHandler,
+} from '@svarness/domain/extension-api';
+import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
+import { themes, type Theme } from '@svarness/presentation';
+import { dirname, resolve } from 'node:path';
+import * as v from 'valibot';
+import { registered_theme } from '../settings/registered-theme.ts';
+import {
+	duplicate_command,
+	registered_command,
+} from './registered-command.ts';
+import { RegisteredTools } from './registered-tools.ts';
+import type { ExtensionCommand } from './types.ts';
+
+type ResourceApi = Pick<
+	ExtensionApi,
+	| 'register_command'
+	| 'register_skills'
+	| 'register_tool_source'
+	| 'register_sandbox_provider'
+	| 'register_theme'
+>;
+
+// One file's contributions stay private until its setup finishes. The live
+// list is shared so overlapping setups can recheck names before publication.
+export class FileRegistrations {
+	readonly file: string;
+	readonly #published: readonly FileRegistrations[];
+	readonly tools: RegisteredTools;
+	readonly commands = new Map<
+		string,
+		ReturnType<typeof registered_command>
+	>();
+	readonly skill_dirs: string[] = [];
+	readonly providers: ExtensionSandboxProvider[] = [];
+	readonly palettes: Theme[] = [];
+	readonly ready: ((
+		ctx: ExtensionContext,
+	) => void | Promise<void>)[] = [];
+	readonly blur: (() => void)[] = [];
+	readonly keys: ExtensionKeyHandler[] = [];
+	readonly trust: ((trusted: boolean) => void)[] = [];
+	readonly calls: ToolCallHandler[] = [];
+	readonly results: ToolResultHandler[] = [];
+	readonly reports: FilesChangedHandler[] = [];
+	readonly cleanup: (() => void)[] = [];
+	request?: string;
+	decision?: boolean;
+
+	constructor(file: string, published: readonly FileRegistrations[]) {
+		this.file = file;
+		this.#published = published;
+		this.tools = new RegisteredTools(published);
+	}
+
+	get discoverable() {
+		return (
+			this.commands.size > 0 ||
+			!this.tools.empty ||
+			this.skill_dirs.length > 0
+		);
+	}
+
+	check() {
+		for (const name of this.commands.keys())
+			if (this.#published.some((other) => other.commands.has(name)))
+				throw duplicate_command(name);
+		this.tools.check();
+	}
+
+	resources(
+		owned: readonly ExtensionCommand[],
+		starting: () => boolean,
+	): ResourceApi {
+		function during_setup(what: string) {
+			if (!starting())
+				throw new Error(`Register ${what} during setup.`);
+		}
+
+		return {
+			register_command: (command) => {
+				during_setup('commands');
+				const entry = registered_command(command, owned);
+				const { name } = entry.command;
+
+				if (this.commands.has(name)) throw duplicate_command(name);
+				this.commands.set(name, entry);
+			},
+			register_skills: (path) => {
+				during_setup('skills');
+
+				if (
+					!v.is(v.string(), path) ||
+					!path.trim() ||
+					path.includes('\0')
+				)
+					throw new Error('Invalid skills directory.');
+
+				// Discovery reads the directory each turn, not just at setup.
+				this.skill_dirs.push(resolve(dirname(this.file), path));
+			},
+			register_tool_source: (names, read) => {
+				during_setup('tool sources');
+				this.tools.reserve(names, read);
+			},
+			register_sandbox_provider: (entry) => {
+				during_setup('sandbox providers');
+				this.providers.push(entry);
+			},
+			register_theme: (input) => {
+				const theme = registered_theme(input);
+				const taken = (other: Theme) => other.name === theme.name;
+
+				if (
+					themes.some(taken) ||
+					this.palettes.some(taken) ||
+					this.#published.some((f) => f.palettes.some(taken))
+				)
+					throw new Error(
+						`Theme name "${theme.name}" is already taken.`,
+					);
+				this.palettes.push(theme);
+			},
+		};
+	}
+}

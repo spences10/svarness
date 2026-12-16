@@ -46,6 +46,7 @@ test('the section gives resolved folders, each extension by name and file, and t
 	expect(text).toContain('"extension-api"');
 	expect(text).toContain('svarness_docs');
 	expect(text).toContain('api.register_command');
+	expect(text).toContain('api.register_skills');
 	expect(text).toContain('ctx.ui.select');
 	expect(text).toContain('ctx.ui.input');
 	expect(text).toContain(
