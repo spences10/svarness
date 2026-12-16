@@ -14,9 +14,9 @@
 		diff_lines,
 		line_color,
 	} from '@svarness/presentation/diff';
+	import ClickRow from './click-row.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
-	import { reveal_rows } from './reveal-rows.svelte.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();
@@ -48,16 +48,6 @@
 			!change.omitted &&
 			lines.length > 0,
 	);
-
-	let flipped = $state(false);
-	const open = $derived(!foldable || parts?.open?.() !== flipped);
-
-	const reveal = reveal_rows(
-		() => open,
-		() => Math.min(lines.length, limit),
-	);
-
-	const count = $derived(reveal());
 
 	const shown = $derived(
 		diff_rows(
@@ -96,30 +86,37 @@
 		flexShrink={0}
 		backgroundColor={theme.surface}
 	>
-		<Text
-			fg={color}
-			onclick={foldable ? () => (flipped = !flipped) : undefined}
-			>{#if foldable}{open ? '▾ ' : '▸ '}{/if}<Span bold
-				>{change_label(change.status, is_created(change))}</Span
-			>
-			<Span
-				fg={change.status === 'reverted' ? theme.muted : theme.text}
-				strike={change.status === 'reverted'}>{change.path}</Span
-			>
-			{#if !change.omitted && change.status !== 'reverted'}<Span
-					fg={theme.success}>+{added}</Span
-				>
-				<Span fg={theme.danger}>−{removed}</Span>{/if}</Text
+		<ClickRow
+			{theme}
+			open={parts?.open?.()}
+			foldable={!!foldable}
+			brief
 		>
-		{#if change.error}<Text
-				fg={theme.danger}
-				content={change.error}
-			/>{/if}
-		{#if change.omitted}
-			<Text fg={theme.muted} content={diff_not_saved_text} />
-		{:else if count && change.status !== 'declined' && change.status !== 'reverted'}
-			<Box flexShrink={0}>
-				{#each shown.slice(0, count) as row, i (i)}
+			{#snippet header(_, onclick, marker)}
+				<Text fg={color} {onclick}
+					>{marker}<Span bold
+						>{change_label(change.status, is_created(change))}</Span
+					>
+					<Span
+						fg={change.status === 'reverted'
+							? theme.muted
+							: theme.text}
+						strike={change.status === 'reverted'}>{change.path}</Span
+					>
+					{#if !change.omitted && change.status !== 'reverted'}<Span
+							fg={theme.success}>+{added}</Span
+						>
+						<Span fg={theme.danger}>−{removed}</Span>{/if}</Text
+				>
+				{#if change.error}<Text
+						fg={theme.danger}
+						content={change.error}
+					/>{/if}
+			{/snippet}
+			{#if change.omitted}
+				<Text fg={theme.muted} content={diff_not_saved_text} />
+			{:else if change.status !== 'declined' && change.status !== 'reverted'}
+				{#each shown as row, i (i)}
 					<Text fg={theme.text} pre
 						><Span fg={line_color(row.marker || lines[i], theme)}
 							>{row.marker}</Span
@@ -129,11 +126,11 @@
 							>{/each}</Text
 					>
 				{/each}
-			</Box>
-			{#if lines.length > shown.length}<Text
-					fg={theme.muted}
-					content={`… ${lines.length - shown.length} more lines`}
-				/>{/if}
-		{/if}
+				{#if lines.length > shown.length}<Text
+						fg={theme.muted}
+						content={`… ${lines.length - shown.length} more lines`}
+					/>{/if}
+			{/if}
+		</ClickRow>
 	</Box>
 {/if}
