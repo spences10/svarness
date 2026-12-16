@@ -31,6 +31,34 @@ function conversation(reply: ChatModel['reply'], modes?: QueueModes) {
 	return chat;
 }
 
+test('editing a middle message preserves its place and leaves the newest for Up', () => {
+	const queue = new MessageQueue();
+	queue.add('first');
+	const middle = queue.add('second')!;
+	const newest = queue.add('third');
+	const edit = queue.take(middle.id)!;
+	queue.add('edited', edit.images, edit.kind, edit.before);
+	expect(queue.take()).toEqual(newest);
+	expect(queue.items.map((item) => item.text)).toEqual([
+		'first',
+		'edited',
+	]);
+});
+
+test('Send now joins undelivered steering with messages but stops at a command', () => {
+	const queue = new MessageQueue();
+	queue.add('first');
+	queue.add('update', [], 'steer');
+	const command = queue.add('/new', [], 'command');
+	const later = queue.add('later');
+	expect(queue.take_redirect().map((item) => item.text)).toEqual([
+		'first',
+		'update',
+	]);
+	expect(queue.take_redirect()).toEqual([]);
+	expect(queue.items).toEqual([command, later]);
+});
+
 test('an edit goes to the front if the message after it has already gone out', () => {
 	const queue = new MessageQueue();
 	const first = queue.add('first', [image])!;
@@ -77,6 +105,7 @@ test.each([
 		const sent = chat.send('look');
 		input.on_event({ type: 'text', delta: 'Looking' });
 		chat.enqueue('a', [image], 'steer');
+		const follow_up = chat.enqueue('later');
 		chat.enqueue('b', [], 'steer');
 
 		const deliveries = steps.map(() => input.steer!());
@@ -97,7 +126,7 @@ test.each([
 			'look',
 			...steps.flat(),
 		]);
-		expect(chat.queue.items).toEqual([]);
+		expect(chat.queue.items).toEqual([follow_up]);
 	},
 );
 

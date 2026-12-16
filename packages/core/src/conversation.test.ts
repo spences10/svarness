@@ -108,20 +108,36 @@ test('edits and writes apply at once, reporting results to the model', async () 
 	);
 });
 
-test('an ambiguous old_text is rejected without writing', async () => {
+test('ambiguous edits and unchanged writes leave no change to undo', async () => {
 	const { files, writer } = memory_writer({ 'a.ts': 'x x' });
 	const write = vi.spyOn(writer, 'write');
 
-	const model = scripted('', {
-		path: 'a.ts',
-		old_text: 'x',
-		new_text: 'y',
-	});
+	const model = scripted(
+		'',
+		{ path: 'a.ts', old_text: 'x', new_text: 'y' },
+		{ path: 'a.ts', contents: 'x x' },
+	);
 
-	await new Conversation({ model, writer }).send('go');
+	const chat = new Conversation({ model, writer });
+	await chat.send('go');
 	expect(model.results[0]).toContain('matches 2 places');
+	expect(model.results[1]).toContain('No change');
 	expect(write).not.toHaveBeenCalled();
 	expect(files).toEqual({ 'a.ts': 'x x' });
+	expect(chat.turns[0].changes_applied).toBe(0);
+});
+
+test('a failed write reports the error to the model and the transcript', async () => {
+	const { writer } = memory_writer();
+	vi.spyOn(writer, 'write').mockRejectedValue(new Error('disk full'));
+	const model = scripted('', { path: 'a.ts', contents: 'new' });
+	const chat = new Conversation({ model, writer });
+	await chat.send('go');
+	expect(model.results[0]).toContain('disk full');
+	expect(chat.messages.at(-1)!.changes).toMatchObject([
+		{ path: 'a.ts', status: 'failed', error: 'disk full' },
+	]);
+	expect(chat.turns[0].changes_applied).toBe(0);
 });
 
 test('a write outside the workspace applies at once, under its resolved path', async () => {
