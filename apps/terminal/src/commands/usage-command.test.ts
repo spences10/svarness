@@ -11,6 +11,7 @@ import { testRender } from 'opentui-svelte';
 import { flushSync } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import App from '../app.svelte';
+import { frame_with } from '../test/frames.ts';
 import NoticeBox from '../transcript/notice-box.svelte';
 
 const totals = {
@@ -206,9 +207,8 @@ for (const width of [44, 110]) {
 			);
 
 			await ui.mockMouse.click(3, row);
-			await ui.renderOnce();
-			expect(ui.captureCharFrame()).toContain('▾ This workspace');
-			expect(ui.captureCharFrame()).toContain('Top tools · read x1');
+			const opened = await frame_with(ui, 'Top tools · read x1');
+			expect(opened).toContain('▾ This workspace');
 		} finally {
 			await ui.dispose();
 		}
