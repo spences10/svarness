@@ -218,6 +218,22 @@ Read the diff and report risks.`,
 	},
 );
 
+test('/fork waits for the active reply without sending a second request', async () => {
+	const { ui, services, sent, queue, release } = await replying();
+	const parent = services.current_session();
+	await queue('/fork');
+	expect(services.current_session()).toBe(parent);
+	release();
+
+	const frame = await ui.waitForFrame((s) =>
+		s.includes('Switched to a fork'),
+	);
+
+	expect(frame).toContain('Reply 1');
+	expect(services.current_session()).not.toBe(parent);
+	expect(sent).toEqual(['first']);
+});
+
 test('a queued command holds later messages until its panel closes', async () => {
 	const { ui, keys, sent, release, queue } = await replying();
 	await keys.typeText('/rewind');

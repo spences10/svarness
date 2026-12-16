@@ -1136,11 +1136,11 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 	}
 });
 
-async function history_app() {
+async function history_app(width?: number) {
 	const { chat, stores, session, close } = open_test_session(answer);
 	onTestFinished(close);
 	const { services } = session;
-	const ui = await mount(chat, { services });
+	const ui = await mount(chat, { services, width });
 	onTestFinished(() => ui.dispose());
 	const keys = ui.mockInput;
 
@@ -1158,6 +1158,54 @@ async function history_app() {
 		submit,
 	};
 }
+
+test.each([
+	{ width: 48, command: '/fork', title: 'Question' },
+	{
+		width: 120,
+		command: '/fork alternative-design',
+		title: 'alternative-design',
+	},
+])(
+	'$command copies the latest reply and /history switches both ways at $width columns',
+	async ({ width, command, title }) => {
+		const { chat, services, ui, keys, submit } =
+			await history_app(width);
+
+		const parent = services.current_session();
+		await chat.send('Question');
+		services.rename_session('Original');
+		await submit(command);
+		await frame_with(ui, 'Switched to a fork');
+		const fork = services.current_session();
+		expect(fork).not.toBe(parent);
+		const transcript = () => chat.messages.map((m) => m.text);
+		expect(transcript()).toEqual(['Question', 'ok']);
+
+		await submit('Other approach');
+		await until(
+			() => chat.phase === 'idle' && chat.messages.length === 4,
+		);
+		await submit('/history');
+		const list = await frame_with(ui, `↳ ${title} (fork)`);
+		expect(list).toContain('› Original');
+		keys.pressEnter();
+		await until(() => services.current_session() === parent);
+		expect(transcript()).toEqual(['Question', 'ok']);
+
+		await submit('/history');
+		await frame_with(ui, `↳ ${title} (fork)`);
+		keys.pressArrow('down');
+		keys.pressEnter();
+		await until(() => services.current_session() === fork);
+		expect(transcript()).toEqual([
+			'Question',
+			'ok',
+			'Other approach',
+			'ok',
+		]);
+	},
+);
 
 test('/history and /resume search saved replies; /new starts fresh', async () => {
 	const { chat, history, services, ui, keys, submit } =

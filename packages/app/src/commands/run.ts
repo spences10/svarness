@@ -16,6 +16,7 @@ import {
 } from './provider-commands.ts';
 import {
 	compact_command,
+	fork_command,
 	history_command,
 	name_command,
 	new_session_command,
@@ -56,13 +57,6 @@ export type SlashResult =
 const message = (text: NoticeContent) =>
 	({ kind: 'message', text }) as const;
 
-// The services a command needs, or an error naming what is missing.
-function needed(services: AppServices | undefined, what: string) {
-	if (!services) throw new Error(`${what} unavailable.`);
-
-	return services;
-}
-
 type CommandExtensions = {
 	readonly commands: readonly Choice[];
 	run(
@@ -95,6 +89,24 @@ export async function run_command(
 
 	if (own) return own;
 
+	return run_core_command(
+		name,
+		args,
+		chat,
+		settings,
+		services,
+		models,
+	);
+}
+
+function run_core_command(
+	name: string,
+	args: string,
+	chat: Conversation,
+	settings: Settings,
+	services?: AppServices,
+	models?: ModelServices,
+): SlashResult | Promise<SlashResult> {
 	switch (name) {
 		case '':
 		case 'help':
@@ -120,8 +132,10 @@ export async function run_command(
 			return history_command(services);
 		case 'new':
 			return new_session_command(services);
+		case 'fork':
+			return fork_command(args, chat, services);
 		case 'session':
-			return session_command(needed(services, 'Session storage'));
+			return session_command(services);
 		case 'name':
 			return name_command(args, services);
 		case 'reload':
@@ -134,11 +148,10 @@ export async function run_command(
 
 		case 'rewind':
 			return rewind_command(chat);
-		case 'usage': {
-			const source = needed(services, 'Usage history');
+		case 'usage':
+			if (!services) throw new Error('Usage history unavailable.');
 
-			return message(usage_notice(source, chat.messages));
-		}
+			return message(usage_notice(services, chat.messages));
 
 		case 'observability':
 			return observability_command(services, args, chat.phase);

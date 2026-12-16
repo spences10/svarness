@@ -134,7 +134,8 @@ pnpm run start                # same flags, e.g. pnpm run start --demo
   [read-only dashboard](docs/observability.md) with `/observability`.
   Use `/observability tui` for the live terminal trace.
 - [Undo, rewind or branch](docs/undo-rewind-branch.md) from a previous
-  turn.
+  turn, or use `/fork` to continue from the latest reply in a new
+  session.
 - Adjust [thinking levels](docs/thinking.md) and the
   [context window per model](docs/settings.md#context-and-compaction).
   [Compaction](docs/compaction.md) summarises older turns as context

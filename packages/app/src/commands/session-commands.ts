@@ -67,10 +67,15 @@ export function history_command(services?: AppServices) {
 			};
 }
 
+function session_storage(services?: AppServices) {
+	if (!services) throw new Error('Session storage unavailable.');
+
+	return services;
+}
+
 // /new: another session in this workspace.
 export function new_session_command(services?: AppServices) {
-	if (!services) throw new Error('Session storage unavailable.');
-	services.new_session();
+	session_storage(services).new_session();
 
 	return {
 		kind: 'message' as const,
@@ -78,8 +83,25 @@ export function new_session_command(services?: AppServices) {
 	};
 }
 
+export function fork_command(
+	args: string,
+	chat: Pick<Conversation, 'messages'>,
+	services?: AppServices,
+) {
+	if (!chat.messages.length)
+		return { kind: 'message' as const, text: 'Nothing to fork yet.' };
+
+	session_storage(services).branch_session(null, args.trim());
+
+	return {
+		kind: 'message' as const,
+		text: 'Switched to a fork. Files are shared. Return to the original with /history.',
+	};
+}
+
 // Keep the full address on a line of its own for selection.
-export function session_command(services: AppServices) {
+export function session_command(source?: AppServices) {
+	const services = session_storage(source);
 	const name = services.session_name?.() || 'Untitled';
 
 	return {
@@ -94,9 +116,8 @@ export function session_command(services: AppServices) {
 }
 
 // /name: names this session, or says what its name is and where it came from.
-export function name_command(args: string, services?: AppServices) {
-	if (!services) throw new Error('Session storage unavailable.');
-
+export function name_command(args: string, source?: AppServices) {
+	const services = session_storage(source);
 	const wanted = args.trim();
 
 	if (wanted)
@@ -142,10 +163,8 @@ export async function rewind_to(
 	const dropped = compaction_note(chat, turn_index);
 
 	if (action === 'branch') {
-		if (!services) throw new Error('Session storage unavailable.');
-
 		return {
-			...services.branch_session(turn_index),
+			...session_storage(services).branch_session(turn_index),
 			notice: `Branched from ${place} · the original session is unchanged${dropped}.`,
 		};
 	}

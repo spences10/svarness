@@ -19,9 +19,17 @@ them, so this works after resuming a session.
   files of that turn and later, `c` rewinds the conversation only, `b`
   branches. Rewinding puts the turn's message back in the composer.
   Usage of the dropped turns is forgotten.
-- A branch is a new saved session holding the messages before that
-  turn. The original is untouched and no files change. `/history`
-  shows it as `↳ title (from turn N)` under its parent.
+- `/fork` copies the conversation through the latest reply and
+  switches to the copy. `/fork alternative-design` names the copy.
+  During a reply, the command waits for it to finish. To branch
+  _before_ an earlier turn instead, choose that turn in `/rewind` and
+  press `b`.
+
+Both create a saved session and leave the original conversation
+intact. They share the same files: switching sessions does not undo
+edits. Use `/history` to switch between them. Under the original, a
+full copy shows as `↳ title (fork)` and an earlier branch as
+`↳ title (from turn N)`.
 
 After a compaction, `/undo` still works and the next request lists the
 reverted files beside the summary. Rewinding or branching at or before
@@ -42,6 +50,8 @@ nothing.
 
 Source:
 [session commands](../packages/app/src/commands/session-commands.ts),
+[session switching](../packages/app/src/session-services.svelte.ts),
+[history picker](../packages/app/src/history-options.ts),
 [revert_text](../packages/app/src/revert-text.ts),
 [apps/terminal/src/rewind-panel.svelte](../apps/terminal/src/rewind-panel.svelte),
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).

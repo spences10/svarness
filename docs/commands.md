@@ -15,7 +15,7 @@ commands after `/reload`. Their names stay reserved.
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
-`/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login`,
+`/fork`, `/reload`, `/undo`, `/rewind`, `/eval`, `/compact`, `/login`,
 `/logout` and `/skill:name`.
 [Custom commands](custom-extensions.md#add-a-command-and-an-f2-setting)
 can also wait by setting `changes: true`. The picker marks waiting
@@ -31,6 +31,7 @@ commands "after the reply". The rest run at once.
 | `/history`       | Resume a saved session in this workspace                                                    | sessions           |
 | `/resume`        | Same as `/history`                                                                          | sessions           |
 | `/new`           | Start a fresh workspace session                                                             | sessions           |
+| `/fork`          | Switch to a copy of this conversation; add a name with `/fork alternative-design`           | undo-rewind-branch |
 | `/session`       | Show this session’s ID, name and workspace                                                  | sessions           |
 | `/name`          | Name this session; empty shows the current name                                             | sessions           |
 | `/reload`        | Reopen this session in place, applying extension edits and pending switches                 | sessions           |

@@ -5,9 +5,22 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_test_session } from '../test/session.ts';
 import {
 	compact_command,
+	fork_command,
 	rewind_to,
 	session_command,
 } from './session-commands.ts';
+
+test('/fork before the first message leaves the session alone', () => {
+	const { chat, session, close } = open_test_session();
+	onTestFinished(close);
+	const { services } = session;
+	const id = services.current_session();
+	expect(fork_command('', chat, services).text).toBe(
+		'Nothing to fork yet.',
+	);
+	expect(services.current_session()).toBe(id);
+	expect(services.list_sessions()).toEqual([]);
+});
 
 test('/session puts the current messaging ID on its own line, even before the first turn', () => {
 	const {

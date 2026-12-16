@@ -95,8 +95,8 @@ export function track_ended_agents(
 		ended = [];
 	};
 
-	services.branch_session = (turn) => {
-		const draft = branch(turn);
+	services.branch_session = (...args) => {
+		const draft = branch(...args);
 		ended = [];
 
 		return draft;
