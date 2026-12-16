@@ -1,6 +1,14 @@
-import { mkdtemp, rm, symlink } from 'node:fs/promises';
+import {
+	mkdir,
+	mkdtemp,
+	realpath,
+	rm,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vite-plus/test';
 import {
 	link_href,
@@ -27,20 +35,38 @@ test('relative and workspace links become absolute file URLs, other schemes stay
 	expect(link_href('../outside')).toBe('');
 });
 
-test('a workspace preview rejects links that resolve outside the workspace', async () => {
-	const root = await mkdtemp(join(tmpdir(), 'preview-'));
+test('a preview requires both the link and its target inside the workspace', async () => {
+	const scratch = await mkdtemp(
+		join(await realpath(tmpdir()), 'preview-'),
+	);
+
+	const root = join(scratch, 'workspace');
+	const inside = join(root, 'notes.txt');
+	const outside = join(scratch, 'outside.txt');
+	const incoming = join(scratch, 'incoming');
 	set_link_root(root);
 
 	try {
-		await symlink('..', join(root, 'outside'));
-		await expect(preview_path(link_href('outside'))).rejects.toThrow(
-			'Only workspace files',
-		);
-		await expect(preview_path('file:///etc/passwd')).rejects.toThrow(
-			'Only workspace files',
-		);
+		await mkdir(root);
+		await writeFile(inside, 'notes');
+		await writeFile(outside, 'outside');
+		await symlink(outside, join(root, 'link'));
+		await symlink(inside, incoming);
+		expect(await preview_path(link_href('notes.txt'))).toEqual({
+			file: inside,
+			label: 'notes.txt',
+		});
+
+		for (const href of [
+			link_href('link'),
+			pathToFileURL(outside).href,
+			pathToFileURL(incoming).href,
+		])
+			await expect(preview_path(href)).rejects.toThrow(
+				'Only workspace files',
+			);
 	} finally {
 		set_link_root('');
-		await rm(root, { recursive: true, force: true });
+		await rm(scratch, { recursive: true, force: true });
 	}
 });

@@ -91,12 +91,12 @@ test('reads a page without its front matter', () => {
 });
 
 test('refuses names outside the docs directory', () => {
-	const { dir } = fixture();
+	const { dir, root } = fixture();
 
 	for (const page of [
 		'../secret',
 		'../secret.md',
-		'/etc/passwd',
+		join(root, 'secret.md'),
 		'..',
 		'sub/page',
 		'link',
