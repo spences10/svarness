@@ -179,7 +179,7 @@ export async function start_patch(
 	for (const change of changes) {
 		if (change.omitted)
 			throw new Error(
-				`${change.path} was changed, but its text was too large to keep (over 256 KiB), so its starting text is unknown.`,
+				`${change.path} was changed, but its starting text was not kept.`,
 			);
 		const rel = repo_path(top, { given, real }, change.path);
 

@@ -55,8 +55,6 @@ function starts_turn(role: ChatMessage['role'], has_turn: boolean) {
 	return !has_turn || role === 'user';
 }
 
-export const max_diff_bytes = 256 * 1024;
-
 type StoredChange = {
 	path: string;
 	status: ChangeStatus;
@@ -193,11 +191,7 @@ function parts_of({
 
 			if (c.error !== undefined) stored.error = c.error;
 
-			const size =
-				Buffer.byteLength(c.before ?? '') +
-				Buffer.byteLength(c.after);
-
-			if (size <= max_diff_bytes && !c.omitted) {
+			if (!c.omitted) {
 				stored.before = c.before ?? undefined;
 				stored.after = c.after;
 			}
