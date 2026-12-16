@@ -133,7 +133,7 @@ export default function (api: ExtensionApi) {
 }
 ```
 
-The [path](../packages/app/src/extensions/registered-skills.ts) can be
+The [path](../packages/app/src/extensions/registrations.ts) can be
 absolute or relative to the extension entry file. For `dist/index.js`
 above, include `dist/skills/review/SKILL.md` in the package. For a
 loose `review/index.ts`, put it in `review/skills/review/SKILL.md`.

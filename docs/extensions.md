@@ -23,8 +23,10 @@ and relative path for
 [npm entries](custom-extensions.md#install-an-npm-extension). Only
 trusted projects supply extensions automatically.
 
-The registry publishes an extension's contributions together when
-setup succeeds. `UserSlot.info()` passes
+[FileRegistrations](../packages/app/src/extensions/registrations.ts)
+collects each file's contributions. The terminal registry publishes
+those contributions together when setup succeeds. `UserSlot.info()`
+passes
 [registered skill directories](custom-extensions.md#ship-skills-with-an-extension)
 to [skill discovery](../packages/model/src/agent-context.ts).
 `session_commands` combines core commands with the registered

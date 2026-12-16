@@ -1,60 +1,32 @@
-// Everything the loaded files registered. The public contract is in extension-api.ts.
+// The terminal owns setup, publication and delivery to live extensions.
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
-import {
-	duplicate_command,
-	registered_command,
-} from '@svarness/app/extensions/registered-command';
-import { registered_skills } from '@svarness/app/extensions/registered-skills';
-import { RegisteredTools } from '@svarness/app/extensions/registered-tools';
+import { FileRegistrations } from '@svarness/app/extensions/registrations';
 import type {
 	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import { registered_theme } from '@svarness/app/settings/registered-theme';
 import type { ToolHooks } from '@svarness/domain';
 import type {
 	ExtensionApi,
 	ExtensionContext,
 	ExtensionKeyEvent,
-	ExtensionKeyHandler,
-	FilesChangedHandler,
-	ToolCallHandler,
-	ToolResultHandler,
 } from '@svarness/domain/extension-api';
 import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
 import { destructive_reason, redact_text } from '@svarness/local';
-import { themes, type Theme } from '@svarness/presentation';
+import type { Theme } from '@svarness/presentation';
 import { validate_sandbox_providers } from '@svarness/sandbox';
 import { createSubscriber } from 'svelte/reactivity';
 import * as v from 'valibot';
 
 const default_reason = 'Blocked by an extension.';
 
-// Tell the model which extension blocked the call.
+// A blocked call's reason, naming the file the block came from, so the
+// model can say which extension it was.
 export const blocked_reason = (reason: string, file: string) =>
 	`${reason} (blocked by the extension ${file})`;
 
 type ExtensionContextFor = (source: string) => ExtensionContext;
-
-type FileRegistrations = {
-	file: string;
-	tools: RegisteredTools;
-	ready: ((ctx: ExtensionContext) => void | Promise<void>)[];
-	blur: (() => void)[];
-	keys: ExtensionKeyHandler[];
-	trust: ((trusted: boolean) => void)[];
-	request?: string;
-	decision?: boolean;
-	providers: ExtensionSandboxProvider[];
-	palettes: Theme[];
-	skill_dirs: string[];
-	commands: ReturnType<typeof registered_command>[];
-	calls: ToolCallHandler[];
-	results: ToolResultHandler[];
-	reports: FilesChangedHandler[];
-	cleanup: (() => void)[];
-};
 
 export class UserExtensions {
 	readonly #files: FileRegistrations[] = [];
@@ -147,15 +119,13 @@ export class UserExtensions {
 
 	get commands(): readonly ExtensionCommand[] {
 		return this.#registered(({ commands }) =>
-			commands.map(({ metadata }) => metadata),
+			Array.from(commands.values(), ({ metadata }) => metadata),
 		);
 	}
 
 	command(name: string) {
 		for (const { file, commands } of this.#files) {
-			const entry = commands.find(
-				({ command }) => command.name === name,
-			);
+			const entry = commands.get(name);
 
 			if (entry) return { file, command: entry.command };
 		}
@@ -222,23 +192,7 @@ export class UserExtensions {
 	) {
 		if (this.signal.aborted) return;
 
-		const file: FileRegistrations = {
-			file: source,
-			tools: new RegisteredTools(this.#files),
-			ready: [],
-			blur: [],
-			keys: [],
-			trust: [],
-			providers: [],
-			palettes: [],
-			skill_dirs: [],
-			commands: [],
-			calls: [],
-			results: [],
-			reports: [],
-			cleanup: [],
-		};
-
+		const file = new FileRegistrations(source, this.#files);
 		const choices = this.#settings.choices(this.identity(source));
 
 		this.#starting.add(file);
@@ -250,11 +204,7 @@ export class UserExtensions {
 
 			if (this.signal.aborted) return;
 
-			// A different async setup may have published while this one waited.
-			for (const { command } of file.commands)
-				if (this.command(command.name))
-					throw duplicate_command(command.name);
-			file.tools.check();
+			file.check();
 
 			if (file.providers.length) {
 				if (this.add_providers)
@@ -265,10 +215,8 @@ export class UserExtensions {
 			if (file.palettes.length) this.add_themes?.(file.palettes);
 			choices.publish();
 			this.#files.push(file);
-			const { commands, tools, skill_dirs } = file;
 
-			if (commands.length || !tools.empty || skill_dirs.length)
-				this.#update?.();
+			if (file.discoverable) this.#update?.();
 		} finally {
 			this.#starting.delete(file);
 
@@ -282,24 +230,19 @@ export class UserExtensions {
 		this.#start(file);
 	}
 
-	#during_setup(file: FileRegistrations, what: string) {
-		if (!this.#starting.has(file))
-			throw new Error(`Register ${what} during setup.`);
-	}
-
 	#api(
 		file: FileRegistrations,
 		register_setting: ExtensionApi['register_setting'],
 		owned: readonly ExtensionCommand[],
 	): ExtensionApi {
+		const starting = () => this.#starting.has(file);
 		const published = () => this.#files.includes(file);
 
 		const active = () =>
-			!this.signal.aborted &&
-			(this.#starting.has(file) || published());
+			!this.signal.aborted && (starting() || published());
 
 		const update = (
-			...args: Parameters<RegisteredTools['update']>
+			...args: Parameters<typeof file.tools.update>
 		) => {
 			if (!active()) return;
 			file.tools.update(...args);
@@ -322,7 +265,7 @@ export class UserExtensions {
 			request_trust: (why) => {
 				if (!active()) return;
 
-				if (this.#starting.has(file)) file.request = why;
+				if (starting()) file.request = why;
 				else this.#trust?.ask(why);
 			},
 			notify: (text) => {
@@ -350,32 +293,10 @@ export class UserExtensions {
 
 				if (!active()) this.#release(file);
 			},
+			...file.resources(owned, starting),
 			register_setting,
-			register_command: (command) => {
-				this.#during_setup(file, 'commands');
-				const entry = registered_command(command, owned);
-				const { name } = entry.command;
-
-				if (file.commands.some((c) => c.command.name === name))
-					throw duplicate_command(name);
-				file.commands.push(entry);
-			},
-			register_skills: (path) => {
-				this.#during_setup(file, 'skills');
-				file.skill_dirs.push(registered_skills(file.file, path));
-			},
-			register_theme: (input) =>
-				this.#theme(file, registered_theme(input)),
 			register_tool: (tool) => update([tool], true),
 			register_tools: (tools) => update(tools),
-			register_tool_source: (names, read) => {
-				this.#during_setup(file, 'tool sources');
-				file.tools.reserve(names, read);
-			},
-			register_sandbox_provider: (entry) => {
-				this.#during_setup(file, 'sandbox providers');
-				file.providers.push(entry);
-			},
 			helpers: {
 				text: (value) => (v.is(v.string(), value) ? value : ''),
 				redact: (text) => redact_text(text).text,
@@ -383,18 +304,6 @@ export class UserExtensions {
 					destructive_reason(command, cwd),
 			},
 		};
-	}
-
-	#theme(file: FileRegistrations, theme: Theme) {
-		const taken = (other: Theme) => other.name === theme.name;
-
-		if (
-			themes.some(taken) ||
-			file.palettes.some(taken) ||
-			this.#files.some((f) => f.palettes.some(taken))
-		)
-			throw new Error(`Theme name "${theme.name}" is already taken.`);
-		file.palettes.push(theme);
 	}
 
 	#project_trust(
@@ -453,8 +362,10 @@ export class UserExtensions {
 		return notes.join('\n\n') || undefined;
 	}
 
-	// Calls wait for setup. The first block wins; each result handler
-	// sees the text the previous one left.
+	// The handlers as one pair of hooks. `ready` settles when the files have
+	// loaded, so a call made while they load still meets them. The first
+	// handler that blocks wins; each result handler sees the text the one
+	// before it left.
 	hooks(
 		ready: () => Promise<void>,
 		context: (
