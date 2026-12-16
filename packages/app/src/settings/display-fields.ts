@@ -62,6 +62,18 @@ export const display_fields = [
 		options: badge_styles,
 	},
 	{
+		key: 'diff_lines',
+		label: 'Inline diff',
+		hint: 'How many diff lines to show for each edit in the transcript.',
+		kind: 'choice',
+		options: [
+			{ value: '6', label: '6 lines' },
+			{ value: '12', label: '12 lines' },
+			{ value: '24', label: '24 lines' },
+			{ value: '0', label: 'Full' },
+		],
+	},
+	{
 		key: 'widget_width',
 		label: 'Widget width',
 		hint: 'Preferred width of the terminal column for pinned widgets and the live trace. It shrinks to leave room for chat.',

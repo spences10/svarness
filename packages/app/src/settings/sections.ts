@@ -1,4 +1,5 @@
 import { approval_fields } from './approval-fields.ts';
+import { display_fields } from './display-fields.ts';
 
 // The sections of the settings panel's first screen (rows.ts):
 // most used first. Each row key belongs to exactly one section; the
@@ -83,20 +84,7 @@ export const settings_sections = [
 		id: 'appearance',
 		title: 'Appearance',
 		hint: 'Theme, Git status and diff, activity, badges, widget width, motion, splash and tab title.',
-		keys: [
-			'theme',
-			'git_status',
-			'git_diff',
-			'activity_display',
-			'badge_style',
-			'diff_lines',
-			'widget_width',
-			'reduce_motion',
-			'splash',
-			'tab_title',
-			'title_spinner',
-			'spinner_speed',
-		],
+		keys: ['theme', ...display_fields.map((field) => field.key)],
 	},
 ] as const;
 
