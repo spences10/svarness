@@ -214,8 +214,8 @@ catalogs:
       specifier: ^0.9.9
       version: 0.9.17
     '@oxlint/plugins':
-      specifier: 1.97.0
-      version: 1.97.0
+      specifier: 1.98.0
+      version: 1.98.0
     '@resvg/resvg-js':
       specifier: ^2.6.2
       version: 2.6.2
@@ -396,7 +396,7 @@ importers:
         version: 3.2.0
       '@oxlint/plugins':
         specifier: 'catalog:'
-        version: 1.97.0
+        version: 1.98.0
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
@@ -1773,6 +1773,10 @@ packages:
 
   '@oxlint/plugins@1.97.0':
     resolution: {integrity: sha512-8gNwgIg89/v9asupdwKOOapwDbDBDsLO9h9YYGCbg7oUe6UECENHST/4r92L5kwOOR+y853P2SI190gWru4K4g==}
+    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@oxlint/plugins@1.98.0':
+    resolution: {integrity: sha512-yOZ4Fq7szYty3KwAYADr66WhT27kwK41U26WgV08pWkp27WZFtdjuwJSzzgp5bTmSQe/q9DA1MU0W+j+KbXtZw==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@pnpm/deps.graph-sequencer@1100.0.1':
@@ -4327,6 +4331,8 @@ snapshots:
     optional: true
 
   '@oxlint/plugins@1.97.0': {}
+
+  '@oxlint/plugins@1.98.0': {}
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
