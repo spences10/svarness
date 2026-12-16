@@ -1,6 +1,6 @@
 import { inline_plain } from '@svarness/markdown';
 import { cut_to } from './command.ts';
-import { format_elapsed } from './format.ts';
+import { disclosure_marker, format_elapsed } from './format.ts';
 
 export const thinking_label = (active: boolean, ms: number) =>
 	(active ? 'Thinking… ' : 'Thought for ') + format_elapsed(ms);
@@ -20,7 +20,9 @@ export function thinking_header(
 	open: boolean,
 	width: number,
 ) {
-	const header = `${open ? '▾' : '▸'} ${thinking_label(active, elapsed)}`;
+	const header =
+		disclosure_marker(open) + thinking_label(active, elapsed);
+
 	const room = width - header.length - 3;
 
 	if (open || room < 2) return header;

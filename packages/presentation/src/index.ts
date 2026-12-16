@@ -54,6 +54,7 @@ export {
 	ago_short,
 	compact,
 	compaction_label,
+	disclosure_marker,
 	duration_text,
 	format_elapsed,
 	meter_text,

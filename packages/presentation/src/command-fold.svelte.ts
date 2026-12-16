@@ -9,6 +9,7 @@ import {
 	fit_command,
 	opens_failed,
 } from './command.ts';
+import { disclosure_marker } from './format.ts';
 
 type WithCommands = Pick<ChatMessage, 'commands' | 'role'>;
 
@@ -43,11 +44,12 @@ export function output_toggle(
 	room = Infinity,
 ) {
 	const key = newest_run(source()) === run ? ' · ^O' : '';
-	const width = Math.min(room, 80) - 2 - key.length;
+	const marker = disclosure_marker(open);
+	const width = Math.min(room, 80) - marker.length - key.length;
 	const command = open ? command_line(run) : fit_command(run, width);
 	const detail = command_detail(run);
 
-	return `${open ? '▾' : '▸'} ${command_label(run)} ${command}${detail && ` ${detail}`}${key}`;
+	return `${marker}${command_label(run)} ${command}${detail && ` ${detail}`}${key}`;
 }
 
 // The conversation's messages, read where the cards are drawn.
