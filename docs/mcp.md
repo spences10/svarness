@@ -145,9 +145,9 @@ The model's `codemode` tool can call every tool with `direct`,
 result text, with one `[image <type>: not passed to scripts]` line per
 image. A tool error rejects with that text. `ALL_TOOLS` lists every
 tool the script can call and `await describeTool(name)` returns a
-tool's description and TypeScript declaration. The call limit and
-deadline are in [commands](commands.md#codemode); time spent waiting
-on a tool does not count toward the deadline. Code:
+tool's description and TypeScript declaration. The server's request
+timeout also applies to calls made from
+[codemode](commands.md#codemode). Code:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Resources

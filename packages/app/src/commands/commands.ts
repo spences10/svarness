@@ -245,9 +245,9 @@ export function commands_now(
 
 export const tools_help = [
 	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,
-	'read · Read a file in the workspace.',
-	'list · List entries in a workspace directory.',
-	'codemode · Run bounded JavaScript with read/list and tools exposed to scripts. No shell, network or writes of its own.',
+	'read · Read a file, optionally by line range.',
+	'list · List directory entries.',
+	'codemode · Run JavaScript with the file, shell and extension tools available to scripts.',
 	'edit_file / write_file / run_command · Change files or run shell commands. Each change is written and each command runs at once; /undo reverts the file changes of the last turn.',
 ].join('\n');
 

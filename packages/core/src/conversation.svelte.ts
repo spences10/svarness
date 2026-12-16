@@ -185,11 +185,11 @@ export class Conversation {
 				context: this.#options.context?.(),
 				hooks: this.#options.hooks?.(),
 				on_change: writer
-					? (request) =>
+					? (request, signal = turn.signal) =>
 							run_change({ writer, reply, request, signal })
 					: undefined,
 				on_command: shell
-					? (request) =>
+					? (request, signal = turn.signal) =>
 							run_command({ runner: shell, reply, request, signal })
 					: undefined,
 				widgets: this.sources.length

@@ -3,7 +3,11 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ReplyInput, WorkspaceTools } from '@svarness/domain';
+import type {
+	ExtraTool,
+	ReplyInput,
+	WorkspaceTools,
+} from '@svarness/domain';
 import { change_tools, run_change_call } from './change.ts';
 import {
 	command_tool,
@@ -105,6 +109,66 @@ export function offered_tools(
 	];
 }
 
+function script_tools(
+	input: ReplyInput,
+	tools: WorkspaceTools,
+): ExtraTool[] {
+	// Declare script-only extensions in this scope, never on the model request.
+	const scope: ReplyInput = {
+		messages: [],
+		on_event() {},
+		signal: input.signal,
+		hooks: input.hooks,
+		on_change: input.on_change,
+		on_command: input.on_command,
+		extra_tools: input.extra_tools?.flatMap((tool) =>
+			scriptable(tool)
+				? [{ ...tool, codemode: 'also' as const }]
+				: [],
+		),
+	};
+
+	const available: ExtraTool[] = [];
+
+	for (const { name, description, parameters } of offered_tools(
+		scope,
+		tools,
+	)) {
+		if (name === 'codemode') continue;
+
+		available.push({
+			name,
+			description,
+			parameters: { ...parameters },
+			async run(args, signal) {
+				const { result } = await run_call(
+					{
+						type: 'toolCall',
+						id: crypto.randomUUID(),
+						name,
+						arguments: args,
+					},
+					{ ...scope, signal, context: input.context },
+					() => signal.throwIfAborted(),
+					tools,
+				);
+
+				return {
+					text: tool_result_text(result),
+					is_error: result.isError,
+					images: result.content.flatMap((block) =>
+						block.type === 'image'
+							? [{ data: block.data, mime: block.mimeType }]
+							: [],
+					),
+				};
+			},
+		});
+	}
+
+	return available;
+}
+
 function dispatch(
 	call: ToolCall,
 	input: ReplyInput,
@@ -166,11 +230,20 @@ function dispatch(
 
 	if (tools)
 		return run_tool(tools, call, signal, on_tool, context, {
-			extra_tools: (extra_tools ?? []).filter(scriptable),
+			extra_tools:
+				call.name === 'codemode'
+					? script_tools(input, tools)
+					: undefined,
 			trace_script: input.trace_script,
 		});
 
 	return tool_result(call, 'No workspace tools available.', true);
+}
+
+export function tool_result_text(result: ToolResultMessage) {
+	return result.content
+		.flatMap((block) => (block.type === 'text' ? [block.text] : []))
+		.join('\n');
 }
 
 async function hooked(
@@ -185,13 +258,9 @@ async function hooked(
 	if (reason !== undefined) return tool_result(call, reason, true);
 	const result = await run();
 
-	const text = result.content
-		.flatMap((block) => (block.type === 'text' ? [block.text] : []))
-		.join('\n');
-
 	const replaced = await hooks.after?.(
 		seen,
-		{ text, is_error: result.isError },
+		{ text: tool_result_text(result), is_error: result.isError },
 		signal,
 	);
 

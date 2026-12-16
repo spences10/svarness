@@ -7,18 +7,21 @@ export const sidecar: Step = async (ctx) => {
 
 	if (!context) return unavailable('The context sidecar');
 
-	const text = await run('read', () =>
-		tools.read('CHANGELOG.md', signal),
+	const code = "return await tools.read({path:'CHANGELOG.md'})";
+
+	const text = await run(
+		'codemode',
+		() => tools.codemode(code, signal),
+		{ code },
 	);
 
-	const kb = (text.length / 1024).toFixed(0);
 	await say(
-		`Read \`CHANGELOG.md\`, ${kb} KB. A tool result over 16 KiB would flood the model, so the full text goes to a local sidecar and I get a receipt.\n\n`,
+		'Codemode returned a long page of `CHANGELOG.md`. The sidecar stores the result locally and sends the model a preview.\n\n',
 	);
 
 	const stored = context.capture({
-		tool: 'read',
-		summary: 'read CHANGELOG.md',
+		tool: 'codemode',
+		summary: 'codemode',
 		text,
 	});
 
@@ -40,7 +43,7 @@ export const sidecar: Step = async (ctx) => {
 			'',
 			'`context_get` reads whole chunks when a snippet is not enough.',
 			'',
-			'Try: `/settings` (F2) has a Context sidecar switch. With it off, oversized output is an error.',
+			'Try: `/settings` (F2) has a Context sidecar switch. With it off, long results show their beginning and end.',
 			'',
 			'When the whole conversation outgrows the window, a live model summarises the older turns (Compact automatically in F2, or `/compact`). The offline demo has no model to write a summary.',
 			'',

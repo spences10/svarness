@@ -1,8 +1,7 @@
-import { expect, test } from 'vite-plus/test';
-import { rejects } from 'node:assert/strict';
 import type { ExtraTool } from '@svarness/domain';
+import { rejects } from 'node:assert/strict';
+import { expect, test } from 'vite-plus/test';
 import { run_codemode } from './codemode.ts';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 const signal = new AbortController().signal;
 
@@ -85,34 +84,13 @@ test('without extension tools a script has only read and list', async () => {
 			'return [ALL_TOOLS.length, typeof describeTool]',
 			signal,
 		),
-	).toBe('[2,"undefined"]');
+	).toBe('[2,"function"]');
 });
 
-test('time waiting on an extension tool does not count toward the deadline', async () => {
-	const slow: ExtraTool = {
-		...echo,
-		run: async () => {
-			await sleep(2_200);
+test('ordinary JavaScript can compute for more than two seconds', async () => {
+	const code = `const end = Date.now() + 2100;
+		while (Date.now() < end) {}
+		return 'done'`;
 
-			return { text: 'done' };
-		},
-	};
-
-	expect(
-		await run_codemode(
-			files,
-			'return await tools.mcp__srv__echo({})',
-			signal,
-			[slow],
-		),
-	).toBe('done');
-	await rejects(
-		run_codemode(
-			files,
-			'await tools.mcp__srv__echo({}); while (true) {}',
-			signal,
-			[slow],
-		),
-		{ message: /timeout/ },
-	);
-}, 10_000);
+	expect(await run_codemode(files, code, signal)).toBe('done');
+});

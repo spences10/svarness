@@ -15,10 +15,9 @@ import {
 
 type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
 
-const max_tool_calls = 16;
 const max_workers = 2;
-
-const max_script_ms = 2_000;
+const max_view_calls = 16;
+const max_view_ms = 2_000;
 
 let executions = 0,
 	workers = 0;
@@ -53,56 +52,22 @@ function tool_path(args: unknown, optional: boolean) {
 	return args.path;
 }
 
-function script_clock(expired: () => void) {
-	let left = max_script_ms,
-		since = Date.now(),
-		waiting = 0,
-		timer = setTimeout(expired, left);
-
-	return {
-		wait: async <T>(run: () => Promise<T>): Promise<T> => {
-			if (waiting++ === 0) {
-				clearTimeout(timer);
-				left -= Date.now() - since;
-			}
-
-			try {
-				return await run();
-			} finally {
-				if (--waiting === 0) {
-					since = Date.now();
-					timer = setTimeout(expired, Math.max(0, left));
-				}
-			}
-		},
-		stop: () => clearTimeout(timer),
-	};
-}
-
 const is_object = (value: unknown): value is JsonObject =>
 	!!value && typeof value === 'object' && !Array.isArray(value);
 
-function script_tool(
-	tool: ExtraTool,
-	count: () => void,
-	wait: <T>(run: () => Promise<T>) => Promise<T>,
-): CodemodeTool {
+function script_tool(tool: ExtraTool): CodemodeTool {
 	return {
 		name: tool.name,
 		description: tool.description,
 		inputSchema: tool.parameters,
 		outputSchema: { type: 'string' },
 		async execute(args, context) {
-			count();
-
 			if (args !== undefined && !is_object(args))
 				throw new ToolFailure(
 					`Pass one object of arguments to tools.${tool.name}.`,
 				);
 
-			const result = await wait(() =>
-				tool.run(args ?? {}, context.signal),
-			);
+			const result = await tool.run(args ?? {}, context.signal);
 
 			const text = [
 				result.text,
@@ -162,77 +127,50 @@ function traced_tool(
 	};
 }
 
-function sandbox_tools(
+function read_tools(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
-	extra: readonly ExtraTool[],
-	quota: AbortController,
+	quota?: AbortController,
 ) {
 	let calls = 0;
 
-	const clock = script_clock(() =>
-		quota.abort(
-			new ToolFailure(
-				`Codemode timeout: the script ran for more than ${max_script_ms} ms.`,
-			),
-		),
-	);
-
-	const count = () => {
-		if (++calls <= max_tool_calls) return;
-		quota.abort(
-			new ToolFailure(
-				`Codemode exceeded ${max_tool_calls} tool calls. Read fewer files in one call, or use run_command for bulk work.`,
-			),
-		);
-		quota.signal.throwIfAborted();
-	};
-
-	const tools = [
-		...(['read', 'list'] as const).map((name): CodemodeTool => ({
-			name,
-			execute: (args, context) => {
-				count();
-
-				return files[name](
-					tool_path(args, name === 'list'),
-					context.signal,
+	return (['read', 'list'] as const).map((name): CodemodeTool => ({
+		name,
+		execute: (args, context) => {
+			if (quota && ++calls > max_view_calls) {
+				quota.abort(
+					new ToolFailure(
+						`View exceeded ${max_view_calls} file calls.`,
+					),
 				);
-			},
-		})),
-		...extra.flatMap((tool) =>
-			tool.name === 'read' || tool.name === 'list'
-				? []
-				: [script_tool(tool, count, clock.wait)],
-		),
-	];
+				quota.signal.throwIfAborted();
+			}
 
-	return { tools, clock };
+			return files[name](
+				tool_path(args, name === 'list'),
+				context.signal,
+			);
+		},
+	}));
 }
 
 async function execute(
-	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	code: string,
 	signal: AbortSignal,
-	extra: readonly ExtraTool[] = [],
-	trace?: ScriptTrace,
+	tools: CodemodeTool[],
+	limits = {
+		timeoutMs: Infinity,
+		memoryLimitBytes: 256 * 1024 * 1024,
+	},
 ): Promise<{ output: string[]; value: unknown }> {
 	signal.throwIfAborted();
-
-	if (typeof code !== 'string' || code.length > max_script_chars)
-		throw new ToolFailure(
-			`Expected JavaScript of at most ${max_script_chars} characters.`,
-		);
 	const busy = 'Codemode busy (two concurrent workers maximum).';
 
 	if (executions >= max_workers || workers >= max_workers)
 		throw new ToolFailure(busy);
-	const quota = new AbortController();
 	let exited: Promise<void> | undefined;
-	const { tools, clock } = sandbox_tools(files, extra, quota);
 
 	const sandbox = new CodemodeSandbox({
-		timeoutMs: Infinity,
-		memoryLimitBytes: 16 * 1024 * 1024,
+		...limits,
 		onWorkerStarted(done) {
 			exited = done;
 		},
@@ -244,21 +182,16 @@ async function execute(
 				workers--;
 			};
 		},
-		tools: trace
-			? tools.map((tool) => traced_tool(tool, trace))
-			: tools,
-		globals: extra.length > 0 ? [describe_global(tools)] : [],
+		tools,
+		globals: [describe_global(tools)],
 	});
 
 	executions++;
 
 	try {
-		const result = await sandbox.execute(code, {
-			signal: AbortSignal.any([signal, quota.signal]),
-		});
+		const result = await sandbox.execute(code, { signal });
 
 		signal.throwIfAborted();
-		quota.signal.throwIfAborted();
 
 		if (!result.ok)
 			throw new ToolFailure(
@@ -274,8 +207,6 @@ async function execute(
 			value: result.value,
 		};
 	} finally {
-		clock.stop();
-
 		try {
 			await sandbox.close();
 
@@ -303,15 +234,21 @@ export async function run_codemode(
 	files: Pick<WorkspaceTools, 'read' | 'list'>,
 	code: string,
 	signal: AbortSignal,
-	tools?: readonly ExtraTool[],
+	extra: readonly ExtraTool[] = [],
 	trace?: ScriptTrace,
 ) {
+	// The model supplies dispatched read/list calls; standalone runs use the bound files.
+	const tools = [
+		...read_tools(files).filter(
+			({ name }) => !extra.some((tool) => tool.name === name),
+		),
+		...extra.map(script_tool),
+	];
+
 	const { output, value } = await execute(
-		files,
 		code,
 		signal,
-		tools,
-		trace,
+		trace ? tools.map((tool) => traced_tool(tool, trace)) : tools,
 	);
 
 	if (value !== undefined)
@@ -319,7 +256,7 @@ export async function run_codemode(
 			typeof value === 'string' ? value : JSON.stringify(value),
 		);
 
-	return bounded_output(output.join('\n') || '(no output)');
+	return output.join('\n') || '(no output)';
 }
 
 const max_data_depth = 32;
@@ -372,7 +309,19 @@ export async function run_view_script(
 	code: string,
 	signal: AbortSignal,
 ): Promise<unknown> {
-	const { value } = await execute(files, code, signal);
+	if (code.length > max_script_chars)
+		throw new ToolFailure(
+			`Expected JavaScript of at most ${max_script_chars} characters.`,
+		);
+
+	const quota = new AbortController();
+
+	const { value } = await execute(
+		code,
+		AbortSignal.any([signal, quota.signal]),
+		read_tools(files, quota),
+		{ timeoutMs: max_view_ms, memoryLimitBytes: 16 * 1024 * 1024 },
+	);
 
 	if (value === undefined)
 		throw new Error('The view script must return a JSON value.');

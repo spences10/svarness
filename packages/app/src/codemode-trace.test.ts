@@ -1,11 +1,18 @@
-import type { ReplyEvent } from '@svarness/domain';
-import { run_codemode } from '@svarness/local';
+import { Conversation } from '@svarness/core';
+import type { ReplyEvent, WorkspaceTools } from '@svarness/domain';
+import {
+	create_workspace_ports,
+	run_codemode,
+} from '@svarness/local';
 import { bind_model, type ModelReply } from '@svarness/model';
 import {
 	observe_model,
 	open_observability,
 } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
+import { existsSync, mkdtempDisposableSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 
 const reply: ModelReply = {
@@ -36,6 +43,39 @@ const session = () => 'script';
 const scope = { workspace: '/w', session, messages: () => [] };
 const signal = new AbortController().signal;
 
+const files = {
+	read: async () => 'private file',
+	list: async () => 'private listing',
+};
+
+function script_model(
+	code: string,
+	tools: WorkspaceTools = {
+		...files,
+		codemode: run_codemode.bind(undefined, files),
+	},
+) {
+	let first = true;
+
+	return bind_model(async () => {
+		if (!first) return reply;
+		first = false;
+
+		return {
+			...reply,
+			stopReason: 'toolUse',
+			content: [
+				{
+					type: 'toolCall',
+					id: 'outer',
+					name: 'codemode',
+					arguments: { code },
+				},
+			],
+		};
+	}, tools);
+}
+
 test('parallel script calls have one parent, no additional chat events and no payload text', async () => {
 	using db = open_database(':memory:');
 
@@ -43,36 +83,11 @@ test('parallel script calls have one parent, no additional chat events and no pa
 		redact: (text) => text,
 	});
 
-	const files = {
-		read: async () => 'private file',
-		list: async () => 'private listing',
-	};
-
-	const code = `await Promise.all([tools.read({path:'hidden'}), tools.list()]);
-	try { await tools.mcp__example__search({query:'hidden'}) } catch { return 'caught' }`;
-
-	let first = true;
-
-	const source = bind_model(
-		async () => {
-			if (!first) return reply;
-			first = false;
-
-			return {
-				...reply,
-				stopReason: 'toolUse',
-				content: [
-					{
-						type: 'toolCall',
-						id: 'outer',
-						name: 'codemode',
-						arguments: { code },
-					},
-				],
-			};
-		},
-		{ ...files, codemode: run_codemode.bind(undefined, files) },
-	);
+	const source = script_model(`
+		await Promise.all([tools.read({path:'hidden'}), tools.list()]);
+		try { await tools.mcp__example__search({query:'hidden'}) }
+		catch (e) { return e.message }
+	`);
 
 	const model = observe_model(source, { observability }, scope);
 	const events: ReplyEvent[] = [];
@@ -80,6 +95,12 @@ test('parallel script calls have one parent, no additional chat events and no pa
 		signal,
 		messages: [],
 		on_event: (event) => events.push(event),
+		hooks: {
+			after: async ({ name }, result) =>
+				name === 'mcp__example__search' && result.is_error
+					? 'caught'
+					: undefined,
+		},
 		extra_tools: [
 			{
 				name: 'mcp__example__search',
@@ -130,6 +151,82 @@ test('parallel script calls have one parent, no additional chat events and no pa
 			observability.span(session(), detail.events![1].id)?.parent_id,
 		).toBe(parent.id);
 	}
+});
+
+test('scripts use the turn’s file changes, shell and hooks, including undo', async () => {
+	using dir = mkdtempDisposableSync(
+		join(tmpdir(), 'svarness-script-'),
+	);
+
+	const { tools, writer, shell } = await create_workspace_ports(
+		dir.path,
+	);
+
+	const code = `
+		await tools.write_file({path:'a',contents:'one'});
+		await tools.edit_file({path:'a',old_text:'one',new_text:'two'});
+		const read = await tools.read({path:'a'});
+		const command = await tools.run_command({command:'cat a'});
+		try { await tools.write_file({path:'b',contents:'three'}) }
+		catch (e) { return [read, command, e.message] }
+	`;
+
+	const chat = new Conversation({
+		model: script_model(code.padEnd(17_000), tools),
+		writer,
+		shell,
+		hooks: () => ({
+			before: async ({ input }) =>
+				input.path === 'b' ? 'blocked' : undefined,
+			after: async ({ name }, { text }) =>
+				name === 'read' ? text.toUpperCase() : undefined,
+		}),
+	});
+
+	await chat.send('write, edit and inspect');
+	const output = chat.messages.at(-1)?.commands?.at(-1)?.output;
+	expect(output).toContain('TWO');
+	expect(output).toContain('two');
+	expect(output).toContain('blocked');
+	expect(existsSync(join(dir.path, 'b'))).toBe(false);
+	expect((await chat.undo()).reverted).toBe(2);
+	expect(existsSync(join(dir.path, 'a'))).toBe(false);
+});
+
+test('returning while a write awaits a hook cancels the call before it can write', async () => {
+	const pending = Promise.withResolvers<void>();
+	let child: AbortSignal | undefined;
+	let writes = 0;
+
+	const model = script_model(`
+		tools.write_file({path:'late',contents:'x'});
+		return await tools.list();
+	`);
+
+	await model.reply({
+		messages: [],
+		signal,
+		on_event() {},
+		hooks: {
+			async before({ name }, signal) {
+				if (name !== 'write_file') return;
+				child = signal;
+				await pending.promise;
+
+				return undefined;
+			},
+		},
+		async on_change() {
+			writes++;
+
+			return 'Created late.';
+		},
+	});
+
+	pending.resolve();
+	await new Promise((done) => setImmediate(done));
+	expect(child?.aborted).toBe(true);
+	expect(writes).toBe(0);
 });
 
 test('a script cannot start or finish calls after its parent or reply ends', async () => {

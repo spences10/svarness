@@ -678,7 +678,7 @@ test('bad arguments, unsupported operations and thrown failures are safe tool re
 	);
 });
 
-test('bounds the calls of a response and rejects ambiguous IDs before executing a batch', async () => {
+test('large batches run in full but ambiguous IDs fail before execution', async () => {
 	let count = 0;
 
 	const files = {
@@ -692,15 +692,21 @@ test('bounds the calls of a response and rejects ambiguous IDs before executing 
 
 	const next = (id: string) => tool_call(id, 'list', { path: '.' });
 
-	for (const batch of [
-		Array.from({ length: 65 }, (_, i) => next(String(i))),
-		[next('a'), next('a')],
-		[next('')],
-	]) {
+	for (const batch of [[next('a'), next('a')], [next('')]]) {
 		const model = bind_model(async () => asking(...batch), files);
 		await rejects(model.reply(input()));
 		expect(count).toBe(0);
 	}
+
+	const calls = Array.from({ length: 65 }, (_, i) => next(String(i)));
+
+	const model = bind_model(
+		async () => (count ? answer : asking(...calls)),
+		files,
+	);
+
+	await model.reply(input());
+	expect(count).toBe(calls.length);
 });
 
 test('a turn has no tool round limit: it runs until the model answers', async () => {

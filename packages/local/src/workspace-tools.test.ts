@@ -371,36 +371,39 @@ test('real QuickJS worker exposes only scoped read/list, with text output and JS
 	);
 });
 
-test('sandbox bounds source, output, VM memory, call count and computation time', async () => {
-	await rejects(
-		tools.codemode(' '.repeat(max_script_chars + 1), signal),
-		{ message: new RegExp(String(max_script_chars)) },
-	);
-
+test('codemode preserves large output for context capture and bounds VM memory', async () => {
 	const output = await tools.codemode(
 		`return "x".repeat(${max_output_chars + 1})`,
 		signal,
 	);
 
-	expect(output).toHaveLength(max_output_chars);
-	expect(output.endsWith('[output truncated]')).toBe(true);
-	await rejects(
-		tools.codemode(
-			'return new ArrayBuffer(32 * 1024 * 1024).byteLength',
-			signal,
-		),
+	expect(output).toBe('x'.repeat(max_output_chars + 1));
+
+	const allocate =
+		'return new ArrayBuffer(32 * 1024 * 1024).byteLength';
+
+	expect(await tools.codemode(allocate, signal)).toBe(
+		String(32 * 1024 * 1024),
 	);
-	await rejects(
-		tools.codemode(
-			'for(let i=0;i<17;i++) await tools.list({})',
-			signal,
-		),
-		{ message: /16 tool calls\. Read fewer files/ },
-	);
-	await rejects(tools.codemode('while(true){}', signal), {
-		message: /timeout/,
+	await rejects(tools.view_script(allocate, signal));
+});
+
+test('only views restrict script length and file calls', async () => {
+	const batch = `for (let i=0; i<17; i++) await tools.list({}); return 17`;
+	const source = batch.padEnd(max_script_chars + 1);
+	expect(await tools.codemode(source, signal)).toBe('17');
+	await rejects(tools.view_script(source, signal), {
+		message: new RegExp(String(max_script_chars)),
 	});
-	expect(await tools.codemode('return 2+2', signal)).toBe('4');
+	await rejects(tools.view_script(batch, signal), {
+		message: /16 file calls/,
+	});
+	expect(
+		await tools.view_script(
+			'return Object.keys(tools).sort()',
+			signal,
+		),
+	).toEqual(['list', 'read']);
 });
 
 test('view scripts return fresh JSON data and reject non-JSON, oversized or failing results', async () => {

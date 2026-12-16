@@ -892,7 +892,7 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 		await keys.typeText('/tools');
 		keys.pressEnter();
 		await ui.waitForFrame((s) =>
-			s.includes('No shell, network or writes'),
+			s.includes('codemode · Run JavaScript'),
 		);
 		expect(chat.messages).toEqual([]);
 	} finally {
