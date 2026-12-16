@@ -15,7 +15,7 @@ export function composer_git(
 	let current: GitSummary | undefined;
 
 	const follow = createSubscriber((update) => {
-		if (!workspace || (!status && !diff)) return;
+		if (!workspace) return;
 		const controller = new AbortController();
 		void watch_git_status(
 			workspace,
