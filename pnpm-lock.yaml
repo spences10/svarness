@@ -290,7 +290,7 @@ catalogs:
       version: 4.1.4
     '@types/which':
       specifier: ^3.0.4
-      version: 3.0.4
+      version: 3.0.5
     '@types/ws':
       specifier: ^8.18.1
       version: 8.18.2
@@ -630,7 +630,7 @@ importers:
         version: link:../web
       '@types/which':
         specifier: 'catalog:'
-        version: 3.0.4
+        version: 3.0.5
       opentui-svelte:
         specifier: 'catalog:'
         version: 0.0.2(svelte@5.61.0)(typescript@6.0.3)(web-tree-sitter@0.25.10)
@@ -768,7 +768,7 @@ importers:
     devDependencies:
       '@types/which':
         specifier: 'catalog:'
-        version: 3.0.4
+        version: 3.0.5
       '@types/ws':
         specifier: 'catalog:'
         version: 8.18.2
@@ -850,7 +850,7 @@ importers:
         version: link:../test-support
       '@types/which':
         specifier: 'catalog:'
-        version: 3.0.4
+        version: 3.0.5
 
   packages/ask-user:
     dependencies:
@@ -970,7 +970,7 @@ importers:
         version: link:../test-support
       '@types/which':
         specifier: 'catalog:'
-        version: 3.0.4
+        version: 3.0.5
       svelte:
         specifier: 'catalog:'
         version: 5.61.0
@@ -2247,8 +2247,8 @@ packages:
   '@types/retry@0.12.0':
     resolution: {integrity: sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA==}
 
-  '@types/which@3.0.4':
-    resolution: {integrity: sha512-liyfuo/106JdlgSchJzXEQCVArk0CvevqPote8F8HgWgJ3dRCcTHgJIsLDuee0kxk/mhbInzIZk3QWSZJ8R+2w==}
+  '@types/which@3.0.5':
+    resolution: {integrity: sha512-0XNhxZVvA5qKrcZdhbnITGC1lLML2UWsZKu1inFl0eUTcfELLb6KP5boNuUIMjZGydoBdAcq6S6cPjBouNPrzA==}
 
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
@@ -4757,7 +4757,7 @@ snapshots:
 
   '@types/retry@0.12.0': {}
 
-  '@types/which@3.0.4': {}
+  '@types/which@3.0.5': {}
 
   '@types/ws@8.18.2':
     dependencies:
