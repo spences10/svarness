@@ -99,7 +99,6 @@ test('direct tools read and list every name, following symlinks', async () => {
 	expect(await tools.read('twice', signal)).toBe('fixture');
 	expect(await tools.read('.git/config', signal)).toBe('git fixture');
 
-	// A FIFO has no text, and a folder is not a file.
 	for (const path of ['pipe', 'src'])
 		await rejects(tools.read(path, signal));
 	await rejects(tools.list('alias', signal));
@@ -162,7 +161,6 @@ test('writer replaces only when the file still matches, preserving its mode', as
 	);
 	expect(await readFile(join(root, path), 'utf8')).toBe('updated\n');
 	expect((await stat(join(root, path))).mode & 0o777).toBe(0o750);
-	// A replace of a file that has since vanished is stale, not a create.
 	await rm(join(root, path));
 	expect(await writer.write(path, 'updated\n', 'x', signal)).toBe(
 		'stale',
@@ -185,7 +183,6 @@ test('writer resolves any file path, through symlinks, and says where the write 
 	expect(await writer.resolve('alias', signal)).toEqual({
 		path: 'src/hello.txt',
 	});
-	// Outside the workspace the path is absolute.
 	expect(await writer.resolve('outside/escaped', signal)).toEqual({
 		path: join(parent, 'escaped'),
 	});
@@ -384,7 +381,6 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 		ok: true,
 		none: null,
 	});
-	// The VM serializes its return value as JSON: Infinity becomes null.
 	expect(
 		await tools.view_script('return [1/0, new Date(0)]', signal),
 	).toEqual([null, '1970-01-01T00:00:00.000Z']);
@@ -442,7 +438,6 @@ test('writer removes a file only while it still holds the expected text', async 
 		'applied',
 	);
 	expect(await path_exists(join(root, 'made/a.txt'))).toBe(false);
-	// Already gone, or in a folder that is gone: stale, and nothing is created.
 	expect(await writer.remove('made/a.txt', 'one', signal)).toBe(
 		'stale',
 	);
@@ -472,8 +467,9 @@ async function failure(run: Promise<unknown>) {
 	try {
 		await run;
 	} catch (error) {
-		// SAFETY: every failure these tests expect is an Error.
-		return error as Error;
+		if (!(error instanceof Error)) throw error;
+
+		return error;
 	}
 
 	throw new Error('Expected a failure.');
