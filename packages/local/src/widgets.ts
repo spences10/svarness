@@ -1,7 +1,8 @@
 import type { WidgetSource, WidgetValue } from '@svarness/domain';
 import { spawn } from 'node:child_process';
-import { watch } from 'node:fs';
 import { basename, dirname } from 'node:path';
+import { debounced, watch_checkout, watch_path } from './watch.ts';
+import { git_env } from './worktree.ts';
 
 export type LocalSourceOptions = {
 	// The workspace root.
@@ -13,54 +14,6 @@ export type LocalSourceOptions = {
 export const file_display_lines = 200;
 const git_entries = 200;
 const git_listed = 100;
-
-// Runs `fn` once after `ms` of quiet. Nothing fires after `signal` aborts.
-function debounced(ms: number, fn: () => void, signal: AbortSignal) {
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	signal.addEventListener('abort', () => clearTimeout(timer), {
-		once: true,
-	});
-
-	return () => {
-		clearTimeout(timer);
-
-		if (!signal.aborted) timer = setTimeout(fn, ms);
-	};
-}
-
-// Calls `on_event` with the changed name (null when the platform did not say)
-// until `signal` aborts. Recursive where the platform supports it. The watcher
-// never keeps the process alive. False if nothing could be watched.
-function watch_path(
-	path: string,
-	recursive: boolean,
-	on_event: (name: string | null) => void,
-	signal: AbortSignal,
-) {
-	if (signal.aborted) return false;
-
-	for (const mode of recursive ? [true, false] : [false]) {
-		try {
-			const watcher = watch(
-				path,
-				{ recursive: mode, persistent: false },
-				(_event, name) =>
-					on_event(name === null ? null : String(name)),
-			);
-
-			watcher.on('error', () => watcher.close());
-			signal.addEventListener('abort', () => watcher.close(), {
-				once: true,
-			});
-
-			return true;
-		} catch {
-			/* try the next mode */
-		}
-	}
-
-	return false;
-}
 
 // Changes under .git other than HEAD and index are git's own bookkeeping, and
 // node_modules and our staged temp files are noise.
@@ -177,6 +130,8 @@ function file_source({
 	};
 }
 
+const status_limit = 1_048_576;
+
 type Captured = {
 	code: number | null;
 	stdout: string;
@@ -206,10 +161,9 @@ function capture(
 			cwd,
 			stdio: ['ignore', 'pipe', 'pipe'],
 			env: {
-				...process.env,
+				...git_env(),
 				LC_ALL: 'C',
 				GIT_OPTIONAL_LOCKS: '0',
-				GIT_TERMINAL_PROMPT: '0',
 			},
 		});
 
@@ -220,7 +174,7 @@ function capture(
 			stderr = '';
 
 		child.stdout.setEncoding('utf8').on('data', (c: string) => {
-			if (stdout.length < 1_048_576) stdout += c;
+			if (stdout.length < status_limit) stdout += c;
 		});
 		child.stderr.setEncoding('utf8').on('data', (c: string) => {
 			if (stderr.length < 8192) stderr += c;
@@ -243,6 +197,15 @@ export function parse_status(output: string) {
 	let branch = '(unknown)';
 	const entries: GitEntry[] = [];
 
+	const counts = {
+		unstaged: 0,
+		staged: 0,
+		untracked: 0,
+		conflicts: 0,
+		ahead: 0,
+		behind: 0,
+	};
+
 	for (const line of lines) {
 		if (line.startsWith('## ')) {
 			branch = line
@@ -250,27 +213,109 @@ export function parse_status(output: string) {
 				.replace(/^No commits yet on /, '')
 				.replace(/\.\.\..*$/, '')
 				.replace(/ \[.*\]$/, '');
+			counts.ahead = Number(line.match(/\bahead (\d+)/)?.[1] ?? 0);
+			counts.behind = Number(line.match(/\bbehind (\d+)/)?.[1] ?? 0);
 			continue;
 		}
 
-		entries.push({
-			status: line.slice(0, 2).trim() || '?',
-			path: line.slice(3),
-		});
+		// The index and worktree columns are independent until a merge conflict.
+		const code = line.slice(0, 2);
+
+		if (code === '??') counts.untracked++;
+		else if (code.includes('U') || code === 'AA' || code === 'DD')
+			counts.conflicts++;
+		else {
+			if (code[0] !== ' ') counts.staged++;
+
+			if (code[1] !== ' ') counts.unstaged++;
+		}
+
+		entries.push({ status: code.trim() || '?', path: line.slice(3) });
 	}
 
-	return { branch, entries };
+	return { branch, entries, counts };
 }
 
-const git_argv = [
+const git_read = [
 	'git',
 	'--no-optional-locks',
 	'-c',
 	'core.fsmonitor=false',
+] as const;
+
+const git_argv = [
+	...git_read,
 	'status',
 	'--porcelain=v1',
 	'-b',
 ] as const;
+
+export type GitSummary = {
+	branch?: string;
+	counts?: ReturnType<typeof parse_status>['counts'];
+	diff?: { added: number; removed: number };
+};
+
+async function checkout_status(cwd: string, signal: AbortSignal) {
+	const args = [
+		...git_argv,
+		'--ahead-behind',
+		'--untracked-files=all',
+	];
+
+	const result = await capture(cwd, args, signal);
+
+	if (result.code !== 0) return;
+	const { branch, counts } = parse_status(result.stdout);
+
+	return {
+		branch: branch === 'HEAD (no branch)' ? '(detached)' : branch,
+		// Never present a partial list of files as an exact count.
+		counts: result.stdout.length < status_limit ? counts : undefined,
+	};
+}
+
+// Compare the working tree directly to HEAD so edits to a staged line
+// count once. The C locale makes Git's singular and plural labels stable.
+async function checkout_diff(cwd: string, signal: AbortSignal) {
+	const args = [
+		...git_read,
+		'diff',
+		'--shortstat',
+		'--no-ext-diff',
+		'--no-textconv',
+		'HEAD',
+		'--',
+	];
+
+	const { code, stdout } = await capture(cwd, args, signal);
+
+	if (code !== 0) return;
+	const added = Number(stdout.match(/(\d+) insertion/)?.[1] ?? 0);
+	const removed = Number(stdout.match(/(\d+) deletion/)?.[1] ?? 0);
+
+	if (added || removed) return { added, removed };
+}
+
+export function watch_git_status(
+	cwd: string,
+	options: { status: boolean; diff: boolean },
+	show: (summary: GitSummary) => void,
+	signal: AbortSignal,
+) {
+	return watch_checkout(
+		cwd,
+		async () => {
+			const [status, diff] = await Promise.all([
+				options.status ? checkout_status(cwd, signal) : undefined,
+				options.diff ? checkout_diff(cwd, signal) : undefined,
+			]);
+
+			if (!signal.aborted) show({ ...status, diff });
+		},
+		signal,
+	);
+}
 
 function git_source({ cwd }: LocalSourceOptions): WidgetSource {
 	return {

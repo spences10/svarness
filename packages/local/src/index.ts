@@ -16,6 +16,8 @@ export {
 export {
 	create_local_sources,
 	parse_status,
+	watch_git_status,
+	type GitSummary,
 	type LocalSourceOptions,
 } from './widgets.ts';
 

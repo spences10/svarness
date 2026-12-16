@@ -62,7 +62,7 @@ const repository_vars = new Set([
 	'GIT_COMMON_DIR',
 ]);
 
-function git_env() {
+export function git_env() {
 	return {
 		...Object.fromEntries(
 			Object.entries(process.env).filter(

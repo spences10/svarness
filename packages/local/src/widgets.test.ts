@@ -142,6 +142,14 @@ test('parse_status reads branch, statuses and renames', () => {
 		),
 	).toEqual({
 		branch: 'main',
+		counts: {
+			unstaged: 1,
+			staged: 2,
+			untracked: 1,
+			conflicts: 0,
+			ahead: 1,
+			behind: 0,
+		},
 		entries: [
 			{ status: 'M', path: 'a.ts' },
 			{ status: '??', path: '.env' },
@@ -152,6 +160,21 @@ test('parse_status reads branch, statuses and renames', () => {
 	expect(parse_status('## No commits yet on trunk\n').branch).toBe(
 		'trunk',
 	);
+});
+
+test('Git counts both columns for a staged edit and separates unresolved merges', () => {
+	expect(
+		parse_status(
+			'## fix...origin/fix [ahead 2, behind 4]\nMM a\nUU b\nAA c\nDD d\n',
+		).counts,
+	).toEqual({
+		unstaged: 1,
+		staged: 1,
+		untracked: 0,
+		conflicts: 3,
+		ahead: 2,
+		behind: 4,
+	});
 });
 
 let git_ok = true;
