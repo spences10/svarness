@@ -19,7 +19,7 @@ Use `:name[label](args)` within a sentence. The label is plain text.
 | ------------------------------------------- | ---------------------------------------------------------------------- |
 | `Build :status[Passed](kind=success).`      | A badge. `kind` is `info` (default), `success`, `warning` or `danger`. |
 | `Press :key[Ctrl+P] to pin.`                | A highlighted key combination.                                         |
-| `Open :file[config](path="src/config.ts").` | Click the label to preview a workspace file.                           |
+| `Open :file[config](path="src/config.ts").` | Click the label to preview a file.                                     |
 
 In [F2 → Appearance](settings.md#appearance), select Status badges and
 use ←/→ to preview the styles. Solid and Padded fill the badge with
@@ -27,9 +27,10 @@ the status colour. Soft colours the text instead. Quiet shows a symbol
 and muted text without a background. Keyboard hints and file links
 stay the same.
 
-Unknown names, invalid arguments and paths outside the workspace leave
-just the label. See
-[inline styles](../packages/presentation/src/markdown-cells.ts).
+Unknown names, invalid arguments and URLs in `path` leave just the
+label. See
+[inline styles](../packages/presentation/src/markdown-cells.ts) and
+[file previews](keys.md).
 
 ## Block directives
 

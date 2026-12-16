@@ -22,7 +22,8 @@ in [F2 → Extensions](settings.md#extensions).
 | `lsp_document_symbols` | The functions, classes and variables of a file.       |
 
 Positions are zero-based `line` and `character`. Locations come back
-as `path:line:column`, one-based. Files must be inside the workspace.
+as `path:line:column`, one-based. Paths can be relative to the
+workspace (including `../`), absolute or start with `~/`.
 
 ## Servers
 
@@ -41,10 +42,11 @@ The list is `servers` in
 `typescript-language-server` needs `typescript` installed in the
 workspace.
 
-- A server starts the first time a file of its language is used, in
-  the nearest folder with a project file (`package.json`,
-  `tsconfig.json`, `svelte.config.js`, ...), and stays open until
-  svarness exits.
+- For workspace files, the server root is the nearest folder with a
+  project file (`package.json`, `tsconfig.json`, `svelte.config.js`,
+  ...), or the workspace itself. For files outside the workspace,
+  svarness uses the workspace as the root. A server starts on first
+  use for each language and root and stays open until svarness exits.
 - A server that cannot start is reported once, with how to install it,
   and is not started again that session. Later calls get a short
   "reported earlier" answer.
@@ -65,7 +67,8 @@ summary, and never treated as a pass.
 ## After a turn that changed files
 
 When a turn applies changes (`edit_file`, `write_file`), svarness asks
-the language servers about the changed files that have one. With
+the language servers about changed workspace files that have one.
+Files outside the workspace are checked only on request. With
 [compact activity](settings.md#appearance), click Diagnostics to see
 the per-file report, including in saved sessions. Expanded shows it
 inline. The model reads the full report in both modes.

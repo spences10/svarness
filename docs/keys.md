@@ -28,7 +28,7 @@ Handler: `onKeyPress` in
 | Ctrl+P in the trace          | Pin or unpin the live trace and return to the composer                           |
 | Ctrl+Z (empty composer)      | `/undo`                                                                          |
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                        |
-| Click / Ctrl+click a link    | Open a web link in the default browser or preview a workspace file               |
+| Click / Ctrl+click a link    | Preview a file or open a URL in the default application                          |
 | Click a successful Read row  | Preview the file; PgUp/PgDn scroll, Esc closes                                   |
 | Drag to select text          | Copy the selection to the clipboard                                              |
 | Right-click                  | Paste clipboard text into the focused input without sending                      |
@@ -51,8 +51,13 @@ Handler: `onKeyPress` in
 | Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits  |
 
 [Transcript links](../apps/terminal/src/transcript/links.ts) open on
-release, not on drag. Web links use the browser on the machine running
-svarness. The
+release, not on drag. URLs such as `https:` and `mailto:` open in the
+[default application](../packages/app/src/system.ts) on the machine
+running svarness.
+
+[File links](../packages/app/src/transcript/link-href.ts) resolve from
+the workspace and can point outside it. Absolute paths, `~/`, symlinks
+and `file:` URLs open in the terminal. The
 [read-only preview](../apps/terminal/src/transcript/file-preview.svelte)
 slides in and out on the right and fills a narrow terminal. Scroll
 with the wheel, arrows or PgUp/PgDn. Files use syntax colours by

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -8,10 +9,10 @@ import {
 	type LspClientLike,
 } from './client.ts';
 import {
-	inside,
 	language_id_of,
 	language_of,
 	server_for,
+	workspace_file,
 	workspace_root,
 } from './servers.ts';
 
@@ -60,20 +61,23 @@ export class LspSession {
 	readonly #failures = new Map<string, Failure>();
 
 	constructor(options: SessionOptions) {
-		this.cwd = options.cwd;
+		this.cwd = resolve(options.cwd);
 		this.#create = options.create_client ?? ((o) => new LspClient(o));
 		this.#read =
 			options.read_file ?? ((path) => readFile(path, 'utf8'));
 	}
 
 	resolve(file: string) {
+		if (file === '~' || file.startsWith('~/'))
+			return resolve(homedir() + file.slice(1));
+
 		return resolve(this.cwd, file);
 	}
 
 	handles(file: string) {
 		const path = this.resolve(file);
 
-		return inside(this.cwd, path) && !!language_of(path);
+		return !!language_of(path) && workspace_file(path, this.cwd);
 	}
 
 	async use<T>(
@@ -86,9 +90,6 @@ export class LspSession {
 	): Promise<Use<T>> {
 		const path = this.resolve(file);
 		const language = language_of(path);
-
-		if (!inside(this.cwd, path))
-			return fail(`${path} is outside the workspace.`);
 
 		if (!language)
 			return fail(`No language server is set up for ${path}.`);

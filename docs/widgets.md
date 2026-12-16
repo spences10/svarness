@@ -45,6 +45,10 @@ from their source and arguments. Source:
 | `git_status` | none      | Branch and changed files (300 ms)                       |
 | `usage`      | `scope`   | `session` or `workspace` totals, refreshed after a turn |
 
+File paths can be relative to the workspace (including `../`),
+absolute or start with `~/`. For example, `/watch file ../notes.txt`
+follows changes in the parent folder.
+
 `/watch` also takes a short source name when only one source starts
 with it (`/watch git` is `git_status`) and `status` for `git_status`.
 In the terminal, Tab after `/watch ` completes source names, then the
@@ -55,7 +59,6 @@ Limits:
 
 - No model-supplied commands. `git_status` runs one fixed
   `git status`.
-- Only workspace files are watched for changes.
 - Text the model reads is at most 16 KiB. `file` keeps 200 lines (the
   terminal draws 40).
 - Changes under `.git` (except `HEAD`, `index`) and `node_modules` do

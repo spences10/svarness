@@ -1,5 +1,14 @@
 import { transcript_text } from '@svarness/core';
 import type { JsonObject } from '@svarness/domain';
+import {
+	mkdir,
+	mkdtempDisposable,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vite-plus/test';
 import { StartError, type LspClientLike } from './client.ts';
 import { check_files, summarize } from './diagnostics.ts';
@@ -138,7 +147,7 @@ test('bad arguments are an error naming the tool', async () => {
 	expect(result.text).toContain('Invalid lsp_hover arguments');
 });
 
-test('a file with no server, or outside the workspace, is an error', async () => {
+test('a file with no server is an error', async () => {
 	const { s, created } = session({});
 
 	expect(
@@ -150,11 +159,56 @@ test('a file with no server, or outside the workspace, is an error', async () =>
 			})
 		).text,
 	).toContain('No language server is set up');
-	expect(
-		(await run(s, 'lsp_document_symbols', { file: '/etc/x.ts' }))
-			.text,
-	).toContain('outside the workspace');
 	expect(created).toEqual([]);
+});
+
+test('external files open on request, without automatic checks or external project roots', async () => {
+	await using folder = await mkdtempDisposable(
+		join(tmpdir(), 'svarness-lsp-'),
+	);
+
+	const cwd = join(folder.path, 'workspace');
+	const other = join(folder.path, 'other');
+	const file = join(other, 'a.ts');
+	await mkdir(cwd);
+	await mkdir(other);
+	await writeFile(join(other, 'package.json'), '{}');
+	await writeFile(file, 'ERROR');
+	await symlink(other, join(cwd, 'link'), 'dir');
+
+	const client = fake_client(by_text);
+	const roots: string[] = [];
+
+	const s = new LspSession({
+		cwd,
+		create_client: ({ root_uri }) => {
+			roots.push(root_uri);
+
+			return client;
+		},
+	});
+
+	const files = [
+		file,
+		'../other/a.ts',
+		`~/${relative(homedir(), file)}`,
+	];
+
+	expect(
+		await report_changes(s, [...files, 'link/a.ts'], signal),
+	).toBeUndefined();
+	expect(roots).toEqual([]);
+
+	const report = await run(s, 'lsp_diagnostics', { files });
+	expect(report.text).toContain(
+		'Checked 1 file(s): 1 with diagnostics',
+	);
+	expect(client.opened.get(pathToFileURL(file).href)).toBe('ERROR');
+	expect(
+		(await run(s, 'lsp_document_symbols', { file: 'link/a.ts' }))
+			.text,
+	).toContain('function f');
+	expect(roots).toEqual([pathToFileURL(cwd).href]);
 });
 
 test('one server per language starts once and stops with the session', async () => {

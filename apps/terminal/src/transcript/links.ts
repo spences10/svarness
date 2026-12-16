@@ -1,5 +1,4 @@
 import type { AppServices } from '@svarness/app/services';
-import { safe_href } from '@svarness/views/runtime';
 import { getRenderer } from 'opentui-svelte';
 import {
 	extension_panel,
@@ -33,11 +32,8 @@ export function use_links(
 				return;
 			}
 
-			const url = safe_href(href);
-
-			if (!url) return;
-			void app.open_url(url).then((opened) => {
-				if (!opened) report('Could not open the browser.');
+			void app.open_url(href).then((opened) => {
+				if (!opened) report('Could not open the link.');
 			});
 		},
 		(x, y) => renderer.getLinkAt(x, y),

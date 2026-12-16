@@ -123,10 +123,11 @@ test.each([48, 120])(
 		const chat = new Conversation({ model: answer });
 		const opened: string[] = [];
 		const url = 'https://github.com/chalk/ansi-regex';
+		const mail = 'mailto:dev@example.org';
 		chat.restore([
 			{
 				role: 'assistant',
-				text: `[package](${url}) [bad](javascript:alert)`,
+				text: `[package](${url}) [bad](javascript:alert)\n\n[email](${mail})`,
 			},
 		]);
 
@@ -159,7 +160,8 @@ test.each([48, 120])(
 				MouseButton.LEFT,
 				{ modifiers: { ctrl: true } },
 			);
-			expect(opened).toEqual([url, url]);
+			await click_on(ui, await frame_with(ui, 'email'), 'email');
+			expect(opened).toEqual([url, url, mail]);
 		} finally {
 			await ui.dispose();
 			chat.dispose();
@@ -170,9 +172,9 @@ test.each([48, 120])(
 const preview_open = /╭─+ File preview ─+╮/;
 
 test.each([48, 120])(
-	'workspace links and read rows preview files at %i columns',
+	'links and read rows preview external files at %i columns',
 	async (width) => {
-		set_link_root(process.cwd());
+		set_link_root(join(process.cwd(), 'src'));
 		onTestFinished(() => set_link_root(''));
 
 		const chat = new Conversation({
@@ -180,12 +182,12 @@ test.each([48, 120])(
 				async reply({ on_event }) {
 					on_event({
 						type: 'read',
-						path: 'package.json',
+						path: '../package.json',
 						failed: false,
 					});
 					on_event({
 						type: 'text',
-						delta: '[manifest](package.json)',
+						delta: '[manifest](../package.json)',
 					});
 				},
 			},
@@ -215,7 +217,9 @@ test.each([48, 120])(
 		});
 
 		try {
-			for (const label of ['manifest', 'Read package.json']) {
+			expect(paths).toEqual([]);
+
+			for (const label of ['manifest', 'Read ../package.json']) {
 				await click_on(ui, await frame_with(ui, label), label);
 
 				const frame = await ui.waitForFrame(

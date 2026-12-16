@@ -10,8 +10,8 @@ import {
 	unlink,
 	writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
@@ -20,25 +20,28 @@ import {
 	parse_status,
 } from './index.ts';
 
+let folder: string;
 let root: string;
 let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 let running: Widget[] = [];
 
 beforeEach(async () => {
-	root = await mkdtemp(join(tmpdir(), 'svarness-widgets-'));
+	folder = await mkdtemp(join(tmpdir(), 'svarness-widgets-'));
+	root = join(folder, 'workspace');
+	await mkdir(root);
 	tools = await create_workspace_tools(root);
 });
 
 afterEach(async () => {
 	for (const widget of running) widget.stop();
 	running = [];
-	await rm(root, { recursive: true, force: true });
+	await rm(folder, { recursive: true, force: true });
 });
 
 function source(name: string): WidgetSource {
 	return create_local_sources({
 		cwd: root,
-		read: tools.read,
+		read: tools.read_text,
 	}).find((s) => s.name === name)!;
 }
 
@@ -59,7 +62,7 @@ const wait_for = (
 test('the sources are file and git_status, with documented arguments', () => {
 	const sources = create_local_sources({
 		cwd: root,
-		read: tools.read,
+		read: tools.read_text,
 	});
 
 	expect(sources.map((s) => s.name)).toEqual(['file', 'git_status']);
@@ -78,7 +81,6 @@ test('file shows the file, follows edits and renames over it, and reports missin
 		lines: 2,
 		text: 'one\ntwo',
 	});
-	await sleep(50);
 	await writeFile(join(root, 'a.txt'), 'changed\n');
 	await wait_for(widget, (v) => v.text === 'changed\n');
 	await tools.writer.write(
@@ -96,12 +98,31 @@ test('file shows the file, follows edits and renames over it, and reports missin
 	expect(widget.value.status).toBe('ok');
 });
 
+test('absolute, parent and home paths follow changes outside the workspace', async () => {
+	const file = join(folder, 'external.txt');
+	await writeFile(file, 'one');
+
+	const paths = [
+		file,
+		'../external.txt',
+		`~/${relative(homedir(), file)}`,
+	];
+
+	const widgets = paths.map((path) => start('file', { path }));
+	await Promise.all(widgets.map((widget) => widget.ready()));
+
+	for (const widget of widgets) expect(widget.value.text).toBe('one');
+
+	await writeFile(file, 'two');
+	await until(() => widgets.every((w) => w.value.text === 'two'));
+});
+
 test('file truncates its display data to 200 lines, and the model text to the widget bound', async () => {
-	const lines = Array.from({ length: 500 }, (_, i) => `line ${i}`);
+	const lines = Array.from({ length: 3000 }, (_, i) => `line ${i}`);
 	await writeFile(join(root, 'big.txt'), lines.join('\n') + '\n');
 	const widget = start('file', { path: 'big.txt' });
 	await widget.ready();
-	expect(data(widget).lines).toBe(500);
+	expect(data(widget).lines).toBe(lines.length);
 	expect(data(widget).text.split('\n')).toHaveLength(200);
 	expect(Buffer.byteLength(widget.value.text)).toBeLessThanOrEqual(
 		16_384,
