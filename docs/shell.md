@@ -54,24 +54,26 @@ trigger these hooks.
 - Background jobs (`cmd &`) are stopped when the shell exits: what is
   left of its process group gets SIGKILL. A dev server started with
   `&` does not keep running; start it yourself instead.
-- Output: stdout and stderr together, the last 1 MiB kept. Results
-  over 16 KB go to the context sidecar with a receipt; without the
-  sidecar the model gets the last 16 KB.
+- The local runner combines stdout and stderr and keeps the last
+  1,048,576 UTF-16 code units. For large model results, see the
+  [context sidecar](context-sidecar.md).
 - Each command updates in place as it finishes. Click its row to show
   the full command and output. Failed commands open automatically.
   Click the row or the output to close it. Drag to select text without
   closing it. The composer shows `Working…` and the elapsed time. Read
   paths appear only in the live session, not on resume.
 - Ctrl+O toggles the running command or the newest output. The
-  terminal shows the last Inline diff lines; sessions keep the last 16
-  KB ([command-view.svelte](../packages/ui/src/command-view.svelte)).
+  [terminal](../packages/ui/src/command-view.svelte) shows the last
+  Inline diff lines.
+  [Saved commands](../packages/history/src/index.ts) keep the last
+  16,384 UTF-16 code units.
 - Output that is one source file is coloured by the file's language:
   `cat`, `head` or `tail` of one file (options `-n`, `-b`, `-s` for
   `cat`; a line count for `head` and `tail`) and `sed -n 'N,Mp' file`,
-  with a known extension, a zero exit and under 16 KB of output. A
-  `cat -n` line-number gutter is kept muted and is not coloured. A
-  pipe, a redirect, a glob, a variable, several files or any other
-  command shows plain output
+  with a known extension, a zero exit and fewer than 16,384 UTF-16
+  code units of output. A `cat -n` line-number gutter is kept muted
+  and is not coloured. A pipe, a redirect, a glob, a variable, several
+  files or any other command shows plain output
   (`packages/presentation/src/command-source.ts`).
 - Telemetry (`command_runs`) keeps the command, status, exit code and
   timing, never output.

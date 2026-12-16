@@ -6,18 +6,22 @@ description:
 
 # Context sidecar
 
-A tool result over 16 KiB is stored in full in the local database
-instead of failing. The model gets a receipt (source id, size, chunk
-count) and the first 2 KiB, then reads more with:
+When a
+[workspace tool result](../packages/model/src/tools/workspace.ts)
+exceeds 16,384 UTF-16 code units, the sidecar stores the text locally.
+The model gets a source ID, byte and chunk counts, and the first 2,048
+code units. The byte count is not the threshold.
 
-- `context_search {query}`: full-text search of stored chunks.
-- `context_get {id, from?, to?}`: at most 16 KiB per call.
+- `context_search {query}`: search stored chunks by keyword.
+- `context_get {id, from?, to?}`: read chunks by source ID and
+  optional inclusive range. If more chunks remain, the result tells
+  you where to continue.
 
-Stored output is unencrypted, stays on this machine, is scoped to the
-workspace and session, and is deleted after 7 days (checked at
-launch). Turn it off with the Context sidecar setting (F2); with it
-off, oversized output is an error.
+With Context sidecar off in F2, an oversized file read returns an
+error. [Shell commands](../packages/model/src/tools/command.ts) return
+the end of the output instead.
 
-Source:
-[packages/context/src/context.ts](../packages/context/src/context.ts),
-[packages/model/src/tools/workspace.ts](../packages/model/src/tools/workspace.ts).
+[Stored output](../packages/context/src/context.ts) is unencrypted and
+scoped to the workspace and session. At
+[launch](../apps/terminal/src/open-app.ts), svarness removes sources
+older than seven days for this workspace.

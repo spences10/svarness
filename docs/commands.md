@@ -35,7 +35,7 @@ commands "after the reply". The rest run at once.
 | `/session`       | Show this session’s ID, name and workspace                                                  | sessions           |
 | `/name`          | Name this session; empty shows the current name                                             | sessions           |
 | `/reload`        | Reopen this session in place, applying extension edits and pending switches                 | sessions           |
-| `/undo`          | Revert the last turn's file changes (Ctrl+Z)                                                | undo-rewind-branch |
+| `/undo`          | Revert the latest turn with applied edits (Ctrl+Z)                                          | undo-rewind-branch |
 | `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                                             | undo-rewind-branch |
 | `/eval`          | Show workflow comparisons · `recommend`, `save`, `turns`, `help`                            | evals              |
 | `/compact`       | Summarise older turns to free context; text is focus                                        | compaction         |
@@ -61,17 +61,14 @@ commands "after the reply". The rest run at once.
 
 ## /tools
 
-Model tools: `read`, `list`, `codemode`, `edit_file`, `write_file`,
-`run_command` (see `tools_help` in commands.ts). File tools read and
-write any path the process can; commands follow the shell page. `read`
-takes single-link UTF-8 text files up to 1 MiB; `list` returns at most
-100 entries. When `read` or `list` fails, the model gets a message
-naming the path as it wrote it and what to do next for: not found, a
-directory (read) or not a directory (list), a file over 1 MiB, and a
-malformed path. Any other error (binary data, hard links, special
-files, system faults) is hidden and the model gets a generic failure.
-Source:
-[packages/local/src/workspace-tools.ts](../packages/local/src/workspace-tools.ts).
+`/tools` shows the workspace tools and limits.
+[Local file tools](../packages/local/src/workspace-tools.ts) use your
+account's permissions. `read` accepts regular UTF-8 text files up to 1
+MiB, including hard links. `list` returns up to 100 entries. Both
+follow symlinks. For missing paths, wrong file types or oversized
+files, see [read errors](../packages/local/src/read-failure.ts). See
+[file edits](file-edits.md) for writes and [shell commands](shell.md)
+for `run_command`.
 
 With Workflows enabled, ask the main agent to
 [save a replay or compare models](workflows.md). `workflow_advice`
@@ -80,16 +77,15 @@ or run a replay.
 
 ## Codemode
 
-The model's `codemode` tool runs JavaScript in a QuickJS VM with only
-`tools.read({path})` and `tools.list({path})`. No shell, writes,
-environment or network. Limits: 2 s of script time, 16 MiB heap, 16
-tool calls. `tools.read` returns the file text and `tools.list` one
-string with an entry per line. It can also call the tools of connected
-MCP servers ([mcp](mcp.md#codemode)); time spent waiting on them does
-not count toward the 2 s. When the run fails, the error message
-(limit, script error or bad `tools` call, at most 500 characters) is
-the tool result. It is a tool for the model: there is no slash command
-for it. Source:
+`codemode` runs JavaScript in QuickJS with no direct shell, file
+writes, environment or network access. `tools.read` returns file text;
+`tools.list` returns one string with an entry per line. Scripts can
+also call [MCP](mcp.md#codemode) and extension tools exposed to them.
+Those calls can have side effects. Limits: 2 s of script time, 16 MiB
+heap and 16 tool calls. Waiting on extension tools does not count
+toward the 2 s. When the run fails, the error message (limit, script
+error or bad `tools` call, at most 500 characters) is the tool result.
+It is a tool for the model: there is no slash command for it. Source:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 Each completed call has a `codemode` row with its status and duration.

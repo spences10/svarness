@@ -6,9 +6,8 @@ description:
 
 # Undo, rewind and branch
 
-Every applied change records its path, the text before (none if the
-file was created) and after, on the reply that made it. History keeps
-them, so this works after resuming a session.
+Each reply records the path and the before and after text of each
+[file edit](file-edits.md). `/undo` does not revert shell commands.
 
 - `/undo` (Ctrl+Z with an empty composer) reverts the file changes of
   the latest turn that has any. Run again to go back another turn. The
@@ -39,9 +38,14 @@ the turn that carries a compaction drops it, and the notice says so
 Reverting is compare-and-swap, newest change first: a file is restored
 only if it still holds what the change wrote. A file you edited since
 is skipped and reported, for example
-`Reverted 2 changes · 1 skipped: greet.ts changed since`. Changes
-whose diff was over 256 KiB cannot be reverted. Undo and rewind wait
-for an idle session.
+`Reverted 2 changes · 1 skipped: greet.ts changed since`. Undo and
+rewind wait for an idle session.
+
+[History](../packages/history/src/index.ts) keeps a change's before
+and after text only if their combined UTF-8 size is at most 256 KiB.
+For example, adding one byte to a 150 KiB file can be undone in the
+live session, but not after reloading it. The limit applies to both
+copies together, not the size of the edit.
 
 The observability log records an undo, and each turn a rewind drops,
 as a `revert` event
