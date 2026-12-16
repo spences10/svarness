@@ -26,7 +26,7 @@
 		width?: number;
 	} = $props();
 
-	const { Box, Text, Span, text_width, text_room } = get_primitives();
+	const { Text, Span, text_width, text_room } = get_primitives();
 	const room = text_room();
 	const cells = $derived(width ?? room());
 	const passed = $derived(exit_code === 0);
@@ -56,32 +56,10 @@
 				(preview?.text ?? '') !==
 					log.full.text.replace(/\r?\n$/, '')),
 	);
-
-	let flipped = $state(false);
-	const shown = $derived(!foldable || open !== flipped);
-	const body = $derived(shown ? log.full : preview);
 </script>
 
-{#if foldable}
-	<ClickRow
-		{theme}
-		{fg}
-		{open}
-		brief
-		bind:flipped
-		summary={`${heading} · ${shown ? command : brief}`}
-	/>
-{:else}
-	<Text {fg} wrap
-		><Span bold>{heading}</Span>
-		<Span fg={theme.muted}>· {command}</Span></Text
-	>
-{/if}
-{#if body && (body.text || !passed)}
-	<Box
-		flexShrink={0}
-		ontextclick={foldable ? () => (flipped = !flipped) : undefined}
-	>
+{#snippet output_text(body: typeof log.full)}
+	{#if body.text || !passed}
 		{#if body.spans.length}
 			<Text pre wrap fg={theme.text}
 				>{#each body.spans as span, i (i)}<Span {...span.style}
@@ -96,5 +74,35 @@
 				content={body.text || '(no output)'}
 			/>
 		{/if}
-	</Box>
-{/if}
+	{/if}
+{/snippet}
+
+{#snippet collapsed()}
+	{#if preview}{@render output_text(preview)}{/if}
+{/snippet}
+
+<ClickRow
+	{theme}
+	{open}
+	{foldable}
+	brief
+	click_body
+	collapsed={preview ? collapsed : undefined}
+>
+	{#snippet header(shown, onclick, marker)}
+		{#if foldable}
+			<Text
+				{fg}
+				{onclick}
+				wrap
+				content={`${marker}${heading} · ${shown ? command : brief}`}
+			/>
+		{:else}
+			<Text {fg} wrap
+				><Span bold>{heading}</Span>
+				<Span fg={theme.muted}>· {command}</Span></Text
+			>
+		{/if}
+	{/snippet}
+	{@render output_text(log.full)}
+</ClickRow>

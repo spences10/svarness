@@ -95,9 +95,9 @@ test.each([44, 110])(
 		expect(closed).not.toContain('type error');
 
 		await click_on(ui, closed, 'Diagnostics');
-		const details = await ui.frame('type error');
+		const details = await ui.frame('validation incomplete');
 		expect(details).toContain('Skill loaded');
-		expect(details).toContain('validation incomplete');
+		expect(details).toContain('type error');
 
 		ui.ctrl('t');
 		const toggled = await ui.gone('type error');

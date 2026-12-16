@@ -3,6 +3,7 @@ import { Conversation } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
+import { retry_frame_waits } from '../test/frames.ts';
 
 async function frame_of(
 	text: string,
@@ -34,6 +35,8 @@ async function frame_of(
 			settings,
 		},
 	});
+
+	retry_frame_waits(ui);
 
 	try {
 		const first = await ui.waitForFrame(until);
@@ -118,15 +121,27 @@ for (const width of [50, 110])
 
 				await ui.mockMouse.click(x, at);
 
-				const open = await ui.waitForFrame((s) => s.includes('▼'));
+				const opening = await ui.waitForFrame((s) =>
+					s.includes('row 12'),
+				);
 
-				expect(open).toContain('▼ 19 more lines');
+				expect(opening).toContain('▼ 19 more lines');
+				expect(opening).not.toContain('row 29');
+				const open = await ui.waitForFrame((s) => s.includes('end'));
 				expect(open).toContain('row 29');
-				expect(open).toContain('end');
 
 				await ui.mockMouse.click(x, at);
 
-				const shut = await ui.waitForFrame((s) => s.includes('▶'));
+				const closing = await ui.waitForFrame(
+					(s) => !s.includes('end'),
+				);
+
+				expect(closing).toContain('▶ 19 more lines');
+				expect(closing).toContain('row 12');
+
+				const shut = await ui.waitForFrame(
+					(s) => !s.includes('row 12'),
+				);
 
 				expect(shut).not.toContain('row 29');
 			},
@@ -173,6 +188,8 @@ test('Ctrl+T opens and closes the fold of every long message, and a click flips 
 			settings: new Settings(),
 		},
 	});
+
+	retry_frame_waits(ui);
 
 	try {
 		const closed = await ui.waitForFrame((s) => s.includes('bb11'));

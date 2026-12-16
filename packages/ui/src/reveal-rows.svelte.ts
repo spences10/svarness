@@ -3,7 +3,10 @@ import { Tween } from 'svelte/motion';
 import { get_primitives } from './primitives.ts';
 
 // Match Settings' pace, capped for long logs.
-const row_duration = (rows: number) => Math.min(200, rows * 20);
+export const full_duration_rows = 10;
+
+const row_duration = (rows: number) =>
+	Math.min(full_duration_rows, rows) * 20;
 
 // Unfold a newly mounted picker once. Filtering or navigating finishes
 // the opening immediately, without delaying the selection or starting over.

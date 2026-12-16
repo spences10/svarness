@@ -1,7 +1,7 @@
 import { Conversation, team_header } from '@svarness/core';
+import { themes } from '@svarness/presentation';
 import { PeerInbox, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
-import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import { frame_with } from '../test/frames.ts';
@@ -89,10 +89,10 @@ for (const width of [44, 110]) {
 		expect(closed).not.toContain('::check');
 		await click_on(ui, closed, 'unread peer');
 
-		const open = await frame_with(ui, '::check');
+		const open = await frame_with(ui, 'Rex');
+		expect(open).toContain('::check');
 		expect(open).toContain('▾ 2 unread peer messages');
 		expect(open).toContain('/other');
 		expect(open).toContain('Ada');
-		expect(open).toContain('Rex');
 	});
 }

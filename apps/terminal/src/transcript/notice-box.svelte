@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { set_primitives, set_view_theme } from '@svarness/ui';
-	import NoticeLines from '@svarness/ui/notice-box.svelte';
-	import PeerNotice from '@svarness/ui/peer-notice.svelte';
-	import Callout from '@svarness/ui/view-callout.svelte';
 	import {
 		notice_box_id,
 		type NoticeContent,
 		type StartupNotice,
 		type Theme,
 	} from '@svarness/presentation';
+	import { get_primitives, set_view_theme } from '@svarness/ui';
+	import NoticeLines from '@svarness/ui/notice-box.svelte';
+	import PeerNotice from '@svarness/ui/peer-notice.svelte';
+	import Callout from '@svarness/ui/view-callout.svelte';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
@@ -25,7 +25,7 @@
 		theme: Theme;
 	} = $props();
 
-	set_primitives(terminal_primitives());
+	get_primitives(terminal_primitives);
 
 	set_view_theme(() => theme);
 

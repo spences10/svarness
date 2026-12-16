@@ -50,6 +50,7 @@ export async function render_transcript({
 	return {
 		...ui,
 		chat,
+		settings,
 		frame: (text: string) => ui.waitForFrame((s) => s.includes(text)),
 		gone: (text: string) => ui.waitForFrame((s) => !s.includes(text)),
 		ctrl: (key: string) => ui.mockInput.pressKey(key, { ctrl: true }),

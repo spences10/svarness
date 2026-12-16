@@ -42,6 +42,8 @@ export type BoxProps = {
 	// Cells, or a percentage such as '100%'.
 	width?: number | `${number}%`;
 	max_width?: number | `${number}%`;
+	overflow?: 'hidden';
+	on_height?: (height: number) => void;
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;

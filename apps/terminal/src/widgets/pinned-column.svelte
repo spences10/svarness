@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { pin_column_text_width } from '@svarness/app/widgets/pins';
 	import type { Widget } from '@svarness/core';
-	import { set_primitives } from '@svarness/ui';
-	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
 	import type { Theme } from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
+	import PinnedColumn from '@svarness/ui/pinned-column.svelte';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
@@ -18,7 +18,7 @@
 		onclose: (id: number) => void;
 	} = $props();
 
-	set_primitives(terminal_primitives());
+	get_primitives(terminal_primitives);
 </script>
 
 <PinnedColumn

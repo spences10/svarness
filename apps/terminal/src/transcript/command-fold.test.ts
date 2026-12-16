@@ -326,7 +326,7 @@ test.each([44, 110])(
 							cwd: '',
 							status: 'done',
 							exit_code: 0,
-							script: 'return { count: 2 };',
+							script: 'const count = 2;\nreturn { count };',
 							output: '{"count":2}',
 						},
 					],
@@ -337,6 +337,7 @@ test.each([44, 110])(
 		const closed = await ui.frame('▸ Ran codemode');
 		expect(closed).not.toContain('return');
 		await click_on(ui, closed, 'Ran codemode');
+		expect(await ui.frame('javascript')).not.toContain('return');
 
 		const open = await ui.frame('"count":2');
 
