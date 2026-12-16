@@ -213,7 +213,6 @@
 		files: () => !!services,
 		run: command,
 		scroll_bottom: () => scroll.bottom(),
-		enter_queues: () => settings.enter_reply === 'queue',
 	});
 
 	async function command(text: string, original: string) {
@@ -413,7 +412,7 @@
 				draft={composer.completions.visible ? '' : composer.draft}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
-				queue={agents.viewed ? undefined : chat.queue}
+				chat={agents.viewed ? undefined : chat}
 				onedit={(id) => composer.edit_queued(id)}
 				onremove={(id) => {
 					if (agents.picking) return;

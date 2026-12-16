@@ -1,4 +1,3 @@
-import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
 import { until } from '@svarness/test-support';
@@ -8,11 +7,9 @@ import App from './app.svelte';
 import { retry_frame_waits } from './test/frames.ts';
 import { click_on } from './transcript/test-transcript.ts';
 
-// Leave the first reply running. Each tool step takes steering messages;
-// releasing the reply lets the app send the next queued message.
-async function replying(settings = new Settings()) {
+// The reply only finishes on release or interruption.
+async function replying(width = 96) {
 	const sent: string[] = [];
-	const steered: string[] = [];
 	let release!: () => void;
 	let step!: () => void;
 
@@ -20,10 +17,7 @@ async function replying(settings = new Settings()) {
 		reply(input) {
 			sent.push(input.messages.at(-1)!.text);
 			input.on_event({ type: 'text', delta: `Reply ${sent.length}` });
-			step = () => {
-				for (const m of input.steer?.() ?? []) steered.push(m.text);
-				input.on_event({ type: 'text', delta: 'after the step' });
-			};
+			step = () => expect(input.steer?.()).toEqual([]);
 
 			return new Promise<void>((resolve, reject) => {
 				release = resolve;
@@ -39,14 +33,13 @@ async function replying(settings = new Settings()) {
 
 	const ui = retry_frame_waits(
 		await testRender(App, {
-			width: 96,
+			width,
 			height: 24,
 			kittyKeyboard: true,
 			props: {
 				conversation: chat,
 				mode: 'Offline fixture',
 				services: session.services,
-				settings,
 			},
 		}),
 	);
@@ -58,54 +51,45 @@ async function replying(settings = new Settings()) {
 	keys.pressEnter({ ctrl: true });
 	await ui.waitForFrame((s) => s.includes('Reply 1'));
 
+	async function queue(text: string) {
+		await keys.typeText(text);
+		keys.pressEnter();
+
+		return ui.waitForFrame((s) => s.includes(`${text} ×`));
+	}
+
 	return {
 		ui,
 		keys,
 		services: session.services,
 		sent,
-		steered,
+		queue,
 		release: () => release(),
 		step: () => step(),
 	};
 }
 
 test('click and ↑ edit queued messages in place; × removes one before delivery', async () => {
-	const { ui, keys, sent, release } = await replying();
-
-	for (const text of ['second', 'third', 'fourth']) {
-		await keys.typeText(text);
-		keys.pressEnter({ ctrl: true });
-	}
-
-	const frame = await ui.waitForFrame((s) =>
-		s.includes('after the reply · fourth'),
-	);
-
-	expect(frame).toContain('^Enter queue');
+	const { ui, keys, sent, release, queue } = await replying();
+	await queue('second');
+	await queue('third');
+	const frame = await queue('fourth');
+	expect(frame).toContain('Queued · 3');
+	expect(frame).toContain('Ctrl+Enter now');
 	await click_on(ui, frame, 'third');
-	await ui.waitForFrame((s) => !s.includes('reply · third'));
-	await keys.typeText(' edited');
-	keys.pressEnter({ ctrl: true });
-	await ui.waitForFrame((s) => s.includes('reply · third edited'));
+	await ui.waitForFrame((s) => !s.includes('third ×'));
+	await queue(' edited');
 
 	// The next message must not inherit the edited item's position.
-	await keys.typeText('fifth');
-	keys.pressEnter({ ctrl: true });
-	await ui.waitForFrame((s) => s.includes('reply · fifth'));
+	await queue('fifth');
 	keys.pressArrow('up');
-	await ui.waitForFrame((s) => !s.includes('reply · fifth'));
-	await keys.typeText(' edited');
-	keys.pressEnter({ ctrl: true });
-
-	const edited = await ui.waitForFrame((s) =>
-		s.includes('reply · fifth edited'),
-	);
-
+	await ui.waitForFrame((s) => !s.includes('fifth ×'));
+	const edited = await queue(' updated');
 	expect(edited).toMatch(
-		/reply · second.*reply · third edited.*reply · fourth.*reply · fifth edited/s,
+		/1\. second.*2\. third edited.*3\. fourth.*4\. fifth updated/s,
 	);
-	await click_on(ui, edited, '× after the reply · second');
-	await ui.waitForFrame((s) => !s.includes('reply · second'));
+	await click_on(ui, edited, '×');
+	await ui.waitForFrame((s) => !s.includes('second ×'));
 
 	for (const count of [2, 3, 4]) {
 		release();
@@ -118,85 +102,63 @@ test('click and ↑ edit queued messages in place; × removes one before deliver
 		'first',
 		'third edited',
 		'fourth',
-		'fifth edited',
+		'fifth updated',
 	]);
 });
 
-test('Enter steers at the next tool step or waits for the next reply if none follows', async () => {
-	const { ui, keys, sent, steered, step, release } = await replying();
-	await keys.typeText('check tests too');
-	keys.pressEnter();
-	await ui.waitForFrame((s) =>
-		s.includes('next tool step · check tests too'),
-	);
+test('Enter waits through tool steps; Ctrl+Enter with no draft interrupts and sends everything together', async () => {
+	const { ui, keys, sent, queue, step, release } = await replying();
+	await queue('check tests');
 	step();
-	await ui.waitForFrame(
-		(s) =>
-			s.includes('after the step') && !s.includes('next tool step ·'),
-	);
-	expect(steered).toEqual(['check tests too']);
-
-	await keys.typeText('late');
-	keys.pressEnter();
-	await ui.waitForFrame((s) => s.includes('next tool step · late'));
-	release();
-	await until(() => sent.length === 2);
-	expect(sent).toEqual(['first', 'late']);
-	release();
-});
-
-test('Alt+Enter queues for terminals without the kitty protocol', async () => {
-	const { ui, keys, sent, steered, step, release } = await replying();
-	await keys.typeText('and this');
-	keys.pressEnter({ meta: true });
-	await ui.waitForFrame((s) =>
-		s.includes('after the reply · and this'),
-	);
-	step();
-	expect(steered).toEqual([]);
-	release();
-	await until(() => sent.length === 2);
-	expect(sent).toEqual(['first', 'and this']);
-	release();
-});
-
-test('the Queue setting makes Enter queue and Ctrl+Enter steer', async () => {
-	const settings = new Settings();
-	settings.set('enter_reply', 'queue');
-
-	const { ui, keys, sent, steered, step, release } =
-		await replying(settings);
-
-	await keys.typeText('later');
-	keys.pressEnter();
-	await keys.typeText('now');
+	await queue('only the failing ones');
+	expect(sent).toEqual(['first']);
 	keys.pressEnter({ ctrl: true });
+	const frame = await ui.waitForFrame((s) => s.includes('Reply 2'));
+	expect(frame).not.toContain('Stopped.');
+	release();
+	await ui.waitForFrame((s) => s.includes('Ask a question'));
+	expect(sent).toEqual([
+		'first',
+		'check tests\n\nonly the failing ones',
+	]);
+});
+
+test.each([{ ctrl: true }, { meta: true }])(
+	'send now %o includes the correction after waiting messages',
+	async (modifier) => {
+		const { keys, sent, queue, release } = await replying();
+		await queue('wrong file');
+		await keys.typeText('use index.ts');
+		keys.pressEnter(modifier);
+		await until(() => sent.length === 2);
+		expect(sent[1]).toBe('wrong file\n\nuse index.ts');
+		release();
+	},
+);
+
+test('Send now on a narrow terminal leaves unsent text alone', async () => {
+	const { ui, keys, sent, queue, release } = await replying(40);
+	await queue('wrong file');
+	await keys.typeText('unfinished');
 
 	const frame = await ui.waitForFrame((s) =>
-		s.includes('next tool step · now'),
+		s.includes('unfinished'),
 	);
 
-	expect(frame).toContain('after the reply · later');
-	expect(frame).toContain('Enter queue · ^Enter steer');
-	step();
-	expect(steered).toEqual(['now']);
-	release();
-	await until(() => sent.length === 2);
-	expect(sent).toEqual(['first', 'later']);
+	await click_on(ui, frame, '[Send now]');
+	const next = await ui.waitForFrame((s) => s.includes('Reply 2'));
+	expect(next).toContain('unfinished');
+	expect(sent).toEqual(['first', 'wrong file']);
 	release();
 });
 
 test('a queued command holds later messages until its panel closes', async () => {
-	const { ui, keys, sent, release } = await replying();
+	const { ui, keys, sent, release, queue } = await replying();
 	await keys.typeText('/rewind');
 	await ui.waitForFrame((s) => s.includes('after the reply'));
 	keys.pressEnter();
-	await ui.waitForFrame((s) =>
-		s.includes('after the reply · /rewind'),
-	);
-	await keys.typeText('next');
-	keys.pressEnter({ ctrl: true });
-	await ui.waitForFrame((s) => s.includes('after the reply · next'));
+	await ui.waitForFrame((s) => s.includes('/rewind ×'));
+	await queue('next');
 	release();
 	await ui.waitForFrame((s) =>
 		s.includes('Rewind conversation + files'),
@@ -209,10 +171,8 @@ test('a queued command holds later messages until its panel closes', async () =>
 });
 
 test('Esc stops the reply and the queue goes out', async () => {
-	const { ui, keys, sent, release } = await replying();
-	await keys.typeText('next');
-	keys.pressEnter({ ctrl: true });
-	await ui.waitForFrame((s) => s.includes('after the reply · next'));
+	const { ui, keys, sent, release, queue } = await replying();
+	await queue('next');
 	keys.pressEscape();
 	await ui.waitForFrame(
 		(s) => s.includes('Stopped.') && s.includes('Reply 2'),
@@ -232,7 +192,7 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 		),
 	);
 	keys.pressEnter();
-	await ui.waitForFrame((s) => s.includes('after the reply · /new'));
+	await ui.waitForFrame((s) => s.includes('/new ×'));
 	await keys.typeText('/name First draft');
 	keys.pressEnter();
 	await ui.waitForFrame((s) =>

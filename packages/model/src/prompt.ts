@@ -20,6 +20,7 @@ import { recall_tool_name } from './tools/recall.ts';
 
 // Which tools this reply offers, so the system prompt names only those.
 export type PromptParts = {
+	redirected?: boolean;
 	role?: string;
 	role_file?: string;
 	// The role is a file on the user's machine that this agent cannot edit.
@@ -75,6 +76,9 @@ function workflow_hint(parts: PromptParts) {
 
 	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${advice}${actions}${preference} `;
 }
+
+const resume_hint =
+	' The latest user message arrived mid-task. Continue the unfinished work from where you left off, incorporating the update. Follow any change of direction or request to stop.';
 
 // The prompt in its pieces, in order. Project files and the skill list are
 // not here: they come from the agent context (`agent_prompt`).
@@ -171,6 +175,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 				? ' Use run_command for builds, tests, git and other shell work; use read and list to read files.'
 				: '',
 		},
+		{ name: 'Send now', text: parts.redirected ? resume_hint : '' },
 	];
 
 	return sections.filter((section) => section.text);
@@ -256,6 +261,7 @@ export function reply_parts(
 
 	return {
 		...app,
+		redirected: input.redirected,
 		role_file: loaded?.role_file,
 		role_remote: loaded?.role_remote,
 		role:

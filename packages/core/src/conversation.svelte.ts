@@ -54,6 +54,8 @@ import {
 } from './widget-port.ts';
 import { Widget } from './widget.svelte.ts';
 
+const redirect = new DOMException('Send now', 'AbortError');
+
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
 
@@ -83,7 +85,6 @@ export class Conversation {
 	readonly #options: ConversationOptions;
 	#turn?: AbortController;
 	#disposed = false;
-	#draining = false;
 	#suggestion: Suggestion;
 	// Requests beside the conversation, which usage listens to.
 	readonly side: SideRequests;
@@ -150,39 +151,47 @@ export class Conversation {
 
 		if (!user.text) return;
 		this.dismiss_suggestion();
+		this.error = undefined;
+		this.phase = 'replying';
+		this.run_started_at = Date.now();
 
+		return this.#respond(user, [], audio);
+	}
+
+	async #respond(
+		user: ChatMessage,
+		replies: ChatMessage[],
+		audio?: TurnAudio,
+	): Promise<boolean | undefined> {
 		const { writer, shell, views, report, extra_tools } =
 			this.#options;
 
 		const history = sent_messages([...this.messages, user]);
-
-		this.error = undefined;
-		this.messages.push(user, empty_reply());
-		let reply = (this.#reply = this.messages.at(-1)!);
+		const first = this.#append(user, replies);
+		let reply = first;
 		const at = () => reply;
-		const replies = [reply];
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
 		const live = () => this.#turn === turn && !this.#disposed;
-		this.phase = 'replying';
-		this.run_started_at = Date.now();
 
 		try {
 			await this.#model.reply({
 				messages: $state.snapshot(history),
+				redirected: replies.length > 1,
 				on_round: (round) => live() && record_round(reply, round),
 				audio,
 				signal,
 				on_event: (event) =>
 					live() && record_reply_event(this, reply, event),
-				// A steering message starts a new reply after it.
 				steer: () => {
-					const user = live() && this.#steering(reply);
+					if (!live() || signal.aborted) return [];
+					const taken = this.queue.take_steering();
 
-					if (!user) return [];
-					replies.push((reply = this.#reply!));
+					if (!taken.length) return [];
+					const update = joined_message(taken);
+					reply = this.#append(update, replies);
 
-					return [model_message(user)];
+					return [model_message(update)];
 				},
 				context: this.#options.context?.(),
 				hooks: this.#options.hooks?.(),
@@ -201,12 +210,25 @@ export class Conversation {
 				recall: this.#options.recall,
 				extra_tools: reply_tools(extra_tools?.() ?? [], at, live),
 			});
+			signal.throwIfAborted();
 		} catch (error) {
 			if (!live()) return;
 
+			if (signal.reason === redirect) {
+				this.activity = undefined;
+				const update = this.queue.take_redirect();
+
+				if (update.length) {
+					const next = this.#respond(joined_message(update), replies);
+					await this.queue.restore_if_unsent(update, next);
+
+					return true;
+				}
+			}
+
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
-			else if (replies.length === 1 && untouched(reply)) {
+			else if (reply === first && untouched(reply)) {
 				this.messages.splice(-2, 2);
 				this.#prune();
 				this.error = error_text(error);
@@ -317,23 +339,15 @@ export class Conversation {
 		this.#suggestion.dismiss();
 	}
 
-	// Takes the steering messages as one user message and starts a new
-	// reply after it. Undefined when there are none.
-	#steering(reply: ChatMessage) {
-		const taken = this.queue.take_steering();
-
-		if (!taken.length) return undefined;
-		const user = joined_message(taken);
-
-		end_thinking(reply);
+	#append(user: ChatMessage, replies: ChatMessage[]) {
+		if (this.#reply) end_thinking(this.#reply);
 		this.messages.push(user, empty_reply());
 		this.#reply = this.messages.at(-1)!;
+		replies.push(this.#reply);
 
-		return user;
+		return this.#reply;
 	}
 
-	// Adds to the queue. Steering applies only while a reply runs; when
-	// idle, the queue starts at once.
 	enqueue(
 		text: string,
 		images?: readonly ImageAttachment[],
@@ -352,70 +366,49 @@ export class Conversation {
 		return item;
 	}
 
-	// Sends queued items in order while idle. A failed send stops it, and
-	// keeps the message for the next try; the next turn that ends restarts it.
-	resume_queue() {
-		void this.#drain();
+	// Replace the active request without ending the task as Esc does.
+	send_now() {
+		if (this.phase === 'replying' && this.queue.items.length)
+			this.#turn?.abort(redirect);
 	}
 
-	async #drain() {
-		if (this.#draining) return;
-		this.#draining = true;
+	// A failed send stays at the front until a successful turn restarts delivery.
+	resume_queue() {
+		void this.queue.drain(async () => {
+			if (
+				this.#disposed ||
+				this.phase !== 'idle' ||
+				this.error ||
+				this.queue_paused?.()
+			)
+				return false;
 
-		try {
-			for (;;) {
-				// Let the app see the turn end (and save it) first.
-				await new Promise((resolve) => setTimeout(resolve, 0));
+			// Only a reply can trigger idle suggestions or compaction.
+			if (
+				!this.queue.items.length &&
+				this.display_messages.at(-1)?.role !== 'assistant'
+			)
+				return false;
+			const settings = this.#options.compaction?.();
 
-				if (
-					this.#disposed ||
-					this.phase !== 'idle' ||
-					this.error ||
-					this.queue_paused?.()
-				)
-					return;
+			if (this.#compaction_due(this.messages, settings)) {
+				await this.compact(undefined, false).catch((error) => {
+					if (!this.#disposed)
+						this.error = `Compaction failed: ${error_text(error)}`;
+				});
+			} else if (this.queue.items.length)
+				await this.queue.send_next(this);
+			else {
+				void this.#suggestion.offer(
+					$state.snapshot(this.messages),
+					true,
+				);
 
-				// Only a reply can trigger idle suggestions or compaction.
-				if (
-					!this.queue.items.length &&
-					this.display_messages.at(-1)?.role !== 'assistant'
-				)
-					return;
-
-				const settings = this.#options.compaction?.();
-
-				if (this.#compaction_due(this.messages, settings)) {
-					await this.compact(undefined, false).catch((error) => {
-						if (!this.#disposed)
-							this.error = `Compaction failed: ${error_text(error)}`;
-					});
-					continue;
-				}
-
-				const items = this.queue.shift();
-
-				if (!items.length) {
-					// Idle with nothing queued: the user's move, so suggest one.
-					void this.#suggestion.offer(
-						$state.snapshot(this.messages),
-						true,
-					);
-
-					return;
-				}
-
-				if (items[0].kind === 'command') {
-					try {
-						await this.run_queued_command?.(items[0].text);
-					} catch {
-						/* the app reports its own command errors */
-					}
-				} else if (!(await this.send_batch(items)))
-					this.queue.put_back(items);
+				return false;
 			}
-		} finally {
-			this.#draining = false;
-		}
+
+			return true;
+		});
 	}
 
 	// Widgets shown in the pinned area, oldest first.

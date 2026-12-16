@@ -66,6 +66,7 @@ skill before the work:
 | Task                                                 | Skill             |
 | ---------------------------------------------------- | ----------------- |
 | Write, plan or assess any code                       | `whole-project`   |
+| Propose, add or review a special case                | `edge-cases`      |
 | Add or move a shared type, limit, decision or label  | `one-source`      |
 | Simplify tests or remove duplicate test setup        | `test-cleanup`    |
 | Check for drift after a large feature, or on request | `drift-audit`     |

@@ -1,7 +1,6 @@
 import { shell_prefix, type Conversation } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
 import { insert_mention } from '@svarness/presentation';
-import { steers } from '@svarness/rules';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import {
@@ -55,8 +54,6 @@ export type ComposerDeps<W extends { query: string }> =
 		// Runs a slash command; `original` is the text it came from.
 		run: (text: string, original: string) => Promise<void>;
 		scroll_bottom: () => void;
-		// The "Enter during a reply" setting is Queue, not Steer.
-		enter_queues: () => boolean;
 	};
 
 // The composer's behaviour: the draft and its caret, the images attached to
@@ -115,7 +112,7 @@ export class Composer<W extends { query: string }> {
 		if (this.#deps.chat().phase === 'shell')
 			return 'Enter queues · Esc stops the command…';
 
-		return composer_hint(idle, suggestion, this.#deps.enter_queues());
+		return composer_hint(idle, suggestion);
 	}
 
 	// The key line under the composer.
@@ -134,7 +131,6 @@ export class Composer<W extends { query: string }> {
 			pins,
 			shell: chat.phase === 'shell',
 			suggestion: !!chat.suggestion,
-			enter_queues: this.#deps.enter_queues(),
 		});
 	}
 
@@ -271,9 +267,7 @@ export class Composer<W extends { query: string }> {
 		return true;
 	}
 
-	// Enter while a turn runs queues the message; steer (Ctrl+Enter) adds it
-	// to the running turn at its next tool step.
-	async submit(ctrl_enter = false) {
+	async submit(send_now = false) {
 		const { chat: get_chat, agents, feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 		const chat = get_chat();
@@ -286,7 +280,12 @@ export class Composer<W extends { query: string }> {
 		const original = input.plainText;
 		const text = original.trim();
 
-		if (!text) return;
+		if (!text) {
+			if (send_now && !agents.viewed) chat.send_now();
+
+			return;
+		}
+
 		this.#deps.prompts.reset();
 
 		if (text.startsWith('/')) return this.#deps.run(text, original);
@@ -347,18 +346,17 @@ export class Composer<W extends { query: string }> {
 		recipient.clear();
 		this.#deps.scroll_bottom();
 
-		if (chat.phase !== 'idle' || ctrl_enter || recipient.back.pending)
-			return void chat.enqueue(
-				final,
-				images,
-				steers(ctrl_enter, this.#deps.enter_queues())
-					? 'steer'
-					: 'message',
-				recipient.back.take(),
-			);
-		await chat.send(final, images);
+		if (chat.phase !== 'idle' || recipient.back.pending) {
+			chat.enqueue(final, images, 'message', recipient.back.take());
 
-		if (chat.error && !input.isDestroyed && !recipient.text) {
+			if (send_now) chat.send_now();
+
+			return;
+		}
+
+		const sent = await chat.send(final, images);
+
+		if (sent === false && !input.isDestroyed && !recipient.text) {
 			recipient.attached.put_back(held);
 			recipient.insert(typed.text);
 		}

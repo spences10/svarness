@@ -72,14 +72,13 @@ immediately.
 
 ### Turns and agents
 
-| Setting                | Values                      | Default       | Notes                                                                                           |
-| ---------------------- | --------------------------- | ------------- | ----------------------------------------------------------------------------------------------- |
-| Agents at once         | 1, 2, 4, 8 agents           | 4 agents      | Agents started with `agent_spawn` that run at once; the rest queue (see agents)                 |
-| Enter during a reply   | Steer, Queue                | Steer         | Enter adds the message to the running turn, or queues it; Ctrl+Enter does the other (see queue) |
-| Steering delivery      | All together, One at a time | All together  | Steering messages joined into one at the next tool step, or the oldest alone (see queue)        |
-| Queue delivery         | One at a time, All together | One at a time | Queued messages sent one per turn, or every one waiting joined into one (see queue)             |
-| Next-prompt suggestion | On, Off                     | Off           | One extra request per turn for a prompt Tab takes                                               |
-| Name sessions          | On, Off                     | On            | One extra request per session to name it from its first exchange; a `/name` name is kept        |
+| Setting                | Values                      | Default       | Notes                                                                                     |
+| ---------------------- | --------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| Agents at once         | 1, 2, 4, 8 agents           | 4 agents      | Agents started with `agent_spawn` that run at once; the rest queue (see agents)           |
+| Agent messages         | All together, One at a time | All together  | Messages from agents delivered together at the next tool step or one per step (see queue) |
+| Queue delivery         | One at a time, All together | One at a time | After a reply, send one message per turn or join them. Ctrl+Enter sends them together.    |
+| Next-prompt suggestion | On, Off                     | Off           | One extra request per turn for a prompt Tab takes                                         |
+| Name sessions          | On, Off                     | On            | One extra request per session to name it from its first exchange; a `/name` name is kept  |
 
 ### Context and compaction
 

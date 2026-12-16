@@ -25,13 +25,8 @@ const hidden_lines_text = (count: number, above: boolean) =>
 export function composer_hint(
 	idle: boolean,
 	suggestion: string,
-	// The "Enter during a reply" setting is Queue, not Steer.
-	enter_queues = false,
 ): string {
-	if (!idle)
-		return enter_queues
-			? 'Enter queues · ^Enter steers this turn…'
-			: 'Enter steers this turn · ^Enter queues…';
+	if (!idle) return 'Add a follow-up…';
 
 	return (
 		suggestion || 'Ask a question · @ file · / command · ! shell…'
@@ -103,10 +98,8 @@ export function composer_title(
 	return clip_label(parts.join(' · '), composer_title_room(width));
 }
 
-// Ctrl+Enter, the key that does the other of steer and queue from Enter.
-// Alt+Enter counts too, unadvertised: a terminal without the
-// kitty keyboard protocol sends Ctrl+Enter as plain Enter, but still tells
-// Alt+Enter apart.
+// Terminals without the kitty keyboard protocol report Ctrl+Enter as
+// Enter, but still distinguish Alt+Enter.
 export function ctrl_enter_key(key: {
 	name: string;
 	ctrl: boolean;

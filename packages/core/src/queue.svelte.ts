@@ -10,8 +10,10 @@ import {
 	type QueueModes,
 	type TakenItem,
 } from '@svarness/domain';
+import type { Conversation } from './conversation.svelte.ts';
 
 export class MessageQueue {
+	#draining = false;
 	items = $state<QueuedItem[]>([]);
 	// Read each time a message goes out, so it can follow a setting.
 	#modes: () => QueueModes;
@@ -73,21 +75,56 @@ export class MessageQueue {
 
 	// The oldest item, removed. In follow-up mode `all`, a message also
 	// takes the messages right behind it, up to the next command.
-	shift(): QueuedItem[] {
+	shift(mode = this.#modes().follow_up): QueuedItem[] {
 		const first = this.items[0];
 
 		if (!first) return [];
 		let count = 1;
 
-		if (this.#modes().follow_up === 'all' && first.kind === 'message')
+		if (mode === 'all' && first.kind === 'message')
 			while (this.items[count]?.kind === 'message') count++;
 
 		return $state.snapshot(this.items.splice(0, count));
 	}
 
-	// Puts items back at the front, in order, e.g. after their send failed.
-	put_back(items: readonly QueuedItem[]) {
-		this.items.unshift(...items);
+	// A failed request returns its own items, not the turn it redirected.
+	async restore_if_unsent(
+		items: QueuedItem[],
+		sent: Promise<boolean | undefined>,
+	) {
+		if ((await sent) === false) this.items.unshift(...items);
+	}
+
+	async send_next(
+		chat: Pick<Conversation, 'send_batch' | 'run_queued_command'>,
+	) {
+		const items = this.shift();
+
+		if (!items.length) return;
+
+		if (items[0].kind === 'command') {
+			try {
+				await chat.run_queued_command?.(items[0].text);
+			} catch {
+				/* the app reports its own command errors */
+			}
+		} else
+			await this.restore_if_unsent(items, chat.send_batch(items));
+	}
+
+	// Only one delivery loop can run, even when settling a reply resumes it.
+	async drain(step: () => Promise<boolean>) {
+		if (this.#draining) return;
+		this.#draining = true;
+
+		try {
+			do {
+				// Let the app see the turn end (and save it) first.
+				await new Promise((resolve) => setTimeout(resolve, 0));
+			} while (await step());
+		} finally {
+			this.#draining = false;
+		}
 	}
 
 	// The steering messages, removed, oldest first; in steering mode
@@ -103,6 +140,14 @@ export class MessageQueue {
 		this.items = this.items.filter((i) => i.kind !== 'steer');
 
 		return $state.snapshot(steering);
+	}
+
+	// Send now delivers waiting messages together, never a slash command.
+	take_redirect() {
+		if (this.items[0]?.kind === 'command') return [];
+		this.settle();
+
+		return this.shift('all');
 	}
 
 	// The turn ended: steering it did not take waits for the next turn.

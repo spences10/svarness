@@ -1,72 +1,75 @@
 <script lang="ts">
-	import type { QueueKind } from '@svarness/domain';
 	import {
-		queue_hint,
-		queue_when,
+		clip_segments,
+		type queue_rows,
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import { get_primitives } from './primitives.ts';
-
-	type Item = {
-		id: number;
-		text: string;
-		kind: QueueKind;
-		// How many images ride along.
-		images: number;
-	};
 
 	let {
 		items,
 		theme,
 		width,
+		onsend,
 		onedit,
 		onremove,
 	}: {
-		items: readonly Item[];
+		items: ReturnType<typeof queue_rows>;
 		theme: ThemeColors;
 		width: number;
-		// Takes the item back into the composer when it is empty.
+		onsend?: () => void;
 		onedit: (id: number) => void;
 		onremove: (id: number) => void;
 	} = $props();
 
-	const { Box, Text } = get_primitives();
+	const { Box, Text, text_width } = get_primitives();
 
-	// One line per item: when it goes, its first line and its images.
-	function line(item: Item) {
-		const images = item.images
-			? ` [${item.images} image${item.images === 1 ? '' : 's'}]`
-			: '';
-
-		const head = `${queue_when(item.kind)} · `;
-		const text = item.text.split('\n')[0] + images;
-
-		const room = Math.max(8, width - head.length - 4);
-
-		return (
-			head +
-			(text.length > room ? text.slice(0, room - 1) + '…' : text)
-		);
+	function preview(text: string, room: number) {
+		return clip_segments([{ text }], room, text_width)
+			.map((part) => part.text)
+			.join('');
 	}
 </script>
 
 {#if items.length}
 	<Box flexShrink={0}>
-		{#each items as item (item.id)}
-			<Box flexDirection="row" flexShrink={0}>
+		<Box flexDirection="row" gap={2}>
+			<Text
+				fg={theme.accent}
+				bold
+				content={`Queued · ${items.length}`}
+			/>
+			{#if onsend}
+				<Text
+					fg={theme.accent}
+					onclick={onsend}
+					content="[Send now]"
+				/>
+			{/if}
+			<Text fg={theme.muted} content="↑ edit" />
+		</Box>
+		{#each items as item, i (item.id)}
+			{@const prefix =
+				item.kind === 'steer' ? 'Next step' : `${i + 1}.`}
+			{@const images = item.images
+				? ` [${item.images} image${item.images === 1 ? '' : 's'}]`
+				: ''}
+			<Box flexDirection="row" flexShrink={0} gap={1}>
+				<Text fg={theme.muted} content={prefix} />
+				<Text
+					fg={theme.text}
+					onclick={() => onedit(item.id)}
+					content={preview(
+						item.text,
+						width - prefix.length - images.length - 7,
+					) + images}
+				/>
 				<Text
 					fg={theme.danger}
 					onclick={() => onremove(item.id)}
-					pre
-					content="× "
-				/>
-				<Text
-					fg={item.kind === 'steer' ? theme.accent : theme.muted}
-					onclick={() => onedit(item.id)}
-					content={line(item)}
+					content="×"
 				/>
 			</Box>
 		{/each}
-		<Text fg={theme.muted} content={queue_hint} />
 	</Box>
 {/if}

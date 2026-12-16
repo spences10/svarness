@@ -8,11 +8,10 @@ import {
 } from './composer.ts';
 import { string_width } from './string-width.ts';
 
-test('while replying, the Enter setting takes precedence over suggestions', () => {
-	expect(composer_hint(false, 'add an index')).toStartWith(
-		'Enter steers',
+test('while replying, prompt for a follow-up instead of a suggestion', () => {
+	expect(composer_hint(false, 'add an index')).toBe(
+		'Add a follow-up…',
 	);
-	expect(composer_hint(false, '', true)).toStartWith('Enter queues');
 });
 
 test('short terminals keep one input row plus the two borders', () => {

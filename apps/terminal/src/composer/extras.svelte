@@ -15,7 +15,7 @@
 		error,
 		chips,
 		draft,
-		queue,
+		chat,
 		onedit,
 		onremove,
 	}: {
@@ -23,7 +23,7 @@
 		theme: Theme;
 		error: string;
 		chips: readonly Attachment[];
-		queue?: Conversation['queue'];
+		chat?: Conversation;
 		onedit: (id: number) => void;
 		onremove: (id: number) => void;
 	} = $props();
@@ -37,9 +37,12 @@
 		{theme}
 	/>{/if}
 {#if error}<Text fg={theme.danger} content={error} />{/if}
-{#if queue}
+{#if chat}
 	<QueueList
-		items={queue_rows(queue.items)}
+		items={queue_rows(chat.queue.items)}
+		onsend={chat.phase === 'replying'
+			? () => chat?.send_now()
+			: undefined}
 		{theme}
 		width={dimensions.width}
 		{onedit}

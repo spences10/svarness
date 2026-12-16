@@ -56,18 +56,14 @@ export function key_hints({
 	idle,
 	suggestion,
 	pins,
-	enter_queues,
 	shell,
 }: {
 	shell?: boolean;
 	idle: boolean;
 	suggestion?: boolean;
 	pins?: boolean;
-	enter_queues?: boolean;
 }): string {
-	const busy_keys = enter_queues
-		? 'Enter queue · ^Enter steer · Esc stop'
-		: 'Enter steer · ^Enter queue · Esc stop';
+	const busy_keys = 'Enter queue · Ctrl+Enter now · Esc stop';
 
 	return [
 		idle && suggestion && 'Tab take suggestion',

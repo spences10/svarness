@@ -93,8 +93,8 @@
 
 		<h2>Make it yours</h2>
 		<p>
-			<a href={doc_path('talk')}>Dictate with Deepgram</a>, choose
-			whether Enter queues a message or steers the current reply, and
+			<a href={doc_path('talk')}>Dictate with Deepgram</a>, choose how
+			to <a href={doc_path('queue')}>deliver queued messages</a>, and
 			edit your part of the system prompt in
 			<a href={doc_path('settings')}>settings</a>.
 		</p>
@@ -144,7 +144,7 @@
 		<div
 			class={[
 				'relative scroll-ps-28 overflow-x-auto rounded-lg border',
-				'[&_table]:table [&_table]:w-full [&_table]:min-w-[64rem] [&_table]:table-fixed [&_table]:overflow-visible',
+				'[&_table]:table [&_table]:w-full [&_table]:min-w-5xl [&_table]:table-fixed [&_table]:overflow-visible',
 				'[&_thead]:bg-card [&_th]:text-foreground [&_tr>:nth-child(2)]:bg-primary/5',
 				'[&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:w-28 [&_tr>:first-child]:bg-card [&_tr>:first-child]:font-semibold',
 			]}
