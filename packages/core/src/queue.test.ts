@@ -155,6 +155,43 @@ test.each([
 	},
 );
 
+test('a failed Send now restores only the updates, with their images, for retry', async () => {
+	const attempts: string[] = [];
+
+	const chat = conversation(async ({ messages, on_event }) => {
+		attempts.push(messages.at(-1)!.text);
+
+		if (attempts.length === 1)
+			on_event({ type: 'text', delta: 'Looking' });
+
+		if (attempts.length === 2) throw new Error('offline');
+	});
+
+	const original = chat.send('original');
+	const first = chat.enqueue('use this', [image]);
+	const second = chat.enqueue('and this', [other]);
+	chat.send_now();
+	await original;
+	await vi.runAllTimersAsync();
+	expect(chat.error).toBe('offline');
+	expect(chat.queue.items).toEqual([first, second]);
+	expect(chat.messages.map((m) => m.text)).toEqual([
+		'original',
+		'Looking',
+	]);
+
+	await chat.send('retry');
+	await vi.runAllTimersAsync();
+	expect(attempts).toEqual([
+		'original',
+		'use this\n\nand this',
+		'retry',
+		'use this',
+		'and this',
+	]);
+	expect(chat.queue.items).toEqual([]);
+});
+
 test.each([
 	{ mode: 'single', modes: undefined, texts: ['a'], request: 'a' },
 	{

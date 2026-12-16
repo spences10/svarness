@@ -13,7 +13,12 @@ import type {
 	WidgetSource,
 } from '@svarness/domain';
 import { last_request } from '@svarness/rules';
-import { revert_all, type RevertSummary } from './change-run.ts';
+import {
+	revert_all,
+	run_change,
+	type RevertSummary,
+} from './change-run.ts';
+import { run_command } from './command-run.ts';
 import {
 	apply_compaction,
 	model_message,
@@ -40,6 +45,7 @@ import { restore_transcript } from './transcript.ts';
 import { append_report, applied_paths } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
+import { view_port } from './view-run.ts';
 import {
 	add_reply_widget,
 	checked_source,
@@ -79,7 +85,6 @@ export class Conversation {
 	readonly #options: ConversationOptions;
 	#turn?: AbortController;
 	#disposed = false;
-	#draining = false;
 	#suggestion: Suggestion;
 	// Requests beside the conversation, which usage listens to.
 	readonly side: SideRequests;
@@ -158,9 +163,12 @@ export class Conversation {
 		replies: ChatMessage[],
 		audio?: TurnAudio,
 	): Promise<boolean | undefined> {
-		const { report } = this.#options;
+		const { writer, shell, views, report, extra_tools } =
+			this.#options;
+
 		const history = sent_messages([...this.messages, user]);
-		let reply = this.#append(user, replies);
+		const first = this.#append(user, replies);
+		let reply = first;
 		const at = () => reply;
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
@@ -187,11 +195,20 @@ export class Conversation {
 				},
 				context: this.#options.context?.(),
 				hooks: this.#options.hooks?.(),
+				on_change: writer
+					? (request) =>
+							run_change({ writer, reply, request, signal })
+					: undefined,
+				on_command: shell
+					? (request) =>
+							run_command({ runner: shell, reply, request, signal })
+					: undefined,
 				widgets: this.sources.length
 					? widget_port(this, live)
 					: undefined,
+				views: views ? view_port(views, at, live, signal) : undefined,
 				recall: this.#options.recall,
-				...reply_tools(this.#options, at, live, signal),
+				extra_tools: reply_tools(extra_tools?.() ?? [], at, live),
 			});
 			signal.throwIfAborted();
 		} catch (error) {
@@ -201,13 +218,17 @@ export class Conversation {
 				this.activity = undefined;
 				const update = this.queue.take_redirect();
 
-				if (update.length)
-					return this.#respond(joined_message(update), replies);
+				if (update.length) {
+					const next = this.#respond(joined_message(update), replies);
+					await this.queue.restore_if_unsent(update, next);
+
+					return true;
+				}
 			}
 
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
-			else if (replies.length === 1 && untouched(reply)) {
+			else if (reply === first && untouched(reply)) {
 				this.messages.splice(-2, 2);
 				this.#prune();
 				this.error = error_text(error);
@@ -353,63 +374,41 @@ export class Conversation {
 
 	// A failed send stays at the front until a successful turn restarts delivery.
 	resume_queue() {
-		void this.#drain();
-	}
+		void this.queue.drain(async () => {
+			if (
+				this.#disposed ||
+				this.phase !== 'idle' ||
+				this.error ||
+				this.queue_paused?.()
+			)
+				return false;
 
-	async #drain() {
-		if (this.#draining) return;
-		this.#draining = true;
+			// Only a reply can trigger idle suggestions or compaction.
+			if (
+				!this.queue.items.length &&
+				this.display_messages.at(-1)?.role !== 'assistant'
+			)
+				return false;
+			const settings = this.#options.compaction?.();
 
-		try {
-			for (;;) {
-				// Let the app see the turn end (and save it) first.
-				await new Promise((resolve) => setTimeout(resolve, 0));
+			if (this.#compaction_due(this.messages, settings)) {
+				await this.compact(undefined, false).catch((error) => {
+					if (!this.#disposed)
+						this.error = `Compaction failed: ${error_text(error)}`;
+				});
+			} else if (this.queue.items.length)
+				await this.queue.send_next(this);
+			else {
+				void this.#suggestion.offer(
+					$state.snapshot(this.messages),
+					true,
+				);
 
-				if (
-					this.#disposed ||
-					this.phase !== 'idle' ||
-					this.error ||
-					this.queue_paused?.()
-				)
-					return;
-
-				// Only a reply can trigger idle suggestions or compaction.
-				if (
-					!this.queue.items.length &&
-					this.display_messages.at(-1)?.role !== 'assistant'
-				)
-					return;
-
-				const settings = this.#options.compaction?.();
-
-				if (this.#compaction_due(this.messages, settings)) {
-					await this.compact(undefined, false).catch((error) => {
-						if (!this.#disposed)
-							this.error = `Compaction failed: ${error_text(error)}`;
-					});
-					continue;
-				}
-
-				const items = this.queue.shift();
-
-				if (!items.length)
-					return void this.#suggestion.offer(
-						$state.snapshot(this.messages),
-						true,
-					);
-
-				if (items[0].kind === 'command') {
-					try {
-						await this.run_queued_command?.(items[0].text);
-					} catch {
-						/* the app reports its own command errors */
-					}
-				} else if (!(await this.send_batch(items)))
-					this.queue.put_back(items);
+				return false;
 			}
-		} finally {
-			this.#draining = false;
-		}
+
+			return true;
+		});
 	}
 
 	// Widgets shown in the pinned area, oldest first.

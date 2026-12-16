@@ -354,9 +354,9 @@ export class Composer<W extends { query: string }> {
 			return;
 		}
 
-		await chat.send(final, images);
+		const sent = await chat.send(final, images);
 
-		if (chat.error && !input.isDestroyed && !recipient.text) {
+		if (sent === false && !input.isDestroyed && !recipient.text) {
 			recipient.attached.put_back(held);
 			recipient.insert(typed.text);
 		}
