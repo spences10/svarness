@@ -1,7 +1,7 @@
 ---
 name: harness-design
 # prettier-ignore
-description: Use when proposing or changing a svarness feature, tool, approval step, command, key, setting or security policy, to keep the harness simple and the user's decisions visible.
+description: Use when proposing, changing or reviewing a svarness feature, tool, restriction, command, key, setting or security policy.
 ---
 
 # Designing harness features
@@ -20,13 +20,24 @@ description: Use when proposing or changing a svarness feature, tool, approval s
 
 ## Decisions are the user's
 
-- Do not carry a restriction forward from earlier code without a
-  stated reason. When asked why something exists, say whether it was a
-  recorded decision (issue, PR, commit) or an assumption.
-- Keep optional restrictions in user-controlled extensions. Check tool
-  descriptions and docs against the behaviour the user selected.
-- Subscription sign-ins only for providers whose terms allow
-  third-party harnesses; API keys always work.
+- Do not add, restore or tighten a built-in restriction without the
+  user's explicit agreement. A previous implementation or a Pi limit
+  is not permission. Distinguish recorded decisions from assumptions.
+- Before proposing a restriction, apply
+  [edge-cases](../edge-cases/SKILL.md). Show the user-visible failure,
+  how Pi handles the same action and why the ordinary path or an
+  opt-in extension cannot address it. Without evidence, omit the
+  restriction. Without agreement, do not implement it or weaken tests
+  to accommodate it.
+- Keep optional policy in
+  [user extensions](../../../docs/extension-examples.md). Check tool
+  descriptions and docs against the selected behaviour.
+- Offer the sign-in methods provided by `pi-ai` without a separate
+  provider allowlist (`packages/model/src/access.ts`).
+- Run `pnpm run test:tool-parity` before and after changing tool
+  access, limits or defaults. These offline tests also run in the
+  normal CI suite. For an uncovered behaviour, add a regression at its
+  owner.
 - Ask before choosing a default that changes friction or safety; offer
   a recommendation.
 

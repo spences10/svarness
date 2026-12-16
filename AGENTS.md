@@ -8,6 +8,14 @@ dashboard. `apps/reels` plays recorded terminal frames on `apps/site`.
 Start with `README.md` and `docs/*.md`; treat them as descriptions,
 not rules (`docs-not-rules`).
 
+## Harness restrictions
+
+Do not add, restore or tighten a built-in restriction without explicit
+user agreement. This includes restrictions in defaults and tool
+schemas. Before proposing one, show the failure and compare Pi. Keep
+optional policy in user-controlled extensions. Apply `harness-design`
+and `edge-cases` to subagent work too.
+
 ## Package boundaries
 
 `packages/domain` owns shared contracts and limits and has no
@@ -55,7 +63,7 @@ skill before the work:
 | Task                                                 | Skill             |
 | ---------------------------------------------------- | ----------------- |
 | Write, plan or assess any code                       | `whole-project`   |
-| Propose, add or review a special case                | `edge-cases`      |
+| Propose, add or review a restriction or special case | `edge-cases`      |
 | Add or move a shared type, limit, decision or label  | `one-source`      |
 | Simplify tests or remove duplicate test setup        | `test-cleanup`    |
 | Check for drift after a large feature, or on request | `drift-audit`     |
