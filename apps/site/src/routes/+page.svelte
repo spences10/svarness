@@ -65,8 +65,11 @@
 				>
 			</div>
 			<HarnessHeadline />
+			<p class="mt-4 text-xl font-bold text-foreground sm:text-2xl">
+				Did that second agent actually help?
+			</p>
 			<p
-				class="mt-3 max-w-[50ch] text-[clamp(1.0625rem,1.5vw,1.25rem)] leading-normal text-secondary-foreground"
+				class="mt-2 max-w-[50ch] text-[clamp(1.0625rem,1.5vw,1.25rem)] leading-normal text-secondary-foreground"
 			>
 				{product.summary}
 			</p>
@@ -74,7 +77,7 @@
 				class="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm"
 			>
 				<a href={doc_path('getting-started')}>Getting started</a>
-				<a href="#comparison">Compare real runs ↓</a>
+				<a href="#reviewer">Compare real runs ↓</a>
 			</div>
 		</div>
 		<QuickStart node={data.minimum_node} />
@@ -85,10 +88,91 @@
 	<div
 		class="mx-auto max-w-272 divide-y py-5 text-[1.0625rem] leading-relaxed text-secondary-foreground [&_h2]:text-foreground [&_code]:text-code [&_section]:grid [&_section]:gap-x-12 [&_section]:gap-y-4 [&_section]:py-[clamp(2rem,4vw,3.5rem)] md:[&_section]:grid-cols-[1fr_2fr] [&_p+p]:mt-4"
 	>
+		<section id="reviewer">
+			<div>
+				{@render entry('Was the reviewer worth it?')}
+				<p class="mt-4">
+					We ran the same <a href="?demo=workflows#showcase"
+						>TypeScript rename across several files</a
+					> with and without a second agent to review the change.
+				</p>
+			</div>
+			<div>
+				<table
+					class="w-full text-left tabular-nums max-sm:text-sm [&_th]:font-medium [&_tr]:border-b [&_tr>*]:py-3 [&_tr>*:not(:first-child)]:text-right"
+				>
+					<caption
+						class="caption-bottom pt-3 text-left text-sm text-muted-foreground"
+					>
+						One attempt each, on this task. Both ran the same checks.
+					</caption>
+					<thead class="text-foreground">
+						<tr>
+							<th scope="col">Setup</th>
+							<th scope="col">Time</th>
+							<th scope="col">Cost (US¢)</th>
+							<th scope="col">Checks</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Solo</th>
+							<td>7.1 s</td>
+							<td>0.22</td>
+							<td>Passed</td>
+						</tr>
+						<tr>
+							<th scope="row">With reviewer</th>
+							<td>11.7 s</td>
+							<td>1.91</td>
+							<td>Passed</td>
+						</tr>
+					</tbody>
+				</table>
+				<p class="mt-4">
+					<strong class="text-foreground"
+						>The solo run cost 88% less.</strong
+					>
+					Would you skip the reviewer on
+					<a href={doc_path('software-factories')}>your own project</a
+					>?
+				</p>
+			</div>
+		</section>
+		<section>
+			{@render entry('Do the work.')}
+			<div>
+				<p>
+					svarness is an open-source, <a
+						href={doc_path('custom-extensions')}
+						>extensible AI coding agent</a
+					>
+					for your terminal. Ask it to fix a failing test. Open the
+					<a href="?demo=showreel#showcase">diff in the reply</a> or
+					follow a <a href={doc_path('agents')}>background agent</a> as
+					it investigates the failure.
+				</p>
+				<p>
+					Pin a <a href={doc_path('widgets')}
+						>live view of Git status</a
+					>
+					while the files change. Ask which tests slowed down CI and the
+					model can <a href="?demo=views#showcase">build a chart</a>
+					from your results.
+				</p>
+			</div>
+		</section>
 		<section id="comparison">
 			<div>
-				{@render entry('Which model would you pick?')}
+				{@render entry('Question the process.')}
 				<p class="mt-4">
+					Could a cheaper model have fixed it? <a
+						href={doc_path('workflows') + '#save-a-replay'}
+						>Save a replay</a
+					> with a test that fails before the fix. Try both models against
+					the same test.
+				</p>
+				<p>
 					We ran three TypeScript tasks through two endpoints. Both
 					passed all nine attempts. The cheaper one wasn’t the faster
 					one.
@@ -97,44 +181,20 @@
 			<ModelComparison />
 		</section>
 		<section>
-			{@render entry('Ask in plain English')}
+			{@render entry('Keep what works.')}
 			<div>
-				<dl class="grid gap-6">
-					<div>
-						<dt class="font-mono text-base text-foreground">
-							“What went wrong?”
-						</dt>
-						<dd class="mt-1">
-							Inspect the <a href={doc_path('observability')}
-								>session trace</a
-							> for the first failed call, its exit code and what the agent
-							tried next.
-						</dd>
-					</div>
-					<div>
-						<dt class="font-mono text-base text-foreground">
-							“Could a cheaper model do this?”
-						</dt>
-						<dd class="mt-1">
-							Check saved results first. If you need a comparison, <a
-								href={doc_path('workflows') + '#save-a-replay'}
-								>save the task as a replay</a
-							> and try both models against the same checks.
-						</dd>
-					</div>
-					<div>
-						<dt class="font-mono text-base text-foreground">
-							“Always do it that way for migrations.”
-						</dt>
-						<dd class="mt-1">
-							Save the steps as a <a
-								href={doc_path('skills') +
-									'#set-a-project-preference'}>project skill</a
-							>. It’s Markdown you can edit, review and commit
-							alongside your code.
-						</dd>
-					</div>
-				</dl>
+				<p>
+					“Run that fix with and without a reviewer. Show me the pass
+					rate, cost per pass and time per attempt. If there’s a clear
+					winner, save it as a project skill.”
+				</p>
+				<p>
+					The <a
+						href={doc_path('skills') + '#set-a-project-preference'}
+						>skill</a
+					> is a Markdown file you can edit, review and commit alongside
+					your code. Ask for it by name next time.
+				</p>
 			</div>
 		</section>
 		<section>
@@ -169,23 +229,6 @@
 						>offline tour</a
 					>
 					uses a separate greeting example in a temporary folder.
-				</p>
-			</div>
-		</section>
-		<section>
-			{@render entry('What can a reply do?')}
-			<div>
-				<p>
-					Try <code>make a view</code> in the tour. A read-only script
-					counts the lines in each file. A small Svelte template turns
-					those numbers into a
-					<a href={doc_path('views')}>chart in the terminal</a>.
-				</p>
-				<p>
-					A <a href={doc_path('widgets')}>widget</a> keeps updating
-					after the reply ends. Pin Git status, for example, and you
-					can see which files change while a
-					<a href={doc_path('agents')}>background agent</a> works.
 				</p>
 			</div>
 		</section>

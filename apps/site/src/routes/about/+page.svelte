@@ -61,16 +61,11 @@
 			per pass and time per attempt. Save the approach that works as an
 			editable <a href={doc_path('skills')}>project skill</a>.
 		</p>
-		<aside class="rounded-lg border bg-card p-5">
-			<strong>Was a second agent worth it?</strong>
-			<p class="mt-2">
-				In a <a href={`${resolve('/')}?demo=workflows#showcase`}
-					>TypeScript rename across several files</a
-				>, both approaches passed the same checks. The solo run took
-				7.1 seconds and cost 88% less than the 11.7-second run with a
-				reviewer. One attempt each, on that task.
-			</p>
-		</aside>
+		<p>
+			<a href={`${resolve('/')}#reviewer`}
+				>See what a second agent cost on a TypeScript rename</a
+			> and compare the two runs.
+		</p>
 
 		<h2>Work across sessions and projects</h2>
 		<p>

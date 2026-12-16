@@ -1,10 +1,10 @@
 export const product = {
 	name: 'svarness',
-	tagline: 'An open-source terminal harness for AI engineers',
+	tagline: 'An extensible AI coding agent for the terminal',
 	summary:
-		'For AI engineers who switch models more often than terminals. Replay a real task, compare cost and speed, and keep the workflow that passes your tests.',
+		'Replay real tasks from your project. Try different models, remove a step and see what still passes your tests. Save what works as a project skill.',
 	description:
-		'svarness is an open-source terminal harness for AI engineers. Compare models on your own code, trace failures and save winning workflows as editable project skills.',
+		'svarness is an open-source, extensible terminal AI coding agent. Replay tasks, compare models and teams against your tests, and save what works as a project skill.',
 	install: 'npx svarness',
 	demo: 'npx svarness --demo',
 } as const;

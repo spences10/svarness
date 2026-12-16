@@ -9,12 +9,27 @@
 [![Node 26.4+](https://img.shields.io/badge/node-26.4%2B-5fa04e?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev)
 
-svarness is a conversational coding harness built with Svelte. Ask a
-question and get a streaming Markdown reply. Ask about the project and
-the model inspects it with workspace tools. Ask for a change and it
-edits files. Commands, reads and edits stay in the conversation. Click
-a command for live output or an edited file for its diff. Chat runs in
-the terminal. Type `/` to browse commands.
+_Yes, another coding harness._
+
+svarness is an open-source, extensible AI coding agent for the
+terminal, built with Svelte and OpenTUI.
+
+Ask it to fix a bug, inspect the diff and run your tests. Then ask
+about the work you just did, in the same conversation:
+
+- _Could a cheaper model have fixed that bug?_
+  [Replay the task](docs/workflows.md) with different models against
+  the same tests.
+- _Did the second agent help?_
+  [Compare a solo run with a team](docs/software-factories.md) that
+  includes a reviewer. See what passed, how long it took and what it
+  cost.
+- _What should we do next time?_ Save the winning team’s approach as
+  an editable [project skill](docs/skills.md) you can review and
+  commit.
+
+[Watch the reviewer comparison](https://svarness.com/?demo=workflows#showcase)
+or try the offline tour below.
 
 ## Install and run
 
@@ -57,64 +72,74 @@ pnpm run start                # same flags, e.g. pnpm run start --demo
 
 ## Features
 
-Each line links to the page that describes it.
+### Working with code
 
-- Slash commands, workspace tools and codemode:
+- Ask for a change, open the [diff](docs/file-edits.md) in the reply
+  and click a command to follow its output. Type `/` to browse
   [commands](docs/commands.md).
-- [Search files and folders with `@`](docs/mentions.md) in the
-  composer. Ctrl+G previews a file, Enter inserts its path.
-- Streaming Markdown with components (callouts, charts, trees,
-  progress, details): [components](docs/components.md).
-- Image attachments: [images](docs/images.md).
-- File edits the model makes, applied at once as diffs:
-  [file edits](docs/file-edits.md).
-- [Shell commands](docs/shell.md): type `! git status` to share the
+- [Find files and folders with `@`](docs/mentions.md) or attach
+  [images](docs/images.md). Ctrl+G previews a file, Enter inserts its
+  path.
+- Run [shell commands](docs/shell.md) with `! git status` to share the
   result with the model or `!! git status` to keep it local.
-- [Install or publish npm extensions](docs/custom-extensions.md#install-an-npm-extension).
-  Turn packages, individual files and bundled features on or off in
-  [F2 → Extensions](docs/settings.md#extensions). They use the same
-  [extension API](docs/custom-extensions.md) for commands, prompts,
-  composer keys, audio, tools, settings, themes and sandbox providers.
-- Undo, rewind and branch:
-  [undo-rewind-branch](docs/undo-rewind-branch.md).
-- [Context window per model](docs/settings.md#context-and-compaction)
-  in F2.
-- Older turns summarised when the context fills up, or with
-  `/compact`: [compaction](docs/compaction.md).
-- Live widgets in a reply or pinned: [widgets](docs/widgets.md).
-- Model-written views: [views](docs/views.md).
-- The model offers a list to choose from:
-  [ask_user](docs/ask-user.md).
-- Ask “Could a cheaper model do this?” to see project results without
-  starting a trial. [Save a replay](docs/workflows.md) to compare
-  approaches on the same task, or say “Always use that approach for
-  migrations” to save an editable [project skill](docs/skills.md).
-  Type `/skill:` and press Tab to choose a skill by name.
+- [Dictate a message](docs/talk.md),
+  [queue it with Enter](docs/queue.md) or redirect the current task
+  with Ctrl+Enter.
+
+### Interactive replies and live views
+
+- Ask which tests took the longest. The model can build a
+  [custom view](docs/views.md) from your results, right in the reply.
+- Pin a [live widget](docs/widgets.md) to watch a file or Git status
+  change, even after the reply ends.
+- Replies can include
+  [charts, trees and progress bars](docs/components.md) or
+  [a choice for you to make](docs/ask-user.md).
+
+### Agents and orchestration
+
 - [Background agents](docs/agents.md) report through a team mailbox.
   Use `/agents` to open an agent's conversation and watch it live.
-- [Software factories](docs/software-factories.md): test whether a
-  reviewer improves your fixes and save a reusable agent team.
-- Sandbox providers (Docker Cloud, Daytona) for agents, with keys,
-  settings and clean-up: [sandboxes](docs/sandboxes.md).
-- Language-server diagnostics, hover, definitions, references and
-  symbols for the model: [lsp](docs/lsp.md).
-- Tools from MCP servers you configure, declared to the model or
-  called from codemode, in the terminal: [mcp](docs/mcp.md).
-- [Project trust](docs/trust.md) before a project can add MCP servers
-  or load its own extensions.
-- Voice input through a speech provider you choose:
-  [talk](docs/talk.md).
-- Queue messages with Enter or redirect the current task with
-  Ctrl+Enter: [queue](docs/queue.md).
-- Thinking blocks and levels: [thinking](docs/thinking.md).
-- Messages between live sessions across workspaces, saved sessions and
-  history: [sessions](docs/sessions.md).
-- Usage and telemetry: [usage](docs/usage.md).
-- [Observability](docs/observability.md): `/observability` opens a
-  standalone read-only browser dashboard; `/observability tui` opens
-  the live trace in the terminal.
-- Context sidecar for oversized tool output:
-  [context sidecar](docs/context-sidecar.md).
+- Give agents separate Git worktrees or run them in
+  [Docker Cloud or Daytona sandboxes](docs/sandboxes.md).
+- [Search past sessions](docs/sessions.md) or message another live
+  session, even across workspaces.
+
+### Replays, evaluations and workflow optimisation
+
+- Ask “Could a cheaper model do this?” to check saved results without
+  starting a paid trial. [Save a replay](docs/workflows.md) with a
+  test that fails before the fix.
+- [Compare models and teams](docs/evals.md) by pass rate, cost per
+  pass and time per attempt. Try removing a step or swapping one
+  role’s model. Live trials use your provider account and can cost
+  money.
+- [Save a team as a project skill](docs/software-factories.md) and
+  type `/skill:` followed by Tab to choose a skill by name.
+
+### Extending svarness
+
+- [Write or install an extension](docs/custom-extensions.md) for
+  commands, tools, prompts, composer keys, audio, settings, themes or
+  sandbox providers. Manage bundled and installed extensions in
+  [F2 → Extensions](docs/settings.md#extensions).
+- Connect [MCP servers](docs/mcp.md) and give the model access to
+  [language-server diagnostics, definitions and references](docs/lsp.md).
+- [Project trust](docs/trust.md) controls whether a project can add
+  MCP servers or load its own extensions.
+
+### Observability and control
+
+- Inspect [usage and telemetry](docs/usage.md) or open the
+  [read-only dashboard](docs/observability.md) with `/observability`.
+  Use `/observability tui` for the live terminal trace.
+- [Undo, rewind or branch](docs/undo-rewind-branch.md) from a previous
+  turn.
+- Adjust [thinking levels](docs/thinking.md) and the
+  [context window per model](docs/settings.md#context-and-compaction).
+  [Compaction](docs/compaction.md) summarises older turns as context
+  fills up. The [context sidecar](docs/context-sidecar.md) keeps
+  oversized tool output available for inspection.
 
 ## Try it without a model account
 
