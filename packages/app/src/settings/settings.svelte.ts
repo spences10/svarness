@@ -73,6 +73,8 @@ export type Field =
 			key:
 				| 'theme'
 				| ApprovalKey
+				| 'git_status'
+				| 'git_diff'
 				| 'activity_display'
 				| 'badge_style'
 				| 'diff_lines'
@@ -259,6 +261,8 @@ export class Settings {
 	set theme(name: string) {
 		this.#chosen = name;
 	}
+	git_status = $state('accent');
+	git_diff = $state('off');
 	activity_display = $state('compact');
 	badge_style = $state<string>(default_badge_style);
 	diff_lines = $state('12');

@@ -19,7 +19,31 @@ export const theme_field = (palettes = themes) =>
 		})),
 	}) as const;
 
+const git_styles = [
+	{ value: 'accent', label: 'Accent' },
+	{ value: 'muted', label: 'Muted' },
+	{ value: 'plain', label: 'Plain' },
+] as const;
+
 export const display_fields = [
+	{
+		key: 'git_status',
+		label: 'Git status',
+		kind: 'choice',
+		hint: 'Branch and file counts on the composer border. Plain uses the normal text colour.',
+		options: [...git_styles, { value: 'off', label: 'Off' }],
+	},
+	{
+		key: 'git_diff',
+		label: 'Git diff',
+		kind: 'choice',
+		hint: 'Tracked lines added and removed since HEAD, including staged changes. Colour uses the theme’s addition and deletion colours.',
+		options: [
+			{ value: 'off', label: 'Off' },
+			{ value: 'colour', label: 'Colour' },
+			...git_styles,
+		],
+	},
 	{
 		key: 'activity_display',
 		label: 'Activity',

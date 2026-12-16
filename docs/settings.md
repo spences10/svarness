@@ -151,6 +151,8 @@ The Sandbox row opens these; the MCP servers row is described above.
 | Setting       | Values                             | Default  | Notes                                                                                                                               |
 | ------------- | ---------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Theme         | built-in and personal palettes     | Midnight | Also F6 / `/theme`                                                                                                                  |
+| Git status    | Accent, Muted, Plain, Off          | Accent   | Branch and [Git counts](sessions.md#saved-sessions) on the composer border. Plain uses the normal text colour.                      |
+| Git diff      | Off, Colour, Accent, Muted, Plain  | Off      | Tracked lines added and removed since `HEAD`, e.g. `+296 -89`. Colour uses the theme’s addition and deletion colours.               |
 | Activity      | Compact, Expanded                  | Compact  | Compact folds diffs and saved check output. Commands, reads and skills remain. Click Diagnostics for the [per-file report](lsp.md). |
 | Status badges | Solid, Padded, Soft, Quiet         | Solid    | Preview the style on the selected value. Applies to [inline statuses](components.md#inline-directives) in all replies.              |
 | Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds                                          |

@@ -82,9 +82,11 @@ export const settings_sections = [
 	{
 		id: 'appearance',
 		title: 'Appearance',
-		hint: 'Theme, activity, badges, diff length, widget width, motion, splash and tab title.',
+		hint: 'Theme, Git status and diff, activity, badges, widget width, motion, splash and tab title.',
 		keys: [
 			'theme',
+			'git_status',
+			'git_diff',
 			'activity_display',
 			'badge_style',
 			'diff_lines',

@@ -105,6 +105,30 @@ test.each([48, 120])(
 	},
 );
 
+test.each([48, 120])(
+	'F2 saves independent Git status and diff styles at %i columns',
+	async (width) => {
+		const store = memory();
+
+		const { keys, wait } = await open_panel(
+			new Settings(store),
+			width,
+		);
+
+		await keys.typeText('git');
+		expect(await wait('› Git status')).toContain('‹ Accent ›');
+		keys.pressArrow('right');
+		await wait('‹ Muted ›');
+		keys.pressArrow('down');
+		expect(await wait('› Git diff')).toContain('‹ Off ›');
+		keys.pressArrow('right');
+		await wait('‹ Colour ›');
+		const saved = new Settings(store);
+		expect(saved.git_status).toBe('muted');
+		expect(saved.git_diff).toBe('colour');
+	},
+);
+
 test('compaction uses the saved token budget only while enabled', () => {
 	const store = memory();
 	const settings = new Settings(store);

@@ -19,6 +19,8 @@
 		"project_context": "on",
 		"suggest": "off",
 		"auto_name": "on",
+		"git_status": "accent",
+		"git_diff": "off",
 		"activity_display": "compact",
 		"badge_style": "solid",
 		"widget_width": "60",
