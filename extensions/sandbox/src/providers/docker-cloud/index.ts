@@ -1,4 +1,4 @@
-import { check_script, run_script } from '../../files.ts';
+import { shell_read_file } from '../../transfer.ts';
 import type { Sandbox, SandboxProvider } from '../../types.ts';
 import type { ProviderOptions, SandboxSize } from '../index.ts';
 import {
@@ -67,39 +67,8 @@ function open_sandbox(
 				command,
 				options,
 			),
-		async read_file(path, max_bytes, signal) {
-			const absolute = path.startsWith('/')
-				? path
-				: `${sandbox_root}/${path}`;
-
-			const resolved = (
-				await run_script(
-					sandbox,
-					check_script,
-					[sandbox_root, absolute, String(max_bytes)],
-					signal,
-					new Map([
-						[
-							5,
-							'Expected a regular file, not a symlink or special file.',
-						],
-						[
-							6,
-							`Size limit is ${max_bytes} bytes; select a smaller file.`,
-						],
-					]),
-				)
-			).trim();
-
-			const content = await (await endpoint()).file(resolved);
-
-			if (content.length > max_bytes)
-				throw new Error(
-					`Size limit is ${max_bytes} bytes; select a smaller file.`,
-				);
-
-			return { path: resolved, content };
-		},
+		read_file: (path, max_bytes, signal) =>
+			shell_read_file(sandbox, path, max_bytes, signal),
 		upload: async (path, content, signal) =>
 			upload(await endpoint(), path, content, signal),
 		download: async (path) => (await endpoint()).file(path),

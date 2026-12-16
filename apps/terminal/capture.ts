@@ -1,3 +1,4 @@
+import { local_sources } from '@svarness/app/local-ports';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { test_services } from '@svarness/app/test/services';
 import { set_link_root } from '@svarness/app/transcript/link-href';
@@ -6,7 +7,6 @@ import { Conversation } from '@svarness/core';
 import type { ReplyInput } from '@svarness/domain';
 import {
 	create_command_runner,
-	create_local_sources,
 	create_workspace_tools,
 } from '@svarness/local';
 import {
@@ -390,14 +390,14 @@ async function record_scene(scene: Scene, viewport: ReelViewport) {
 		},
 		writer: tools.writer,
 		views: { run: tools.view_script },
-		sources: create_local_sources({ cwd, read: tools.read }),
+		sources: local_sources(cwd, tools),
 		shell: test_runner(cwd),
 	});
 
 	const services = test_services({
 		workspace: cwd,
 		read_file: (path, signal = new AbortController().signal) =>
-			tools.read(path, signal),
+			tools.read_text(path, signal),
 	});
 
 	set_link_root(cwd);

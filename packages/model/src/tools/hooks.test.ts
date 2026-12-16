@@ -78,6 +78,66 @@ test('a before hook sees a built-in call and its reason blocks it', async () => 
 	]);
 });
 
+test('a batch reaches the before hook and writer as one request', async () => {
+	const batch = {
+		path: 'a',
+		edits: [
+			{ old_text: 'one', new_text: '1' },
+			{ old_text: 'two', new_text: '' },
+		],
+	};
+
+	const seen: HookedCall[] = [];
+
+	const { result } = await run_call(
+		call('edit_file', batch),
+		{
+			...input({
+				async before(hooked) {
+					seen.push(hooked);
+
+					return undefined;
+				},
+			}),
+			async on_change(request) {
+				expect(seen).toEqual([{ name: 'edit_file', input: batch }]);
+				expect(request).toEqual(batch);
+
+				return 'Updated a.';
+			},
+		},
+		() => {},
+	);
+
+	expect(text_of(result)).toBe('Updated a.');
+});
+
+test('invalid or mixed edit arguments never reach the writer', async () => {
+	const edit = { old_text: 'x', new_text: 'y' };
+
+	for (const args of [
+		{ edits: [] },
+		{ edits: [edit], ...edit },
+		{ edits: [edit, null] },
+		{ edits: [{ ...edit, extra: true }] },
+		{ edits: [{ ...edit, old_text: '' }] },
+		{ edits: [{ ...edit, new_text: 1 }] },
+	]) {
+		const { result } = await run_call(
+			call('edit_file', { path: 'a', ...args }),
+			{
+				...input(undefined),
+				async on_change() {
+					throw new Error('Unexpected change');
+				},
+			},
+			() => {},
+		);
+
+		expect(result.isError).toBe(true);
+	}
+});
+
 test('an after hook replaces the text the model reads', async () => {
 	const { result } = await run_call(
 		call('read', { path: 'README.md' }),

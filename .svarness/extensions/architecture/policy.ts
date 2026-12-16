@@ -1,3 +1,6 @@
+import { array, is, object, string } from 'valibot';
+import { apply_edits } from '../../../packages/rules/src/file-edits.ts';
+import type { Architecture } from './index.ts';
 import {
 	project_path,
 	project_snapshot,
@@ -6,7 +9,6 @@ import {
 	type Sources,
 } from './project.ts';
 import { context, review } from './review.ts';
-import type { Architecture } from './index.ts';
 
 export default function project(root: string): Architecture {
 	let files: Sources = new Map();
@@ -33,6 +35,18 @@ export default function project(root: string): Architecture {
 			const file = project_path(root, path);
 
 			if (file) return context(refresh(), file, topic);
+		},
+		preview(before, input) {
+			const edits = Array.isArray(input.edits)
+				? input.edits
+				: [input];
+
+			const schema = array(
+				object({ old_text: string(), new_text: string() }),
+			);
+
+			if (is(schema, edits) && is(string(), input.path))
+				return apply_edits(before, edits, input.path).text;
 		},
 		inspect(path, propose) {
 			const file = project_path(root, path);

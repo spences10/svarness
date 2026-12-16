@@ -1,9 +1,26 @@
-import { write_bytes } from '@svarness/domain';
-import { relative } from 'node:path';
+import { ToolFailure } from '@svarness/core';
+import { homedir } from 'node:os';
+import { relative, resolve } from 'node:path';
 
 export const read_bytes = 1_048_576;
-export const list_entries = 100;
-export const list_inspected = 1_000;
+
+export function resolve_path(
+	path: string,
+	root: string,
+	home = homedir(),
+) {
+	if (!path || path.includes('\0'))
+		throw new ToolFailure(
+			'Expected a path relative to the workspace, absolute, or starting with ~/.',
+		);
+
+	const expanded =
+		path === '~' || path.startsWith('~/')
+			? home + path.slice(1)
+			: path;
+
+	return resolve(root, expanded);
+}
 
 export function has_control(
 	text: string,
@@ -27,15 +44,10 @@ export function has_control(
 }
 
 export function writable_bytes(text: string) {
-	if (!text.isWellFormed() || has_control(text, true))
+	if (!text.isWellFormed())
 		throw new Error('Expected UTF-8 text, not binary data.');
 
-	const bytes = Buffer.from(text, 'utf8');
-
-	if (bytes.length > write_bytes)
-		throw new Error(`Size limit is ${write_bytes} bytes.`);
-
-	return bytes;
+	return Buffer.from(text, 'utf8');
 }
 
 export function invalid_path_chars(path: string) {

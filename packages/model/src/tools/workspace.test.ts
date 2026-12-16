@@ -2,6 +2,7 @@ import type { ToolCall } from '@earendil-works/pi-ai';
 import { ToolFailure } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { run_change_call } from './change.ts';
 import { run_tool, workspace_tools } from './workspace.ts';
 
 const codemode = (code: string): ToolCall => ({
@@ -27,18 +28,14 @@ const signal = new AbortController().signal;
 test('a codemode failure written for the model reaches the model', async () => {
 	const result = await run_tool(
 		tools(async () => {
-			throw new ToolFailure(
-				'Codemode exceeded 16 workspace calls. Read fewer files in one call.',
-			);
+			throw new ToolFailure('Codemode runtime: missing file');
 		}),
-		codemode('for (;;) await tools.read({path:"a"})'),
+		codemode('await tools.read({path:"a"})'),
 		signal,
 	);
 
 	expect(result.isError).toBe(true);
-	expect(text_of(result)).toBe(
-		'Codemode exceeded 16 workspace calls. Read fewer files in one call.',
-	);
+	expect(text_of(result)).toBe('Codemode runtime: missing file');
 });
 
 test('any other codemode exception stays hidden from the model', async () => {
@@ -51,16 +48,14 @@ test('any other codemode exception stays hidden from the model', async () => {
 	);
 
 	expect(result.isError).toBe(true);
-	expect(text_of(result)).toBe(
-		'Codemode failed. Check the snippet and tool limits.',
-	);
+	expect(text_of(result)).toBe('Codemode failed. Check the snippet.');
 });
 
-test('the codemode description says what list returns and the call limit', () => {
+test('the codemode description says what list returns and notes side effects', () => {
 	const tool = workspace_tools().find((t) => t.name === 'codemode');
 
 	expect(tool?.description).toContain('one string');
-	expect(tool?.description).toContain('16');
+	expect(tool?.description).toContain('side effects');
 });
 
 const file_call = (name: string, path: string): ToolCall => ({
@@ -78,6 +73,89 @@ const failing = (error: Error): WorkspaceTools => ({
 		throw error;
 	},
 	codemode: async () => '',
+});
+
+test('file tools pass paging parameters and return the whole page', async () => {
+	const path = 'a/'.repeat(2100) + 'file';
+	const page = 'x'.repeat(32_768);
+
+	const files: WorkspaceTools = {
+		...tools(async () => ''),
+		async read(file, _, options) {
+			expect(file).toBe(path);
+			expect(options).toEqual({ offset: 4, limit: 2 });
+
+			return page;
+		},
+		async list(dir, _, options) {
+			return `${dir}: ${options?.limit}`;
+		},
+	};
+
+	const read = {
+		...file_call('read', path),
+		arguments: { path, offset: 4, limit: 2 },
+	};
+
+	const list = {
+		...file_call('list', '.'),
+		arguments: { limit: 50 },
+	};
+
+	expect(text_of(await run_tool(files, read, signal))).toBe(page);
+	expect(text_of(await run_tool(files, list, signal))).toBe('.: 50');
+
+	const invalid: ToolCall[] = [
+		{ ...read, arguments: { path, offset: 1.5 } },
+		{ ...list, arguments: { offset: 2 } },
+		{ ...list, arguments: { limit: -1 } },
+	];
+
+	for (const call of invalid)
+		expect((await run_tool(files, call, signal)).isError).toBe(true);
+});
+
+test('read returns an image block when the file signature matches', async () => {
+	const bytes = Buffer.from('GIF89a\0\0');
+	const data = bytes.toString('base64');
+
+	const result = await run_tool(
+		{
+			...failing(new Error('not text')),
+			async read_image(_, __, detect) {
+				const mime = detect(bytes);
+
+				if (mime) return { mime, data };
+			},
+		},
+		file_call('read', 'picture'),
+		signal,
+	);
+
+	expect(result.content).toContainEqual({
+		type: 'image',
+		mimeType: 'image/gif',
+		data,
+	});
+});
+
+test('write_file passes complete paths and UTF-8 contents to the writer', async () => {
+	const path = 'folder/'.repeat(600) + 'file';
+	const contents = 'é\0'.repeat(100_000);
+
+	const result = await run_change_call(
+		{
+			...file_call('write_file', path),
+			arguments: { path, contents },
+		},
+		async (request) => {
+			expect(request).toEqual({ path, contents });
+
+			return 'Created file.';
+		},
+	);
+
+	expect(result.isError).toBe(false);
 });
 
 test('a read or list ToolFailure reaches the model', async () => {
@@ -104,8 +182,6 @@ test('any other read or list exception stays hidden from the model', async () =>
 		);
 
 		expect(result.isError).toBe(true);
-		expect(text_of(result)).toBe(
-			`${name} failed. Check the path and tool limits.`,
-		);
+		expect(text_of(result)).toBe(`${name} failed. Check the path.`);
 	}
 });

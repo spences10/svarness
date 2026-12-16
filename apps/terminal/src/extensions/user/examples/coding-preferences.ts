@@ -37,7 +37,12 @@ export default function (svarness: ExtensionApi) {
 
 		if (rule.target === 'path') return [text(input.path)];
 
-		return [text(input.contents), text(input.new_text)];
+		const edits = Array.isArray(input.edits) ? input.edits : [input];
+
+		return [
+			text(input.contents),
+			...edits.map((edit) => text(edit?.new_text)),
+		];
 	}
 
 	svarness.on('tool_call', (call) => {

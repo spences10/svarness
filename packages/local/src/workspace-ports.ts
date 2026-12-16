@@ -13,7 +13,10 @@ export type WorkspacePortsOptions = {
 export type CheckoutPorts = Required<
 	Pick<ConversationOptions, 'writer' | 'shell' | 'views'>
 > & {
-	tools: Pick<WorkspaceTools, 'read' | 'list' | 'codemode'>;
+	tools: Pick<
+		WorkspaceTools,
+		'read' | 'read_image' | 'read_text' | 'list' | 'codemode'
+	>;
 };
 
 export async function create_workspace_ports(
@@ -29,6 +32,8 @@ export async function create_workspace_ports(
 		views: { run: tools.view_script },
 		tools: {
 			read: tools.read,
+			read_image: tools.read_image,
+			read_text: tools.read_text,
 			list: tools.list,
 			codemode: tools.codemode,
 		},

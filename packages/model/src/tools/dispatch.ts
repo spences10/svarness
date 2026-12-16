@@ -4,6 +4,7 @@ import type {
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
 import type { ReplyInput, WorkspaceTools } from '@svarness/domain';
+import { change_tools, run_change_call } from './change.ts';
 import {
 	command_tool,
 	command_tool_name,
@@ -28,10 +29,7 @@ import {
 	widget_tools,
 } from './widget.ts';
 import {
-	change_tool_names,
-	change_tools,
 	context_tools,
-	run_change,
 	run_context,
 	run_tool,
 	tool_result,
@@ -137,11 +135,23 @@ function dispatch(
 	if (widgets && widget_tool_names.some((name) => name === call.name))
 		return run_widget(call, widgets, on_tool);
 
-	if (on_change && change_tool_names.includes(call.name))
-		return run_change(call, on_change, on_tool);
+	if (
+		on_change &&
+		change_tools.some((tool) => tool.name === call.name)
+	)
+		return run_change_call(
+			call,
+			(request) => on_change(request, signal),
+			on_tool,
+		);
 
 	if (on_command && call.name === command_tool_name)
-		return run_command_call(call, on_command, on_tool, context);
+		return run_command_call(
+			call,
+			(request) => on_command(request, signal),
+			on_tool,
+			context,
+		);
 
 	if (context && context_tools.some((t) => t.name === call.name))
 		return run_context(call, context, on_tool);

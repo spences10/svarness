@@ -422,6 +422,13 @@ test('the coding-preferences example blocks what its rules name and lets the res
 	expect(
 		await before('edit_file', {
 			path: 'a.svelte',
+			edits: [{ old_text: 'a', new_text: effect }],
+		}),
+	).toContain('no-new-effect');
+
+	expect(
+		await before('edit_file', {
+			path: 'a.svelte',
 			old_text: effect,
 			new_text: '',
 		}),

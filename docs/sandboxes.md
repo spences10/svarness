@@ -288,8 +288,13 @@ is not stored with the session's usage.
 ## What a sandbox protects against
 
 - **Your machine**: the agent's commands and file tools run at the
-  provider, not here. It cannot read your home folder, other
-  repositories, or the environment svarness runs with.
+  provider, not here. Relative paths start in the sandbox repository.
+  Absolute paths, `~/` and symlinks can reach other files in the
+  sandbox, not files on your machine
+  ([paths.ts](../extensions/sandbox/src/paths.ts),
+  [files.ts](../extensions/sandbox/src/files.ts)). Only changes in the
+  repository can come back on the branch
+  ([hand-back.ts](../extensions/sandbox/src/hand-back.ts)).
 - **Your keys**: model keys and sandbox keys never enter the sandbox.
   The repository goes in as it is, so a secret in a file of it goes in
   too

@@ -6,73 +6,94 @@ import type {
 } from '@earendil-works/pi-ai';
 import { ToolFailure } from '@svarness/core';
 import {
+	list_entries,
 	max_output_chars,
-	max_script_chars,
-	write_bytes,
-	type ChangeRequest,
+	read_page_bytes,
+	read_page_lines,
 	type ContextStore,
+	type JsonObject,
+	type ReadOptions,
 	type ReplyInput,
 	type WorkspaceTools,
 } from '@svarness/domain';
+import { image_mime } from '@svarness/rules';
 
-const path_limit = 4096;
-const file_limit = `The resulting file must be UTF-8 text of at most ${write_bytes} bytes.`;
 const preview_limit = 2048;
 const id_limit = 128;
 const query_limit = 1024;
 const search_results = 8;
 
-function define_tool(
-	name: keyof WorkspaceTools,
+export function define_tool(
+	name: 'read' | 'list' | 'codemode' | 'edit_file' | 'write_file',
 	description: string,
-	field: 'path' | 'code',
-	limit: number,
+	properties: JsonObject,
+	required: string[] = [],
 ): Tool {
 	return {
 		name,
 		description,
 		parameters: {
 			type: 'object',
-			properties: {
-				[field]: {
-					type: 'string',
-					description: `Non-empty ${field}, at most ${limit} characters.`,
-				},
-			},
-			required: [field],
+			properties,
+			required,
 			additionalProperties: false,
 		},
 		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
 	};
 }
 
+export const path_field = {
+	type: 'string',
+	description:
+		'Path relative to the workspace, absolute, or starting with ~/.',
+};
+
+const page_field = (description: string) => ({
+	type: 'integer',
+	minimum: 1,
+	description,
+});
+
 const file_tools = [
 	define_tool(
 		'read',
-		'Read a UTF-8 file. The path is relative to the workspace, absolute, or starts with ~/.',
-		'path',
-		path_limit,
+		`Read a UTF-8 file or image. Text pages contain up to ${read_page_lines} lines or ${read_page_bytes / 1024} KiB. Continue with offset for more.`,
+		{
+			path: path_field,
+			offset: page_field('First line, starting at 1.'),
+			limit: page_field('Maximum number of lines.'),
+		},
+		['path'],
 	),
 	define_tool(
 		'list',
-		'List entries of a directory: relative to the workspace (. is the root), absolute, or starting with ~/.',
-		'path',
-		path_limit,
+		`List directory entries, including dotfiles, up to ${read_page_bytes / 1024} KiB. Defaults to the workspace root (.).`,
+		{
+			path: path_field,
+			limit: page_field(
+				`Maximum number of entries (default ${list_entries}).`,
+			),
+		},
 	),
 ];
 
 export function workspace_tools(extensions = false) {
 	const extra = extensions
-		? ' Call extension tools with await tools[name](args). They resolve to the result text and reject with it on a tool error. Waiting on them does not count against script time. They can have side effects.'
+		? ' Call extension tools with await tools[name](args).'
 		: '';
 
 	return [
 		...file_tools,
 		define_tool(
 			'codemode',
-			`Run a JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} ALL_TOOLS lists every script tool and await describeTool(name) shows its arguments. Use return or text(value) for output. At most 16 tool calls and 2 seconds of script time per run. The script has no shell, network or file writes of its own. A failed run returns the error message.`,
-			'code',
-			max_script_chars,
+			`Run a JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} ALL_TOOLS lists every script tool and await describeTool(name) shows its arguments. Use return or text(value) for output. Available local tools can include edit_file, write_file and run_command. Tools may have side effects. Calls resolve to result text and reject on a tool error.`,
+			{
+				code: {
+					type: 'string',
+					description: 'Non-empty JavaScript function body.',
+				},
+			},
+			['code'],
 		),
 	];
 }
@@ -103,22 +124,42 @@ export function workspace_input(
 	field: 'code' | 'path',
 ) {
 	const args = call.arguments;
-	const input = args?.[field];
 
 	if (
 		call.argumentsError !== undefined ||
 		!args ||
-		!Object.hasOwn(args, field) ||
-		Object.keys(args).length !== 1 ||
-		typeof input !== 'string' ||
-		!input.trim() ||
-		input.length >
-			(field === 'code' ? max_script_chars : path_limit) ||
-		input.includes('\0')
+		typeof args !== 'object' ||
+		Array.isArray(args)
 	)
 		return;
 
-	return input;
+	for (const [key, value] of Object.entries(args)) {
+		if (key === field) continue;
+
+		if (
+			field === 'code' ||
+			(key !== 'limit' && !(call.name === 'read' && key === 'offset'))
+		)
+			return;
+
+		if (
+			typeof value !== 'number' ||
+			!Number.isSafeInteger(value) ||
+			value < 1
+		)
+			return;
+	}
+
+	if (!Object.hasOwn(args, field))
+		return call.name === 'list' ? '.' : undefined;
+	const input = args[field];
+
+	if (
+		typeof input === 'string' &&
+		input.trim() &&
+		!input.includes('\0')
+	)
+		return input;
 }
 
 export async function run_tool(
@@ -139,7 +180,7 @@ export async function run_tool(
 	if (!input) {
 		return tool_result(
 			call,
-			`Invalid ${name} arguments: expected one non-empty, bounded ${field} string.`,
+			`Invalid ${name} arguments. Use a non-empty ${field} string${name === 'codemode' ? '' : ' and positive integer paging fields'}.`,
 			true,
 		);
 	}
@@ -148,6 +189,21 @@ export async function run_tool(
 	signal.throwIfAborted();
 
 	try {
+		if (name === 'read' && tools.read_image) {
+			const image = await tools.read_image(input, signal, image_mime);
+			signal.throwIfAborted();
+
+			if (image)
+				return tool_result(
+					call,
+					`Read image file [${image.mime}]`,
+					false,
+					[{ type: 'image', mimeType: image.mime, data: image.data }],
+				);
+		}
+
+		const { offset, limit } = call.arguments as ReadOptions;
+
 		const output = await (name === 'codemode'
 			? tools.codemode(
 					input,
@@ -155,23 +211,21 @@ export async function run_tool(
 					script?.extra_tools,
 					script?.trace_script?.(call.id),
 				)
-			: tools[name](input, signal));
+			: tools[name](input, signal, { offset, limit }));
 
 		signal.throwIfAborted();
 
 		if (typeof output !== 'string')
-			return tool_result(
-				call,
-				'Tool output invalid or too large.',
-				true,
-			);
+			return tool_result(call, 'Invalid tool output.', true);
 
-		return bounded_result(
-			call,
-			{ text: output, is_error: false },
-			name === 'codemode' ? 'codemode' : `${name} ${input}`,
-			context,
-		);
+		return name === 'codemode'
+			? bounded_result(
+					call,
+					{ text: output, is_error: false },
+					name,
+					context,
+				)
+			: tool_result(call, output, false);
 	} catch (error) {
 		signal.throwIfAborted();
 
@@ -181,8 +235,8 @@ export async function run_tool(
 		return tool_result(
 			call,
 			name === 'codemode'
-				? 'Codemode failed. Check the snippet and tool limits.'
-				: `${name} failed. Check the path and tool limits.`,
+				? 'Codemode failed. Check the snippet.'
+				: `${name} failed. Check the path.`,
 			true,
 		);
 	}
@@ -394,90 +448,4 @@ function string_fields(
 		required: Object.keys(fields),
 		additionalProperties: false,
 	};
-}
-
-export const change_tool_names = ['edit_file', 'write_file'];
-
-export const change_tools: Tool[] = [
-	{
-		name: 'edit_file',
-		description: `Replace one exact, unique occurrence of old_text in an existing file with new_text. ${file_limit}`,
-		parameters: string_fields({
-			path: 'File path, relative to the workspace or absolute.',
-			old_text:
-				'Exact text currently in the file, with enough context to be unique.',
-			new_text: 'Replacement text.',
-		}),
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-	{
-		name: 'write_file',
-		description: `Create a file, or replace an existing file with complete new contents. Missing parent folders are created. ${file_limit}`,
-		parameters: string_fields({
-			path: 'File path, relative to the workspace or absolute.',
-			contents: 'Complete file contents, not a diff.',
-		}),
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-];
-
-export function change_request(
-	call: ToolCall,
-): ChangeRequest | undefined {
-	const args = call.arguments;
-
-	if (call.argumentsError !== undefined || !args) return;
-
-	const fields =
-		call.name === 'edit_file'
-			? ['path', 'old_text', 'new_text']
-			: ['path', 'contents'];
-
-	const values: Record<string, string> = {};
-
-	if (Object.keys(args).length !== fields.length) return;
-
-	for (const field of fields) {
-		const value = args[field];
-
-		if (
-			typeof value !== 'string' ||
-			Buffer.byteLength(value) > write_bytes
-		)
-			return;
-		values[field] = value;
-	}
-
-	if (!values.path.trim() || values.path.length > path_limit) return;
-
-	return call.name === 'edit_file'
-		? {
-				path: values.path,
-				old_text: values.old_text,
-				new_text: values.new_text,
-			}
-		: { path: values.path, contents: values.contents };
-}
-
-export async function run_change(
-	call: ToolCall,
-	on_change: (request: ChangeRequest) => Promise<string>,
-	on_tool?: (name: string) => void,
-) {
-	const request = change_request(call);
-
-	if (!request)
-		return tool_result(
-			call,
-			`Invalid ${call.name} arguments: expected only bounded string fields.`,
-			true,
-		);
-	on_tool?.(call.name);
-	const outcome = await on_change(request);
-
-	return tool_result(
-		call,
-		outcome,
-		!/^(Created|Updated) /.test(outcome),
-	);
 }

@@ -2,7 +2,10 @@ export const max_script_chars = 16_384;
 
 export const max_output_chars = 16_384;
 
-export const write_bytes = 262_144;
+export const read_page_bytes = 50 * 1024;
+export const read_page_lines = 2000;
+export const list_entries = 500;
+export const image_header_bytes = 12;
 
 export const max_attachment_bytes = 5 * 1024 * 1024;
 

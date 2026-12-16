@@ -14,11 +14,10 @@ export { SandboxSetup } from './setup/session.ts';
 
 export { validate_sandbox_providers } from './providers/registered.ts';
 
-export { shell_read_file } from './files.ts';
-
 export {
 	read_chunk_bytes,
 	read_sandbox_file,
+	shell_read_file,
 	write_chunk_bytes,
 	write_sandbox_file,
 } from './transfer.ts';

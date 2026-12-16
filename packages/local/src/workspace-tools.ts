@@ -1,4 +1,3 @@
-import { ToolFailure } from '@svarness/core';
 import type {
 	WorkspaceTools,
 	WorkspaceWriter,
@@ -14,46 +13,31 @@ import {
 	stat,
 	unlink,
 } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import {
-	basename,
-	dirname,
-	join,
-	relative,
-	resolve,
-} from 'node:path';
-import {
-	bounded_output,
-	run_codemode,
-	run_view_script,
-} from './codemode.ts';
+import { basename, dirname, join, relative } from 'node:path';
+import { run_codemode, run_view_script } from './codemode.ts';
 import {
 	file_error,
 	inside,
-	list_entries,
-	list_inspected,
+	resolve_path,
 	writable_bytes,
 } from './file-checks.ts';
-import { file_text, read_file } from './file-read.ts';
+import {
+	file_text,
+	list_page,
+	read_file,
+	read_full_text,
+	read_image,
+} from './file-read.ts';
 import { mention_files } from './mention-files.ts';
 import { for_model, fs_error } from './read-failure.ts';
 
 async function list_directory(dir: string, signal: AbortSignal) {
 	const entries: string[] = [];
 
-	let inspected = 0,
-		omitted = false;
+	signal.throwIfAborted();
 
 	for await (const entry of await opendir(dir)) {
 		signal.throwIfAborted();
-
-		if (
-			++inspected > list_inspected ||
-			entries.length === list_entries
-		) {
-			omitted = true;
-			break;
-		}
 
 		const folder = entry.isSymbolicLink()
 			? await stat(join(dir, entry.name)).then(
@@ -66,9 +50,48 @@ async function list_directory(dir: string, signal: AbortSignal) {
 	}
 
 	signal.throwIfAborted();
-	entries.sort();
 
-	return { entries, omitted };
+	return entries;
+}
+
+async function plain<T>(run: () => Promise<T>) {
+	try {
+		return await run();
+	} catch (error) {
+		throw fs_error(error);
+	}
+}
+
+function local_readers(
+	locate: (path: string) => string,
+): Required<
+	Pick<WorkspaceTools, 'read' | 'read_text' | 'read_image' | 'list'>
+> {
+	function read<T>(
+		path: string,
+		signal: AbortSignal,
+		run: (file: string) => Promise<T>,
+	) {
+		return for_model('read', path, signal, () =>
+			plain(() => run(locate(path))),
+		);
+	}
+
+	return {
+		read: (path, signal, page) =>
+			read(path, signal, (file) => read_file(file, signal, page)),
+		read_text: (path, signal) =>
+			read(path, signal, (file) => read_full_text(file, signal)),
+		read_image: (path, signal, detect) =>
+			read(path, signal, (file) => read_image(file, signal, detect)),
+		async list(path, signal, page) {
+			const entries = await for_model('list', path, signal, () =>
+				plain(() => list_directory(locate(path), signal)),
+			);
+
+			return list_page(entries, page?.limit);
+		},
+	};
 }
 
 export type WorkspaceToolsOptions = {
@@ -83,59 +106,14 @@ export async function create_workspace_tools(
 
 	if (!(await stat(root)).isDirectory())
 		throw new Error('Expected a workspace directory.');
-	const home = options.home ?? homedir();
 
-	function locate(path: string) {
-		if (typeof path !== 'string' || !path)
-			throw new ToolFailure(
-				'Expected a path relative to the workspace, absolute, or starting with ~/.',
-			);
+	const locate = (path: string) =>
+		resolve_path(path, root, options.home);
 
-		const expanded =
-			path === '~' || path.startsWith('~/')
-				? home + path.slice(1)
-				: path;
-
-		return resolve(root, expanded);
-	}
-
-	async function plain<T>(run: () => Promise<T>) {
-		try {
-			return await run();
-		} catch (error) {
-			throw fs_error(error);
-		}
-	}
-
-	const files: Pick<WorkspaceTools, 'read' | 'list'> = {
-		read: (path, signal) =>
-			for_model('read', path, signal, () =>
-				plain(() => read_file(locate(path), signal)),
-			),
-		async list(path, signal) {
-			const { entries, omitted } = await for_model(
-				'list',
-				path,
-				signal,
-				() =>
-					plain(() => {
-						signal.throwIfAborted();
-
-						return list_directory(locate(path), signal);
-					}),
-			);
-
-			if (omitted) entries.push('[listing truncated]');
-
-			return bounded_output(
-				entries.join('\n') || '(no visible entries)',
-			);
-		},
-	};
+	const files = local_readers(locate);
 
 	function file_path(path: string) {
-		const last =
-			typeof path === 'string' ? path.split('/').at(-1) : undefined;
+		const last = path.split('/').at(-1);
 
 		if (!last || last === '.' || last === '..')
 			throw new Error(file_error);

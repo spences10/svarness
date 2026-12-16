@@ -4,15 +4,6 @@ import { missing_error } from './file-checks.ts';
 export const coded = (code: string) =>
 	Object.assign(new Error(code), { code });
 
-export class TooLarge extends Error {
-	readonly limit: number;
-
-	constructor(limit: number) {
-		super(`Size limit is ${limit} bytes; select a smaller file.`);
-		this.limit = limit;
-	}
-}
-
 export function fs_error<E>(error: E) {
 	return error instanceof Error && 'code' in error
 		? Object.assign(new Error(missing_error), { code: error.code })
@@ -54,11 +45,6 @@ function model_failure(
 	if (code === 'EACCES' || code === 'EPERM')
 		return new ToolFailure(
 			`Cannot ${verb} ${path}: the operating system refused permission.`,
-		);
-
-	if (error instanceof TooLarge)
-		return new ToolFailure(
-			`${path} is larger than the ${error.limit} byte read limit, and read has no offset or limit. Use run_command to see part of it, for example head -c 100000 or sed -n '1,200p'.`,
 		);
 
 	return error;

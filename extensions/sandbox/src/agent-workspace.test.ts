@@ -97,8 +97,22 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	expect(await workspace.close()).toBe(result);
 });
 
-test('an agent that changed nothing leaves no branch', async () => {
+test('an image in the sandbox home is readable but leaves no branch', async () => {
 	const workspace = await open('bo');
+	const data = 'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+
+	await workspace.ports.shell.run(
+		`echo ${data} | base64 -d > ~/pixel.gif`,
+		{ timeout_ms: 10_000, signal, on_output: () => {} },
+	);
+
+	const image = await workspace.ports.tools.read_image(
+		'~/pixel.gif',
+		signal,
+		(bytes) => (bytes[0] === 71 ? 'image/gif' : undefined),
+	);
+
+	expect(image).toEqual({ mime: 'image/gif', data });
 	const result = await workspace.close();
 
 	expect(result).toEqual({

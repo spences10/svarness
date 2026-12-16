@@ -106,7 +106,7 @@ await test('a standalone copy runs another project’s policy without this repos
 const path = 'packages/app/src/queue.ts';
 
 await test('finds a possible owner before writing and stops a duplicate even in a short file', async (t) => {
-	const { seed, write, lookup } = await workspace(t);
+	const { seed, write, lookup, before } = await workspace(t);
 	const owner = 'packages/rules/src/queue.ts';
 	seed(owner, 'export function queue_order() {}');
 	seed('packages/app/src/queue/view.ts', '');
@@ -114,6 +114,20 @@ await test('finds a possible owner before writing and stops a duplicate even in 
 	contains(result.text, `${owner}:1 queue_order`);
 	contains(result.text, 'queue/');
 	contains(await write(path, 'const queue_order = 1;'), owner);
+	seed(path, 'const order = 0;');
+	contains(
+		await before({
+			name: 'edit_file',
+			input: {
+				path,
+				edits: [
+					{ old_text: 'order', new_text: 'queue_order' },
+					{ old_text: '0', new_text: '1' },
+				],
+			},
+		}),
+		owner,
+	);
 	assert.equal(
 		await write(
 			path,

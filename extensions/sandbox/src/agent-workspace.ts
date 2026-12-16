@@ -22,6 +22,8 @@ export function create_sandbox_ports(sandbox: Sandbox) {
 		views: { run: tools.view_script },
 		tools: {
 			read: tools.read,
+			read_image: tools.read_image,
+			read_text: tools.read_text,
 			list: tools.list,
 			codemode: tools.codemode,
 		},

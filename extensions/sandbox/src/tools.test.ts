@@ -1,5 +1,4 @@
 import { ToolFailure } from '@svarness/core';
-import { write_bytes } from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import {
 	mkdir,
@@ -14,6 +13,7 @@ import { afterAll, describe, expect, test } from 'vite-plus/test';
 import { create_sandbox_runner } from './runner.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { create_sandbox_tools } from './tools.ts';
+import { read_sandbox_file } from './transfer.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-tools-'));
 const signal = new AbortController().signal;
@@ -33,7 +33,13 @@ for (const transfer of ['api', 'shell'] as const) {
 
 		await writeFile(join(sandbox.root, 'a.txt'), 'hello\n');
 		await writeFile(join(sandbox.root, '.env'), 'TOKEN=1\n');
-		await symlink('/etc/hostname', join(sandbox.root, 'outside'));
+		const home = join(sandbox.root, '..', 'home');
+		const name = "notes:'\\test\n";
+		const guest_file = join(home, name);
+
+		await writeFile(guest_file, 'first\nsecond\nthird');
+		await symlink(home, join(sandbox.root, 'guest'));
+		await symlink(guest_file, join(sandbox.root, 'outside'));
 
 		test('read returns the text, of a dotfile too', async () => {
 			expect(await tools.read('a.txt', signal)).toBe('hello\n');
@@ -43,16 +49,25 @@ for (const transfer of ['api', 'shell'] as const) {
 			);
 		});
 
-		test('read refuses outside and missing paths', async () => {
+		test('read pages through links and guest home paths', async () => {
+			for (const path of ['outside', `~/${name}`, `../home/${name}`])
+				expect(
+					await tools.read(path, signal, { offset: 2, limit: 1 }),
+				).toMatch(/^second\n\n\[.*offset=3/);
+			expect(await tools.read_text(guest_file, signal)).toBe(
+				'first\nsecond\nthird',
+			);
+		});
+
+		test('hand-back still checks workspace and size', async () => {
 			await rejects(
-				tools.read('../x', signal),
+				read_sandbox_file(sandbox, 'outside', 100, signal),
 				/outside the sandbox/,
 			);
 			await rejects(
-				tools.read('outside', signal),
-				/outside the sandbox/,
+				read_sandbox_file(sandbox, 'a.txt', 1, signal),
+				/larger than 1 bytes/,
 			);
-			await rejects(tools.read('nope', signal), /Not found: nope\./);
 		});
 
 		test('read and list tell the model what went wrong', async () => {
@@ -70,15 +85,12 @@ for (const transfer of ['api', 'shell'] as const) {
 				throw new Error('Expected a failure.');
 			};
 
+			const missing =
+				'Not found: nope. Paths are relative to the workspace root (. is the root), absolute, or start with ~/. Use list on the parent folder to check the name.';
+
 			const cases = [
-				[
-					() => tools.read('nope', signal),
-					'Not found: nope. Paths are relative to the workspace root (. is the root). Use list on the parent folder to check the name.',
-				],
-				[
-					() => tools.list('nope', signal),
-					'Not found: nope. Paths are relative to the workspace root (. is the root). Use list on the parent folder to check the name.',
-				],
+				[() => tools.read('nope', signal), missing],
+				[() => tools.list('nope', signal), missing],
 				[
 					() => tools.read('sub', signal),
 					'sub is a directory, not a file. Use list to see its entries.',
@@ -99,8 +111,14 @@ for (const transfer of ['api', 'shell'] as const) {
 			await rm(join(sandbox.root, 'sub'), { recursive: true });
 		});
 
-		test('list shows dotfiles and leaves symlinks out', async () => {
-			expect(await tools.list('.', signal)).toBe('.env\na.txt');
+		test('list sorts before limiting and follows links', async () => {
+			expect(await tools.list('.', signal)).toBe(
+				'.env\na.txt\nguest/\noutside',
+			);
+			expect(await tools.list('guest', signal)).toBe(name);
+			expect(await tools.list('.', signal, { limit: 2 })).toMatch(
+				/^\.env\na.txt\n\n\[.*limit=4/,
+			);
 		});
 
 		test('codemode reads through the sandbox', async () => {
@@ -123,52 +141,42 @@ for (const transfer of ['api', 'shell'] as const) {
 			expect(
 				await writer.write(target.path, null, 'two', signal),
 			).toBe('stale');
+			const large = 'é'.repeat(600_000) + '\ntail';
+
 			expect(
-				await writer.write(
-					target.path,
-					'one',
-					'x'.repeat(100_000),
-					signal,
-				),
+				await writer.write(target.path, 'one', large, signal),
 			).toBe('applied');
-			expect(await writer.snapshot(target.path, signal)).toBe(
-				'x'.repeat(100_000),
-			);
+			expect(await writer.snapshot(target.path, signal)).toBe(large);
+			expect(
+				await tools.read(target.path, signal, { offset: 2 }),
+			).toBe('tail');
 			expect(await writer.remove(target.path, 'one', signal)).toBe(
 				'stale',
 			);
-			expect(
-				await writer.remove(target.path, 'x'.repeat(100_000), signal),
-			).toBe('applied');
+			expect(await writer.remove(target.path, large, signal)).toBe(
+				'applied',
+			);
 			expect(await writer.snapshot(target.path, signal)).toBeNull();
 		});
 
-		test('invalid text never reaches the sandbox file', async () => {
-			for (const text of [
-				'é'.repeat(write_bytes / 2) + 'x',
-				'a\0b',
-			]) {
-				await rejects(
-					writer.write('a.txt', 'hello\n', text, signal),
-					/Size limit|UTF-8/,
-				);
-			}
-
-			expect(await writer.snapshot('a.txt', signal)).toBe('hello\n');
-		});
-
-		test('writes reach dotfiles and refuse outside paths', async () => {
+		test('writes and restores a guest symlink target', async () => {
 			expect(await writer.resolve('.env', signal)).toEqual({
 				path: '.env',
 			});
-			await rejects(
-				writer.resolve('outside', signal),
-				/outside the sandbox/,
+			const { path } = await writer.resolve('outside', signal);
+
+			expect(path).toBe(guest_file);
+			const before = await writer.snapshot(path, signal);
+
+			expect(before).toBe('first\nsecond\nthird');
+			expect(await writer.write(path, before, 'new', signal)).toBe(
+				'applied',
 			);
-			await rejects(
-				writer.write('/tmp/x.txt', null, 'x', signal),
-				/outside the sandbox/,
+			expect(await tools.read(`~/${name}`, signal)).toBe('new');
+			expect(await writer.write(path, 'new', before!, signal)).toBe(
+				'applied',
 			);
+			expect(await tools.read('outside', signal)).toBe(before);
 		});
 
 		test('commands run in the root', async () => {
