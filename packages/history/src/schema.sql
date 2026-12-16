@@ -4,7 +4,7 @@ CREATE TABLE sessions (
     title TEXT NOT NULL,
     updated INTEGER NOT NULL,
     -- A branch: the session it was forked from and the 0-based user turn it
-    -- was forked at (that turn is not part of the branch).
+    -- was forked before. A full fork has a parent but no turn boundary.
     parent_id TEXT,
     parent_turn INTEGER,
     -- The widgets pinned to the view, as JSON, so a resume starts them again.

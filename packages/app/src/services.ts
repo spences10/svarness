@@ -43,7 +43,7 @@ export type AppServices = {
 		id: string;
 		title: string;
 		updated: number;
-		// Set for a branch: the session it was forked from, and the 0-based turn.
+		// A fork has a parent; only an earlier-turn branch has a 0-based turn.
 		parent_id: string | null;
 		parent_turn: number | null;
 	}[];
@@ -64,9 +64,12 @@ export type AppServices = {
 	// Names the current session, so later saves keep the name. Returns the name
 	// as stored, which is trimmed and capped.
 	rename_session(title: string): string;
-	// A conversation-only fork before turn `turn_index`: switches to a new
-	// session holding the messages before it. Returns that turn's text and images as a draft.
-	branch_session(turn_index: number): {
+	// Switch to a copy of the conversation. A turn index stops before
+	// that turn and restores its draft; null keeps the latest reply.
+	branch_session(
+		turn_index: number | null,
+		name?: string,
+	): {
 		draft: string;
 		images: ImageAttachment[];
 	};

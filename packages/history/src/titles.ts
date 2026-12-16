@@ -18,7 +18,7 @@ export function clean_title(text: string) {
 	return Array.from(one_line).slice(0, max_title_chars).join('');
 }
 
-export function title_of(messages: readonly ChatMessage[]) {
+function title_of(messages: readonly ChatMessage[]) {
 	const first =
 		messages.find(({ role }) => role === 'user') ?? messages[0];
 

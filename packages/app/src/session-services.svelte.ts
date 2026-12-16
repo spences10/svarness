@@ -162,35 +162,22 @@ function tool_services(
 	};
 }
 
-// Saves a conversation-only fork of session `id` before turn `turn_index`
-// and returns its new id and that turn's text and images as a draft.
-function fork_session(
-	chat: Conversation,
-	history: SessionStores['history'],
-	workspace: string,
-	id: string,
-	turn_index: number,
-	flush: () => void,
-) {
+// /fork keeps the whole conversation; /rewind branches before a turn.
+function branch_snapshot(chat: Conversation, index: number | null) {
 	chat.require_idle('changing sessions');
-	const turn = chat.turns[turn_index];
+	const turn = index === null ? undefined : chat.turns[index];
 
-	if (!turn) throw new Error(`No turn ${turn_index} to branch from.`);
-	flush();
-	const next = randomUUID();
+	if (index !== null && !turn)
+		throw new Error(`No turn ${index} to branch from.`);
 
-	history.branch(
-		workspace,
-		id,
-		turn_index,
-		next,
-		snapshot_messages(chat).slice(0, turn.at_message),
-	);
+	const messages = snapshot_messages(chat);
+
+	if (turn) messages.length = turn.at_message;
 
 	return {
-		id: next,
-		draft: turn.user_text,
-		images: $state.snapshot(turn.user_images),
+		messages,
+		draft: turn?.user_text ?? '',
+		images: $state.snapshot(turn?.user_images ?? []),
 	};
 }
 
@@ -464,17 +451,13 @@ export function bind_session_services(
 
 			return stored;
 		},
-		branch_session(turn_index) {
-			const { id: next, ...draft } = fork_session(
-				chat,
-				history,
-				workspace,
-				current(),
-				turn_index,
-				flush,
-			);
-
-			switch_to(next, history.load(workspace, next) ?? []);
+		branch_session(index, name) {
+			const { messages, ...draft } = branch_snapshot(chat, index);
+			const from = current();
+			const next = randomUUID();
+			flush();
+			history.branch(workspace, from, index, next, messages, name);
+			switch_to(next, saved_transcript(history, workspace, next));
 
 			return draft;
 		},

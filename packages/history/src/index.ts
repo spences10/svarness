@@ -16,11 +16,12 @@ import {
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
+import { open_branches } from './branches.ts';
 import { migrations } from './migrations.ts';
 import { open_model_selection } from './model-selection.ts';
 import { open_pins } from './pins.ts';
 import { open_search, type SessionSummary } from './search.ts';
-import { open_titles, title_of, type Title } from './titles.ts';
+import { open_titles, type Title } from './titles.ts';
 
 const history_schema = read_sql(
 	new URL('./schema.sql', import.meta.url),
@@ -308,11 +309,6 @@ export function open_history(db: Database) {
 		'SELECT 1 FROM sessions WHERE workspace = ? AND id = ?',
 	);
 
-	const add_branch = db.prepare(
-		`INSERT INTO sessions (workspace, id, title, updated, parent_id, parent_turn, provider, model, thinking)
-		SELECT workspace, ?, ?, ?, id, ?, provider, model, thinking FROM sessions WHERE workspace = ? AND id = ?`,
-	);
-
 	const rows = db.prepare<StoredMessage, [string, string]>(`
 		SELECT t.id AS turn_id, t.ordinal AS turn_ordinal, m.ordinal, m.role, m.text, m.parts_json
 		FROM turns t JOIN messages m ON m.turn_id = t.id
@@ -403,28 +399,6 @@ export function open_history(db: Database) {
 		);
 	};
 
-	const fork = db.transaction(
-		(
-			workspace: string,
-			from: string,
-			turn: number,
-			id: string,
-			messages: readonly ChatMessage[],
-		) => {
-			if (!exists.get(workspace, from))
-				throw new Error('Session to branch from not found.');
-
-			if (exists.get(workspace, id))
-				throw new Error('Session already exists.');
-
-			if (!Number.isInteger(turn) || turn < 0)
-				throw new Error('Invalid turn to branch from.');
-			const title = messages.length ? title_of(messages) : 'Untitled';
-			add_branch.run(id, title, Date.now(), turn, workspace, from);
-			save(workspace, id, messages);
-		},
-	);
-
 	const agents = open_agents(db, save);
 
 	return {
@@ -464,7 +438,7 @@ export function open_history(db: Database) {
 			}
 		},
 		// A new session that starts from `messages`, remembering where it came from.
-		branch: fork,
+		branch: open_branches(db, titles, save),
 		list(workspace: string, query = ''): SessionSummary[] {
 			const needle = query.trim();
 

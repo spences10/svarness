@@ -1,7 +1,7 @@
 import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
-import { open_database } from '@svarness/sqlite';
 import { agent_ended_text, with_ended } from '@svarness/presentation';
+import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import {
 	load_ended_agents,
@@ -51,7 +51,7 @@ test('resuming lists the ended agents, and a new session or branch clears them',
 	const services: Parameters<typeof track_ended_agents>[0] = {
 		resume_session: (id: string) => void calls.push(`resume ${id}`),
 		new_session: () => void calls.push('new'),
-		branch_session: (turn: number) => {
+		branch_session: (turn) => {
 			calls.push(`branch ${turn}`);
 
 			return { draft: '', images: [] };

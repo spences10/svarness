@@ -2,8 +2,7 @@ import { untitled_session_text } from '@svarness/presentation';
 import type { Choice } from './commands/commands.ts';
 import type { AppServices } from './services.ts';
 
-// Branches sit under their parent as `↳ title (from turn N)`; the session
-// you are in is marked.
+// Group forks and earlier-turn branches under their parent when listed.
 export function history_options(
 	services?: AppServices,
 	query?: string,
@@ -16,6 +15,12 @@ export function history_options(
 		sessions.filter((s) => s.parent_id && ids.has(s.parent_id)),
 		(s) => s.parent_id,
 	);
+
+	function origin(parent: string | null, turn: number | null) {
+		if (!parent) return '';
+
+		return turn === null ? ' (fork)' : ` (from turn ${turn + 1})`;
+	}
 
 	const option = (
 		{
@@ -31,9 +36,7 @@ export function history_options(
 		label:
 			(nested ? '↳ ' : '') +
 			(title || untitled_session_text) +
-			(parent_id && parent_turn !== null
-				? ` (from turn ${parent_turn + 1})`
-				: ''),
+			origin(parent_id, parent_turn),
 		description:
 			new Date(updated).toLocaleString() +
 			(id === current ? ' · current' : ''),
