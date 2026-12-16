@@ -16,9 +16,17 @@ test('asks for the configured summary when reasoning is set', () => {
 	});
 });
 
-test('leaves payloads without reasoning alone', () => {
-	expect(request_reasoning_summary({ model: 'm' })).toBeUndefined();
-	expect(request_reasoning_summary(undefined)).toBeUndefined();
+test('leaves missing or malformed reasoning alone', () => {
+	const env = { SVARNESS_REASONING_SUMMARY: 'detailed' };
+
+	for (const payload of [
+		undefined,
+		{ model: 'm' },
+		{ reasoning: null },
+		{ reasoning: 'high' },
+		{ reasoning: [] },
+	])
+		expect(request_reasoning_summary(payload, env)).toBeUndefined();
 });
 
 test('leaves the provider summary alone by default and logs it on request', () => {

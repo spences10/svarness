@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { audio_options } from './audio.ts';
 import {
 	create_live_model,
 	open_model_access,
@@ -21,7 +22,6 @@ const wav = Buffer.from(
 
 const data = wav.toString('base64');
 
-// Real Pi Responses transports, with synthetic credentials and no network.
 function response(tool: boolean) {
 	const item = tool
 		? {
@@ -139,8 +139,27 @@ async function offline(provider: string, fail = false) {
 
 	onTestFinished(() => chat.dispose());
 
-	return { chat, target, bodies, contexts, model, list };
+	return { chat, target, bodies, contexts, model, list, access };
 }
+
+test('a malformed user item cannot redirect audio to the next message', async () => {
+	const { access } = await offline(openai.provider);
+	const { model } = await access.resolve(openai);
+	const base64 = vi.fn(() => data);
+
+	const { onPayload: on_payload } = audio_options(
+		model,
+		{ provider: openai.provider, user: 0, base64 },
+		() => openai,
+	);
+
+	const input = [{ role: 'user' }, { role: 'user', content: [] }];
+
+	expect(() =>
+		on_payload?.({ model: openai.model, input }, model),
+	).toThrow(/Cannot attach audio/);
+	expect(base64).not.toHaveBeenCalled();
+});
 
 test.each([openai.provider, codex.provider])(
 	'%s gets one WAV per tool round, attached to the original message only',
