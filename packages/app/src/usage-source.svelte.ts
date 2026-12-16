@@ -8,8 +8,6 @@ import {
 import { untrack } from 'svelte';
 import type { AppServices } from './services.ts';
 
-// Live telemetry totals. The app supplies it because the app owns telemetry:
-// it re-emits each time a turn finishes.
 export function create_usage_source(
 	chat: Conversation,
 	services: Pick<AppServices, 'usage'>,
@@ -45,14 +43,14 @@ export function create_usage_source(
 			};
 
 			const stop = $effect.root(() => {
-				// A model starting a widget mid-reply awaits its first value.
 				if (chat.phase !== 'idle') read();
 
+				const idle_count = $derived(
+					chat.phase === 'idle' ? chat.messages.length : undefined,
+				);
+
 				$effect(() => {
-					if (chat.phase !== 'idle') return;
-					// oxlint-disable-next-line no-meaningless-void-operator -- reads the messages so the effect reruns when one is added
-					void chat.messages.length;
-					untrack(read);
+					if (idle_count !== undefined) untrack(read);
 				});
 			});
 

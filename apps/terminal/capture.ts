@@ -1,5 +1,3 @@
-/// <reference lib="es2024.promise" />
-// Regenerate the homepage tapes offline with the real terminal app.
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { test_services } from '@svarness/app/test/services';
 import { set_link_root } from '@svarness/app/transcript/link-href';
@@ -88,8 +86,6 @@ test('empty cart', () => {
 });
 `;
 
-// Keep the real exit code and test results, not timings or temp paths
-// from the failure stack. The tape only samples completed commands.
 function test_runner(cwd: string) {
 	const runner = create_command_runner({ cwd });
 
@@ -109,8 +105,6 @@ function test_runner(cwd: string) {
 	};
 }
 
-// Cross-file TypeScript rename, one attempt each. Fireworks reported
-// $0.019145976 with a reviewer and $0.002234136 without one.
 async function compare_review({
 	input,
 	stream,
@@ -163,8 +157,6 @@ ${old_text}
 	await stream('An empty cart has no first price.\n\n');
 	await input.widgets.watch('file', { path });
 	await hold(16);
-	// The compact pin only shows line one. Let the edit land in the
-	// full widget before pinning it on narrow screens.
 	const strip = pin_layout(ui.renderer.width) === 'strip';
 
 	if (!strip) await click('pin ^P', '^X unpin');
@@ -433,7 +425,6 @@ async function record_scene(scene: Scene, viewport: ReelViewport) {
 	try {
 		await type_prompt(ui, tape.hold, scene.prompt);
 		const input = await start.promise;
-		// The tape advances by ticks, not wall time. Omit elapsed seconds.
 		chat.run_started_at = undefined;
 		await tape.hold(8);
 
@@ -457,7 +448,6 @@ async function record_scene(scene: Scene, viewport: ReelViewport) {
 		await ui.waitFor(() => chat.phase === 'idle');
 
 		if (scene.name === 'showreel') {
-			// Shell commands produce a usage footer, but there was no model request.
 			const reply = chat.messages.at(-1);
 
 			if (reply) delete reply.telemetry;
