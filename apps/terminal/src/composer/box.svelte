@@ -7,8 +7,13 @@
 		hidden_lines,
 		type ShellMode,
 	} from '@svarness/app/composer';
+	import {
+		composer_git,
+		git_border,
+	} from '@svarness/app/composer/git';
 	import type { AppServices } from '@svarness/app/services';
-	import type { Theme } from '@svarness/presentation';
+	import type { Settings } from '@svarness/app/settings/settings.svelte';
+	import type { AgentSource } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		LineNumberRenderable,
@@ -23,8 +28,8 @@
 	// top border, beside the status and the session name.
 	let {
 		services,
-		agent_name,
-		theme,
+		agent,
+		settings,
 		status,
 		terminal_height,
 		focused,
@@ -36,9 +41,15 @@
 		onsubmit,
 		onpaste,
 	}: {
-		services?: Pick<AppServices, 'session_name'>;
-		agent_name?: string;
-		theme: Theme;
+		services?: Pick<
+			AppServices,
+			'session_name' | 'workspace' | 'saved_agent_name'
+		>;
+		agent?: Pick<AgentSource, 'name' | 'branch'>;
+		settings: Pick<
+			Settings,
+			'active_theme' | 'git_status' | 'git_diff'
+		>;
 		// What the app is doing, on the left of the top border; "Ready" shows
 		// nothing.
 		status: string;
@@ -56,6 +67,22 @@
 		onsubmit: () => void;
 		onpaste: (event: PasteEvent) => void;
 	} = $props();
+
+	const theme = $derived(settings.active_theme);
+	const show_status = $derived(settings.git_status !== 'off');
+	const show_diff = $derived(settings.git_diff !== 'off');
+
+	const checkout = $derived(
+		composer_git(services?.workspace, show_status, show_diff),
+	);
+
+	const summary = $derived(
+		agent?.branch ? { branch: agent.branch } : checkout(),
+	);
+
+	const agent_name = $derived(
+		agent?.name ?? services?.saved_agent_name?.(),
+	);
 
 	let input: TextareaRenderable | undefined;
 
@@ -151,6 +178,12 @@
 		{title}
 		{theme}
 	/>
+	{#if summary}
+		<ComposerName
+			git={git_border(summary, settings, dimensions.width)}
+			{theme}
+		/>
+	{/if}
 	<line-number
 		flexGrow={1}
 		minHeight={0}

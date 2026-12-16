@@ -1,33 +1,45 @@
 <script lang="ts">
+	import type { GitPart } from '@svarness/app/composer/git';
 	import { name_label } from '@svarness/app/status';
 	import type { Theme } from '@svarness/presentation';
+	import { parseColor, StyledText } from 'opentui-svelte/core';
 	import { use_dimensions } from '../dimensions.ts';
 
-	// The session's name on the composer's top border, at the right. Sits
-	// inside the composer box, whose border row is one above its content.
+	// Session name at the top right, Git status at the bottom left.
 	let {
-		name,
-		tinted,
-		title,
+		name = '',
+		git,
+		tinted = false,
+		title = '',
 		theme,
 	}: {
-		name: string;
-		tinted: boolean;
-		// The text on the left of the same border, cut to the room the border
-		// has: the status, and the lines the composer hides.
-		title: string;
+		name?: string;
+		git?: GitPart[];
+		tinted?: boolean;
+		title?: string;
 		theme: Theme;
 	} = $props();
 
 	const dimensions = use_dimensions();
 
-	const label = $derived(name_label(name, title, dimensions.width));
+	const label = $derived.by(() => {
+		if (!git) return name_label(name, title, dimensions.width);
+
+		if (!git.length) return '';
+
+		return new StyledText(
+			git.map(({ text, tone }) => ({
+				__isChunk: true,
+				text,
+				fg: parseColor(theme[tone]),
+			})),
+		);
+	});
 </script>
 
 {#if label}<text
 		position="absolute"
-		top={-1}
-		right={1}
+		{...git ? { bottom: -1, left: 1 } : { top: -1, right: 1 }}
 		fg={tinted ? theme.background : theme.muted}
 		bg={tinted ? theme.accent : undefined}
 		content={label}

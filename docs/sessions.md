@@ -66,6 +66,18 @@ workspace. It is not available in the offline demo. See
   [apps/terminal/src/composer/name.svelte](../apps/terminal/src/composer/name.svelte),
   [packages/app/src/composer.ts](../packages/app/src/composer.ts).
   `/name` changes it; it also follows automatic naming and `/history`.
+- The [composer](../apps/terminal/src/composer/box.svelte) shows the
+  Git branch at the bottom left, or `(detached)` for a detached HEAD.
+  [Counts](../packages/app/src/composer/git.ts) show conflicts `!`,
+  unstaged changes `±`, staged changes `●`, untracked files `?` and
+  commits ahead `↑` or behind `↓` the local upstream reference. Zero
+  counts are hidden.
+  [Status refreshes locally](../packages/local/src/watch.ts) without
+  fetching. In [F2 → Appearance](settings.md#appearance), Git status
+  and Git diff can be styled or hidden independently. Git diff uses
+  [the working tree compared to HEAD](../packages/local/src/widgets.ts),
+  including staged changes but not untracked files. An agent with its
+  own checkout shows only its branch.
 - After the first exchange of a new session settles, one request names
   it (2-5 words, lowercase with hyphens, at most 50 characters) from
   your first message and the last reply, each cut to 2000 characters.

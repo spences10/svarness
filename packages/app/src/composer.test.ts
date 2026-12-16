@@ -6,6 +6,7 @@ import {
 	composer_title_room,
 	hidden_lines,
 } from './composer.ts';
+import { git_border } from './composer/git.ts';
 import { string_width } from './string-width.ts';
 
 test('while replying, prompt for a follow-up instead of a suggestion', () => {
@@ -28,6 +29,31 @@ test('the count above the caret is clamped after a resize', () => {
 test('the title fits the border when the app switches padding', () => {
 	expect(composer_title_room(44)).toBeLessThanOrEqual(44 - 2 - 6);
 	expect(composer_title_room(64)).toBe(64 - 4 - 6);
+});
+
+test('the Git label fits whole counts, dropping zeroes and clipping the branch first', () => {
+	const counts = {
+		conflicts: 1,
+		unstaged: 0,
+		staged: 0,
+		untracked: 2,
+		ahead: 13,
+		behind: 5,
+	};
+
+	const label = (width: number) =>
+		git_border(
+			{ branch: 'feature/long-branch-name', counts },
+			{ git_status: 'accent', git_diff: 'off' },
+			width,
+		)
+			.map((part) => part.text)
+			.join('')
+			.replaceAll('\u00a0', ' ')
+			.trim();
+
+	expect(label(80)).toBe('⎇ feature/long-branch-name !1 ?2 ↑13 ↓5');
+	expect(label(31)).toBe('⎇ feature/long… !1 ?2');
 });
 
 test('the title shows which way to scroll for hidden lines', () => {

@@ -118,8 +118,11 @@ export function name_label(
 	// Corners, a rule column either side, and the title with its padding
 	// when there is one.
 	const left = title ? string_width(title) + 2 : 0;
-	const room = width - 4 - left - 1 - 2;
 
+	return border_label(name, width - 4 - left - 1 - 2);
+}
+
+export function border_label(name: string, room: number) {
 	if (!name || room < 4) return '';
 
 	return `\u00a0${clip_label(name, room)}\u00a0`;
