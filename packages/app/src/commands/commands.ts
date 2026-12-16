@@ -60,6 +60,13 @@ const core_commands: readonly ExtensionCommand[] = [
 		changes: true,
 	},
 	{
+		id: 'fork',
+		label: '/fork',
+		description:
+			'Copy this chat and switch to it. Optional: /fork name',
+		changes: true,
+	},
+	{
 		id: 'session',
 		label: '/session',
 		description: 'Show this session’s ID, name and workspace',
