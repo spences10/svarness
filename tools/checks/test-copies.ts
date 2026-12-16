@@ -1,7 +1,7 @@
 import { hash } from 'node:crypto';
 import ts from 'typescript6';
 import type { DriftFinding } from './drift.ts';
-import { script_regions, type ScriptRegion } from './source.ts';
+import { script_regions } from './source.ts';
 
 const minimum_tokens = 50;
 
@@ -37,18 +37,8 @@ export function test_windows(
 	file: string,
 	text: string,
 ): TestWindow[] {
-	const [region] = script_regions(file, text);
-
-	return statement_windows(file, text, region);
-}
-
-export function statement_windows(
-	file: string,
-	text: string,
-	{ parsed, start: offset }: ScriptRegion,
-) {
 	const windows: TestWindow[] = [];
-	const first_line = text.slice(0, offset).split('\n').length;
+	const [{ parsed }] = script_regions(file, text);
 
 	function scan(block: ts.Block) {
 		const statements = block.statements.map((s) =>
@@ -69,13 +59,8 @@ export function statement_windows(
 			windows.push({
 				key: hash('sha256', signature).slice(0, 20),
 				file,
-				line:
-					parsed.getLineAndCharacterOfPosition(start).line +
-					first_line,
-				span: {
-					start: offset + start,
-					end: offset + block.statements[j - 1].end,
-				},
+				line: parsed.getLineAndCharacterOfPosition(start).line + 1,
+				span: { start, end: block.statements[j - 1].end },
 			});
 		}
 	}

@@ -1,10 +1,14 @@
 import { dirname } from 'node:path';
 import ts from 'typescript6';
-import { declaration_findings } from '../declarations.ts';
-import { declaration_exempt } from '../drift-policy.ts';
-import { test_file } from '../files.ts';
-import { prefix_group_issues } from '../layout.ts';
-import { line_count, lowered, size_issues } from '../size.ts';
+import { declaration_findings } from '../../../tools/checks/declarations.ts';
+import { declaration_exempt } from '../../../tools/checks/drift-policy.ts';
+import { test_file } from '../../../tools/checks/files.ts';
+import { prefix_group_issues } from '../../../tools/checks/layout.ts';
+import {
+	line_count,
+	lowered,
+	size_issues,
+} from '../../../tools/checks/size.ts';
 import {
 	owners,
 	siblings,
@@ -22,7 +26,7 @@ export function context(files: Sources, file: string, topic: string) {
 	const lengths = current?.sizes() ?? [];
 
 	return [
-		'Apply .agents/skills/whole-project/SKILL.md and .agents/skills/one-source/SKILL.md. Check callers and existing owners before adding another implementation.',
+		'Apply .agents/skills/whole-project/SKILL.md and .agents/skills/one-source/SKILL.md. Check the likely owners and their callers. A name match alone is not a shared rule. Check whether related files belong in one folder.',
 		...lengths.map(
 			({ label, lines, limit }) =>
 				`${label}: ${lines} lines (limit ${limit}). Which responsibility belongs elsewhere?`,

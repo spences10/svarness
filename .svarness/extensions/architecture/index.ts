@@ -1,6 +1,5 @@
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import type { ExtensionApi, ExtensionJsonObject } from 'svarness';
+import create_project from './policy.ts';
 
 // The project supplies the analysis, not the terminal or the model.
 export type Architecture = {
@@ -44,14 +43,9 @@ function preview(
 	if (parts.length === 2) return parts.join(new_text);
 }
 
-export default async function architecture(api: ExtensionApi) {
+export default function architecture(api: ExtensionApi) {
 	if (!api.trusted()) return;
-	const path = join(api.cwd, '.svarness', 'architecture.ts');
-
-	const config: { default: (root: string) => Architecture } =
-		await import(pathToFileURL(path).href);
-
-	const project = config.default(api.cwd);
+	const project = create_project(api.cwd);
 
 	const reports = new WeakMap<
 		ExtensionJsonObject,
@@ -63,7 +57,7 @@ export default async function architecture(api: ExtensionApi) {
 	api.register_tool({
 		name: 'review_architecture',
 		description:
-			'Before adding or moving code, find existing owners and sibling files. Give a proposed source path and topic words (e.g. "queue steering"). Inspect the matches before choosing a home.',
+			'Before adding or moving code, find existing owners and sibling files. Give a proposed source path and topic words (e.g. "queue steering"). Inspect the matches and callers. If an edit hits a size limit, review what should move and check the destination too.',
 		parameters: {
 			type: 'object',
 			properties: {

@@ -4,12 +4,9 @@ import {
 	review_source,
 	type Source,
 	type Sources,
-} from '../tools/checks/architecture/project.ts';
-import {
-	context,
-	review,
-} from '../tools/checks/architecture/review.ts';
-import type { Architecture } from './extensions/architecture/index.ts';
+} from './project.ts';
+import { context, review } from './review.ts';
+import type { Architecture } from './index.ts';
 
 export default function project(root: string): Architecture {
 	let files: Sources = new Map();

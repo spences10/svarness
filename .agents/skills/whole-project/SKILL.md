@@ -41,13 +41,6 @@ with what you would do instead.
 
 ## While building
 
-- When `review_architecture` is available, use it before adding or
-  moving code. Give the proposed path and words for the behaviour.
-  Read the likely owners and callers. Check whether related files
-  belong in one folder. A name match alone is not a shared rule.
-- If an edit hits a size limit, review the responsibility being added
-  and the code it displaces. Check the destination too. Removing
-  spacing or comments to make room does not address the finding.
 - _Fit, don't bolt on._ Reuse the terminal components in `packages/ui`
   and presentation helpers in `packages/presentation` where they fit.
   The dashboard uses HTML and its own controls.

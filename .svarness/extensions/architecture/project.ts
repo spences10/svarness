@@ -1,11 +1,15 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
-import { top_level_names } from '../declarations.ts';
-import { eval_fixture, source_files, test_file } from '../files.ts';
-import { vendored_paths } from '../policy.ts';
-import { oversized } from '../size.ts';
-import { script_regions } from '../source.ts';
-import { statement_windows } from '../test-copies.ts';
+import { top_level_names } from '../../../tools/checks/declarations.ts';
+import {
+	eval_fixture,
+	source_files,
+	test_file,
+} from '../../../tools/checks/files.ts';
+import { vendored_paths } from '../../../tools/checks/policy.ts';
+import { oversized } from '../../../tools/checks/size.ts';
+import { script_regions } from '../../../tools/checks/source.ts';
+import { test_windows } from '../../../tools/checks/test-copies.ts';
 
 const roots = ['apps', 'packages', 'extensions', 'tools', 'scripts'];
 
@@ -65,9 +69,16 @@ function owner_names(file: string, text: string) {
 }
 
 function copies(file: string, text: string) {
-	return script_regions(file, text).flatMap((region) =>
-		statement_windows(file, text, region),
-	);
+	if (!file.endsWith('.svelte')) return test_windows(file, text);
+
+	// Scan each script as TypeScript and report lines in the component.
+	return script_regions(file, text).flatMap(({ start, parsed }) => {
+		const offset = text.slice(0, start).split('\n').length - 1;
+
+		return test_windows(`${file}.ts`, parsed.text).map(
+			({ key, line }) => ({ key, line: offset + line }),
+		);
+	});
 }
 
 // Keep the text and small lookups, never a project's worth of syntax trees.

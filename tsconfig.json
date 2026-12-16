@@ -8,20 +8,11 @@
 		"allowJs": true,
 		"noEmit": true,
 		"types": ["node"],
-		"paths": {
-			"svarness": ["./packages/domain/src/extension-api.ts"]
-		},
 		"allowImportingTsExtensions": true,
 		"erasableSyntaxOnly": true,
 		"verbatimModuleSyntax": true
 	},
-	"include": [
-		"extensions",
-		"packages",
-		"tools/checks",
-		".svarness/architecture.ts",
-		".svarness/extensions/architecture"
-	],
+	"include": ["extensions", "packages"],
 	"exclude": ["**/node_modules", "packages/eval/cases/**/fixture"],
 	"files": ["tools/vitest/matchers.ts"]
 }
