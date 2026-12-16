@@ -1,5 +1,55 @@
 # svarness
 
+## 0.15.0
+
+### Minor Changes
+
+- 61e4e49: Show the Git branch and status on the composer's bottom
+  border. In F2 → Appearance, style or hide Git status and optionally
+  show added and removed line counts.
+- cf0d937: Run shell commands even during replies: `!` shares output
+  on the next turn, `!!` keeps it local.
+- fe14508: Use `/fork` to copy the current conversation through the
+  latest reply and switch to the copy. Add a name with
+  `/fork alternative-design`. Use `/history` to return to the
+  original. Both sessions share files.
+- bcab41c: Install, list, update and remove npm extensions for every
+  workspace or just one project.
+- a3861ae: Local commands inherit credentials unless you hide
+  variables in F2. Commands have no default timeout, and background
+  jobs can outlive the shell. Codemode can use the session's file and
+  shell tools through extension hooks.
+
+  Read large files by line range, read images, apply multiple
+  replacements in one edit and keep large edits for undo after
+  resuming. Preview, watch and inspect files outside the workspace.
+  Login methods come from pi-ai.
+
+- 765cc1b: During a reply, Enter queues a message. Ctrl+Enter or the
+  queue’s Send now action sends waiting messages together and asks the
+  model to continue the current task with the update.
+- a9289b2: Invoke skills with `/skill:name`, discover repository
+  skills from subfolders and load skills bundled with extensions.
+
+### Patch Changes
+
+- 78b6f12: Typing after clicking the transcript returns focus to the
+  composer without losing the first character.
+- 757b6b1: Link to copyable extension examples in the documentation
+  without bundling them in the CLI.
+- 578f1ed: Add a software factories guide and direct the model to it
+  when asked about reusable agent teams.
+- 0ca3138: Clarify file reads, shell output limits and when edits can
+  be undone after resuming a session.
+- ad59956: Animate transcript sections consistently when opening and
+  closing them, unless Reduce motion is on.
+- dd5e039: Ignore invalid saved MCP sign-ins while continuing to
+  redact their tokens from logs.
+- 31468c6: Skip malformed tool messages when restoring a conversation
+  instead of sending them to the model.
+- c36c98b: Explain how to compare models and reviewers on real tasks
+  and save reusable project skills.
+
 ## 0.14.0
 
 ### Minor Changes
