@@ -41,6 +41,7 @@ for (const width of [44, 110]) {
 		team.post('a', { kind: 'result', text: 'First.\n\nMore.' });
 		team.post('b', { kind: 'question', text: 'Which file?' });
 		team.post('c', { kind: 'result', text: 'Last.' });
+		team.post('d', { kind: 'message', text: 'Use picker.ts.' });
 		chat.enqueue(
 			`${team_header('m9', 'result', 'the system')}\nKeep this visible.`,
 		);
@@ -58,6 +59,8 @@ for (const width of [44, 110]) {
 			expect(closed).toContain('▸ Result from agent a');
 			expect(closed).toContain('▸ Result from agent c');
 			expect(closed).toContain('Which file?');
+			expect(closed).toContain('Message from agent d');
+			expect(closed).toContain('Use picker.ts.');
 			expect(closed).not.toContain('More.');
 
 			await click_on(ui, closed, 'Result from agent a');

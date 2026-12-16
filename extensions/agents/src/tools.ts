@@ -1,4 +1,5 @@
 import {
+	agent_post_kinds,
 	workflow_tool_name,
 	type ExtraTool,
 	type JsonObject,
@@ -73,7 +74,7 @@ const stop_schema = v.object({ name: name_schema });
 const read_schema = v.object({ id: text_schema });
 
 const post_schema = v.object({
-	kind: v.picklist(['status', 'question']),
+	kind: v.picklist(agent_post_kinds),
 	text: text_schema,
 	to: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 });
@@ -154,7 +155,7 @@ function workspace_parameter(team: Team): JsonObject {
 const spawn_tool = (team: Team, choices: string | undefined) =>
 	checked_tool(
 		'agent_spawn',
-		`Start an agent: a separate conversation that works on a task in the background, with this session's tools. Returns at once. Its final reply of each turn comes back to you as a result message, and it may post questions; you receive them as messages, or with agent_wait. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
+		`Start an agent: a separate conversation that works on a task in the background, with this session's tools. Returns at once. Its final reply of each turn comes back to you as a result. You receive its messages, questions and results directly or with agent_wait. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
 		{
 			properties: {
 				name: string('A short unique name, e.g. tests or docs.'),
@@ -193,7 +194,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 const wait_tool = (team: Team) =>
 	checked_tool(
 		'agent_wait',
-		`Wait until one of the agents posts a result or a question, and return it. Returns early, empty, when none of them is running or at the timeout. Messages it returns are not delivered again.`,
+		`Wait for a message, question or result from an agent. Returns early, empty, when none of them is running or at the timeout. Messages it returns are not delivered again.`,
 		{
 			properties: {
 				names: {
@@ -219,7 +220,7 @@ const wait_tool = (team: Team) =>
 
 			return mail.length
 				? `${mail.map((m) => with_commands(delivered_text(m), m)).join('\n\n')}\n\nAgents:\n${now}`
-				: `No result or question${signal.aborted ? '' : ` within ${timeout_seconds} s`}.\n\nAgents:\n${now || 'none'}`;
+				: `No team message${signal.aborted ? '' : ` within ${timeout_seconds} s`}.\n\nAgents:\n${now || 'none'}`;
 		},
 	);
 
@@ -272,18 +273,25 @@ export function agent_own_tools(
 	return [
 		checked_tool(
 			'post',
-			`You are agent ${JSON.stringify(name)} in a team, started by a coordinator agent that gave you your task. Your final reply of each turn goes to the coordinator as your result, so end with what you found or did. post sends a message before that: a status (a few words on what you are doing; it wakes nobody) or a question (wakes the recipient; the answer comes back as a message, so carry on with what you can meanwhile). to: "${coordinator}" (default), another agent's name, or "${everyone}".`,
+			`You are agent ${JSON.stringify(name)}. Your final reply goes to the coordinator, not to other agents. Use message for a handoff or to answer a teammate directly, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
 			{
 				properties: {
-					kind: { type: 'string', enum: ['status', 'question'] },
+					kind: { type: 'string', enum: [...agent_post_kinds] },
 					text: string('The message.'),
-					to: string(`Default "${coordinator}".`),
+					to: string(
+						`An agent's name, "${coordinator}" (default for messages and questions), or "${everyone}" for the coordinator and all other live agents. Omit for quiet status.`,
+					),
 				},
 				required: ['kind', 'text'],
 			},
 			post_schema,
-			({ kind, text, to }) =>
-				`Posted ${team.post(name, { kind, text, to }).id}.`,
+			(post) => {
+				const mail = team.post(name, post);
+
+				return mail.kind === 'status'
+					? `Updated status ${mail.id}. Nobody was notified.`
+					: `Sent ${mail.kind} ${mail.id} to ${mail.to}.`;
+			},
 		),
 		read_tool(team),
 	];

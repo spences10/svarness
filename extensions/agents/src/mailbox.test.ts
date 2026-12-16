@@ -137,7 +137,7 @@ test('agent_wait returns at once when nothing runs, and at the timeout', async (
 	const { team, agents, call } = make();
 
 	expect((await call('agent_wait', {})).text).toContain(
-		'No result or question',
+		'No team message',
 	);
 	team.spawn({ name: 'a', task: 'look' });
 	const started = Date.now();
@@ -151,7 +151,7 @@ test('agent_wait returns at once when nothing runs, and at the timeout', async (
 	const aborted = call('agent_wait', {}, stop.signal);
 
 	stop.abort();
-	expect((await aborted).text).toContain('No result or question.');
+	expect((await aborted).text).toContain('No team message.');
 	expect(agents.turns.length).toBe(1);
 });
 
@@ -176,6 +176,82 @@ test('a status updates the agent and wakes nobody', async () => {
 	expect(agent.latest_status).toBe('reading tests');
 	expect(coordinator.queue.items).toEqual([]);
 	expect(coordinator.messages).toEqual([]);
+});
+
+test('an addressed status reaches the named agent as a message, not a progress update', async () => {
+	const { team, agents, coordinator } = make();
+	const picker = team.spawn({ name: 'picker', task: 'define' });
+
+	team.spawn({ name: 'contracts', task: 'export types' });
+	await until(() => agents.turns.length === 2);
+	const text = 'Please export PickerOption.';
+
+	const sent = await run(agent_own_tools(team, 'picker'), 'post', {
+		kind: 'status',
+		to: 'contracts',
+		text,
+	});
+
+	expect(sent.text).toContain('message m1 to contracts');
+	const steer = agents.turns[1]!.input.steer!;
+	const received = steer()[0]!.text;
+	expect(received).toContain('a message from agent "picker"');
+	expect(received).toContain(text);
+	expect(steer()).toEqual([]);
+	expect(team.mailbox.get('m1')?.kind).toBe('message');
+	expect(picker.latest_status).toBeUndefined();
+	expect(coordinator.queue.items).toEqual([]);
+});
+
+test('a message starts an idle agent but cannot reach it after stop', async () => {
+	const { team, agents } = make();
+	const agent = team.spawn({ name: 'b', task: 'build' });
+	team.spawn({ name: 'a', task: 'review' });
+	await until(() => agents.turns.length === 2);
+	agents.turns[0]!.end('built');
+	await until(() => agent.status === 'idle');
+	const tools = agent_own_tools(team, 'a');
+	const post = { kind: 'message', to: 'b', text: 'Review complete.' };
+	expect((await run(tools, 'post', post)).is_error).toBeFalsy();
+	await until(() => agents.turns.length === 3);
+	expect(agent.conversation.messages.at(-2)?.text).toContain(
+		post.text,
+	);
+	team.stop('b');
+	const stopping = await run(tools, 'post', post);
+	expect(stopping.is_error).toBe(true);
+	expect(stopping.text).toContain('Agent b is stopping');
+	await until(() => agent.status === 'stopped');
+	const sent = await run(tools, 'post', post);
+	expect(sent.is_error).toBe(true);
+	expect(sent.text).toContain('Agent b is stopped');
+});
+
+test('a broadcast reaches each other live agent and a waiting coordinator once', async () => {
+	const { team, agents, call, coordinator } = make();
+
+	for (const name of ['a', 'b', 'c'])
+		team.spawn({ name, task: 'work' });
+
+	await until(() => agents.turns.length === 3);
+	const waiting = call('agent_wait', { names: ['a'] });
+	const text = 'The public signature changed.';
+	await run(agent_own_tools(team, 'a'), 'post', {
+		kind: 'status',
+		to: 'all',
+		text,
+	});
+
+	expect(agents.turns[0]!.input.steer!()).toEqual([]);
+
+	for (const { input } of agents.turns.slice(1)) {
+		const messages = input.steer!();
+		expect(messages).toHaveLength(1);
+		expect(messages[0]!.text).toContain(text);
+	}
+
+	expect((await waiting).text).toContain(text);
+	expect(coordinator.queue.items).toEqual([]);
 });
 
 test('a question to another agent steers it, or starts its turn when idle', async () => {

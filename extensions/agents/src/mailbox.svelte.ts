@@ -1,13 +1,13 @@
 import { commands_summary, team_header } from '@svarness/core';
-import type { CommandRun } from '@svarness/domain';
+import type { CommandRun, MailKind } from '@svarness/domain';
+
+export type { MailKind } from '@svarness/domain';
 
 export const coordinator = 'coordinator';
 
 export const system = 'system';
 
 export const everyone = 'all';
-
-export type MailKind = 'status' | 'question' | 'result';
 
 export type Mail = {
 	id: string;

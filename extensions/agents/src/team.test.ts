@@ -59,8 +59,14 @@ test('agents past the limit queue, and start as others end', async () => {
 		'queued',
 	]);
 	expect(team.running).toBe(2);
+	team.send('c', 'follow up');
+	team.post('b', { kind: 'message', to: 'c', text: 'handoff' });
+	expect(c!.conversation.messages).toHaveLength(0);
 	parent_model.turns[0]!.end();
 	await until(() => c!.status === 'running');
+	const prompt = c!.conversation.messages[0]!.text;
+	expect(prompt).toMatch(/^c\n\nfollow up\n\n\[Team message/);
+	expect(prompt).toContain('handoff');
 	expect(a!.status).toBe('idle');
 	team.stop_all();
 	team.dispose();

@@ -3,9 +3,10 @@ import {
 	report_text,
 	type ConversationOptions,
 } from '@svarness/core';
-import type { AgentStatus, UserInput } from '@svarness/domain';
+import type { AgentStatus } from '@svarness/domain';
 import type { BranchLanding } from './branch-review.ts';
 import type { Mail } from './mailbox.svelte.ts';
+import { enqueue_mail } from './queued-mail.svelte.ts';
 
 export type WorkspaceResult = {
 	branch: string;
@@ -46,7 +47,6 @@ export class Agent {
 	dismissed = $state(false);
 	workspace_error = $state<string>();
 	#state = $state<AgentStatus>('queued');
-	#next: UserInput[];
 	#stop_requested = false;
 	#workspace?: AgentWorkspace;
 	#turn?: Promise<void>;
@@ -74,7 +74,7 @@ export class Agent {
 		this.sandbox = spec.sandbox;
 		this.conversation = new Conversation(options);
 		this.conversation.queue_paused = () => true;
-		this.#next = [{ text: spec.task }];
+		this.conversation.queue.add(spec.task);
 		this.#workspace = workspace;
 		this.branch = workspace?.branch;
 		this.notes = notes;
@@ -116,28 +116,16 @@ export class Agent {
 		};
 	}
 
+	get accepts_messages() {
+		return !this.#stop_requested && !this.finished;
+	}
+
 	deliver(text: string, mail?: Mail) {
-		if (this.finished) return false;
+		if (!this.accepts_messages) return false;
 
-		if (this.#state === 'running') {
-			const { queue, phase } = this.conversation;
+		enqueue_mail(this.conversation, text, mail);
 
-			queue.add(
-				text,
-				[],
-				phase === 'replying' ? 'steer' : 'message',
-				undefined,
-				mail,
-			);
-		} else {
-			if (this.#state !== 'queued') this.#next = [];
-			this.#next.push({
-				text,
-				team: !!mail,
-				commands: mail?.commands,
-			});
-			this.#state = 'queued';
-		}
+		if (!this.active) this.#state = 'queued';
 
 		return true;
 	}
@@ -157,7 +145,8 @@ export class Agent {
 		this.error = undefined;
 
 		try {
-			await this.conversation.send_batch(this.#next);
+			const batch = this.conversation.queue.shift('all');
+			await this.conversation.send_batch(batch);
 		} catch (error) {
 			this.conversation.error ??=
 				error instanceof Error ? error.message : String(error);
@@ -165,16 +154,14 @@ export class Agent {
 
 		if (this.#state !== 'running') return;
 
-		const waiting = this.conversation.queue.items.splice(0);
-
 		if (this.#stop_requested) this.#state = 'stopped';
 		else if (this.conversation.error) {
 			this.error = this.conversation.error;
 			this.#state = 'failed';
-		} else if (waiting.length) {
-			this.#next = waiting;
-			this.#state = 'queued';
-		} else this.#state = 'idle';
+		} else
+			this.#state = this.conversation.queue.items.length
+				? 'queued'
+				: 'idle';
 	}
 
 	stop() {

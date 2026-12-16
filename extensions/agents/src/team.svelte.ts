@@ -274,41 +274,49 @@ export class Team {
 		this.#start();
 	}
 
-	post(from: string, { to = coordinator, ...post }: Post): Mail {
+	post(from: string, { to, ...post }: Post): Mail {
 		const body = post.text.trim();
-		const recipient = to.trim() || coordinator;
+		const address = to?.trim();
+		const recipient = address || coordinator;
 
 		if (!body) throw new Error('Nothing to post.');
 
 		if (recipient === from) throw new Error('That is the sender.');
 
-		if (recipient !== coordinator && recipient !== everyone)
-			this.#named(recipient);
+		const target =
+			recipient !== coordinator && recipient !== everyone
+				? this.#named(recipient)
+				: undefined;
+
+		if (target && !target.accepts_messages)
+			throw new Error(finished_text(target));
 
 		const mail = this.mailbox.post({
 			from,
 			to: recipient,
 			...post,
+			kind: address && post.kind === 'status' ? 'message' : post.kind,
 			text: body,
 		});
 
-		const sender = this.agent(from);
+		if (mail.kind === 'status') {
+			const sender = this.agent(from);
 
-		if (post.kind === 'status') {
 			if (sender) sender.latest_status = body;
 
 			return mail;
 		}
 
-		const recipients =
-			recipient === everyone
-				? [coordinator, ...this.agents.map((agent) => agent.name)]
-				: [recipient];
+		if (target) target.deliver(delivered_text(mail), mail);
+		else this.#inbox.deliver(mail);
 
-		for (const name of recipients)
-			if (name === coordinator) this.#inbox.deliver(mail);
-			else if (name !== from)
-				this.agent(name)?.deliver(delivered_text(mail), mail);
+		if (recipient === everyone) {
+			const text = delivered_text(mail);
+
+			for (const agent of this.agents)
+				if (agent.name !== from) agent.deliver(text, mail);
+		}
+
 		this.#start();
 
 		return mail;

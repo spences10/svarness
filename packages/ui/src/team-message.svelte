@@ -46,7 +46,7 @@
 	{/if}
 {/snippet}
 
-{#if message.kind === 'question'}
+{#if message.kind === 'question' || message.kind === 'message'}
 	<Box flexShrink={0}>
 		<Text fg={theme.accent} content={summary} />
 		{@render inside()}

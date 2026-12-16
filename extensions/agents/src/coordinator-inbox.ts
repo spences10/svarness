@@ -1,10 +1,7 @@
-import type { Conversation } from '@svarness/core';
 import { delivered_text, type Mail } from './mailbox.svelte.ts';
+import { QueuedMail, type MailPort } from './queued-mail.svelte.ts';
 
-export type CoordinatorPort = Pick<
-	Conversation,
-	'phase' | 'queue' | 'enqueue'
->;
+export type CoordinatorPort = MailPort;
 
 type Waiter = {
 	from?: ReadonlySet<string>;
@@ -18,13 +15,11 @@ const from_any = (
 ) => !from || from.has(mail.from);
 
 export class CoordinatorInbox {
-	#port?: CoordinatorPort;
-	#pending: Mail[] = [];
-	#queued = new Map<number, Mail>();
+	#queued: QueuedMail<Mail>;
 	#waiters = new Set<Waiter>();
 
 	constructor(port?: CoordinatorPort) {
-		this.#port = port;
+		this.#queued = new QueuedMail(port);
 	}
 
 	deliver(mail: Mail) {
@@ -36,50 +31,7 @@ export class CoordinatorInbox {
 				return;
 			}
 
-		const port = this.#port;
-
-		if (!port) {
-			this.#pending.push(mail);
-
-			return;
-		}
-
-		for (const id of this.#queued.keys())
-			if (!port.queue.items.some((item) => item.id === id))
-				this.#queued.delete(id);
-		const text = delivered_text(mail);
-
-		const item =
-			port.phase === 'idle'
-				? port.enqueue(text, [], 'message', undefined, mail)
-				: port.queue.add(
-						text,
-						[],
-						port.phase === 'replying' ? 'steer' : 'message',
-						undefined,
-						mail,
-					);
-
-		if (item) this.#queued.set(item.id, mail);
-	}
-
-	take(from?: ReadonlySet<string>): Mail[] {
-		const taken = this.#pending.filter((mail) =>
-			from_any(from, mail),
-		);
-
-		this.#pending = this.#pending.filter(
-			(mail) => !taken.includes(mail),
-		);
-
-		for (const [id, mail] of this.#queued) {
-			if (!from_any(from, mail)) continue;
-			this.#queued.delete(id);
-
-			if (this.#port?.queue.take(id)) taken.push(mail);
-		}
-
-		return taken.sort((a, b) => a.time - b.time);
+		this.#queued.deliver(mail, delivered_text(mail), mail);
 	}
 
 	wait(
@@ -88,7 +40,7 @@ export class CoordinatorInbox {
 		ms: number,
 		signal: AbortSignal,
 	): Promise<Mail[]> {
-		const ready = this.take(from);
+		const ready = this.#queued.take((mail) => from_any(from, mail));
 
 		if (ready.length || idle() || signal.aborted)
 			return Promise.resolve(ready);
