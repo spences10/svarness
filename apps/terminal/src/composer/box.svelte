@@ -7,10 +7,6 @@
 		hidden_lines,
 		type ShellMode,
 	} from '@svarness/app/composer';
-	import {
-		composer_git,
-		git_border,
-	} from '@svarness/app/composer/git';
 	import type { AppServices } from '@svarness/app/services';
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { AgentSource } from '@svarness/presentation';
@@ -21,7 +17,7 @@
 		TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { use_dimensions } from '../dimensions.ts';
-	import ComposerName from './name.svelte';
+	import ComposerBorder from './border.svelte';
 
 	// The message box. It grows with the draft up to a third of the terminal,
 	// numbers the lines past a few, and counts the ones it cannot show on its
@@ -69,16 +65,6 @@
 	} = $props();
 
 	const theme = $derived(settings.active_theme);
-	const show_status = $derived(settings.git_status !== 'off');
-	const show_diff = $derived(settings.git_diff !== 'off');
-
-	const checkout = $derived(
-		composer_git(services?.workspace, show_status, show_diff),
-	);
-
-	const summary = $derived(
-		agent?.branch ? { branch: agent.branch } : checkout(),
-	);
 
 	const agent_name = $derived(
 		agent?.name ?? services?.saved_agent_name?.(),
@@ -172,18 +158,14 @@
 	{height}
 	paddingX={1}
 >
-	<ComposerName
+	<ComposerBorder
 		name={agent_name ?? services?.session_name?.() ?? ''}
 		tinted={!!agent_name}
+		workspace={services?.workspace}
+		agent_branch={agent?.branch}
 		{title}
-		{theme}
+		{settings}
 	/>
-	{#if summary}
-		<ComposerName
-			git={git_border(summary, settings, dimensions.width)}
-			{theme}
-		/>
-	{/if}
 	<line-number
 		flexGrow={1}
 		minHeight={0}

@@ -40,7 +40,6 @@
 		"apps/terminal/src/app.svelte": 4,
 		"apps/terminal/src/composer/box.svelte": 3,
 		"apps/terminal/src/composer/command-picker.svelte": 1,
-		"apps/terminal/src/composer/name.svelte": 1,
 		"apps/terminal/src/directives/view-host.svelte": 3,
 		"apps/terminal/src/header.svelte": 4,
 		"apps/terminal/src/reloading.svelte": 2,
