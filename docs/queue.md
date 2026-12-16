@@ -52,7 +52,7 @@ be edited or removed the same way, and run in their place in the queue
 once the turn ends; [commands](commands.md) lists them. While a panel
 opened by a queued command is up, the rest of the queue waits; it goes
 on when the panel closes (`queue_paused` in
-[apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte)).
+[PanelQueue](../apps/terminal/src/extensions/panel-queue.svelte.ts)).
 
 Source: [queue.svelte.ts](../packages/core/src/queue.svelte.ts)
 (delivery), [queue.ts](../packages/domain/src/queue.ts) (modes and

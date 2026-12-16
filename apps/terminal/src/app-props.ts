@@ -1,3 +1,4 @@
+import type { SlashResult } from '@svarness/app/commands/run';
 import type {
 	AppServices,
 	ModelServices,
@@ -11,14 +12,7 @@ import type {
 } from './extensions/index.ts';
 
 export type AppPanel =
-	| 'theme'
-	| 'history'
-	| 'help'
-	| 'settings'
-	| 'rewind'
-	| 'trace'
-	| 'login'
-	| 'pick'
+	| Exclude<SlashResult['kind'], 'message' | 'done'>
 	| ExtensionPanel;
 
 // What main.ts and the tests give the app component.

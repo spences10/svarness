@@ -184,27 +184,34 @@ export const commands: readonly ExtensionCommand[] = commands_with(
 	extension_commands,
 );
 
-function skill_option(name: string, description: string) {
-	return listed_command({
-		name: skill_prefix + name,
-		description,
-		changes: true,
-		takes_args: true,
-	});
-}
+const skill_options = { changes: true, takes_args: true };
 
-export function command_of(text: string, list = commands) {
-	const [label] = text.trim().split(/\s/, 1);
-	const found = list.find((c) => c.label === label);
+// The same parse decides what waits and what runs. Resolve a skill against
+// the live catalogue only at dispatch, including after editing a queued item.
+export function command_of(
+	text: string,
+	list: readonly Choice[] = commands,
+) {
+	const [, id, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
+		text.trim(),
+	)!;
 
-	if (found) return found;
+	if (id.startsWith(skill_prefix))
+		return {
+			id,
+			args,
+			skill: id.slice(skill_prefix.length),
+			...skill_options,
+		};
 
-	// Arguments, paste or Esc can leave the picker closed. Queue the
-	// invocation even then; dispatch resolves the skill by name.
-	const prefix = '/' + skill_prefix;
+	const command = list.find((c) => c.id === id);
 
-	if (label.startsWith(prefix) && label.length > prefix.length)
-		return skill_option(label.slice(prefix.length), '');
+	return {
+		id,
+		args,
+		changes: command?.changes,
+		enabled: !id || !!command,
+	};
 }
 
 // While a turn runs, commands that change the conversation say they wait.
@@ -213,14 +220,15 @@ export function commands_now(
 	list = commands,
 	skills?: AgentInfo['skills'],
 ) {
-	const options = skills?.length
-		? [
-				...list,
-				...skills.map(({ name, description }) =>
-					skill_option(name, description),
-				),
-			]
-		: list;
+	const entries = skills?.map(({ name, description }) =>
+		listed_command({
+			name: skill_prefix + name,
+			description,
+			...skill_options,
+		}),
+	);
+
+	const options = entries?.length ? [...list, ...entries] : list;
 
 	return idle
 		? options

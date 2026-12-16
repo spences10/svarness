@@ -7,7 +7,7 @@ import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { trust_command } from '../trust.ts';
 import { usage_notice } from '../usage-text.ts';
-import { tools_help, type Choice } from './commands.ts';
+import { command_of, tools_help, type Choice } from './commands.ts';
 import { observability_command } from './observability-command.ts';
 import {
 	login_command,
@@ -24,7 +24,7 @@ import {
 	undo_command,
 } from './session-commands.ts';
 import { suggest_command } from './setting-commands.ts';
-import { skill_command, skill_prefix } from './skill-command.ts';
+import { skill_command } from './skill-command.ts';
 import { storage_notice } from './storage-command.ts';
 import {
 	pin_command,
@@ -33,17 +33,16 @@ import {
 	widgets_command,
 } from './widget-commands.ts';
 
-const app_panels = [
-	'help',
-	'theme',
-	'settings',
-	'rewind',
-	'trace',
-	'login',
-] as const;
-
-type Result =
-	| { kind: (typeof app_panels)[number] }
+export type SlashResult =
+	| {
+			kind:
+				| 'help'
+				| 'theme'
+				| 'settings'
+				| 'rewind'
+				| 'trace'
+				| 'login';
+	  }
 	| ExtensionResult
 	| { kind: 'message'; text: NoticeContent }
 	| { kind: 'history'; options: Choice[] }
@@ -56,12 +55,6 @@ type Result =
 
 const message = (text: NoticeContent) =>
 	({ kind: 'message', text }) as const;
-
-// A result that opens one of the app's own panels.
-export const opens_panel = (
-	result: Result,
-): result is { kind: (typeof app_panels)[number] } =>
-	app_panels.some((kind) => kind === result.kind);
 
 // The services a command needs, or an error naming what is missing.
 function needed(services: AppServices | undefined, what: string) {
@@ -78,25 +71,6 @@ type CommandExtensions = {
 	): Promise<ExtensionResult> | undefined;
 };
 
-function split_slash(text: string, available?: readonly Choice[]) {
-	const [, name, args = ''] = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(
-		text.trim(),
-	)!;
-
-	const skill = name.startsWith(skill_prefix);
-
-	// Skills use the current catalogue. Other commands must be enabled.
-	if (
-		name &&
-		!skill &&
-		available &&
-		!available.some((c) => c.id === name)
-	)
-		throw unknown_command(name);
-
-	return { name, args, skill };
-}
-
 export async function run_command(
 	text: string,
 	chat: Conversation,
@@ -104,14 +78,19 @@ export async function run_command(
 	services?: AppServices,
 	models?: ModelServices,
 	extensions?: CommandExtensions,
-): Promise<Result> {
-	const { name, args, skill } = split_slash(
-		text,
-		extensions?.commands,
-	);
+): Promise<SlashResult> {
+	const command = command_of(text, extensions?.commands);
+	const { id: name, args } = command;
 
-	if (skill)
-		return skill_command(chat, services?.agent_info?.(), name, args);
+	if ('skill' in command)
+		return skill_command(
+			chat,
+			services?.agent_info?.(),
+			command.skill,
+			args,
+		);
+
+	if (!command.enabled) throw unknown_command(name);
 	const own = extensions?.run(name, args);
 
 	if (own) return own;

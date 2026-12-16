@@ -7,15 +7,15 @@ export const skill_prefix = 'skill:';
 export function skill_command(
 	chat: Conversation,
 	info: AgentInfo | undefined,
-	command: string,
+	name: string,
 	args: string,
 ): ExtensionResult {
 	if (!info) throw new Error('Skills are unavailable in this mode.');
-	const name = command.slice(skill_prefix.length);
 
-	if (!name) throw new Error('Usage: /skill:name [request]');
+	if (!name) throw new Error(`Usage: /${skill_prefix}name [request]`);
+
 	const skill = skill_prompt(info, name, args);
-	const text = `/${command}` + (args ? ` ${args}` : '');
+	const text = `/${skill_prefix}${name}` + (args ? ` ${args}` : '');
 
 	// Clear the command and release the composer before starting the turn.
 	return {

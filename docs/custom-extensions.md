@@ -384,9 +384,9 @@ export default function (api: ExtensionApi) {
   clear it with `ctx.set_status('')`.
 - A panel takes focus while open. To edit the draft after a slash
   command, use `ctx.after_command(() => ctx.composer?.insert(text))`.
-  The [command handler](../apps/terminal/src/app.svelte) clears the
-  unchanged command first. Returning text from `run` shows a notice
-  instead of editing the draft.
+  The [command handler](../apps/terminal/src/commands/flow.svelte.ts)
+  clears the unchanged command first. Returning text from `run` shows
+  a notice instead of editing the draft.
 - Keys include `name`, `ctrl`, `meta`, `shift` and `kind`. Return
   `true` synchronously to consume a `press` or `repeat`. The first
   handler to claim it owns subsequent repeats and the `release`. Blur
