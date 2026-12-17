@@ -406,9 +406,13 @@ returns the [provider](../packages/domain/src/extension-agents.ts):
   The team schedules its turns and sends messages through the host's
   queue. Worktrees and optional sandbox providers return workspace
   handles, not credentials or the underlying workspace tools.
-- `peers(id, queue)` supplies a live inbox. The host opens and closes
-  the peer channel and reports session changes. The inbox delivers a
-  letter to the queue or consumes it before steering, not both.
+- `peers(host)` supplies an inbox and its transport. Use `host.self()`
+  for the current identity, `host.parse_identity` and
+  `host.parse_letter` for received data, `host.queue` for delivery and
+  `host.record` for receipts. The
+  [host](../packages/app/src/agent/session-peers.ts) signals session
+  changes with `switch_session(active)` and calls `close()` on
+  disconnect.
 
 The [host](../packages/app/src/agent/slot.ts) retains model selection,
 execution, session IDs and persistence. Register the picker command

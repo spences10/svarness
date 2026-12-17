@@ -47,12 +47,11 @@ toggles all of them. The
 and highlights fenced code blocks.
 
 Pending mail stays with its session across `/new` and `/resume` in the
-same process. Reloading or quitting discards undelivered mail.
-Discovery uses a private Unix socket directory per user, not per
-workspace. It is not available in the offline demo. See
-[peer-sockets.ts](../packages/local/src/peer-sockets.ts),
-[peer-channel.ts](../packages/local/src/peer-channel.ts) and
-[session-peers.ts](../packages/app/src/agent/session-peers.ts).
+same process. Reloading or quitting discards undelivered mail. The
+Agents extension supplies discovery and transport. The
+[host](../packages/app/src/agent/session-peers.ts) supplies session
+identity, queue access and delivery receipts. The offline demo does
+not connect to peers.
 
 ## Saved sessions
 

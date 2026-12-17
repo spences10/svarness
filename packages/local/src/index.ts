@@ -65,9 +65,7 @@ export {
 	type ReviewedBranch,
 } from './branch-review.ts';
 
-export { open_peer_channel } from './peer-channel.ts';
-
-export { peer_identity } from './peer-sockets.ts';
+export { peer_identity, peer_letter } from './peer-identity.ts';
 
 export {
 	open_worktree,
