@@ -1,12 +1,14 @@
-import type { Conversation } from '@svarness/core';
 import {
 	workflow_advice_name,
 	type ExtraTool,
 } from '@svarness/domain';
 import { case_name_pattern } from '@svarness/eval-case';
 import * as v from 'valibot';
-import type { AdviceServices, AppServices } from '../services.ts';
-import { eval_command, eval_guide } from './eval-command.ts';
+
+export type AdviceServices = {
+	eval_advice?(case_name?: string): Promise<string>;
+	model_history?(): string;
+};
 
 async function advice_text(
 	label: string,
@@ -22,39 +24,22 @@ async function advice_text(
 	}
 }
 
-const project_text = (services?: AdviceServices, name?: string) =>
-	advice_text('Project evals', () => services?.eval_advice?.(name));
+export const project_text = (
+	services: AdviceServices,
+	name?: string,
+) => advice_text('Project evals', () => services.eval_advice?.(name));
 
-async function recommendation(
-	services?: AdviceServices,
+export async function recommendation(
+	services: AdviceServices,
 	name?: string,
 ) {
 	const project = await project_text(services, name);
 
 	const history = await advice_text('Workspace history', () =>
-		services?.model_history?.(),
+		services.model_history?.(),
 	);
 
 	return `${project}\n\n${history}`;
-}
-
-export async function eval_request(
-	args: string,
-	chat: Conversation,
-	services?: AppServices,
-) {
-	const match = /^recommend(?:\s+(\S+))?$/.exec(args);
-
-	if (args && !match) return eval_command(args, chat, services);
-
-	if (match?.[1] && !case_name_pattern.test(match[1]))
-		return { kind: 'message' as const, text: eval_guide };
-
-	const text = match
-		? await recommendation(services, match[1])
-		: `${await project_text(services)}\n\n${eval_guide}\nAsk “Which model should I try for this project?”`;
-
-	return { kind: 'message' as const, text };
 }
 
 const advice_schema = v.strictObject({

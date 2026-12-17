@@ -76,9 +76,14 @@ switches.
   held Space or via `after_command` for `/talk`. `blur` and
   `on_dispose` cancel it. The package registers the command at load
   time.
-- [Workflows](../packages/app/src/extensions/workflow.ts): the host
-  passes the advice and replay tools and a way to read the current
-  conversation to the factory that registers `/eval`.
+- [Workflows](../packages/app/src/extensions/workflow.ts) registers
+  [`/eval`](../packages/app/src/commands/eval-command.ts) and the two
+  live tools. The command reads
+  [advice](../packages/app/src/commands/eval-advice.ts), lists masked
+  turn previews and
+  [saves cases](../packages/app/src/commands/eval-capture.ts). The
+  [replay tool](../packages/eval/src/workflow.ts) handles
+  verification, previews and paid runs.
 
 ## Terminal integration
 

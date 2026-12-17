@@ -1,21 +1,22 @@
-import { Conversation } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import type { AdviceServices } from '../services.ts';
-import { test_services } from '../test/services.ts';
-import { eval_request } from './eval-advice.ts';
+import type { AdviceServices } from './eval-advice.ts';
+import { eval_command } from './eval-command.ts';
 
-const chat = new Conversation({ model: { async reply() {} } });
 const project = 'Project evals · latest comparison';
 const history = 'Workspace history: tasks may differ.';
 
-async function ask(args: string, services: AdviceServices) {
-	const result = await eval_request(
-		args,
-		chat,
-		test_services(services),
-	);
+function ask(args: string, services: AdviceServices) {
+	const unexpected = () => {
+		throw new Error(
+			'Advice does not need access to turns or case writes.',
+		);
+	};
 
-	return result.text;
+	return eval_command(args, {
+		...services,
+		turns: unexpected,
+		save: unexpected,
+	});
 }
 
 test('/eval shows the latest comparison and next steps without querying sessions', async () => {
@@ -51,9 +52,19 @@ test('/eval recommend filters only project results, not workspace history', asyn
 	expect(await ask('recommend fix-login', services)).toBe(
 		`fix-login\n\n${history}`,
 	);
-	expect(await ask('recommend two words', services)).toContain(
-		'/eval recommend [case]',
-	);
+});
+
+test('unknown commands and invalid case names show usage', async () => {
+	for (const args of [
+		'list',
+		'save two words',
+		'recommend two words',
+		'recommend ../other',
+	]) {
+		const text = await ask(args, {});
+		expect(text).toStartWith('/eval save [name]');
+		expect(text).toContain('/eval recommend [case]');
+	}
 });
 
 test('an unavailable source does not hide the other evidence', async () => {

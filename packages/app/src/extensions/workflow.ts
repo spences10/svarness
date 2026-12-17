@@ -13,15 +13,17 @@ import {
 	type ObservabilityStore,
 } from '@svarness/observability';
 import {
-	eval_request,
 	workflow_tool,
+	type AdviceServices,
 } from '../commands/eval-advice.ts';
 import {
 	capture_turn,
+	eval_operations,
 	replay_turns,
-} from '../commands/eval-command.ts';
+} from '../commands/eval-capture.ts';
+import { eval_command } from '../commands/eval-command.ts';
 import { workflow_trace } from '../commands/workflow-trace.ts';
-import type { AdviceServices, AppServices } from '../services.ts';
+import type { AppServices } from '../services.ts';
 import { command_info, workflow_commands } from './commands.ts';
 import type { LiveContext } from './types.ts';
 
@@ -150,7 +152,7 @@ export function workflow_registration(
 				if (!session) throw new Error('Evals are unavailable.');
 				const { chat, services } = session;
 
-				return (await eval_request(args, chat, services)).text;
+				return eval_command(args, eval_operations(chat, services));
 			},
 		});
 	};
