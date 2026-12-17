@@ -6,6 +6,7 @@
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
+	import LogText from './log-text.svelte';
 	import { get_primitives } from './primitives.ts';
 
 	let {
@@ -58,20 +59,7 @@
 
 {#snippet output_text(body: typeof log.full)}
 	{#if body.text || !passed}
-		{#if body.spans.length}
-			<Text pre wrap fg={theme.text}
-				>{#each body.spans as span, i (i)}<Span {...span.style}
-						>{span.text}</Span
-					>{/each}</Text
-			>
-		{:else}
-			<Text
-				pre
-				wrap
-				fg={theme.text}
-				content={body.text || '(no output)'}
-			/>
-		{/if}
+		<LogText {body} {theme} wrap empty="(no output)" />
 	{/if}
 {/snippet}
 

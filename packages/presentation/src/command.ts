@@ -3,7 +3,11 @@ import type {
 	CommandRun,
 	FileChange,
 } from '@svarness/domain';
+import { ansi_spans, log_tail } from './ansi-spans.ts';
+import { clip_unbroken } from './clip-unbroken.ts';
 import { duration_text, line_noun, seconds } from './format.ts';
+import type { TextWidth } from './markdown-text.ts';
+import type { ThemeColors } from './theme.ts';
 
 const review_labels = {
 	pending: 'Awaiting review',
@@ -130,10 +134,20 @@ export const opens_failed = (run: CommandRun) =>
 	command_tone(run) === 'danger';
 
 export function output_tail(output: string, count: number) {
-	const lines = output.replace(/\n$/, '').split('\n');
+	const hidden =
+		count > 0 ? Math.max(0, output_line_count(output) - count) : 0;
 
-	if (!output) return { lines: [], hidden: 0 };
-	const shown = count > 0 ? lines.slice(-count) : lines;
+	function body(
+		theme: ThemeColors,
+		width: number,
+		measure: TextWidth,
+	) {
+		const spans = ansi_spans(output.replace(/\n$/, ''), theme);
 
-	return { lines: shown, hidden: lines.length - shown.length };
+		return log_tail(spans, hidden, (line) =>
+			clip_unbroken(line, width, measure),
+		);
+	}
+
+	return { hidden, body };
 }

@@ -1,16 +1,15 @@
+import type { AnsiSpan } from './ansi-spans.ts';
+import { clip_segments } from './code-lines.ts';
+import type { TextWidth } from './markdown-text.ts';
+
 export function clip_unbroken(
-	line: string,
+	line: AnsiSpan[],
 	width: number,
-	measure: (text: string) => number = (text) => text.length,
-): string {
-	if (measure(line) <= width || /\s/.test(line.slice(2))) return line;
+	measure?: TextWidth,
+) {
+	const text = line.map((span) => span.text).join('');
 
-	let out = '';
-
-	for (const ch of line) {
-		if (measure(out + ch) > width - 1) break;
-		out += ch;
-	}
-
-	return out + '…';
+	return /\s/.test(text.slice(2))
+		? line
+		: clip_segments(line, width, measure);
 }

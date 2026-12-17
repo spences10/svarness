@@ -2,7 +2,6 @@
 	import type { DirectiveArgs } from '@svarness/directives';
 	import {
 		clip_segments,
-		clip_unbroken,
 		command_tone,
 		flip,
 		is_open,
@@ -17,6 +16,7 @@
 	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
+	import LogText from './log-text.svelte';
 	import { get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply-parts.ts';
 
@@ -47,14 +47,6 @@
 
 		return clip_segments(row.segments, width, text_width);
 	}
-
-	const plain = $derived.by(() => {
-		const cells = room();
-
-		return tail.lines.map((line) =>
-			clip_unbroken(line, cells, text_width),
-		);
-	});
 </script>
 
 {#if run}
@@ -111,7 +103,10 @@
 							>
 						{/each}
 					{:else}
-						<Text fg={theme.text} pre content={plain.join('\n')} />
+						<LogText
+							body={tail.body(theme, room(), text_width)}
+							{theme}
+						/>
 					{/if}
 				</Box>
 			{/if}
