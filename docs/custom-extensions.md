@@ -569,7 +569,8 @@ its scope. This does not isolate code running as you. The
   [`shown` text](../packages/core/src/extra-tools.ts) for the reply.
   [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
   to scripts too (`codemode: 'also'`) or only to scripts
-  (`codemode: 'only'`).
+  (`codemode: 'only'`). Set `inherit: false` to keep the tool out of
+  child conversations in the same checkout.
 - `api.interactive` is false in print mode, including piped input. A
   tool source can return `[]` when it needs a live terminal.
 - Inside `run`, `api.ui(signal)` gives the tool the same prompts as

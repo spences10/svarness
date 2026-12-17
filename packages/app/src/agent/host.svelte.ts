@@ -77,7 +77,6 @@ export function create_team(
 		branches: options.branches,
 		branch_prompt: options.branch_prompt,
 		ask_merge: options.ask_merge,
-		failure_wait_ms: options.failure_wait_ms,
 		on_turn_end: options.on_turn_end,
 		limit() {
 			const value = Math.floor(options.limit?.() ?? NaN);

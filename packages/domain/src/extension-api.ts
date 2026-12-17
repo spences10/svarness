@@ -312,6 +312,7 @@ export type ExtensionTool = {
 	description: string;
 	parameters: ExtensionJsonObject;
 	codemode?: 'also' | 'only';
+	inherit?: boolean;
 	group?: { name: string; summary: string };
 	run(
 		args: ExtensionJsonObject,
