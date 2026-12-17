@@ -115,6 +115,7 @@ export type ExtensionPrompt = {
 	| { kind: 'busy' }
 	| {
 			kind: 'feed';
+			selectable?: boolean;
 			empty?: string;
 			subscribe(
 				publish: (rows?: readonly ExtensionFeedRow[]) => void,

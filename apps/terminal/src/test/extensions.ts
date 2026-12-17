@@ -71,6 +71,7 @@ export async function render_extension(
 
 	return {
 		keys: ui.mockInput,
+		mouse: ui.mockMouse,
 		frame: (text: string) => ui.waitForFrame((s) => s.includes(text)),
 		gone: (text: string) => ui.waitForFrame((s) => !s.includes(text)),
 	};

@@ -21,7 +21,7 @@
 		answer,
 	}: {
 		spec: ExtensionFeed;
-		answer: () => void;
+		answer: (id?: string) => void;
 	} & PanelProps = $props();
 
 	const { Text, on_key } = get_primitives();
@@ -38,6 +38,7 @@
 	let rows = $state.raw<readonly ExtensionFeedRow[]>([]);
 	let selected = $state<string>();
 	let expanded = $state(false);
+	let dismissed = false;
 	let error = $state('');
 
 	const index = $derived(
@@ -48,6 +49,7 @@
 	);
 
 	const current = $derived(rows[index]);
+	const action = $derived(spec.selectable ? 'choose' : 'expand');
 	const count = $derived(Math.max(1, dimensions.height - 7));
 	const start = $derived(picker_start(index, count));
 
@@ -67,10 +69,14 @@
 					return;
 				}
 
+				if (spec.selectable) selected = current?.id;
 				error = '';
 				rows = parsed.output;
 
-				if (selected && !rows.some((row) => row.id === selected)) {
+				if (
+					selected !== undefined &&
+					!rows.some((row) => row.id === selected)
+				) {
 					selected = undefined;
 					expanded = false;
 				}
@@ -101,13 +107,18 @@
 		selected = next > 0 ? rows[next]?.id : undefined;
 	}
 
-	function toggle(row: ExtensionFeedRow) {
+	function activate(row: ExtensionFeedRow) {
+		if (dismissed) return;
+
+		if (spec.selectable) return answer(row.id);
 		selected = row.id;
 		expanded = !expanded;
 	}
 
 	on_key((key) => {
-		if (key.name === 'return' && current) toggle(current);
+		if (error) return false;
+
+		if (key.name === 'return' && current) activate(current);
 		else if (expanded) return false;
 		else if (key.name === 'up') move(-1);
 		else if (key.name === 'down') move(1);
@@ -124,13 +135,16 @@
 	onclose={answer}
 	onmove={expanded ? undefined : move}
 	onback={() => {
-		if (!expanded) return false;
+		if (!expanded) {
+			dismissed = true;
+			return false;
+		}
 		expanded = false;
 		return true;
 	}}
 	footer={expanded
 		? '↑↓ scroll · Esc back'
-		: '↑↓ move · Enter expand · Esc close'}
+		: `↑↓ move · Enter ${action} · Esc close`}
 >
 	{#snippet children(width)}
 		{#if error}
@@ -139,7 +153,7 @@
 			<Text
 				fg={theme.accent}
 				wrap
-				onclick={() => toggle(current)}
+				onclick={() => activate(current)}
 				content={'⌄ ' + current.label}
 			/>
 			<Text fg={theme.text} pre wrap content={current.detail} />
@@ -149,7 +163,7 @@
 				<Text
 					fg={active ? theme.accent : theme.text}
 					pre
-					onclick={() => toggle(row)}
+					onclick={() => activate(row)}
 					content={clip_line(
 						(active ? '› ' : '  ') + row.label,
 						width,
