@@ -46,6 +46,7 @@ export type Architecture = {
 	): { block: boolean; text: string } | undefined;
 	before_shell(): () => { notes: string[]; issues: string[] };
 	unresolved(): string[];
+	review_changes?(paths: readonly string[]): string | undefined;
 };
 
 function report_text(
@@ -160,13 +161,16 @@ export default function architecture(api: ArchitectureApi) {
 		if (replacement) return { text: replacement };
 	});
 
-	api.on('files_changed', () => {
+	api.on('files_changed', ({ files }) => {
 		if (!api.trusted()) return;
 		const issues = project.unresolved();
+		const note = project.review_changes?.(files);
 
 		if (issues.length)
-			return ['*Unresolved architecture review*', ...issues].join(
-				'\n',
-			);
+			issues.unshift('*Unresolved architecture review*');
+
+		if (note) issues.push(note);
+
+		if (issues.length) return issues.join('\n');
 	});
 }

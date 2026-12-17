@@ -28,6 +28,21 @@ The terminal and dashboard render different interfaces. Share the
 facts and decisions they use, not necessarily the words or controls.
 See `.agents/skills/one-source/SKILL.md`.
 
+## Extension ownership
+
+The host owns the public API, loading, shared services and rendering.
+Each top-level `extensions/*` package owns its feature, commands,
+settings, policy, dependencies and tests. It consumes the published
+`svarness` API, not host source. The host never imports, depends on or
+bundles these packages. `apps/terminal/src/extensions` is host code.
+`.svarness/extensions` contains project tooling, not distributed
+features.
+
+Use `extension-boundaries` for ownership decisions. A change touching
+both sides needs review, not automatic rejection. The mechanical
+checks live in `tools/checks/extension-boundaries.ts`; see
+`.github/workflows/ci.yml` for isolated builds.
+
 ## Checks
 
 `pnpm run check` checks lint, formatting, types, architecture and
@@ -60,21 +75,22 @@ exceptions are listed with a reason in `tools/checks/drift-policy.ts`.
 Skills live in `.agents/skills/<skill>/SKILL.md`. Load the matching
 skill before the work:
 
-| Task                                                 | Skill             |
-| ---------------------------------------------------- | ----------------- |
-| Write, plan or assess any code                       | `whole-project`   |
-| Propose, add or review a restriction or special case | `edge-cases`      |
-| Add or move a shared type, limit, decision or label  | `one-source`      |
-| Simplify tests or remove duplicate test setup        | `test-cleanup`    |
-| Check for drift after a large feature, or on request | `drift-audit`     |
-| Commit work                                          | `commit-groups`   |
-| Brief subagents, open, review or rebase PRs          | `subagent-prs`    |
-| Propose or change a feature, tool, setting or policy | `harness-design`  |
-| Change terminal UI, dashboard or website reels       | `ui-check`        |
-| Add, review or exempt a Svelte `$effect`             | `svelte-effects`  |
-| Read or write docs                                   | `docs-not-rules`  |
-| Improve the harness from traces and evals            | `harness-evals`   |
-| Compare Pi releases with local implementations       | `upstream-review` |
+| Task                                                 | Skill                  |
+| ---------------------------------------------------- | ---------------------- |
+| Write, plan or assess any code                       | `whole-project`        |
+| Propose, add or review a restriction or special case | `edge-cases`           |
+| Add or move a shared type, limit, decision or label  | `one-source`           |
+| Simplify tests or remove duplicate test setup        | `test-cleanup`         |
+| Check for drift after a large feature, or on request | `drift-audit`          |
+| Commit work                                          | `commit-groups`        |
+| Brief subagents, open, review or rebase PRs          | `subagent-prs`         |
+| Propose or change a feature, tool, setting or policy | `harness-design`       |
+| Change an extension, its host API or packaging       | `extension-boundaries` |
+| Change terminal UI, dashboard or website reels       | `ui-check`             |
+| Add, review or exempt a Svelte `$effect`             | `svelte-effects`       |
+| Read or write docs                                   | `docs-not-rules`       |
+| Improve the harness from traces and evals            | `harness-evals`        |
+| Compare Pi releases with local implementations       | `upstream-review`      |
 
 Skill metadata: `name` matches the folder; `description` is one line,
 starts with "Use when", and has `# prettier-ignore` above it. A skill

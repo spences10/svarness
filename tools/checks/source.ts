@@ -5,6 +5,7 @@ import * as v from 'valibot';
 const offsets = v.object({ start: v.number(), end: v.number() });
 
 export type SourceImport = {
+	asset?: boolean;
 	specifier: string;
 	line: number;
 };
@@ -66,6 +67,15 @@ export function collect_imports(file: string, source: string) {
 
 	for (const region of script_regions(file, source)) {
 		const parsed = region.parsed;
+		const directories = new Set(['import.meta.dirname', '__dirname']);
+
+		function asset(node: ts.Node, specifier: string) {
+			imports.push({
+				asset: true,
+				specifier,
+				line: line_of(source, region, node),
+			});
+		}
 
 		function visit(node: ts.Node) {
 			let specifier: ts.Expression | undefined;
@@ -75,11 +85,48 @@ export function collect_imports(file: string, source: string) {
 				ts.isExportDeclaration(node)
 			) {
 				specifier = node.moduleSpecifier;
+			} else if (ts.isExternalModuleReference(node)) {
+				specifier = node.expression;
+			} else if (
+				ts.isNewExpression(node) &&
+				ts.isIdentifier(node.expression) &&
+				node.expression.text === 'URL' &&
+				node.arguments?.[1]?.getText(parsed) === 'import.meta.url'
+			) {
+				const path = node.arguments[0];
+
+				if (ts.isStringLiteralLike(path)) asset(path, path.text);
+			} else if (
+				ts.isVariableDeclaration(node) &&
+				node.initializer?.getText(parsed) === 'import.meta.dirname'
+			) {
+				directories.add(node.name.getText(parsed));
+			} else if (
+				ts.isCallExpression(node) &&
+				['join', 'resolve', 'path.join', 'path.resolve'].includes(
+					node.expression.getText(parsed),
+				) &&
+				directories.has(node.arguments[0]?.getText(parsed))
+			) {
+				const parts: string[] = [];
+
+				for (const arg of node.arguments.slice(1)) {
+					if (!ts.isStringLiteralLike(arg)) break;
+					parts.push(arg.text);
+				}
+
+				if (parts.length) asset(node, './' + parts.join('/'));
 			} else if (
 				ts.isCallExpression(node) &&
 				(node.expression.kind === ts.SyntaxKind.ImportKeyword ||
 					(ts.isIdentifier(node.expression) &&
-						node.expression.text === 'require'))
+						node.expression.text === 'require') ||
+					(ts.isPropertyAccessExpression(node.expression) &&
+						[
+							'require.resolve',
+							'import.meta.resolve',
+							'import.meta.glob',
+						].includes(node.expression.getText(parsed))))
 			) {
 				specifier = node.arguments[0];
 			} else if (

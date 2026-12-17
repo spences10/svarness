@@ -48,7 +48,8 @@
 		"valibot": "catalog:",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
-		"vitest": "catalog:"
+		"vitest": "catalog:",
+		"yaml": "catalog:"
 	},
 	"devEngines": {
 		"runtime": {

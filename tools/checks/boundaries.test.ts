@@ -74,6 +74,144 @@ function fixture(
 const messages = (root: string) =>
 	inspect_boundaries(root).issues.map((issue) => issue.message);
 
+const addon = 'extensions/notes/package.json';
+const standalone = JSON.stringify({ name: '@example/notes' });
+
+test('a standalone package can use public types, its own files and npm dependencies', () => {
+	const root = fixture({
+		[addon]: JSON.stringify({
+			name: '@example/notes',
+			devDependencies: { svarness: '^1', typescript: '^6' },
+			svarness: { extensions: ['./dist/index.js'] },
+		}),
+		'extensions/notes/src/index.ts':
+			"import type { ExtensionApi } from 'svarness'; import './format.ts';",
+		'apps/terminal/src/extensions/index.ts': "import './user.ts';",
+		'.svarness/extensions/local.ts':
+			"import '../../packages/app/src/local.ts';",
+		'pnpm-workspace.yaml': 'packages: [apps/*, packages/*]',
+	});
+
+	expect(messages(root)).toEqual([]);
+});
+
+test.each([
+	[
+		'extensions/notes/index.mts',
+		"import type { T } from '@svarness/domain';",
+		'public svarness',
+	],
+	[
+		'extensions/notes/view.svelte',
+		`<script>import 'svarness/dist/private.js'</script>`,
+		'public svarness',
+	],
+	[
+		'extensions/notes/src/index.cjs',
+		"require('../../../packages/app/src/tool')",
+		'inside their package',
+	],
+	[
+		'extensions/notes/index.ts',
+		"export * from '../other/api.js';",
+		'inside their package',
+	],
+	[
+		'extensions/notes/tsconfig.json',
+		'{"compilerOptions":{"paths":{"hidden":["../../packages/app/*"]}}}',
+		'inside their package',
+	],
+	[
+		'apps/terminal/src/index.ts',
+		"import('@example/notes/command')",
+		'independent',
+	],
+	[
+		'scripts/bundle.mjs',
+		"new URL('../extensions/notes/', import.meta.url)",
+		'bundle extension',
+	],
+	[
+		'apps/terminal/build.ts',
+		"const root = import.meta.dirname; join(root, '../..', 'extensions', 'notes');",
+		'bundle extension',
+	],
+	[
+		'vite.config.ts',
+		"import.meta.glob('./extensions/*/src/*.ts')",
+		'bundle extension',
+	],
+	[
+		'pnpm-workspace.yaml',
+		'packages: [apps/*, extensions/*]',
+		'host workspace',
+	],
+])('checks extension boundaries in %s', (file, source, message) => {
+	const root = fixture({ [addon]: standalone, [file]: source });
+	expect(inspect_boundaries(root).issues).toContainEqual(
+		expect.objectContaining({
+			file,
+			line: 1,
+			message: expect.stringContaining(message),
+		}),
+	);
+});
+
+test.each([
+	[
+		'dependencies',
+		{ alias: 'npm:@svarness/core@1' },
+		'public svarness',
+	],
+	[
+		'peerDependencies',
+		{ '@svarness/domain': '*' },
+		'public svarness',
+	],
+	[
+		'devDependencies',
+		{ svarness: 'workspace:^' },
+		'workspace dependencies',
+	],
+	[
+		'optionalDependencies',
+		{ alias: 'file:../../apps/terminal' },
+		'inside their package',
+	],
+])('checks extension %s', (field, dependencies, expected) => {
+	const root = fixture({
+		[addon]: JSON.stringify({
+			name: 'third-party',
+			[field]: dependencies,
+		}),
+	});
+
+	expect(messages(root)).toContainEqual(
+		expect.stringContaining(expected),
+	);
+});
+
+test('the host cannot depend on, alias or bundle an independent package', () => {
+	const root = fixture(
+		{ [addon]: standalone },
+		{
+			'': {
+				dependencies: { alias: 'npm:@example/notes@^1' },
+				devDependencies: { '@example/notes': '1.0.0' },
+				bundledDependencies: ['@example/notes'],
+				files: ['extensions/notes'],
+			},
+		},
+	);
+
+	expect(
+		messages(root).filter((text) => text.includes('independent')),
+	).toHaveLength(3);
+	expect(messages(root)).toContainEqual(
+		expect.stringContaining('bundle extension'),
+	);
+});
+
 test('accepts the dependency direction of the policy', () => {
 	const root = fixture({
 		'packages/presentation/src/index.ts': [

@@ -144,6 +144,46 @@ await test('identical concurrent commands keep separate reports through cloned h
 
 const path = 'packages/app/src/queue.ts';
 
+await test('file and shell edits use the same extension policy and mixed changes only advise', async (t) => {
+	const { seed, write, before, after, report } = await workspace(t);
+	const entry = 'extensions/notes/src/index.ts';
+	const manifest = 'extensions/notes/package.json';
+	seed(manifest, JSON.stringify({ name: 'note-tools' }));
+	contains(
+		await write(entry, "import '@svarness/core';"),
+		'public svarness',
+	);
+	contains(await write(path, "import 'note-tools';"), 'independent');
+	contains(
+		await write(
+			manifest,
+			JSON.stringify({
+				name: 'note-tools',
+				devDependencies: { svarness: 'workspace:*' },
+			}),
+		),
+		'workspace dependencies',
+	);
+	const ok = "import type { ExtensionApi } from 'svarness';";
+	assert.equal(await write(entry, ok), undefined);
+	assert.equal(await report([entry]), undefined);
+	contains(await report([entry, path]), 'Host and extension changes');
+
+	const command = {
+		name: 'run_command',
+		input: { command: 'generate' },
+	};
+
+	await before(command);
+	seed(path, 'export {};');
+	seed(entry, "import '../../../packages/domain';");
+	const result = await after(command);
+	contains(result, 'inside their package');
+	contains(result, 'Host and extension changes');
+	seed(entry, ok);
+	assert.equal(await report([entry]), undefined);
+});
+
 await test('finds a possible owner before writing and stops a duplicate even in a short file', async (t) => {
 	const { seed, write, lookup, before } = await workspace(t);
 	const owner = 'packages/rules/src/queue.ts';
