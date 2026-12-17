@@ -1,5 +1,110 @@
 # svarness
 
+## 0.16.0
+
+### Minor Changes
+
+- 08905a4: Agent providers now supply their own peer transport through
+  `peers(host)`. The host supplies session identity, queues and
+  delivery receipts.
+- 0602ec6: Select live sessions, agents and room recipients alongside
+  files in the `@` picker. Manage rooms with `/room` or `/room list`
+  and see the active room on the composer.
+- 172407a: Extensions can register messaging and mention providers.
+  Collaboration uses the public API for rooms, replies and shared
+  plans.
+- 63cfb6e: Share `/room` membership, posts and replies across sessions
+  and pick up offline messages on resume.
+- 713babd: Let slash commands call registered extension tools by name
+  with `ctx.session.call_tool(name, input?)`.
+- 5168243: Extensions can use `api.helpers.diagnostics_report` to show
+  collapsible language server diagnostics after edits.
+- 28d278c: Extensions in the same runtime can exchange JSON values
+  with `api.events.on` and `api.events.emit`. Listeners get separate
+  copies.
+- ec491b0: Extensions can use `api.register_redactions` to mask
+  runtime credentials in logs. Large credentials no longer cause
+  pattern errors that can reveal other secrets.
+- 99e3207: Let extension commands list configured models with
+  `ctx.session.models()` without exposing credentials or making a
+  model request.
+- 28d278c: Extensions can subscribe to `session_start` and
+  `session_end` with `api.on` and cancel work when the user changes
+  sessions or exits.
+- 99e3207: Extension commands can read current session totals with
+  `ctx.session.usage()` without making a model request.
+- b321bc6: Extensions can register editable text and number settings
+  in F2 with `api.register_setting`. Validated edits save per
+  extension and take effect without a reload.
+- b321bc6: Extensions can save nonsecret JSON with `ctx.storage.get`,
+  `ctx.storage.set` and `ctx.storage.delete`. Each entry keeps its own
+  values across package updates.
+- 9bf659a: Extensions can check `api.interactive` and validate
+  questions with `api.helpers.form` before opening a form.
+- b47c981: Follow room threads live with `/room history` and show
+  updating lists from user extensions.
+- eeadd91: Peer messages now wake idle sessions and join running
+  replies after the current tool calls.
+- 735a7ca: Extensions can publish live F2 toggles and open sign-in
+  links. MCP keeps existing server choices and OAuth credentials.
+- 42b8029: Extensions can now supply sandbox workspaces for agents,
+  image probe results for F2 and per-agent usage.
+- b4dfe88: Extensions can list sandbox providers registered by other
+  extensions using `api.sandbox_providers()`.
+- 3c6fe8a: Extensions can set `selectable: true` on a live feed in
+  `ctx.ui.panel` to return the chosen row's ID instead of expanding
+  its details.
+- fd4e1ea: Track goals, assignments, dependencies and decisions in a
+  shared room plan with targeted updates.
+- d1d93a1: Extensions can use `api.helpers.private_file` to read and
+  write protected configuration files. Talk keeps existing settings
+  and keys.
+- 33700ee: Reply to specific team messages, read saved mail after
+  restarting and track delivery per recipient.
+- e69f09b: Tool hooks can match a call to its result using
+  `ctx.call_token` as a `WeakMap` key. Each listener still receives
+  its own copy of the input.
+- a911d99: Extension tools can set `inherit: false` to stay out of
+  child conversations.
+- 8c6cb0b: The CLI no longer bundles the eight feature extensions.
+  Install the extensions you use separately.
+- 8a5b3c7: Register workflow commands and tools through the standard
+  extension API. Use `api.replay.tool` for host-controlled replay
+  execution.
+
+### Patch Changes
+
+- aa62625: Agents can send messages directly. Addressed status updates
+  reach their recipients as messages; unaddressed progress stays
+  quiet.
+- 53060cd: Shell output, trace details and failure reports show ANSI
+  colours instead of raw escape codes.
+- 5efe755: Fix a database lock error that could lose a reply when two
+  sessions saved at once.
+- 26c4bd1: Folder extensions use each entry’s path for settings and
+  switches. Recheck disabled extensions in F2 after upgrading.
+- a5ec58d: Use F2 → Extensions and `/reload` to enable or disable
+  model questions like any other extension.
+- 75c133e: Drag-to-copy and right-click paste now use OpenTUI’s native
+  clipboard instead of external commands. On WSL, copying avoids X11
+  writes.
+- 257b8c7: Expand a peer message to read its text and highlighted code
+  instead of raw JSON.
+- 3e15362: Keep stored sandbox keys masked in logs without loading the
+  sandbox manager or providers.
+- 1ca47bf: Use the extension API to protect existing sandbox keys
+  without creating an empty credentials file.
+- 07d0b31: Share the list of personal files with sandbox management
+  only when Sandbox user files is on.
+- 7ecead7: Build and test the Ask User extension independently and
+  check it against the public CLI types.
+- e34215e: Build, test and pack the Language Servers extension outside
+  the svarness workspace.
+- 3bb5eb2: Build, test and pack Talk without the workspace dependency
+  catalog or root tooling.
+- 25f43ab: Separate `/eval` command parsing and model advice from
+  session access and case storage.
+
 ## 0.15.0
 
 ### Minor Changes
