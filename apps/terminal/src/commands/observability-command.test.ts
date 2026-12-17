@@ -20,6 +20,7 @@ import {
 	themes,
 } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
+import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import { frame_with, retry_frame_waits } from '../test/frames.ts';
@@ -227,7 +228,7 @@ function busy_week(log = store()) {
 
 		const error =
 			i < 5
-				? `Failure ${i}: the requested file was not found.\nPlease verify its path in the workspace and try again.`
+				? `\x1b[33mFailure ${i}\x1b[0m: the requested file was not found.\nPlease verify its path in the workspace and try again.`
 				: undefined;
 
 		log.record(
@@ -353,7 +354,18 @@ for (const [width, height] of [
 
 			ui.mockInput.pressKey('END', { ctrl: true });
 			await ui.renderOnce();
-			expect(ui.captureCharFrame()).toContain('Failure 0:');
+			const report = ui.captureCharFrame();
+			expect(report).toContain('Failure 0:');
+			expect(report).not.toContain('[33m');
+
+			const failure = ui
+				.captureSpans()
+				.lines.flatMap((row) => row.spans)
+				.find((span) => span.text.trim() === 'Failure 0');
+
+			expect(failure?.fg.toInts()).toEqual(
+				RGBA.fromHex(themes[0].warning).toInts(),
+			);
 		} finally {
 			await ui.dispose();
 		}
@@ -402,7 +414,11 @@ for (const width of [40, 120]) {
 			await see('running');
 			await keys.typeText('p');
 			await see('Session trace · Paused');
-			log.record(where, 0, tool('read', now, 500, 'File missing'));
+			log.record(
+				where,
+				0,
+				tool('read', now, 500, 'File \x1b[33mmiss\x1b[0ming'),
+			);
 			await ui.renderOnce();
 			expect(ui.captureCharFrame()).toContain('running');
 			await keys.typeText('p');
@@ -412,7 +428,7 @@ for (const width of [40, 120]) {
 			await keys.typeText('f');
 			expect(await see('f all')).not.toContain('request');
 			keys.pressEnter();
-			await see('File missing');
+			expect(await see('File missing')).not.toContain('[33m');
 			keys.pressEscape();
 			await see('Session trace · Live');
 			await keys.typeText('f');

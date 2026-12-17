@@ -10,6 +10,7 @@
 		span_unfinished_text,
 	} from '@svarness/presentation';
 	import HighlightedCode from '../highlighted-code.svelte';
+	import LogText from '../log-text.svelte';
 	import SpanEvents from '../primitives/span-events.svelte';
 
 	let { span }: { span: TraceSpanDetail } = $props();
@@ -87,7 +88,9 @@
 	{/if}
 	{#if span.error_text}
 		<h3>Error</h3>
-		<pre class="trace-text danger">{span.error_text}</pre>
+		<pre class="trace-text danger"><LogText
+				text={span.error_text}
+			/></pre>
 	{/if}
 	{#if span.arguments}
 		<h3>{span.kind === 'check' ? 'Command' : 'Arguments'}</h3>
@@ -98,10 +101,10 @@
 	{/if}
 	{#if span.output !== null && span.output !== span.error_text}
 		<h3>Output</h3>
-		<pre class="trace-text"><HighlightedCode
-				code={span.output}
-				{language}
-			/></pre>
+		<pre class="trace-text">{#if language}<HighlightedCode
+					code={span.output}
+					{language}
+				/>{:else}<LogText text={span.output} />{/if}</pre>
 	{/if}
 	<SpanEvents {span} />
 	{#if span.truncated}

@@ -8,8 +8,10 @@
 		no_failures_text,
 		observability_empty,
 		percent_text,
+		plain_log,
 		trace_hash,
 	} from '@svarness/presentation';
+	import LogText from '../log-text.svelte';
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import ToolChart from '../primitives/tool-chart.svelte';
@@ -84,7 +86,7 @@
 					f.session_id,
 					f.turn_id,
 					f.call_id,
-					f.error_text,
+					plain_log(f.error_text),
 				].some((part) => part.toLowerCase().includes(needle)),
 		);
 	});
@@ -165,8 +167,10 @@
 													8,
 												)} · turn {f.turn_id.slice(0, 8)} · call {f.call_id}</small
 											>
-											<pre>{f.error_text ||
-													'No error output recorded.'}</pre>
+											<pre><LogText
+													text={f.error_text ||
+														'No error output recorded.'}
+												/></pre>
 										</a>
 									{/snippet}
 								</Trigger>

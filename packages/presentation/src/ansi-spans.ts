@@ -1,6 +1,16 @@
 import ansi_regex from 'ansi-regex';
 import type { ThemeColors } from './theme.ts';
 
+const roles = {
+	accent: 'accent',
+	danger: 'danger',
+	muted: 'muted',
+	success: 'success',
+	warning: 'warning',
+} as const;
+
+type AnsiColors = Pick<ThemeColors, keyof typeof roles>;
+
 type AnsiStyle = {
 	fg?: string;
 	bg?: string;
@@ -9,7 +19,7 @@ type AnsiStyle = {
 	strike?: boolean;
 };
 
-export type CheckSpan = { text: string; style?: AnsiStyle };
+export type AnsiSpan = { text: string; style?: AnsiStyle };
 
 function hex_rgb(r: number, g: number, b: number) {
 	const channels = [r, g, b];
@@ -22,7 +32,7 @@ function hex_rgb(r: number, g: number, b: number) {
 	);
 }
 
-function ansi_palette(theme: ThemeColors) {
+function ansi_palette(theme: AnsiColors) {
 	return [
 		'#000000',
 		theme.danger,
@@ -113,8 +123,11 @@ function apply_sgr(
 	return state;
 }
 
-export function ansi_spans(output: string, theme: ThemeColors) {
-	const spans: CheckSpan[] = [];
+export function ansi_spans(
+	output: string,
+	theme: AnsiColors = roles,
+) {
+	const spans: AnsiSpan[] = [];
 	const palette = ansi_palette(theme);
 	let state: SgrState = {};
 	let start = 0;
@@ -148,4 +161,71 @@ export function ansi_spans(output: string, theme: ThemeColors) {
 	emit(output.length);
 
 	return spans;
+}
+
+export function log_body(spans: AnsiSpan[]) {
+	const text = spans.map((span) => span.text).join('');
+
+	return {
+		text,
+		spans: spans.some((span) => span.style) ? spans : [],
+	};
+}
+
+export type LogBody = ReturnType<typeof log_body>;
+
+export function ansi_log(text: string, theme: AnsiColors) {
+	return log_body(ansi_spans(text, theme));
+}
+
+export const plain_log = (text: string) =>
+	text.replace(ansi_regex(), '');
+
+export function themed_log(spans: AnsiSpan[], theme: AnsiColors) {
+	const is_role = (value: string): value is keyof AnsiColors =>
+		Object.hasOwn(roles, value);
+
+	const color = (value?: string) =>
+		value && is_role(value) ? theme[value] : value;
+
+	return log_body(
+		spans.map(({ text, style }) => ({
+			text,
+			style: style && {
+				...style,
+				fg: color(style.fg),
+				bg: color(style.bg),
+			},
+		})),
+	);
+}
+
+export function log_tail(
+	spans: AnsiSpan[],
+	start: number,
+	clip: (line: AnsiSpan[]) => AnsiSpan[],
+	remaining = Infinity,
+) {
+	const lines: AnsiSpan[][] = [[]];
+
+	for (const { text, style } of spans) {
+		if (!remaining) break;
+		text
+			.slice(0, remaining)
+			.split('\n')
+			.forEach((part, i) => {
+				if (i) lines.push([]);
+
+				if (part) lines[lines.length - 1].push({ text: part, style });
+			});
+		remaining -= Math.min(text.length, remaining);
+	}
+
+	const result: AnsiSpan[] = [];
+	lines.slice(start).forEach((line, i) => {
+		if (i) result.push({ text: '\n' });
+		result.push(...clip(line));
+	});
+
+	return log_body(result);
 }

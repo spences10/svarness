@@ -78,8 +78,11 @@ trigger these hooks.
   with a known extension, a zero exit and fewer than 16,384 UTF-16
   code units of output. A `cat -n` line-number gutter is kept muted
   and is not coloured. A pipe, a redirect, a glob, a variable, several
-  files or any other command shows plain output
+  files or any other command skips source highlighting
   (`packages/presentation/src/command-source.ts`).
+- Other command output displays ANSI colours and styles, including
+  colours set on earlier lines hidden by the fold
+  (`packages/presentation/src/ansi-spans.ts`).
 - Telemetry (`command_runs`) keeps the command, status, exit code and
   timing, never output.
 

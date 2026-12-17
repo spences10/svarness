@@ -15,6 +15,8 @@ import type {
 } from '@svarness/presentation';
 import {
 	ago,
+	ansi_spans,
+	clip_segments,
 	compact,
 	default_observability_range,
 	duration_text,
@@ -32,7 +34,6 @@ import {
 	wrap_pieces,
 } from '@svarness/presentation';
 import type { AppServices } from '../services.ts';
-import { clip_label } from '../status.ts';
 import { string_width } from '../string-width.ts';
 import type { Choice } from './commands.ts';
 
@@ -62,20 +63,26 @@ function wrap_error(
 	head: string,
 	error: string,
 	width: number,
-): string[] {
+): NoticePart[][] {
 	const lines = wrap_pieces(
-		[{ text: head + error, style: {} }],
+		ansi_spans(head + error).map(({ text, style = {} }) => ({
+			text,
+			style,
+		})),
 		width - error_indent.length,
 		string_width,
 	);
 
 	return lines.slice(0, error_lines).map(({ pieces }, i) => {
-		const line =
-			(i ? error_indent : '') + pieces.map((p) => p.text).join('');
+		if (i) pieces.unshift({ text: error_indent, style: {} });
 
-		return i === error_lines - 1 && lines.length > error_lines
-			? clip_label(line + '…', width)
-			: line;
+		if (i === error_lines - 1 && lines.length > error_lines)
+			pieces.push({ text: '…', style: {} });
+
+		return clip_segments(pieces, width, string_width).map((part) => ({
+			...part,
+			role: 'failure',
+		}));
 	});
 }
 
@@ -340,9 +347,7 @@ export function observability_notice(
 
 					const head = `${ago(f.ts, now)} · ${table_name(f.tool_name)} · `;
 
-					return wrap_error(head, error, notice_width(columns)).map(
-						(line) => report_row(line, 'failure'),
-					);
+					return wrap_error(head, error, notice_width(columns));
 				})
 			: [report_row(no_failures_text)]),
 	];

@@ -150,6 +150,38 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 	expect(again).not.toContain('row 30');
 });
 
+test.each([44, 110])(
+	'failed shell output keeps ANSI colours across folded lines at %i columns',
+	async (width) => {
+		const output = `\x1b[31m${lines(14)}1 failed\x1b[39m | \x1b[32m64 passed\x1b[39m\n`;
+
+		await using ui = await commands(
+			{ test: { output, exit_code: 1 } },
+			width,
+		);
+
+		await ask(ui);
+		const open = await ui.frame('64 passed');
+		expect(open).toContain('earlier lines');
+		expect(open).toContain('1 failed | 64 passed');
+		expect(open).not.toContain('[39m');
+
+		const spans = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans);
+
+		const colour = (text: string) =>
+			spans.find((s) => s.text.trim() === text)?.fg.toInts();
+
+		expect(colour('1 failed')).toEqual(
+			RGBA.fromHex(themes[0].danger).toInts(),
+		);
+		expect(colour('64 passed')).toEqual(
+			RGBA.fromHex(themes[0].success).toInts(),
+		);
+	},
+);
+
 test('drag selects a failure; click its output to close, header to reopen, Ctrl+O to close', async () => {
 	await using ui = await commands({
 		make: { output: 'compiling\nerror: boom\n', exit_code: 2 },

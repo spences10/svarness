@@ -17,7 +17,13 @@ export * from './command.ts';
 
 export { check_heading, check_log } from './check-log.ts';
 
-export { clip_unbroken } from './clip-unbroken.ts';
+export {
+	ansi_log,
+	ansi_spans,
+	plain_log,
+	themed_log,
+	type LogBody,
+} from './ansi-spans.ts';
 
 export {
 	flip,

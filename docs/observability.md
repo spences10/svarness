@@ -309,7 +309,9 @@ On the Trace tab:
   spans only; `n` selects the next matching failure, wrapping.
 - Selecting a span shows its start, time, exit code, model, stop
   reason, tokens, cost, error text, arguments and output, read from
-  `payload_json`. Tool arguments use JSON syntax highlighting. The
+  `payload_json`. Tool arguments use JSON syntax highlighting. Trace
+  details and failure reports display
+  [ANSI colours](../packages/presentation/src/ansi-spans.ts). The
   dashboard
   [matches visible responses](../packages/app/src/dashboard-response.ts)
   against the current or saved transcript. Missing, ambiguous and

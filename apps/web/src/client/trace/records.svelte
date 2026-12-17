@@ -4,6 +4,7 @@
 		clock_text,
 		duration_text,
 		money,
+		plain_log,
 		span_time_text,
 		trace_hash,
 		type SessionTab,
@@ -161,7 +162,10 @@
 				},
 				status(span),
 				{ value: span.exit_code ?? '–' },
-				{ value: span.error_text ?? '', danger: span.failed },
+				{
+					value: plain_log(span.error_text ?? ''),
+					danger: span.failed,
+				},
 			],
 		}))}
 	/>
