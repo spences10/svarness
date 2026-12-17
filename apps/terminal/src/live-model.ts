@@ -150,6 +150,7 @@ export function open_live_model(
 				get workflows() {
 					return registry.found.workflows;
 				},
+				tools: (name) => registry.found.read_tools(name),
 				hooks: parent.hooks,
 				run_call: live.run_call,
 			};

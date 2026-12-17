@@ -436,8 +436,12 @@ export class UserSlot {
 
 			return result;
 		} catch (error) {
-			if (!ctx.signal.aborted)
-				this.found.notify(`/${name} failed: ${String(error)}`);
+			if (!ctx.signal.aborted) {
+				const message = `/${name} failed: ${String(error)}`;
+				this.found.notify(
+					this.command_host?.chat.redact?.(message) ?? message,
+				);
+			}
 		}
 
 		return { kind: 'done' };

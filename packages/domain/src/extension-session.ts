@@ -21,6 +21,10 @@ export type ExtensionSessionHandler<T> = (
 
 export type ExtensionSession = {
 	id(): string | undefined;
+	call_tool(
+		name: string,
+		input?: ExtensionJsonObject,
+	): Promise<string>;
 	usage(): Readonly<UsageTotals>;
 	history(): readonly { role: 'user' | 'assistant'; text: string }[];
 	model(): { provider?: string; model?: string; thinking?: string };

@@ -486,6 +486,19 @@ Check for the optional services before using them:
 tools go through the usual argument checks, tool hooks and result
 limits. A blocked or failed call rejects.
 
+### Call an extension tool
+
+`ctx.session.call_tool(name, input?)` looks up the tool in the
+[active registry](../apps/terminal/src/live-model.ts) on each call. It
+returns the result text. Built-in tools are unavailable. The same
+replay action checks apply. Switching sessions cancels the call.
+
+```ts
+const text = await ctx.session?.call_tool('lookup', {
+	key: 'version',
+});
+```
+
 ### Read session usage
 
 `ctx.session.usage()` returns a frozen snapshot of the current

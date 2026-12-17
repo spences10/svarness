@@ -97,10 +97,7 @@ export class FileRegistrations {
 	}
 
 	get workflows() {
-		const tools =
-			this.#replay && this.tools.registered(this.#replay.tool);
-
-		return tools && { tools };
+		return this.#replay && this.tools.registered(this.#replay.tool);
 	}
 
 	replay(open?: () => ReturnType<typeof create_workflow>) {

@@ -36,7 +36,8 @@ export type CommandSession = {
 		peers?: { tools(): readonly ExtraTool[] };
 		tools(): readonly ExtraTool[];
 	};
-	workflows?: { tools: readonly ExtraTool[] };
+	workflows?: { bound: ExtraTool; tools: readonly ExtraTool[] };
+	tools?(name: string): readonly ExtraTool[];
 	hooks?: ConversationOptions['hooks'];
 	run_call: typeof run_call;
 };
@@ -47,28 +48,32 @@ function command_calls(
 	check: () => void,
 	full_text: boolean,
 ) {
-	return async (name: string, args: JsonObject = {}) => {
-		check();
-		const input = Object.freeze(structuredClone({ ...args }));
-
-		if (
-			name === workflow_tool_name &&
-			input.action !== 'inspect' &&
-			input.action !== 'preview' &&
-			input.action !== 'verify'
-		)
-			throw new Error(
-				'Only inspect, preview and verify are available.',
-			);
-
-		const tools =
-			name === workflow_tool_name || name === workflow_advice_name
-				? host.workflows?.tools
-				: host.team?.tools();
-
-		const tool = tools?.find((candidate) => candidate.name === name);
+	const invoke = async (
+		name: string,
+		args: JsonObject = {},
+		tools = () => host.team?.tools(),
+	) => {
+		const tool = tools()?.find(
+			(candidate) => candidate.name === name,
+		);
 
 		if (!tool) throw new Error(`${name} is unavailable.`);
+
+		if (tool === host.workflows?.bound) {
+			const { action } = args;
+
+			if (
+				action !== 'inspect' &&
+				action !== 'preview' &&
+				action !== 'verify'
+			)
+				throw new Error(
+					'Only inspect, preview and verify are available.',
+				);
+			args = { ...args, action };
+		}
+
+		const input = Object.freeze(structuredClone({ ...args }));
 
 		const { result } = await host.run_call(
 			{
@@ -88,13 +93,30 @@ function command_calls(
 			check,
 		);
 
-		check();
 		const block = result.content[0];
 		const text = block?.type === 'text' ? block.text : '';
 
 		if (result.isError) throw new Error(text);
 
 		return text;
+	};
+
+	return async (...args: Parameters<typeof invoke>) => {
+		check();
+
+		try {
+			const text = await invoke(...args);
+			check();
+
+			return text;
+		} catch (error) {
+			check();
+
+			const text =
+				error instanceof Error ? error.message : String(error);
+
+			throw new Error(host.chat.redact?.(text) ?? text);
+		}
 	};
 }
 
@@ -203,7 +225,11 @@ export function extension_session(
 		output === 'structured',
 	);
 
+	const workflows = () => host.workflows?.tools;
+
 	return {
+		call_tool: (name, input) =>
+			call(name, input, () => host.tools?.(name)),
 		id() {
 			check();
 
@@ -265,8 +291,9 @@ export function extension_session(
 				call(
 					workflow_advice_name,
 					case_name === undefined ? {} : { case_name },
+					workflows,
 				),
-			replay: (input) => call(workflow_tool_name, input),
+			replay: (input) => call(workflow_tool_name, input, workflows),
 		},
 	};
 }

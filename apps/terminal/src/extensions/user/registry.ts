@@ -168,13 +168,19 @@ export class UserExtensions {
 	}
 
 	get tools() {
-		return this.#registered(({ file, tools }) => {
-			return tools.read((error) =>
-				this.notify(
-					`Extension tool source failed: ${file}: ${error}`,
-				),
-			);
-		});
+		return this.read_tools();
+	}
+
+	read_tools(name?: string) {
+		return this.#registered(({ file, tools }) =>
+			tools.read(
+				(error) =>
+					this.notify(
+						`Extension tool source failed: ${file}: ${error}`,
+					),
+				name,
+			),
+		);
 	}
 
 	readonly #waiting = new Set<(slot: TeamSlot) => void>();
