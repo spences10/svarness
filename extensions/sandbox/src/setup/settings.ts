@@ -15,7 +15,6 @@ export type SandboxSettings = {
 	limit: number;
 	probe: ProbeSchedule;
 	longest_life_ms?: number;
-	user_files: boolean;
 };
 
 export type SandboxSettingsText = {
@@ -27,7 +26,6 @@ export type SandboxSettingsText = {
 	limit: string;
 	life: string;
 	probe: string;
-	user_files?: string;
 };
 
 const sizes: readonly SandboxSize[] = ['default', '1', '2', '4', '8'];
@@ -90,6 +88,5 @@ export function parse_sandbox_settings(
 		limit: Number(text.limit) || Infinity,
 		probe: probe_schedules.find((p) => p === text.probe) ?? 'change',
 		longest_life_ms: Number(text.life) * hour_ms || undefined,
-		user_files: text.user_files === 'on',
 	};
 }

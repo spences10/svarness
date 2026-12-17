@@ -1,5 +1,5 @@
 import type { ExtensionApi } from '@svarness/domain/extension-api';
-import { box_context, type AgentContext } from '@svarness/model';
+import type { SandboxUserFiles } from '@svarness/domain/extension-sandbox';
 import { dirname, join } from 'node:path';
 import {
 	open_sandbox_workspace,
@@ -137,12 +137,7 @@ export class SandboxSetup {
 		);
 	}
 
-	places(context?: () => AgentContext) {
-		const user_context =
-			context &&
-			((top: string) =>
-				box_context(context(), { repo: top, root: '/' }).copies);
-
+	places() {
 		const ready = () => {
 			try {
 				return this.plan()?.ready ?? [];
@@ -154,7 +149,11 @@ export class SandboxSetup {
 		return {
 			providers: () => ready().map((r) => r.entry.id),
 			text: () => sandbox_text(ready()),
-			open: async (id: string, name: string) => {
+			open: async (
+				id: string,
+				name: string,
+				user_files?: SandboxUserFiles,
+			) => {
 				const settings = this.#settings?.();
 				const found = ready().find((r) => r.entry.id === id);
 
@@ -181,9 +180,7 @@ export class SandboxSetup {
 						built.provider,
 						name,
 						{
-							user_context: settings.user_files
-								? user_context
-								: undefined,
+							user_files,
 							image: found.options.image
 								? {
 										name: found.options.image,

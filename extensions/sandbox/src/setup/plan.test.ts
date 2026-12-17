@@ -54,7 +54,6 @@ const settings: SandboxSettings = {
 	limit: 2,
 	probe: 'change',
 	longest_life_ms: 60_000,
-	user_files: true,
 };
 
 const folders: string[] = [];

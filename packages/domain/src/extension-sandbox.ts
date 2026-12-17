@@ -38,6 +38,25 @@ export type Sandbox = {
 	destroy(): Promise<void>;
 };
 
+export type SandboxPlace = {
+	repo: string;
+	root: string;
+	user_folder: string;
+	copied?: ReadonlySet<string>;
+};
+
+export type SandboxCopy = {
+	from: string;
+	to: string;
+	main: string;
+	label: string;
+	skill?: boolean;
+};
+
+export type SandboxUserFiles = (
+	place: SandboxPlace,
+) => readonly SandboxCopy[];
+
 export type SandboxProvider = {
 	readonly id: string;
 	open(name: string, signal?: AbortSignal): Promise<Sandbox>;

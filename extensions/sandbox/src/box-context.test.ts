@@ -33,8 +33,8 @@ const provider = create_offline_test_provider({ folder: boxes });
 
 const open_box = (name: string, copy = true) =>
 	open_sandbox_workspace(repo, provider, name, {
-		user_context: copy
-			? (top) => box_context(host, { repo: top, root: '/' }).copies
+		user_files: copy
+			? (place) => box_context(host, place).copies
 			: undefined,
 	});
 

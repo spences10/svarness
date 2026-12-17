@@ -142,5 +142,4 @@ export const sandbox_settings = (
 		limit: settings.sandbox_limit,
 		life: settings.sandbox_life,
 		probe: settings.sandbox_probe,
-		user_files: settings.sandbox_user_files,
 	});

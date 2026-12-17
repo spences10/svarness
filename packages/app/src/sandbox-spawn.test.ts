@@ -19,6 +19,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
+import { agent_sandboxes, context_at } from './box-agent.ts';
+import { default_sandbox_user_files } from './settings/sandbox-fields.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-spawn-'));
 const repo = join(base, 'repo');
@@ -107,7 +109,11 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 			writer: parent_writer,
 			shell: parent_shell,
 		},
-		sandboxes: setup.places(),
+		sandboxes: agent_sandboxes(
+			setup.places(),
+			{ sandbox_user_files: default_sandbox_user_files },
+			refused,
+		),
 	});
 
 	setup.live = () => team.live_sandboxes();
@@ -198,6 +204,47 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	expect(existsSync(join(repo, 'a.txt'))).toBe(false);
 	expect(git('status', '--porcelain')).toBe('');
 	team.dispose();
+});
+
+test('only workspaces opened with Sandbox user files on receive a copy plan', async () => {
+	const path = join(base, '.agents', 'AGENTS.md');
+	await mkdir(join(base, '.agents'));
+	await writeFile(path, 'Personal instructions.');
+	const settings = { sandbox_user_files: 'off' };
+
+	const context = () => ({
+		cwd: repo,
+		home: base,
+		files: [{ path, content: 'Personal instructions.' }],
+		skills: [],
+		warnings: [],
+	});
+
+	const places = agent_sandboxes(setup.places(), settings, context);
+
+	for (const choice of ['off', 'on']) {
+		settings.sandbox_user_files = choice;
+		const box = await places.open('offline-test', choice);
+
+		try {
+			const { place, tools } = box.ports;
+			const copied = context_at(context, place!)().files[0].path;
+
+			if (choice === 'off') {
+				expect(copied).toBe('');
+				expect(place!.copied?.size).toBe(0);
+			} else {
+				expect(copied).toBe(
+					join(place!.root, '.svarness-user', 'AGENTS.md'),
+				);
+				expect(await tools!.read(copied, signal)).toContain(
+					'Personal instructions.',
+				);
+			}
+		} finally {
+			await box.close();
+		}
+	}
 });
 
 test('reload can recover a registered provider after hand-back failed, without a key', async () => {

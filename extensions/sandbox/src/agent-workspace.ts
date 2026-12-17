@@ -1,4 +1,7 @@
-import type { BoxCopy, BoxPlace } from '@svarness/model';
+import type {
+	SandboxPlace,
+	SandboxUserFiles,
+} from '@svarness/domain/extension-sandbox';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
@@ -6,10 +9,10 @@ import { create_sandbox_runner } from './runner.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_sandbox_tools } from './tools.ts';
 import type { Sandbox, SandboxProvider } from './types.ts';
-import { copy_user_context } from './user-context.ts';
+import { copy_user_context, user_folder } from './user-context.ts';
 
 export type SandboxOpenOptions = {
-	user_context?: (top: string) => readonly BoxCopy[];
+	user_files?: SandboxUserFiles;
 	image?: { name: string; contents?: string };
 };
 
@@ -45,7 +48,7 @@ export type SandboxWorkspace = {
 	intro: string;
 	branch: string;
 	ports: ReturnType<typeof create_sandbox_ports> & {
-		place: BoxPlace;
+		place: SandboxPlace;
 	};
 	notes: string[];
 	close(): Promise<SandboxResult>;
@@ -124,6 +127,7 @@ export async function open_sandbox_workspace(
 			`Sandbox ${name} of an earlier agent ${agent} is still at ${provider.id}. /sandbox clean brings its changes back and deletes it.`,
 		);
 	const sandbox = await provider.open(name);
+	const place = { repo: top, root: sandbox.root, user_folder };
 	let handed: HandIn;
 	let user: Awaited<ReturnType<typeof copy_user_context>>;
 
@@ -136,7 +140,7 @@ export async function open_sandbox_workspace(
 		await run_git(top, ['update-ref', base_ref(name), handed.base]);
 		user = await copy_user_context(
 			sandbox,
-			options.user_context?.(top) ?? [],
+			options.user_files?.(place) ?? [],
 		);
 	} catch (error) {
 		await sandbox.destroy().catch(() => {});
@@ -186,7 +190,7 @@ export async function open_sandbox_workspace(
 		branch,
 		ports: {
 			...create_sandbox_ports(sandbox),
-			place: { repo: top, root: sandbox.root, copied: user.copied },
+			place: { ...place, copied: user.copied },
 		},
 		notes,
 		close: () => (closing ??= close()),

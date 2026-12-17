@@ -1,5 +1,8 @@
 import type { ConversationOptions } from '@svarness/core';
 import type { ChatModel, WorkspaceTools } from '@svarness/domain';
+import type { SandboxPlace } from '@svarness/domain/extension-sandbox';
+
+export type { SandboxPlace } from '@svarness/domain/extension-sandbox';
 
 export const agent_tools = [
 	'write',
@@ -24,12 +27,6 @@ export type ModelFor = (agent: {
 	tools?: ReadTools;
 	place?: SandboxPlace;
 }) => ChatModel;
-
-export type SandboxPlace = {
-	repo: string;
-	root: string;
-	copied?: ReadonlySet<string>;
-};
 
 export type ReadTools = Pick<
 	WorkspaceTools,
