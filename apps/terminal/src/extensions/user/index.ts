@@ -11,10 +11,7 @@ import {
 	extension_session,
 	type CommandSession,
 } from '@svarness/app/extensions/session';
-import type {
-	ExtensionCommand,
-	LiveContext,
-} from '@svarness/app/extensions/types';
+import type { LiveContext } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { extension_ui, type Questions } from '@svarness/ask-user';
 import type {
@@ -115,7 +112,7 @@ export class UserSlot {
 		this.found.notify = report;
 	}
 
-	get commands(): readonly ExtensionCommand[] {
+	get commands() {
 		return this.found.commands;
 	}
 

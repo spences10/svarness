@@ -1,4 +1,4 @@
-import { commands_with } from '@svarness/app/commands/commands';
+import { commands } from '@svarness/app/commands/commands';
 import { messaging_port } from '@svarness/app/extensions/messaging';
 import type { LiveContext } from '@svarness/app/extensions/types';
 import { create_workflow } from '@svarness/app/extensions/workflow';
@@ -127,8 +127,10 @@ export const extension_ports = (runtime: ExtensionRuntime) => ({
 	hooks: () => runtime.user.hooks,
 });
 
-export const session_commands = (runtime: ExtensionRuntime) =>
-	commands_with(runtime.user.commands);
+export const session_commands = (runtime: ExtensionRuntime) => [
+	...commands,
+	...runtime.user.commands,
+];
 
 export class MountedExtensions {
 	readonly #runtime: ExtensionRuntime;

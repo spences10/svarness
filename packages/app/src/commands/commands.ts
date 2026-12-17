@@ -1,14 +1,29 @@
 import type { AgentInfo, PickerOption } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
-import { listed_command } from '../extensions/commands.ts';
-import type { ExtensionCommand } from '../extensions/types.ts';
+import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import { skill_prefix } from './skill-command.ts';
 
 export type Choice = PickerOption & {
 	changes?: boolean;
+	takes_args?: boolean;
 };
 
-export const commands: readonly ExtensionCommand[] = [
+export function listed_command({
+	name,
+	description,
+	changes,
+	takes_args,
+}: Omit<ExtensionSlashCommand, 'run'>): Choice {
+	return {
+		id: name,
+		label: `/${name}`,
+		description,
+		changes,
+		takes_args,
+	};
+}
+
+export const commands: readonly Choice[] = [
 	{
 		id: 'help',
 		label: '/help',
@@ -177,11 +192,6 @@ export const commands: readonly ExtensionCommand[] = [
 		name: 'extensions',
 		description: 'Show extension switches, loaded files and failures',
 	}),
-];
-
-export const commands_with = (added: readonly ExtensionCommand[]) => [
-	...commands,
-	...added,
 ];
 
 const skill_options = { changes: true, takes_args: true };

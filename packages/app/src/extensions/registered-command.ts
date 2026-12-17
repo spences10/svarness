@@ -1,7 +1,6 @@
 import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import * as v from 'valibot';
-import { commands } from '../commands/commands.ts';
-import { listed_command } from './commands.ts';
+import { commands, listed_command } from '../commands/commands.ts';
 
 const command_spec = v.object({
 	name: v.pipe(v.string(), v.regex(/^[\p{L}\p{N}_-]+$/u)),
