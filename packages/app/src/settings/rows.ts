@@ -1,9 +1,6 @@
 import type { ExtensionChoiceRow } from './extension-choices.svelte.ts';
-import {
-	mcp_row,
-	server_row,
-	type McpServerRow,
-} from './mcp-fields.ts';
+import type { ExtensionToggle } from '@svarness/domain/extension-api';
+import type { ToggleGroup } from './extension-settings.svelte.ts';
 import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';
 import {
 	extensions_section,
@@ -47,10 +44,10 @@ export type SettingsRow =
 	| typeof default_row
 	| Field
 	| typeof sandbox_row
-	| typeof mcp_row
-	| McpServerRow;
+	| ToggleGroup
+	| (ExtensionToggle & { kind: 'toggle' });
 
-export type SettingsSection = 'sandbox' | 'mcp' | undefined;
+export type SettingsSection = string | undefined;
 
 const widest_label = Math.max(
 	...fields.map((f) => f.label.length),
@@ -61,7 +58,7 @@ export function longest_settings_hint(settings: Settings) {
 	const rows = [
 		...fields,
 		sandbox_row,
-		mcp_row,
+		...settings.extensions.groups.values(),
 		...settings_sections,
 		extensions_section,
 	];
@@ -93,7 +90,6 @@ const general: readonly SettingsRow[] = [
 	...fields.filter((f) => !sandbox_fields.includes(f)),
 	default_row,
 	role_row,
-	mcp_row,
 	sandbox_row,
 ];
 
@@ -105,13 +101,19 @@ export function settings_rows(
 	const { extensions } = settings;
 
 	const matching = (() => {
-		if (section === 'mcp')
-			return (settings.mcp?.list ?? []).map(server_row);
+		if (section === 'sandbox') return sandbox_fields;
 
-		if (section) return sandbox_fields;
+		if (section)
+			return (
+				settings.extensions.groups.get(section)?.rows.map((row) => ({
+					...row,
+					kind: 'toggle' as const,
+				})) ?? []
+			);
 
 		return [
 			...general,
+			...extensions.groups.values(),
 			...extensions.rows,
 			...(search ? sandbox_fields : []),
 		];
@@ -128,11 +130,12 @@ export function settings_rows(
 		if (search && !f.label.toLowerCase().includes(search))
 			return false;
 
-		if (f.kind === 'group') return extensions.active(f.key);
+		if (f.kind === 'group')
+			return 'rows' in f || extensions.active(f.key);
 
 		if (
 			f.kind === 'heading' ||
-			f.kind === 'server' ||
+			f.kind === 'toggle' ||
 			f.kind === 'file'
 		)
 			return true;
@@ -164,6 +167,11 @@ function with_headings(
 			s.id === 'extensions'
 				? rows.filter((r) => r.kind === 'extension')
 				: s.keys.flatMap((key) => rows.filter((r) => r.key === key));
+
+		if (s.id === 'sandboxes')
+			own.push(
+				...rows.filter((r) => r.kind === 'group' && 'rows' in r),
+			);
 
 		if (!own.length) return [];
 		const folded = settings.folds.has(s.id);
@@ -230,7 +238,7 @@ export function settings_key_hint(
 
 	if (!row) return leave;
 
-	if (row.kind === 'server')
+	if (row.kind === 'toggle')
 		return `↑↓ move · Enter or ←→ on/off · ${leave}`;
 
 	const jump = state.section ? '' : ' · PgUp/PgDn section';

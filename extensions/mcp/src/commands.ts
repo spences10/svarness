@@ -1,7 +1,12 @@
 import { McpSignInCancelledError } from '@earendil-works/pi-mcp/oauth';
-import type { ExtensionContext } from '@svarness/domain/extension-api';
-import type { McpSlot } from './servers.svelte.ts';
+import type { ExtensionContext } from 'svarness';
+import { tool_count } from './servers.ts';
 import type { McpSession, ServerStatus } from './session.ts';
+
+type McpSlot = {
+	session: McpSession;
+	open_url(url: string): Promise<boolean>;
+};
 
 export const mcp_command_info = {
 	name: 'mcp',
@@ -14,8 +19,7 @@ const mcp_usage =
 	'/mcp · /mcp reconnect|enable|disable|login|logout <server>';
 
 const detail_of = (s: ServerStatus) => {
-	if (s.state === 'connected')
-		return `, ${s.tools} ${s.tools === 1 ? 'tool' : 'tools'}`;
+	if (s.state === 'connected') return `, ${tool_count(s.tools)}`;
 
 	if (s.state === 'sign-in') return ` · /mcp login ${s.name}`;
 
@@ -105,11 +109,10 @@ async function login(
 
 export async function mcp_command(
 	args: string,
-	slot: McpSlot | undefined,
+	slot: McpSlot,
 	panel: ExtensionContext['ui']['panel'],
 	signal: AbortSignal,
 ) {
-	if (!slot) return 'MCP servers are not available here.';
 	const { session } = slot;
 	const [action = '', name = ''] = args.trim().split(/\s+/);
 

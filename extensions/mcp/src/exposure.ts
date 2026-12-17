@@ -1,4 +1,4 @@
-import type { ExtraTool } from '@svarness/domain';
+import type { ExtensionTool } from 'svarness';
 import * as v from 'valibot';
 
 export type McpExposure =
@@ -64,10 +64,10 @@ export function tool_exposure(
 }
 
 export function exposed(
-	tool: ExtraTool,
+	tool: ExtensionTool,
 	exposure: McpExposure,
 	group?: { name: string; summary: string },
-): ExtraTool | undefined {
+): ExtensionTool | undefined {
 	if (exposure === 'hidden') return undefined;
 
 	return exposure === 'direct'

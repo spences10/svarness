@@ -1,9 +1,10 @@
-import type { JsonObject } from '@svarness/domain';
+import type { ExtensionJsonObject } from 'svarness';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
 import { exposure_fields, tool_exposure } from './exposure.ts';
 
-const parse = (entry: JsonObject) => v.parse(exposure_fields, entry);
+const parse = (entry: ExtensionJsonObject) =>
+	v.parse(exposure_fields, entry);
 
 test('an entry without exposure is direct', () => {
 	expect(parse({})).toEqual({

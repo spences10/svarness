@@ -80,6 +80,30 @@ test('stored speech keys stay masked without loading any extension', () => {
 	expect(readFileSync(path, 'utf8')).toBe(json);
 });
 
+test('stored OAuth tokens stay masked with no extension, even in an expired or invalid sign-in', () => {
+	const { dir, mask } = secret_fixture();
+	mkdirSync(dir);
+	const path = join(dir, 'mcp-auth.json');
+
+	const tokens = {
+		access_token: 'synthetic-access-value',
+		refresh_token: 'synthetic-refresh-value',
+	};
+
+	const saved = JSON.stringify({
+		servers: {
+			local: { tokens, tokensExpireAt: 'invalid' },
+			other: {},
+		},
+	});
+
+	writeFileSync(path, saved);
+
+	for (const value of Object.values(tokens))
+		expect(mask(value)).not.toContain(value);
+	expect(readFileSync(path, 'utf8')).toBe(saved);
+});
+
 test('unused contexts, missing reads, deletes and masking create nothing', async () => {
 	const { dir, store, mask } = secret_fixture();
 	expect(await store.get('access')).toBeUndefined();

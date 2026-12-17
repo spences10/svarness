@@ -242,6 +242,25 @@ export default function (api: ExtensionApi) {
   defers `ctx.ui.open_agents(name)` to switch drafts. Omit `name` to
   open the picker. Both methods are for commands only.
 
+## Live settings groups
+
+Call `api.register_settings_group(group)` during setup to add a panel
+under F2 → Sandboxes and servers. Supply a stable `key`, a `label`, a
+`hint` and `empty` text. The host calls `subscribe(publish)` after
+setup. Publish the full list of toggles on each change. Return an
+unsubscribe function for unload.
+
+Each toggle has a stable `key`, `label`, `hint`, `value` and a
+`toggle()` function. Its optional `tone` is `muted`, `success`,
+`warning` or `danger`. Enter or either arrow calls `toggle()`. The
+extension saves the change and publishes new values. A thrown error
+appears in the panel. See
+[MCP servers](../extensions/mcp/src/servers.ts).
+
+`await api.open_url(url)` uses the
+[system opener](../packages/app/src/system.ts). It returns whether the
+opener started, not whether sign-in succeeded.
+
 ## Ask a question
 
 Commands, key handlers and hooks get `ctx`. Its `signal` aborts on

@@ -1,3 +1,4 @@
+import type { ExtensionToggle } from '@svarness/domain/extension-api';
 import { settings_rows } from '@svarness/app/settings/rows';
 import { settings_sections } from '@svarness/app/settings/sections';
 import {
@@ -17,6 +18,7 @@ import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { start_extensions } from '../extensions/index.ts';
 import {
 	settings_store as memory,
 	render_settings,
@@ -45,7 +47,7 @@ const page_down = '\x1b[6~';
 
 async function open_subpanel(
 	settings: Settings,
-	name: 'Sandbox' | 'MCP servers',
+	name: 'Sandbox' | 'Connections',
 	width = 70,
 ) {
 	const panel = await open_panel(settings, width);
@@ -54,10 +56,10 @@ async function open_subpanel(
 	keys.pressKey(page_up);
 	keys.pressKey(page_up);
 	keys.pressEnter();
-	await wait('  MCP servers');
+	await wait(`  ${name}`);
 	keys.pressArrow('down');
 
-	if (name === 'MCP servers') keys.pressArrow('down');
+	if (name === 'Connections') keys.pressArrow('down');
 	await wait(`› ${name}`);
 	keys.pressEnter();
 	const frame = await wait(`Settings · ${name}`);
@@ -449,37 +451,70 @@ test('the Sandbox panel shows each image result and changing a choice requests a
 	expect(soon).toHaveBeenCalledTimes(1);
 });
 
-test('the MCP panel shows the tool count and toggles the selected server', async () => {
+test('a live settings group shows updates and toggle failures, and cleans up', async () => {
 	const settings = new Settings();
-	const toggle = vi.fn(async (_name: string) => {});
-	settings.mcp = {
-		list: [
-			{
-				name: 'docs',
-				source: 'user',
-				state: 'connected',
-				tools: 3,
-				exposure: 'direct',
-			},
-		],
-		error: '',
-		toggle,
-	};
 
-	const { keys, ui, frame } = await open_subpanel(
-		settings,
-		'MCP servers',
+	const toggle = vi.fn(async () => {
+		throw new Error('Could not save');
+	});
+
+	let update!: (rows: readonly ExtensionToggle[]) => void;
+	const stop = vi.fn();
+
+	const slot = start_extensions(
+		{
+			cwd: '',
+			auth_path: '',
+			extensions: settings.extensions,
+		},
+		[],
+	).user;
+
+	onTestFinished(() => slot.found.dispose());
+	await slot.found.register(
+		(api) =>
+			api.register_settings_group({
+				key: 'services',
+				label: 'Connections',
+				hint: 'Manage services',
+				empty: 'Nothing connected',
+				subscribe(publish) {
+					update = publish;
+
+					return stop;
+				},
+			}),
+		'example',
 	);
 
-	expect(frame).toContain('On · 3 tools');
+	const { keys, ui, frame, wait } = await open_subpanel(
+		settings,
+		'Connections',
+	);
+
+	expect(frame).toContain('Nothing connected');
+	update([
+		{
+			key: 'stable-id',
+			label: 'Docs',
+			value: 'Ready',
+			hint: 'Toggle docs',
+			toggle,
+		},
+	]);
+	await wait('‹ Ready ›');
 	keys.pressArrow('right');
-	expect(toggle).toHaveBeenCalledExactlyOnceWith('docs');
+	await wait('Could not save');
+	expect(toggle).toHaveBeenCalledOnce();
 	keys.pressEscape();
 	await ui.waitForFrame(
 		(s) =>
-			s.includes('› MCP servers') &&
-			!s.includes('Settings · MCP servers'),
+			s.includes('› Connections') &&
+			!s.includes('Settings · Connections'),
 	);
+	slot.found.dispose();
+	expect(stop).toHaveBeenCalledOnce();
+	expect(settings.extensions.groups.size).toBe(0);
 });
 
 test('search includes folded and sandbox fields; Esc clears the filter before closing', async () => {

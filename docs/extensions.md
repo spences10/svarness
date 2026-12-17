@@ -66,7 +66,9 @@ switches.
   stops it.
 - [MCP](../extensions/mcp/src/registration.ts): alongside `/mcp`, the
   extension handles project trust changes and calls `register_tools`
-  as servers connect or disconnect.
+  as servers connect or disconnect. Its
+  [live settings group](custom-extensions.md#live-settings-groups)
+  publishes server status and saves toggles.
 - [Sandboxes](../extensions/sandbox/src/registration.ts): `/sandbox`
   manages providers. The `ready` handler starts image probes and
   checks for sandboxes to recover.

@@ -6,6 +6,7 @@ import type {
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { open_url } from '@svarness/app/system';
 import { form_helpers } from '@svarness/ask-user';
 import { diagnostics_report } from '@svarness/core';
 import type { ToolHooks } from '@svarness/domain';
@@ -213,6 +214,11 @@ export class UserExtensions {
 			}
 
 			if (file.palettes.length) this.add_themes?.(file.palettes);
+
+			for (const group of file.groups)
+				file.cleanup.push(
+					this.#settings.add_group(this.identity(source), group),
+				);
 			choices.publish();
 			this.#files.push(file);
 
@@ -254,6 +260,7 @@ export class UserExtensions {
 			cwd: this.#cwd,
 			config_dir: this.#config_dir,
 			interactive: this.#interactive,
+			open_url: async (url) => active() && open_url(url),
 			ui: (signal) => {
 				signal.throwIfAborted();
 

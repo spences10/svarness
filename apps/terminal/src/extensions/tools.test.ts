@@ -1,7 +1,10 @@
 import { commands } from '@svarness/app/commands/commands';
 import { extension_commands } from '@svarness/app/extensions/commands';
 import type { ExtensionTool } from '@svarness/domain/extension-api';
-import { expect, test } from 'vite-plus/test';
+import { create_workspace_tools } from '@svarness/local';
+import { run_call } from '@svarness/model';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { extension_workspace } from '../test/extensions.ts';
 import {
 	extension_report,
 	extension_tools,
@@ -96,6 +99,72 @@ test('the offline demo does not load shipped tools', async () => {
 
 	await runtime.user.ready;
 	expect(names(runtime)).toEqual([]);
+});
+
+test('hooks see both direct and scripted calls on dynamically registered tools', async () => {
+	const workspace = extension_workspace();
+	const runtime = start_extensions(workspace, []);
+	const { user } = runtime;
+	onTestFinished(() => user.found.dispose());
+	await user.found.register((api) =>
+		api.register_tools([
+			{ ...echo('lookup'), codemode: 'also' },
+			{ ...echo('details'), codemode: 'only' },
+		]),
+	);
+	const seen: string[] = [];
+	await user.found.register((api) => {
+		api.on('tool_call', ({ name }) => {
+			seen.push('before ' + name);
+		});
+		api.on('tool_result', ({ name }) => {
+			seen.push('after ' + name);
+		});
+	});
+	const ports = await create_workspace_tools(workspace.cwd);
+
+	const calls: Parameters<typeof run_call>[0][] = [
+		{
+			type: 'toolCall',
+			id: 'direct',
+			name: 'lookup',
+			arguments: {},
+		},
+		{
+			type: 'toolCall',
+			id: 'script',
+			name: 'codemode',
+			arguments: {
+				code: 'return await tools.details({})',
+			},
+		},
+	];
+
+	for (const call of calls) {
+		const { result } = await run_call(
+			call,
+			{
+				messages: [],
+				signal: new AbortController().signal,
+				on_event() {},
+				extra_tools: extension_tools(runtime),
+				hooks: user.hooks,
+			},
+			() => {},
+			ports,
+		);
+
+		expect(result.isError).toBe(false);
+	}
+
+	expect(seen).toEqual([
+		'before lookup',
+		'after lookup',
+		'before codemode',
+		'before details',
+		'after details',
+		'after codemode',
+	]);
 });
 
 test('reports from separate extensions skip empty results and join in order', async () => {

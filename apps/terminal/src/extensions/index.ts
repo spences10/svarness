@@ -2,7 +2,6 @@ import { commands_with } from '@svarness/app/commands/commands';
 import {
 	agent_commands,
 	command_info,
-	mcp_commands,
 	room_commands,
 	sandbox_commands,
 	user_commands,
@@ -19,7 +18,6 @@ import {
 	workflow_registration,
 } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
-import { open_url } from '@svarness/app/system';
 import { Questions } from '@svarness/ask-user';
 import {
 	create_collaboration,
@@ -31,18 +29,12 @@ import type {
 	ExtensionKeyEvent,
 } from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
-import {
-	mcp_auth_path,
-	mcp_registration,
-	McpSession,
-	McpSlot,
-} from '@svarness/mcp';
 import { with_ended } from '@svarness/presentation';
 import {
 	sandbox_registration,
 	SandboxSetup,
 } from '@svarness/sandbox';
-import { basename, dirname, join } from 'node:path';
+import { basename, join } from 'node:path';
 import { untrack } from 'svelte';
 import { agents_registration, TeamSlot } from './agents/index.ts';
 import { mount_questions } from './ask-user/index.ts';
@@ -72,13 +64,6 @@ export const collaboration = bundled(
 	'Collaboration',
 	'Use /room to address selected agents and live sessions. Requires Agents.',
 	room_commands,
-);
-
-export const mcp = bundled(
-	'mcp',
-	'MCP',
-	'Connect configured servers and offer their tools to the model.',
-	mcp_commands,
 );
 
 export const sandbox = bundled(
@@ -126,7 +111,6 @@ export const extensions = [
 	agents,
 	collaboration,
 	...shipped_extensions,
-	mcp,
 	sandbox,
 	workflow,
 	user,
@@ -135,7 +119,6 @@ export const extensions = [
 type Bundle = ReturnType<typeof bundled> & { live_tools?: boolean };
 
 type Services = {
-	mcp?: McpSlot;
 	sandbox?: SandboxSetup;
 };
 
@@ -144,24 +127,9 @@ export type ExtensionRuntime = {
 	questions: Questions;
 	team?: TeamSlot;
 	rooms?: ReturnType<typeof create_collaboration>;
-	mcp?: McpSlot;
 	sandbox?: SandboxSetup;
 	workflows?: ReturnType<typeof create_workflow>;
 };
-
-function mcp_slot({ auth_path, cwd }: LiveContext) {
-	return new McpSlot(
-		new McpSession({
-			cwd,
-			files: {
-				user: join(dirname(auth_path), 'mcp.json'),
-				project: join(cwd, '.svarness', 'mcp.json'),
-			},
-			oauth_path: mcp_auth_path(auth_path),
-		}),
-		open_url,
-	);
-}
 
 function selected_bundles(
 	list: readonly Bundle[],
@@ -230,11 +198,6 @@ function start(
 
 		if (runtime.team) runtime.rooms = rooms;
 		register(collaboration, rooms.register);
-	}
-
-	if (enabled(mcp)) {
-		if (live) runtime.mcp = services.mcp ?? mcp_slot(live);
-		register(mcp, mcp_registration(runtime.mcp));
 	}
 
 	if (enabled(sandbox)) {

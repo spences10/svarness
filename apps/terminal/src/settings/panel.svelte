@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { no_servers } from '@svarness/app/settings/mcp-fields';
 	import {
 		initial_section,
 		longest_settings_hint,
@@ -49,6 +48,10 @@
 	const focus = untrack(() => initial_section(settings, initial));
 	let section = $state<SettingsSection>(focus.section);
 
+	let group = $derived(
+		section ? settings.extensions.groups.get(section) : undefined,
+	);
+
 	let filter = $state('');
 	let search = $derived(filter.trim().toLowerCase());
 
@@ -84,6 +87,7 @@
 	let role = $state<{ path: string; contents?: string }>();
 	let editing = $state(false);
 	let error = $state('');
+	let pending_toggle: symbol | undefined;
 	let notice = $state('');
 
 	let field: SettingsRow | undefined = $derived(
@@ -142,6 +146,7 @@
 	}
 
 	function leave() {
+		pending_toggle = undefined;
 		section = undefined;
 		selected = outer;
 		error = '';
@@ -199,6 +204,7 @@
 	}
 
 	onDestroy(() => {
+		pending_toggle = undefined;
 		clearInterval(unfolding);
 		settings.folds.settle();
 	});
@@ -218,6 +224,21 @@
 		if (to !== undefined) selected = to;
 	}
 
+	async function toggle(
+		row: Extract<SettingsRow, { kind: 'toggle' }>,
+	) {
+		const request = Symbol();
+		pending_toggle = request;
+		error = '';
+
+		try {
+			await row.toggle();
+		} catch (e) {
+			if (pending_toggle === request)
+				error = e instanceof Error ? e.message : String(e);
+		}
+	}
+
 	function cycle(step: number) {
 		if (field?.kind === 'heading') return turn(field, step < 0);
 
@@ -227,8 +248,7 @@
 			return apply(() => row.cycle(step));
 		}
 
-		if (field?.kind === 'server')
-			void settings.mcp?.toggle(field.label);
+		if (field?.kind === 'toggle') return void toggle(field);
 
 		if (field?.kind !== 'choice') return;
 		const options = settings.choices(field);
@@ -304,11 +324,9 @@
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
 	<PickerFrame
-		title={{
-			sandbox: 'Settings · Sandbox',
-			mcp: 'Settings · MCP servers',
-			none: 'Settings',
-		}[section ?? 'none']}
+		title={section
+			? `Settings · ${group?.label ?? 'Sandbox'}`
+			: 'Settings'}
 		{theme}
 		{width}
 		footer={settings_key_hint(field, { editing, filter, section })}
@@ -354,15 +372,11 @@
 			fg={theme.muted}
 			content={(field?.kind === 'action' && notice) ||
 				(field && row_hint(field, settings.database)) ||
-				(search ? 'No matches' : no_servers)}
+				(search ? 'No matches' : (group?.empty ?? ''))}
 		></text>
 		{#each images as line (line)}
 			<text fg={theme.muted} content={line}></text>
 		{/each}
 		{#if error}<text fg={theme.danger} content={error}></text>{/if}
-		{#if section === 'mcp' && settings.mcp?.error}<text
-				fg={theme.danger}
-				content={settings.mcp.error}
-			></text>{/if}
 	</PickerFrame>
 {/if}

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { mcp_command } from './commands.ts';
-import { McpSlot } from './servers.svelte.ts';
+import { oauth_file } from './test/oauth.ts';
 import { McpSession } from './session.ts';
 
 let dir: string;
@@ -32,7 +32,7 @@ async function session() {
 			project: join(dir, 'none.json'),
 		},
 		env: {},
-		oauth_path: join(dir, 'mcp-auth.json'),
+		oauth_file: oauth_file(dir),
 	});
 
 	await s.start();
@@ -40,10 +40,10 @@ async function session() {
 	return s;
 }
 
-const text = (args: string, s?: McpSession) =>
+const text = (args: string, s: McpSession) =>
 	mcp_command(
 		args,
-		s && new McpSlot(s, async () => false),
+		{ session: s, open_url: async () => false },
 		async () => {
 			throw new Error('Unexpected panel');
 		},
@@ -57,7 +57,6 @@ test('/mcp lists the servers and the actions', async () => {
 	expect(report).toContain(
 		'/mcp reconnect|enable|disable|login|logout',
 	);
-	expect(await text('')).toBe('MCP servers are not available here.');
 });
 
 test('/mcp disable says where it saved the choice', async () => {

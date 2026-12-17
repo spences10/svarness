@@ -72,9 +72,9 @@ export const settings_sections = [
 	},
 	{
 		id: 'sandboxes',
-		title: 'Sandboxes and MCP',
-		hint: 'Where agents run, and the MCP servers.',
-		keys: ['sandbox', 'mcp'],
+		title: 'Sandboxes and servers',
+		hint: 'Where agents run, and connections managed by extensions.',
+		keys: ['sandbox'],
 	},
 	{
 		id: 'appearance',

@@ -1,5 +1,5 @@
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
-import type { JsonObject, JsonValue } from '@svarness/domain';
+import type { ExtensionJsonObject, ExtensionJson } from 'svarness';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -36,7 +36,7 @@ beforeEach(() => {
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const write = (path: string, value: JsonValue) =>
+const write = (path: string, value: ExtensionJson) =>
 	writeFileSync(path, JSON.stringify(value));
 
 test('load: a missing file is no servers and no problem', () => {
@@ -240,17 +240,20 @@ test('load: a file without mcpServers is a problem', () => {
 	expect(load_mcp(files, dir, {}).problems).toHaveLength(1);
 });
 
-const sum_tool: JsonObject = {
+const sum_tool: ExtensionJsonObject = {
 	name: 'sum',
 	description: 'Adds',
 	inputSchema: { properties: { a: { type: 'number' } } },
 };
 
-type Answer = (method: string, params: JsonObject) => JsonObject;
+type Answer = (
+	method: string,
+	params: ExtensionJsonObject,
+) => ExtensionJsonObject;
 
 function fake_server(
-	tools: JsonObject[],
-	call: (params: JsonObject) => JsonObject,
+	tools: ExtensionJsonObject[],
+	call: (params: ExtensionJsonObject) => ExtensionJsonObject,
 	instructions?: string,
 ) {
 	const pair = createInMemoryTransportPair();
@@ -308,14 +311,14 @@ function session(
 }
 
 test('session: connected servers offer wrapped tools', async () => {
-	const calls: JsonValue[] = [];
+	const calls: ExtensionJson[] = [];
 
 	const s = session({
 		files: () =>
 			fake_server([sum_tool], (params) => {
 				calls.push([params.name, params.arguments]);
 
-				const reply: JsonObject = {
+				const reply: ExtensionJsonObject = {
 					content: [
 						{ type: 'text', text: 'one' },
 						{ type: 'text', text: 'two' },

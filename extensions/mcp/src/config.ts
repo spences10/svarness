@@ -4,7 +4,7 @@ import {
 	type McpStdioServerConfig,
 } from '@earendil-works/pi-mcp';
 import type { McpOAuthSettings } from '@earendil-works/pi-mcp/oauth';
-import type { JsonValue } from '@svarness/domain';
+import type { ExtensionJson } from 'svarness';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as v from 'valibot';
@@ -49,7 +49,7 @@ export type LoadedMcp = {
 
 type Made<T> = { ok: true; value: T } | { ok: false; error: string };
 
-export const json_value: v.GenericSchema<JsonValue> = v.lazy(() =>
+export const json_value: v.GenericSchema<ExtensionJson> = v.lazy(() =>
 	v.union([
 		v.string(),
 		v.number(),
@@ -203,7 +203,7 @@ function http_server(
 
 function server_of(
 	name: string,
-	raw: JsonValue,
+	raw: ExtensionJson,
 	source: McpSource,
 	cwd: string,
 	env: ConfigEnv,
@@ -251,7 +251,7 @@ export function read_mcp_file(path: string): Made<{
 				};
 	}
 
-	let json: JsonValue;
+	let json: ExtensionJson;
 
 	try {
 		json = JSON.parse(text);
@@ -293,7 +293,7 @@ const project_trust =
 
 function override_of(
 	user: McpServer | undefined,
-	raw: JsonValue,
+	raw: ExtensionJson,
 	trusted: boolean,
 ): Made<McpServer> {
 	if (!user) return { ok: false, error: project_trust };
