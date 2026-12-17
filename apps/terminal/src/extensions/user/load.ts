@@ -1,3 +1,4 @@
+import { folder_package } from '@svarness/app/extensions/package-store';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,7 +11,12 @@ const extension_module = v.object({
 	default: v.function('It has no default export that is a function.'),
 });
 
-export function extension_files(folder: string): string[] {
+export type ExtensionFile = {
+	file: string;
+	pkg?: ReturnType<typeof folder_package>;
+};
+
+export function extension_files(folder: string): ExtensionFile[] {
 	if (!existsSync(folder)) return [];
 
 	return readdirSync(folder, { withFileTypes: true })
@@ -19,13 +25,21 @@ export function extension_files(folder: string): string[] {
 			const path = join(folder, entry.name);
 
 			if (entry.isFile())
-				return script.test(entry.name) ? [path] : [];
+				return script.test(entry.name) ? [{ file: path }] : [];
+
+			const pkg = folder_package(path);
+
+			if (pkg)
+				return pkg.extensions.map((entry) => ({
+					file: join(path, entry),
+					pkg,
+				}));
 
 			const index = ['index.ts', 'index.js'].find((name) =>
 				existsSync(join(path, name)),
 			);
 
-			return index ? [join(path, index)] : [];
+			return index ? [{ file: join(path, index) }] : [];
 		});
 }
 

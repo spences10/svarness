@@ -133,6 +133,50 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 	}
 });
 
+test('a personal package loads its declared entry and keeps its live switch', async () => {
+	const root = join(user_extensions_folder(auth_path()), 'hello');
+	const file = join(root, 'dist', 'main.mjs');
+	write(
+		join(root, 'package.json'),
+		JSON.stringify({
+			name: 'hello',
+			version: '1.0.0',
+			svarness: {
+				extensions: ['./dist/main.mjs'],
+				bundled: {
+					id: 'greeting',
+					label: 'Greeting',
+					hint: 'Say hello',
+					source: './src/main.ts',
+					live_tools: true,
+				},
+			},
+		}),
+	);
+	write(join(root, 'index.js'), 'throw new Error("wrong entry");');
+	write(file, guard);
+	using db = open_database(':memory:');
+	const store = open_settings(db);
+	store.setSetting('extension:greeting', 'off');
+	const extensions = new ExtensionSettings(store);
+
+	const slot = load_user_extensions({
+		auth_path: auth_path(),
+		cwd,
+		extensions,
+	});
+
+	await slot.ready;
+	expect(slot.info().loaded).toEqual([file]);
+	expect(slot.describe()).toContain('Greeting: Off');
+	expect(slot.found.tools).toEqual([]);
+	extensions.toggle('greeting');
+	expect(slot.found.tools.map((tool) => tool.name)).toEqual([
+		'greet',
+	]);
+	slot.found.dispose();
+});
+
 test('a file that fails is named with the reason, and the others still load', async () => {
 	const folder = user_extensions_folder(auth_path());
 

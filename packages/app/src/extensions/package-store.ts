@@ -94,27 +94,35 @@ const shipped = v.object({
 	offline: v.optional(v.boolean()),
 });
 
+export function folder_package(root: string) {
+	const file = join(root, 'package.json');
+
+	if (!existsSync(file)) return;
+
+	const parsed = v.safeParse(extension_manifest, package_text(file));
+
+	if (!parsed.success) return;
+	const { extensions, bundled } = parsed.output.svarness;
+
+	return {
+		name: parsed.output.name,
+		extensions,
+		bundled: v.is(shipped, bundled) ? bundled : undefined,
+	};
+}
+
 export function shipped_packages(folder: string) {
 	if (!existsSync(folder)) return [];
 
 	return readdirSync(folder, { withFileTypes: true }).flatMap(
 		(dir) => {
+			if (!dir.isDirectory()) return [];
 			const root = join(folder, dir.name);
-			const file = join(root, 'package.json');
+			const pkg = folder_package(root);
 
-			if (!dir.isDirectory() || !existsSync(file)) return [];
-
-			const parsed = v.safeParse(
-				extension_manifest,
-				package_text(file),
-			);
-
-			if (!parsed.success) return [];
-			const { extensions, bundled } = parsed.output.svarness;
-
-			if (!v.is(shipped, bundled)) return [];
-
-			return [{ root, ...bundled, extensions }];
+			return pkg?.bundled
+				? [{ root, ...pkg.bundled, extensions: pkg.extensions }]
+				: [];
 		},
 	);
 }
