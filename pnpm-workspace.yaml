@@ -46,7 +46,6 @@ catalog:
   '@types/opentype.js': ^1.3.10
   '@types/proper-lockfile': ^4.1.4
   '@types/which': ^3.0.4
-  '@types/ws': ^8.18.1
   ansi-regex: ^6.6.0
   bits-ui: ^2.24.0
   clsx: ^2.1.1
@@ -73,7 +72,6 @@ catalog:
   vite-plus: 1.10.0
   vitest: 5.1.2
   which: ^7.0.0
-  ws: ^8.23.1
   yaml: 2.9.1
 
 catalogs:
