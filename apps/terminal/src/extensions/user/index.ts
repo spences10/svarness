@@ -132,14 +132,13 @@ export class UserSlot {
 		const signal =
 			signals.length === 1 ? signals[0] : AbortSignal.any(signals);
 
+		const id = this.found.identity(source);
+
 		return {
 			cwd: this.#cwd,
 			signal,
-			secrets: extension_secrets(
-				this.#auth_path,
-				this.found.identity(source),
-				signal,
-			),
+			storage: this.#settings.storage(id, signal),
+			secrets: extension_secrets(this.#auth_path, id, signal),
 			composer: turn ? undefined : this.host?.draft?.(signal),
 			audio:
 				!turn && this.command_host && this.host?.main?.()
@@ -437,8 +436,12 @@ export class UserSlot {
 
 			return result;
 		} catch (error) {
-			if (!ctx.signal.aborted)
-				this.found.notify(`/${name} failed: ${String(error)}`);
+			if (!ctx.signal.aborted) {
+				const message = `/${name} failed: ${String(error)}`;
+				this.found.notify(
+					this.command_host?.chat.redact?.(message) ?? message,
+				);
+			}
 		}
 
 		return { kind: 'done' };

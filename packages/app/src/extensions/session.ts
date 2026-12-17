@@ -9,12 +9,17 @@ import {
 	workflow_tool_name,
 	type ExtraTool,
 	type JsonObject,
+	type UsageTotals,
 } from '@svarness/domain';
 import type {
 	ExtensionContext,
 	ExtensionSession,
 } from '@svarness/domain/extension-api';
-import { supports_audio, type run_call } from '@svarness/model';
+import {
+	supports_audio,
+	type ModelAccess,
+	type run_call,
+} from '@svarness/model';
 import type { Redact } from '@svarness/observability';
 import type { ExtensionAgentTeam } from '@svarness/domain/extension-api';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -22,6 +27,8 @@ import type { Settings } from '../settings/settings.svelte.ts';
 export type CommandSession = {
 	session(): string | undefined;
 	chat: Conversation;
+	usage?(): UsageTotals;
+	access: Pick<ModelAccess, 'configured' | 'models'>;
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
 	team?: {
 		team?: ExtensionAgentTeam;
@@ -29,7 +36,8 @@ export type CommandSession = {
 		peers?: { tools(): readonly ExtraTool[] };
 		tools(): readonly ExtraTool[];
 	};
-	workflows?: { tools: readonly ExtraTool[] };
+	workflows?: { bound: ExtraTool; tools: readonly ExtraTool[] };
+	tools?(name: string): readonly ExtraTool[];
 	hooks?: ConversationOptions['hooks'];
 	run_call: typeof run_call;
 };
@@ -40,28 +48,32 @@ function command_calls(
 	check: () => void,
 	full_text: boolean,
 ) {
-	return async (name: string, args: JsonObject = {}) => {
-		check();
-		const input = Object.freeze(structuredClone({ ...args }));
-
-		if (
-			name === workflow_tool_name &&
-			input.action !== 'inspect' &&
-			input.action !== 'preview' &&
-			input.action !== 'verify'
-		)
-			throw new Error(
-				'Only inspect, preview and verify are available.',
-			);
-
-		const tools =
-			name === workflow_tool_name || name === workflow_advice_name
-				? host.workflows?.tools
-				: host.team?.tools();
-
-		const tool = tools?.find((candidate) => candidate.name === name);
+	const invoke = async (
+		name: string,
+		args: JsonObject = {},
+		tools = () => host.team?.tools(),
+	) => {
+		const tool = tools()?.find(
+			(candidate) => candidate.name === name,
+		);
 
 		if (!tool) throw new Error(`${name} is unavailable.`);
+
+		if (tool === host.workflows?.bound) {
+			const { action } = args;
+
+			if (
+				action !== 'inspect' &&
+				action !== 'preview' &&
+				action !== 'verify'
+			)
+				throw new Error(
+					'Only inspect, preview and verify are available.',
+				);
+			args = { ...args, action };
+		}
+
+		const input = Object.freeze(structuredClone({ ...args }));
 
 		const { result } = await host.run_call(
 			{
@@ -81,13 +93,30 @@ function command_calls(
 			check,
 		);
 
-		check();
 		const block = result.content[0];
 		const text = block?.type === 'text' ? block.text : '';
 
 		if (result.isError) throw new Error(text);
 
 		return text;
+	};
+
+	return async (...args: Parameters<typeof invoke>) => {
+		check();
+
+		try {
+			const text = await invoke(...args);
+			check();
+
+			return text;
+		} catch (error) {
+			check();
+
+			const text =
+				error instanceof Error ? error.message : String(error);
+
+			throw new Error(host.chat.redact?.(text) ?? text);
+		}
 	};
 }
 
@@ -114,6 +143,35 @@ const selected_model = ({
 		...settings.session_model.value,
 		...settings.model_override,
 	});
+
+export async function configured_models(
+	access: CommandSession['access'],
+	after_lookup?: () => void,
+) {
+	try {
+		const configured = await access.configured();
+		after_lookup?.();
+
+		const models = configured.flatMap(({ provider }) =>
+			access
+				.models(provider)
+				.map(({ id, name, thinking, context_window }) =>
+					Object.freeze({
+						provider,
+						id,
+						name,
+						thinking: Object.freeze([...thinking]),
+						...(context_window !== undefined && { context_window }),
+					}),
+				),
+		);
+
+		return Object.freeze(models);
+	} catch {
+		// Credential errors can include the private auth file path.
+		throw new Error('Cannot list configured models.');
+	}
+}
 
 export function extension_audio(
 	host: Pick<CommandSession, 'settings' | 'chat' | 'session'>,
@@ -167,11 +225,22 @@ export function extension_session(
 		output === 'structured',
 	);
 
+	const workflows = () => host.workflows?.tools;
+
 	return {
+		call_tool: (name, input) =>
+			call(name, input, () => host.tools?.(name)),
 		id() {
 			check();
 
 			return id;
+		},
+		usage() {
+			check();
+
+			if (!host.usage) throw new Error('Usage is unavailable.');
+
+			return Object.freeze({ ...host.usage() });
 		},
 		history() {
 			check();
@@ -182,6 +251,15 @@ export function extension_session(
 			check();
 
 			return selected_model(host);
+		},
+		async models() {
+			check();
+
+			try {
+				return await configured_models(host.access, check);
+			} finally {
+				check();
+			}
 		},
 		agents: team && {
 			list() {
@@ -213,8 +291,9 @@ export function extension_session(
 				call(
 					workflow_advice_name,
 					case_name === undefined ? {} : { case_name },
+					workflows,
 				),
-			replay: (input) => call(workflow_tool_name, input),
+			replay: (input) => call(workflow_tool_name, input, workflows),
 		},
 	};
 }

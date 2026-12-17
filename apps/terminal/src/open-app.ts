@@ -116,6 +116,7 @@ function open_state(
 	workspace: string,
 	access: ModelAccess | undefined,
 	{ live, flags, memory, resume }: OpenInput,
+	redact: ReturnType<typeof log_redactor>,
 ) {
 	const settings = new Settings(
 		open_settings(db),
@@ -127,7 +128,7 @@ function open_state(
 	const stores = open_session_stores(
 		memory ?? db,
 		() => !flags?.print && settings.auto_name === 'on',
-		log_redactor(live, access),
+		redact,
 		{
 			days: Number(settings.retention_days),
 			events: Number(settings.retention_events),
@@ -156,6 +157,7 @@ type Built = {
 	tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 	settings: Settings;
 	stores: SessionStores;
+	redact: ReturnType<typeof log_redactor>;
 	live: ReturnType<typeof open_live_model> | undefined;
 	access: ModelAccess | undefined;
 	storage: StorageServices;
@@ -207,7 +209,7 @@ function start_app(built: Built) {
 		live,
 		{
 			model: input.demo?.model ?? live!.model,
-			redact: log_redactor(input.live, access),
+			redact: built.redact,
 			writer: tools.writer,
 			...local_ports(input.cwd, settings),
 			...settings.turn_options,
@@ -322,11 +324,20 @@ export async function open_runtime(input: OpenInput) {
 
 		opened.push(() => db.close());
 
+		let live: Built['live'];
+
+		const redact = log_redactor(
+			input.live,
+			access,
+			() => live?.extensions.user.found.redactions ?? [],
+		);
+
 		const { settings, stores } = open_state(
 			db,
 			workspace,
 			access,
 			input,
+			redact,
 		);
 
 		settings.use_database(database_view(location));
@@ -334,7 +345,7 @@ export async function open_runtime(input: OpenInput) {
 		const tools =
 			input.demo?.tools ?? (await create_workspace_tools(input.cwd));
 
-		const live =
+		live =
 			input.live &&
 			open_live_model(
 				input.live,
@@ -357,6 +368,7 @@ export async function open_runtime(input: OpenInput) {
 			tools,
 			settings,
 			stores,
+			redact,
 			live,
 			access,
 			storage: storage_services(memory ?? db, storage, stores),

@@ -9,6 +9,7 @@
 		type SectionRow,
 		type SettingsRow,
 		type SettingsSection,
+		type TextRow,
 	} from '@svarness/app/settings/rows';
 	import { sandbox_fields } from '@svarness/app/settings/sandbox-fields';
 	import type {
@@ -165,6 +166,15 @@
 			if (sandbox_fields.some((f) => f.key === key))
 				settings.sandbox?.()?.probe();
 		});
+	}
+
+	function submit(row: TextRow, value: string) {
+		const saved =
+			'save' in row
+				? apply(() => row.save(value))
+				: save(row.key, value);
+
+		if (saved) editing = false;
 	}
 
 	function stay(key: string) {
@@ -348,9 +358,7 @@
 					{settings}
 					{theme}
 					{label_width}
-					onsave={(key, value) => {
-						if (save(key, value)) editing = false;
-					}}
+					onsave={submit}
 				/>
 			</Box>
 		{/each}

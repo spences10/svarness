@@ -125,6 +125,19 @@ test('stored OAuth tokens stay masked with no extension, even in an expired or i
 	expect(readFileSync(path, 'utf8')).toBe(saved);
 });
 
+test('oversized runtime credentials and stored keys stay masked together', async () => {
+	const { store, auth } = secret_fixture();
+	const secret = 'stored-example-value';
+	const large = 'x'.repeat(100_000);
+	await store.set('current', secret);
+
+	const mask = log_redactor(live, { auth_path: auth }, () => [large]);
+	expect(mask('ordinary output')).toBe('ordinary output');
+	expect(mask(`before ${large} and ${secret} after`)).toBe(
+		'before [REDACTED:Known Secret] and [REDACTED:Known Secret] after',
+	);
+});
+
 test('unused contexts, missing reads, deletes and masking create nothing', async () => {
 	const { dir, store, mask } = secret_fixture();
 	expect(await store.get('access')).toBeUndefined();

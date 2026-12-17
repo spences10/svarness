@@ -3,6 +3,9 @@ import type {
 	ExtensionContext,
 	ExtensionKeyHandler,
 	ExtensionMessagingProvider,
+	ExtensionSessionStart,
+	ExtensionSessionEnd,
+	ExtensionSessionHandler,
 	ExtensionSettingsGroup,
 	FilesChangedHandler,
 	ToolCallHandler,
@@ -22,6 +25,7 @@ import {
 	duplicate_command,
 	registered_command,
 } from './registered-command.ts';
+import { ExtensionRedactions } from './credentials.ts';
 import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
 import type { create_workflow } from './workflow.ts';
@@ -42,6 +46,7 @@ export class FileRegistrations {
 	readonly file: string;
 	readonly #published: readonly FileRegistrations[];
 	readonly tools: RegisteredTools;
+	readonly redactions = new ExtensionRedactions();
 	team?: TeamSlot;
 	messaging?: ExtensionMessagingProvider;
 	#replay?: ExtensionApi['replay'];
@@ -57,6 +62,10 @@ export class FileRegistrations {
 	readonly ready: ((
 		ctx: ExtensionContext,
 	) => void | Promise<void>)[] = [];
+	readonly session_start: ExtensionSessionHandler<ExtensionSessionStart>[] =
+		[];
+	readonly session_end: ExtensionSessionHandler<ExtensionSessionEnd>[] =
+		[];
 	readonly blur: (() => void)[] = [];
 	readonly keys: ExtensionKeyHandler[] = [];
 	readonly trust: ((trusted: boolean) => void)[] = [];
@@ -73,11 +82,22 @@ export class FileRegistrations {
 		this.tools = new RegisteredTools(published);
 	}
 
-	get workflows() {
-		const tools =
-			this.#replay && this.tools.registered(this.#replay.tool);
+	on(event: string, handler: never) {
+		if (event === 'tool_call') this.calls.push(handler);
+		else if (event === 'tool_result') this.results.push(handler);
+		else if (event === 'files_changed') this.reports.push(handler);
+		else if (event === 'key') this.keys.push(handler);
+		else if (event === 'blur') this.blur.push(handler);
+		else if (event === 'ready') this.ready.push(handler);
+		else if (event === 'session_end') this.session_end.push(handler);
+		else if (event === 'session_start')
+			this.session_start.push(handler);
+		else if (event === 'project_trust') this.trust.push(handler);
+		else throw new Error(`No event named ${event}.`);
+	}
 
-		return tools && { tools };
+	get workflows() {
+		return this.#replay && this.tools.registered(this.#replay.tool);
 	}
 
 	replay(open?: () => ReturnType<typeof create_workflow>) {

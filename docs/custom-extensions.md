@@ -194,6 +194,31 @@ files are not imported. A renamed file gets its own switch.
   ask rather than edit the rule to get around it. This is an
   instruction, not a security boundary.
 
+## Send events between extensions
+
+Use `api.events` to exchange JSON values between extensions in the
+same runtime. Topics are separate from built-in `api.on` hooks. Each
+listener receives its own deep copy.
+
+```ts
+// In one extension's setup:
+const unsubscribe = api.events.on('build:done', (data) => {
+	if (typeof data === 'string') api.notify(data);
+});
+
+// In another extension's command:
+api.events.emit('build:done', 'Tests passed');
+```
+
+The [event bus](../packages/app/src/extensions/event-bus.ts) delivers
+only after both extensions finish setup. It does not replay events or
+wait for async handlers. Handler errors are reported without stopping
+other listeners.
+
+Subscriptions survive `/new` in the same host. They end when you call
+`unsubscribe()` or the extension unloads, including on `/reload`.
+Failed setup also removes subscriptions.
+
 ## Add a command and an F2 setting
 
 This file adds `/where`. Change _Show folder_ in F2 → Extensions and
@@ -225,9 +250,10 @@ export default function (api: ExtensionApi) {
 }
 ```
 
-- `register_setting` saves the choice by file path and `key`. Keys
-  must be unique within a file. Option values must be distinct and
-  include `default`.
+- `register_setting` saves values by extension identity (file path or
+  installed package entry) and `key`. Keys must be unique within an
+  extension. For choices, option values must be distinct and include
+  `default`.
 - Call `api.register_command` during setup with the name without `/`.
   `run(args, ctx)` gets the arguments as text. Return a message or
   nothing. `takes_args: true` puts the command in the composer for you
@@ -238,6 +264,42 @@ export default function (api: ExtensionApi) {
   returns and the terminal clears the unchanged command text. For
   example, defer `ctx.ui.open_agents(name)` to switch drafts. Omit
   `name` to open the picker. Both methods are for commands only.
+
+### Editable text and numbers
+
+Use `kind` instead of `options` for an input. In F2 → Extensions,
+press Enter to edit, Enter to save or Esc to cancel. The editor trims
+surrounding whitespace. Text can be empty; numbers must be finite.
+
+```ts
+const images = api.register_setting({
+	kind: 'text',
+	key: 'images',
+	label: 'Images',
+	hint: 'Comma-separated provider=image pairs.',
+	placeholder: 'none',
+	default: '',
+});
+const limit = api.register_setting({
+	kind: 'number',
+	key: 'limit',
+	label: 'Jobs at once',
+	hint: 'How many jobs can run at once.',
+	default: 2,
+	validate: (n) =>
+		Number.isSafeInteger(n) && n > 0
+			? undefined
+			: 'Enter a positive integer.',
+});
+```
+
+`images()` returns a string and `limit()` a number. Both inputs accept
+an optional `placeholder` and a synchronous `validate(value)`. Return
+`undefined` to accept the value or an error message to keep the editor
+open without saving. An invalid default fails registration. If a saved
+value fails validation, the
+[settings reader](../packages/app/src/settings/extension-choices.svelte.ts)
+uses the default without overwriting the saved value.
 
 ## Live settings groups
 
@@ -361,12 +423,37 @@ if (format === undefined) return;
 Use `ctx.ui.panel` with `kind: 'feed'` for a changing list. On mount,
 `subscribe(publish)` returns a cleanup function. Publish the complete
 list of rows, each with a stable `id`, one-line `label` and full
-`detail`. Enter expands the selected row. Esc goes back or closes the
-panel. Calling `publish()` without rows closes it. Cleanup runs on
-unmount, including cancellation and reload.
+`detail`. By default, Enter or a click expands a row. Esc goes back or
+closes the panel.
+
+Set `selectable: true` to choose a row instead. Enter or a click
+closes the panel and returns the row's `id`. The highlight follows
+that ID as rows move or change labels. If the row disappears, the
+first remaining row is highlighted. An empty list has nothing to
+choose.
+
+Esc from the list, cancellation and `publish()` without rows all
+return `undefined`. Cleanup runs on unmount, including cancellation
+and reload.
 
 [Example](extension-examples.md#live-feed) ·
 [Renderer](../apps/terminal/src/extensions/feed.svelte)
+
+## Observe session changes
+
+Subscribe with `api.on('session_start', handler)` and
+`api.on('session_end', handler)`. Both receive a snapshot with `id`,
+`workspace`, `reason` and `signal`, not a command context. Neither
+needs Agents.
+
+- Start runs once for the current session when the extension is ready,
+  including a late subscription, then on each switch. The reason is
+  `new`, `resume` or `branch`.
+- End runs with the same ID and an aborted signal before the next
+  start (`switch`) or on unload or shutdown (`dispose`).
+- The [event dispatcher](../packages/app/src/extensions/lifecycle.ts)
+  calls handlers without waiting for promises. Use the start signal to
+  cancel work when the session ends.
 
 ## Use the current session
 
@@ -374,6 +461,12 @@ Only user-invoked slash commands receive `ctx.session`, not key
 handlers or tool hooks. `id()` and `model()` read the session ID and
 current model selection. `history()` returns a snapshot of masked user
 and assistant text, without attachments or hidden thinking.
+
+`await ctx.session.models()` returns a read-only snapshot of models
+from [configured providers](../packages/model/src/access.ts). Each has
+`provider`, `id`, `name`, supported `thinking` levels and, when known,
+`context_window` in tokens. It returns no credentials or account
+details and does not send a model request.
 
 Check for the optional services before using them:
 
@@ -392,6 +485,29 @@ Check for the optional services before using them:
 [Session calls](../packages/app/src/extensions/session.ts) that run
 tools go through the usual argument checks, tool hooks and result
 limits. A blocked or failed call rejects.
+
+### Call an extension tool
+
+`ctx.session.call_tool(name, input?)` looks up the tool in the
+[active registry](../apps/terminal/src/live-model.ts) on each call. It
+returns the result text. Built-in tools are unavailable. The same
+replay action checks apply. Switching sessions cancels the call.
+
+```ts
+const text = await ctx.session?.call_tool('lookup', {
+	key: 'version',
+});
+```
+
+### Read session usage
+
+`ctx.session.usage()` returns a frozen snapshot of the current
+session’s [totals](../packages/domain/src/usage.ts): turns, model
+requests, tool calls and errors, input, output and cache-read tokens,
+`cost_usd` and `duration_ms`. It uses the same
+[summary as /usage](../packages/app/src/agent/usage.ts), including
+agent totals. Side requests contribute tokens and cost. Reading usage
+makes no model request. Switching sessions invalidates the handle.
 
 ## Provide Agents
 
@@ -520,6 +636,19 @@ svarness does not log the WAV. On `openai` (not Codex), avoid
 [OpenAI SDK](https://github.com/openai/openai-node/blob/v7.59.0/src/client.ts#L1979-L1997)
 may log non-JSON error responses that echo request data.
 
+## Save extension state
+
+Use [`ctx.storage`](../packages/app/src/extensions/storage.ts) for
+nonsecret JSON values. Calls are synchronous. `set(key, value)` saves
+a copy, `get(key)` returns a fresh copy or `undefined` for a missing
+key, and `delete(key)` removes it. A stored `null` stays `null`.
+
+Keys belong to the loose file's absolute path or the installed
+package's [entry identity](#install-an-npm-extension). Values persist
+in the settings database, separate from F2 settings. Without a
+database, values stay in memory for that host. Calls throw after
+`ctx.signal` aborts.
+
 ## Store a secret
 
 Use `await ctx.ui.secret(question)` for masked input, not `ui.input`
@@ -535,6 +664,19 @@ scopes names to a loose file's absolute path or an installed package's
 [entry identity](#install-an-npm-extension). Renaming a file changes
 its scope. This does not isolate code running as you. The
 [log redactor](../packages/app/src/observe.ts) reads stored values.
+
+## Mask runtime credentials in logs
+
+For credentials held outside `ctx.secrets`, use
+`const stop = api.register_redactions(() => [token])`. The
+[log redactor](../packages/app/src/observe.ts) calls the reader
+synchronously, without arguments, once per snapshot. Return current
+values, not file paths. The [same value requirements](#store-a-secret)
+apply. The host ignores reader errors without logging them.
+
+Call `stop()` to unregister.
+[Unloading](../apps/terminal/src/extensions/user/registry.ts) removes
+the reader. This masks logs, not what the model receives.
 
 ## Handle tools and results
 

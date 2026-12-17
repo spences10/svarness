@@ -1,4 +1,4 @@
-import type { ExtensionChoiceRow } from './extension-choices.svelte.ts';
+import type { ExtensionRow } from './extension-choices.svelte.ts';
 import type { ExtensionToggle } from '@svarness/domain/extension-api';
 import type { ToggleGroup } from './extension-settings.svelte.ts';
 import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';
@@ -39,13 +39,19 @@ export type SectionRow = {
 
 export type SettingsRow =
 	| SectionRow
-	| ExtensionChoiceRow
+	| ExtensionRow
 	| typeof role_row
 	| typeof default_row
 	| Field
 	| typeof sandbox_row
 	| ToggleGroup
 	| (ExtensionToggle & { kind: 'toggle' });
+
+export type TextRow = Extract<SettingsRow, { kind: 'text' }>;
+
+function is_extension(row: SettingsRow) {
+	return row.kind === 'extension' || 'save' in row;
+}
 
 export type SettingsSection = string | undefined;
 
@@ -123,7 +129,7 @@ export function settings_rows(
 	})();
 
 	const rows = matching.filter((f) => {
-		if (f.kind === 'extension')
+		if (is_extension(f))
 			return (
 				search === extensions_section.title.toLowerCase() ||
 				f.id.toLowerCase().includes(search) ||
@@ -165,7 +171,7 @@ function with_headings(
 	return sections.flatMap<SettingsRow>((s) => {
 		const own =
 			s.id === 'extensions'
-				? rows.filter((r) => r.kind === 'extension')
+				? rows.filter(is_extension)
 				: s.keys.flatMap((key) => rows.filter((r) => r.key === key));
 
 		if (s.id === 'sandboxes')
@@ -224,7 +230,9 @@ export function settings_key_hint(
 	if (state.editing) return 'Enter save · Esc cancel';
 
 	if (state.filter)
-		return '↑↓ move · Enter choose · Esc clear filter';
+		return row?.kind === 'text'
+			? '↑↓ move · Enter edit · Esc clear filter'
+			: '↑↓ move · Enter choose · Esc clear filter';
 
 	if (row?.kind === 'heading')
 		return '↑↓ move · Enter or ←→ fold · PgUp/PgDn section · Esc close';

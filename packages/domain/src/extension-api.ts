@@ -8,6 +8,12 @@ import type {
 	SandboxHost,
 	SandboxManager,
 } from './extension-sandbox.js';
+import type {
+	ExtensionSession,
+	ExtensionSessionEnd,
+	ExtensionSessionHandler,
+	ExtensionSessionStart,
+} from './extension-session.js';
 
 export type * from './extension-agents.js';
 
@@ -21,6 +27,8 @@ export type {
 export type * from './peer-mail.js';
 
 export type * from './extension-sandbox.js';
+
+export type * from './extension-session.js';
 
 export type ExtensionJson =
 	| string
@@ -72,6 +80,12 @@ export type ExtensionPrivateFile = {
 	write(text: string): void;
 };
 
+export type ExtensionStorage = {
+	get(key: string): ExtensionJson | undefined;
+	set(key: string, value: ExtensionJson): void;
+	delete(key: string): void;
+};
+
 export type ExtensionSecrets = {
 	get(name: string): Promise<string | undefined>;
 	set(name: string, value: string): Promise<void>;
@@ -109,6 +123,7 @@ export type ExtensionPrompt = {
 	| { kind: 'busy' }
 	| {
 			kind: 'feed';
+			selectable?: boolean;
 			empty?: string;
 			subscribe(
 				publish: (rows?: readonly ExtensionFeedRow[]) => void,
@@ -142,50 +157,10 @@ export type ExtensionKeyHandler = (
 	ctx: ExtensionContext,
 ) => boolean | void;
 
-export type ExtensionSession = {
-	id(): string | undefined;
-	history(): readonly { role: 'user' | 'assistant'; text: string }[];
-	model(): { provider?: string; model?: string; thinking?: string };
-	agents?: {
-		list(): readonly {
-			name: string;
-			status: string;
-			latest_status?: string;
-		}[];
-		spawn(input: {
-			name: string;
-			task: string;
-			model?: string;
-			thinking?: string;
-			workspace?: string;
-			tools?: readonly string[];
-		}): Promise<string>;
-		send(to: string, message: string): Promise<string>;
-		wait(
-			names?: readonly string[],
-			timeout_seconds?: number,
-		): Promise<string>;
-		stop(name: string): Promise<string>;
-		read(id: string): Promise<string>;
-	};
-	peers?: {
-		list(): Promise<string>;
-		send(to: string, text: string): Promise<string>;
-		inbox(): Promise<string>;
-	};
-	workflow?: {
-		advice(case_name?: string): Promise<string>;
-		replay(
-			input: {
-				action: 'inspect' | 'verify' | 'preview';
-			} & ExtensionJsonObject,
-		): Promise<string>;
-	};
-};
-
 export type ExtensionContext = {
 	cwd: string;
 	signal: AbortSignal;
+	readonly storage: ExtensionStorage;
 	readonly secrets: ExtensionSecrets;
 	readonly session?: ExtensionSession;
 	readonly replay?: {
@@ -295,13 +270,24 @@ export type ExtensionSettingsGroup = {
 	): () => void;
 };
 
-export type ExtensionSetting = {
+type SettingDetails = {
 	key: string;
 	label: string;
 	hint: string;
+};
+
+export type ExtensionSetting = SettingDetails & {
 	options: readonly { value: string; label: string }[];
 	default: string;
 };
+
+export type ExtensionInput<T extends string | number> =
+	SettingDetails & {
+		kind: T extends number ? 'number' : 'text';
+		default: T;
+		placeholder?: string;
+		validate?: (value: T) => string | undefined;
+	};
 
 export type ExtensionToolResult = {
 	text: string;
@@ -366,10 +352,25 @@ export type ExtensionApi = {
 	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;
+	readonly events: {
+		on(
+			topic: string,
+			handler: (data: ExtensionJson) => void | Promise<void>,
+		): () => void;
+		emit(topic: string, data: ExtensionJson): void;
+	};
 	ui(signal: AbortSignal): ExtensionContext['ui'];
 	on(
 		event: 'ready',
 		handler: (ctx: ExtensionContext) => void | Promise<void>,
+	): void;
+	on(
+		event: 'session_start',
+		handler: ExtensionSessionHandler<ExtensionSessionStart>,
+	): void;
+	on(
+		event: 'session_end',
+		handler: ExtensionSessionHandler<ExtensionSessionEnd>,
 	): void;
 	on(event: 'blur', handler: () => void): void;
 	trusted(): boolean;
@@ -384,6 +385,7 @@ export type ExtensionApi = {
 	on(event: 'tool_result', handler: ToolResultHandler): void;
 	on(event: 'files_changed', handler: FilesChangedHandler): void;
 	on_dispose(handler: () => void): void;
+	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
 	readonly replay?: ExtensionReplay;
@@ -392,7 +394,10 @@ export type ExtensionApi = {
 			support: ExtensionAgentSupport,
 		) => ExtensionAgentProvider,
 	): void;
-	register_setting(setting: ExtensionSetting): () => string;
+	register_setting(setting: ExtensionInput<number>): () => number;
+	register_setting(
+		setting: ExtensionSetting | ExtensionInput<string>,
+	): () => string;
 	register_settings_group(group: ExtensionSettingsGroup): void;
 	open_url(url: string): Promise<boolean>;
 	register_tool(tool: ExtensionTool | ExtensionToolDescriptor): void;

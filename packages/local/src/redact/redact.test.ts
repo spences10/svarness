@@ -169,6 +169,27 @@ describe('known values', () => {
 		});
 	});
 
+	test('large patterns keep longest matches, overlaps and marker boundaries', () => {
+		const large = 'z'.repeat(100_000);
+		const marker = '[REDACTED:Known Secret]';
+
+		const secrets = [
+			large,
+			'prefix-123',
+			'prefix-123456',
+			'456-suffix',
+			'REDACTED:Known Secret',
+			'spans-[REDACTED',
+		];
+
+		expect(
+			masked(
+				`prefix-123456-suffix ${marker} spans-${marker}`,
+				secrets,
+			),
+		).toEqual({ text: `${marker} ${marker} ${marker}`, count: 2 });
+	});
+
 	test('short values are not registered', () => {
 		expect(known_value_forms(['', 'abc', 'short'])).toEqual([]);
 	});

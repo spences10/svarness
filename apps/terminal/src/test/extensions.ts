@@ -1,4 +1,8 @@
+import { Settings } from '@svarness/app/settings/settings.svelte';
+import { open_test_session } from '@svarness/app/test/session';
 import { Conversation } from '@svarness/core';
+import { create_workspace_tools } from '@svarness/local';
+import * as live from '@svarness/model';
 import {
 	mkdtempDisposableSync,
 	readFileSync,
@@ -9,8 +13,16 @@ import { join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import { onTestFinished } from 'vite-plus/test';
 import App from '../app.svelte';
-import type { ExtensionRuntime } from '../extensions/index.ts';
+import {
+	extension_ports,
+	type ExtensionRuntime,
+} from '../extensions/index.ts';
+import {
+	bind_live_services,
+	open_live_model,
+} from '../live-model.ts';
 import { retry_frame_waits } from './frames.ts';
+import { test_models } from './settings.ts';
 
 export function extension_workspace() {
 	const dir = mkdtempDisposableSync(
@@ -20,6 +32,43 @@ export function extension_workspace() {
 	onTestFinished(() => dir.remove());
 
 	return { cwd: dir.path, auth_path: join(dir.path, 'auth.json') };
+}
+
+export async function live_extension_session() {
+	const { cwd } = extension_workspace();
+
+	const opened = open_live_model(
+		live,
+		cwd,
+		await create_workspace_tools(cwd),
+		new Settings(),
+		await test_models(),
+		{ approve: false, extensions: [] },
+	);
+
+	const slot = opened.extensions.user;
+	const model = { async reply() {} };
+	const { chat, stores, session, close } = open_test_session(model);
+	onTestFinished(() => {
+		slot.found.dispose();
+		close();
+	});
+	opened.bind(
+		chat,
+		{ model, ...extension_ports(opened.extensions) },
+		{
+			stores,
+			workspace: cwd,
+			session: () => session.services.current_session(),
+		},
+	);
+	bind_live_services(session, opened);
+	slot.host = {
+		conversation: () => ({ chat, services: session.services }),
+	};
+	await slot.ready;
+
+	return { slot, services: session.services };
 }
 
 export function documented_extension(cwd: string, file: string) {
@@ -71,6 +120,7 @@ export async function render_extension(
 
 	return {
 		keys: ui.mockInput,
+		mouse: ui.mockMouse,
 		frame: (text: string) => ui.waitForFrame((s) => s.includes(text)),
 		gone: (text: string) => ui.waitForFrame((s) => !s.includes(text)),
 	};

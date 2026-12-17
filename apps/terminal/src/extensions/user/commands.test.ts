@@ -91,7 +91,9 @@ test('commands, hooks and settings publish together, reserving every built-in na
 		},
 	]);
 	await started;
-	extensions.rows[1].cycle(1);
+	const choice = extensions.rows[1];
+
+	if (choice.kind === 'extension') choice.cycle(1);
 	expect(await run('hello', 'world')).toEqual({
 		kind: 'message',
 		text: `${process.cwd()} world b`,

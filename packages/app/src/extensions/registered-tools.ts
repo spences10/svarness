@@ -68,7 +68,8 @@ export class RegisteredTools {
 	registered(descriptor: ExtensionToolDescriptor) {
 		const bound = this.#descriptors.get(descriptor);
 
-		if (bound && this.#fixed.includes(bound)) return this.#fixed;
+		if (bound && this.#fixed.includes(bound))
+			return { bound, tools: this.#fixed };
 	}
 
 	update(
@@ -96,10 +97,13 @@ export class RegisteredTools {
 		this.#sources = next;
 	}
 
-	read(failed: (message: string) => void) {
+	read(failed: (message: string) => void, requested?: string) {
 		const tools = [...this.#fixed];
 
 		for (const { names, read } of this.#sources) {
+			if (requested !== undefined && !names.includes(requested))
+				continue;
+
 			try {
 				const seen = new Set<string>();
 				const offered: ExtensionTool[] = [];

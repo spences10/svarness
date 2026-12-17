@@ -23,9 +23,12 @@ export const known_secrets = (
 export function log_redactor(
 	live: typeof import('@svarness/model') | undefined,
 	access: Pick<ModelAccess, 'auth_path'> | undefined,
+	redactions?: () => readonly string[],
 ): Redact {
 	function snapshot() {
 		const keys = live && access ? known_secrets(live, access) : [];
+
+		for (const value of redactions?.() ?? []) keys.push(value);
 
 		return (text: string) => redact_text(text, keys).text;
 	}

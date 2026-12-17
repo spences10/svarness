@@ -143,18 +143,22 @@ test('project packages wait for trust, are separate from personal installs and n
 	expect((await load()).slot.found.loaded).toEqual([]);
 });
 
-test('pinned packages stay put; updates reload relative imports and keep switches, settings and secrets', async () => {
+test('pinned packages stay put; updates reload relative imports and keep switches, settings, storage and secrets', async () => {
 	const { run, load, publish, fetch, marker } = package_workspace();
 	await run('install', `${source}@1.0.0`);
 	expect(await run('update')).toContain('pinned');
 	expect(fetch).toHaveBeenCalledTimes(1);
 	const { slot, extensions } = await load();
 
-	const secret = (active: typeof slot) =>
-		active.context(undefined, active.found.loaded[0]).secrets;
+	const context = (active: typeof slot) =>
+		active.context(undefined, active.found.loaded[0]);
 
-	await secret(slot).set('key', 'test-value');
-	extensions.rows[1].cycle(1);
+	const before = context(slot);
+	await before.secrets.set('key', 'test-value');
+	before.storage.set('mode', { last: 'a' });
+	const choice = extensions.rows[1];
+
+	if (choice.kind === 'extension') choice.cycle(1);
 	const id = extensions.list[0].id;
 	extensions.toggle(id);
 	await run('install', source);
@@ -174,7 +178,9 @@ test('pinned packages stay put; updates reload relative imports and keep switche
 		kind: 'message',
 		text: '2.0.0:b',
 	});
-	expect(await secret(next.slot).get('key')).toBe('test-value');
+	const after = context(next.slot);
+	expect(after.storage.get('mode')).toEqual({ last: 'a' });
+	expect(await after.secrets.get('key')).toBe('test-value');
 });
 
 test('invalid updates do not replace the working installation or run its code', async () => {
