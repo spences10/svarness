@@ -1,15 +1,35 @@
 {
 	"name": "@svarness/collaboration",
 	"version": "0.1.0",
-	"private": true,
 	"description": "Use /room to address selected agents and live sessions. Requires Agents.",
 	"keywords": [
-		"svarness-extension"
+		"svarness",
+		"svarness-extension",
+		"collaboration",
+		"messaging"
 	],
+	"homepage": "https://github.com/spences10/svarness/tree/main/extensions/collaboration#readme",
+	"bugs": {
+		"url": "https://github.com/spences10/svarness/issues"
+	},
+	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/spences10/svarness.git",
+		"directory": "extensions/collaboration"
+	},
 	"files": [
-		"dist"
+		"dist",
+		"README.md"
 	],
 	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=26.4"
+	},
 	"scripts": {
 		"build": "vp pack --no-config src/index.ts",
 		"test": "vp test run",

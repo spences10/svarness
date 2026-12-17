@@ -1,15 +1,35 @@
 {
 	"name": "@svarness/mcp",
 	"version": "0.1.0",
-	"private": true,
 	"description": "Connect configured servers and offer their tools to the model.",
 	"keywords": [
-		"svarness-extension"
+		"svarness",
+		"svarness-extension",
+		"mcp",
+		"model-context-protocol"
 	],
+	"homepage": "https://github.com/spences10/svarness/tree/main/extensions/mcp#readme",
+	"bugs": {
+		"url": "https://github.com/spences10/svarness/issues"
+	},
+	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/spences10/svarness.git",
+		"directory": "extensions/mcp"
+	},
 	"files": [
-		"dist"
+		"dist",
+		"README.md"
 	],
 	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=26.4"
+	},
 	"scripts": {
 		"build": "vp pack --no-config src/registration.ts",
 		"test": "vp test run",

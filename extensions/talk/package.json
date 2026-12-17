@@ -1,15 +1,35 @@
 {
 	"name": "@svarness/talk",
 	"version": "0.1.0",
-	"private": true,
 	"description": "Voice input and the hold-Space shortcut. Configure dictation with /talk setup.",
 	"keywords": [
-		"svarness-extension"
+		"svarness",
+		"svarness-extension",
+		"dictation",
+		"speech-to-text"
 	],
+	"homepage": "https://github.com/spences10/svarness/tree/main/extensions/talk#readme",
+	"bugs": {
+		"url": "https://github.com/spences10/svarness/issues"
+	},
+	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/spences10/svarness.git",
+		"directory": "extensions/talk"
+	},
 	"files": [
-		"dist"
+		"dist",
+		"README.md"
 	],
 	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=26.4"
+	},
 	"scripts": {
 		"build": "vp pack --no-config src/commands.ts",
 		"test": "vp test run",

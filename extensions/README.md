@@ -1,8 +1,9 @@
 # Independent extensions
 
-Each folder is a private `@svarness` package with a JavaScript entry
-in `package.json` under `svarness.extensions`. The CLI does not
-install them. The [loader](../docs/custom-extensions.md) accepts the
+Each folder is an independent `@svarness` package. Its `package.json`
+sets public npm access and lists the JavaScript entry under
+`svarness.extensions`. The CLI does not install these packages by
+default. The [loader](../docs/custom-extensions.md) accepts the
 built entry with `-e` or discovers a package folder in a personal or
 trusted project extension directory.
 

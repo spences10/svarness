@@ -1,15 +1,35 @@
 {
 	"name": "@svarness/ask-user-tool",
 	"version": "0.1.0",
-	"private": true,
 	"description": "Let the model ask you a question during a reply.",
 	"keywords": [
-		"svarness-extension"
+		"svarness",
+		"svarness-extension",
+		"questions",
+		"forms"
 	],
+	"homepage": "https://github.com/spences10/svarness/tree/main/extensions/ask-user#readme",
+	"bugs": {
+		"url": "https://github.com/spences10/svarness/issues"
+	},
+	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/spences10/svarness.git",
+		"directory": "extensions/ask-user"
+	},
 	"files": [
-		"dist"
+		"dist",
+		"README.md"
 	],
 	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=26.4"
+	},
 	"scripts": {
 		"build": "vp pack --no-config src/extension.ts",
 		"test": "vp test run",

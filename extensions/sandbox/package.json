@@ -1,15 +1,36 @@
 {
 	"name": "@svarness/sandbox",
 	"version": "0.1.0",
-	"private": true,
 	"description": "Manage remote workspaces for agents. Turning this off does not stop running sandboxes.",
 	"keywords": [
-		"svarness-extension"
+		"svarness",
+		"svarness-extension",
+		"sandbox",
+		"docker",
+		"daytona"
 	],
+	"homepage": "https://github.com/spences10/svarness/tree/main/extensions/sandbox#readme",
+	"bugs": {
+		"url": "https://github.com/spences10/svarness/issues"
+	},
+	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/spences10/svarness.git",
+		"directory": "extensions/sandbox"
+	},
 	"files": [
-		"dist"
+		"dist",
+		"README.md"
 	],
 	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=26.4"
+	},
 	"scripts": {
 		"build": "vp pack --no-config src/registration.ts",
 		"test": "vp test run",
