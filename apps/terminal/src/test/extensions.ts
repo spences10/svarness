@@ -1,4 +1,3 @@
-import type { AppServices } from '@svarness/app/services';
 import { Conversation } from '@svarness/core';
 import {
 	mkdtempDisposableSync,
@@ -48,39 +47,31 @@ export function documented_extension(cwd: string, file: string) {
 export async function render_extension(
 	extensions: ExtensionRuntime,
 	width: number,
-	kitty = true,
-	live?: { chat: Conversation; services: AppServices },
 ) {
-	const conversation =
-		live?.chat ??
-		new Conversation({
-			model: { async reply() {} },
-		});
+	const conversation = new Conversation({
+		model: { async reply() {} },
+	});
 
-	if (!live) onTestFinished(() => conversation.dispose());
+	onTestFinished(() => conversation.dispose());
 
 	const ui = retry_frame_waits(
 		await testRender(App, {
 			width,
 			height: 24,
-			kittyKeyboard: kitty,
+			kittyKeyboard: true,
 			props: {
 				conversation,
 				mode: 'Offline fixture',
 				extensions,
-				services: live?.services,
 			},
 		}),
 	);
 
-	let cleanup: Promise<void> | undefined;
-	const dispose = () => (cleanup ??= ui.dispose());
-	onTestFinished(dispose);
+	onTestFinished(() => ui.dispose());
 
 	return {
 		keys: ui.mockInput,
 		frame: (text: string) => ui.waitForFrame((s) => s.includes(text)),
 		gone: (text: string) => ui.waitForFrame((s) => !s.includes(text)),
-		dispose,
 	};
 }

@@ -56,7 +56,7 @@ export class UserExtensions {
 
 		return this.#files.find((file) => file.sandbox)?.sandbox;
 	}
-	replays?: Parameters<typeof workflow_registration>[2];
+	replays?: () => Parameters<typeof workflow_registration>[2];
 	conversation?: Parameters<typeof workflow_registration>[3];
 	ui?: (
 		source: string,
@@ -155,9 +155,6 @@ export class UserExtensions {
 
 	get tools() {
 		return this.#registered(({ file, tools }) => {
-			if (!this.#settings.tools_active(this.identity(file)))
-				return [];
-
 			return tools.read((error) =>
 				this.notify(
 					`Extension tool source failed: ${file}: ${error}`,
@@ -258,7 +255,6 @@ export class UserExtensions {
 	async register(
 		setup: (api: ExtensionApi) => void | Promise<void>,
 		source = '',
-		owned: readonly ExtensionCommand[] = [],
 	) {
 		if (this.signal.aborted) return;
 
@@ -268,7 +264,7 @@ export class UserExtensions {
 		this.#starting.add(file);
 
 		try {
-			const result = setup(this.#api(file, choices.register, owned));
+			const result = setup(this.#api(file, choices.register));
 
 			if (result) await result;
 
@@ -308,10 +304,9 @@ export class UserExtensions {
 	#api(
 		file: FileRegistrations,
 		register_setting: ExtensionApi['register_setting'],
-		owned: readonly ExtensionCommand[],
 	): ExtensionApi {
 		const starting = () => this.#starting.has(file);
-		const resources = file.resources(owned, starting);
+		const resources = file.resources(starting);
 		const published = () => this.#files.includes(file);
 
 		const active = () =>
@@ -376,7 +371,7 @@ export class UserExtensions {
 				file.workflows = workflow_registration(
 					resources,
 					provider,
-					this.replays,
+					this.replays?.(),
 					this.conversation,
 				);
 			},

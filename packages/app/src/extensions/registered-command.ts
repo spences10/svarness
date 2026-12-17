@@ -1,8 +1,7 @@
 import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import * as v from 'valibot';
 import { commands } from '../commands/commands.ts';
-import { extension_commands, listed_command } from './commands.ts';
-import type { ExtensionCommand } from './types.ts';
+import { listed_command } from './commands.ts';
 
 const command_spec = v.object({
 	name: v.pipe(v.string(), v.regex(/^[\p{L}\p{N}_-]+$/u)),
@@ -15,32 +14,15 @@ const command_spec = v.object({
 export const duplicate_command = (name: string) =>
 	new Error(`Command name "${name}" is already taken.`);
 
-export function registered_command(
-	command: ExtensionSlashCommand,
-	owned: readonly ExtensionCommand[],
-) {
+export function registered_command(command: ExtensionSlashCommand) {
 	if (!v.is(command_spec, command))
 		throw new Error('Invalid slash command.');
 	const { name, description, takes_args, changes } = command;
 	const details = { name, description, takes_args, changes };
 	const metadata = listed_command(details);
-	const reserved = commands.find((entry) => entry.id === name);
 
-	if (reserved) {
-		const matches = (entry: ExtensionCommand) =>
-			entry.id === name &&
-			entry.label === metadata.label &&
-			entry.description === description &&
-			entry.takes_args === takes_args &&
-			entry.changes === changes;
-
-		if (
-			!extension_commands.includes(reserved) ||
-			!matches(reserved) ||
-			!owned.some(matches)
-		)
-			throw duplicate_command(name);
-	}
+	if (commands.some((entry) => entry.id === name))
+		throw duplicate_command(name);
 
 	return {
 		metadata,

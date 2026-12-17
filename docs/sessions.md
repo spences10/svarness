@@ -46,11 +46,10 @@ toggles all of them. The
 [message body](../packages/ui/src/user-text.svelte) shows inline code
 and highlights fenced code blocks.
 
-[Pending mail](../extensions/agents/src/peer-inbox.ts) stays with its
-session across `/new` and `/resume` in the same process. Reloading or
-quitting discards undelivered mail. Discovery uses a private Unix
-socket directory per user, not per workspace. It is not available in
-the offline demo. See
+Pending mail stays with its session across `/new` and `/resume` in the
+same process. Reloading or quitting discards undelivered mail.
+Discovery uses a private Unix socket directory per user, not per
+workspace. It is not available in the offline demo. See
 [peer-sockets.ts](../packages/local/src/peer-sockets.ts),
 [peer-channel.ts](../packages/local/src/peer-channel.ts) and
 [session-peers.ts](../packages/app/src/agent/session-peers.ts).

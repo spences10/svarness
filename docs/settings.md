@@ -21,10 +21,8 @@ space; Esc clears the filter first). The Approvals section holds the
 prompt settings listed below as rows. Choices save immediately. The
 Sandbox row opens a panel of the sandbox fields (Sandbox providers to
 Sandbox probe below), titled Settings · Sandbox, with each image's
-probe result; Esc goes back. The MCP servers row opens Settings · MCP
-servers: each server with its state and tool count; Enter or Left /
-Right turns it on or off and saves `enabled` in the file that supplied
-the active entry or override (see [MCP](mcp.md)). Fields:
+probe result; Esc goes back. Extensions can add their own settings
+groups. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -66,8 +64,7 @@ immediately.
 | Setting                  | Values                                  | Default                | Notes                                                                                                                                                   |
 | ------------------------ | --------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finished branch          | Pull request, else ask; Keep the branch | Pull request, else ask | Approvals: what happens when an agent finishes with a branch. See [landing a branch](agents.md#landing-a-branch).                                       |
-| Project trust            | Ask, Always, Never                      | Ask                    | Whether the folder may load extensions or add MCP servers. A saved [trust](trust.md) decision wins.                                                     |
-| Questions from the model | Ask me, Do not ask                      | Ask me                 | The shipped tool appears under [Extensions](#extensions) as On / Off.                                                                                   |
+| Project trust            | Ask, Always, Never                      | Ask                    | Whether the folder may load extensions. A saved [trust](trust.md) decision wins.                                                                        |
 | Left-over sandbox prompt | Prompt, Do not prompt                   | Prompt                 | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
 
 ### Turns and agents
@@ -132,19 +129,19 @@ not raise the provider's limit.
 
 ### Sandboxes and servers
 
-The Sandbox row opens these; the MCP servers row is described above.
+The Sandbox row opens these settings when a manager is registered.
 
-| Setting              | Values                                              | Default                        | Notes                                                                                        |
-| -------------------- | --------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
-| Sandbox providers    | provider ids, comma separated                       | all with a key                 | Providers agents may run in (see sandboxes)                                                  |
-| Sandbox images       | `provider=name`, comma separated; repeat a provider | none: Docker Cloud not offered | Images or snapshots per provider; the probe checks for git and tar (see sandboxes)           |
-| Sandbox size         | Provider default, 1, 2, 4, 8 CPUs (2 GiB each)      | Provider default               | Providers with a size; Daytona uses its snapshot's                                           |
-| Sandbox network      | Open, None, Allowed sites                           | Open                           | A provider that cannot keep it is not offered (see sandboxes)                                |
-| Sandbox sites        | domains, comma separated                            | none                           | With Allowed sites                                                                           |
-| Sandboxes at once    | No cap, 1, 2, 4, 8 sandboxes                        | No cap                         | Across providers; No cap leaves it to Agents at once; each is billed while it runs           |
-| Sandbox longest life | Provider default, 1 hour, 4 hours, 24 hours         | Provider default               | Stopped this long after it opens; files stay until deleted (see sandboxes)                   |
-| Sandbox probe        | Off, On change, Daily, Weekly                       | On change                      | When to probe the listed images for what they have; `/sandbox probe` now (see sandboxes)     |
-| Sandbox user files   | On, Off                                             | Off                            | Copy your skills and instruction files outside the repository into a sandbox (see sandboxes) |
+| Setting              | Values                                              | Default          | Notes                                                                                        |
+| -------------------- | --------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------- |
+| Sandbox providers    | provider ids, comma separated                       | all with a key   | Providers agents may run in (see sandboxes)                                                  |
+| Sandbox images       | `provider=name`, comma separated; repeat a provider | none             | Images or snapshots per provider; the probe checks for git and tar (see sandboxes)           |
+| Sandbox size         | Provider default, 1, 2, 4, 8 CPUs (2 GiB each)      | Provider default | For providers with a size setting                                                            |
+| Sandbox network      | Open, None, Allowed sites                           | Open             | A provider that cannot keep it is not offered (see sandboxes)                                |
+| Sandbox sites        | domains, comma separated                            | none             | With Allowed sites                                                                           |
+| Sandboxes at once    | No cap, 1, 2, 4, 8 sandboxes                        | No cap           | Across providers; No cap leaves it to Agents at once; each is billed while it runs           |
+| Sandbox longest life | Provider default, 1 hour, 4 hours, 24 hours         | Provider default | Stopped this long after it opens; files stay until deleted (see sandboxes)                   |
+| Sandbox probe        | Off, On change, Daily, Weekly                       | On change        | When to probe the listed images for what they have; `/sandbox probe` now (see sandboxes)     |
+| Sandbox user files   | On, Off                                             | Off              | Copy your skills and instruction files outside the repository into a sandbox (see sandboxes) |
 
 ### Appearance
 
@@ -206,28 +203,13 @@ emulator controls its own font and ligatures.
 
 ### Extensions
 
-In a live session, F2 → Extensions lists bundled switches,
+In a live session, F2 → Extensions lists
 [extension files](custom-extensions.md#turn-extensions-on-or-off) and
 [installed package entries](custom-extensions.md#install-an-npm-extension).
 All default to On. Left / Right changes a switch. A `*` means the
 change is saved but pending: run `/reload` or restart. Off skips
 startup, including the extension's commands and tools. `/extensions`
 shows both the current and pending states.
-
-| Switch                                  | Controls                                                                                                              |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Agents                                  | [Background agents](agents.md), `/agents` and [messages between sessions](sessions.md#messages-between-live-sessions) |
-| [Questions from the model](ask-user.md) | `ask_user` only. Applies without `/reload`.                                                                           |
-| Collaboration                           | [Rooms](agents.md#rooms) and [@ mentions](mentions.md) for live sessions and agents                                   |
-| Language servers                        | [Code navigation and diagnostics](lsp.md), including checks after edits                                               |
-| MCP                                     | [Server connections](mcp.md), tools and `/mcp`                                                                        |
-| Sandboxes                               | [Remote workspaces](sandboxes.md) and `/sandbox`                                                                      |
-| Talk                                    | [Voice input](talk.md), `/talk` and hold-Space                                                                        |
-| Workflows                               | [Replay and advice tools](workflows.md) and `/eval`                                                                   |
-
-The shipped Questions from the model extension uses the saved
-`ask_user` choice on the next turn. Trust and other prompts still use
-the question panel.
 
 Source:
 [switches](../packages/app/src/settings/extension-settings.svelte.ts),

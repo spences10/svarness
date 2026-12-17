@@ -1,15 +1,6 @@
 import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import type { ExtensionCommand } from './types.ts';
 
-export function command_info({
-	id,
-	description,
-	takes_args,
-	changes,
-}: ExtensionCommand) {
-	return { name: id, description, takes_args, changes };
-}
-
 export function listed_command({
 	name,
 	description,
@@ -24,13 +15,3 @@ export function listed_command({
 		takes_args,
 	};
 }
-
-export const user_commands = [
-	listed_command({
-		name: 'extensions',
-		description: 'Show extension switches, loaded files and failures',
-	}),
-];
-
-export const extension_commands: readonly ExtensionCommand[] =
-	user_commands;

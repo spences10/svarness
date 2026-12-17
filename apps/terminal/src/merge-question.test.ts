@@ -7,7 +7,7 @@ import { Conversation } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';
-import { start_extensions } from './extensions/index.ts';
+import { offline_extensions } from './extensions/index.ts';
 import { retry_frame_waits } from './test/frames.ts';
 
 const branch = {
@@ -103,10 +103,7 @@ test('it waits behind a question that is up, and only Merge merges', async () =>
 
 for (const width of [52, 100])
 	test(`the app shows the whole question at ${width} columns, and Enter merges`, async () => {
-		const extensions = start_extensions(
-			{ cwd: process.cwd(), auth_path: 'auth.json' },
-			[],
-		);
+		const extensions = offline_extensions();
 
 		const ui = retry_frame_waits(
 			await testRender(App, {

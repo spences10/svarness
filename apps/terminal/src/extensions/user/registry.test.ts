@@ -1,8 +1,3 @@
-import { commands } from '@svarness/app/commands/commands';
-import {
-	command_info,
-	user_commands,
-} from '@svarness/app/extensions/commands';
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
 import type { ExtraTool } from '@svarness/domain';
@@ -157,44 +152,6 @@ test('skill directories publish only after setup and cannot be registered later'
 	flushSync();
 	stop();
 	expect(dirs).toEqual([]);
-});
-
-test('only matching bundled declarations fill reserved command names, keeping their wait flags', async () => {
-	const registry = new UserExtensions();
-	const metadata = user_commands[0];
-	const command = { ...command_info(metadata), run: () => 'done' };
-	const setup = (api: ExtensionApi) => api.register_command(command);
-	await expect(registry.register(setup, 'file')).rejects.toThrow(
-		'already taken',
-	);
-	const help = commands.find(({ id }) => id === 'help')!;
-	await expect(
-		registry.register(
-			(api) =>
-				api.register_command({ ...command, ...command_info(help) }),
-			'help',
-			[help],
-		),
-	).rejects.toThrow('already taken');
-
-	for (const mismatch of [
-		{ description: 'wrong' },
-		{ changes: !metadata.changes },
-		{ takes_args: !metadata.takes_args },
-	])
-		await expect(
-			registry.register(
-				(api) => api.register_command({ ...command, ...mismatch }),
-				'user',
-				user_commands,
-			),
-		).rejects.toThrow('already taken');
-	await registry.register(setup, 'user', user_commands);
-	expect(registry.commands).toEqual(user_commands);
-	expect(registry.command(metadata.id)?.file).toBe('user');
-	await expect(
-		registry.register(setup, 'again', user_commands),
-	).rejects.toThrow('already taken');
 });
 
 test('ready waits for mount and successful publication, including late setups, and isolates errors', async () => {

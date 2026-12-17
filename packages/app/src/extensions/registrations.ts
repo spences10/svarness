@@ -24,7 +24,6 @@ import {
 } from './registered-command.ts';
 import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
-import type { ExtensionCommand } from './types.ts';
 import type { workflow_registration } from './workflow.ts';
 
 type ResourceApi = Pick<
@@ -80,6 +79,7 @@ export class FileRegistrations {
 			!this.tools.empty ||
 			this.skill_dirs.length > 0 ||
 			this.providers.length > 0 ||
+			!!this.team ||
 			!!this.sandbox ||
 			!!this.messaging
 		);
@@ -100,10 +100,7 @@ export class FileRegistrations {
 			);
 	}
 
-	resources(
-		owned: readonly ExtensionCommand[],
-		starting: () => boolean,
-	): ResourceApi {
+	resources(starting: () => boolean): ResourceApi {
 		function during_setup(what: string) {
 			if (!starting())
 				throw new Error(`Register ${what} during setup.`);
@@ -124,7 +121,7 @@ export class FileRegistrations {
 			},
 			register_command: (command) => {
 				during_setup('commands');
-				const entry = registered_command(command, owned);
+				const entry = registered_command(command);
 				const { name } = entry.command;
 
 				if (this.commands.has(name)) throw duplicate_command(name);

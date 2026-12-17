@@ -39,7 +39,7 @@ test.each([44, 110])(
 );
 
 test('an extension diagnostics report folds without hiding its failure count', async () => {
-	const slot = offline_extensions([]).user;
+	const slot = offline_extensions().user;
 	await slot.found.register((api) => {
 		api.on('files_changed', () =>
 			api.helpers.diagnostics_report(

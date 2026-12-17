@@ -1,5 +1,4 @@
 import { commands } from '@svarness/app/commands/commands';
-import { extension_commands } from '@svarness/app/extensions/commands';
 import type { ExtensionTool } from '@svarness/domain/extension-api';
 import { create_workspace_tools } from '@svarness/local';
 import { run_call } from '@svarness/model';
@@ -8,7 +7,6 @@ import { extension_workspace } from '../test/extensions.ts';
 import {
 	extension_report,
 	extension_tools,
-	extensions,
 	offline_extensions,
 	session_commands,
 	start_extensions,
@@ -28,7 +26,7 @@ const echo = (name: string, text = name): ExtensionTool => ({
 });
 
 test("every extension's tools are collected in registration order", async () => {
-	const runtime = offline_extensions([]);
+	const runtime = offline_extensions();
 	const { found } = runtime.user;
 	await found.register((api) => {
 		api.register_tool(echo('one'));
@@ -40,7 +38,7 @@ test("every extension's tools are collected in registration order", async () => 
 });
 
 test('an extension that only registers a command offers no tools', async () => {
-	const runtime = offline_extensions([]);
+	const runtime = offline_extensions();
 	await runtime.user.found.register((api) =>
 		api.register_command({
 			name: 'hello',
@@ -53,8 +51,8 @@ test('an extension that only registers a command offers no tools', async () => {
 
 test('duplicate tools fail registration without replacing the first owner, live or offline', async () => {
 	for (const runtime of [
-		start_extensions(live, []),
-		offline_extensions([]),
+		start_extensions(live),
+		offline_extensions(),
 	]) {
 		const register = (file: string) =>
 			runtime.user.found.register(
@@ -75,8 +73,8 @@ test('duplicate tools fail registration without replacing the first owner, live 
 });
 
 test('tool sources read the workspace of the runtime that registered them', async () => {
-	const runtime = start_extensions(live, []);
-	const offline = offline_extensions([]);
+	const runtime = start_extensions(live);
+	const offline = offline_extensions();
 
 	for (const { user } of [runtime, offline])
 		await user.found.register((api) => {
@@ -92,18 +90,9 @@ test('tool sources read the workspace of the runtime that registered them', asyn
 	expect(extension_tools(offline)).toEqual([]);
 });
 
-test('the offline demo does not load shipped tools', async () => {
-	const runtime = offline_extensions(
-		extensions.filter((bundle) => 'files' in bundle),
-	);
-
-	await runtime.user.ready;
-	expect(names(runtime)).toEqual([]);
-});
-
 test('hooks see both direct and scripted calls on dynamically registered tools', async () => {
 	const workspace = extension_workspace();
-	const runtime = start_extensions(workspace, []);
+	const runtime = start_extensions(workspace);
 	const { user } = runtime;
 	onTestFinished(() => user.found.dispose());
 	await user.found.register((api) =>
@@ -168,7 +157,7 @@ test('hooks see both direct and scripted calls on dynamically registered tools',
 });
 
 test('reports from separate extensions skip empty results and join in order', async () => {
-	const runtime = start_extensions(live, []);
+	const runtime = start_extensions(live);
 
 	for (const text of ['one', undefined, 'three'])
 		await runtime.user.found.register((api) =>
@@ -187,28 +176,8 @@ test('reports from separate extensions skip empty results and join in order', as
 	).toBeUndefined();
 });
 
-test('the offline picker adds only commands from offline-enabled packages', async () => {
-	expect(extensions.flatMap((e) => e.commands)).toEqual(
-		extension_commands,
-	);
+test('the offline picker has only host commands and no tools', () => {
 	const runtime = offline_extensions();
-	onTestFinished(() => runtime.user.found.dispose());
-	await runtime.user.ready;
-	expect(runtime.user.found.failed).toEqual([]);
-
-	const enabled = extensions.filter(
-		(bundle) => 'offline' in bundle && bundle.offline,
-	);
-
-	expect(runtime.user.found.loaded).toEqual(
-		enabled.flatMap((bundle) =>
-			'files' in bundle ? bundle.files : [],
-		),
-	);
-
-	const extra = runtime.user.commands.filter(
-		({ id }) => !commands.some((entry) => entry.id === id),
-	);
-
-	expect(session_commands(runtime)).toEqual([...commands, ...extra]);
+	expect(session_commands(runtime)).toEqual(commands);
+	expect(extension_tools(runtime)).toEqual([]);
 });

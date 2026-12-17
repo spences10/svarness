@@ -2,7 +2,7 @@ import { commands_summary, team_header } from '@svarness/core';
 import { coordinator, type Mail } from '@svarness/domain';
 
 export const system = 'system';
-export const preview_chars = 1500;
+const preview_chars = 1500;
 
 function sender(mail: Mail) {
 	if (mail.from === coordinator) return 'the coordinator';

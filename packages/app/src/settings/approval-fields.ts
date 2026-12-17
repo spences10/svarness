@@ -1,4 +1,4 @@
-export const approval_preferences = [
+export const approval_fields = [
 	{
 		key: 'branch_prompt',
 		label: 'Finished branch',
@@ -13,7 +13,7 @@ export const approval_preferences = [
 		key: 'project_trust',
 		label: 'Project trust',
 		kind: 'choice',
-		hint: "Whether a folder's extensions and MCP servers load: ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
+		hint: "Whether a folder's extensions load: ask once per folder, always, or never. /trust decides for this folder; --approve or --no-approve for one run.",
 		options: [
 			{ value: 'ask', label: 'Ask' },
 			{ value: 'always', label: 'Always' },
@@ -21,21 +21,10 @@ export const approval_preferences = [
 		],
 	},
 	{
-		key: 'ask_user',
-		extension: 'ask-user',
-		label: 'Questions from the model',
-		kind: 'choice',
-		hint: 'Off: the model is not offered the ask_user tool.',
-		options: [
-			{ value: 'on', label: 'Ask me' },
-			{ value: 'off', label: 'Do not ask' },
-		],
-	},
-	{
 		key: 'sandbox_prompt',
 		label: 'Left-over sandbox prompt',
 		kind: 'choice',
-		hint: 'Off: no panel at start for sandboxes this workspace left behind. They keep running and billing until /sandbox clean.',
+		hint: 'Off: no panel at start for sandboxes this workspace left behind. They can keep running and accruing charges.',
 		options: [
 			{ value: 'on', label: 'Prompt' },
 			{ value: 'off', label: 'Do not prompt' },
@@ -43,9 +32,4 @@ export const approval_preferences = [
 	},
 ] as const;
 
-export type ApprovalKey =
-	(typeof approval_preferences)[number]['key'];
-
-export const approval_fields = approval_preferences.filter(
-	(field) => !('extension' in field),
-);
+export type ApprovalKey = (typeof approval_fields)[number]['key'];

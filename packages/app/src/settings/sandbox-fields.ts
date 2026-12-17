@@ -26,21 +26,21 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_providers',
 		label: 'Sandbox providers',
-		hint: 'Providers agents may run in, comma-separated ids (daytona). Empty: every provider with a key from /sandbox key.',
+		hint: 'Provider IDs for agent workspaces, separated by commas.',
 		kind: 'text',
 		placeholder: 'all with a key',
 	},
 	{
 		key: 'sandbox_images',
 		label: 'Sandbox images',
-		hint: 'The images or snapshots a sandbox starts from, as provider=name, comma-separated; name a provider again for another (docker-cloud=node:22, docker-cloud=node:20). The first that passed its probe is used. The probe checks for git and tar, which the hand-in needs. Docker Cloud has no default image, so it is not offered until one is listed.',
+		hint: 'Images or snapshots as provider=name, separated by commas. Repeat the provider for multiple images.',
 		kind: 'text',
-		placeholder: 'none: Docker Cloud not offered',
+		placeholder: 'none',
 	},
 	{
 		key: 'sandbox_size',
 		label: 'Sandbox size',
-		hint: 'CPUs and memory for providers that take a size. Daytona sandboxes get their snapshot’s.',
+		hint: 'CPUs and memory for providers that take a size.',
 		kind: 'choice',
 		options: [
 			{ value: 'default', label: 'Provider default' },
@@ -64,7 +64,7 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_sites',
 		label: 'Sandbox sites',
-		hint: 'With Allowed sites: domains a sandbox may reach, comma-separated (*.npmjs.org, github.com). Empty is none. Docker Cloud takes plain host names, each exact: github.com does not allow api.github.com.',
+		hint: 'With Allowed sites: domains a sandbox may reach, comma-separated (*.npmjs.org, github.com). Empty is none.',
 		kind: 'text',
 		placeholder: 'none',
 	},
@@ -84,7 +84,7 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_life',
 		label: 'Sandbox longest life',
-		hint: 'A sandbox is stopped this long after it opens, whatever its agent is doing. Provider default: Docker Cloud stops it after 24 hours, Daytona after 15 idle minutes. Its files stay until it is deleted.',
+		hint: 'A sandbox is stopped this long after it opens, whatever its agent is doing.',
 		kind: 'choice',
 		options: [
 			{ value: 'provider', label: 'Provider default' },
@@ -96,7 +96,7 @@ export const sandbox_fields: readonly Field[] = [
 	{
 		key: 'sandbox_probe',
 		label: 'Sandbox probe',
-		hint: 'When to open a throwaway sandbox from each listed image to see what it has (billed by the provider, a few seconds each). On change: when an image is first listed or its provider’s key changes. /sandbox probe runs one now. Off: images are used unprobed.',
+		hint: 'When to open a throwaway sandbox from each listed image to see what it has (billed by the provider, a few seconds each). On change: when an image is first listed or its provider’s key changes. Off: images are used unprobed.',
 		kind: 'choice',
 		options: [
 			{ value: 'off', label: 'Off' },

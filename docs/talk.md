@@ -6,11 +6,10 @@ description:
 
 # Talk
 
-Dictate into the composer instead of typing. The Talk extension is on
-by default, but dictation is off until `/talk setup`. To disable both
-`/talk` and its shortcut, use
-[F2 → Extensions](settings.md#extensions) and run `/reload`. The
-offline demo does not load Talk.
+Dictate into the composer instead of typing. Install the Talk
+extension separately and run `/talk setup`. To disable both `/talk`
+and its shortcut, use [F2 → Extensions](settings.md#extensions) and
+run `/reload`. The offline demo does not load Talk.
 
 Talk transcribes speech into an editable draft. Sending
 [native audio](custom-extensions.md#send-native-audio) to the chat
@@ -41,9 +40,8 @@ model is an extension API, not a `/talk` mode.
 
 ## Providers
 
-Each provider is an adapter for one wire protocol, in
-[extensions/talk/src/providers](../extensions/talk/src/providers). Any
-service that speaks a protocol is reached by changing the endpoint in
+Each provider is an adapter for one wire protocol. Any service that
+speaks a protocol is reached by changing the endpoint in
 `/talk setup`.
 
 | Provider            | Protocol                                                 | Default endpoint, model                      | Environment key                           |
@@ -56,34 +54,19 @@ for example Groq, LM Studio or a local `whisper.cpp` server. Its key
 is optional; a `localhost` or `127.0.0.1` endpoint keeps audio on this
 machine.
 
-A new protocol is one file implementing `SpeechProvider`
-([extensions/talk/src/provider.ts](../extensions/talk/src/provider.ts))
-and one line in the list in
-[providers/index.ts](../extensions/talk/src/providers/index.ts).
-
 ## Keys
 
 Keys typed in `/talk setup` are masked and stored in `talk.json`
 beside `auth.json` (`$XDG_CONFIG_HOME/svarness`, default `~/.config`),
 with the same rules: directory 0700, file 0600, not a symlink, owned
-by you
-([extensions/talk/src/store.ts](../extensions/talk/src/store.ts)). A
-stored key is used before an environment key. `/talk status` names
-where the key comes from and never shows it. The
+by you. A stored key is used before an environment key. `/talk status`
+names where the key comes from and never shows it. The
 [log redactor](../packages/app/src/extensions/credentials.ts) reads
 stored provider keys even when Talk is disabled or absent.
 
 ## Recording
 
 The terminal records with PipeWire's `pw-record` (mono, 16-bit, 16
-kHz), so it needs Linux with PipeWire
-([extensions/talk/src/recorder.ts](../extensions/talk/src/recorder.ts)).
-It runs under coreutils' `stdbuf -o0` when that is installed, so audio
-arrives every ~10 ms instead of every 128 ms.
-
-[Package layout and offline verification](../extensions/talk/README.md).
-
-Source: [Talk](../extensions/talk/src/talk.ts),
-[dictation](../extensions/talk/src/dictation.ts),
-[setup prompts](../extensions/talk/src/setup.ts) and
-[command and key handlers](../extensions/talk/src/commands.ts).
+kHz), so it needs Linux with PipeWire. It runs under coreutils'
+`stdbuf -o0` when that is installed, so audio arrives every ~10 ms
+instead of every 128 ms.

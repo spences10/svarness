@@ -7,8 +7,8 @@ description:
 
 # MCP servers
 
-In a live session, the MCP extension connects to the servers in two
-config files and offers their tools to the model. Turn off the whole
+If installed, the MCP extension connects to the servers in two config
+files and offers their tools to the model. Turn off the whole
 extension in [F2 → Extensions](settings.md#extensions) or use
 [`/mcp`](#mcp) to turn off a single server.
 
@@ -134,8 +134,7 @@ line, so the model learns what the server is for without its tools'
 descriptions being repeated. The line appears once the server is
 connected, so the system prompt changes then.
 
-The default is `direct`; Pi's is `codemode`
-([extensions/mcp/src/exposure.ts](../extensions/mcp/src/exposure.ts)).
+The default is `direct`.
 
 ## Codemode
 
@@ -192,13 +191,11 @@ into the panel instead. Esc cancels.
 Tokens are stored in `mcp-auth.json` beside `auth.json`, one entry per
 server name and URL, so a trusted project server that reuses a user
 server's name keeps its own sign-in. The file follows the same rules
-(directory 0700, file 0600, owned by you, not a symlink;
-[extensions/mcp/src/oauth-store.ts](../extensions/mcp/src/oauth-store.ts)).
-The [log redactor](../packages/app/src/extensions/credentials.ts)
-masks stored access and refresh tokens even when MCP is disabled or
-absent. Tokens are refreshed when they expire; a refresh takes the
-lock file `mcp-auth.json.lock` so two svarness processes do not
-refresh at once.
+(directory 0700, file 0600, owned by you, not a symlink). The
+[log redactor](../packages/app/src/extensions/credentials.ts) masks
+stored access and refresh tokens even when MCP is disabled or absent.
+Tokens are refreshed when they expire; a refresh takes the lock file
+`mcp-auth.json.lock` so two svarness processes do not refresh at once.
 
 A server whose `headers` set `Authorization` does not use OAuth; an
 entry with both `Authorization` and `oauth` is invalid. The `oauth`
@@ -245,9 +242,3 @@ or off.
 `searchTools()` and `describeNamespace()` in scripts, the full
 `CallToolResult` in scripts, and prompts. Signing out does not revoke
 the tokens at the authorization server.
-
-## Code
-
-- [Package layout and offline verification](../extensions/mcp/README.md).
-- [Commands](../extensions/mcp/src/commands.ts) and
-  [extension registration](../extensions/mcp/src/registration.ts).

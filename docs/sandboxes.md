@@ -7,12 +7,12 @@ description:
 
 # Sandboxes
 
-A sandbox is a machine at a provider where an agent's tools can run
-instead of on this one. The model loop, the mailbox and every model
-key stay in svarness; only the agent's tools and a copy of the
-repository go in. The
-[provider contract](../packages/domain/src/extension-sandbox.ts) also
-lets an extension
+The optional Sandboxes extension runs agent tools remotely. A sandbox
+is a machine at a provider where an agent's tools can run instead of
+on this one. The model loop, the mailbox and every model key stay in
+svarness; only the agent's tools and a copy of the repository go in.
+The [provider contract](../packages/domain/src/extension-sandbox.ts)
+also lets an extension
 [add a provider](custom-extensions.md#add-a-sandbox-provider).
 
 Turning off Sandboxes in [F2 → Extensions](settings.md#extensions)
@@ -27,10 +27,7 @@ providers, keys, settings and clean-up.
 
 ## Providers
 
-The [sandbox package](../extensions/sandbox/README.md) combines
-[Docker Cloud](../extensions/sandbox/src/providers/docker-cloud/entry.ts)
-and [Daytona](../extensions/sandbox/src/providers/daytona/entry.ts)
-with
+The sandbox package combines Docker Cloud and Daytona with
 [registered providers](custom-extensions.md#add-a-sandbox-provider).
 The two built-in providers load on demand and use HTTP APIs without an
 SDK. Extension providers have no `/sandbox key`. Name their IDs in
@@ -45,23 +42,16 @@ itself runs on your machine.
 
 - Docker Cloud needs a Docker Agentic Platform subscription and an
   access token made with Cloud Sandboxes access. Docker stops a
-  sandbox at Sandbox longest life, or 24 hours, by itself
-  ([providers/docker-cloud/](../extensions/sandbox/src/providers/docker-cloud/index.ts)).
+  sandbox at Sandbox longest life, or 24 hours, by itself.
 - Docker Cloud keeps None and Allowed sites as a `denyAll` network
-  policy sent when a sandbox is created
-  ([network_policies](../extensions/sandbox/src/providers/docker-cloud/sandboxes.ts)).
-  Open sends none, so the Docker account's own default applies. A
-  policy is set only on create, and a spawn stops before it when a
-  sandbox of that name already exists
-  ([open_sandbox_workspace](../extensions/sandbox/src/agent-workspace.ts)),
-  so a sandbox is never reused with an older network.
+  policy sent when a sandbox is created. Open sends none, so the
+  Docker account's own default applies. A policy is set only on
+  create, and a spawn stops before it when a sandbox of that name
+  already exists, so a sandbox is never reused with an older network.
 - Daytona bills per second. svarness sends no size, so the snapshot's
-  resources apply, and leaves Daytona's 15-minute idle stop on
-  ([providers/daytona/](../extensions/sandbox/src/providers/daytona/index.ts)).
+  resources apply, and leaves Daytona's 15-minute idle stop on.
 
 ## Keys: /sandbox
-
-[Command handler](../extensions/sandbox/src/commands.ts).
 
 | Command                      | Does                                                                                                 |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -71,9 +61,8 @@ itself runs on your machine.
 | `/sandbox clean`             | List this workspace's sandboxes and delete them (below)                                              |
 | `/sandbox probe`             | Probe every listed image now, in the background (image probe)                                        |
 
-- [Sandboxes](../extensions/sandbox/src/setup/keys.ts) stores keys in
-  `sandboxes.json` beside `auth.json`. Checking status does not create
-  the file. The
+- Sandboxes stores keys in `sandboxes.json` beside `auth.json`.
+  Checking status does not create the file. The
   [private file helper](../packages/app/src/extensions/credentials.ts)
   checks ownership and rejects symlinks. On POSIX the folder is 0700
   and the file is 0600. The
@@ -86,13 +75,11 @@ itself runs on your machine.
 ## Settings
 
 Set in [settings](settings.md) (F2): the Sandbox row opens a panel of
-these, titled Settings · Sandbox, and Esc goes back to F2. Read by
-[extensions/sandbox/src/setup/](../extensions/sandbox/src/setup/plan.ts).
+these, titled Settings · Sandbox, and Esc goes back to F2.
 
 - **Sandbox providers**: ids agents may use, comma-separated. Empty:
   every provider with a stored key. An id that is not a provider is
-  ignored, and `/sandbox` names it
-  ([setup/plan.ts](../extensions/sandbox/src/setup/plan.ts)).
+  ignored, and `/sandbox` names it.
 - **Sandbox images**: `provider=name` entries, comma separated, for
   example `daytona=my-snapshot, docker-cloud=node:22`. Name a provider
   again to list another image for it
@@ -116,16 +103,14 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   dependency needs those listed too. Docker Cloud lowercases and trims
   the list and drops repeats. A provider that cannot keep the list is
   skipped, with the reason shown in `/sandbox` and the F2 Sandbox
-  panel, and the model is not offered it
-  ([setup/plan.ts](../extensions/sandbox/src/setup/plan.ts)).
+  panel, and the model is not offered it.
 - Under None or Allowed sites the hand-in and the returned branch
   upload and download through the provider's file channel and run
   `git` and `tar` inside the sandbox, none of which reaches the
-  network ([hand-in.ts](../extensions/sandbox/src/hand-in.ts)). What
-  the agent cannot do is anything that fetches: `pnpm install`,
-  `git clone` or `curl` under None, and the same for every site not in
-  the list under Allowed sites, so list the registry the project
-  installs from.
+  network. What the agent cannot do is anything that fetches:
+  `pnpm install`, `git clone` or `curl` under None, and the same for
+  every site not in the list under Allowed sites, so list the registry
+  the project installs from.
 - **Sandboxes at once**: the most open at the same time, across
   providers; one more fails to open with a message saying so. No cap
   (the default) leaves it to Agents at once.
@@ -140,11 +125,10 @@ these, titled Settings · Sandbox, and Esc goes back to F2. Read by
   coordinator's note for the agent then lists what was copied by item
   and how many files and folders were left out.
 - **Sandbox longest life**: a sandbox is stopped this long after it
-  opens, by svarness for every provider
-  ([setup/managed.ts](../extensions/sandbox/src/setup/managed.ts)),
-  and Docker Cloud is told it too. Provider default (the default):
-  Docker Cloud stops a sandbox 24 hours after it starts, Daytona after
-  15 idle minutes. Its files stay until it is deleted.
+  opens, by svarness for every provider, and Docker Cloud is told it
+  too. Provider default (the default): Docker Cloud stops a sandbox 24
+  hours after it starts, Daytona after 15 idle minutes. Its files stay
+  until it is deleted.
 
 Daytona's list of sandboxes can lag behind a create or delete, so
 svarness checks a Daytona sandbox by name (whether a name is taken,
@@ -157,35 +141,28 @@ says the image was not probed; it omits the provider's default image.
 It recommends the providers for untrusted code or their network
 policy. Extension tools and push or deploy steps stay on the host. The
 returned branch is
-[landed as a pull request or a merge question](agents.md#landing-a-branch)
-([setup/describe.ts](../extensions/sandbox/src/setup/describe.ts)).
+[landed as a pull request or a merge question](agents.md#landing-a-branch).
 
 ## Image probe
 
-The hand-in runs `git` and `tar` inside the sandbox
-([hand-in.ts](../extensions/sandbox/src/hand-in.ts)), so an image
+The hand-in runs `git` and `tar` inside the sandbox, so an image
 without either cannot be used. A probe opens a throwaway sandbox from
 the image (network None on every provider that can keep it, else its
 default), runs one read-only `sh` script that lists the system,
 languages with versions, package managers, tools and Python modules,
-and deletes the sandbox
-([probe/run.ts](../extensions/sandbox/src/probe/run.ts),
-[probe/script.ts](../extensions/sandbox/src/probe/script.ts)). The
-provider bills the sandbox for the seconds it runs.
+and deletes the sandbox. The provider bills the sandbox for the
+seconds it runs.
 
 - Results are kept in `sandbox-probes.json` beside `sandboxes.json`,
   by provider and image, with the time, the contents line, the
-  required tools missing and any error
-  ([probe/results.ts](../extensions/sandbox/src/probe/results.ts)).
-  The provider's key is recorded only as a short hash, to see it
-  changed.
-- Which image is used
-  ([setup/plan.ts](../extensions/sandbox/src/setup/plan.ts)): the
-  first listed image that passed; if none has, the first one not
-  probed yet; never one that failed. A provider whose listed images
-  all failed is skipped, with each image's reason in `/sandbox`. An
-  image that is not probed yet is used, so Sandbox probe Off never
-  blocks a spawn; the model and the agent are told it was not probed.
+  required tools missing and any error. The provider's key is recorded
+  only as a short hash, to see it changed.
+- Which image is used: the first listed image that passed; if none
+  has, the first one not probed yet; never one that failed. A provider
+  whose listed images all failed is skipped, with each image's reason
+  in `/sandbox`. An image that is not probed yet is used, so Sandbox
+  probe Off never blocks a spawn; the model and the agent are told it
+  was not probed.
 - When it runs: at start and when Sandbox images, Sandbox providers,
   Sandbox probe or a provider's key change, in the background, for the
   images that are due. On change: an image never probed, or its
@@ -210,9 +187,8 @@ provider bills the sandbox for the seconds it runs.
 ## Git history
 
 The sandbox's repository has the history of your repository, so
-`git log`, `git blame` and `git diff main...HEAD` work there
-([hand-in-history.ts](../extensions/sandbox/src/hand-in-history.ts)).
-The hand-in makes a `git bundle` of HEAD and the default branch (from
+`git log`, `git blame` and `git diff main...HEAD` work there. The
+hand-in makes a `git bundle` of HEAD and the default branch (from
 `origin/HEAD`, else `main` or `master`, local or `origin`'s copy),
 uploads it over the file channel, and creates the repository from it,
 checked out at your HEAD. No remote and no credential go in: the agent
@@ -246,33 +222,27 @@ The agent's notes say which. Other cases:
 ## Clean-up
 
 Each sandbox's name starts with an id of the workspace's path (eight
-hex characters of its SHA-256), so the path itself is not sent
-([setup/workspace.ts](../extensions/sandbox/src/setup/workspace.ts)).
-At startup and on `/reload`, the
-[recovery prompt](../extensions/sandbox/src/registration.ts) shows
-only sandboxes in this workspace labelled with the current session ID
-at creation. The Left-over sandbox prompt setting (F2 Approvals) turns
-that prompt off.
+hex characters of its SHA-256), so the path itself is not sent. At
+startup and on `/reload`, the recovery prompt shows only sandboxes in
+this workspace labelled with the current session ID at creation. The
+Left-over sandbox prompt setting (F2 Approvals) turns that prompt off.
 
-[`/sandbox clean`](../extensions/sandbox/src/clean.ts) lists leftovers
-across workspace sessions, including sandboxes without a session label
-and the image probes described above. If the list is empty, it reports
-providers it could not reach. Esc leaves the selection untouched. Once
-recovery starts, Esc closes the progress panel but does not cancel it.
+`/sandbox clean` lists leftovers across workspace sessions, including
+sandboxes without a session label and the image probes described
+above. If the list is empty, it reports providers it could not reach.
+Esc leaves the selection untouched. Once recovery starts, Esc closes
+the progress panel but does not cancel it.
 
 Sandboxes of this session's running agents are not listed, nor are
 those a running agent of another svarness window is using: opening one
 writes a file named after the sandbox with the process id into
-`sandbox-owners/` beside the sandboxes folder
-([setup/owners.ts](../extensions/sandbox/src/setup/owners.ts)),
-removed once its changes are back or the hand-back fails. Clean-up
-skips a sandbox whose file names another running process, again just
-before it hands one back. A file left by a process that ended names
-nothing alive, so that sandbox is listed.
+`sandbox-owners/` beside the sandboxes folder, removed once its
+changes are back or the hand-back fails. Clean-up skips a sandbox
+whose file names another running process, again just before it hands
+one back. A file left by a process that ended names nothing alive, so
+that sandbox is listed.
 
-Choosing one brings its changes back before deleting it
-(`recover_sandbox` in
-[agent-workspace.ts](../extensions/sandbox/src/agent-workspace.ts)):
+Choosing one brings its changes back before deleting it:
 
 - From the commit the agent started from
   (`refs/svarness/sandboxes/<sandbox>`) and the sandbox's baseline,
@@ -287,12 +257,11 @@ Choosing one brings its changes back before deleting it
 ## Cost
 
 Providers bill for the time a sandbox runs. Each sandbox's open time
-is measured when it stops or is deleted (`SandboxLimits` in
-[setup/managed.ts](../extensions/sandbox/src/setup/managed.ts)).
-svarness adds it up per agent for the session it runs in, counting a
-sandbox still open up to now. `/usage` shows this time at the end of
-the agent's line. It is kept in memory: a restart starts again, and it
-is not stored with the session's usage.
+is measured when it stops or is deleted. svarness adds it up per agent
+for the session it runs in, counting a sandbox still open up to now.
+`/usage` shows this time at the end of the agent's line. It is kept in
+memory: a restart starts again, and it is not stored with the
+session's usage.
 
 ## What a sandbox protects against
 
@@ -300,27 +269,22 @@ is not stored with the session's usage.
   provider, not here. Relative paths start in the sandbox repository.
   Absolute paths, `~/` and symlinks can reach other files in the
   sandbox, not files on your machine
-  ([paths.ts](../packages/app/src/agent/sandbox/paths.ts),
-  [files.ts](../extensions/sandbox/src/files.ts)). Only changes in the
-  repository can come back on the branch
-  ([hand-back.ts](../extensions/sandbox/src/hand-back.ts)).
+  ([paths.ts](../packages/app/src/agent/sandbox/paths.ts)). Only
+  changes in the repository can come back on the branch.
 - **Your keys**: model keys and sandbox keys never enter the sandbox.
   The repository goes in as it is, so a secret in a file of it goes in
-  too
-  ([extensions/sandbox/src/hand-in.ts](../extensions/sandbox/src/hand-in.ts)).
+  too.
 - **Your files outside the repository**: with Sandbox user files
   turned on, the skills and instruction files the agent's prompt names
   that are not in the repository (`~/.agents`, `AGENTS.md` in folders
-  above it) are copied in under `.svarness-user/` after the hand-in
-  ([user-context.ts](../extensions/sandbox/src/user-context.ts)). A
+  above it) are copied in under `.svarness-user/` after the hand-in. A
   symlink is followed to a regular file or folder. Files over 1 MiB (8
   MiB in all), hard-linked files, devices and links that lead nowhere
   are left out and counted. Only a file that arrived is named in the
   prompt. The sandbox's git ignores the folder, and the hand-back
-  drops it on this machine whatever the agent did there
-  ([hand-back.ts](../extensions/sandbox/src/hand-back.ts)), so it
-  never comes back on the agent's branch. The role file's text is in
-  the prompt; the file is not copied.
+  drops it on this machine whatever the agent did there, so it never
+  comes back on the agent's branch. The role file's text is in the
+  prompt; the file is not copied.
 - **Your git identity**: commits are by you. The hand-in copies your
   `git config user.name` and `user.email`, and nothing else of your
   git config, into the sandbox's repository, so a commit the agent

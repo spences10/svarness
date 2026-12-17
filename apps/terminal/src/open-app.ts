@@ -365,8 +365,6 @@ export async function open_runtime(input: OpenInput) {
 
 		opened.push(() => app.close());
 
-		if (!live) await app.props.extensions.user.ready;
-
 		if (!resume && flags && access) {
 			if (flags.resume && flags.resume !== true)
 				app.props.services.resume_session(flags.resume);

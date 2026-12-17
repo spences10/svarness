@@ -57,9 +57,7 @@ untracked files. Outside Git it checks `.gitignore` files and skips
 narrowed by typing a directory. A path that isn't listed can still be
 typed: press Esc to keep the text.
 
-Sources:
-[recipient discovery and sending](../extensions/collaboration/src/participants.ts),
-[file discovery](../packages/local/src/mention-files.ts),
+Sources: [file discovery](../packages/local/src/mention-files.ts),
 [ranking](../packages/presentation/src/mention-search.ts),
 [paths](../packages/presentation/src/mentions.ts),
 [picker](../packages/ui/src/mention-picker.svelte).

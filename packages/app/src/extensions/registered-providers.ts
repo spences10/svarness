@@ -29,8 +29,6 @@ export function registered_providers(
 	const taken = new Set([
 		'here',
 		'worktree',
-		'docker-cloud',
-		'daytona',
 		...existing.map((e) => e.id),
 	]);
 

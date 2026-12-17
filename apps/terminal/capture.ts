@@ -20,12 +20,11 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import { capture_tape } from './capture-tape.ts';
 import App from './src/app.svelte';
 import {
-	extensions,
 	bind_team,
 	start_extensions,
 	team_of,
@@ -249,10 +248,13 @@ return {before: total(prev), after: total(next), rows};`,
 }
 
 function offline_team(coordinator: Conversation, cwd: string) {
-	const slots = start_extensions(
-		{ cwd, auth_path: join(cwd, 'auth.json') },
-		extensions.filter(({ id }) => id === 'agents'),
-	);
+	const slots = start_extensions({
+		cwd,
+		auth_path: join(cwd, 'auth.json'),
+		extension_files: process.argv
+			.slice(2)
+			.map((file) => resolve(file)),
+	});
 
 	const review = Promise.withResolvers<string>();
 	const tests = Promise.withResolvers<string>();
@@ -314,7 +316,10 @@ async function agent_reports(reply: ScriptedReply) {
 	const { input, stream, ui, hold, click, actors } = reply;
 	await investigation_scope(reply);
 	const team = team_of(actors.slots);
-	assert.ok(team);
+	assert.ok(
+		team,
+		'Pass the entry file of an agent extension to reels:capture.',
+	);
 	team.spawn({ name: 'review', task: 'Review the cart total' });
 	team.spawn({ name: 'tests', task: 'Reproduce the failure' });
 	team.post('review', { kind: 'status', text: 'Reading total.mjs' });

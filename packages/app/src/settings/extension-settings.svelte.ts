@@ -5,14 +5,9 @@ import type {
 import type { SettingsStore } from '@svarness/settings';
 import { SvelteMap } from 'svelte/reactivity';
 import {
-	approval_preferences,
-	type ApprovalKey,
-} from './approval-fields.ts';
-import {
 	extension_choices,
 	type ExtensionChoiceRow,
 } from './extension-choices.svelte.ts';
-import type { Settings } from './settings.svelte.ts';
 
 type ExtensionSwitch = {
 	id: string;
@@ -20,18 +15,9 @@ type ExtensionSwitch = {
 	hint: string;
 	active: boolean;
 	enabled: boolean;
-	live_tools: boolean;
 };
 
 const switch_key = (id: string) => `extension:${id}`;
-
-const legacy_switches = new Map<string, ApprovalKey>(
-	approval_preferences.flatMap((field) =>
-		'extension' in field
-			? [[field.extension, field.key] as const]
-			: [],
-	),
-);
 
 export type ToggleGroup = Pick<
 	ExtensionSettingsGroup,
@@ -44,40 +30,24 @@ export type ToggleGroup = Pick<
 export class ExtensionSettings {
 	readonly groups = new SvelteMap<string, ToggleGroup>();
 	readonly #store?: SettingsStore;
-	readonly #settings?: Pick<Settings, 'get' | 'set'>;
 	readonly #switches = new SvelteMap<string, ExtensionSwitch>();
 	readonly #choices = new SvelteMap<
 		string,
 		readonly ExtensionChoiceRow[]
 	>();
 
-	constructor(store?: SettingsStore, settings?: Settings) {
+	constructor(store?: SettingsStore) {
 		this.#store = store;
-		this.#settings = settings;
 	}
 
 	active(id: string): boolean {
-		const key = legacy_switches.get(id);
-
-		if (key && this.#settings)
-			return this.#settings.get(key) === 'on';
-
 		return (
 			this.#switches.get(id)?.active ??
-			this.#store?.getSetting(key ?? switch_key(id)) !== 'off'
+			this.#store?.getSetting(switch_key(id)) !== 'off'
 		);
 	}
 
-	tools_active(id: string) {
-		return !this.#switches.get(id)?.live_tools || this.active(id);
-	}
-
-	add(
-		id: string,
-		label: string,
-		hint: string,
-		live_tools = false,
-	): boolean {
+	add(id: string, label: string, hint: string): boolean {
 		const active = this.active(id);
 
 		if (!this.#switches.has(id))
@@ -87,19 +57,13 @@ export class ExtensionSettings {
 				hint,
 				active,
 				enabled: active,
-				live_tools,
 			});
 
 		return active;
 	}
 
 	get list(): readonly ExtensionSwitch[] {
-		return Array.from(this.#switches.values(), (row) => {
-			if (!legacy_switches.has(row.id) || !this.#settings) return row;
-			const active = this.active(row.id);
-
-			return { ...row, active, enabled: active };
-		});
+		return Array.from(this.#switches.values());
 	}
 
 	toggle(id: string) {
@@ -107,18 +71,12 @@ export class ExtensionSettings {
 
 		if (!row) return;
 
-		const key = legacy_switches.get(id);
-
-		if (key && this.#settings)
-			return this.#settings.set(key, this.active(id) ? 'off' : 'on');
-
 		const enabled = !row.enabled;
-		const active = row.live_tools ? enabled : row.active;
 		this.#store?.setSetting(
-			key ?? switch_key(id),
+			switch_key(id),
 			enabled ? undefined : 'off',
 		);
-		this.#switches.set(id, { ...row, active, enabled });
+		this.#switches.set(id, { ...row, enabled });
 	}
 
 	add_group(id: string, group: ExtensionSettingsGroup) {

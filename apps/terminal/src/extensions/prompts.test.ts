@@ -5,11 +5,7 @@ import {
 	extension_workspace,
 	render_extension,
 } from '../test/extensions.ts';
-import {
-	offline_extensions,
-	start_extensions,
-	user,
-} from './index.ts';
+import { offline_extensions, start_extensions } from './index.ts';
 
 test('a standalone extension updates an expanded feed and unloads it', async () => {
 	const live = extension_workspace();
@@ -18,9 +14,7 @@ test('a standalone extension updates an expanded feed and unloads it', async () 
 		documented_extension(live.cwd, 'ticks.ts'),
 	];
 
-	const runtime = start_extensions({ ...live, extension_files }, [
-		user,
-	]);
+	const runtime = start_extensions({ ...live, extension_files });
 
 	await runtime.user.ready;
 	const { frame, gone, keys } = await render_extension(runtime, 60);
@@ -35,7 +29,7 @@ test('a standalone extension updates an expanded feed and unloads it', async () 
 });
 
 async function screen(width: number) {
-	const extensions = offline_extensions([]);
+	const extensions = offline_extensions();
 
 	return {
 		...(await render_extension(extensions, width)),

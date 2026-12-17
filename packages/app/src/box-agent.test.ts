@@ -1,6 +1,7 @@
+import { rejects } from 'node:assert/strict';
 import type { AgentContext } from '@svarness/model';
 import { expect, test } from 'vite-plus/test';
-import { context_at } from './box-agent.ts';
+import { agent_sandboxes, context_at } from './box-agent.ts';
 
 const context = (): AgentContext => ({
 	files: [],
@@ -18,4 +19,19 @@ test("a sandboxed agent's context has the paths of the box", () => {
 	});
 
 	expect(boxed().cwd).toBe('/work');
+});
+
+test('no sandbox provider is offered without the extension', async () => {
+	const places = agent_sandboxes(
+		() => undefined,
+		{ sandbox_user_files: 'off' },
+		context,
+	);
+
+	expect(places.providers()).toEqual([]);
+	expect(places.text()).toBe('');
+	await rejects(
+		places.open('missing', 'bo'),
+		/No sandbox provider missing is ready/,
+	);
 });

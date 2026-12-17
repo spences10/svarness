@@ -39,7 +39,6 @@ test('switches are registered once, read before startup and kept fixed until rel
 			hint: file,
 			active: true,
 			enabled: false,
-			live_tools: false,
 		},
 	]);
 	const next = new Settings(store).extensions;
@@ -51,61 +50,17 @@ test('switches are registered once, read before startup and kept fixed until rel
 	expect(new Settings(store).extensions.active(file)).toBe(true);
 });
 
-test('the model question switch moves out of Approvals and follows ask_user on every turn', () => {
-	const store = settings_store();
-	store.setSetting('ask_user', 'off');
-	const settings = new Settings(store);
-	const { extensions } = settings;
-	expect(settings_rows(settings, undefined, 'questions')).toEqual([]);
-	expect(
-		extensions.add(
-			'ask-user',
-			'Questions from the model',
-			'Ask',
-			true,
-		),
-	).toBe(false);
-	const found = settings_rows(settings, undefined, 'questions');
-	expect(found.map((r) => r.kind)).toEqual(['extension']);
-	extensions.toggle('ask-user');
-	expect(extensions.list[0]).toMatchObject({
-		active: true,
-		enabled: true,
-	});
-	expect(new Settings(store).ask_user).toBe('on');
-	settings.set('ask_user', 'off');
-	expect(extensions.active('ask-user')).toBe(false);
-});
+test('provider controls are hidden without a registered provider', () => {
+	const settings = new Settings();
+	settings.agents = () => false;
+	settings.sandbox = () => undefined;
 
-test('inactive extensions hide their controls, not their switches', () => {
-	const store = settings_store();
-	const settings = new Settings(store);
-	const saved = new Settings(store);
-
-	for (const id of ['mcp', 'sandbox', 'agents']) {
-		settings.extensions.add(id, id, id);
-		settings.extensions.toggle(id);
-		saved.extensions.add(id, id, id);
-	}
-
-	expect(
-		settings_rows(settings, undefined, 'sandbox network'),
-	).toHaveLength(1);
-	expect(
-		settings_rows(saved, undefined, 'sandbox').map((r) => r.kind),
-	).toEqual(['extension']);
-	expect(
-		settings_rows(saved, undefined, 'mcp').map((r) => r.kind),
-	).toEqual(['extension']);
-	expect(settings_rows(saved, undefined, 'agents at once')).toEqual(
-		[],
-	);
-	expect(settings_rows(saved, undefined, 'finished branch')).toEqual(
-		[],
-	);
-	expect(
-		settings_rows(saved, undefined, '').map((r) => r.label),
-	).not.toContain('▸ Sandboxes and servers');
+	for (const label of [
+		'sandbox network',
+		'agents at once',
+		'finished branch',
+	])
+		expect(settings_rows(settings, undefined, label)).toEqual([]);
 });
 
 test('an unpublished or invalid setting never reaches F2', () => {

@@ -7,9 +7,10 @@ description:
 
 # ask_user
 
-The model calls `ask_user` when it needs a choice only you can make,
-such as which package to change. It is not an approval step. You can
-dismiss the question and the model carries on.
+With the question extension installed, the model calls `ask_user` when
+it needs a choice only you can make, such as which package to change.
+It is not an approval step. You can dismiss the question and the model
+carries on.
 
 ## What the model sends
 
@@ -27,9 +28,8 @@ separate call.
 The tool call waits for your answer. Stopping the turn cancels it. The
 Questions from the model switch in
 [F2 → Extensions](settings.md#extensions) controls only `ask_user`.
-Turn it off and the model won't get the tool on the next turn. Print
-mode and piped input never offer the tool.
-[Other prompts](#other-prompts) still work.
+Run `/reload` after changing it. Print mode and piped input never
+offer the tool. [Other prompts](#other-prompts) still work.
 
 ## Answering
 
@@ -61,8 +61,7 @@ After the last answer, review the list. Click an answer or use Tab to
 edit it. Enter on the review sends all answers in the original
 question order. Esc in a list or on the review dismisses the whole
 form. No partial answers are sent. See the
-[panel](../apps/terminal/src/extensions/ask-user/panel.svelte) and
-[tool result](../extensions/ask-user/src/extension.ts).
+[panel](../apps/terminal/src/extensions/ask-user/panel.svelte).
 
 ## Other prompts
 
@@ -75,7 +74,6 @@ turn by default.
 
 ## Code
 
-- [Tool package and standalone check](../extensions/ask-user/README.md).
 - Shared forms and pending questions:
   [packages/ask-user/src](../packages/ask-user/src/index.ts).
 - Terminal panel:
