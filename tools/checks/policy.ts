@@ -104,14 +104,8 @@ export const package_policy = {
 		],
 	},
 
-	'@svarness/ask-user': {
-		packages: ['@svarness/domain'],
-		runtime_agnostic: true,
-	},
-
 	'@svarness/app': {
 		packages: [
-			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/domain',
@@ -145,7 +139,6 @@ export const package_policy = {
 	svarness: {
 		packages: [
 			'@svarness/app',
-			'@svarness/ask-user',
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/directives',

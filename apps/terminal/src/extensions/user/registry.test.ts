@@ -1,5 +1,5 @@
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import type { ExtraTool } from '@svarness/domain';
 import type {
 	ExtensionApi,

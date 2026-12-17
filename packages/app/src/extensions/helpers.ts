@@ -1,5 +1,5 @@
 import { private_file } from './credentials.ts';
-import { form_helpers } from '@svarness/ask-user';
+import { form_helpers } from './forms.ts';
 import { diagnostics_report } from '@svarness/core';
 import type { ExtensionApi } from '@svarness/domain/extension-api';
 import {

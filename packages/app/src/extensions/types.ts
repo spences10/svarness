@@ -1,7 +1,7 @@
 import type { Conversation } from '@svarness/core';
 import type { ObservabilityStore } from '@svarness/observability';
 import type { AppServices } from '../services.ts';
-import type { Questions } from '@svarness/ask-user';
+import type { Questions } from '../questions.ts';
 import type { ModelAccess } from '@svarness/model';
 import type { Theme } from '@svarness/presentation';
 import type { SandboxSettingsText } from '@svarness/domain/extension-sandbox';

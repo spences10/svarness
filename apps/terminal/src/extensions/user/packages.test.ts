@@ -2,7 +2,7 @@ import { parse_launch } from '@svarness/app/args';
 import { run_package_command } from '@svarness/app/extensions/packages';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import { default_auth_path, open_trust_store } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';

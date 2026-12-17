@@ -3,12 +3,12 @@
 	import { clip_label } from '@svarness/app/status';
 	import {
 		answer_fits,
-		answer_label,
+		format_selection,
 		max_text,
 		type Ask,
 		type Questions,
 		type SelectionAnswer,
-	} from '@svarness/ask-user';
+	} from '@svarness/app/questions';
 	import {
 		answer_length_hint,
 		step_picker,
@@ -17,9 +17,9 @@
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import CommandPicker from '../../composer/command-picker.svelte';
-	import { use_dimensions } from '../../dimensions.ts';
-	import type { PanelProps } from '../extension.ts';
+	import CommandPicker from '../composer/command-picker.svelte';
+	import { use_dimensions } from '../dimensions.ts';
+	import type { PanelProps } from '../extensions/extension.ts';
 
 	let {
 		questions,
@@ -230,7 +230,7 @@
 							fg={theme.text}
 							wrap
 							bold
-							content={answer_label(drafts[i].answer!)}
+							content={format_selection(drafts[i].answer!).label}
 						/>
 					</Box>
 				{/each}

@@ -43,8 +43,8 @@ ticked). `Other…` opens a line to type your own words; Esc there goes
 back to the list.
 
 The picker trims typed answers. If the text exceeds the
-[answer limit](../packages/ask-user/src/questions.ts), the question
-stays open with the length and limit shown. Shorten the text and press
+[answer limit](../packages/app/src/questions.ts), the question stays
+open with the length and limit shown. Shorten the text and press
 Enter.
 
 The reply shows the question and the answer as a quote. The model gets
@@ -61,7 +61,7 @@ After the last answer, review the list. Click an answer or use Tab to
 edit it. Enter on the review sends all answers in the original
 question order. Esc in a list or on the review dismisses the whole
 form. No partial answers are sent. See the
-[panel](../apps/terminal/src/extensions/ask-user/panel.svelte).
+[panel](../apps/terminal/src/questions/panel.svelte).
 
 ## Other prompts
 
@@ -75,7 +75,7 @@ turn by default.
 ## Code
 
 - Shared forms and pending questions:
-  [packages/ask-user/src](../packages/ask-user/src/index.ts).
+  [questions](../packages/app/src/questions.ts).
 - Terminal panel:
-  [apps/terminal/src/extensions/ask-user](../apps/terminal/src/extensions/ask-user/index.ts).
+  [apps/terminal/src/questions](../apps/terminal/src/questions/index.ts).
 - [How the terminal loads extensions](extensions.md).

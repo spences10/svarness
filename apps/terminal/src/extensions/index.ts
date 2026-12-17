@@ -4,14 +4,14 @@ import type { LiveContext } from '@svarness/app/extensions/types';
 import { create_workflow } from '@svarness/app/extensions/workflow';
 import type { SessionStores } from '@svarness/app/session-services.svelte';
 import type { AppServices } from '@svarness/app/services';
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import type { ChangeReporter } from '@svarness/core';
 import type { ExtensionKeyEvent } from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
 import { with_ended } from '@svarness/presentation';
 import { untrack } from 'svelte';
 import type { TeamSlot } from '@svarness/app/agent/slot';
-import { mount_questions } from './ask-user/index.ts';
+import { mount_questions } from '../questions/index.ts';
 import type { ExtensionHost } from './extension.ts';
 import { UserSlot } from './user/index.ts';
 

@@ -1,6 +1,6 @@
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import type { HookedCall } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
 import {

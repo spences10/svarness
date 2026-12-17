@@ -13,7 +13,8 @@ import {
 } from '@svarness/app/extensions/session';
 import type { LiveContext } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import { extension_ui, type Questions } from '@svarness/ask-user';
+import { extension_ui } from '@svarness/app/extensions/forms';
+import type { Questions } from '@svarness/app/questions';
 import type {
 	ExtensionResult,
 	HookedCall,

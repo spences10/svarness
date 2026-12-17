@@ -1,6 +1,9 @@
-import type { Questions } from '@svarness/ask-user';
+import type { Questions } from '@svarness/app/questions';
 import { createSubscriber } from 'svelte/reactivity';
-import { extension_panel, type ExtensionHost } from '../extension.ts';
+import {
+	extension_panel,
+	type ExtensionHost,
+} from '../extensions/extension.ts';
 import AskPanel from './panel.svelte';
 
 const waiting_title = 'Question waiting · close this to answer';

@@ -9,7 +9,7 @@ import { sandbox_settings } from '@svarness/app/settings/sandbox-fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import { caching_of } from '@svarness/app/settings/turn-settings';
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import {
 	Conversation,
 	type ConversationOptions,

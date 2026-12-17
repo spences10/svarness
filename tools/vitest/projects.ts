@@ -12,7 +12,6 @@ const terminal_flags = [
 
 const packages = [
 	'packages/app',
-	'packages/ask-user',
 	'packages/context',
 	'packages/core',
 	'packages/directives',

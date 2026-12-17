@@ -1,4 +1,4 @@
-import type { AskOption, Questions } from '@svarness/ask-user';
+import type { AskOption, Questions } from './questions.ts';
 import {
 	decide_trust,
 	type TrustDecision,

@@ -3,15 +3,18 @@ import {
 	Questions,
 	type AskOption,
 	type AskSpec,
-} from '@svarness/ask-user';
+} from '@svarness/app/questions';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
 import type { ExtensionApi } from '@svarness/domain/extension-api';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from '../../app.svelte';
-import { retry_frame_waits } from '../../test/frames.ts';
-import { MountedExtensions, start_extensions } from '../index.ts';
+import App from '../app.svelte';
+import { retry_frame_waits } from '../test/frames.ts';
+import {
+	MountedExtensions,
+	start_extensions,
+} from '../extensions/index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 const question = 'Which package?';
@@ -445,7 +448,7 @@ test('a stopped question never opens after settings closes', async () => {
 	expect(await ui.waitForFrame(() => true)).not.toContain(question);
 });
 
-test('a host question marks the terminal as waiting even without ask_user', async () => {
+test('a host question marks the terminal as waiting', async () => {
 	const questions = new Questions();
 
 	const runtime = start_extensions({
