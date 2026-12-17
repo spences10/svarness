@@ -158,6 +158,7 @@ export type ExtensionKeyHandler = (
 ) => boolean | void;
 
 export type ExtensionContext = {
+	readonly call_token?: object;
 	cwd: string;
 	signal: AbortSignal;
 	readonly storage: ExtensionStorage;

@@ -1,4 +1,4 @@
-import type { ToolHooks } from '@svarness/domain';
+import type { HookedCall, ToolHooks } from '@svarness/domain';
 import type { ExtensionContext } from '@svarness/domain/extension-api';
 import type { FileRegistrations } from './registrations.ts';
 
@@ -13,10 +13,26 @@ export type ToolHookContext = (
 ) => ExtensionContext;
 
 export function extension_tool_hooks(
-	files: readonly FileRegistrations[],
+	files: readonly Pick<
+		FileRegistrations,
+		'file' | 'calls' | 'results'
+	>[],
 	ready: () => Promise<void>,
 	context: ToolHookContext,
 ): ToolHooks {
+	const tokens = new WeakMap<HookedCall, object>();
+
+	const hook_context = (
+		call: HookedCall,
+		signal: AbortSignal,
+		file: string,
+	) => ({
+		...context(signal, file),
+		call_token: tokens.getOrInsertComputed(call, () =>
+			Object.freeze({}),
+		),
+	});
+
 	return {
 		before: async (call, signal) => {
 			await ready();
@@ -25,7 +41,7 @@ export function extension_tool_hooks(
 
 			for (const { file, calls } of files)
 				for (const handler of calls) {
-					const ctx = context(signal, file);
+					const ctx = hook_context(call, signal, file);
 					const answer = await handler(structuredClone(call), ctx);
 
 					if (answer?.block)
@@ -45,7 +61,7 @@ export function extension_tool_hooks(
 
 			for (const { file, results } of files)
 				for (const handler of results) {
-					const ctx = context(signal, file);
+					const ctx = hook_context(call, signal, file);
 
 					const answer = await handler(
 						{

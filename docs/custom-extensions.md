@@ -683,6 +683,9 @@ the reader. This masks logs, not what the model receives.
 - `api.on('tool_call', handler)` runs before a tool, including a
   built-in. The first handler to return `{ block: true, reason }`
   stops the call.
+- Each tool handler gets a fresh copy of `input`. Use `ctx.call_token`
+  as a `WeakMap` key to match a call to its result. The frozen token
+  is unique to that invocation, even for identical concurrent calls.
 - `api.on('tool_result', handler)` receives the call's `name` and
   `input` plus `text` and `is_error`. Return `{ text }` to replace the
   result for the model. Each handler sees the previous one's text.

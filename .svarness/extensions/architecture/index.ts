@@ -9,6 +9,7 @@ import type {
 import create_project from './policy.ts';
 
 type NotificationContext = {
+	readonly call_token?: object;
 	ui: Pick<ExtensionContext['ui'], 'notify'>;
 };
 
@@ -71,7 +72,7 @@ export default function architecture(api: ArchitectureApi) {
 	const project = create_project(api.cwd);
 
 	const reports = new WeakMap<
-		ExtensionJsonObject,
+		object,
 		ReturnType<Architecture['before_shell']>
 	>();
 
@@ -108,11 +109,11 @@ export default function architecture(api: ArchitectureApi) {
 		},
 	});
 
-	api.on('tool_call', ({ name, input }) => {
+	api.on('tool_call', ({ name, input }, { call_token = input }) => {
 		if (!api.trusted()) return;
 
 		if (name === 'run_command') {
-			reports.set(input, project.before_shell());
+			reports.set(call_token, project.before_shell());
 
 			return;
 		}
@@ -131,15 +132,16 @@ export default function architecture(api: ArchitectureApi) {
 
 		if (result?.block) return { block: true, reason: result.text };
 
-		reports.set(input, () => ({
+		reports.set(call_token, () => ({
 			notes: result?.text ? [result.text] : [],
 			issues: project.unresolved(),
 		}));
 	});
 
 	api.on('tool_result', ({ name, input, text, is_error }, ctx) => {
-		const report = reports.get(input);
-		reports.delete(input);
+		const call_token = ctx.call_token ?? input;
+		const report = reports.get(call_token);
+		reports.delete(call_token);
 
 		if (
 			!report ||
