@@ -15,7 +15,7 @@ export const providers: Step = async ({ say, head, next, num }) => {
 			'- `/agents` opens the team picker. Enter opens a conversation. From an agent, choose `Back to parent session` in the picker to return.',
 			'- Click an agent result to read it, then the command count to see outcomes. Questions stay visible even when delivered with a result.',
 			'- Open two live sessions, type `@` and select a Session row. Write a message and press Enter. An idle session starts a turn. A running session gets the message after its current tool calls.',
-			'- Use `/room` to create or switch rooms and invite members. The composer shows the active room. Use `/room @all` to message its members and `/room history` to follow threads live. Enter expands a thread.',
+			'- Use `/room` to create or switch rooms and invite members. The composer shows the active room. Use `/room @all` to message its members and `/room history` to follow threads live. Enter expands a thread. Use `/room plan edit` to assign work and `/room plan` to see decisions.',
 			'- When a model groups independent questions, :key[Tab] moves between them. Review your answers before sending them together.',
 			'- Personal role (F2) edits the role shared across projects. You can also ask the agent to change it.',
 			'- After a fix, ask “Save that as a replay” to try the same task again. “Could a cheaper model do this?” checks existing results without starting paid trials.',

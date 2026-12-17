@@ -58,6 +58,37 @@ conversation.
   deliveries. Deleting a room deletes its shared history for everyone,
   not their sessions.
 
+### Shared plan
+
+Open a room, then use `/room plan` to follow the plan without starting
+a turn. Enter shows an item's history, author, source and
+dependencies. Esc returns to the list. Use _Update plan_ in `/room` or
+type `/room plan edit` to make a change.
+
+```text
+/room plan goal Ship the API
+/room plan question Which response format?
+/room plan task Write the client guide
+/room plan decide
+```
+
+Choose an owner for the question and the task. In the task's
+_Dependencies_ picker, select the question, then _Done_. Members can
+reply with `/room reply`. The question stays open until someone uses
+`/room plan decide` to select a reply or write a decision. Repeat that
+command to change the decision. Omitting text when creating an item
+lets you select an existing room post or write a new one.
+
+Changes are room posts. The owner, previous author and owners of work
+affected through dependencies receive updates through room messaging,
+excluding the editor. Goal changes affect all tasks. _Review_ marks
+affected work; expand it to see why. Use `/room plan revise` to review
+or reassign a task. If another member edits the plan while a picker is
+open, reopen the plan and retry.
+
+Sources: [editor](../extensions/collaboration/src/plan-editor.ts) and
+[decision history](../extensions/collaboration/src/plan.ts).
+
 ### Return to a room
 
 Resume the same session with `/resume`. Room selection, members and

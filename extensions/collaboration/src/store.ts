@@ -4,7 +4,12 @@ import {
 	type Database,
 } from '@svarness/sqlite';
 import { everyone } from '@svarness/team';
-import type { RoomMember, RoomPost, RoomRecord } from './types.ts';
+import type {
+	PlanEdit,
+	RoomMember,
+	RoomPost,
+	RoomRecord,
+} from './types.ts';
 
 const schema = `
 	CREATE TABLE rooms (
@@ -50,6 +55,9 @@ const schema = `
 	CREATE INDEX room_inbox ON room_deliveries(recipient, state);
 `;
 
+const plan_schema =
+	'ALTER TABLE room_posts ADD COLUMN plan_json TEXT;';
+
 export type RoomOutcome = {
 	recipient: string;
 	state: 'pending' | 'claimed' | 'queued' | 'delivered' | 'failed';
@@ -57,12 +65,21 @@ export type RoomOutcome = {
 
 type MemberRow = Omit<RoomMember, 'owner'> & { owner: string | null };
 
-type PostRow = Omit<RoomPost, 'reply_to'> & {
+type PostRow = Omit<RoomPost, 'reply_to' | 'plan'> & {
+	plan_json: string | null;
 	reply_to: string | null;
 };
 
-function read_post({ reply_to, ...post }: PostRow): RoomPost {
-	return reply_to === null ? post : { ...post, reply_to };
+function read_post({
+	reply_to,
+	plan_json,
+	...post
+}: PostRow): RoomPost {
+	return {
+		...post,
+		...(reply_to && { reply_to }),
+		...(plan_json && { plan: JSON.parse(plan_json) }),
+	};
 }
 
 function room_list(db: Database) {
@@ -95,9 +112,13 @@ function post_writer(db: Database, redact: (text: string) => string) {
 		'SELECT 1 FROM room_posts WHERE room = ? AND id = ?',
 	);
 
+	const version = db.prepare<{ id: string }>(
+		'SELECT id FROM room_posts WHERE room = ? AND plan_json IS NOT NULL ORDER BY rowid DESC LIMIT 1',
+	);
+
 	const insert = db.prepare<PostRow>(`INSERT INTO room_posts
-		(id, room, sender, author, target, text, time, reply_to)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`);
+		(id, room, sender, author, target, text, time, reply_to, plan_json)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`);
 
 	const queue = db.prepare(`INSERT INTO room_deliveries
 		(post, recipient, state) VALUES (?, ?, ?)`);
@@ -112,7 +133,12 @@ function post_writer(db: Database, redact: (text: string) => string) {
 			{
 				reply_to,
 				online,
-			}: { reply_to?: string; online?: ReadonlySet<string> } = {},
+				plan,
+			}: {
+				reply_to?: string;
+				online?: ReadonlySet<string>;
+				plan?: PlanEdit;
+			} = {},
 		): RoomPost => {
 			const author = member.get(room, sender)?.alias;
 
@@ -120,19 +146,23 @@ function post_writer(db: Database, redact: (text: string) => string) {
 
 			if (reply_to !== undefined && !parent.get(room, reply_to))
 				throw new Error('Reply must be to a post in this room.');
+
+			if (plan && version.get(room)?.id !== plan.base)
+				throw new Error(
+					'The plan changed. Reopen /room plan before editing.',
+				);
+
 			target = target.replace(/^@/, '');
+			const direct = !plan && target !== everyone;
 			const ids = new Set(recipients);
 
-			if (target !== everyone && ids.size !== 1)
+			if (direct && ids.size !== 1)
 				throw new Error(`Expected one recipient for @${target}.`);
 
 			for (const id of ids) {
 				const recipient = member.get(room, id);
 
-				if (
-					!recipient ||
-					(target !== everyone && recipient.alias !== target)
-				)
+				if (!recipient || (direct && recipient.alias !== target))
 					throw new Error(
 						'Room membership changed. Check the recipients.',
 					);
@@ -147,6 +177,7 @@ function post_writer(db: Database, redact: (text: string) => string) {
 				redact(text),
 				Date.now(),
 				reply_to ?? null,
+				plan ? JSON.stringify(plan.change) : null,
 			)!;
 
 			for (const recipient of ids)
@@ -220,7 +251,9 @@ export function open_room_store(
 	db: Database,
 	redact: (text: string) => string,
 ) {
-	apply_schema(db, 'collaboration', 1, schema);
+	apply_schema(db, 'collaboration', 2, schema + plan_schema, [
+		{ version: 2, sql: plan_schema },
+	]);
 
 	const selected = db.prepare<{ room: string }>(
 		'SELECT room FROM active_rooms WHERE session = ?',

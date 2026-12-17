@@ -41,6 +41,15 @@ export type RoomRecord = {
 	members: RoomMember[];
 };
 
+export type PlanChange = {
+	kind: 'goal' | 'task' | 'question' | 'decision';
+	item?: string;
+	owner?: string;
+	depends: string[];
+};
+
+export type PlanEdit = { base?: string; change: PlanChange };
+
 export type RoomPost = {
 	id: string;
 	room: string;
@@ -50,4 +59,5 @@ export type RoomPost = {
 	text: string;
 	time: number;
 	reply_to?: string;
+	plan?: PlanChange;
 };

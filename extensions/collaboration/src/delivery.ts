@@ -3,6 +3,7 @@ import { everyone } from '@svarness/team';
 import { directory } from './participants.ts';
 import { post_text } from './room-view.ts';
 import type {
+	PlanEdit,
 	RoomHost,
 	RoomMember,
 	RoomPost,
@@ -18,7 +19,16 @@ async function deliver_post(
 ) {
 	const self = host.self();
 	const { id, alias } = recipient;
-	const body = post_text(room, post);
+
+	const original =
+		post.plan?.item && host.store.lookup(self.id, post.plan.item);
+
+	const body = [
+		post_text(room, post),
+		original && 'Original: ' + original.text,
+	]
+		.filter(Boolean)
+		.join('\n');
 
 	const remote =
 		post.sender !== self.id &&
@@ -56,23 +66,38 @@ async function deliver_post(
 export async function send_room(
 	host: RoomHost,
 	room: RoomRecord,
-	alias: string,
+	address:
+		| { alias: string }
+		| (PlanEdit & { recipients: ReadonlySet<string> }),
 	body: string,
 	signal: AbortSignal,
 	reply_to?: string,
 ) {
-	const recipients = room.members.filter(
-		(member) => alias === everyone || member.alias === alias,
+	const plan = 'change' in address ? address : undefined;
+
+	const alias =
+		'alias' in address ? address.alias : address.change.kind;
+
+	const recipients = room.members.filter((member) =>
+		plan
+			? plan.recipients.has(member.id)
+			: alias === everyone || member.alias === alias,
 	);
 
-	if (!recipients.length)
+	if (!plan && !recipients.length)
 		return `No @${alias} in ${room.name}. Use /room members.`;
 
 	if (!body) return `Use /room @${alias} <message>.`;
 	const self = host.self();
-	const live = await directory(host, signal);
+	const online = new Set([self.id]);
 
-	const online = new Set([self.id, ...live.keys()]);
+	if (recipients.length) {
+		const live = await directory(host, signal);
+
+		for (const id of live.keys()) online.add(id);
+	}
+
+	signal.throwIfAborted();
 
 	const post = host.store.post(
 		room.id,
@@ -80,7 +105,7 @@ export async function send_room(
 		alias,
 		body,
 		recipients.map((member) => member.id),
-		{ reply_to, online },
+		{ reply_to, online, plan },
 	);
 
 	const results = await Promise.all(

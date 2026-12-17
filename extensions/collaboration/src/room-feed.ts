@@ -2,6 +2,7 @@ import type {
 	ExtensionFeed,
 	ExtensionFeedRow,
 } from '@svarness/domain/extension-api';
+import { room_plan } from './plan.ts';
 import { message_option, post_detail } from './room-view.ts';
 import type { RoomStore } from './store.ts';
 import type { RoomPost, RoomRecord } from './types.ts';
@@ -57,15 +58,20 @@ export function room_feed(
 			const posts = store.history(current.id);
 			const answered = new Set(posts.map((post) => post.reply_to));
 			const outcomes = store.room_outcomes(current.id);
+			const { items } = room_plan(posts);
 
 			return threads(posts).map((thread) => {
 				const last = thread.at(-1)!;
 
-				const waiting = thread.some(
-					(post) =>
+				const waiting = thread.some((post) => {
+					if (post.plan)
+						return items.get(post.id)?.kind === 'question';
+
+					return (
 						post.text.trimEnd().endsWith('?') &&
-						!answered.has(post.id),
-				);
+						!answered.has(post.id)
+					);
+				});
 
 				const count =
 					thread.length > 1 ? '(' + thread.length + ') ' : '';

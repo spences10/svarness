@@ -13,7 +13,7 @@ export type { RoomHost, RoomParticipant } from './types.ts';
 export const room_command_info = {
 	name: 'room',
 	description:
-		'Manage rooms and members, read messages, or send to @name or @all',
+		'Manage rooms, follow live threads, share a plan or send to @name or @all',
 };
 
 export function create_collaboration(command: string) {

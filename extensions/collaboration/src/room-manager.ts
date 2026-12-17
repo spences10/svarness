@@ -2,6 +2,7 @@ import type { ExtensionContext } from '@svarness/domain/extension-api';
 import { coordinator } from '@svarness/team';
 import { send_room } from './delivery.ts';
 import { directory, edit_members } from './participants.ts';
+import { plan_command } from './plan-editor.ts';
 import { room_feed, type RoomWatch } from './room-feed.ts';
 import {
 	message_option,
@@ -62,7 +63,14 @@ async function reply(
 		}));
 
 	if (body && !signal.aborted)
-		return send_room(host, room, author.alias, body, signal, post.id);
+		return send_room(
+			host,
+			room,
+			{ alias: author.alias },
+			body,
+			signal,
+			post.id,
+		);
 }
 
 async function select_room(
@@ -100,6 +108,40 @@ async function select_room(
 	return room;
 }
 
+async function prompt_room_name(
+	ui: ExtensionContext['ui'],
+	current?: RoomRecord,
+) {
+	return (
+		await ui.panel({
+			kind: 'input',
+			title: current ? 'Rename room' : 'Create room',
+			placeholder: 'Room name',
+			value: current?.name,
+		})
+	)?.trim();
+}
+
+function close_room(
+	host: RoomHost,
+	current: RoomRecord,
+	action: 'leave' | 'delete',
+	name: string,
+) {
+	if (name && name !== current.name)
+		return `Active room: ${current.name}. Use /room to switch rooms.`;
+
+	if (action === 'leave') {
+		host.store.select(host.self().id, undefined);
+
+		return `Left ${current.name}. Reopen it with /room.`;
+	}
+
+	host.store.delete(current.id);
+
+	return `Deleted room ${current.name}.`;
+}
+
 export async function manage_rooms(
 	host: RoomHost,
 	args: string,
@@ -127,22 +169,20 @@ export async function manage_rooms(
 			return show(selected);
 		}
 
-		action = picked;
+		({ action, rest } = room_request(picked));
 	}
 
 	if (
-		(action === 'create' || (action === 'rename' && current)) &&
-		!rest
+		!rest &&
+		(action === 'create' || (action === 'rename' && current))
 	) {
-		const name = await ui.panel({
-			kind: 'input',
-			title: action === 'create' ? 'Create room' : 'Rename room',
-			placeholder: 'Room name',
-			value: action === 'rename' ? current?.name : undefined,
-		});
+		const name = await prompt_room_name(
+			ui,
+			action === 'rename' ? current : undefined,
+		);
 
-		if (!name?.trim() || signal.aborted) return;
-		rest = name.trim();
+		if (!name || signal.aborted) return;
+		rest = name;
 	}
 
 	if (action === 'create') {
@@ -154,7 +194,16 @@ export async function manage_rooms(
 	if (!current) return 'Open a room with /room first.';
 
 	if (action.startsWith('@'))
-		return send_room(host, current, action.slice(1), rest, signal);
+		return send_room(
+			host,
+			current,
+			{ alias: action.slice(1) },
+			rest,
+			signal,
+		);
+
+	if (action === 'plan')
+		return plan_command(host, current, rest, ctx, watch);
 
 	if (action === 'invite' || action === 'remove')
 		return edit_members(host, current, action, rest, ctx);
@@ -167,20 +216,8 @@ export async function manage_rooms(
 
 	if (action === 'reply') return reply(host, current, rest, ctx);
 
-	if (action === 'leave' || action === 'delete') {
-		if (rest && rest !== current.name)
-			return `Active room: ${current.name}. Use /room to switch rooms.`;
-
-		if (action === 'leave') {
-			store.select(self.id, undefined);
-
-			return `Left ${current.name}. Reopen it with /room.`;
-		}
-
-		store.delete(current.id);
-
-		return `Deleted room ${current.name}.`;
-	}
+	if (action === 'leave' || action === 'delete')
+		return close_room(host, current, action, rest);
 
 	if (action === 'rename') {
 		if (

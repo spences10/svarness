@@ -8,10 +8,13 @@ import type {
 	RoomRecord,
 } from './types.ts';
 
-const compact_id = (id: string) => id.slice(0, 8);
+export const compact_id = (id: string) => id.slice(0, 8);
+
+const post_target = (post: RoomPost) =>
+	post.plan ? 'Plan · ' + post.plan.kind : '@' + post.target;
 
 export function post_text(room: RoomRecord, post: RoomPost) {
-	const prefix = `[Room ${room.name} · @${post.target}]`;
+	const prefix = `[Room ${room.name} · ${post_target(post)}]`;
 
 	const reply = post.reply_to
 		? ` reply to ${compact_id(post.reply_to)}`
@@ -72,6 +75,8 @@ export const room_actions = [
 	{ id: 'members', label: 'Show members' },
 	{ id: 'history', label: 'Live messages' },
 	{ id: 'reply', label: 'Reply to a message' },
+	{ id: 'plan', label: 'Shared plan' },
+	{ id: 'plan edit', label: 'Update plan' },
 	{ id: 'invite', label: 'Invite agent or session' },
 	{ id: 'remove', label: 'Remove member' },
 	{ id: 'rename', label: 'Rename room' },
@@ -109,7 +114,7 @@ export function room_menu(rooms: RoomRecord[], active?: RoomRecord) {
 export function message_option(post: RoomPost) {
 	return {
 		id: post.id,
-		label: `@${post.author} → @${post.target} · ${post.text.split('\n')[0]}`,
+		label: `@${post.author} → ${post_target(post)} · ${post.text.split('\n')[0]}`,
 		description: compact_id(post.id),
 	};
 }
@@ -125,7 +130,10 @@ export function post_detail(
 		return `@${member?.alias ?? compact_id(recipient)}: ${state}`;
 	});
 
-	return [post_text(room, post), ...outcomes]
+	return [
+		compact_id(post.id) + ' · ' + post_text(room, post),
+		...outcomes,
+	]
 		.filter(Boolean)
 		.join('\n');
 }
