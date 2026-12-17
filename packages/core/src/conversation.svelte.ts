@@ -2,11 +2,11 @@ import type {
 	AudioTarget,
 	ChatMessage,
 	ChatModel,
-	CommandRun,
 	ConversationPhase,
 	ImageAttachment,
 	PinnedWidget,
 	QueueKind,
+	QueueMail,
 	TurnAudio,
 	UserInput,
 	WidgetRecord,
@@ -118,7 +118,7 @@ export class Conversation {
 	send(
 		text: string,
 		images?: readonly ImageAttachment[],
-		commands?: readonly CommandRun[],
+		commands?: UserInput['commands'],
 	) {
 		return this.send_batch([{ text, images, commands }]);
 	}
@@ -338,7 +338,7 @@ export class Conversation {
 		images?: readonly ImageAttachment[],
 		kind: QueueKind = 'message',
 		before?: number,
-		mail?: { commands?: readonly CommandRun[] },
+		mail?: QueueMail,
 	) {
 		if (kind === 'steer' && this.phase !== 'replying')
 			kind = 'message';

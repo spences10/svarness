@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import type { Mail, MailOutcome } from '@svarness/domain';
+import type { MailOutcome, QueueMail } from '@svarness/domain';
 
 export type MailPort = Pick<Conversation, 'enqueue' | 'queue'>;
 
@@ -8,10 +8,10 @@ export type OnDelivery = (outcome: MailOutcome) => void;
 export function enqueue_mail(
 	chat: MailPort,
 	text: string,
-	team?: Mail,
+	source?: QueueMail,
 	on_delivery?: OnDelivery,
 ) {
-	const item = chat.enqueue(text, [], 'steer', undefined, team);
+	const item = chat.enqueue(text, [], 'steer', undefined, source);
 
 	if (item && on_delivery)
 		chat.queue.on_consumed(
@@ -53,12 +53,12 @@ export class QueuedMail<T> {
 	deliver(
 		mail: T,
 		text: string,
-		team?: Mail,
+		source?: QueueMail,
 		on_delivery?: OnDelivery,
 	) {
 		const id =
 			this.#chat &&
-			enqueue_mail(this.#chat, text, team, on_delivery)?.id;
+			enqueue_mail(this.#chat, text, source, on_delivery)?.id;
 
 		if (!this.#chat) on_delivery?.('queued');
 		this.#entries = [...this.pending, { mail, id, on_delivery }];

@@ -1,9 +1,9 @@
 import {
 	default_queue_modes,
-	type CommandRun,
 	type ImageAttachment,
 	type QueuedItem,
 	type QueueKind,
+	type QueueMail,
 	type QueueModes,
 	type TakenItem,
 } from '@svarness/domain';
@@ -28,9 +28,9 @@ export class MessageQueue {
 		images: readonly ImageAttachment[] = [],
 		kind: QueueKind = 'message',
 		before?: number,
-		mail?: { commands?: readonly CommandRun[] },
+		mail?: QueueMail,
 	): QueuedItem | undefined {
-		const commands = mail?.commands;
+		const commands = mail === 'peer' ? undefined : mail?.commands;
 		const trimmed = text.trim();
 
 		if (!trimmed) return undefined;
@@ -48,7 +48,9 @@ export class MessageQueue {
 			text: trimmed,
 			images: images.map((i) => ({ ...i })),
 			kind,
-			...(mail && { team: true }),
+			...(mail && {
+				delivery: mail === 'peer' ? { peer: true } : { team: true },
+			}),
 			...(commands?.length && {
 				commands: commands.map((c) => ({ ...c })),
 			}),

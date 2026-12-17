@@ -19,13 +19,13 @@ export function joined_message(
 	if (commands.length)
 		user.commands = commands.map((c) => ({ ...c }));
 
-	const has_mail = taken.some((item) => item.team);
+	const has_mail = taken.some((item) => item.delivery);
 
 	if (has_mail || team_header_pattern.test(text))
 		user.delivery = taken.map((item, i) => ({
 			length: texts[i].length,
 			commands: item.commands?.length ?? 0,
-			team: item.team ?? false,
+			...(item.delivery ?? { team: false }),
 		}));
 
 	return user;

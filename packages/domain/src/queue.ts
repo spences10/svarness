@@ -1,6 +1,7 @@
 import type { CommandRun } from './command-contracts.ts';
 import type {
 	ChatMessage,
+	DeliverySource,
 	ImageAttachment,
 	SteerMessage,
 } from './contracts.ts';
@@ -8,8 +9,10 @@ import type {
 export type UserInput = SteerMessage & {
 	skill?: ChatMessage['skill'];
 	commands?: readonly CommandRun[];
-	team?: boolean;
+	delivery?: DeliverySource;
 };
+
+export type QueueMail = { commands?: readonly CommandRun[] } | 'peer';
 
 export type QueueKind = 'message' | 'steer' | 'command';
 
@@ -25,7 +28,7 @@ export type QueuedItem = {
 	text: string;
 	images: ImageAttachment[];
 	kind: QueueKind;
-	team?: boolean;
+	delivery?: DeliverySource;
 	commands?: CommandRun[];
 };
 
