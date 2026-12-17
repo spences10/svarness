@@ -13,6 +13,7 @@ import type {
 import type { open_history } from '@svarness/history';
 import type { create_workspace_tools } from '@svarness/local';
 import type { open_observability } from '@svarness/observability';
+import type { Database } from '@svarness/sqlite';
 import type { open_telemetry } from '@svarness/telemetry';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
@@ -25,7 +26,10 @@ import type { SessionModel } from './settings/session-model.svelte.ts';
 import { open_url } from './system.ts';
 
 export type SessionStores = {
-	transaction: <T>(write: () => T) => T;
+	transaction: <T>(
+		run: () => T,
+		mode?: Parameters<Database['transaction']>[1],
+	) => T;
 	session_model?: SessionModel;
 	open_rooms?: () => RoomStore;
 	history: ReturnType<typeof open_history>;
@@ -263,6 +267,7 @@ function session_writer(
 
 		if (!changed && pins === saved_pins) return;
 
+		// Take the writer lock before history reads the title to avoid a stale WAL snapshot.
 		const mark_model_saved = transaction(() => {
 			let mark_saved;
 
@@ -282,7 +287,7 @@ function session_writer(
 				history.save_pins(workspace, id, pinned);
 
 			return mark_saved;
-		});
+		}, 'immediate');
 
 		mark_model_saved?.();
 		saved_pins = pins;
