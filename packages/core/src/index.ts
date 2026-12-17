@@ -11,7 +11,6 @@ export {
 	diagnostics_report,
 	diagnostics_warning,
 	read_diagnostics_summary,
-	type DiagnosticCounts,
 } from './diagnostics-report.ts';
 
 export {

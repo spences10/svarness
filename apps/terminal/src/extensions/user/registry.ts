@@ -5,6 +5,7 @@ import type {
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { diagnostics_report } from '@svarness/core';
 import type { ToolHooks } from '@svarness/domain';
 import type {
 	ExtensionApi,
@@ -289,6 +290,7 @@ export class UserExtensions {
 			register_tool: (tool) => update([tool], true),
 			register_tools: (tools) => update(tools),
 			helpers: {
+				diagnostics_report,
 				text: (value) => (v.is(v.string(), value) ? value : ''),
 				redact: (text) => redact_text(text).text,
 				destructive: (command, cwd) =>

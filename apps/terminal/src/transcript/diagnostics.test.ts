@@ -1,5 +1,5 @@
 import { diagnostics_report } from '@svarness/core';
-import { LspSession, report_changes } from '@svarness/lsp';
+import { offline_extensions } from '../extensions/index.ts';
 import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from './test-transcript.ts';
 
@@ -38,19 +38,23 @@ test.each([44, 110])(
 	},
 );
 
-test('a generated language server report folds without hiding its failure count', async () => {
-	const session = new LspSession({
-		cwd: '/work',
-		create_client() {
-			throw new Error('offline');
-		},
+test('an extension diagnostics report folds without hiding its failure count', async () => {
+	const slot = offline_extensions([]).user;
+	await slot.found.register((api) => {
+		api.on('files_changed', () =>
+			api.helpers.diagnostics_report(
+				{ files: 1, found: 0, clean: 0, failed: 1, incomplete: 0 },
+				{ warnings: ['offline'] },
+			),
+		);
 	});
 
-	const report = await report_changes(
-		session,
+	const report = await slot.report(
 		['a.ts'],
 		new AbortController().signal,
 	);
+
+	slot.found.dispose();
 
 	await using ui = await render_transcript({ activity: 'compact' });
 	await ui.frame('SVARNESS');

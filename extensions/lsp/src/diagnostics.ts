@@ -1,4 +1,4 @@
-import type { DiagnosticCounts } from '@svarness/core';
+import type { DiagnosticCounts } from 'svarness';
 import { format_diagnostics, format_incomplete } from './format.ts';
 import type { LspSession } from './session.ts';
 
