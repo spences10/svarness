@@ -1,0 +1,389 @@
+import type { ExtensionJsonObject } from 'svarness';
+import {
+	mkdir,
+	mkdtempDisposable,
+	symlink,
+	writeFile,
+} from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { expect, test } from 'vite-plus/test';
+import { StartError, type LspClientLike } from './client.ts';
+import { check_files, summarize } from './diagnostics.ts';
+import type { Diagnostic } from './protocol.ts';
+import { report_changes } from './report.ts';
+import { LspSession } from './session.ts';
+import { lsp_tools } from './tools.ts';
+
+const signal = new AbortController().signal;
+
+const range = {
+	start: { line: 2, character: 4 },
+	end: { line: 2, character: 6 },
+};
+
+type Fake = LspClientLike & {
+	started: number;
+	stopped: number;
+	opened: Map<string, string>;
+};
+
+function fake_client(
+	diagnostics: (text: string) => Diagnostic[] | null,
+	start: () => Promise<void> = async () => {},
+): Fake {
+	const fake: Fake = {
+		started: 0,
+		stopped: 0,
+		opened: new Map(),
+		async start() {
+			fake.started++;
+			await start();
+		},
+		async stop() {
+			fake.stopped++;
+		},
+		open: (uri, text) => void fake.opened.set(uri, text),
+		hover: async () => ({
+			contents: 'T',
+		}),
+		definition: async () => [{ uri: 'file:///w/a.ts', range }],
+		references: async () => [],
+		document_symbols: async () => [
+			{ name: 'f', kind: 12, range, children: [] },
+		],
+		diagnostics: async (uri) =>
+			diagnostics(fake.opened.get(uri) ?? ''),
+	};
+
+	return fake;
+}
+
+function by_text(text: string): Diagnostic[] | null {
+	if (text.includes('ERROR'))
+		return [{ range, severity: 1, message: 'bad', source: 'ts' }];
+
+	return text.includes('SILENT') ? null : [];
+}
+
+function session(
+	files: Record<string, string>,
+	client = fake_client(by_text),
+) {
+	const created: string[] = [];
+
+	const s = new LspSession({
+		cwd: '/w',
+		create_client: (options) => {
+			created.push(options.command);
+
+			return client;
+		},
+		read_file: async (path) => {
+			const text = files[path];
+
+			if (text === undefined) throw new Error(`no ${path}`);
+
+			return text;
+		},
+	});
+
+	return { s, client, created };
+}
+
+const run = (
+	s: LspSession,
+	name: string,
+	args: ExtensionJsonObject,
+) =>
+	lsp_tools(s)
+		.find((t) => t.name === name)!
+		.run(args, new AbortController().signal);
+
+test('a file with an empty list is clean, with an error is reported', async () => {
+	const { s } = session({ '/w/a.ts': 'ok', '/w/b.ts': 'ERROR' });
+
+	const result = await run(s, 'lsp_diagnostics', {
+		files: ['a.ts', 'b.ts'],
+	});
+
+	expect(result.text).toContain('1 with diagnostics, 1 clean');
+	expect(result.text).toContain('/w/a.ts: no diagnostics');
+	expect(result.text).toContain('3:5 error [ts]: bad');
+});
+
+test('nothing in time is incomplete and never a pass', async () => {
+	const { s } = session({ '/w/a.ts': 'SILENT' });
+
+	const { text } = await run(s, 'lsp_diagnostics', {
+		files: ['a.ts'],
+	});
+
+	expect(text).toContain('1 incomplete (not validated)');
+	expect(text).toContain('This is not a clean result');
+	expect(text).not.toContain(': no diagnostics');
+	expect(text).not.toContain('0 with diagnostics, 1 clean');
+});
+
+test('navigation tools answer with positions and names', async () => {
+	const { s } = session({ '/w/a.ts': 'x' });
+	const at = { file: 'a.ts', line: 0, character: 0 };
+
+	expect((await run(s, 'lsp_hover', at)).text).toBe('T');
+	expect((await run(s, 'lsp_definition', at)).text).toBe(
+		'/w/a.ts:3:5',
+	);
+	expect((await run(s, 'lsp_references', at)).text).toBe(
+		'No references found.',
+	);
+	expect(
+		(await run(s, 'lsp_document_symbols', { file: 'a.ts' })).text,
+	).toBe('/w/a.ts: 1 top-level symbol(s)\n  function f @ 3:5');
+});
+
+test('bad arguments are an error naming the tool', async () => {
+	const { s } = session({});
+	const result = await run(s, 'lsp_hover', { file: 'a.ts' });
+
+	expect(result.is_error).toBe(true);
+	expect(result.text).toContain('Invalid lsp_hover arguments');
+});
+
+test('a file with no server is an error', async () => {
+	const { s, created } = session({});
+
+	expect(
+		(
+			await run(s, 'lsp_hover', {
+				file: 'a.txt',
+				line: 0,
+				character: 0,
+			})
+		).text,
+	).toContain('No language server is set up');
+	expect(created).toEqual([]);
+});
+
+test('external files open on request, without automatic checks or external project roots', async () => {
+	await using folder = await mkdtempDisposable(
+		join(tmpdir(), 'svarness-lsp-'),
+	);
+
+	const cwd = join(folder.path, 'workspace');
+	const other = join(folder.path, 'other');
+	const file = join(other, 'a.ts');
+	await mkdir(cwd);
+	await mkdir(other);
+	await writeFile(join(other, 'package.json'), '{}');
+	await writeFile(file, 'ERROR');
+	await symlink(other, join(cwd, 'link'), 'dir');
+
+	const client = fake_client(by_text);
+	const roots: string[] = [];
+
+	const s = new LspSession({
+		cwd,
+		create_client: ({ root_uri }) => {
+			roots.push(root_uri);
+
+			return client;
+		},
+	});
+
+	const files = [
+		file,
+		'../other/a.ts',
+		`~/${relative(homedir(), file)}`,
+	];
+
+	expect(
+		await report_changes(s, [...files, 'link/a.ts'], signal),
+	).toBeUndefined();
+	expect(roots).toEqual([]);
+
+	const report = await run(s, 'lsp_diagnostics', { files });
+	expect(report.text).toContain(
+		'Checked 1 file(s): 1 with diagnostics',
+	);
+	expect(client.opened.get(pathToFileURL(file).href)).toBe('ERROR');
+	expect(
+		(await run(s, 'lsp_document_symbols', { file: 'link/a.ts' }))
+			.text,
+	).toContain('function f');
+	expect(roots).toEqual([pathToFileURL(cwd).href]);
+});
+
+test('one server per language starts once and stops with the session', async () => {
+	const { s, client, created } = session({
+		'/w/a.ts': 'a',
+		'/w/b.ts': 'b',
+		'/w/c.svelte': 'c',
+	});
+
+	await run(s, 'lsp_diagnostics', {
+		files: ['a.ts', 'b.ts', 'c.svelte'],
+	});
+	await run(s, 'lsp_document_symbols', { file: 'a.ts' });
+	expect(created.sort()).toEqual([
+		'svelteserver',
+		'typescript-language-server',
+	]);
+	expect(client.started).toBe(2);
+	await s.stop();
+	expect(client.stopped).toBe(2);
+});
+
+const missing_server = () =>
+	session(
+		{},
+		fake_client(by_text, async () => {
+			throw new StartError('spawn', 'ENOENT');
+		}),
+	);
+
+test('a missing server is reported once, with how to install it', async () => {
+	const { s, created } = missing_server();
+
+	const first = await run(s, 'lsp_document_symbols', {
+		file: 'a.ts',
+	});
+
+	const second = await run(s, 'lsp_document_symbols', {
+		file: 'a.ts',
+	});
+
+	expect(first.is_error).toBe(true);
+	expect(first.text).toContain(
+		'typescript-language-server was not found on PATH',
+	);
+	expect(first.text).toContain('npm install -g');
+	expect(second.text).toContain('reported earlier');
+	expect(created).toHaveLength(1);
+});
+
+test('the report names changed files that have a server and checks them', async () => {
+	const { s } = session({ '/w/a.ts': 'ERROR', '/w/b.ts': 'ok' });
+
+	const report = await report_changes(
+		s,
+		['a.ts', '/w/b.ts', 'notes.md', 'a.ts'],
+		new AbortController().signal,
+	);
+
+	expect(report?.counts).toMatchObject({
+		files: 2,
+		found: 1,
+		clean: 1,
+	});
+	expect(report?.sections.details).toContain('/w/a.ts');
+	expect(report?.sections.details).not.toContain('notes.md');
+});
+
+test('the report has nothing to say for files without a server', async () => {
+	const { s, created } = session({});
+
+	expect(
+		await report_changes(
+			s,
+			['notes.md'],
+			new AbortController().signal,
+		),
+	).toBeUndefined();
+	expect(created).toEqual([]);
+});
+
+test('the report mentions a missing server once, then stays quiet', async () => {
+	const { s } = missing_server();
+
+	expect(
+		(await report_changes(s, ['a.ts'], signal))?.sections.warnings[0],
+	).toContain('was not found on PATH');
+	expect(await report_changes(s, ['a.ts'], signal)).toBeUndefined();
+});
+
+const paths = [
+	'one.ts',
+	'App.svelte',
+	'two.ts',
+	'/work/three.ts',
+	'./one.ts',
+];
+
+function offline_session() {
+	return new LspSession({
+		cwd: '/work',
+		read_file: async (path) => path,
+		create_client: ({ command }) =>
+			fake_client(by_text, async () => {
+				if (command !== 'svelteserver') throw new Error('offline');
+			}),
+	});
+}
+
+test('an unavailable server counts each path and has one explanation in both reports', async () => {
+	const report = await report_changes(
+		offline_session(),
+		[...paths, 'notes.md'],
+		signal,
+	);
+
+	const tool = summarize(await check_files(offline_session(), paths));
+
+	expect(report?.counts).toMatchObject({
+		files: 4,
+		clean: 1,
+		failed: 3,
+	});
+	expect(tool).toContain(
+		'Checked 4 file(s): 0 with diagnostics, 1 clean, 3 failed',
+	);
+
+	for (const body of [
+		[report!.sections.details, ...report!.sections.warnings].join(
+			'\n',
+		),
+		tool,
+	]) {
+		expect(body.match(/offline/g)).toHaveLength(1);
+		expect(body).not.toContain('reported earlier');
+		expect(body).toContain(
+			'/work/one.ts\n/work/two.ts\n/work/three.ts',
+		);
+		expect(body).toContain('/work/App.svelte: no diagnostics');
+		expect(body).not.toContain('notes.md');
+	}
+});
+
+test('quiet failures still count alongside ordered results and other unavailable servers', async () => {
+	const s = offline_session();
+	await report_changes(s, ['one.ts'], signal);
+	expect(
+		await report_changes(s, ['two.ts', 'three.ts'], signal),
+	).toBeUndefined();
+
+	const report = await report_changes(
+		s,
+		['ERROR.svelte', ...paths, 'x.py', 'SILENT.svelte'],
+		signal,
+	);
+
+	expect(report?.counts).toEqual({
+		files: 7,
+		found: 1,
+		clean: 1,
+		failed: 4,
+		incomplete: 1,
+	});
+	const text = report!.sections.warnings.join('\n');
+	expect(report!.sections.details).toMatch(
+		/3:5 error \[ts\]: bad[\s\S]+App.svelte: no diagnostics[\s\S]+SILENT.svelte: validation incomplete/,
+	);
+	expect(text).toContain(
+		'typescript language server is unavailable (reported earlier).\n/work/one.ts\n/work/two.ts\n/work/three.ts',
+	);
+	expect(text).toContain(
+		'python language server is unavailable: offline',
+	);
+	expect(text).toContain('/work/x.py');
+});
