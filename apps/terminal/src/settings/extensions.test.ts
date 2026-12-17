@@ -105,7 +105,7 @@ test('inactive extensions hide their controls, not their switches', () => {
 	);
 	expect(
 		settings_rows(saved, undefined, '').map((r) => r.label),
-	).not.toContain('▸ Sandboxes and MCP');
+	).not.toContain('▸ Sandboxes and servers');
 });
 
 test('an unpublished or invalid setting never reaches F2', () => {

@@ -3,21 +3,11 @@ import {
 	type McpOAuthServerStore,
 	type McpOAuthState,
 } from '@earendil-works/pi-mcp/oauth';
-import { secure_auth_file } from '@svarness/model/auth-file';
-import {
-	existsSync,
-	readFileSync,
-	rmSync,
-	statSync,
-	writeFileSync,
-} from 'node:fs';
-import { dirname, join } from 'node:path';
+import type { ExtensionPrivateFile } from 'svarness';
+import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as v from 'valibot';
 import { oauth_state_schema } from './oauth-state.ts';
-
-export const mcp_auth_path = (auth_path: string) =>
-	join(dirname(auth_path), 'mcp-auth.json');
 
 const sign_in_schema = v.looseObject({
 	serverUrl: v.string(),
@@ -40,14 +30,9 @@ type Entries = Record<
 
 const key_of = (server: string, url: string) => `${server} ${url}`;
 
-function read_sign_ins(path: string): Entries {
-	let json: string;
-
-	try {
-		json = readFileSync(path, 'utf8');
-	} catch {
-		return {};
-	}
+function stored_sign_ins(file: ExtensionPrivateFile): Entries {
+	if (!existsSync(file.path)) return {};
+	const json = file.read();
 
 	const parsed = v.safeParse(
 		v.pipe(v.string(), v.parseJson(), sign_ins_schema),
@@ -57,22 +42,11 @@ function read_sign_ins(path: string): Entries {
 	return parsed.success ? parsed.output.servers : {};
 }
 
-function stored_sign_ins(path: string): Entries {
-	if (!existsSync(path)) return {};
-	secure_auth_file(path);
-
-	return read_sign_ins(path);
-}
-
-function write_sign_ins(path: string, servers: Entries) {
-	secure_auth_file(path);
-	writeFileSync(
-		path,
-		JSON.stringify({ servers }, null, '\t') + '\n',
-		{
-			mode: 0o600,
-		},
-	);
+function write_sign_ins(
+	file: ExtensionPrivateFile,
+	servers: Entries,
+) {
+	file.write(JSON.stringify({ servers }, null, '\t') + '\n');
 }
 
 const lock_wait_ms = 10_000;
@@ -103,11 +77,14 @@ function take_lock(lock: string) {
 	return false;
 }
 
-async function with_lock<T>(path: string, fn: () => Promise<T>) {
-	const lock = `${path}.lock`;
+async function with_lock<T>(
+	file: ExtensionPrivateFile,
+	fn: () => Promise<T>,
+) {
+	const lock = `${file.path}.lock`;
 	const until = Date.now() + lock_wait_ms;
 
-	secure_auth_file(path);
+	file.read();
 
 	while (!take_lock(lock)) {
 		if (Date.now() > until) throw new McpRefreshLockBusyError();
@@ -122,7 +99,7 @@ async function with_lock<T>(path: string, fn: () => Promise<T>) {
 }
 
 export function mcp_oauth_store(
-	path: string,
+	file: ExtensionPrivateFile,
 	server: string,
 	url: string,
 ): McpOAuthServerStore {
@@ -130,7 +107,7 @@ export function mcp_oauth_store(
 
 	return {
 		load() {
-			const state = stored_sign_ins(path)[key];
+			const state = stored_sign_ins(file)[key];
 
 			if (
 				v.is(oauth_state_schema, state) &&
@@ -139,33 +116,25 @@ export function mcp_oauth_store(
 				return state;
 		},
 		save: (state) =>
-			write_sign_ins(path, {
-				...stored_sign_ins(path),
+			write_sign_ins(file, {
+				...stored_sign_ins(file),
 				[key]: state,
 			}),
-		withRefreshLock: (fn) => with_lock(path, fn),
+		withRefreshLock: (fn) => with_lock(file, fn),
 	};
 }
 
 export function forget_mcp_sign_in(
-	path: string,
+	file: ExtensionPrivateFile,
 	server: string,
 	url: string,
 ) {
-	const all = { ...stored_sign_ins(path) };
+	const all = { ...stored_sign_ins(file) };
 	const key = key_of(server, url);
 
 	if (!(key in all)) return false;
 	delete all[key];
-	write_sign_ins(path, all);
+	write_sign_ins(file, all);
 
 	return true;
 }
-
-export const stored_mcp_tokens = (auth_path: string): string[] =>
-	Object.values(read_sign_ins(mcp_auth_path(auth_path))).flatMap(
-		({ tokens }) =>
-			[tokens?.access_token, tokens?.refresh_token].filter(
-				(token) => token !== undefined,
-			),
-	);

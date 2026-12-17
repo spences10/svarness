@@ -4,7 +4,7 @@ import {
 	type Resource,
 	type ResourceTemplate,
 } from '@earendil-works/pi-mcp';
-import type { ExtraTool, ExtraToolResult } from '@svarness/domain';
+import type { ExtensionTool, ExtensionToolResult } from 'svarness';
 import * as v from 'valibot';
 
 type ResourceClient = Pick<
@@ -41,7 +41,7 @@ async function retried<T>(run: () => Promise<T>): Promise<T> {
 	}
 }
 
-function error_result(text: string): ExtraToolResult {
+function error_result(text: string): ExtensionToolResult {
 	return { text, is_error: true };
 }
 
@@ -173,7 +173,7 @@ function unknown_server(
 function list_tool(
 	kind: Kind,
 	servers: readonly ResourceServer[],
-): ExtraTool {
+): ExtensionTool {
 	return {
 		name: kind.name,
 		description: kind.description,
@@ -192,7 +192,7 @@ function list_tool(
 				},
 			},
 		},
-		async run(args): Promise<ExtraToolResult> {
+		async run(args): Promise<ExtensionToolResult> {
 			const parsed = v.safeParse(list_args, args);
 
 			if (!parsed.success)
@@ -257,7 +257,7 @@ function list_tool(
 
 function read_resource_tool(
 	servers: readonly ResourceServer[],
-): ExtraTool {
+): ExtensionTool {
 	return {
 		name: 'read_mcp_resource',
 		description:
@@ -273,7 +273,7 @@ function read_resource_tool(
 			},
 			required: ['server', 'uri'],
 		},
-		async run(args, signal): Promise<ExtraToolResult> {
+		async run(args, signal): Promise<ExtensionToolResult> {
 			const parsed = v.safeParse(read_args, args);
 
 			if (!parsed.success)
@@ -304,7 +304,7 @@ function read_resource_tool(
 
 export function resource_tools(
 	connected: readonly ResourceServer[],
-): ExtraTool[] {
+): ExtensionTool[] {
 	const servers = connected.filter(
 		(server) => server.client.serverCapabilities?.resources,
 	);

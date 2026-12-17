@@ -1,4 +1,4 @@
-import type { JsonObject, JsonValue } from '@svarness/domain';
+import type { ExtensionJsonObject, ExtensionJson } from 'svarness';
 import {
 	createServer,
 	type IncomingMessage,
@@ -8,7 +8,7 @@ import {
 
 const fake_json = (
 	res: ServerResponse,
-	body: JsonValue,
+	body: ExtensionJson,
 	status = 200,
 ) =>
 	res
@@ -30,7 +30,7 @@ async function read_body(req: IncomingMessage) {
 	return Buffer.concat(chunks).toString('utf8');
 }
 
-const results = new Map<string, JsonObject>([
+const results = new Map<string, ExtensionJsonObject>([
 	[
 		'initialize',
 		{

@@ -8,6 +8,7 @@ import {
 	type McpOAuthSettings,
 	type OAuthChallenge,
 } from '@earendil-works/pi-mcp/oauth';
+import type { ExtensionPrivateFile } from 'svarness';
 import { mcp_oauth_store } from './oauth-store.ts';
 
 const client_name = 'svarness';
@@ -25,13 +26,13 @@ export type McpSignInUi = {
 };
 
 export function mcp_auth_provider(
-	path: string,
+	file: ExtensionPrivateFile,
 	target: McpOAuthTarget,
 	on_challenge: (challenge: OAuthChallenge) => void,
 ): McpAuthProvider {
 	return createMcpAuthProvider({
 		serverUrl: target.url,
-		store: mcp_oauth_store(path, target.name, target.url),
+		store: mcp_oauth_store(file, target.name, target.url),
 		settings: () => target.settings,
 		clientName: client_name,
 		onChallenge: on_challenge,
@@ -39,12 +40,12 @@ export function mcp_auth_provider(
 }
 
 export async function sign_in_mcp(
-	path: string,
+	file: ExtensionPrivateFile,
 	target: McpOAuthTarget,
 	ui: McpSignInUi,
 	challenge?: OAuthChallenge,
 ) {
-	const store = mcp_oauth_store(path, target.name, target.url);
+	const store = mcp_oauth_store(file, target.name, target.url);
 
 	const loopback = await listenForLoopbackSignIn({
 		serverUrl: target.url,

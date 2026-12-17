@@ -140,9 +140,7 @@ export const package_policy = {
 	'@svarness/ask-user-tool': { packages: [] },
 	'@svarness/lsp': { packages: [] },
 
-	'@svarness/mcp': {
-		packages: ['@svarness/domain', '@svarness/model'],
-	},
+	'@svarness/mcp': { packages: [] },
 
 	'@svarness/talk': { packages: [] },
 
@@ -157,7 +155,6 @@ export const package_policy = {
 			'@svarness/history',
 			'@svarness/local',
 			'@svarness/markdown',
-			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
 			'@svarness/rules',
@@ -195,7 +192,6 @@ export const package_policy = {
 			'@svarness/eval',
 			'@svarness/local',
 			'@svarness/markdown',
-			'@svarness/mcp',
 			'@svarness/model',
 			'@svarness/observability',
 			'@svarness/rules',

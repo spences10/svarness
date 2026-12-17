@@ -1,6 +1,6 @@
 import { McpHttpError } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
-import type { JsonObject } from '@svarness/domain';
+import type { ExtensionJsonObject } from 'svarness';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,14 +20,17 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const signal = new AbortController().signal;
 
-type Answer = (method: string, params: JsonObject) => JsonObject;
+type Answer = (
+	method: string,
+	params: ExtensionJsonObject,
+) => ExtensionJsonObject;
 
 function reply(
-	capabilities: JsonObject,
+	capabilities: ExtensionJsonObject,
 	answer: Answer,
 	method: string,
-	params: JsonObject,
-): JsonObject {
+	params: ExtensionJsonObject,
+): ExtensionJsonObject {
 	if (method === 'initialize')
 		return {
 			protocolVersion: params.protocolVersion ?? null,
@@ -40,7 +43,10 @@ function reply(
 	return answer(method, params);
 }
 
-function fake_server(capabilities: JsonObject, answer: Answer) {
+function fake_server(
+	capabilities: ExtensionJsonObject,
+	answer: Answer,
+) {
 	const pair = createInMemoryTransportPair();
 
 	void pair.server.start();
@@ -64,7 +70,7 @@ function fake_server(capabilities: JsonObject, answer: Answer) {
 const docs_server = () =>
 	fake_server(
 		{ tools: {}, resources: {} },
-		(method, params): JsonObject => {
+		(method, params): ExtensionJsonObject => {
 			if (method === 'resources/list')
 				return params.cursor === undefined
 					? {

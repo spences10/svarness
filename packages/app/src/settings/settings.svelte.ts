@@ -31,7 +31,6 @@ import {
 	image_fields,
 	type ImageSettingKey,
 } from './image-fields.ts';
-import type { McpServersView } from './mcp-fields.ts';
 import {
 	default_retention_days,
 	default_retention_events,
@@ -302,7 +301,6 @@ export class Settings {
 	sandbox_user_files = $state(default_sandbox_user_files);
 	sandbox?: SandboxProbeView;
 	database?: DatabaseView;
-	mcp?: McpServersView;
 	hidden_env = $derived(
 		comma_list(this.shell_env).filter(
 			(entry) => !entry.startsWith('!'),

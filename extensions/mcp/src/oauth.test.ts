@@ -6,17 +6,18 @@ import {
 	utimesSync,
 	writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { start_fake_oauth_server } from './fake-oauth-server.ts';
 import {
 	forget_mcp_sign_in,
-	mcp_auth_path,
 	mcp_oauth_store,
-	stored_mcp_tokens,
 } from './oauth-store.ts';
 import type { McpSession } from './session.ts';
-import { oauth_dir, oauth_session } from './test/oauth.ts';
+import {
+	oauth_dir,
+	oauth_session,
+	oauth_file,
+} from './test/oauth.ts';
 
 const browser = {
 	open: (url: string) => void fetch(url),
@@ -34,7 +35,7 @@ async function signed_in() {
 }
 
 test('loopback sign-in connects, stores tokens 0600 and survives a new session', async () => {
-	const { session, auth_path, start } = await oauth_session();
+	const { session, file, start } = await oauth_session();
 	expect(session.status()[0]).toEqual({
 		name: 'remote',
 		source: 'user',
@@ -57,19 +58,16 @@ test('loopback sign-in connects, stores tokens 0600 and survives a new session',
 		'mcp__remote__echo',
 	]);
 
-	const path = mcp_auth_path(auth_path);
+	const { path } = file;
 	expect(statSync(path).mode & 0o777).toBe(0o600);
 	expect(readFileSync(path, 'utf8')).toContain('access-code-1');
-	expect(stored_mcp_tokens(auth_path)).toEqual([
-		'access-code-1',
-		'refresh-1',
-	]);
+	expect(file.read()).toContain('refresh-1');
 	await session.stop();
 	expect(remote_state(await start())).toBe('connected');
 });
 
 test('cancelling a sign-in stops it and stores nothing', async () => {
-	const { session, auth_path } = await oauth_session();
+	const { session, file } = await oauth_session();
 	const controller = new AbortController();
 	await rejects(
 		session.sign_in('remote', {
@@ -78,7 +76,9 @@ test('cancelling a sign-in stops it and stores nothing', async () => {
 			signal: controller.signal,
 		}),
 	);
-	expect(stored_mcp_tokens(auth_path)).toEqual([]);
+
+	if (existsSync(file.path))
+		expect(file.read()).not.toContain('access_token');
 	expect(remote_state(session)).toBe('sign-in');
 });
 
@@ -119,11 +119,11 @@ test('restart keeps a sign-in and connects with it', async () => {
 	expect(remote_state(s)).toBe('connected');
 });
 
-test('invalid sign-ins are not used but their tokens are still redacted', async () => {
-	const auth_path = join(oauth_dir(), 'auth.json');
-	const path = mcp_auth_path(auth_path);
+test('invalid sign-ins are not used or rewritten', async () => {
+	const file = oauth_file(oauth_dir());
+	const { path } = file;
 	const url = 'https://example.test/mcp';
-	const store = mcp_oauth_store(path, 'remote', url);
+	const store = mcp_oauth_store(file, 'remote', url);
 	const tokens = { access_token: 'secret', token_type: 'Bearer' };
 
 	for (const invalid of [
@@ -146,29 +146,27 @@ test('invalid sign-ins are not used but their tokens are still redacted', async 
 			JSON.stringify({ servers: { [`remote ${url}`]: state } }),
 		);
 		expect(await store.load()).toBeUndefined();
-		expect(stored_mcp_tokens(auth_path)).toEqual(['secret']);
+		expect(file.read()).toContain('secret');
 	}
 });
 
 test('forget_mcp_sign_in on a missing file is false', () => {
 	expect(
-		forget_mcp_sign_in(
-			join(oauth_dir(), 'missing.json'),
-			'x',
-			'https://x',
-		),
+		forget_mcp_sign_in(oauth_file(oauth_dir()), 'x', 'https://x'),
 	).toBe(false);
 });
 
 test('a refresh lock left by a dead process is taken over', async () => {
-	const path = join(oauth_dir(), 'mcp-auth.json');
+	const file = oauth_file(oauth_dir());
+	const { path } = file;
+	file.write('{}');
 	const old = new Date(Date.now() - 120_000);
 
 	writeFileSync(`${path}.lock`, '1');
 	utimesSync(`${path}.lock`, old, old);
 
 	const store = mcp_oauth_store(
-		path,
+		file,
 		'remote',
 		'https://example.test',
 	);
@@ -178,8 +176,7 @@ test('a refresh lock left by a dead process is taken over', async () => {
 });
 
 test('a trusted project server with a user server name keeps its own sign-in', async () => {
-	const { session, project, auth_path, start } =
-		await oauth_session();
+	const { session, project, file, start } = await oauth_session();
 
 	const other = await start_fake_oauth_server();
 	onTestFinished(() => other.stop());
@@ -194,7 +191,9 @@ test('a trusted project server with a user server name keeps its own sign-in', a
 	expect(remote_state(trusted)).toBe('sign-in');
 	await trusted.sign_in('remote', browser);
 	expect(remote_state(trusted)).toBe('connected');
-	expect(stored_mcp_tokens(auth_path)).toHaveLength(4);
+	expect(Object.keys(JSON.parse(file.read()).servers)).toHaveLength(
+		2,
+	);
 
 	const user = await start();
 	expect(remote_state(user)).toBe('connected');

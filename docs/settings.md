@@ -7,7 +7,7 @@ description: The settings panel, its fields and the theme selector.
 
 F2 or `/settings` opens the panel. Rows sit under section headings:
 Model, Approvals, Turns and agents, Context and compaction, Requests
-and caching, Observability log, Storage, Shell, Sandboxes and MCP,
+and caching, Observability log, Storage, Shell, Sandboxes and servers,
 Appearance and [Extensions](#extensions). Up / Down move, Left / Right
 change a choice, Enter edits text, Esc closes. The sections start
 folded, and one is open at a time: on a heading, Enter or Left / Right
@@ -130,7 +130,7 @@ not raise the provider's limit.
 | --------------- | --------------------------- | ------- | ---------------------------------------------------------- |
 | Hidden env vars | name globs, comma separated | none    | Matching variables are omitted from local commands (shell) |
 
-### Sandboxes and MCP
+### Sandboxes and servers
 
 The Sandbox row opens these; the MCP servers row is described above.
 

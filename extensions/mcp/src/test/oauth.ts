@@ -1,15 +1,27 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished } from 'vite-plus/test';
 import { start_fake_oauth_server } from '../fake-oauth-server.ts';
-import { mcp_auth_path } from '../oauth-store.ts';
+import type { ExtensionPrivateFile } from 'svarness';
 import { McpSession } from '../session.ts';
 
-export {
-	start_fake_oauth_server,
-	type FakeOAuthServer,
-} from '../fake-oauth-server.ts';
+export function oauth_file(dir: string): ExtensionPrivateFile {
+	const path = join(dir, 'mcp-auth.json');
+
+	return {
+		path,
+		read: () =>
+			existsSync(path) ? readFileSync(path, 'utf8') : '{}',
+		write: (text) => writeFileSync(path, text, { mode: 0o600 }),
+	};
+}
 
 export function oauth_dir() {
 	const dir = mkdtempSync(join(tmpdir(), 'mcp-oauth-'));
@@ -20,7 +32,7 @@ export function oauth_dir() {
 
 export async function oauth_fixture() {
 	const dir = oauth_dir();
-	const auth_path = join(dir, 'auth.json');
+	const file = oauth_file(dir);
 	const user = join(dir, 'mcp.json');
 	const project = join(dir, 'project.json');
 	const server = await start_fake_oauth_server();
@@ -42,14 +54,14 @@ export async function oauth_fixture() {
 			files: { user, project },
 			env: {},
 			trusted: () => trusted,
-			oauth_path: mcp_auth_path(auth_path),
+			oauth_file: file,
 		});
 
-	return { create, auth_path, project };
+	return { create, file, project, dir };
 }
 
 export async function oauth_session() {
-	const { create, auth_path, project } = await oauth_fixture();
+	const { create, file, project } = await oauth_fixture();
 
 	async function start(trusted = false) {
 		const session = create(trusted);
@@ -59,5 +71,5 @@ export async function oauth_session() {
 		return session;
 	}
 
-	return { session: await start(), start, auth_path, project };
+	return { session: await start(), start, file, project };
 }

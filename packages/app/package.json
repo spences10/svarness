@@ -15,7 +15,6 @@
 		"@svarness/eval-case": "workspace:*",
 		"@svarness/history": "workspace:*",
 		"@svarness/local": "workspace:*",
-		"@svarness/mcp": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"@svarness/observability": "workspace:*",
 		"@svarness/presentation": "workspace:*",

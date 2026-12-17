@@ -6,11 +6,10 @@ import {
 	type Tool,
 } from '@earendil-works/pi-mcp';
 import type {
-	ExtraTool,
-	ExtraToolImage,
-	ExtraToolResult,
-	JsonObject,
-} from '@svarness/domain';
+	ExtensionTool,
+	ExtensionToolResult,
+	ExtensionJsonObject,
+} from 'svarness';
 import * as v from 'valibot';
 import { json_object } from './config.ts';
 
@@ -24,7 +23,7 @@ export function call_text(result: CallToolResult): string {
 	return text || blocks.length ? text : '(the tool returned nothing)';
 }
 
-function call_images(result: CallToolResult): ExtraToolImage[] {
+function call_images(result: CallToolResult) {
 	return toLlmContent(result).flatMap((block) =>
 		block.type === 'image'
 			? [{ data: block.data, mime: block.mimeType }]
@@ -32,7 +31,7 @@ function call_images(result: CallToolResult): ExtraToolImage[] {
 	);
 }
 
-function parameters_of(tool: Tool): JsonObject {
+function parameters_of(tool: Tool): ExtensionJsonObject {
 	const parsed = v.safeParse(
 		json_object,
 		normalizeMcpInputSchema(tool.inputSchema),
@@ -48,19 +47,19 @@ export function mcp_tool(
 	tool: Tool,
 	name: string,
 	server: string,
-): ExtraTool {
+): ExtensionTool {
 	return {
 		name,
 		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server}).`,
 		parameters: parameters_of(tool),
-		async run(args, signal): Promise<ExtraToolResult> {
+		async run(args, signal): Promise<ExtensionToolResult> {
 			try {
 				const result = await client.callTool(tool.name, args, {
 					signal,
 				});
 
 				const images = call_images(result);
-				const out: ExtraToolResult = { text: call_text(result) };
+				const out: ExtensionToolResult = { text: call_text(result) };
 
 				if (images.length) out.images = images;
 

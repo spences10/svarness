@@ -12,7 +12,7 @@ import {
 	type McpAuthProvider,
 	type OAuthChallenge,
 } from '@earendil-works/pi-mcp/oauth';
-import type { ExtraTool } from '@svarness/domain';
+import type { ExtensionTool, ExtensionPrivateFile } from 'svarness';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -57,7 +57,7 @@ export type McpSessionOptions = {
 	env?: Readonly<Record<string, string | undefined>>;
 	version?: string;
 	trusted?: () => boolean;
-	oauth_path?: string;
+	oauth_file?: ExtensionPrivateFile;
 	create_transport?: (server: McpServer) => McpTransport;
 };
 
@@ -65,7 +65,7 @@ type Live = {
 	server: McpServer;
 	status: ServerStatus;
 	client?: McpClient;
-	tools: ExtraTool[];
+	tools: ExtensionTool[];
 	auth?: McpAuthProvider;
 	challenge?: OAuthChallenge;
 };
@@ -91,13 +91,13 @@ function transport_of(
 
 function auth_of(
 	server: McpServer,
-	oauth_path: string | undefined,
+	oauth_file: ExtensionPrivateFile | undefined,
 	live: Live,
 ) {
-	if (server.kind !== 'http' || !server.oauth || !oauth_path) return;
+	if (server.kind !== 'http' || !server.oauth || !oauth_file) return;
 
 	return mcp_auth_provider(
-		oauth_path,
+		oauth_file,
 		{ name: server.name, url: server.url, settings: server.oauth },
 		(challenge) => (live.challenge = challenge),
 	);
@@ -168,7 +168,7 @@ export class McpSession {
 
 	async #connect(server: McpServer) {
 		const live = this.#servers.get(server.name)!;
-		const { cwd, version = '0.0.0', oauth_path } = this.#options;
+		const { cwd, version = '0.0.0', oauth_file } = this.#options;
 
 		const client = new McpClient({
 			name: 'svarness',
@@ -178,7 +178,7 @@ export class McpSession {
 		});
 
 		live.client = client;
-		live.auth = auth_of(server, oauth_path, live);
+		live.auth = auth_of(server, oauth_file, live);
 		live.status = { ...live.status, state: 'connecting', tools: 0 };
 		delete live.status.error;
 		this.#changed();
@@ -316,9 +316,9 @@ export class McpSession {
 	#oauth(name: string) {
 		const live = this.#live(name);
 		const { server } = live;
-		const path = this.#options.oauth_path;
+		const file = this.#options.oauth_file;
 
-		if (!path) throw new Error('MCP sign-in is not available here.');
+		if (!file) throw new Error('MCP sign-in is not available here.');
 
 		if (server.kind !== 'http')
 			throw new Error(
@@ -328,7 +328,7 @@ export class McpSession {
 		if (!server.oauth)
 			throw new Error(`${name} sends its own Authorization header.`);
 
-		return { live, path, server, settings: server.oauth };
+		return { live, file, server, settings: server.oauth };
 	}
 
 	check_sign_in(name: string) {
@@ -336,10 +336,10 @@ export class McpSession {
 	}
 
 	async sign_in(name: string, ui: McpSignInUi) {
-		const { live, path, server, settings } = this.#oauth(name);
+		const { live, file, server, settings } = this.#oauth(name);
 
 		await sign_in_mcp(
-			path,
+			file,
 			{ name, url: server.url, settings },
 			ui,
 			live.challenge,
@@ -348,8 +348,8 @@ export class McpSession {
 	}
 
 	async sign_out(name: string) {
-		const { live, path, server } = this.#oauth(name);
-		const removed = forget_mcp_sign_in(path, name, server.url);
+		const { live, file, server } = this.#oauth(name);
+		const removed = forget_mcp_sign_in(file, name, server.url);
 
 		if (live.server.enabled) await this.reconnect(name);
 
@@ -370,7 +370,7 @@ export class McpSession {
 		}));
 	}
 
-	tools(): ExtraTool[] {
+	tools(): ExtensionTool[] {
 		const live = [...this.#servers.values()].filter(
 			(entry) => entry.status.state === 'connected',
 		);

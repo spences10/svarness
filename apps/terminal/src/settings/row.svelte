@@ -1,8 +1,4 @@
 <script lang="ts">
-	import {
-		server_value,
-		type McpServerRow,
-	} from '@svarness/app/settings/mcp-fields';
 	import type { SettingsRow } from '@svarness/app/settings/rows';
 	import type {
 		Field,
@@ -32,20 +28,10 @@
 		onsave: (key: Field['key'], value: string) => void;
 	} = $props();
 
-	function server_color(f: McpServerRow) {
-		const state = f.status.state;
-
-		if (state === 'disabled') return theme.muted;
-
-		if (state === 'connected') return theme.success;
-
-		return state === 'failed' ? theme.danger : theme.warning;
-	}
-
 	const arrows = $derived(
 		active &&
 			(f.kind === 'choice' ||
-				f.kind === 'server' ||
+				f.kind === 'toggle' ||
 				f.kind === 'extension'),
 	);
 
@@ -93,8 +79,8 @@
 	/>
 {:else if f.kind === 'heading'}
 	<text fg={theme.muted} content={`${f.count}`}></text>
-{:else if f.kind === 'server'}
-	<text fg={server_color(f)} content={server_value(f.status)}></text>
+{:else if f.kind === 'toggle'}
+	<Text fg={theme[f.tone ?? 'muted']} content={f.value} />
 {:else if f.kind === 'extension'}
 	<Text fg={active ? theme.text : theme.muted} content={f.value} />
 {:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}

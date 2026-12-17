@@ -61,9 +61,8 @@ function start_session(
 		add_themes: (registered) => settings.add_themes(registered),
 	});
 
-	const { sandbox, mcp } = extensions;
+	const { sandbox } = extensions;
 	settings.sandbox = sandbox;
-	settings.mcp = mcp?.servers;
 
 	return { extensions, questions, trust, sandbox };
 }
