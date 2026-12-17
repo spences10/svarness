@@ -20,7 +20,7 @@ export type LiveContext = {
 	sandbox?: () => SandboxSettings;
 	sandbox_prompt?: () => boolean;
 	questions?: Questions;
-	ask_user?: () => boolean;
+	interactive?: boolean;
 	trust?: ProjectTrust;
 	extension_files?: readonly string[];
 	add_themes?: (registered: readonly Theme[]) => void;

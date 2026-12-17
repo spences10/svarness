@@ -90,6 +90,7 @@ const shipped = v.object({
 	label: v.string(),
 	hint: v.string(),
 	source: v.string(),
+	live_tools: v.optional(v.boolean()),
 });
 
 export function shipped_packages(folder: string) {

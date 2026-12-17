@@ -2,6 +2,7 @@ import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import {
 	approval_fields,
+	approval_preferences,
 	type ApprovalKey,
 } from '@svarness/app/settings/approval-fields';
 import { themes } from '@svarness/presentation';
@@ -43,8 +44,8 @@ for (const width of [52, 100])
 	});
 
 test('a narrow settings panel keeps the selected value beside a clipped label', async () => {
-	const frame = await approvals(34, 'ask_user');
-	expect(frame).toMatch(/› Questions.*….*‹ Ask me ›/);
+	const frame = await approvals(34, 'sandbox_prompt');
+	expect(frame).toMatch(/› Left-over.*….*‹ Prompt ›/);
 	expect(frame).toContain('Esc close');
 });
 
@@ -59,7 +60,7 @@ test('reopening restores approval choices and ignores invalid saved options', ()
 		sandbox_prompt: 'off',
 	};
 
-	for (const { key } of approval_fields)
+	for (const { key } of approval_preferences)
 		settings.set(key, choices[key]);
 	expect(new Settings(store)).toMatchObject(choices);
 

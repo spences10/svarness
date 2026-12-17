@@ -11,10 +11,4 @@ export {
 	type SelectionAnswer,
 } from './questions.ts';
 
-export {
-	answer_label,
-	ask_registration,
-	ask_result,
-	ask_user_name,
-	parse_ask,
-} from './tool.ts';
+export { answer_label, form_helpers } from './form.ts';

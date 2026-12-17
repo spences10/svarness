@@ -32,6 +32,20 @@ export type ExtensionSelection = {
 	text?: string;
 };
 
+export type ExtensionForm = {
+	readonly max_options: number;
+	readonly max_questions: number;
+	parse(
+		input: ExtensionJson,
+	):
+		| { questions: readonly ExtensionQuestion[] }
+		| { problem: string };
+	selection(answer: ExtensionSelection): {
+		text?: string;
+		label: string;
+	};
+};
+
 export type ExtensionSecrets = {
 	get(name: string): Promise<string | undefined>;
 	set(name: string, value: string): Promise<void>;
@@ -280,6 +294,7 @@ export type ExtensionTheme = {
 };
 
 export type ExtensionApi = {
+	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;
 	ui(signal: AbortSignal): ExtensionContext['ui'];
@@ -312,6 +327,7 @@ export type ExtensionApi = {
 	register_theme(theme: ExtensionTheme): void;
 	register_skills(path: string): void;
 	helpers: {
+		form: ExtensionForm;
 		diagnostics_report(
 			counts: DiagnosticCounts,
 			sections: DiagnosticSections,

@@ -9,7 +9,6 @@ import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import {
 	agents,
-	ask_user,
 	extension_tools,
 	start_extensions,
 	user,
@@ -34,7 +33,6 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 	const clashes = [
 		'read',
 		'run_command',
-		'ask_user',
 		'agent_spawn',
 		'theme_preview',
 		'twice',
@@ -61,14 +59,12 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 			{
 				auth_path: join(cwd, 'auth.json'),
 				cwd,
-				ask_user: () => true,
 			},
-			[user, ask_user, agents],
+			[user, agents],
 		);
 
 		const slot = runtime.user;
 		const bundled = slot.found.tools.map((tool) => tool.name);
-		expect(bundled).toContain('ask_user');
 		await slot.ready;
 
 		for (const name of clashes)
@@ -86,7 +82,7 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 		).toBeUndefined();
 		const tools = extension_tools(runtime);
 		expect(
-			tools.filter((tool) => tool.name === 'ask_user'),
+			tools.filter((tool) => tool.name === 'theme_preview'),
 		).toHaveLength(1);
 
 		const preview = tools.find(

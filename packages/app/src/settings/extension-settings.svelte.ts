@@ -1,6 +1,10 @@
 import type { SettingsStore } from '@svarness/settings';
 import { SvelteMap } from 'svelte/reactivity';
 import {
+	approval_preferences,
+	type ApprovalKey,
+} from './approval-fields.ts';
+import {
 	extension_choices,
 	type ExtensionChoiceRow,
 } from './extension-choices.svelte.ts';
@@ -12,16 +16,22 @@ type ExtensionSwitch = {
 	hint: string;
 	active: boolean;
 	enabled: boolean;
+	live_tools: boolean;
 };
 
 const switch_key = (id: string) => `extension:${id}`;
 
-const preference_key = (id: string) =>
-	id === 'ask-user' ? 'ask_user' : switch_key(id);
+const legacy_switches = new Map<string, ApprovalKey>(
+	approval_preferences.flatMap((field) =>
+		'extension' in field
+			? [[field.extension, field.key] as const]
+			: [],
+	),
+);
 
 export class ExtensionSettings {
 	readonly #store?: SettingsStore;
-	readonly #settings?: Pick<Settings, 'ask_user' | 'set'>;
+	readonly #settings?: Pick<Settings, 'get' | 'set'>;
 	readonly #switches = new SvelteMap<string, ExtensionSwitch>();
 	readonly #choices = new SvelteMap<
 		string,
@@ -34,16 +44,27 @@ export class ExtensionSettings {
 	}
 
 	active(id: string): boolean {
-		if (id === 'ask-user' && this.#settings)
-			return this.#settings.ask_user === 'on';
+		const key = legacy_switches.get(id);
+
+		if (key && this.#settings)
+			return this.#settings.get(key) === 'on';
 
 		return (
 			this.#switches.get(id)?.active ??
-			this.#store?.getSetting(preference_key(id)) !== 'off'
+			this.#store?.getSetting(key ?? switch_key(id)) !== 'off'
 		);
 	}
 
-	add(id: string, label: string, hint: string): boolean {
+	tools_active(id: string) {
+		return !this.#switches.get(id)?.live_tools || this.active(id);
+	}
+
+	add(
+		id: string,
+		label: string,
+		hint: string,
+		live_tools = false,
+	): boolean {
 		const active = this.active(id);
 
 		if (!this.#switches.has(id))
@@ -53,20 +74,15 @@ export class ExtensionSettings {
 				hint,
 				active,
 				enabled: active,
+				live_tools,
 			});
 
 		return active;
 	}
 
-	get ask_user_key() {
-		return this.#switches.has('ask-user')
-			? switch_key('ask-user')
-			: 'ask_user';
-	}
-
 	get list(): readonly ExtensionSwitch[] {
 		return Array.from(this.#switches.values(), (row) => {
-			if (row.id !== 'ask-user' || !this.#settings) return row;
+			if (!legacy_switches.has(row.id) || !this.#settings) return row;
 			const active = this.active(row.id);
 
 			return { ...row, active, enabled: active };
@@ -78,16 +94,15 @@ export class ExtensionSettings {
 
 		if (!row) return;
 
-		if (id === 'ask-user' && this.#settings)
-			return this.#settings.set(
-				'ask_user',
-				this.active(id) ? 'off' : 'on',
-			);
+		const key = legacy_switches.get(id);
+
+		if (key && this.#settings)
+			return this.#settings.set(key, this.active(id) ? 'off' : 'on');
 
 		const enabled = !row.enabled;
-		const active = id === 'ask-user' ? enabled : row.active;
+		const active = row.live_tools ? enabled : row.active;
 		this.#store?.setSetting(
-			preference_key(id),
+			key ?? switch_key(id),
 			enabled ? undefined : 'off',
 		);
 		this.#switches.set(id, { ...row, active, enabled });

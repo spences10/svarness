@@ -27,7 +27,8 @@ separate call.
 The tool call waits for your answer. Stopping the turn cancels it. The
 Questions from the model switch in
 [F2 → Extensions](settings.md#extensions) controls only `ask_user`.
-Turn it off and the model won't get the tool on the next turn.
+Turn it off and the model won't get the tool on the next turn. Print
+mode and piped input never offer the tool.
 [Other prompts](#other-prompts) still work.
 
 ## Answering
@@ -61,7 +62,7 @@ edit it. Enter on the review sends all answers in the original
 question order. Esc in a list or on the review dismisses the whole
 form. No partial answers are sent. See the
 [panel](../apps/terminal/src/extensions/ask-user/panel.svelte) and
-[tool result](../packages/ask-user/src/tool.ts).
+[tool result](../extensions/ask-user/src/extension.ts).
 
 ## Other prompts
 
@@ -74,7 +75,8 @@ turn by default.
 
 ## Code
 
-- The tool and the pending question:
+- [Tool package and standalone check](../extensions/ask-user/README.md).
+- Shared forms and pending questions:
   [packages/ask-user/src](../packages/ask-user/src/index.ts).
 - Terminal panel:
   [apps/terminal/src/extensions/ask-user](../apps/terminal/src/extensions/ask-user/index.ts).

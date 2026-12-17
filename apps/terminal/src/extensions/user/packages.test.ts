@@ -10,6 +10,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempDisposableSync,
+	rmSync,
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
@@ -57,7 +58,16 @@ function package_workspace() {
 				JSON.stringify({
 					name,
 					version,
-					svarness: { extensions: publish.entries },
+					svarness: {
+						extensions: publish.entries,
+						bundled: {
+							id: 'fixture',
+							label: 'Test',
+							hint: 'Test',
+							source: './index.mjs',
+							live_tools: true,
+						},
+					},
 				}),
 			);
 			writeFileSync(
@@ -141,7 +151,7 @@ test('project packages wait for trust, are separate from personal installs and n
 });
 
 test('pinned packages stay put; updates reload relative imports and keep switches, settings and secrets', async () => {
-	const { run, load, publish, fetch } = package_workspace();
+	const { run, load, publish, fetch, marker } = package_workspace();
 	await run('install', `${source}@1.0.0`);
 	expect(await run('update')).toContain('pinned');
 	expect(fetch).toHaveBeenCalledTimes(1);
@@ -157,7 +167,9 @@ test('pinned packages stay put; updates reload relative imports and keep switche
 	await run('install', source);
 	publish.version = '2.0.0';
 	await run('update', source);
+	rmSync(marker);
 	const disabled = await load();
+	expect(existsSync(marker)).toBe(false);
 	expect(disabled.slot.found.loaded).toEqual([]);
 	expect(disabled.slot.info().skill_dirs).toEqual([]);
 	expect(disabled.slot.describe()).toContain(

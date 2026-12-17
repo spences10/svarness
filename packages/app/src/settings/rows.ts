@@ -76,13 +76,8 @@ export const settings_label_width = (room: number) =>
 
 export function initial_section(
 	settings: Settings,
-	initial?: Field['key'],
+	key?: Field['key'],
 ) {
-	const key =
-		initial === 'ask_user'
-			? settings.extensions.ask_user_key
-			: initial;
-
 	const opened = section_of(key);
 
 	if (opened) settings.folds.set(opened.id, false);
@@ -142,8 +137,7 @@ export function settings_rows(
 		)
 			return true;
 
-		if (f.key === 'ask_user')
-			return f.key === extensions.ask_user_key;
+		if ('extension' in f) return false;
 
 		if (f.key.startsWith('sandbox_'))
 			return extensions.active('sandbox');

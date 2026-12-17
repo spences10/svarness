@@ -12,8 +12,6 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
 import {
-	ask_user,
-	extension_tools,
 	MountedExtensions,
 	start_extensions,
 	user_slot,
@@ -44,7 +42,7 @@ async function screen(questions = new Questions()) {
 
 	const runtime = start_extensions(
 		{ cwd: '', auth_path: '', questions },
-		[ask_user],
+		[],
 	);
 
 	let observer!: ExtensionApi;
@@ -83,11 +81,8 @@ async function screen(questions = new Questions()) {
 		await frame('Your answer…');
 	}
 
-	const ask_group = () =>
-		extension_tools(runtime)[0].run(
-			group,
-			new AbortController().signal,
-		);
+	const prompts = observer.ui(new AbortController().signal);
+	const ask_group = () => prompts.form(group.questions);
 
 	return {
 		ui,
@@ -96,7 +91,7 @@ async function screen(questions = new Questions()) {
 		frame,
 		closed,
 		other,
-		prompts: observer.ui(new AbortController().signal),
+		prompts,
 		seen,
 		ask_group,
 	};
@@ -154,12 +149,10 @@ test.each([40, 110])(
 		keys.pressEnter();
 		expect(await frame('Review answers')).toContain('web');
 		keys.pressEnter();
-		const done = await result;
-		expect(JSON.parse(done.text)).toEqual([
-			{ question, picked: ['web'] },
-			{ question: 'Which checks?', picked: ['Lint'], text: 'Build' },
+		expect(await result).toEqual([
+			{ picked: ['web'] },
+			{ picked: ['Lint'], text: 'Build' },
 		]);
-		expect(done.shown).toContain('Lint; Build');
 		await closed();
 	},
 );
@@ -253,9 +246,7 @@ test('click a tab or review row to edit, then dismiss without sending drafts', a
 	keys.pressEnter();
 	await frame('Review answers');
 	keys.pressEscape();
-	const done = await result;
-	expect(done.text).toContain('dismissed');
-	expect(done.shown).not.toMatch(/core|Lint/);
+	expect(await result).toBeUndefined();
 	expect(questions.pending).toBeUndefined();
 });
 
@@ -477,24 +468,4 @@ test('a host question marks the terminal as waiting even without ask_user', asyn
 	questions.answer(questions.pending!.id, { kind: 'dismissed' });
 	await answer;
 	expect(mounted.waiting).toBe(false);
-});
-
-test('the Questions from the model setting decides whether the model is offered ask_user', () => {
-	let enabled = true;
-
-	const runtime = start_extensions(
-		{
-			cwd: '',
-			auth_path: '',
-			questions: new Questions(),
-			ask_user: () => enabled,
-		},
-		[ask_user],
-	);
-
-	expect(extension_tools(runtime).map((t) => t.name)).toEqual([
-		'ask_user',
-	]);
-	enabled = false;
-	expect(extension_tools(runtime)).toEqual([]);
 });

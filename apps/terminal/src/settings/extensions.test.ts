@@ -39,6 +39,7 @@ test('switches are registered once, read before startup and kept fixed until rel
 			hint: file,
 			active: true,
 			enabled: false,
+			live_tools: false,
 		},
 	]);
 	const next = new Settings(store).extensions;
@@ -55,8 +56,14 @@ test('the model question switch moves out of Approvals and follows ask_user on e
 	store.setSetting('ask_user', 'off');
 	const settings = new Settings(store);
 	const { extensions } = settings;
+	expect(settings_rows(settings, undefined, 'questions')).toEqual([]);
 	expect(
-		extensions.add('ask-user', 'Questions from the model', 'Ask'),
+		extensions.add(
+			'ask-user',
+			'Questions from the model',
+			'Ask',
+			true,
+		),
 	).toBe(false);
 	const found = settings_rows(settings, undefined, 'questions');
 	expect(found.map((r) => r.kind)).toEqual(['extension']);

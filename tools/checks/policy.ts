@@ -137,6 +137,7 @@ export const package_policy = {
 		runtime_agnostic: true,
 	},
 
+	'@svarness/ask-user-tool': { packages: [] },
 	'@svarness/lsp': { packages: [] },
 
 	'@svarness/mcp': {
