@@ -26,15 +26,20 @@ test.each(['fake', 'offline-test'])(
 	},
 );
 
-test('a provider loads when it is used', async () => {
-	const folder = await mkdtemp(join(tmpdir(), 'svarness-providers-'));
+test.each(sandbox_providers)(
+	'$id loads its own adapter',
+	async (entry) => {
+		const folder = await mkdtemp(
+			join(tmpdir(), 'svarness-providers-'),
+		);
 
-	try {
-		const create = await find_provider('daytona')?.load();
-		const provider = create?.({ folder, key: 'k' });
+		try {
+			const create = await entry.load();
+			const provider = create({ folder, key: 'user:synthetic' });
 
-		expect(provider?.id).toBe('daytona');
-	} finally {
-		await rm(folder, { recursive: true, force: true });
-	}
-});
+			expect(provider.id).toBe(entry.id);
+		} finally {
+			await rm(folder, { recursive: true, force: true });
+		}
+	},
+);

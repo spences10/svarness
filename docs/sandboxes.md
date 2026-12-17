@@ -27,11 +27,16 @@ providers, keys, settings and clean-up.
 
 ## Providers
 
-The [built-in providers](../extensions/sandbox/src/providers/index.ts)
-use HTTP APIs with `fetch`, no SDK. Extension providers have no
-`/sandbox key`. Name their IDs in [Sandbox providers](#settings) to
-use them, including for [clean-up](#clean-up). Check their isolation
-before use: the extension itself runs on your machine.
+The [manager](../extensions/sandbox/src/setup/session.ts) combines
+[Docker Cloud](../extensions/sandbox/src/providers/docker-cloud/entry.ts)
+and [Daytona](../extensions/sandbox/src/providers/daytona/entry.ts)
+with
+[registered providers](custom-extensions.md#add-a-sandbox-provider).
+The two built-in providers load on demand and use HTTP APIs without an
+SDK. Extension providers have no `/sandbox key`. Name their IDs in
+[Sandbox providers](#settings) to use them, including for
+[clean-up](#clean-up). Check their isolation before use: the extension
+itself runs on your machine.
 
 | Provider               | id             | Key                                | Image setting | Size setting | Network                   |
 | ---------------------- | -------------- | ---------------------------------- | ------------- | ------------ | ------------------------- |
