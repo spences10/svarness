@@ -21,6 +21,7 @@ export type TeamSender =
 
 export type TeamMessage = {
 	id: string;
+	reply_to?: string;
 	kind: MailKind;
 	sender: TeamSender;
 	body: string;
@@ -63,6 +64,7 @@ export function parse_team_message(
 
 	return {
 		id: found[1],
+		reply_to: found[5],
 		kind: found[2],
 		sender: sender_of(found[3], found[4]),
 		body: kept.join('\n').trim(),
@@ -113,15 +115,21 @@ export function user_message_parts({
 }
 
 export function team_message_title(message: TeamMessage, max = 80) {
-	const { sender } = message;
+	const { sender, reply_to } = message;
+
+	const question =
+		message.kind === 'question' ? ` · ${message.id}` : '';
+
+	const link =
+		question + (reply_to ? ` · in reply to ${reply_to}` : '');
 
 	if (sender.kind === 'agent')
-		return `${team_kind_titles[message.kind]} from agent ${sender.name}`;
+		return `${team_kind_titles[message.kind]} from agent ${sender.name}${link}`;
 
 	const who =
-		sender.kind === 'system'
+		(sender.kind === 'system'
 			? 'From the system'
-			: 'From the coordinator';
+			: 'From the coordinator') + link;
 
 	const first = message.body.split('\n', 1)[0].trim();
 

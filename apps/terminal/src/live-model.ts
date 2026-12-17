@@ -158,8 +158,7 @@ export function open_live_model(
 			});
 
 			if (sandbox)
-				sandbox.live = () =>
-					team?.team?.live_sandboxes() ?? new Set();
+				sandbox.live = () => team?.live_sandboxes() ?? new Set();
 		},
 	};
 }
@@ -176,7 +175,11 @@ export function bind_live_services(
 	registry.session_signal = () =>
 		services.session_signal?.() ?? registry.found.signal;
 
-	if (team) on_saved(() => team.saves?.saved_coordinator());
+	if (team) {
+		team.attach(services);
+		on_saved(() => team.saves?.saved_coordinator());
+	}
+
 	services.agent_info = opened.agent.info;
 	services.trust = opened.trust;
 	workflows?.bind_services(services);

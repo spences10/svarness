@@ -6,7 +6,10 @@ import {
 import type { AgentStatus } from '@svarness/domain';
 import type { BranchLanding } from './branch-review.ts';
 import type { Mail } from './mailbox.svelte.ts';
-import { enqueue_mail } from './queued-mail.svelte.ts';
+import {
+	enqueue_mail,
+	type OnDelivery,
+} from './queued-mail.svelte.ts';
 
 export type WorkspaceResult = {
 	branch: string;
@@ -120,10 +123,10 @@ export class Agent {
 		return !this.#stop_requested && !this.finished;
 	}
 
-	deliver(text: string, mail?: Mail) {
+	deliver(text: string, mail?: Mail, on_delivery?: OnDelivery) {
 		if (!this.accepts_messages) return false;
 
-		enqueue_mail(this.conversation, text, mail);
+		enqueue_mail(this.conversation, text, mail, on_delivery);
 
 		if (!this.active) this.#state = 'queued';
 
@@ -146,7 +149,8 @@ export class Agent {
 
 		try {
 			const batch = this.conversation.queue.shift('all');
-			await this.conversation.send_batch(batch);
+			const sent = await this.conversation.send_batch(batch);
+			this.conversation.queue.settled(batch, sent === true);
 		} catch (error) {
 			this.conversation.error ??=
 				error instanceof Error ? error.message : String(error);
@@ -189,6 +193,8 @@ export class Agent {
 	}
 
 	#close() {
+		const { queue } = this.conversation;
+		queue.settled(queue.items, false);
 		const workspace = this.#workspace;
 
 		if (!workspace || this.#closing) return;

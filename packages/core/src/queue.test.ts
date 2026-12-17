@@ -239,15 +239,23 @@ test.each([
 			if (attempts.length === 1) throw new Error('offline');
 		}, modes);
 
-		for (const text of texts) chat.enqueue(text);
+		const receipts: string[] = [];
+
+		for (const text of texts) {
+			const item = chat.enqueue(text)!;
+			chat.queue.on_consumed(item.id, () => receipts.push(text));
+		}
+
 		await vi.runAllTimersAsync();
 		expect(chat.error).toBe('offline');
 		expect(attempts).toEqual([request]);
+		expect(receipts).toEqual([]);
 		expect(chat.queue.items.map((item) => item.text)).toEqual(texts);
 
 		await chat.send('retry');
 		await vi.runAllTimersAsync();
 		expect(attempts).toEqual([request, 'retry', request]);
+		expect(receipts).toEqual(texts);
 		expect(chat.turns.map((turn) => turn.user_text)).toEqual([
 			'retry',
 			request,

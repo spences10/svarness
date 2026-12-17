@@ -1,5 +1,6 @@
 import {
 	agent_post_kinds,
+	peer_tool_names,
 	workflow_tool_name,
 	type ExtraTool,
 	type JsonObject,
@@ -17,11 +18,10 @@ import {
 	with_commands,
 	type Mail,
 } from './mailbox.svelte.ts';
-import { peer_tool_names } from './peer-inbox.svelte.ts';
 import type { Team } from './team.svelte.ts';
 
 export const team_tool_names = [
-	...peer_tool_names,
+	...Object.values(peer_tool_names),
 	'agent_spawn',
 	'agent_send',
 	'agent_wait',
@@ -57,8 +57,13 @@ const spawn_schema = v.object({
 	workspace: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 });
 
+const reply_parameter = string(
+	'The message ID to answer, e.g. m3. This routes the reply to its original sender instead of using to.',
+);
+
 const send_schema = v.object({
-	to: name_schema,
+	to: v.optional(name_schema),
+	reply_to: v.optional(text_schema),
 	message: text_schema,
 });
 
@@ -74,6 +79,7 @@ const stop_schema = v.object({ name: name_schema });
 const read_schema = v.object({ id: text_schema });
 
 const post_schema = v.object({
+	reply_to: v.optional(text_schema),
 	kind: v.picklist(agent_post_kinds),
 	text: text_schema,
 	to: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
@@ -88,16 +94,26 @@ const roster = (team: Team, names?: readonly string[]) =>
 		)
 		.join('\n');
 
-const full_text = (mail: Mail) =>
-	with_commands(
-		`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}\n${mail.text}`,
+function full_text(mail: Mail) {
+	const labels = [
+		`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}`,
+		mail.reply_to && `in reply to ${mail.reply_to}`,
+		new Date(mail.time).toISOString(),
+		...mail.deliveries.map(
+			({ recipient, outcome }) => `${recipient}: ${outcome}`,
+		),
+	];
+
+	return with_commands(
+		`${labels.filter(Boolean).join(' · ')}\n${mail.text}`,
 		mail,
 	);
+}
 
 const read_tool = (team: Team) =>
 	checked_tool(
 		'agent_read',
-		'Read the full text of a team message by its id, when the delivered preview was cut.',
+		'Read a team message by ID, including saved history. Returns its full text, reply link and delivery outcomes.',
 		{
 			properties: { id: string('The id, e.g. m3.') },
 			required: ['id'],
@@ -235,16 +251,17 @@ export function coordinator_tools(
 			"Send an agent a message: a running agent gets it after its current tool call, an idle one starts a new turn with it. Use it to answer an agent's question or to steer it.",
 			{
 				properties: {
-					to: string("The agent's name."),
+					to: string("The agent's name. Omit when using reply_to."),
+					reply_to: reply_parameter,
 					message: string('The message.'),
 				},
-				required: ['to', 'message'],
+				required: ['message'],
 			},
 			send_schema,
-			({ to, message }) => {
-				team.send(to, message);
+			({ to, message, reply_to }) => {
+				const mail = team.send(to, message, reply_to);
 
-				return `Sent to ${to}, which is ${team.agent(to)!.status}.`;
+				return `Sent to ${mail.to}, which is ${team.agent(mail.to)!.status} (${mail.id}).`;
 			},
 		),
 		wait_tool(team),
@@ -273,11 +290,12 @@ export function agent_own_tools(
 	return [
 		checked_tool(
 			'post',
-			`You are agent ${JSON.stringify(name)}. Your final reply goes to the coordinator, not to other agents. Use message for a handoff or to answer a teammate directly, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
+			`You are agent ${JSON.stringify(name)}. Your final reply goes to the coordinator, not to other agents. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
 			{
 				properties: {
 					kind: { type: 'string', enum: [...agent_post_kinds] },
 					text: string('The message.'),
+					reply_to: reply_parameter,
 					to: string(
 						`An agent's name, "${coordinator}" (default for messages and questions), or "${everyone}" for the coordinator and all other live agents. Omit for quiet status.`,
 					),
@@ -287,6 +305,13 @@ export function agent_own_tools(
 			post_schema,
 			(post) => {
 				const mail = team.post(name, post);
+
+				if (
+					mail.deliveries.some(
+						({ outcome }) => outcome === 'unconfirmed',
+					)
+				)
+					return `Recorded ${mail.kind} ${mail.id} for ${mail.to}. Delivery to the coordinator is unconfirmed.`;
 
 				return mail.kind === 'status'
 					? `Updated status ${mail.id}. Nobody was notified.`

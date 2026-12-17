@@ -1,5 +1,9 @@
 import { delivered_text, type Mail } from './mailbox.svelte.ts';
-import { QueuedMail, type MailPort } from './queued-mail.svelte.ts';
+import {
+	QueuedMail,
+	type MailPort,
+	type OnDelivery,
+} from './queued-mail.svelte.ts';
 
 export type CoordinatorPort = MailPort;
 
@@ -22,16 +26,22 @@ export class CoordinatorInbox {
 		this.#queued = new QueuedMail(port);
 	}
 
-	deliver(mail: Mail) {
+	deliver(mail: Mail, on_delivery?: OnDelivery) {
 		for (const waiter of this.#waiters)
 			if (from_any(waiter.from, mail)) {
 				this.#waiters.delete(waiter);
+				on_delivery?.('inbox');
 				waiter.resolve([mail]);
 
 				return;
 			}
 
-		this.#queued.deliver(mail, delivered_text(mail), mail);
+		this.#queued.deliver(
+			mail,
+			delivered_text(mail),
+			mail,
+			on_delivery,
+		);
 	}
 
 	wait(
@@ -69,6 +79,11 @@ export class CoordinatorInbox {
 	recheck() {
 		for (const waiter of this.#waiters)
 			if (waiter.idle()) waiter.resolve([]);
+	}
+
+	detach() {
+		this.#queued.interrupt();
+		this.dispose();
 	}
 
 	dispose() {

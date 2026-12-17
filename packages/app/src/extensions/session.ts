@@ -4,6 +4,7 @@ import {
 	type ConversationOptions,
 } from '@svarness/core';
 import {
+	peer_tool_names,
 	workflow_advice_name,
 	workflow_tool_name,
 	type ExtraTool,
@@ -194,9 +195,9 @@ export function extension_session(
 			read: (id) => call('agent_read', { id }),
 		},
 		peers: host.team?.peers && {
-			list: () => call('session_list'),
-			send: (to, text) => call('session_send', { to, text }),
-			inbox: () => call('session_inbox'),
+			list: () => call(peer_tool_names.list),
+			send: (to, text) => call(peer_tool_names.send, { to, text }),
+			inbox: () => call(peer_tool_names.inbox),
 		},
 		workflow: host.workflows && {
 			advice: (case_name) =>

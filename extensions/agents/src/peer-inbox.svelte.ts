@@ -1,19 +1,18 @@
 import {
 	peer_text_limit,
+	peer_tool_names,
 	type PeerChannel,
 	type PeerLetter,
 } from '@svarness/domain';
 import * as v from 'valibot';
 import { checked_tool, string_parameter } from './checked-tool.ts';
-import { QueuedMail, type MailPort } from './queued-mail.svelte.ts';
+import {
+	QueuedMail,
+	type MailPort,
+	type OnDelivery,
+} from './queued-mail.svelte.ts';
 
-export const peer_tool_names = [
-	'session_list',
-	'session_send',
-	'session_inbox',
-] as const;
-
-const [list, send, read] = peer_tool_names;
+const { list, send, inbox: read } = peer_tool_names;
 const no_peer_arguments = v.strictObject({});
 
 const peer_header =
@@ -28,7 +27,7 @@ export class PeerInbox {
 		this.#queued = new QueuedMail(chat);
 	}
 
-	receive(mail: PeerLetter) {
+	receive(mail: PeerLetter, on_delivery?: OnDelivery) {
 		if (mail.to !== this.#id()) throw new Error('Session changed.');
 
 		if (this.#queued.pending.length >= 8)
@@ -36,7 +35,13 @@ export class PeerInbox {
 		this.#queued.deliver(
 			mail,
 			peer_header + '\n' + JSON.stringify(mail),
+			undefined,
+			on_delivery,
 		);
+	}
+
+	detach() {
+		return this.#queued.detach();
 	}
 
 	take() {

@@ -77,6 +77,40 @@ sqlite3 ~/.local/state/svarness/state.db \
   "SELECT tool_name, error_text, payload_json FROM tool_spans WHERE is_error = 1 ORDER BY ended_at DESC LIMIT 5"
 ```
 
+## Message delivery
+
+The
+[message_outcomes view](../packages/observability/src/migrations/005-message-deliveries.sql)
+records the latest outcome for each recipient of team and peer
+messages. It stores identifiers, timestamps, message kind and reply
+links, not body text. The separate tool log and session history may
+contain message text.
+
+```sql
+SELECT channel, outcome, count(*) AS recipients, sum(unanswered) AS unanswered
+FROM message_outcomes
+WHERE workspace = :workspace AND session_id = :session
+GROUP BY channel, outcome;
+```
+
+- `quiet` is progress without a notification. `queued` means accepted;
+  `steer` means automatic consumption, including an idle wake, and
+  `inbox` means an explicit read. `failed` and `unconfirmed`
+  distinguish rejection from an unknown result.
+- For peers, the sender records the receipt and the recipient records
+  consumption. Match the message ID across reporting sessions. Receipt
+  does not imply an answer.
+- A nonfailed question counts as unanswered for a recipient until a
+  linked reply from that recipient is queued or consumed. The
+  [delivery report](../packages/observability/src/deliveries.ts) also
+  counts exchanges by pair and distinct model turns in the session and
+  its team. Turn counts do not attribute individual model requests to
+  messages.
+
+Delivery metadata follows the [retention settings](#retention)
+separately from events. Deleting the metadata does not delete team
+messages.
+
 ## Views
 
 `/observability` opens a

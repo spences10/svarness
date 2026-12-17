@@ -38,11 +38,16 @@ test('an agent runs its task, then is idle', async () => {
 	await until(() => agent.status === 'idle');
 	expect(agent.conversation.messages.at(-1)!.text).toBe('ok');
 
-	team.send('a', 'more');
+	const mail = team.send('a', 'more');
 	expect(agent.status).toBe('running');
 	await until(() => parent_model.turns.length === 2);
 	parent_model.turns[1]!.end();
 	await until(() => agent.status === 'idle');
+	expect(team.mailbox.get(mail.id)).toMatchObject({
+		from: 'coordinator',
+		text: 'more',
+		deliveries: [{ recipient: 'a', outcome: 'steer' }],
+	});
 	team.dispose();
 });
 

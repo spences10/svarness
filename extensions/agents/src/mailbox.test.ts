@@ -307,6 +307,88 @@ test('a question to another agent steers it, or starts its turn when idle', asyn
 	);
 });
 
+test('replies follow their question IDs in reverse order and leave the final report to the coordinator', async () => {
+	const { team, agents, coordinator, lead } = make();
+
+	for (const name of ['first', 'second', 'reviewer'])
+		team.spawn({ name, task: 'work' });
+	await until(() => agents.turns.length === 3);
+
+	for (const name of ['first', 'second']) {
+		await run(agent_own_tools(team, name), 'post', {
+			kind: 'question',
+			text: 'Ready?',
+			to: 'reviewer',
+		});
+	}
+
+	const reviewer = agents.turns[2]!;
+
+	const questions = reviewer.input.steer!()
+		.map(({ text }) => text)
+		.join('\n');
+
+	expect(questions).toContain('m1: a question from agent "first"');
+	expect(questions).toContain('m2: a question from agent "second"');
+
+	const answer = (reply_to: string, text: string) =>
+		run(agent_own_tools(team, 'reviewer'), 'post', {
+			kind: 'message',
+			text,
+			reply_to,
+		});
+
+	expect((await answer('m2', 'Yes')).text).toContain('m3 to second');
+	expect((await answer('m1', 'No')).text).toContain('m4 to first');
+
+	for (const [i, text] of ['No', 'Yes'].entries()) {
+		const steer = agents.turns[i]!.input.steer!;
+		const replies = steer();
+		expect(replies).toHaveLength(1);
+		expect(replies[0]!.text).toContain(`in reply to m${i + 1}`);
+		expect(replies[0]!.text.endsWith(text)).toBe(true);
+		expect(steer()).toEqual([]);
+	}
+
+	expect(coordinator.messages).toEqual([]);
+	reviewer.end('Reviewed.');
+	await until(() => lead.turns.length === 1);
+	expect(coordinator.messages[0]!.text).toContain(
+		'm5: a result from agent "reviewer"',
+	);
+	expect(team.mailbox.messages).toHaveLength(5);
+});
+
+test('agent_send answers by ID and reports an unavailable asker or unknown ID', async () => {
+	const { team, agents, call } = make();
+	const asker = team.spawn({ name: 'asker', task: 'work' });
+	await until(() => agents.turns.length === 1);
+
+	const question = team.post('asker', {
+		kind: 'question',
+		text: 'Ready?',
+	});
+
+	const answer = (reply_to: string) =>
+		call('agent_send', { reply_to, message: 'Yes' });
+
+	expect((await answer(question.id)).is_error).toBeFalsy();
+	const [reply] = agents.turns[0]!.input.steer!();
+	expect(reply!.text).toContain(
+		'from the coordinator, in reply to m1',
+	);
+	team.stop('asker');
+	await until(() => asker.status === 'stopped');
+	expect(await answer(question.id)).toMatchObject({
+		is_error: true,
+		text: expect.stringContaining('Agent asker is stopped'),
+	});
+	expect(await answer('m404')).toMatchObject({
+		is_error: true,
+		text: expect.stringContaining('no message m404'),
+	});
+});
+
 test('agent_send steers a running agent and starts an idle one', async () => {
 	const { team, agents, call } = make();
 	const agent = team.spawn({ name: 'a', task: 'look' });
@@ -458,6 +540,7 @@ test("an agent's result carries its commands apart from the report, never as mar
 test('a delivered message keeps the exact header the model reads', () => {
 	const mail = {
 		id: 'm23',
+		deliveries: [],
 		from: 'fix-review-223',
 		to: 'coordinator',
 		kind: 'result' as const,

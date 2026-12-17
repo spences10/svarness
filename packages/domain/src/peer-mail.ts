@@ -12,6 +12,12 @@ export type PeerLetter = {
 
 export const peer_text_limit = 1500;
 
+export const peer_tool_names = {
+	list: 'session_list',
+	send: 'session_send',
+	inbox: 'session_inbox',
+} as const;
+
 export type PeerChannel = {
 	list(signal: AbortSignal): Promise<SessionPeer[]>;
 	send(to: string, text: string, signal: AbortSignal): Promise<void>;

@@ -1,11 +1,11 @@
-import { expect, test } from 'vite-plus/test';
 import { rejects } from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import { open_peer_channel } from './peer-channel.ts';
 import { peer_sockets } from './peer-sockets.ts';
 
@@ -20,6 +20,7 @@ test('a successful lookup and even writing a request are not receipts', async ()
 	};
 
 	const attempts: string[] = [];
+	const outcomes: string[] = [];
 
 	const server = createServer((req, res) => {
 		attempts.push(req.method ?? '');
@@ -45,6 +46,7 @@ test('a successful lookup and even writing a request are not receipts', async ()
 		() => {
 			throw new Error('Unexpected incoming mail');
 		},
+		(_id, _from, _to, outcome) => outcomes.push(outcome),
 	);
 
 	try {
@@ -56,6 +58,7 @@ test('a successful lookup and even writing a request are not receipts', async ()
 			),
 			/Receipt not confirmed/,
 		);
+		expect(outcomes).toEqual(['unconfirmed']);
 		expect(attempts[0]).toBe('GET');
 		expect(
 			attempts.filter((method) => method === 'POST'),

@@ -1,10 +1,11 @@
 import {
 	peer_text_limit,
+	type MailOutcome,
 	type PeerChannel,
 	type PeerLetter,
 	type SessionPeer,
 } from '@svarness/domain';
-import { randomUUID } from 'node:crypto';
+import { hash, randomUUID } from 'node:crypto';
 import {
 	createServer,
 	type IncomingMessage,
@@ -13,8 +14,8 @@ import {
 import * as v from 'valibot';
 import { has_control } from './file-checks.ts';
 import {
-	peer_identity,
 	peer_id,
+	peer_identity,
 	peer_sockets,
 } from './peer-sockets.ts';
 
@@ -83,11 +84,60 @@ function serve_unix(
 	return server;
 }
 
+// Correlate both sides without recording the token that retrieves the letter.
+const message_id = (token: string) => hash('sha256', token);
+
+async function peer_target(
+	{ online }: ReturnType<typeof peer_sockets>,
+	{ from, to }: PeerLetter,
+	signal: AbortSignal,
+) {
+	const targets = (await online(signal)).filter(
+		({ peer }) => peer.id === to,
+	);
+
+	if (!targets.length) throw new Error('Recipient is not online.');
+
+	if (targets.length !== 1 || to === from.id)
+		throw new Error('This session ID is open more than once.');
+
+	return targets[0].key;
+}
+
+async function offer_peer(
+	{ request, instance }: ReturnType<typeof peer_sockets>,
+	key: string,
+	token: string,
+	to: string,
+	signal: AbortSignal,
+): Promise<MailOutcome> {
+	try {
+		const res = await request(key, '', {
+			method: 'POST',
+			body: JSON.stringify({ sender: instance, token, to }),
+			signal,
+		});
+
+		if (res.status === 204) return 'queued';
+
+		if (res.status === 410 || res.status === 400) return 'failed';
+	} catch {}
+
+	return 'unconfirmed';
+}
+
 export function open_peer_channel(
 	current: () => SessionPeer,
-	receive: (mail: PeerLetter) => void,
+	receive: (mail: PeerLetter, id: string) => void,
+	sent?: (
+		id: string,
+		from: string,
+		to: string,
+		outcome: MailOutcome,
+	) => void,
 ): PeerChannel {
-	const { instance, path, online, request } = peer_sockets();
+	const sockets = peer_sockets();
+	const { instance, path, online, request } = sockets;
 	const outbox = new Map<string, PeerLetter>();
 	let closed = false;
 
@@ -124,7 +174,7 @@ export function open_peer_channel(
 
 			if (closed || mail.to !== to || to !== current().id)
 				return receipt_status(res, 410);
-			receive(mail);
+			receive(mail, message_id(token));
 
 			return receipt_status(res, 204);
 		} catch {
@@ -141,34 +191,28 @@ export function open_peer_channel(
 		async send(to, text, signal) {
 			const mail = v.parse(letter, { from: current(), to, text });
 
-			const targets = (await online(signal)).filter(
-				({ peer }) => peer.id === to,
-			);
-
-			if (!targets.length)
-				throw new Error('Recipient is not online.');
-
-			if (targets.length !== 1 || to === mail.from.id)
-				throw new Error('This session ID is open more than once.');
 			const token = randomUUID();
-			outbox.set(token, mail);
+			let outcome: MailOutcome = 'failed';
 
 			try {
-				const res = await request(targets[0].key, '', {
-					method: 'POST',
-					body: JSON.stringify({ sender: instance, token, to }),
+				const target = await peer_target(sockets, mail, signal);
+				outbox.set(token, mail);
+				outcome = await offer_peer(
+					sockets,
+					target,
+					token,
+					to,
 					signal,
-				});
+				);
 
-				if (res.status === 204) return;
-			} catch {
+				if (outcome !== 'queued')
+					throw new Error(
+						'Receipt not confirmed; the recipient may have disconnected or its inbox may be full.',
+					);
 			} finally {
 				outbox.delete(token);
+				sent?.(message_id(token), mail.from.id, to, outcome);
 			}
-
-			throw new Error(
-				'Receipt not confirmed; the recipient may have disconnected or its inbox may be full.',
-			);
 		},
 		close() {
 			closed = true;

@@ -1,5 +1,6 @@
 import type { TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
+import type { ObservabilityStore } from '@svarness/observability';
 import type {
 	AgentArchive,
 	EndedAgent,
@@ -48,6 +49,7 @@ export type AppServices = {
 	save_error?(): string | undefined;
 	flush_session?(): void;
 	peer_notice?(): string;
+	record_delivery?: ObservabilityStore['record_delivery'];
 	session_title(): { title: string; source: TitleSource } | undefined;
 	rename_session(title: string): string;
 	branch_session(

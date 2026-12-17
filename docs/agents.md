@@ -29,7 +29,7 @@ Defined in
 | Tool          | Arguments                                                     | What it does                                                                             |
 | ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`, `workspace?` | Starts an agent and returns at once. It queues past Agents at once (F2, default 4).      |
-| `agent_send`  | `to`, `message`                                               | A running agent gets the message after its current tool call; an idle one starts a turn. |
+| `agent_send`  | `message`, `to` or `reply_to`                                 | A running agent gets the message after its current tool call; an idle one starts a turn. |
 | `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns messages, questions and results from those agents, or empty at the timeout.      |
 | `agent_stop`  | `name`                                                        | Ends the agent's turn, or takes it out of the queue.                                     |
 | `agent_read`  | `id`                                                          | The full text of a mailbox message.                                                      |
@@ -72,11 +72,11 @@ Defined in
 
 ## Tools for agents
 
-- `post({ kind, text, to? })`: use `status` without `to` for quiet
-  progress, `message` for information or an answer, and `question` to
-  ask for a reply. Messages and questions go to `coordinator` by
-  default. Set `to` to another agent's name or `all` (the coordinator
-  and every other live agent).
+- `post({ kind, text, to?, reply_to? })`: use `status` without `to`
+  for quiet progress, `message` for information or an answer, and
+  `question` to ask for a reply. Messages and questions go to
+  `coordinator` by default. Set `to` to another agent's name or `all`
+  (the coordinator and every other live agent).
 - `agent_read({ id })`, as above.
 - An agent's final reply of each turn is posted to the coordinator as
   a `result`; a failed turn posts `Failed:` and the reason, then for
@@ -223,7 +223,16 @@ time
   text instead of folding it
   ([team-message.ts](../packages/presentation/src/team-message.ts)).
 
-The mailbox is kept in memory for the session; it is not saved yet.
+Use `reply_to` with a message ID instead of `to` in `post` or
+`agent_send`. The reply goes to the original sender, not to an agent
+that reused its name. The final report still goes to the coordinator.
+
+The [team mailbox](../packages/history/src/mailbox.ts) is saved with
+its coordinator. `agent_read` returns the full text, time, reply link
+and recipient outcomes after resume. Restoring mail does not deliver
+it again. A queued delivery interrupted before confirmation appears as
+`unconfirmed`. See
+[delivery reports](observability.md#message-delivery).
 
 ## The agents panel
 
