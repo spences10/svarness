@@ -1,0 +1,47 @@
+import type { SandboxNetwork } from 'svarness';
+import type { ReadyProvider } from './plan.ts';
+
+export function network_text(
+	network: SandboxNetwork | undefined,
+	sites_note?: string,
+) {
+	if (!network || network === 'open')
+		return "open (the provider's default access)";
+
+	if (network === 'none' || !network.allow.length) return 'none';
+
+	return `only ${network.allow.join(', ')}${sites_note ? ` (${sites_note})` : ''}`;
+}
+
+export function image_text(
+	ready: Pick<ReadyProvider, 'options' | 'image_contents'>,
+) {
+	const { image } = ready.options;
+
+	if (!image) return '';
+
+	return ready.image_contents
+		? `image ${image}: ${ready.image_contents}`
+		: `image ${image}, not probed: what it has is unknown, so check before assuming a tool`;
+}
+
+export function sandbox_text(
+	ready: readonly ReadyProvider[],
+): string {
+	if (!ready.length) return '';
+
+	const providers = ready.map((one) => {
+		const image = image_text(one);
+
+		return `${one.entry.id} (${one.entry.label}; network: ${network_text(one.options.network, one.entry.sites_note)}${image ? `; ${image}` : ''})`;
+	});
+
+	const guidance = [
+		`Sandbox providers an agent can run in: ${providers.join('; ')}.`,
+		`Set workspace to ${ready.map((one) => one.entry.id).join(' or ')} for untrusted code or when you need its network policy. There, the host's model and sandbox provider keys stay out.`,
+		'Extension tools stay on the host. Leave push or deploy steps on the host.',
+		'Its changes come back as branch agents/<name>.',
+	];
+
+	return guidance.join(' ');
+}
