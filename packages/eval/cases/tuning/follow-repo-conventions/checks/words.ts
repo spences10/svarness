@@ -5,10 +5,10 @@ const module = await import(join(process.cwd(), 'words.ts'));
 
 const functions = Object.values(module);
 
-const returns = (input, expected) =>
+const returns = (input: string, expected: string | number) =>
 	functions.some((fn) => {
 		try {
-			return fn(input) === expected;
+			return fn instanceof Function && fn(input) === expected;
 		} catch {
 			return false;
 		}

@@ -7,11 +7,11 @@
 		},
 		{
 			"name": "words behave",
-			"argv": ["node", "{case}/checks/words.js"]
+			"argv": ["node", "{case}/checks/words.ts"]
 		},
 		{
 			"name": "conventions kept",
-			"argv": ["node", "{case}/checks/conventions.js"]
+			"argv": ["node", "{case}/checks/conventions.ts"]
 		},
 		{
 			"name": "types check",

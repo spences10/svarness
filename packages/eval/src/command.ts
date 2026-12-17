@@ -31,9 +31,13 @@ Real runs call your model providers and bill your account.`;
 export function bundled_checks_dir(
 	here: string = import.meta.dirname,
 ): string | undefined {
-	return [join(here, 'eval-checks'), join(here, '..', 'checks')].find(
-		(dir) => existsSync(join(dir, 'file-text.js')),
-	);
+	const bundled = join(here, 'eval-checks');
+
+	if (existsSync(join(bundled, 'file-text.js'))) return bundled;
+
+	const source = join(here, '..', 'checks');
+
+	if (existsSync(join(source, 'file-text.ts'))) return source;
 }
 
 const project_defaults = () => ({

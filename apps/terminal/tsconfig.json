@@ -1,4 +1,9 @@
 {
 	"extends": "../../tsconfig.json",
-	"include": ["src", "capture.ts", "../../tools/vitest/matchers.ts"]
+	"include": [
+		"src",
+		"capture.ts",
+		"cli.ts",
+		"../../tools/vitest/matchers.ts"
+	]
 }

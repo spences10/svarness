@@ -9,7 +9,7 @@ description:
 
 ## Installation with npx and Node.js
 
-The [svarness launcher](../apps/terminal/cli.js) needs
+The [svarness launcher](../apps/terminal/cli.ts) needs
 [Node.js](https://nodejs.org/) 26.4 or later. Check the version in
 your terminal, then run svarness without a global install:
 

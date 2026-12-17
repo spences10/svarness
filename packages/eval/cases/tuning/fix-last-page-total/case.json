@@ -7,7 +7,7 @@
 		},
 		{
 			"name": "last page counted",
-			"argv": ["node", "{case}/checks/last-page.js"]
+			"argv": ["node", "{case}/checks/last-page.ts"]
 		},
 		{
 			"name": "unrelated module untouched",

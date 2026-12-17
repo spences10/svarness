@@ -61,11 +61,16 @@ const expand_tokens = (
 	arg: string,
 	eval_case: EvalCase,
 	tokens: CheckTokens,
-) =>
-	arg
+) => {
+	// Cases name the published scripts even when running from source.
+	if (tokens.checks === repo_tokens.checks)
+		arg = arg.replaceAll(/(\{checks\}\/[\w-]+)\.js\b/g, '$1.ts');
+
+	return arg
 		.replaceAll('{case}', eval_case.dir)
 		.replaceAll('{checks}', tokens.checks)
 		.replaceAll('{bin}', tokens.bin);
+};
 
 function command_signal({ timeout_ms, signal }: RunOptions) {
 	const timeout = AbortSignal.timeout(timeout_ms);

@@ -10,13 +10,13 @@ import {
 	stat,
 	writeFile,
 } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import {
 	compile_component,
 	compile_svelte_module,
 	resolve_options,
 } from 'opentui-svelte/compile';
-import { build, type Plugin } from 'vite';
+import { build, transformWithOxc, type Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 import { sql_assets } from './sql-assets.ts';
 
@@ -43,7 +43,7 @@ await rm(dist, { recursive: true, force: true });
 const sql = sql_assets(join(here, '../..'));
 
 const svelte_options = await resolve_options({
-	configFile: join(here, 'svelte.config.js'),
+	configFile: join(here, 'svelte.config.ts'),
 });
 
 const svelte_terminal: Plugin[] = [
@@ -149,19 +149,26 @@ await writeFile(
 
 await writeFile(join(web_dist, 'app.css'), await stylesheet());
 
-await copyFile(join(here, 'cli.js'), join(dist, 'cli.js'));
+async function emit_script(source: string, out: string) {
+	const { code } = await transformWithOxc(
+		await readFile(source, 'utf8'),
+		source,
+	);
+
+	await writeFile(join(out, basename(source, '.ts') + '.js'), code);
+}
+
+await emit_script(join(here, 'cli.ts'), dist);
 
 await chmod(join(dist, 'cli.js'), 0o755);
 
 const eval_checks = join(here, '../..', 'packages/eval/checks');
+const checks_dist = join(dist, 'eval-checks');
 
-await mkdir(join(dist, 'eval-checks'), { recursive: true });
+await mkdir(checks_dist, { recursive: true });
 
 for (const file of await readdir(eval_checks))
-	await copyFile(
-		join(eval_checks, file),
-		join(dist, 'eval-checks', file),
-	);
+	await emit_script(join(eval_checks, file), checks_dist);
 
 for (const [source, target] of [
 	['extension-api', 'extension'],

@@ -37,7 +37,7 @@ if (flags.every((flag) => process.execArgv.includes(flag))) {
 
 	process.on('SIGINT', () => {});
 
-	for (const signal of ['SIGTERM', 'SIGHUP'])
+	for (const signal of ['SIGTERM', 'SIGHUP'] as const)
 		process.on(signal, () => child.kill(signal));
 
 	child.on('exit', (code, signal) => {

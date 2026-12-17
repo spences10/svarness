@@ -20,7 +20,7 @@
 			"name": "below-level list is right",
 			"argv": [
 				"node",
-				"{case}/checks/below-level.js",
+				"{case}/checks/below-level.ts",
 				"reports/summary.md"
 			]
 		},
