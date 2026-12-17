@@ -168,10 +168,9 @@ JSON object. This helper does not register values for log masking.
 
 Run `/extensions` to see current and pending switches, loaded files
 and errors. In [F2 → Extensions](settings.md#extensions), choose a
-package or a file. Loose files use their absolute path, including with
-`-e`. A personal folder package can declare an `id`, `label` and
-`hint` in `svarness.bundled` for a shared switch and secret scope.
-Switching a file on does not grant trust to its project.
+package or a file. Files, including package folder entries and files
+named with `-e`, use their absolute path. Switching a file on does not
+grant trust to its project.
 
 Run `/reload` to apply pending changes in the same session. Disabled
 files are not imported. A renamed file gets its own switch.
@@ -317,13 +316,13 @@ export default function (api: ExtensionApi) {
 Even one question returns an array of `{ picked, text? }`. Each
 `picked` holds labels, not indexes. Dismissal or cancellation returns
 `undefined`, not partial answers. Invalid forms reject before opening.
-[Forms](../packages/ask-user/src/extension.ts) wait for a pending
+[Forms](../packages/app/src/extensions/forms.ts) wait for a pending
 question by default. Pass `{ queue: false }` as the second argument to
 reject instead.
 
 `api.helpers.form.parse(input)` checks a JSON array against the same
-[form rules](../packages/ask-user/src/form.ts) without opening a
-panel. It returns normalized `questions` or a `problem` message. The
+[form rules](../packages/app/src/extensions/forms.ts) without opening
+a panel. It returns normalized `questions` or a `problem` message. The
 helper exposes `max_questions`, `max_options` and `selection(answer)`
 for the trimmed text and review label.
 

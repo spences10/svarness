@@ -1,18 +1,13 @@
 import type { Conversation } from '@svarness/core';
 import type { ObservabilityStore } from '@svarness/observability';
 import type { AppServices } from '../services.ts';
-import type { Questions } from '@svarness/ask-user';
+import type { Questions } from '../questions.ts';
 import type { ModelAccess } from '@svarness/model';
 import type { Theme } from '@svarness/presentation';
 import type { SandboxSettingsText } from '@svarness/domain/extension-sandbox';
-import type { Choice } from '../commands/commands.ts';
 import type { ExtensionSettings } from '../settings/extension-settings.svelte.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import type { ProjectTrust } from '../trust.ts';
-
-export type ExtensionCommand = Choice & {
-	takes_args?: boolean;
-};
 
 export type LiveContext = {
 	extensions?: ExtensionSettings;

@@ -37,13 +37,8 @@ JS
   or inspect the request sent to a test provider. Keep external calls
   offline.
 - Keep focused tests for complex logic, permissions, persistence,
-  failure and cancellation. Check what must _not_ happen too: a
-  worktree write leaves the parent untouched
-  (`extensions/agents/src/worktree.test.ts`).
-- Share setup up to the point where behaviour differs. For example,
-  `queued_result()` in `extensions/agents/src/mailbox.test.ts` feeds
-  two tests: the next tool round takes the result, or `agent_wait`
-  takes it first. Neither path proves the other.
+  failure and cancellation. Check what must _not_ happen too.
+- Share setup up to the point where behaviour differs.
 - Combine successive observations of one interaction. Use `test.each`
   when only inputs and expected results change. Keep separate tests if
   combining them would make one case depend on another's state.

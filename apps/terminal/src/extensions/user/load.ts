@@ -13,7 +13,7 @@ const extension_module = v.object({
 
 export type ExtensionFile = {
 	file: string;
-	pkg?: ReturnType<typeof folder_package>;
+	name?: string;
 };
 
 export function extension_files(folder: string): ExtensionFile[] {
@@ -32,7 +32,7 @@ export function extension_files(folder: string): ExtensionFile[] {
 			if (pkg)
 				return pkg.extensions.map((entry) => ({
 					file: join(path, entry),
-					pkg,
+					name: pkg.name,
 				}));
 
 			const index = ['index.ts', 'index.js'].find((name) =>

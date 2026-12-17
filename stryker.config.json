@@ -1,7 +1,6 @@
 {
 	"mutate": [
 		"packages/*/src/**/*.{ts,svelte}",
-		"extensions/*/src/**/*.{ts,svelte}",
 		"apps/*/src/**/*.{ts,svelte}",
 		"tools/checks/*.ts",
 		"!**/*.{test,spec,d}.ts",
@@ -11,7 +10,6 @@
 		"!apps/terminal/src/directives/test-host.svelte",
 		"!apps/terminal/src/transcript/test-transcript.ts",
 		"!apps/web/src/dashboard/test.ts",
-		"!extensions/*/src/fake-*.ts",
 		"!apps/site/src/lib/{docs/documents,server/docs,reels}.ts",
 		"!packages/app/src/composer/{completions,recipient-drafts}.svelte.ts",
 		"!packages/app/src/settings/session-model.svelte.ts",

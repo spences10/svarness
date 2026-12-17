@@ -8,7 +8,7 @@ import { command_options } from '../local-ports.ts';
 import { merge_asker } from '../merge-question.ts';
 import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
-import type { Questions } from '@svarness/ask-user';
+import type { Questions } from '../questions.ts';
 import type { Conversation } from '@svarness/core';
 import {
 	create_branch_lander,

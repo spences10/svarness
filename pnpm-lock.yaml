@@ -553,9 +553,6 @@ importers:
       '@svarness/app':
         specifier: workspace:*
         version: link:../../packages/app
-      '@svarness/ask-user':
-        specifier: workspace:*
-        version: link:../../packages/ask-user
       '@svarness/context':
         specifier: workspace:*
         version: link:../../packages/context
@@ -656,9 +653,6 @@ importers:
 
   packages/app:
     dependencies:
-      '@svarness/ask-user':
-        specifier: workspace:*
-        version: link:../ask-user
       '@svarness/context':
         specifier: workspace:*
         version: link:../context
@@ -717,15 +711,6 @@ importers:
       '@types/which':
         specifier: 'catalog:'
         version: 3.0.5
-
-  packages/ask-user:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.0.2)
 
   packages/context:
     dependencies:

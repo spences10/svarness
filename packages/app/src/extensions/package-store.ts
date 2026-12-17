@@ -79,17 +79,10 @@ const extension_manifest = v.pipe(
 		name: v.string(),
 		version: v.string(),
 		svarness: v.object({
-			bundled: v.optional(v.unknown()),
 			extensions: v.pipe(v.array(v.string()), v.minLength(1)),
 		}),
 	}),
 );
-
-const folder_settings = v.object({
-	id: v.string(),
-	label: v.string(),
-	hint: v.string(),
-});
 
 export function folder_package(root: string) {
 	const file = join(root, 'package.json');
@@ -99,13 +92,9 @@ export function folder_package(root: string) {
 	const parsed = v.safeParse(extension_manifest, package_text(file));
 
 	if (!parsed.success) return;
-	const { extensions, bundled } = parsed.output.svarness;
+	const { name, svarness } = parsed.output;
 
-	return {
-		name: parsed.output.name,
-		extensions,
-		bundled: v.is(folder_settings, bundled) ? bundled : undefined,
-	};
+	return { name, extensions: svarness.extensions };
 }
 
 export function package_entries(

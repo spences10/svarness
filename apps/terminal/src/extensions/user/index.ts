@@ -11,12 +11,10 @@ import {
 	extension_session,
 	type CommandSession,
 } from '@svarness/app/extensions/session';
-import type {
-	ExtensionCommand,
-	LiveContext,
-} from '@svarness/app/extensions/types';
+import type { LiveContext } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import { extension_ui, type Questions } from '@svarness/ask-user';
+import { extension_ui } from '@svarness/app/extensions/forms';
+import type { Questions } from '@svarness/app/questions';
 import type {
 	ExtensionResult,
 	HookedCall,
@@ -115,7 +113,7 @@ export class UserSlot {
 		this.found.notify = report;
 	}
 
-	get commands(): readonly ExtensionCommand[] {
+	get commands() {
 		return this.found.commands;
 	}
 
@@ -285,22 +283,14 @@ export class UserSlot {
 		};
 	}
 
-	#active({ file, pkg }: ExtensionFile, scope: FileScope) {
-		if (scope === 'user' && pkg?.bundled) {
-			const { id, label, hint } = pkg.bundled;
-
-			this.found.package_ids.set(file, id);
-
-			return this.#settings.add(id, label, hint);
-		}
-
-		const name =
-			pkg?.name ??
+	#active({ file, name }: ExtensionFile, scope: FileScope) {
+		const label =
+			name ??
 			(/^index\.[jt]s$/.test(basename(file))
 				? basename(dirname(file))
 				: basename(file));
 
-		return this.#settings.add(file, `${name} (${scope})`, file);
+		return this.#settings.add(file, `${label} (${scope})`, file);
 	}
 
 	#load(

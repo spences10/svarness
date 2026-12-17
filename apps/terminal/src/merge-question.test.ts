@@ -2,7 +2,7 @@ import {
 	merge_asker,
 	merge_question,
 } from '@svarness/app/merge-question';
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import { Conversation } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';

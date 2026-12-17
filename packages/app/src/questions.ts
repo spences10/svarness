@@ -20,6 +20,13 @@ export type Ask = { id: number; items: readonly AskSpec[] };
 
 export type SelectionAnswer = ExtensionSelection;
 
+export function format_selection(answer: SelectionAnswer) {
+	const text = answer.text?.replace(/\s+/gu, ' ').trim();
+	const label = [...answer.picked, text].filter(Boolean).join('; ');
+
+	return { text, label };
+}
+
 export type Answer =
 	| ({ kind: 'answered' } & SelectionAnswer)
 	| { kind: 'submitted'; answers: readonly SelectionAnswer[] }

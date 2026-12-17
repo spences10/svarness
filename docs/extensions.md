@@ -61,7 +61,3 @@ model's arguments to `run` without checking the tool's schema. It
 sends up to 32,000 characters of result text. For tools that return
 images, it skips any image over 7 million base64 characters and adds a
 note to the result.
-
-The [import check](../tools/checks/extensions.ts) keeps terminal
-extension folders separate. The shared files beside them, including
-`apps/terminal/src/extensions/index.ts`, can import their contents.

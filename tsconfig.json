@@ -3,9 +3,6 @@
 		"target": "ESNext",
 		"module": "ESNext",
 		"moduleResolution": "bundler",
-		"paths": {
-			"svarness": ["./packages/domain/src/extension-api.ts"]
-		},
 		"strict": true,
 		"skipLibCheck": true,
 		"allowJs": true,
@@ -15,7 +12,7 @@
 		"erasableSyntaxOnly": true,
 		"verbatimModuleSyntax": true
 	},
-	"include": ["extensions", "packages"],
+	"include": ["packages"],
 	"exclude": ["**/node_modules", "packages/eval/cases/**/fixture"],
 	"files": ["tools/vitest/matchers.ts"]
 }

@@ -1,10 +1,7 @@
 import type { TeamSlot } from '@svarness/app/agent/slot';
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
-import type {
-	ExtensionCommand,
-	LiveContext,
-} from '@svarness/app/extensions/types';
+import type { LiveContext } from '@svarness/app/extensions/types';
 import { workflow_registration } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
@@ -184,7 +181,7 @@ export class UserExtensions {
 		return this.#files.find((file) => file.workflows)?.workflows;
 	}
 
-	get commands(): readonly ExtensionCommand[] {
+	get commands() {
 		return this.#registered(({ commands }) =>
 			Array.from(commands.values(), ({ metadata }) => metadata),
 		);

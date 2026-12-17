@@ -1,6 +1,7 @@
 import type { ExtensionQuestion } from '@svarness/domain/extension-api';
 import { expect, test } from 'vite-plus/test';
-import { extension_ui, Questions } from './index.ts';
+import { Questions } from '../questions.ts';
+import { extension_ui } from './forms.ts';
 
 function prompts(questions = new Questions()) {
 	const turn = new AbortController();

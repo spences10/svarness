@@ -2,5 +2,5 @@
 'svarness': patch
 ---
 
-Load extension folders from their package manifests and keep personal
-extensions’ existing switches and settings.
+Folder extensions use each entry’s path for settings and switches.
+Recheck disabled extensions in F2 after upgrading.

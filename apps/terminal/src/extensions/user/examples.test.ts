@@ -1,4 +1,4 @@
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import type { HookedCall } from '@svarness/domain';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';

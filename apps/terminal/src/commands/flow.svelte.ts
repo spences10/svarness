@@ -1,6 +1,7 @@
 import {
 	command_of,
 	commands_now,
+	type Choice,
 } from '@svarness/app/commands/commands';
 import { rewind_flow } from '@svarness/app/commands/rewind-flow';
 import {
@@ -8,7 +9,6 @@ import {
 	type SlashResult,
 } from '@svarness/app/commands/run';
 import type { Composer } from '@svarness/app/composer/controller.svelte';
-import type { ExtensionCommand } from '@svarness/app/extensions/types';
 import { Feedback } from '@svarness/app/feedback.svelte';
 import { HistoryFlow } from '@svarness/app/history-flow.svelte';
 import { PickFlow } from '@svarness/app/pick-panel/pick-flow.svelte';
@@ -79,7 +79,7 @@ export class TerminalCommands {
 		);
 	});
 
-	choose = (option: ExtensionCommand) => {
+	choose = (option: Choice) => {
 		const original = this.#host.input().plainText;
 		this.show();
 

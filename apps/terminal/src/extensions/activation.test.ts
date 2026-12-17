@@ -1,7 +1,7 @@
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import { run_command } from '@svarness/app/commands/run';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/app/questions';
 import { Conversation } from '@svarness/core';
 import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';

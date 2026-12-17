@@ -201,10 +201,10 @@ pnpm run test:tool-parity          # offline regression tests for tool access an
 
 `pnpm run test:mutation` runs Stryker separately from the normal
 suite. It downloads the runner on first use. The
-[mutation config](stryker.config.json) selects application, package,
-extension and repository check sources. It excludes test support and
-files where instrumentation breaks Vite imports, Svelte rune placement
-or template parsing.
+[mutation config](stryker.config.json) selects application, package
+and repository check sources. It excludes test support and files where
+instrumentation breaks Vite imports, Svelte rune placement or template
+parsing.
 
 The [Vitest workers](tools/vitest/mutation.ts) use temporary home and
 XDG directories and ignore `SVARNESS_DB_PATH`. This isolates user
