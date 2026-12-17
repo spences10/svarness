@@ -132,14 +132,13 @@ export class UserSlot {
 		const signal =
 			signals.length === 1 ? signals[0] : AbortSignal.any(signals);
 
+		const id = this.found.identity(source);
+
 		return {
 			cwd: this.#cwd,
 			signal,
-			secrets: extension_secrets(
-				this.#auth_path,
-				this.found.identity(source),
-				signal,
-			),
+			storage: this.#settings.storage(id, signal),
+			secrets: extension_secrets(this.#auth_path, id, signal),
 			composer: turn ? undefined : this.host?.draft?.(signal),
 			audio:
 				!turn && this.command_host && this.host?.main?.()

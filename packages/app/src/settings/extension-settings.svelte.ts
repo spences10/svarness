@@ -4,9 +4,10 @@ import type {
 } from '@svarness/domain/extension-api';
 import type { SettingsStore } from '@svarness/settings';
 import { SvelteMap } from 'svelte/reactivity';
+import { extension_storage } from '../extensions/storage.ts';
 import {
 	extension_choices,
-	type ExtensionChoiceRow,
+	type ExtensionRow,
 } from './extension-choices.svelte.ts';
 
 type ExtensionSwitch = {
@@ -29,15 +30,17 @@ export type ToggleGroup = Pick<
 
 export class ExtensionSettings {
 	readonly groups = new SvelteMap<string, ToggleGroup>();
+	readonly storage: ReturnType<typeof extension_storage>;
 	readonly #store?: SettingsStore;
 	readonly #switches = new SvelteMap<string, ExtensionSwitch>();
 	readonly #choices = new SvelteMap<
 		string,
-		readonly ExtensionChoiceRow[]
+		readonly ExtensionRow[]
 	>();
 
 	constructor(store?: SettingsStore) {
 		this.#store = store;
+		this.storage = extension_storage(store);
 	}
 
 	active(id: string): boolean {
@@ -112,7 +115,7 @@ export class ExtensionSettings {
 		);
 	}
 
-	get rows(): ExtensionChoiceRow[] {
+	get rows(): ExtensionRow[] {
 		return this.list.flatMap(
 			({ id, label, hint, active, enabled }) => {
 				const pending = active !== enabled;

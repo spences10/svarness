@@ -1,6 +1,7 @@
 import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
+import { UserSlot } from '../extensions/user/index.ts';
 import { render_settings, settings_store } from '../test/settings.ts';
 
 const file = '/a/notes.ts';
@@ -81,23 +82,57 @@ test('an unpublished or invalid setting never reaches F2', () => {
 	expect(settings_rows(settings, undefined, 'note mode')).toEqual([]);
 });
 
+test('input defaults must be valid and a rejected saved value stays on disk', () => {
+	const store = settings_store();
+	const { extensions } = new Settings(store);
+	extensions.add(file, 'Notes', file);
+	const fields = extensions.choices(file);
+
+	const count = {
+		kind: 'number',
+		key: 'count',
+		label: 'Copies',
+		hint: 'Number of copies.',
+		default: 1,
+		validate: (n: number) =>
+			n > 0 ? undefined : 'Choose at least one.',
+	} as const;
+
+	expect(() => fields.register({ ...count, default: 0 })).toThrow(
+		'Choose at least one.',
+	);
+	fields.register(count);
+	fields.publish();
+	const key = extensions.rows[1].key;
+	store.setSetting(key, '0');
+	const next = new Settings(store).extensions.choices(file);
+	expect(next.register(count)()).toBe(1);
+	expect(store.getSetting(key)).toBe('0');
+});
+
+async function open_extensions(settings: Settings, width: number) {
+	const ui = await render_settings(settings, width, 30);
+	const keys = ui.mockInput;
+
+	const frame = (text: string) =>
+		ui.waitForFrame((s) => s.includes(text));
+
+	keys.pressKey('F2');
+	await frame('› ▸ Model');
+	keys.pressKey('\x1b[5~');
+	await frame('› ▸ Extensions');
+	keys.pressEnter();
+
+	return { keys, frame };
+}
+
 test.each([48, 120])(
 	'F2 toggles extensions and edits their live choices at %i columns',
 	async (width) => {
 		const store = settings_store();
 		const settings = new Settings(store);
 		const read = notes(settings);
-		const ui = await render_settings(settings, width, 30);
-		const keys = ui.mockInput;
-
-		const frame = (text: string) =>
-			ui.waitForFrame((s) => s.includes(text));
-
-		keys.pressKey('F2');
-		await frame('› ▸ Model');
-		keys.pressKey('\x1b[5~');
-		await frame('› ▸ Extensions');
-		keys.pressEnter();
+		const { keys, frame } = await open_extensions(settings, width);
 		expect(await frame('Note mode')).toContain('▾ Extensions');
 		keys.pressArrow('down');
 		expect(await frame('› Notes')).toContain('‹ On ›');
@@ -116,6 +151,103 @@ test.each([48, 120])(
 		const saved = new Settings(store);
 		expect(notes(saved)()).toBe('f');
 		expect(notes(saved, other)()).toBe('s');
+		expect(store.getSetting('theme')).toBeUndefined();
+	},
+);
+
+async function jobs({ extensions }: Settings, id = file) {
+	extensions.add(id, 'Jobs', id);
+
+	const { found } = new UserSlot({
+		auth_path: '',
+		cwd: '',
+		extensions,
+	});
+
+	onTestFinished(() => found.dispose());
+	let images!: () => string;
+	let limit!: () => number;
+
+	await found.register((api) => {
+		images = api.register_setting({
+			kind: 'text',
+			key: 'theme',
+			label: 'Job images',
+			hint: 'Provider and image.',
+			placeholder: 'none',
+			default: '',
+			validate: (value) =>
+				value && !value.includes('=')
+					? 'Use provider=image.'
+					: undefined,
+		});
+		limit = api.register_setting({
+			kind: 'number',
+			key: 'limit',
+			label: 'Job limit',
+			hint: 'How many jobs can run at once.',
+			default: 2,
+			validate: (n) =>
+				Number.isSafeInteger(n) && n > 0
+					? undefined
+					: 'Use a positive integer.',
+		});
+	}, id);
+
+	return () => [images(), limit()];
+}
+
+test.each([48, 120])(
+	'F2 edits and validates extension inputs at %i columns',
+	async (width) => {
+		const store = settings_store();
+		const settings = new Settings(store);
+		const read = await jobs(settings);
+		const { keys, frame } = await open_extensions(settings, width);
+		expect(await frame('Job limit')).toContain('Job images');
+		await keys.typeText('job');
+		await frame('› Jobs');
+		keys.pressArrow('down');
+		expect(await frame('Enter edit')).toContain('none');
+		keys.pressEnter();
+		await frame('Enter save');
+		await keys.typeText('dev');
+		keys.pressEnter();
+		expect(await frame('Use provider=image.')).toContain(
+			'Enter save',
+		);
+		expect(read()).toEqual(['', 2]);
+		await keys.typeText('=base');
+		keys.pressEnter();
+		expect(await frame('Enter edit')).toContain('dev=base');
+		expect(read()).toEqual(['dev=base', 2]);
+		keys.pressArrow('down');
+		await frame('›   Job limit');
+		keys.pressEnter();
+		await frame('Enter save');
+		keys.pressBackspace();
+		await keys.typeText('x');
+		keys.pressEnter();
+		await frame('Enter a finite number.');
+		keys.pressBackspace();
+		await keys.typeText('0');
+		keys.pressEnter();
+		await frame('Use a positive integer.');
+		expect(read()).toEqual(['dev=base', 2]);
+		keys.pressBackspace();
+		await keys.typeText('3');
+		keys.pressEnter();
+		await frame('Enter edit');
+		expect(read()).toEqual(['dev=base', 3]);
+		keys.pressEnter();
+		await frame('Enter save');
+		await keys.typeText('4');
+		keys.pressEscape();
+		await frame('Enter edit');
+		expect(read()).toEqual(['dev=base', 3]);
+		const restored = new Settings(store);
+		expect((await jobs(restored))()).toEqual(['dev=base', 3]);
+		expect((await jobs(restored, other))()).toEqual(['', 2]);
 		expect(store.getSetting('theme')).toBeUndefined();
 	},
 );

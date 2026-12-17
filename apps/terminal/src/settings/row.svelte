@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { SettingsRow } from '@svarness/app/settings/rows';
 	import type {
-		Field,
-		Settings,
-	} from '@svarness/app/settings/settings.svelte';
+		SettingsRow,
+		TextRow,
+	} from '@svarness/app/settings/rows';
+	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import { clip_label } from '@svarness/app/status';
 	import { status_badge, type Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
@@ -25,7 +25,7 @@
 		settings: Settings;
 		theme: Theme;
 		label_width: number;
-		onsave: (key: Field['key'], value: string) => void;
+		onsave: (field: TextRow, value: string) => void;
 	} = $props();
 
 	const arrows = $derived(
@@ -62,7 +62,7 @@
 	{@const field = editor}
 	<input
 		flexGrow={1}
-		value={settings.get(field.key)}
+		value={'save' in field ? field.value : settings.get(field.key)}
 		{@attach (el) => {
 			el.renderable.focus();
 		}}
@@ -74,13 +74,18 @@
 		placeholderColor={theme.muted}
 		cursorColor={theme.accent}
 		onSubmit={(value) => {
-			onsave(field.key, value.trim());
+			onsave(field, value.trim());
 		}}
 	/>
 {:else if f.kind === 'heading'}
 	<text fg={theme.muted} content={`${f.count}`}></text>
 {:else if f.kind === 'toggle'}
 	<Text fg={theme[f.tone ?? 'muted']} content={f.value} />
+{:else if 'save' in f}
+	<Text
+		fg={f.value ? theme.text : theme.muted}
+		content={f.value || f.placeholder}
+	/>
 {:else if f.kind === 'extension'}
 	<Text fg={active ? theme.text : theme.muted} content={f.value} />
 {:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}

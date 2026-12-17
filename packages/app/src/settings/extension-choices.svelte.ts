@@ -1,53 +1,165 @@
+import type {
+	ExtensionInput,
+	ExtensionSetting,
+} from '@svarness/domain/extension-api';
 import type { SettingsStore } from '@svarness/settings';
 import { SvelteSet } from 'svelte/reactivity';
 import * as v from 'valibot';
 
-const setting_text = v.pipe(
+const setting_line = v.pipe(
 	v.string(),
-	v.regex(/\S/, 'Expected non-blank text.'),
-	v.regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u, 'Expected a single line.'),
+	v.regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, 'Expected a single line.'),
 );
 
-const extension_choice_schema = v.strictObject({
+const setting_text = v.pipe(
+	setting_line,
+	v.regex(/\S/, 'Expected non-blank text.'),
+);
+
+const number_error = 'Enter a finite number.';
+
+const setting_number = v.pipe(
+	v.string(),
+	v.trim(),
+	v.nonEmpty(number_error),
+	v.toNumber(number_error),
+	v.finite(number_error),
+);
+
+const details = {
 	key: setting_text,
 	label: setting_text,
 	hint: setting_text,
-	options: v.pipe(
-		v.array(
+};
+
+const input = {
+	...details,
+	placeholder: v.optional(setting_line, ''),
+	validate: v.optional(
+		v.pipe(v.function(), v.returns(v.optional(v.string()))),
+	),
+};
+
+const setting_schema = v.union([
+	v.strictObject({
+		...details,
+		options: v.array(
 			v.strictObject({ value: setting_text, label: setting_text }),
 		),
-		v.readonly(),
-	),
-	default: setting_text,
-});
+		default: setting_text,
+	}),
+	v.strictObject({
+		...input,
+		kind: v.literal('text'),
+		default: setting_line,
+	}),
+	v.strictObject({
+		...input,
+		kind: v.literal('number'),
+		default: v.pipe(v.number(), v.finite()),
+	}),
+]);
 
-export type ExtensionChoiceRow = {
-	kind: 'extension';
+type RowDetails = {
 	id: string;
 	key: string;
 	label: string;
 	hint: string;
-	readonly value: string;
-	cycle(step: number): void;
 };
+
+export type ExtensionRow = RowDetails & { readonly value: string } & (
+		| { kind: 'extension'; cycle(step: number): void }
+		| { kind: 'text'; placeholder: string; save(value: string): void }
+	);
+
+function editable(
+	row: RowDetails,
+	field: Extract<
+		v.InferOutput<typeof setting_schema>,
+		{ kind: string }
+	>,
+	store?: SettingsStore,
+) {
+	function parse(raw: string) {
+		const value = v.parse(
+			field.kind === 'number' ? setting_number : setting_line,
+			raw,
+		);
+
+		const error = field.validate?.(value);
+
+		if (error) throw new Error(error);
+
+		return value;
+	}
+
+	const saved = store?.getSetting(row.key);
+	let value = $state(parse(String(field.default)));
+
+	if (saved !== undefined) {
+		try {
+			value = parse(saved);
+		} catch {
+			// A new validator can reject a previously saved value. Keep it on disk.
+		}
+	}
+
+	return {
+		read: () => value,
+		row: {
+			...row,
+			kind: 'text' as const,
+			placeholder: field.placeholder,
+			get value() {
+				return String(value);
+			},
+			save(raw: string) {
+				const next = parse(raw);
+				store?.setSetting(row.key, String(next));
+				value = next;
+			},
+		},
+	};
+}
 
 export function extension_choices(
 	id: string,
 	store: SettingsStore | undefined,
-	publish: (rows: readonly ExtensionChoiceRow[]) => void,
+	publish: (rows: readonly ExtensionRow[]) => void,
 ) {
-	const rows: ExtensionChoiceRow[] = [];
+	const rows: ExtensionRow[] = [];
 
+	function register(input: ExtensionInput<number>): () => number;
 	function register(
-		input: v.InferOutput<typeof extension_choice_schema>,
-	): () => string {
-		const field = v.parse(extension_choice_schema, input);
-		const { label, options } = field;
+		input: ExtensionSetting | ExtensionInput<string>,
+	): () => string;
+	function register(
+		input:
+			| ExtensionSetting
+			| ExtensionInput<string>
+			| ExtensionInput<number>,
+	): () => string | number {
+		const field = v.parse(setting_schema, input);
 		const key = `extension-setting:${JSON.stringify([id, field.key])}`;
 
 		if (rows.some((row) => row.key === key))
 			throw new Error(`Duplicate setting key: ${field.key}.`);
 
+		const row = {
+			id,
+			key,
+			label: `  ${field.label}`,
+			hint: `${field.hint} (${id})`,
+		};
+
+		if ('kind' in field) {
+			const editor = editable(row, field, store);
+			rows.push(editor.row);
+
+			return editor.read;
+		}
+
+		const { options } = field;
 		const values = options.map((option) => option.value);
 
 		if (new SvelteSet(values).size !== values.length)
@@ -64,11 +176,8 @@ export function extension_choices(
 		let at = $state(saved < 0 ? fallback : saved);
 
 		rows.push({
+			...row,
 			kind: 'extension',
-			id,
-			key,
-			label: `  ${label}`,
-			hint: `${field.hint} (${id})`,
 			get value() {
 				return options[at].label;
 			},

@@ -225,9 +225,10 @@ export default function (api: ExtensionApi) {
 }
 ```
 
-- `register_setting` saves the choice by file path and `key`. Keys
-  must be unique within a file. Option values must be distinct and
-  include `default`.
+- `register_setting` saves values by extension identity (file path or
+  installed package entry) and `key`. Keys must be unique within an
+  extension. For choices, option values must be distinct and include
+  `default`.
 - Call `api.register_command` during setup with the name without `/`.
   `run(args, ctx)` gets the arguments as text. Return a message or
   nothing. `takes_args: true` puts the command in the composer for you
@@ -238,6 +239,42 @@ export default function (api: ExtensionApi) {
   returns and the terminal clears the unchanged command text. For
   example, defer `ctx.ui.open_agents(name)` to switch drafts. Omit
   `name` to open the picker. Both methods are for commands only.
+
+### Editable text and numbers
+
+Use `kind` instead of `options` for an input. In F2 → Extensions,
+press Enter to edit, Enter to save or Esc to cancel. The editor trims
+surrounding whitespace. Text can be empty; numbers must be finite.
+
+```ts
+const images = api.register_setting({
+	kind: 'text',
+	key: 'images',
+	label: 'Images',
+	hint: 'Comma-separated provider=image pairs.',
+	placeholder: 'none',
+	default: '',
+});
+const limit = api.register_setting({
+	kind: 'number',
+	key: 'limit',
+	label: 'Jobs at once',
+	hint: 'How many jobs can run at once.',
+	default: 2,
+	validate: (n) =>
+		Number.isSafeInteger(n) && n > 0
+			? undefined
+			: 'Enter a positive integer.',
+});
+```
+
+`images()` returns a string and `limit()` a number. Both inputs accept
+an optional `placeholder` and a synchronous `validate(value)`. Return
+`undefined` to accept the value or an error message to keep the editor
+open without saving. An invalid default fails registration. If a saved
+value fails validation, the
+[settings reader](../packages/app/src/settings/extension-choices.svelte.ts)
+uses the default without overwriting the saved value.
 
 ## Live settings groups
 
@@ -519,6 +556,19 @@ svarness does not log the WAV. On `openai` (not Codex), avoid
 `OPENAI_LOG=debug`: the
 [OpenAI SDK](https://github.com/openai/openai-node/blob/v7.59.0/src/client.ts#L1979-L1997)
 may log non-JSON error responses that echo request data.
+
+## Save extension state
+
+Use [`ctx.storage`](../packages/app/src/extensions/storage.ts) for
+nonsecret JSON values. Calls are synchronous. `set(key, value)` saves
+a copy, `get(key)` returns a fresh copy or `undefined` for a missing
+key, and `delete(key)` removes it. A stored `null` stays `null`.
+
+Keys belong to the loose file's absolute path or the installed
+package's [entry identity](#install-an-npm-extension). Values persist
+in the settings database, separate from F2 settings. Without a
+database, values stay in memory for that host. Calls throw after
+`ctx.signal` aborts.
 
 ## Store a secret
 

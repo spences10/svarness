@@ -72,6 +72,12 @@ export type ExtensionPrivateFile = {
 	write(text: string): void;
 };
 
+export type ExtensionStorage = {
+	get(key: string): ExtensionJson | undefined;
+	set(key: string, value: ExtensionJson): void;
+	delete(key: string): void;
+};
+
 export type ExtensionSecrets = {
 	get(name: string): Promise<string | undefined>;
 	set(name: string, value: string): Promise<void>;
@@ -186,6 +192,7 @@ export type ExtensionSession = {
 export type ExtensionContext = {
 	cwd: string;
 	signal: AbortSignal;
+	readonly storage: ExtensionStorage;
 	readonly secrets: ExtensionSecrets;
 	readonly session?: ExtensionSession;
 	readonly replay?: {
@@ -295,13 +302,24 @@ export type ExtensionSettingsGroup = {
 	): () => void;
 };
 
-export type ExtensionSetting = {
+type SettingDetails = {
 	key: string;
 	label: string;
 	hint: string;
+};
+
+export type ExtensionSetting = SettingDetails & {
 	options: readonly { value: string; label: string }[];
 	default: string;
 };
+
+export type ExtensionInput<T extends string | number> =
+	SettingDetails & {
+		kind: T extends number ? 'number' : 'text';
+		default: T;
+		placeholder?: string;
+		validate?: (value: T) => string | undefined;
+	};
 
 export type ExtensionToolResult = {
 	text: string;
@@ -392,7 +410,10 @@ export type ExtensionApi = {
 			support: ExtensionAgentSupport,
 		) => ExtensionAgentProvider,
 	): void;
-	register_setting(setting: ExtensionSetting): () => string;
+	register_setting(setting: ExtensionInput<number>): () => number;
+	register_setting(
+		setting: ExtensionSetting | ExtensionInput<string>,
+	): () => string;
 	register_settings_group(group: ExtensionSettingsGroup): void;
 	open_url(url: string): Promise<boolean>;
 	register_tool(tool: ExtensionTool | ExtensionToolDescriptor): void;
