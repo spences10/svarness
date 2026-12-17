@@ -141,6 +141,7 @@ export function open_live_model(
 			current = record.session;
 			registry.command_host = {
 				session,
+				access,
 				chat,
 				settings,
 				get team() {
@@ -197,6 +198,10 @@ export function bind_live_services(
 	opened.workflow.trace = services.trace?.bind(services);
 
 	const usage = services.usage.bind(services);
+
+	if (registry.command_host)
+		registry.command_host.usage = () => usage('session').totals;
+
 	services.usage = (scope) => {
 		const summary = usage(scope);
 

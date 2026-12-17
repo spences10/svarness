@@ -9,12 +9,17 @@ import {
 	workflow_tool_name,
 	type ExtraTool,
 	type JsonObject,
+	type UsageTotals,
 } from '@svarness/domain';
 import type {
 	ExtensionContext,
 	ExtensionSession,
 } from '@svarness/domain/extension-api';
-import { supports_audio, type run_call } from '@svarness/model';
+import {
+	supports_audio,
+	type ModelAccess,
+	type run_call,
+} from '@svarness/model';
 import type { Redact } from '@svarness/observability';
 import type { ExtensionAgentTeam } from '@svarness/domain/extension-api';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -22,6 +27,8 @@ import type { Settings } from '../settings/settings.svelte.ts';
 export type CommandSession = {
 	session(): string | undefined;
 	chat: Conversation;
+	usage?(): UsageTotals;
+	access: Pick<ModelAccess, 'configured' | 'models'>;
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
 	team?: {
 		team?: ExtensionAgentTeam;
@@ -115,6 +122,35 @@ const selected_model = ({
 		...settings.model_override,
 	});
 
+export async function configured_models(
+	access: CommandSession['access'],
+	after_lookup?: () => void,
+) {
+	try {
+		const configured = await access.configured();
+		after_lookup?.();
+
+		const models = configured.flatMap(({ provider }) =>
+			access
+				.models(provider)
+				.map(({ id, name, thinking, context_window }) =>
+					Object.freeze({
+						provider,
+						id,
+						name,
+						thinking: Object.freeze([...thinking]),
+						...(context_window !== undefined && { context_window }),
+					}),
+				),
+		);
+
+		return Object.freeze(models);
+	} catch {
+		// Credential errors can include the private auth file path.
+		throw new Error('Cannot list configured models.');
+	}
+}
+
 export function extension_audio(
 	host: Pick<CommandSession, 'settings' | 'chat' | 'session'>,
 	signal: AbortSignal,
@@ -173,6 +209,13 @@ export function extension_session(
 
 			return id;
 		},
+		usage() {
+			check();
+
+			if (!host.usage) throw new Error('Usage is unavailable.');
+
+			return Object.freeze({ ...host.usage() });
+		},
 		history() {
 			check();
 
@@ -182,6 +225,15 @@ export function extension_session(
 			check();
 
 			return selected_model(host);
+		},
+		async models() {
+			check();
+
+			try {
+				return await configured_models(host.access, check);
+			} finally {
+				check();
+			}
 		},
 		agents: team && {
 			list() {

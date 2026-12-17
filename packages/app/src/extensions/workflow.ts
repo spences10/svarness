@@ -15,23 +15,20 @@ import {
 } from '../commands/eval-capture.ts';
 import { workflow_trace } from '../commands/workflow-trace.ts';
 import type { AppServices } from '../services.ts';
+import { configured_models } from './session.ts';
 import type { LiveContext } from './types.ts';
 
 async function available_models(access: ModelAccess, query: string) {
 	const terms = query.toLowerCase().split(/\s+/);
-	const configured = await access.configured();
+	const models = await configured_models(access);
 
-	const matches = configured.flatMap(({ provider }) =>
-		access
-			.models(provider)
-			.filter((model) => {
-				const text =
-					`${provider}/${model.id} ${model.name}`.toLowerCase();
+	const matches = models
+		.filter(({ provider, id, name }) => {
+			const text = `${provider}/${id} ${name}`.toLowerCase();
 
-				return terms.every((t) => text.includes(t));
-			})
-			.map((model) => `${model.name}: ${provider}/${model.id}`),
-	);
+			return terms.every((t) => text.includes(t));
+		})
+		.map(({ provider, id, name }) => `${name}: ${provider}/${id}`);
 
 	return [
 		`${matches.length} matching configured models. Narrow model_query for more.`,

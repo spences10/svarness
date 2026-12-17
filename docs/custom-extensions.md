@@ -462,6 +462,12 @@ handlers or tool hooks. `id()` and `model()` read the session ID and
 current model selection. `history()` returns a snapshot of masked user
 and assistant text, without attachments or hidden thinking.
 
+`await ctx.session.models()` returns a read-only snapshot of models
+from [configured providers](../packages/model/src/access.ts). Each has
+`provider`, `id`, `name`, supported `thinking` levels and, when known,
+`context_window` in tokens. It returns no credentials or account
+details and does not send a model request.
+
 Check for the optional services before using them:
 
 - With [Agents](agents.md), `ctx.session.agents` can list, spawn,
@@ -479,6 +485,16 @@ Check for the optional services before using them:
 [Session calls](../packages/app/src/extensions/session.ts) that run
 tools go through the usual argument checks, tool hooks and result
 limits. A blocked or failed call rejects.
+
+### Read session usage
+
+`ctx.session.usage()` returns a frozen snapshot of the current
+session’s [totals](../packages/domain/src/usage.ts): turns, model
+requests, tool calls and errors, input, output and cache-read tokens,
+`cost_usd` and `duration_ms`. It uses the same
+[summary as /usage](../packages/app/src/agent/usage.ts), including
+agent totals. Side requests contribute tokens and cost. Reading usage
+makes no model request. Switching sessions invalidates the handle.
 
 ## Provide Agents
 

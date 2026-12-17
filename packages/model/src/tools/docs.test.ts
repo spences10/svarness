@@ -74,6 +74,7 @@ test('the docs tool lists and returns the running extension API and sandbox type
 		'export type ExtensionSandboxProvider =',
 	);
 	expect(text(result)).toContain('export type ExtensionSession =');
+	expect(text(result)).toContain('export type UsageTotals =');
 	expect(text(result)).not.toContain('[truncated]');
 });
 

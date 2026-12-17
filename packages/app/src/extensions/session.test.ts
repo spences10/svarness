@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
-import { run_call } from '@svarness/model';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { run_call, type CredentialSource } from '@svarness/model';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { Settings } from '../settings/settings.svelte.ts';
 import { open_test_session } from '../test/session.ts';
 import { extension_session } from './session.ts';
@@ -41,8 +41,10 @@ test('a command reads detached, masked transcript text and the effective selecti
 		thinking: 'low',
 	});
 
+	const access = { configured: async () => [], models: () => [] };
+
 	const session = extension_session(
-		{ chat, run_call, settings, session: () => 'initial' },
+		{ chat, access, run_call, settings, session: () => 'initial' },
 		new AbortController().signal,
 	);
 
@@ -70,11 +72,15 @@ test('switching away and back cannot revive an earlier command; disposal ends th
 	} = open_test_session();
 
 	const settings = new Settings();
+	const providers = Promise.withResolvers<CredentialSource[]>();
+	const configured = vi.fn(() => providers.promise);
+	const models = vi.fn(() => []);
 
 	const open = () =>
 		extension_session(
 			{
 				chat,
+				access: { configured, models },
 				settings,
 				run_call,
 				session: () => services.current_session(),
@@ -85,12 +91,28 @@ test('switching away and back cannot revive an earlier command; disposal ends th
 	const first = open();
 	const id = first.id()!;
 	await chat.send('hello');
+	const lifetime = services.session_signal!();
+	const pending = first.models();
+	expect(configured).toHaveBeenCalledOnce();
 	services.new_session();
 	expect(() => first.history()).toThrow();
 	services.resume_session(id);
 	expect(() => first.model()).toThrow();
+	providers.resolve([
+		{ provider: 'local', source: 'stored', type: 'oauth' },
+	]);
+	await expect(pending).rejects.toBe(lifetime.reason);
+	await expect(first.models()).rejects.toBe(lifetime.reason);
+	expect(configured).toHaveBeenCalledOnce();
+	expect(models).not.toHaveBeenCalled();
 	const resumed = open();
 	expect(resumed.id()).toBe(id);
+	await expect(resumed.models()).resolves.toEqual([]);
+
+	const active = services.session_signal!();
+	configured.mockRejectedValueOnce(new Error('Private error'));
+	const closing = resumed.models();
 	close();
+	await expect(closing).rejects.toBe(active.reason);
 	expect(() => resumed.history()).toThrow();
 });

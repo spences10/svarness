@@ -1,4 +1,5 @@
 import type { ExtensionJsonObject } from './extension-api.js';
+import type { UsageTotals } from './usage.js';
 
 type SessionEvent = {
 	readonly id: string;
@@ -20,8 +21,18 @@ export type ExtensionSessionHandler<T> = (
 
 export type ExtensionSession = {
 	id(): string | undefined;
+	usage(): Readonly<UsageTotals>;
 	history(): readonly { role: 'user' | 'assistant'; text: string }[];
 	model(): { provider?: string; model?: string; thinking?: string };
+	models(): Promise<
+		readonly {
+			readonly provider: string;
+			readonly id: string;
+			readonly name: string;
+			readonly thinking: readonly string[];
+			readonly context_window?: number;
+		}[]
+	>;
 	agents?: {
 		list(): readonly {
 			name: string;
