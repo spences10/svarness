@@ -20,8 +20,8 @@ The [terminal](../apps/terminal/src/extensions/index.ts) checks the
 registers each enabled bundle. Packages with a `svarness.bundled`
 entry in the harness's own `extensions/` directory supply their switch
 ID, label, hint and source entry. The
-[build](../apps/terminal/build.ts) copies each manifest and its
-`svarness.extensions` JavaScript entries to `dist/extensions/`. For
+[build](../apps/terminal/build.ts) copies each manifest and its built
+`dist/` directory, including lazy imports, to `dist/extensions/`. For
 shipped packages with `live_tools: true`, the registry checks the
 switch when reading tools instead of skipping setup. The offline demo
 loads only shipped packages with `offline: true` and

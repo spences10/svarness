@@ -16,22 +16,26 @@ function extension_declarations() {
 	const here = import.meta.dirname;
 	const source = join(here, '../../../domain/src');
 
-	const files = existsSync(join(here, 'extension.d.ts'))
-		? [
-				join(here, 'extension.d.ts'),
-				join(here, 'extension-sandbox.d.ts'),
-			]
-		: [
-				join(source, 'extension-api.ts'),
-				join(source, 'extension-sandbox.ts'),
-			];
+	const built = existsSync(join(here, 'extension.d.ts'));
+	const files = new Set(['extension-api']);
+	const declarations: string[] = [];
 
-	return files
-		.map(
-			(file) =>
-				'```ts\n' + readFileSync(file, 'utf8').trimEnd() + '\n```',
-		)
-		.join('\n\n');
+	for (const name of files) {
+		const file = built
+			? join(here, name + '.d.ts')
+			: join(source, name + '.ts');
+
+		const code = readFileSync(file, 'utf8').trimEnd();
+
+		for (const [, dependency] of code.matchAll(
+			/from ['"]\.\/([\w-]+)\.js['"]/g,
+		))
+			files.add(dependency);
+
+		declarations.push('```ts\n' + code + '\n```');
+	}
+
+	return declarations.join('\n\n');
 }
 
 export function bundled_docs_dir(

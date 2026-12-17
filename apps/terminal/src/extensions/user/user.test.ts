@@ -469,19 +469,29 @@ test('the coding-preferences example blocks what its rules name and lets the res
 });
 
 test('the published declarations only refer to types shipped beside them', () => {
-	for (const name of ['extension-api', 'extension-sandbox']) {
-		const source = readFileSync(
-			new URL(import.meta.resolve(`@svarness/domain/${name}`)),
-			'utf8',
-		);
+	const entry = new URL(
+		import.meta.resolve('@svarness/domain/extension-api'),
+	);
 
-		expect(source).not.toMatch(/^(?:import|export) (?!type\b)/m);
+	const files = new Set([entry.href]);
+
+	for (const file of files) {
+		const source = readFileSync(new URL(file), 'utf8');
+
+		if (file === entry.href)
+			expect(source).not.toMatch(/^(?:import|export) (?!type\b)/m);
 
 		for (const [, path] of source.matchAll(
-			/^(?:import|export) type [^;]*?\bfrom ['"]([^'"]+)['"]/gm,
-		))
-			expect(path).toBe('./extension-sandbox.js');
+			/^(?:import|export) [^;]*?\bfrom ['"]([^'"]+)['"]/gm,
+		)) {
+			expect(path).toMatch(/^\.\/[\w-]+\.js$/);
+			files.add(new URL(path.replace(/\.js$/, '.ts'), entry).href);
+		}
 	}
+
+	expect(files).toContain(
+		new URL('./extension-sandbox.ts', entry).href,
+	);
 });
 
 test('an edited file loads as edited the next time, in the same process (/reload)', async () => {
