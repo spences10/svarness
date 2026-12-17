@@ -188,6 +188,10 @@ export type ExtensionContext = {
 	signal: AbortSignal;
 	readonly secrets: ExtensionSecrets;
 	readonly session?: ExtensionSession;
+	readonly replay?: {
+		turns(): string;
+		save_requested_case(): Promise<string | undefined>;
+	};
 	readonly composer?: ExtensionComposer;
 	readonly audio?: {
 		send(wav: Uint8Array, text?: string): Promise<void>;
@@ -262,15 +266,14 @@ export type ExtensionWorkflowSources = ExtensionWorkflowAdvice & {
 	readonly case_name_pattern: string;
 };
 
-export type ExtensionWorkflowProvider = {
-	description: string;
-	command(
-		args: string,
-		sources: ExtensionWorkflowSources & { turns(): string },
-	): Promise<string>;
-	advice(
-		sources: ExtensionWorkflowSources,
-	): Pick<ExtensionTool, 'description' | 'parameters' | 'run'>;
+export type ExtensionToolDescriptor = Readonly<
+	Omit<ExtensionTool, 'run'>
+> & {
+	readonly run?: never;
+};
+
+export type ExtensionReplay = ExtensionWorkflowSources & {
+	readonly tool: ExtensionToolDescriptor;
 };
 
 export type ExtensionToggle = {
@@ -312,6 +315,7 @@ export type ExtensionTool = {
 	description: string;
 	parameters: ExtensionJsonObject;
 	codemode?: 'also' | 'only';
+	inherit?: boolean;
 	group?: { name: string; summary: string };
 	run(
 		args: ExtensionJsonObject,
@@ -382,7 +386,7 @@ export type ExtensionApi = {
 	on_dispose(handler: () => void): void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
-	register_workflows(provider: ExtensionWorkflowProvider): void;
+	readonly replay?: ExtensionReplay;
 	register_agents(
 		create: (
 			support: ExtensionAgentSupport,
@@ -391,7 +395,7 @@ export type ExtensionApi = {
 	register_setting(setting: ExtensionSetting): () => string;
 	register_settings_group(group: ExtensionSettingsGroup): void;
 	open_url(url: string): Promise<boolean>;
-	register_tool(tool: ExtensionTool): void;
+	register_tool(tool: ExtensionTool | ExtensionToolDescriptor): void;
 	register_tools(tools: readonly ExtensionTool[]): void;
 	register_tool_source(
 		names: readonly string[],

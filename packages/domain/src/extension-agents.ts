@@ -1,4 +1,7 @@
-import type { ExtensionTool } from './extension-api.js';
+import type {
+	ExtensionJson,
+	ExtensionTool,
+} from './extension-api.js';
 import type {
 	AgentStatus,
 	Mail,
@@ -7,8 +10,8 @@ import type {
 	agent_post_kinds,
 } from './agents.js';
 import type {
-	PeerChannel,
 	PeerLetter,
+	SessionPeer,
 	peer_tool_names,
 } from './peer-mail.js';
 
@@ -193,17 +196,26 @@ export type ExtensionAgentSupport = {
 	with_commands: (text: string, mail: Mail) => string;
 };
 
+export type ExtensionPeerHost = {
+	self(): SessionPeer;
+	readonly queue: ExtensionInbox<PeerLetter>;
+	parse_identity(value: ExtensionJson): SessionPeer;
+	parse_letter(value: ExtensionJson): PeerLetter;
+	record(
+		local: string,
+		post: { id: string; sender: string },
+		recipient: string,
+		outcome: MailOutcome,
+	): void;
+};
+
 export type ExtensionAgentProvider = {
 	readonly tool_names: readonly string[];
 	create(host: ExtensionAgentHost): ExtensionAgentTeam;
-	peers(
-		id: () => string,
-		queue: ExtensionInbox<PeerLetter>,
-	): {
+	peers(host: ExtensionPeerHost): {
 		readonly notice: string;
-		receive(mail: PeerLetter, receipt?: ExtensionDelivery): void;
 		switch_session(active: boolean): void;
-		take(): PeerLetter[];
-		tools(channel: PeerChannel): ExtensionTool[];
+		tools(): ExtensionTool[];
+		close(): void;
 	};
 };

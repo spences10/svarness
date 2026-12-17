@@ -1,6 +1,6 @@
 import type { Conversation } from '@svarness/core';
-import type { PeerChannel } from '@svarness/domain';
-import { open_peer_channel } from '@svarness/local';
+import { peer_identity, peer_letter } from '@svarness/local';
+import * as v from 'valibot';
 import { observe_mail } from '@svarness/observability';
 import type { ExtensionAgentProvider } from '@svarness/domain/extension-api';
 import { QueuedMail } from './queued-mail.svelte.ts';
@@ -17,12 +17,13 @@ export function connect_session_peers(
 	services: AppServices,
 	provider: ExtensionAgentProvider,
 ) {
-	const inbox = provider.peers(
-		() => services.current_session(),
-		new QueuedMail(chat),
-	);
-
-	const record = observe_mail(services, 'peer');
+	const inbox = provider.peers({
+		self: () => session_peer(services),
+		queue: new QueuedMail(chat),
+		parse_identity: (value) => v.parse(peer_identity, value),
+		parse_letter: (value) => v.parse(peer_letter, value),
+		record: observe_mail(services, 'peer'),
+	});
 
 	function switch_session() {
 		const signal = services.session_signal?.();
@@ -35,42 +36,16 @@ export function connect_session_peers(
 	switch_session();
 	const notice = () => inbox.notice;
 	services.peer_notice = notice;
-	let channel: PeerChannel;
-
-	try {
-		channel = open_peer_channel(
-			() => session_peer(services),
-			(mail, id) =>
-				inbox.receive(mail, (outcome) =>
-					record(
-						mail.to,
-						{ id, sender: mail.from.id },
-						mail.to,
-						outcome,
-					),
-				),
-			(id, from, to, outcome) =>
-				record(from, { id, sender: from }, to, outcome),
-		);
-	} catch (error) {
-		const unavailable = async () => {
-			throw new Error(
-				`Session messaging unavailable: ${error instanceof Error ? error.message : String(error)}`,
-			);
-		};
-
-		channel = { list: unavailable, send: unavailable, close() {} };
-	}
 
 	return {
-		tools: () => inbox.tools(channel),
+		tools: () => inbox.tools(),
 		close: () => {
 			if (services.peer_notice === notice)
 				delete services.peer_notice;
 			services
 				.session_signal?.()
 				?.removeEventListener('abort', switch_session);
-			channel.close();
+			inbox.close();
 		},
 	};
 }

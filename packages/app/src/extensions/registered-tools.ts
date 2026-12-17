@@ -1,4 +1,7 @@
-import type { ExtensionTool } from '@svarness/domain/extension-api';
+import type {
+	ExtensionTool,
+	ExtensionToolDescriptor,
+} from '@svarness/domain/extension-api';
 import { built_in_tool_names } from '@svarness/model';
 
 type ToolSource = {
@@ -18,6 +21,10 @@ const duplicate_tool = (name: string) =>
 export class RegisteredTools {
 	readonly #files: readonly { tools: RegisteredTools }[];
 	#fixed: ExtensionTool[] = [];
+	readonly #descriptors = new WeakMap<
+		ExtensionToolDescriptor,
+		ExtensionTool
+	>();
 	#sources: ToolSource[] = [];
 
 	constructor(files: readonly { tools: RegisteredTools }[]) {
@@ -48,10 +55,37 @@ export class RegisteredTools {
 		return !this.#fixed.length && !this.#sources.length;
 	}
 
-	update(tools: readonly ExtensionTool[], append = false) {
+	host(
+		descriptor: ExtensionToolDescriptor,
+		run: ExtensionTool['run'],
+	) {
+		this.#descriptors.set(descriptor, {
+			...structuredClone(descriptor),
+			run,
+		});
+	}
+
+	registered(descriptor: ExtensionToolDescriptor) {
+		const bound = this.#descriptors.get(descriptor);
+
+		if (bound && this.#fixed.includes(bound)) return this.#fixed;
+	}
+
+	update(
+		tools: readonly (ExtensionTool | ExtensionToolDescriptor)[],
+		append = false,
+	) {
 		const next = append ? [...this.#fixed] : [];
 
-		for (const tool of tools) next.push(offered_tool(tool));
+		for (const tool of tools) {
+			const entry = tool.run
+				? offered_tool(tool)
+				: this.#descriptors.get(tool);
+
+			if (!entry) throw new Error('Unknown tool descriptor.');
+			next.push(entry);
+		}
+
 		this.check(next);
 		this.#fixed = next;
 	}

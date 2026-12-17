@@ -1,13 +1,8 @@
 import type { Conversation } from '@svarness/core';
-import {
-	workflow_advice_name,
-	workflow_tool_name,
-} from '@svarness/domain';
 import type {
-	ExtensionApi,
+	ExtensionContext,
+	ExtensionReplay,
 	ExtensionTool,
-	ExtensionWorkflowAdvice,
-	ExtensionWorkflowProvider,
 } from '@svarness/domain/extension-api';
 import { case_name_pattern } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
@@ -100,8 +95,17 @@ export function create_workflow(
 	if (!live.workflow) return;
 	const session = live.workflow;
 	const host = workflow_host(live, session);
+	const tool = evals.session_workflow(host, session.access);
+	const { name, description, parameters } = tool;
 
-	const advice: ExtensionWorkflowAdvice = {
+	const replay: ExtensionReplay = {
+		tool: {
+			name,
+			description,
+			parameters: structuredClone(parameters),
+			inherit: false,
+		},
+		case_name_pattern: case_name_pattern.source,
 		get model_history() {
 			const { log } = session;
 
@@ -126,71 +130,26 @@ export function create_workflow(
 		},
 	};
 
-	return {
-		advice,
-		replay: evals.session_workflow(host, live.workflow.access),
-	};
+	return { replay, run: tool.run.bind(tool) };
 }
 
-function workflow_sources(advice?: ExtensionWorkflowAdvice) {
+export function command_replay(
+	name: string,
+	args: string,
+	signal: AbortSignal,
+	{ chat, services }: { chat: Conversation; services?: AppServices },
+): NonNullable<ExtensionContext['replay']> {
 	return {
-		case_name_pattern: case_name_pattern.source,
-		eval_advice: advice?.eval_advice?.bind(advice),
-		get model_history() {
-			return advice?.model_history?.bind(advice);
+		turns() {
+			signal.throwIfAborted();
+
+			return eval_turns(chat.turns, chat.redact);
+		},
+		async save_requested_case() {
+			signal.throwIfAborted();
+
+			if (name === 'eval')
+				return save_requested_case(args, chat, services);
 		},
 	};
-}
-
-export function workflow_registration(
-	api: Pick<
-		ExtensionApi,
-		'register_command' | 'register_tool_source'
-	>,
-	provider: ExtensionWorkflowProvider,
-	service: ReturnType<typeof create_workflow>,
-	current?: () =>
-		| { chat: Conversation; services?: AppServices }
-		| undefined,
-) {
-	const tools = service && [
-		{
-			...provider.advice(workflow_sources(service.advice)),
-			name: workflow_advice_name,
-		},
-		service.replay,
-	];
-
-	api.register_tool_source(
-		[workflow_advice_name, workflow_tool_name],
-		() => tools ?? [],
-	);
-	api.register_command({
-		name: 'eval',
-		description: provider.description,
-		changes: true,
-		takes_args: true,
-		async run(args, { signal }) {
-			const session = current?.();
-
-			if (!session) throw new Error('Evals are unavailable.');
-			const { chat, services } = session;
-			signal.throwIfAborted();
-			const saved = await save_requested_case(args, chat, services);
-
-			if (saved !== undefined) return saved;
-			signal.throwIfAborted();
-
-			return provider.command(args, {
-				...workflow_sources(service?.advice),
-				turns: () => {
-					signal.throwIfAborted();
-
-					return eval_turns(chat.turns, chat.redact);
-				},
-			});
-		},
-	});
-
-	return tools && { tools };
 }

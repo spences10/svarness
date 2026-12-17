@@ -33,7 +33,6 @@ export type TeamOptions = Pick<
 	| 'ask_merge'
 	| 'current'
 	| 'mail_history'
-	| 'failure_wait_ms'
 > & {
 	parent: ConversationOptions;
 	model_for?: ModelFor;
@@ -111,7 +110,10 @@ export function agent_options(
 		recall: keep.has('recall') ? parent.recall : undefined,
 		extra_tools:
 			keep.has('extensions') && !workspace
-				? parent.extra_tools
+				? () =>
+						(parent.extra_tools?.() ?? []).filter(
+							(tool) => tool.inherit !== false,
+						)
 				: () => [],
 		sources: [],
 	};

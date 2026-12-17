@@ -20,12 +20,6 @@ export const peer_tool_names = {
 	inbox: 'session_inbox',
 } as const;
 
-export type PeerChannel = {
-	list(signal: AbortSignal): Promise<SessionPeer[]>;
-	send(to: string, text: string, signal: AbortSignal): Promise<void>;
-	close(): void;
-};
-
 export type MentionTarget = {
 	name: string;
 	kind: string;

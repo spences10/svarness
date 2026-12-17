@@ -406,9 +406,13 @@ returns the [provider](../packages/domain/src/extension-agents.ts):
   The team schedules its turns and sends messages through the host's
   queue. Worktrees and optional sandbox providers return workspace
   handles, not credentials or the underlying workspace tools.
-- `peers(id, queue)` supplies a live inbox. The host opens and closes
-  the peer channel and reports session changes. The inbox delivers a
-  letter to the queue or consumes it before steering, not both.
+- `peers(host)` supplies an inbox and its transport. Use `host.self()`
+  for the current identity, `host.parse_identity` and
+  `host.parse_letter` for received data, `host.queue` for delivery and
+  `host.record` for receipts. The
+  [host](../packages/app/src/agent/session-peers.ts) signals session
+  changes with `switch_session(active)` and calls `close()` on
+  disconnect.
 
 The [host](../packages/app/src/agent/slot.ts) retains model selection,
 execution, session IDs and persistence. Register the picker command
@@ -435,27 +439,22 @@ Agents. Register its slash command separately. See the
 
 ## Provide Workflows
 
-Call `api.register_workflows(provider)` during setup. One provider
-owns `/eval` and, in a live session, `workflow_advice` and `workflow`.
-Unloading the file removes all three. See the
-[public types](../packages/domain/src/extension-api.ts).
+Register commands and tools with `api.register_command` and
+`api.register_tool`. The extension owns the command name, argument
+handling, help and advice tool. In a live session, `api.replay`
+exposes `case_name_pattern`, `eval_advice(name?)` and, when available,
+`model_history()`. These read results without starting a trial.
 
-- `description` appears in the command picker.
-- `command(args, sources)` returns the text for a user command.
-  `sources.turns()` lists masked previews of turns with retained
-  edits.
-- `advice(sources)` returns the description, parameters and handler
-  for `workflow_advice`. Both callbacks receive `case_name_pattern`
-  and, when available, `eval_advice(name?)` and `model_history()`.
-  These read project comparisons and workspace history without running
-  a trial.
+Pass `api.replay.tool` directly to `api.register_tool` to offer the
+[replay tool](../packages/eval/src/workflow.ts). The descriptor has no
+run method. Only the file that obtained it can register it. The host
+handles tool hooks, trust and model access.
 
-The [host](../packages/app/src/extensions/workflow.ts) handles a valid
-`/eval save` request from the original user arguments before calling
-provider code. A provider's return value is text, not another command.
-Neither callback receives a capture or replay function. The host owns
-[replay execution](../packages/eval/src/workflow.ts), including trust
-checks and model access.
+During a command, `ctx.replay?.turns()` lists masked previews of turns
+with retained edits. `await ctx.replay?.save_requested_case()` saves
+only when the user invoked `/eval save` with valid arguments. The
+[host](../packages/app/src/extensions/workflow.ts) uses the original
+command arguments, not extension output.
 
 ## Edit the composer and handle keys
 
@@ -565,7 +564,8 @@ its scope. This does not isolate code running as you. The
   [`shown` text](../packages/core/src/extra-tools.ts) for the reply.
   [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
   to scripts too (`codemode: 'also'`) or only to scripts
-  (`codemode: 'only'`).
+  (`codemode: 'only'`). Set `inherit: false` to keep the tool out of
+  child conversations in the same checkout.
 - `api.interactive` is false in print mode, including piped input. A
   tool source can return `[]` when it needs a live terminal.
 - Inside `run`, `api.ui(signal)` gives the tool the same prompts as

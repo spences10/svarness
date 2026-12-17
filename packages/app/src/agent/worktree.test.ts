@@ -43,7 +43,7 @@ test("a sandbox replaces every port and leaves none of the parent's", () => {
 	expect(options.extra_tools?.()).toEqual([]);
 });
 
-test('an agent in its own checkout has no extension tools, the parent has', () => {
+test('agents inherit shareable tools only in the parent checkout', () => {
 	const tool = {
 		name: 'x',
 		description: '',
@@ -51,11 +51,17 @@ test('an agent in its own checkout has no extension tools, the parent has', () =
 		run: async () => ({ text: '' }),
 	};
 
-	const parent = { model, extra_tools: () => [tool] };
+	const parent = {
+		model,
+		extra_tools: () => [
+			tool,
+			{ ...tool, name: 'local', inherit: false },
+		],
+	};
 
-	expect(
-		agent_options(parent, { name: 'a' }).extra_tools!(),
-	).toHaveLength(1);
+	expect(agent_options(parent, { name: 'a' }).extra_tools!()).toEqual(
+		[tool],
+	);
 	expect(
 		agent_options(parent, { name: 'a' }, undefined, {
 			writer: memory_writer().writer,
