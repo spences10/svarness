@@ -19,6 +19,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/extensions/
+
+      - name: Verify the host checkout has no extension source
+        run: test ! -e extensions
 
       - uses: pnpm/action-setup@v6
 
@@ -50,14 +59,58 @@ jobs:
           SVARNESS_DB_PATH: ':memory:'
         run: |
           set -euo pipefail
-          tarball_dir="$(mktemp -d)"
+          tarball_dir="$RUNNER_TEMP/packed-cli"
+          mkdir "$tarball_dir"
           install_dir="$(mktemp -d)"
           (cd apps/terminal && pnpm pack --pack-destination "$tarball_dir")
           cd "$install_dir"
           npm init -y > /dev/null
           npm install "$tarball_dir"/svarness-*.tgz
+          node "$GITHUB_WORKSPACE/tools/checks/extension-ci.ts" host "$install_dir"
           npx svarness --help 2> "$install_dir/stderr.txt" > /dev/null
           test ! -s "$install_dir/stderr.txt"
           npx svarness --smoke
           npx svarness eval --help | grep -q 'svarness eval run'
           test -f node_modules/svarness/dist/eval-checks/file-text.js
+
+      - name: Check both sides of the extension boundary
+        env:
+          SVARNESS_REVIEW_BASE:
+            ${{ github.event.pull_request.base.sha ||
+            github.event.before }}
+        run: |
+          git sparse-checkout disable
+          pnpm run check:boundaries
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packed-cli
+          path: ${{ runner.temp }}/packed-cli/*.tgz
+          if-no-files-found: error
+
+  extensions:
+    needs: ci
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.node-version
+            /extensions/
+            /tools/checks/files.ts
+            /tools/checks/extension-ci.ts
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packed-cli
+          path: ${{ runner.temp }}/packed-cli
+
+      - name: Typecheck, build and test independent packages
+        run:
+          node tools/checks/extension-ci.ts extensions
+          "$RUNNER_TEMP/packed-cli"

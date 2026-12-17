@@ -2,8 +2,9 @@ import { lstatSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { top_level_names } from '../../../tools/checks/declarations.ts';
 import {
-	eval_fixture,
-	source_files,
+	boundary_files,
+	boundary_path,
+	extension_package,
 	test_file,
 } from '../../../tools/checks/files.ts';
 import { vendored_paths } from '../../../tools/checks/policy.ts';
@@ -11,24 +12,14 @@ import { oversized } from '../../../tools/checks/size.ts';
 import { script_regions } from '../../../tools/checks/source.ts';
 import { test_windows } from '../../../tools/checks/test-copies.ts';
 
-const roots = ['apps', 'packages', 'tools', 'scripts'];
-
 export function project_path(root: string, path: string) {
 	const file = relative(root, resolve(root, path));
 
 	if (
-		!roots.includes(file.split('/')[0]) ||
-		!/\.(?:[jt]sx?|svelte)$/.test(file)
+		boundary_path(file) &&
+		!vendored_paths.some((p) => file.startsWith(p))
 	)
-		return;
-
-	if (
-		eval_fixture.test(file) ||
-		vendored_paths.some((p) => file.startsWith(p))
-	)
-		return;
-
-	return file;
+		return file;
 }
 
 function parsed_items<T>(file: string, parse: () => T[]): T[] {
@@ -83,6 +74,9 @@ export function review_source(
 	text: string,
 	stamp?: string,
 ) {
+	const separate =
+		extension_package(file) || /\.(?:json|yaml)$/.test(file);
+
 	let names: ReturnType<typeof owner_names> | undefined;
 	let windows: ReturnType<typeof copies> | undefined;
 
@@ -92,9 +86,13 @@ export function review_source(
 		stamp,
 		sizes: () => parsed_items(file, () => oversized(file, text)),
 		names: () =>
-			(names ??= parsed_items(file, () => owner_names(file, text))),
+			(names ??= separate
+				? []
+				: parsed_items(file, () => owner_names(file, text))),
 		windows: () =>
-			(windows ??= parsed_items(file, () => copies(file, text))),
+			(windows ??= separate
+				? []
+				: parsed_items(file, () => copies(file, text))),
 	};
 }
 
@@ -108,35 +106,25 @@ export function project_snapshot(
 ): Sources {
 	const files: Sources = new Map();
 
-	for (const group of roots) {
-		const directory = resolve(root, group);
+	for (const file of boundary_files(root)) {
+		if (!project_path(root, file)) continue;
+		const path = resolve(root, file);
 
-		if (
-			!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()
-		)
-			continue;
+		const stat = lstatSync(path, {
+			throwIfNoEntry: false,
+			bigint: true,
+		});
 
-		for (const path of source_files(directory)) {
-			const file = project_path(root, path);
+		if (!stat?.isFile()) continue;
+		const stamp = `${stat.ino}:${stat.ctimeNs}:${stat.size}`;
+		const old = previous.get(file);
 
-			if (!file) continue;
-
-			const stat = lstatSync(path, {
-				throwIfNoEntry: false,
-				bigint: true,
-			});
-
-			if (!stat?.isFile()) continue;
-			const stamp = `${stat.ino}:${stat.ctimeNs}:${stat.size}`;
-			const old = previous.get(file);
-
-			if (old?.stamp === stamp) files.set(file, old);
-			else
-				files.set(
-					file,
-					review_source(file, readFileSync(path, 'utf8'), stamp),
-				);
-		}
+		if (old?.stamp === stamp) files.set(file, old);
+		else
+			files.set(
+				file,
+				review_source(file, readFileSync(path, 'utf8'), stamp),
+			);
 	}
 
 	return files;

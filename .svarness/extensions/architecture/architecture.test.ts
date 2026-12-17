@@ -10,7 +10,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import type { ExtensionTool, ExtensionToolCall } from 'svarness';
+import type { ExtensionContext, ExtensionTool } from 'svarness';
+import type { HookedCall } from '../../../packages/domain/src/contracts.ts';
+import { extension_tool_hooks } from '../../../packages/app/src/extensions/tool-hooks.ts';
 import { is, string } from 'valibot';
 import architecture, { type Hooks } from './index.ts';
 
@@ -44,15 +46,29 @@ async function workspace(t: TestContext, policy?: string) {
 		},
 	});
 
+	// SAFETY: the architecture hooks use only cancellation and notifications.
 	const ctx = {
-		ui: { notify: (text: string) => notices.push(text) },
-	};
+		signal,
+		ui: {
+			notify(text: string) {
+				notices.push(text);
+			},
+		},
+	} as ExtensionContext;
 
-	const before = async (call: ExtensionToolCall) => {
-		const result = await hooks.tool_call!(call, ctx);
+	const pipeline = extension_tool_hooks(
+		[
+			{
+				file: 'architecture',
+				calls: [hooks.tool_call!],
+				results: [hooks.tool_result!],
+			},
+		],
+		async () => {},
+		() => ctx,
+	);
 
-		if (result?.block) return result.reason ?? 'Blocked';
-	};
+	const before = (call: HookedCall) => pipeline.before!(call, signal);
 
 	return {
 		cwd,
@@ -66,11 +82,8 @@ async function workspace(t: TestContext, policy?: string) {
 		before,
 		write: (path: string, contents: string) =>
 			before({ name: 'write_file', input: { path, contents } }),
-		after: async (call: ExtensionToolCall, is_error = false) => {
-			const result = { ...call, text: 'output', is_error };
-
-			return (await hooks.tool_result!(result, ctx))?.text;
-		},
+		after: (call: HookedCall, is_error = false) =>
+			pipeline.after!(call, { text: 'output', is_error }, signal),
 		lookup: (path: string, topic: string) =>
 			tools.get('review_architecture')!.run({ path, topic }, signal),
 	};
@@ -104,7 +117,72 @@ await test('a standalone copy runs another project’s policy without this repos
 	contains(await write(file, 'duplicate'), 'Reuse the library.');
 });
 
+await test('identical concurrent commands keep separate reports through cloned hook inputs', async (t) => {
+	const { before, after } = await workspace(
+		t,
+		`
+		export default () => {
+			let count = 0;
+			return {
+				before_shell() {
+					const note = 'Review ' + ++count;
+					return () => ({ notes: [note], issues: [] });
+				},
+			};
+		};
+	`,
+	);
+
+	const input = { command: 'generate' };
+	const first = { name: 'run_command', input };
+	const second = { ...first };
+	await Promise.all([before(first), before(second)]);
+	contains(await after(second), 'Review 2');
+	contains(await after(first), 'Review 1');
+	assert.equal(await after(first), undefined);
+});
+
 const path = 'packages/app/src/queue.ts';
+
+await test('file and shell edits use the same extension policy and mixed changes only advise', async (t) => {
+	const { seed, write, before, after, report } = await workspace(t);
+	const entry = 'extensions/notes/src/index.ts';
+	const manifest = 'extensions/notes/package.json';
+	seed(manifest, JSON.stringify({ name: 'note-tools' }));
+	contains(
+		await write(entry, "import '@svarness/core';"),
+		'public svarness',
+	);
+	contains(await write(path, "import 'note-tools';"), 'independent');
+	contains(
+		await write(
+			manifest,
+			JSON.stringify({
+				name: 'note-tools',
+				devDependencies: { svarness: 'workspace:*' },
+			}),
+		),
+		'workspace dependencies',
+	);
+	const ok = "import type { ExtensionApi } from 'svarness';";
+	assert.equal(await write(entry, ok), undefined);
+	assert.equal(await report([entry]), undefined);
+	contains(await report([entry, path]), 'Host and extension changes');
+
+	const command = {
+		name: 'run_command',
+		input: { command: 'generate' },
+	};
+
+	await before(command);
+	seed(path, 'export {};');
+	seed(entry, "import '../../../packages/domain';");
+	const result = await after(command);
+	contains(result, 'inside their package');
+	contains(result, 'Host and extension changes');
+	seed(entry, ok);
+	assert.equal(await report([entry]), undefined);
+});
 
 await test('finds a possible owner before writing and stops a duplicate even in a short file', async (t) => {
 	const { seed, write, lookup, before } = await workspace(t);

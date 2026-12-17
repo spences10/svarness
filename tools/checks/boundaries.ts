@@ -17,6 +17,7 @@ import {
 	is_runtime_builtin,
 	package_of,
 } from './externals.ts';
+import { extension_issues } from './extension-boundaries.ts';
 import { file_name_issues } from './filenames.ts';
 import {
 	all_files,
@@ -25,6 +26,10 @@ import {
 	test_file,
 } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
+import { manifest_schema, type Manifest } from './manifests.ts';
+
+export type { Manifest } from './manifests.ts';
+
 import { naming_issues } from './naming.ts';
 import {
 	effect_exempt,
@@ -43,7 +48,7 @@ import {
 	type Oversized,
 	type SizeBaseline,
 } from './size.ts';
-import { collect_imports } from './source.ts';
+import { collect_imports, type SourceImport } from './source.ts';
 import {
 	nested_ternary_lines,
 	nested_ternary_message,
@@ -53,21 +58,6 @@ import { test_windows } from './test-copies.ts';
 const policies = new Map<string, PackagePolicy>(
 	Object.entries(package_policy),
 );
-
-const dependency_map = v.optional(v.record(v.string(), v.string()));
-
-const manifest_schema = v.object({
-	name: v.string(),
-	exports: v.optional(
-		v.union([v.string(), v.record(v.string(), v.unknown())]),
-	),
-	dependencies: dependency_map,
-	devDependencies: dependency_map,
-	optionalDependencies: dependency_map,
-	peerDependencies: dependency_map,
-});
-
-export type Manifest = v.InferOutput<typeof manifest_schema>;
 
 type Package = {
 	path: string;
@@ -299,6 +289,7 @@ function package_files(root: string, path: string) {
 }
 
 type Inspected = {
+	imports: Map<string, SourceImport[]>;
 	issues: BoundaryIssue[];
 	too_long: Oversized[];
 	owned: string[];
@@ -321,6 +312,7 @@ function inspect_file(
 
 	try {
 		imports = collect_imports(file, text);
+		into.imports.set(name, imports);
 	} catch (error) {
 		report(1, `Could not parse imports: ${String(error)}`);
 
@@ -355,7 +347,12 @@ function inspect_file(
 			into.drift,
 		);
 
-	check_imports(context, file, imports, report);
+	check_imports(
+		context,
+		file,
+		imports.filter((entry) => !entry.asset),
+		report,
+	);
 }
 
 export function inspect_boundaries(
@@ -369,6 +366,7 @@ export function inspect_boundaries(
 	);
 
 	const inspected: Inspected = {
+		imports: new Map(),
 		issues: [],
 		too_long: [],
 		owned: [],
@@ -425,6 +423,7 @@ export function inspect_boundaries(
 	}
 
 	const { issues, too_long, owned } = inspected;
+	issues.push(...extension_issues(root, inspected.imports));
 	issues.push(...size_issues(too_long, size_baseline));
 	issues.push(...prefix_group_issues(owned));
 

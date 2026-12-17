@@ -225,7 +225,9 @@ test('hook listeners cannot change the call seen by other listeners or the tool'
 			return { text: 'original' };
 		}),
 	);
-	owner.on('tool_call', (call) => {
+	let token: object | undefined;
+	owner.on('tool_call', (call, ctx) => {
+		token = ctx.call_token;
 		call.name = 'different';
 
 		if (Array.isArray(call.input.nested))
@@ -248,7 +250,10 @@ test('hook listeners cannot change the call seen by other listeners or the tool'
 			)
 				return { block: true, reason: 'Denied' };
 		});
-		api.on('tool_result', (result) => {
+		api.on('tool_result', (result, ctx) => {
+			expect(token).toBeDefined();
+			expect(Object.isFrozen(token)).toBe(true);
+			expect(ctx.call_token).toBe(token);
 			seen.push(result);
 		});
 	});

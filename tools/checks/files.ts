@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
+import { basename, extname, relative, resolve } from 'node:path';
 
 export const test_file = /\.(test|spec)\.[jt]sx?$/;
 
@@ -30,20 +30,74 @@ export function all_files(directory: string): string[] {
 }
 
 export function source_files(directory: string): string[] {
-	if (!existsSync(directory)) return [];
+	return all_files(directory).filter((path) =>
+		['.ts', '.tsx', '.js', '.jsx', '.svelte'].includes(extname(path)),
+	);
+}
 
-	return readdirSync(directory, { withFileTypes: true }).flatMap(
-		(entry) => {
-			if (ignored.has(entry.name)) return [];
-			const path = resolve(directory, entry.name);
+const host_roots = ['apps', 'packages', 'scripts', 'tools'];
 
-			if (entry.isDirectory()) return source_files(path);
+export function extension_package(file: string) {
+	const [group, folder, entry] = file.split('/');
 
-			return ['.ts', '.tsx', '.js', '.jsx', '.svelte'].includes(
-				extname(path),
-			)
-				? [path]
-				: [];
-		},
+	if (group === 'extensions' && folder && entry)
+		return group + '/' + folder;
+}
+
+export function extension_directories(root: string) {
+	const base = resolve(root, 'extensions');
+
+	if (!existsSync(base)) return [];
+
+	return readdirSync(base, { withFileTypes: true })
+		.filter(
+			(entry) => entry.isDirectory() && entry.name !== 'node_modules',
+		)
+		.map((entry) => 'extensions/' + entry.name);
+}
+
+export function boundary_path(file: string) {
+	if (eval_fixture.test(file)) return false;
+
+	if (file === 'pnpm-workspace.yaml') return true;
+	const [group] = file.split('/');
+
+	if (
+		file.includes('/') &&
+		!host_roots.includes(group) &&
+		!extension_package(file)
+	)
+		return false;
+
+	return (
+		/\.(?:[cm]?[jt]sx?|svelte)$/.test(file) ||
+		/^(?:package|tsconfig(?:\..+)?)\.json$/.test(basename(file))
+	);
+}
+
+export function boundary_files(root: string) {
+	const files = readdirSync(root, { withFileTypes: true })
+		.filter((entry) => entry.isFile())
+		.map((entry) => entry.name);
+
+	for (const group of [...host_roots, ...extension_directories(root)])
+		for (const path of all_files(resolve(root, group)))
+			files.push(relative(root, path));
+
+	return files.filter(boundary_path);
+}
+
+export const mixed_review =
+	'Host and extension changes: review the public API separately from the feature. See .agents/skills/extension-boundaries/SKILL.md.';
+
+export function mixed_changes(files: readonly string[]) {
+	return (
+		files.some(extension_package) &&
+		files.some(
+			(file) =>
+				!extension_package(file) &&
+				(host_roots.includes(file.split('/')[0]) ||
+					boundary_path(file)),
+		)
 	);
 }

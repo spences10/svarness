@@ -9,6 +9,7 @@ import type {
 import create_project from './policy.ts';
 
 type NotificationContext = {
+	readonly call_token?: object;
 	ui: Pick<ExtensionContext['ui'], 'notify'>;
 };
 
@@ -45,6 +46,7 @@ export type Architecture = {
 	): { block: boolean; text: string } | undefined;
 	before_shell(): () => { notes: string[]; issues: string[] };
 	unresolved(): string[];
+	review_changes?(paths: readonly string[]): string | undefined;
 };
 
 function report_text(
@@ -71,7 +73,7 @@ export default function architecture(api: ArchitectureApi) {
 	const project = create_project(api.cwd);
 
 	const reports = new WeakMap<
-		ExtensionJsonObject,
+		object,
 		ReturnType<Architecture['before_shell']>
 	>();
 
@@ -108,11 +110,11 @@ export default function architecture(api: ArchitectureApi) {
 		},
 	});
 
-	api.on('tool_call', ({ name, input }) => {
+	api.on('tool_call', ({ name, input }, { call_token = input }) => {
 		if (!api.trusted()) return;
 
 		if (name === 'run_command') {
-			reports.set(input, project.before_shell());
+			reports.set(call_token, project.before_shell());
 
 			return;
 		}
@@ -131,15 +133,16 @@ export default function architecture(api: ArchitectureApi) {
 
 		if (result?.block) return { block: true, reason: result.text };
 
-		reports.set(input, () => ({
+		reports.set(call_token, () => ({
 			notes: result?.text ? [result.text] : [],
 			issues: project.unresolved(),
 		}));
 	});
 
 	api.on('tool_result', ({ name, input, text, is_error }, ctx) => {
-		const report = reports.get(input);
-		reports.delete(input);
+		const call_token = ctx.call_token ?? input;
+		const report = reports.get(call_token);
+		reports.delete(call_token);
 
 		if (
 			!report ||
@@ -158,13 +161,16 @@ export default function architecture(api: ArchitectureApi) {
 		if (replacement) return { text: replacement };
 	});
 
-	api.on('files_changed', () => {
+	api.on('files_changed', ({ files }) => {
 		if (!api.trusted()) return;
 		const issues = project.unresolved();
+		const note = project.review_changes?.(files);
 
 		if (issues.length)
-			return ['*Unresolved architecture review*', ...issues].join(
-				'\n',
-			);
+			issues.unshift('*Unresolved architecture review*');
+
+		if (note) issues.push(note);
+
+		if (issues.length) return issues.join('\n');
 	});
 }

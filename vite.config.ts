@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite-plus';
 import { projects } from './tools/vitest/projects.ts';
 
+const standalone_extensions = 'extensions/**';
+
 const not_owned = [
+	standalone_extensions,
 	'.claude/**',
 	'**/.svelte-kit/**',
 	'tools/oxlint/anti-slop/**',
@@ -40,6 +43,7 @@ export default defineConfig({
 		proseWrap: 'always',
 		svelte: true,
 		ignorePatterns: [
+			standalone_extensions,
 			'pnpm-lock.yaml',
 			'**/.svelte-kit/**',
 			'apps/reels/recordings/*.json',
