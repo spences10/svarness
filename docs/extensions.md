@@ -17,7 +17,11 @@ rules.
 
 The [terminal](../apps/terminal/src/extensions/index.ts) checks the
 [F2 switches](settings.md#extensions), creates shared services and
-registers each enabled bundle. The
+registers each enabled bundle. Packages with a `svarness.bundled`
+entry in the harness's own `extensions/` directory supply their switch
+ID, label, hint and source entry. The
+[build](../apps/terminal/build.ts) copies each manifest and its
+`svarness.extensions` JavaScript entries to `dist/extensions/`. The
 [file loader](../apps/terminal/src/extensions/user/index.ts) checks
 switches by absolute path for loose files and by scope, package name
 and relative path for

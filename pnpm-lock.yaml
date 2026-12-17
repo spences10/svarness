@@ -583,9 +583,6 @@ importers:
       '@svarness/local':
         specifier: workspace:*
         version: link:../../packages/local
-      '@svarness/lsp':
-        specifier: workspace:*
-        version: link:../../extensions/lsp
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -723,13 +720,7 @@ importers:
         version: link:../../packages/test-support
 
   extensions/lsp:
-    dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
+    devDependencies:
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)

@@ -1,14 +1,27 @@
 {
 	"name": "@svarness/lsp",
+	"version": "0.1.0",
 	"private": true,
+	"files": [
+		"dist"
+	],
 	"type": "module",
-	"exports": {
-		".": "./src/index.ts"
+	"scripts": {
+		"build": "vp pack --no-config src/extension.ts",
+		"prepack": "pnpm run build"
 	},
-	"scripts": {},
-	"dependencies": {
-		"@svarness/core": "workspace:*",
-		"@svarness/domain": "workspace:*",
+	"devDependencies": {
 		"valibot": "catalog:"
+	},
+	"svarness": {
+		"extensions": [
+			"./dist/extension.mjs"
+		],
+		"bundled": {
+			"id": "lsp",
+			"label": "Language servers",
+			"hint": "Offer code navigation tools and check changed files for diagnostics.",
+			"source": "./src/extension.ts"
+		}
 	}
 }

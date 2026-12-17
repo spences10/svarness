@@ -1,5 +1,4 @@
-import { transcript_text } from '@svarness/core';
-import type { JsonObject } from '@svarness/domain';
+import type { ExtensionJsonObject } from 'svarness';
 import {
 	mkdir,
 	mkdtempDisposable,
@@ -93,7 +92,11 @@ function session(
 	return { s, client, created };
 }
 
-const run = (s: LspSession, name: string, args: JsonObject) =>
+const run = (
+	s: LspSession,
+	name: string,
+	args: ExtensionJsonObject,
+) =>
 	lsp_tools(s)
 		.find((t) => t.name === name)!
 		.run(args, new AbortController().signal);
@@ -262,17 +265,19 @@ test('a missing server is reported once, with how to install it', async () => {
 test('the report names changed files that have a server and checks them', async () => {
 	const { s } = session({ '/w/a.ts': 'ERROR', '/w/b.ts': 'ok' });
 
-	const text = await report_changes(
+	const report = await report_changes(
 		s,
 		['a.ts', '/w/b.ts', 'notes.md', 'a.ts'],
 		new AbortController().signal,
 	);
 
-	expect(text).toContain(
-		'Language server diagnostics for the changed files',
-	);
-	expect(text).toContain('2 files · 1 with diagnostics · 1 clean');
-	expect(text).not.toContain('notes.md');
+	expect(report?.counts).toMatchObject({
+		files: 2,
+		found: 1,
+		clean: 1,
+	});
+	expect(report?.sections.details).toContain('/w/a.ts');
+	expect(report?.sections.details).not.toContain('notes.md');
 });
 
 test('the report has nothing to say for files without a server', async () => {
@@ -291,9 +296,9 @@ test('the report has nothing to say for files without a server', async () => {
 test('the report mentions a missing server once, then stays quiet', async () => {
 	const { s } = missing_server();
 
-	expect(await report_changes(s, ['a.ts'], signal)).toContain(
-		'was not found on PATH',
-	);
+	expect(
+		(await report_changes(s, ['a.ts'], signal))?.sections.warnings[0],
+	).toContain('was not found on PATH');
 	expect(await report_changes(s, ['a.ts'], signal)).toBeUndefined();
 });
 
@@ -317,7 +322,7 @@ function offline_session() {
 }
 
 test('an unavailable server counts each path and has one explanation in both reports', async () => {
-	const text = await report_changes(
+	const report = await report_changes(
 		offline_session(),
 		[...paths, 'notes.md'],
 		signal,
@@ -325,13 +330,19 @@ test('an unavailable server counts each path and has one explanation in both rep
 
 	const tool = summarize(await check_files(offline_session(), paths));
 
-	expect(text).toContain('4 files · 1 clean · 3 failed');
+	expect(report?.counts).toMatchObject({
+		files: 4,
+		clean: 1,
+		failed: 3,
+	});
 	expect(tool).toContain(
 		'Checked 4 file(s): 0 with diagnostics, 1 clean, 3 failed',
 	);
 
 	for (const body of [
-		transcript_text({ role: 'assistant', text: text! }),
+		[report!.sections.details, ...report!.sections.warnings].join(
+			'\n',
+		),
 		tool,
 	]) {
 		expect(body.match(/offline/g)).toHaveLength(1);
@@ -351,16 +362,21 @@ test('quiet failures still count alongside ordered results and other unavailable
 		await report_changes(s, ['two.ts', 'three.ts'], signal),
 	).toBeUndefined();
 
-	const text = await report_changes(
+	const report = await report_changes(
 		s,
 		['ERROR.svelte', ...paths, 'x.py', 'SILENT.svelte'],
 		signal,
 	);
 
-	expect(text).toContain(
-		'7 files · 1 with diagnostics · 1 clean · 4 failed · 1 incomplete',
-	);
-	expect(text).toMatch(
+	expect(report?.counts).toEqual({
+		files: 7,
+		found: 1,
+		clean: 1,
+		failed: 4,
+		incomplete: 1,
+	});
+	const text = report!.sections.warnings.join('\n');
+	expect(report!.sections.details).toMatch(
 		/3:5 error \[ts\]: bad[\s\S]+App.svelte: no diagnostics[\s\S]+SILENT.svelte: validation incomplete/,
 	);
 	expect(text).toContain(

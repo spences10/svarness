@@ -14,6 +14,7 @@ import { settings_store } from '../test/settings.ts';
 import {
 	ask_user,
 	extension_tools,
+	extensions as bundles,
 	MountedExtensions,
 	session_commands,
 	start_extensions,
@@ -39,12 +40,14 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 		'agents',
 		'ask-user',
 		'collaboration',
-		'lsp',
+		...bundles
+			.filter((bundle) => 'files' in bundle)
+			.map(({ id }) => id),
 		'mcp',
 		'sandbox',
 		'talk',
 		'workflow',
-	];
+	].sort();
 
 	for (const id of ids) {
 		first.extensions.add(id, id, id);
@@ -60,6 +63,7 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 		extensions: settings.extensions,
 	});
 
+	await runtime.user.ready;
 	expect(
 		settings.extensions.list.map((row) => row.id).sort(),
 	).toEqual(ids);

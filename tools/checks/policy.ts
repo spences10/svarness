@@ -137,9 +137,7 @@ export const package_policy = {
 		runtime_agnostic: true,
 	},
 
-	'@svarness/lsp': {
-		packages: ['@svarness/core', '@svarness/domain'],
-	},
+	'@svarness/lsp': { packages: [] },
 
 	'@svarness/mcp': {
 		packages: ['@svarness/domain', '@svarness/model'],
@@ -198,7 +196,6 @@ export const package_policy = {
 			'@svarness/domain',
 			'@svarness/eval',
 			'@svarness/local',
-			'@svarness/lsp',
 			'@svarness/markdown',
 			'@svarness/mcp',
 			'@svarness/model',

@@ -1,3 +1,4 @@
+import { shipped_packages } from '@svarness/app/extensions/package-store';
 import { build_dashboard, stylesheet } from '@svarness/web/build';
 import {
 	chmod,
@@ -123,6 +124,18 @@ for (const entry of [
 			},
 		},
 	});
+}
+
+for (const { root, id, extensions } of shipped_packages(
+	join(here, '../../extensions'),
+)) {
+	const folder = join(dist, 'extensions', id);
+
+	for (const path of ['package.json', ...extensions]) {
+		const target = join(folder, path);
+		await mkdir(dirname(target), { recursive: true });
+		await copyFile(join(root, path), target);
+	}
 }
 
 const web_dist = join(dist, 'web');
