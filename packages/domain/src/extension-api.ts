@@ -1,5 +1,9 @@
 import type { ExtensionMessagingProvider } from './peer-mail.js';
 import type {
+	ExtensionAgentProvider,
+	ExtensionAgentSupport,
+} from './extension-agents.js';
+import type {
 	ExtensionSandboxProvider,
 	SandboxHost,
 	SandboxManager,
@@ -379,6 +383,11 @@ export type ExtensionApi = {
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
 	register_workflows(provider: ExtensionWorkflowProvider): void;
+	register_agents(
+		create: (
+			support: ExtensionAgentSupport,
+		) => ExtensionAgentProvider,
+	): void;
 	register_setting(setting: ExtensionSetting): () => string;
 	register_settings_group(group: ExtensionSettingsGroup): void;
 	open_url(url: string): Promise<boolean>;

@@ -2,8 +2,9 @@ import type { Conversation } from '@svarness/core';
 import type { PeerChannel } from '@svarness/domain';
 import { open_peer_channel } from '@svarness/local';
 import { observe_mail } from '@svarness/observability';
-import { PeerInbox } from '@svarness/team';
-import type { AppServices } from '../../services.ts';
+import type { ExtensionAgentProvider } from '@svarness/domain/extension-api';
+import { QueuedMail } from './queued-mail.svelte.ts';
+import type { AppServices } from '../services.ts';
 
 export const session_peer = (services: AppServices) => ({
 	workspace: services.workspace,
@@ -14,30 +15,26 @@ export const session_peer = (services: AppServices) => ({
 export function connect_session_peers(
 	chat: Conversation,
 	services: AppServices,
+	provider: ExtensionAgentProvider,
 ) {
-	const inbox = new PeerInbox(() => services.current_session(), chat);
-	const waiting = new Map<string, ReturnType<PeerInbox['detach']>>();
+	const inbox = provider.peers(
+		() => services.current_session(),
+		new QueuedMail(chat),
+	);
 
 	const record = observe_mail(services, 'peer');
 
 	function switch_session() {
-		const pending = inbox.detach();
-
-		if (pending.length) waiting.set(pending[0].mail.to, pending);
 		const signal = services.session_signal?.();
+		inbox.switch_session(!signal?.aborted);
 
 		if (signal?.aborted) return;
-		const id = services.current_session();
-
-		for (const { mail, on_delivery } of waiting.get(id) ?? [])
-			inbox.receive(mail, on_delivery);
-
-		waiting.delete(id);
 		signal?.addEventListener('abort', switch_session, { once: true });
 	}
 
 	switch_session();
-	services.peer_notice = () => inbox.notice;
+	const notice = () => inbox.notice;
+	services.peer_notice = notice;
 	let channel: PeerChannel;
 
 	try {
@@ -68,6 +65,8 @@ export function connect_session_peers(
 	return {
 		tools: () => inbox.tools(channel),
 		close: () => {
+			if (services.peer_notice === notice)
+				delete services.peer_notice;
 			services
 				.session_signal?.()
 				?.removeEventListener('abort', switch_session);

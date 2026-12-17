@@ -1,14 +1,15 @@
+import { test_team, agent_test as test } from '../test/agents.ts';
+import type {
+	ExtensionAgentTeam as Team,
+	BranchOutcome,
+	BranchPort,
+	MergeQuestion,
+	WorkspaceResult,
+} from '@svarness/domain/extension-api';
+import { type TeamOptions } from './ports.ts';
 import { Conversation } from '@svarness/core';
 import { until } from '@svarness/test-support';
-import { expect, onTestFinished, test } from 'vite-plus/test';
-import {
-	Team,
-	type BranchOutcome,
-	type BranchPort,
-	type MergeQuestion,
-	type TeamOptions,
-	type WorkspaceResult,
-} from './index.ts';
+import { expect, onTestFinished } from 'vite-plus/test';
 import { held } from './test/fixtures.ts';
 
 const result: WorkspaceResult = {
@@ -70,7 +71,7 @@ async function finished(
 	const coordinator = new Conversation({ model: lead.model });
 	onTestFinished(() => coordinator.dispose());
 
-	const team = new Team({
+	const team = test_team({
 		parent: { model: parent.model },
 		coordinator,
 		...options,

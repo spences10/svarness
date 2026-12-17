@@ -1,4 +1,4 @@
-import type { Agent } from './agent.svelte.ts';
+import type { ExtensionAgent as Agent } from 'svarness';
 
 const awaiting = new Set(['publishing', 'asking', 'merging']);
 

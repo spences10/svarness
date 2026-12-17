@@ -1,22 +1,4 @@
-import type { WorkspaceResult } from './agent.svelte.ts';
-
-export type BranchLanding = 'published' | 'merged' | 'kept';
-
-export type BranchOutcome =
-	| { ok: true; text: string }
-	| { ok: false; reason: string };
-
-export type BranchPort = {
-	publish(result: WorkspaceResult): Promise<BranchOutcome>;
-	merge(result: WorkspaceResult): Promise<BranchOutcome>;
-};
-
-export type MergeQuestion = {
-	agent: string;
-	branch: string;
-	commits: number;
-	diffstat: string;
-};
+import type { BranchLanding, WorkspaceResult } from 'svarness';
 
 export function branch_outcome_text(
 	agent: string,

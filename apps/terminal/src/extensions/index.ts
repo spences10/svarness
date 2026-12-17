@@ -1,29 +1,25 @@
 import { commands_with } from '@svarness/app/commands/commands';
 import {
-	agent_commands,
 	command_info,
 	user_commands,
 } from '@svarness/app/extensions/commands';
 import { shipped_packages } from '@svarness/app/extensions/package-store';
 import { messaging_port } from '@svarness/app/extensions/messaging';
-import type { SessionStores } from '@svarness/app/session-services.svelte';
 import type {
 	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { create_workflow } from '@svarness/app/extensions/workflow';
+import type { SessionStores } from '@svarness/app/session-services.svelte';
 import type { AppServices } from '@svarness/app/services';
 import { Questions } from '@svarness/ask-user';
 import type { ChangeReporter } from '@svarness/core';
-import type {
-	ExtensionApi,
-	ExtensionKeyEvent,
-} from '@svarness/domain/extension-api';
+import type { ExtensionKeyEvent } from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
 import { with_ended } from '@svarness/presentation';
 import { basename, join } from 'node:path';
 import { untrack } from 'svelte';
-import { agents_registration, TeamSlot } from './agents/index.ts';
+import type { TeamSlot } from '@svarness/app/agent/slot';
 import { mount_questions } from './ask-user/index.ts';
 import type { ExtensionHost } from './extension.ts';
 import { UserSlot } from './user/index.ts';
@@ -38,13 +34,6 @@ function bundled(
 ) {
 	return { id, label, hint, commands };
 }
-
-export const agents = bundled(
-	'agents',
-	'Agents',
-	'Run background agents and exchange messages between sessions.',
-	agent_commands,
-);
 
 export const user = bundled(
 	'user',
@@ -74,7 +63,7 @@ function shipped_bundles() {
 
 const shipped_extensions = shipped_bundles();
 
-export const extensions = [agents, ...shipped_extensions, user];
+export const extensions = [...shipped_extensions, user];
 
 type Bundle = ReturnType<typeof bundled> & { live_tools?: boolean };
 
@@ -106,24 +95,6 @@ function selected_bundles(
 	);
 }
 
-function bundle_registrar(slot: UserSlot, pending: Promise<void>[]) {
-	return function register(
-		bundle: Bundle,
-		setup: (api: ExtensionApi) => void | Promise<void>,
-	) {
-		pending.push(
-			slot.found
-				.register(setup, bundle.id, bundle.commands)
-				.catch((error) => {
-					slot.found.failed.push({
-						file: bundle.id,
-						error: String(error),
-					});
-				}),
-		);
-	};
-}
-
 function start(
 	live: LiveContext | undefined,
 	list: readonly Bundle[],
@@ -133,18 +104,15 @@ function start(
 	const options = live ?? { cwd: '', auth_path: '' };
 	const slot = new UserSlot({ ...options, questions });
 
-	const runtime: ExtensionRuntime = { user: slot, questions };
-	const pending: Promise<void>[] = [];
+	const runtime: ExtensionRuntime = {
+		user: slot,
+		questions,
+		get team() {
+			return live ? slot.found.team : undefined;
+		},
+	};
 
 	const active = selected_bundles(list, live);
-	const enabled = (bundle: Bundle) => active.has(bundle);
-
-	const register = bundle_registrar(slot, pending);
-
-	if (enabled(agents)) {
-		if (live) runtime.team = new TeamSlot();
-		register(agents, agents_registration(runtime.team));
-	}
 
 	if (live)
 		slot.found.sandbox_host = {
@@ -157,18 +125,26 @@ function start(
 	if (live) runtime.workflows = create_workflow(evals, live);
 	slot.found.replays = runtime.workflows;
 
-	if (enabled(user))
-		register(user, (api) =>
-			api.register_command({
-				...command_info(user_commands[0]),
-				run: () => slot.describe(),
-			}),
-		);
-
-	slot.ready = Promise.all(pending).then(() => {});
+	if (active.has(user))
+		slot.ready = slot.found
+			.register(
+				(api) =>
+					api.register_command({
+						...command_info(user_commands[0]),
+						run: () => slot.describe(),
+					}),
+				user.id,
+				user.commands,
+			)
+			.catch((error) => {
+				slot.found.failed.push({
+					file: user.id,
+					error: String(error),
+				});
+			});
 
 	for (const bundle of shipped_extensions)
-		if ((live || bundle.offline) && enabled(bundle))
+		if ((live || bundle.offline) && active.has(bundle))
 			slot.load_shipped(bundle.id, bundle.files);
 
 	if (live && list.includes(user)) slot.load(live.trust);
@@ -193,7 +169,18 @@ export const team_of = (runtime: ExtensionRuntime) =>
 export const connect_peers = (
 	runtime: ExtensionRuntime,
 	...args: Parameters<TeamSlot['connect']>
-) => runtime.team?.connect(...args);
+) => {
+	let close: (() => void) | undefined;
+
+	const cancel = runtime.user.found.on_team((team) => {
+		close = team.connect(...args);
+	});
+
+	return () => {
+		cancel();
+		close?.();
+	};
+};
 
 export function connect_messaging(
 	{ user }: ExtensionRuntime,
@@ -219,7 +206,7 @@ export function bind_team(
 	runtime: ExtensionRuntime,
 	...args: Parameters<TeamSlot['bind']>
 ) {
-	runtime.team?.bind(...args);
+	runtime.user.found.on_team((team) => team.bind(...args));
 }
 
 export const agents_port = (

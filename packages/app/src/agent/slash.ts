@@ -1,17 +1,8 @@
 import {
 	agent_completions,
-	agents_usage_text,
 	type AgentRow,
 } from '@svarness/presentation';
 import type { Choice } from '../commands/commands.ts';
-
-export function agent_argument(args: string) {
-	const name = args.trim();
-
-	if (/\s/.test(name)) throw new Error(agents_usage_text);
-
-	return name || undefined;
-}
 
 export function agent_completion(
 	draft: string,

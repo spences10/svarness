@@ -15,6 +15,8 @@ import type {
 import { themes, type Theme } from '@svarness/presentation';
 import { dirname, resolve } from 'node:path';
 import * as v from 'valibot';
+import { agent_support } from '../agent/host.svelte.ts';
+import { TeamSlot } from '../agent/slot.ts';
 import { registered_theme } from '../settings/registered-theme.ts';
 import {
 	duplicate_command,
@@ -27,6 +29,7 @@ import type { workflow_registration } from './workflow.ts';
 
 type ResourceApi = Pick<
 	ExtensionApi,
+	| 'register_agents'
 	| 'register_command'
 	| 'register_messaging'
 	| 'register_skills'
@@ -40,6 +43,7 @@ export class FileRegistrations {
 	readonly file: string;
 	readonly #published: readonly FileRegistrations[];
 	readonly tools: RegisteredTools;
+	team?: TeamSlot;
 	messaging?: ExtensionMessagingProvider;
 	workflows?: ReturnType<typeof workflow_registration>;
 	readonly commands = new Map<
@@ -109,6 +113,14 @@ export class FileRegistrations {
 			register_messaging: (provider) => {
 				during_setup('messaging');
 				this.messaging = provider;
+			},
+			register_agents: (create) => {
+				during_setup('agents');
+				const provider = create(agent_support());
+				const team = new TeamSlot(provider);
+				this.tools.reserve(provider.tool_names, () => team.tools());
+				this.team = team;
+				this.cleanup.push(() => team.dispose());
 			},
 			register_command: (command) => {
 				during_setup('commands');

@@ -112,14 +112,7 @@ export const package_policy = {
 		runtime_agnostic: true,
 	},
 
-	'@svarness/team': {
-		packages: [
-			'@svarness/core',
-			'@svarness/domain',
-			'@svarness/test-support',
-		],
-		runtime_agnostic: true,
-	},
+	'@svarness/agents': { packages: [], runtime_agnostic: true },
 
 	'@svarness/ask-user-tool': { packages: [] },
 	'@svarness/lsp': { packages: [] },
@@ -144,7 +137,6 @@ export const package_policy = {
 			'@svarness/rules',
 			'@svarness/settings',
 			'@svarness/sqlite',
-			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
 			'@svarness/presentation',
@@ -179,7 +171,6 @@ export const package_policy = {
 			'@svarness/rules',
 			'@svarness/settings',
 			'@svarness/sqlite',
-			'@svarness/team',
 			'@svarness/test-support',
 			'@svarness/ui',
 			'@svarness/presentation',

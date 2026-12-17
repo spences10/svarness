@@ -3,27 +3,23 @@ import {
 	report_text,
 	type ConversationOptions,
 } from '@svarness/core';
-import type { AgentStatus } from '@svarness/domain';
-import type { BranchLanding } from './branch-review.ts';
-import type { Mail } from './mailbox.svelte.ts';
-import {
-	enqueue_mail,
-	type OnDelivery,
-} from './queued-mail.svelte.ts';
-
+import type { AgentStatus, Mail } from '@svarness/domain';
 import type {
 	AgentWorkspace,
+	ExtensionAgent,
+	ExtensionDelivery as OnDelivery,
+	BranchState,
 	WorkspaceResult,
 } from '@svarness/domain/extension-api';
+import { enqueue_mail } from './queued-mail.svelte.ts';
 
-export type {
-	AgentWorkspace,
-	WorkspaceResult,
-} from '@svarness/domain/extension-api';
+const conversations = new WeakMap<
+	Pick<ExtensionAgent, 'name'>,
+	Conversation
+>();
 
-export type BranchState = {
-	phase: 'publishing' | 'asking' | 'merging' | BranchLanding;
-};
+export const agent_chat = (agent: Pick<ExtensionAgent, 'name'>) =>
+	conversations.get(agent);
 
 const finished = new Set<AgentStatus>(['done', 'failed', 'stopped']);
 
@@ -33,7 +29,7 @@ export class Agent {
 	readonly model?: string;
 	readonly thinking?: string;
 	readonly call?: string;
-	readonly conversation: Conversation;
+	readonly #conversation: Conversation;
 	readonly branch?: string;
 	readonly sandbox?: string;
 	readonly notes: readonly string[];
@@ -71,9 +67,10 @@ export class Agent {
 		this.thinking = spec.thinking;
 		this.call = spec.call;
 		this.sandbox = spec.sandbox;
-		this.conversation = new Conversation(options);
-		this.conversation.queue_paused = () => true;
-		this.conversation.queue.add(spec.task);
+		this.#conversation = new Conversation(options);
+		conversations.set(this, this.#conversation);
+		this.#conversation.queue_paused = () => true;
+		this.#conversation.queue.add(spec.task);
 		this.#workspace = workspace;
 		this.branch = workspace?.branch;
 		this.notes = notes;
@@ -89,7 +86,7 @@ export class Agent {
 
 	get tool() {
 		return this.#state === 'running'
-			? this.conversation.activity
+			? this.#conversation.activity
 			: undefined;
 	}
 
@@ -102,7 +99,7 @@ export class Agent {
 	}
 
 	get report() {
-		const reply = this.conversation.messages.findLast(
+		const reply = this.#conversation.messages.findLast(
 			(m) => m.role === 'assistant',
 		);
 
@@ -122,7 +119,7 @@ export class Agent {
 	deliver(text: string, mail?: Mail, on_delivery?: OnDelivery) {
 		if (!this.accepts_messages) return false;
 
-		enqueue_mail(this.conversation, text, mail, on_delivery);
+		enqueue_mail(this.#conversation, text, mail, on_delivery);
 
 		if (!this.active) this.#state = 'queued';
 
@@ -144,22 +141,22 @@ export class Agent {
 		this.error = undefined;
 
 		try {
-			const batch = this.conversation.queue.shift('all');
-			const sent = await this.conversation.send_batch(batch);
-			this.conversation.queue.settled(batch, sent === true);
+			const batch = this.#conversation.queue.shift('all');
+			const sent = await this.#conversation.send_batch(batch);
+			this.#conversation.queue.settled(batch, sent === true);
 		} catch (error) {
-			this.conversation.error ??=
+			this.#conversation.error ??=
 				error instanceof Error ? error.message : String(error);
 		}
 
 		if (this.#state !== 'running') return;
 
 		if (this.#stop_requested) this.#state = 'stopped';
-		else if (this.conversation.error) {
-			this.error = this.conversation.error;
+		else if (this.#conversation.error) {
+			this.error = this.#conversation.error;
 			this.#state = 'failed';
 		} else
-			this.#state = this.conversation.queue.items.length
+			this.#state = this.#conversation.queue.items.length
 				? 'queued'
 				: 'idle';
 	}
@@ -168,7 +165,7 @@ export class Agent {
 		if (this.finished) return;
 		this.#stop_requested = true;
 
-		if (this.#state === 'running') this.conversation.stop();
+		if (this.#state === 'running') this.#conversation.stop();
 		else {
 			this.#state = 'stopped';
 			this.#close();
@@ -178,18 +175,18 @@ export class Agent {
 	finish() {
 		if (this.finished) return;
 		this.#state = 'done';
-		this.conversation.dispose();
+		this.#conversation.dispose();
 		this.#close();
 	}
 
 	dispose() {
 		if (!this.finished) this.#state = 'stopped';
-		this.conversation.dispose();
+		this.#conversation.dispose();
 		this.#close();
 	}
 
 	#close() {
-		const { queue } = this.conversation;
+		const { queue } = this.#conversation;
 		queue.settled(queue.items, false);
 		const workspace = this.#workspace;
 

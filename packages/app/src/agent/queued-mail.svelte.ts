@@ -1,9 +1,8 @@
 import type { Conversation } from '@svarness/core';
-import type { MailOutcome, QueueMail } from '@svarness/domain';
+import type { QueueMail } from '@svarness/domain';
+import type { ExtensionDelivery as OnDelivery } from '@svarness/domain/extension-api';
 
 export type MailPort = Pick<Conversation, 'enqueue' | 'queue'>;
-
-export type OnDelivery = (outcome: MailOutcome) => void;
 
 export function enqueue_mail(
 	chat: MailPort,
@@ -43,7 +42,10 @@ export class QueuedMail<T> {
 		const queue = this.#chat?.queue;
 
 		if (!queue) return this.#entries;
-		const ids = new Set(queue.items.map((item) => item.id));
+
+		const ids: ReadonlySet<number> = new Set(
+			queue.items.map((item) => item.id),
+		);
 
 		return this.#entries.filter(
 			({ id }) => id !== undefined && ids.has(id),

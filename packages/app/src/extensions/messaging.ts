@@ -6,10 +6,10 @@ import type {
 import { coordinator, everyone } from '@svarness/domain';
 import { peer_identity } from '@svarness/local';
 import { observe_mail } from '@svarness/observability';
-import { QueuedMail } from '@svarness/team';
+import { QueuedMail } from '../agent/queued-mail.svelte.ts';
 import * as v from 'valibot';
 import type { AppServices } from '../services.ts';
-import { session_peer } from './agents/session-peers.ts';
+import { session_peer } from '../agent/session-peers.ts';
 import { extension_session, type CommandSession } from './session.ts';
 
 function live_participants(

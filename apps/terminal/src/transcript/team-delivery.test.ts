@@ -1,33 +1,40 @@
+import {
+	test_team,
+	test_peers,
+	agent_test as test,
+} from '@svarness/app/test/agents';
 import { Conversation, team_header } from '@svarness/core';
 import { themes } from '@svarness/presentation';
-import { PeerInbox, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { expect, test } from 'vite-plus/test';
+import { expect, test as host_test } from 'vite-plus/test';
 import { frame_with } from '../test/frames.ts';
 import NoticeBox from './notice-box.svelte';
 import { click_on, render_transcript } from './test-transcript.ts';
 
-test('a marker-only legacy report cannot hide the next user message', async () => {
-	const header = team_header('m1', 'result', 'agent "a"');
+host_test(
+	'a marker-only legacy report cannot hide the next user message',
+	async () => {
+		const header = team_header('m1', 'result', 'agent "a"');
 
-	await using ui = await render_transcript({
-		width: 80,
-		height: 24,
-		kitty: false,
-		messages: [
-			{
-				role: 'user',
-				text: `${header}\n::check\n\nShow my question?`,
-			},
-		],
-	});
+		await using ui = await render_transcript({
+			width: 80,
+			height: 24,
+			kitty: false,
+			messages: [
+				{
+					role: 'user',
+					text: `${header}\n::check\n\nShow my question?`,
+				},
+			],
+		});
 
-	const frame = await ui.frame('Show my question?');
-	expect(frame).toContain('::check');
-	expect(frame).not.toContain('▸ Result from agent');
-});
+		const frame = await ui.frame('Show my question?');
+		expect(frame).toContain('::check');
+		expect(frame).not.toContain('▸ Result from agent');
+	},
+);
 
 for (const width of [44, 110]) {
 	test(`joined reports and a question toggle independently at ${width} columns`, async () => {
@@ -38,7 +45,11 @@ for (const width of [44, 110]) {
 			queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
 		});
 
-		const team = new Team({ coordinator: chat, parent: { model } });
+		const team = test_team({
+			coordinator: chat,
+			parent: { model },
+		});
+
 		team.post('a', { kind: 'result', text: 'First.\n\nMore.' });
 		team.post('b', { kind: 'question', text: 'Which file?' });
 		team.post('c', { kind: 'result', text: 'Last.' });
@@ -79,7 +90,7 @@ for (const width of [44, 110]) {
 			queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
 		});
 
-		const inbox = new PeerInbox(() => 'here', chat);
+		const inbox = test_peers(() => 'here', chat);
 		inbox.receive({
 			from: { name: 'Ada', id: 'one', workspace: '/other' },
 			to: 'here',
@@ -128,7 +139,7 @@ for (const width of [44, 110]) {
 	test(`pending peer mail opens as plain text at ${width} columns`, async () => {
 		const chat = new Conversation({ model: { async reply() {} } });
 		chat.queue_paused = () => true;
-		const inbox = new PeerInbox(() => 'here', chat);
+		const inbox = test_peers(() => 'here', chat);
 
 		for (const name of ['Ada', 'Rex'])
 			inbox.receive({

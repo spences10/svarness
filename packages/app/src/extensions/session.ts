@@ -16,7 +16,7 @@ import type {
 } from '@svarness/domain/extension-api';
 import { supports_audio, type run_call } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
-import type { Team } from '@svarness/team';
+import type { ExtensionAgentTeam } from '@svarness/domain/extension-api';
 import type { Settings } from '../settings/settings.svelte.ts';
 
 export type CommandSession = {
@@ -24,7 +24,7 @@ export type CommandSession = {
 	chat: Conversation;
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
 	team?: {
-		team?: Team;
+		team?: ExtensionAgentTeam;
 		saves?: { session_of(name: string): string };
 		peers?: { tools(): readonly ExtraTool[] };
 		tools(): readonly ExtraTool[];

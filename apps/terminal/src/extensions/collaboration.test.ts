@@ -1,3 +1,4 @@
+import { agent_chat } from '@svarness/app/agent/agent.svelte';
 import { until } from '@svarness/test-support';
 import { expect } from 'vite-plus/test';
 import { room_host, room_test as test } from '../test/room.ts';
@@ -24,7 +25,7 @@ test.each([44, 110])(
 		await frame('@api · Agent');
 		await command('@api Check the signature');
 		await frame('@api: sent');
-		expect(api.conversation.messages.at(-2)?.text).toBe(
+		expect(agent_chat(api)!.messages.at(-2)?.text).toBe(
 			'[Room release · @api] @coordinator: Check the signature',
 		);
 		expect(chat.messages).toHaveLength(0);
@@ -55,11 +56,11 @@ test.each([44, 110])(
 		expect(options).toContain('messaging-tests.ts');
 		keys.pressTab();
 		await frame('To · Agent · messaging-tests');
-		expect(agent.conversation.messages).toHaveLength(2);
+		expect(agent_chat(agent)!.messages).toHaveLength(2);
 		await keys.typeText('there');
 		keys.pressEnter();
 		await frame('Sent to Agent · messaging-tests');
-		expect(agent.conversation.messages.at(-2)?.text).toBe('hi there');
+		expect(agent_chat(agent)!.messages.at(-2)?.text).toBe('hi there');
 		expect(chat.messages).toHaveLength(0);
 		await room('release');
 		await keys.typeText('@all');
@@ -73,7 +74,7 @@ test.each([44, 110])(
 		expect(chat.messages[0].text).toBe(
 			'[Room release · @all] @coordinator: notify',
 		);
-		expect(agent.conversation.messages).toHaveLength(4);
+		expect(agent_chat(agent)!.messages).toHaveLength(4);
 	},
 );
 

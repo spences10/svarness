@@ -4,20 +4,44 @@ import type { SandboxPlace } from '@svarness/domain/extension-sandbox';
 
 export type { SandboxPlace } from '@svarness/domain/extension-sandbox';
 
-export const agent_tools = [
-	'write',
-	'shell',
-	'views',
-	'recall',
-	'extensions',
-] as const;
+import { agent_tools } from '@svarness/domain';
+import type {
+	AgentTool,
+	AgentChoices,
+	AgentWorkspace,
+	ExtensionAgentHost,
+	ExtensionAgent,
+} from '@svarness/domain/extension-api';
+import type { MailPort } from './queued-mail.svelte.ts';
 
-export type AgentTool = (typeof agent_tools)[number];
+export type OpenedWorkspace = AgentWorkspace & {
+	ports: WorkspacePorts;
+	notes?: readonly string[];
+	intro?: string;
+};
 
-export type AgentChoices = {
-	model?: string;
-	thinking?: string;
-	tools?: readonly AgentTool[];
+export type SandboxPlaces = {
+	providers(): readonly string[];
+	text(): string;
+	open(provider: string, name: string): Promise<OpenedWorkspace>;
+};
+
+export type TeamOptions = Pick<
+	ExtensionAgentHost,
+	| 'branches'
+	| 'branch_prompt'
+	| 'ask_merge'
+	| 'current'
+	| 'mail_history'
+	| 'failure_wait_ms'
+> & {
+	parent: ConversationOptions;
+	model_for?: ModelFor;
+	open_workspace?: (name: string) => Promise<OpenedWorkspace>;
+	sandboxes?: SandboxPlaces;
+	limit?: () => number;
+	coordinator?: MailPort;
+	on_turn_end?: (agent: ExtensionAgent) => void;
 };
 
 export type ModelFor = (agent: {

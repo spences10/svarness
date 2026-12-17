@@ -1,8 +1,9 @@
+import { test_team, agent_test as test } from '../test/agents.ts';
+import { coordinator } from '@svarness/domain';
 import type { ChatModel, RequestRecord } from '@svarness/domain';
 import { notice_text } from '@svarness/presentation';
-import { coordinator, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 import { open_test_session } from '../test/session.ts';
 import { usage_notice } from '../usage-text.ts';
 import { create_agent_sessions } from './sessions.ts';
@@ -53,7 +54,7 @@ function open(with_inbox = false) {
 
 	session.on_saved(() => agents.saved_coordinator());
 
-	const team = new Team({
+	const team = test_team({
 		parent: { model: model(1000) },
 		coordinator: with_inbox ? s.chat : undefined,
 		mail_history: agents.mail_history,
@@ -99,6 +100,7 @@ test('an agent that ends before its coordinator is saved is saved when the coord
 		);
 
 		const [saved] = s.stores.history.agents('/project', coordinator);
+
 		expect(saved.name).toBe('scout');
 		expect(
 			s.stores.history.selection.load('/project', saved.id),

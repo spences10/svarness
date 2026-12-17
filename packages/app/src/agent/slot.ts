@@ -1,31 +1,26 @@
 import {
 	create_agent_sessions,
 	type AgentRecording,
-} from '@svarness/app/agent/sessions';
-import { agent_argument } from '@svarness/app/agent/slash';
-import { team_models } from '@svarness/app/agent/team-models';
-import { connect_session_peers } from '@svarness/app/extensions/agents/session-peers';
-import {
-	agent_commands,
-	command_info,
-} from '@svarness/app/extensions/commands';
-import { command_options } from '@svarness/app/local-ports';
-import { merge_asker } from '@svarness/app/merge-question';
-import type { AppServices } from '@svarness/app/services';
-import type { Settings } from '@svarness/app/settings/settings.svelte';
+} from './sessions.ts';
+import { team_models } from './team-models.ts';
+import { connect_session_peers } from './session-peers.ts';
+import { command_options } from '../local-ports.ts';
+import { merge_asker } from '../merge-question.ts';
+import type { AppServices } from '../services.ts';
+import type { Settings } from '../settings/settings.svelte.ts';
 import type { Questions } from '@svarness/ask-user';
-import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type { Conversation } from '@svarness/core';
 import {
 	create_branch_lander,
 	create_worktree_opener,
 } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
-import {
-	coordinator_tools,
-	Team,
-	team_tool_names,
-	type TeamOptions,
-} from '@svarness/team';
+import { create_team } from './host.svelte.ts';
+import type { TeamOptions } from './ports.ts';
+import type {
+	ExtensionAgentProvider,
+	ExtensionAgentTeam as Team,
+} from '@svarness/domain/extension-api';
 
 type RecordedTeam = {
 	team: Team;
@@ -33,6 +28,12 @@ type RecordedTeam = {
 };
 
 export class TeamSlot {
+	readonly #provider: ExtensionAgentProvider;
+
+	constructor(provider: ExtensionAgentProvider) {
+		this.#provider = provider;
+	}
+	#stop_listening?: () => void;
 	#bound?: Team;
 	#teams = new Map<string, RecordedTeam>();
 	#current?: () => RecordedTeam | undefined;
@@ -62,19 +63,22 @@ export class TeamSlot {
 	attach(
 		services: Pick<AppServices, 'current_session' | 'session_signal'>,
 	) {
+		this.#stop_listening?.();
+
 		const listen = () => {
 			const signal = services.session_signal?.();
 
 			if (!signal || signal.aborted) return;
 			const id = services.current_session();
-			signal.addEventListener(
-				'abort',
-				() => {
-					this.#teams.get(id)?.team.detach();
-					listen();
-				},
-				{ once: true },
-			);
+
+			const switched = () => {
+				this.#teams.get(id)?.team.detach();
+				listen();
+			};
+
+			signal.addEventListener('abort', switched, { once: true });
+			this.#stop_listening = () =>
+				signal.removeEventListener('abort', switched);
 		};
 
 		listen();
@@ -105,7 +109,7 @@ export class TeamSlot {
 		const { workspace } = record;
 		const models = team_models(open, settings, access);
 
-		this.dispose();
+		this.#reset_teams();
 		this.models = models.describe;
 		this.#current = () => {
 			const id = record.session();
@@ -122,7 +126,7 @@ export class TeamSlot {
 				(name) => team.agent(name),
 			);
 
-			const team: Team = new Team({
+			const team: Team = create_team(this.#provider, {
 				parent,
 				coordinator,
 				current: () => record.session() === id,
@@ -147,10 +151,20 @@ export class TeamSlot {
 		};
 	}
 
-	connect(...args: Parameters<typeof connect_session_peers>) {
-		this.peers = connect_session_peers(...args);
+	connect(chat: Conversation, services: AppServices) {
+		const peers = connect_session_peers(
+			chat,
+			services,
+			this.#provider,
+		);
 
-		return this.peers.close;
+		this.peers = peers;
+
+		return () => {
+			if (this.peers !== peers) return;
+			this.peers = undefined;
+			peers.close();
+		};
 	}
 
 	live_sandboxes() {
@@ -166,7 +180,7 @@ export class TeamSlot {
 		const team = this.team;
 
 		return [
-			...(team ? coordinator_tools(team, this.models) : []),
+			...(team ? team.tools(this.models) : []),
 			...(this.peers?.tools() ?? []),
 		];
 	}
@@ -174,12 +188,20 @@ export class TeamSlot {
 	models?: () => string;
 
 	bind(options: TeamOptions, models?: () => string) {
-		this.dispose();
-		this.#bound = new Team(options);
+		this.#reset_teams();
+		this.#bound = create_team(this.#provider, options);
 		this.models = models;
 	}
 
 	dispose() {
+		this.peers?.close();
+		this.peers = undefined;
+		this.#stop_listening?.();
+		this.#stop_listening = undefined;
+		this.#reset_teams();
+	}
+
+	#reset_teams() {
 		this.#current = undefined;
 		this.#bound?.dispose();
 		this.#bound = undefined;
@@ -187,22 +209,4 @@ export class TeamSlot {
 		for (const { team } of this.#teams.values()) team.dispose();
 		this.#teams.clear();
 	}
-}
-
-export function agents_registration(slot: TeamSlot | undefined) {
-	return (api: ExtensionApi) => {
-		api.register_tool_source(
-			team_tool_names,
-			() => slot?.tools() ?? [],
-		);
-		api.on_dispose(() => slot?.dispose());
-		api.register_command({
-			...command_info(agent_commands[0]),
-			run(args, ctx) {
-				const name = agent_argument(args);
-
-				ctx.after_command(() => ctx.ui.open_agents(name));
-			},
-		});
-	};
 }

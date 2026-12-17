@@ -1,96 +1,47 @@
-import type { ConversationOptions } from '@svarness/core';
-import { default_agent_limit } from '@svarness/domain';
-import {
-	agent_options,
-	type AgentChoices,
-	type ModelFor,
-	type WorkspacePorts,
-} from './agent-options.ts';
-import { Agent, type AgentWorkspace } from './agent.svelte.ts';
-import { BranchDesk } from './branch-desk.svelte.ts';
-import type { BranchPort, MergeQuestion } from './branch-review.ts';
-import {
-	CoordinatorInbox,
-	type CoordinatorPort,
-} from './coordinator-inbox.ts';
+import type {
+	ExtensionAgent as Agent,
+	ExtensionAgentHost,
+	ExtensionAgentSupport,
+	AgentWorkspace,
+	AgentSpec,
+	Post,
+	Mail,
+} from 'svarness';
+import { BranchDesk } from './branch-desk.ts';
+import { CoordinatorInbox } from './coordinator-inbox.ts';
 import { FailureNotices } from './failure-notices.ts';
 import { finished_text } from './failure-text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
-import {
-	coordinator,
-	delivered_text,
-	everyone,
-	Mailbox,
-	notify_coordinator,
-	type Mail,
-	type MailHistory,
-} from './mailbox.svelte.ts';
-import { agent_own_tools, coordinator_tool_names } from './tools.ts';
-
-export type AgentPlace = 'here' | 'worktree' | (string & {});
-
-export type OpenedWorkspace = AgentWorkspace & {
-	ports: WorkspacePorts;
-	notes?: readonly string[];
-	intro?: string;
-};
-
-export type OpenWorkspace = (
-	name: string,
-) => Promise<OpenedWorkspace>;
-
-export type SandboxPlaces = {
-	providers(): readonly string[];
-	text(): string;
-	open(provider: string, name: string): Promise<OpenedWorkspace>;
-};
-
-export type TeamOptions = {
-	open_workspace?: OpenWorkspace;
-	branches?: BranchPort;
-	branch_prompt?: () => boolean;
-	ask_merge?: (branch: MergeQuestion) => Promise<boolean>;
-	sandboxes?: SandboxPlaces;
-	parent: ConversationOptions;
-	model_for?: ModelFor;
-	limit?: () => number;
-	coordinator?: CoordinatorPort;
-	current?: () => boolean;
-	mail_history?: MailHistory;
-	on_turn_end?: (agent: Agent) => void;
-	failure_wait_ms?: number;
-};
-
-export type Post = Pick<
-	Mail,
-	'kind' | 'text' | 'commands' | 'reply_to'
-> & {
-	to?: string;
-};
-
-export type AgentSpec = AgentChoices & {
-	name: string;
-	task: string;
-	workspace?: AgentPlace;
-	call?: string;
-};
-
-const sandbox_of = (place: AgentPlace | undefined) =>
-	place === undefined || place === 'here' || place === 'worktree'
-		? undefined
-		: place;
+import { Mailbox, notify_coordinator } from './mailbox.ts';
+import { agent_own_tools, coordinator_tools } from './tools.ts';
 
 export class Team {
-	agents = $state.raw<Agent[]>([]);
+	get agents() {
+		return this.#options.agents;
+	}
+	get system() {
+		return this.support.system;
+	}
+	readonly support: ExtensionAgentSupport;
+	tools(models?: () => string) {
+		return coordinator_tools(this, models);
+	}
+	child_tools(name: string) {
+		return agent_own_tools(this, name);
+	}
 	readonly mailbox: Mailbox;
 	#senders = new WeakMap<Mail, Agent>();
-	#options: TeamOptions;
+	#options: ExtensionAgentHost;
 	#inbox: CoordinatorInbox;
 	#branches: BranchDesk;
 	#failures: FailureNotices;
 	#disposed = false;
 
-	constructor(options: TeamOptions) {
+	constructor(
+		options: ExtensionAgentHost,
+		support: ExtensionAgentSupport,
+	) {
+		this.support = support;
 		this.#options = options;
 		this.mailbox = new Mailbox(options.mail_history);
 		this.#failures = new FailureNotices(
@@ -98,7 +49,10 @@ export class Team {
 			() => !this.#disposed,
 			options.failure_wait_ms,
 		);
-		this.#inbox = new CoordinatorInbox(options.coordinator);
+		this.#inbox = new CoordinatorInbox(
+			options.coordinator,
+			support.delivered_text,
+		);
 		this.#branches = new BranchDesk(
 			options.branches,
 			(text) => void notify_coordinator(this, text),
@@ -112,9 +66,7 @@ export class Team {
 	}
 
 	get limit() {
-		const limit = Math.floor(this.#options.limit?.() ?? NaN);
-
-		return limit >= 1 ? limit : default_agent_limit;
+		return this.#options.limit();
 	}
 
 	get listed() {
@@ -183,7 +135,7 @@ export class Team {
 		}
 	}
 
-	#opener(place: string): OpenWorkspace {
+	#opener(place: string): (name: string) => Promise<AgentWorkspace> {
 		const { open_workspace, sandboxes } = this.#options;
 
 		if (place === 'worktree') {
@@ -213,46 +165,25 @@ export class Team {
 		if (!spec.task.trim())
 			throw new Error(`Agent ${name} needs a task.`);
 
-		if (name === coordinator || name === everyone)
+		if (
+			name === this.support.coordinator ||
+			name === this.support.everyone
+		)
 			throw new Error(`${name} is not a name an agent can have.`);
 
 		if (this.agent(name))
 			throw new Error(`There is already an agent named ${name}.`);
 	}
 
-	#add(spec: AgentSpec, workspace?: OpenedWorkspace): Agent {
+	#add(spec: AgentSpec, workspace?: AgentWorkspace): Agent {
 		this.#check(spec);
 		const name = spec.name.trim();
 
-		const task = [spec.task.trim(), workspace?.intro]
-			.filter(Boolean)
-			.join('\n\n');
-
-		const options = agent_options(
-			this.#options.parent,
+		const agent = this.#options.create(
 			{ ...spec, name },
-			this.#options.model_for,
-			workspace?.ports,
-		);
-
-		const inherited = options.extra_tools ?? (() => []);
-		const own = agent_own_tools(this, name);
-
-		options.extra_tools = () => [
-			...inherited().filter(
-				(tool) => !coordinator_tool_names.has(tool.name),
-			),
-			...own,
-		];
-
-		const agent = new Agent(
-			{ ...spec, name, task, sandbox: sandbox_of(spec.workspace) },
-			options,
+			this.child_tools(name),
 			workspace,
-			workspace?.notes,
 		);
-
-		this.agents = [...this.agents, agent];
 
 		if (workspace)
 			void agent.closed.then(() => {
@@ -278,7 +209,7 @@ export class Team {
 				'Give an agent name in to or a message ID in reply_to.',
 			);
 
-		return this.post(coordinator, {
+		return this.post(this.support.coordinator, {
 			kind: 'message',
 			to,
 			text,
@@ -296,7 +227,7 @@ export class Team {
 		if (reply_to && !original)
 			throw new Error(`There is no message ${reply_to}.`);
 		const address = original?.from ?? to?.trim();
-		const recipient = address || coordinator;
+		const recipient = address || this.support.coordinator;
 
 		if (!body) throw new Error('Nothing to post.');
 
@@ -322,10 +253,15 @@ export class Team {
 			return mail;
 		}
 
-		const broadcast = recipient === everyone && from !== coordinator;
+		const broadcast =
+			recipient === this.support.everyone &&
+			from !== this.support.coordinator;
 
-		if (recipient === coordinator || broadcast) {
-			const receipt = this.mailbox.receipt(mail, coordinator);
+		if (recipient === this.support.coordinator || broadcast) {
+			const receipt = this.mailbox.receipt(
+				mail,
+				this.support.coordinator,
+			);
 
 			if (this.#options.current?.() === false) {
 				if (original) {
@@ -343,7 +279,7 @@ export class Team {
 			for (const agent of this.agents)
 				if (agent.name !== from && agent.accepts_messages)
 					this.#deliver(mail, agent.name, agent);
-		} else if (recipient !== coordinator) {
+		} else if (recipient !== this.support.coordinator) {
 			// A restored sender is not the live agent that reused its name.
 			const agent = original
 				? this.#senders.get(original)
@@ -361,9 +297,9 @@ export class Team {
 		const receipt = this.mailbox.receipt(mail, recipient);
 
 		const text =
-			mail.from === coordinator && !mail.reply_to
+			mail.from === this.support.coordinator && !mail.reply_to
 				? mail.text
-				: delivered_text(mail);
+				: this.support.delivered_text(mail);
 
 		if (agent?.deliver(text, mail, receipt)) return;
 		receipt('failed');

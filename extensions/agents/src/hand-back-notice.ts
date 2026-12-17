@@ -1,5 +1,5 @@
-import type { Agent } from './agent.svelte.ts';
-import type { Mail } from './mailbox.svelte.ts';
+import type { ExtensionAgent as Agent } from 'svarness';
+import type { Mail } from './mailbox.ts';
 
 export function hand_back_text(
 	agent: Agent,

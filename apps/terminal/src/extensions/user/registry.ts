@@ -1,3 +1,4 @@
+import type { TeamSlot } from '@svarness/app/agent/slot';
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
 import type {
@@ -165,6 +166,23 @@ export class UserExtensions {
 		});
 	}
 
+	readonly #waiting = new Set<(slot: TeamSlot) => void>();
+
+	get team() {
+		this.#subscribe();
+
+		return this.#files.find((file) => file.team)?.team;
+	}
+
+	on_team(start: (team: TeamSlot) => void) {
+		const team = this.team;
+
+		if (team) start(team);
+		else if (!this.signal.aborted) this.#waiting.add(start);
+
+		return () => this.#waiting.delete(start);
+	}
+
 	get workflows() {
 		return this.#files.find((file) => file.workflows)?.workflows;
 	}
@@ -203,6 +221,7 @@ export class UserExtensions {
 	dispose() {
 		if (this.signal.aborted) return;
 		this.#lifetime.abort();
+		this.#waiting.clear();
 		this.#context = undefined;
 		this.#mentions = undefined;
 		this.#title = undefined;
@@ -265,6 +284,12 @@ export class UserExtensions {
 				);
 			choices.publish();
 			this.#files.push(file);
+			const { team } = file;
+
+			if (team) {
+				for (const start of this.#waiting) start(team);
+				this.#waiting.clear();
+			}
 
 			if (file.discoverable) this.#update?.();
 		} finally {

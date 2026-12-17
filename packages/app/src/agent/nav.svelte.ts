@@ -9,6 +9,7 @@ import {
 } from '@svarness/presentation';
 
 import type { AppServices } from '../services.ts';
+import { agent_chat } from './agent.svelte.ts';
 
 type NavSession = Pick<
 	AppServices,
@@ -74,7 +75,9 @@ export class AgentNav {
 	}
 
 	get conversation(): Conversation | undefined {
-		return this.viewed?.conversation;
+		const viewed = this.viewed;
+
+		return viewed && (viewed.conversation ?? agent_chat(viewed));
 	}
 
 	keys(rest: string) {

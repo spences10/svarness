@@ -71,7 +71,6 @@
 		"@svarness/rules": "workspace:*",
 		"@svarness/settings": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
-		"@svarness/team": "workspace:*",
 		"@svarness/test-support": "workspace:*",
 		"@svarness/ui": "workspace:*",
 		"@svarness/views": "workspace:*",

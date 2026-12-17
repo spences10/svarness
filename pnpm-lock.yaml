@@ -592,9 +592,6 @@ importers:
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite
-      '@svarness/team':
-        specifier: workspace:*
-        version: link:../../extensions/agents
       '@svarness/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -658,23 +655,19 @@ importers:
         version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1)'
 
   extensions/agents:
-    dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      svelte:
-        specifier: 'catalog:'
-        version: 5.61.1
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.0.2)
     devDependencies:
-      '@svarness/test-support':
-        specifier: workspace:*
-        version: link:../../packages/test-support
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      valibot:
+        specifier: 1.6.0
+        version: 1.6.0(typescript@7.0.2)
+      vite-plus:
+        specifier: 1.10.0
+        version: 1.10.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(playwright@1.66.0)(svelte@5.61.1)(typescript@7.0.2)(vitest@5.1.2)(yaml@2.9.1)
 
   extensions/ask-user:
     devDependencies:
@@ -831,9 +824,6 @@ importers:
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
-      '@svarness/team':
-        specifier: workspace:*
-        version: link:../../extensions/agents
       '@svarness/telemetry':
         specifier: workspace:*
         version: link:../telemetry

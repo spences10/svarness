@@ -65,6 +65,9 @@ test('the docs tool lists and returns the running extension API and sandbox type
 	expect(result.isError).toBe(false);
 	expect(text(result)).toContain('export type ExtensionApi =');
 	expect(text(result)).toContain(
+		'export type ExtensionAgentProvider =',
+	);
+	expect(text(result)).toContain(
 		'export type ExtensionMessagingProvider',
 	);
 	expect(text(result)).toContain(

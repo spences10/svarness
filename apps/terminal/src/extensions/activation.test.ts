@@ -35,12 +35,12 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 		auth_path: join(tmp.path, 'auth.json'),
 	};
 
-	const ids = [
-		'agents',
-		...bundles
-			.filter((bundle) => 'files' in bundle)
-			.map(({ id }) => id),
-	].sort();
+	const ids = bundles
+		.values()
+		.filter((bundle) => 'files' in bundle)
+		.map(({ id }) => id)
+		.toArray()
+		.sort();
 
 	for (const id of ids) {
 		first.extensions.add(id, id, id);

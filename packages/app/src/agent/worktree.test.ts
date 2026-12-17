@@ -1,13 +1,12 @@
+import { test_team, agent_test as test } from '../test/agents.ts';
+import { agent_chat } from './agent.svelte.ts';
+import type { ExtensionAgentTeam as Team } from '@svarness/domain/extension-api';
+import { agent_options, type TeamOptions } from './ports.ts';
 import { memory_writer } from '@svarness/core/testing';
 import { until } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
-import { expect, test } from 'vite-plus/test';
-import {
-	agent_options,
-	coordinator_tools,
-	Team,
-	type TeamOptions,
-} from './index.ts';
+import { expect } from 'vite-plus/test';
+import { test as host_test } from 'vite-plus/test';
 import { held } from './test/fixtures.ts';
 
 const kept = {
@@ -43,7 +42,7 @@ function make() {
 	const own = checkout();
 	const asked: string[] = [];
 
-	const team = new Team({
+	const team = test_team({
 		parent: { model: parent_model.model, writer: parent_writer },
 		open_workspace: async (name) => {
 			asked.push(name);
@@ -59,6 +58,7 @@ const spec = { name: 'a', task: 't', workspace: 'worktree' } as const;
 
 test('a worktree agent writes only to its own checkout', async () => {
 	const { team, asked, parent_model, parent_writer, writer } = make();
+
 	const agent = await team.open(spec);
 
 	expect(asked).toEqual(['a']);
@@ -74,54 +74,57 @@ test('a worktree agent writes only to its own checkout', async () => {
 });
 
 test('a worktree cannot grant write access the parent lacks', async () => {
-	const team = new Team({
+	const team = test_team({
 		parent: { model: held().model },
 		open_workspace: async () => checkout().opened,
 	});
 
 	const agent = await team.open(spec);
-	expect(agent.conversation.can_write).toBe(false);
+	expect(agent_chat(agent)!.can_write).toBe(false);
 	team.dispose();
 });
 
-test("a sandbox replaces every port and leaves none of the parent's", () => {
-	const own = checkout();
+host_test(
+	"a sandbox replaces every port and leaves none of the parent's",
+	() => {
+		const own = checkout();
 
-	const tools = {
-		read: async () => '',
-		list: async () => '',
-		codemode: async () => '',
-	};
+		const tools = {
+			read: async () => '',
+			list: async () => '',
+			codemode: async () => '',
+		};
 
-	const asked: unknown[] = [];
+		const asked: unknown[] = [];
 
-	const parent = {
-		model: held().model,
-		writer: memory_writer().writer,
-		shell: {
-			cwd: '/parent',
-			async run() {
-				throw new Error('Unexpected parent command');
+		const parent = {
+			model: held().model,
+			writer: memory_writer().writer,
+			shell: {
+				cwd: '/parent',
+				async run() {
+					throw new Error('Unexpected parent command');
+				},
 			},
-		},
-	};
+		};
 
-	const options = agent_options(
-		parent,
-		{ name: 'a' },
-		(agent) => {
-			asked.push(agent.tools);
+		const options = agent_options(
+			parent,
+			{ name: 'a' },
+			(agent) => {
+				asked.push(agent.tools);
 
-			return parent.model;
-		},
-		{ ...own.opened.ports, tools, sandbox: true },
-	);
+				return parent.model;
+			},
+			{ ...own.opened.ports, tools, sandbox: true },
+		);
 
-	expect(options.writer).toBe(own.writer);
-	expect(options.shell).toBeUndefined();
-	expect(asked).toEqual([tools]);
-	expect(options.extra_tools?.()).toEqual([]);
-});
+		expect(options.writer).toBe(own.writer);
+		expect(options.shell).toBeUndefined();
+		expect(asked).toEqual([tools]);
+		expect(options.extra_tools?.()).toEqual([]);
+	},
+);
 
 test('stopping an agent closes its worktree once and reports the branch and diffstat', async () => {
 	const { team, closed, parent_model } = make();
@@ -158,7 +161,7 @@ test('a worktree is closed when its agent finishes, not while idle', async () =>
 
 test('aborting agent_spawn while opening closes the checkout without starting the model', async () => {
 	const { team, asked, closed, parent_model } = make();
-	const [spawn] = coordinator_tools(team);
+	const [spawn] = team.tools();
 	const controller = new AbortController();
 	const opening = spawn.run(spec, controller.signal);
 	controller.abort();
@@ -172,7 +175,7 @@ test('aborting agent_spawn while opening closes the checkout without starting th
 });
 
 test('a worktree that cannot be opened is refused with its reason', async () => {
-	const team = new Team({
+	const team = test_team({
 		parent: { model: held().model },
 		open_workspace: async () => {
 			throw new Error('A worktree needs a git repository.');
@@ -184,7 +187,7 @@ test('a worktree that cannot be opened is refused with its reason', async () => 
 });
 
 test('a team without worktrees refuses them, and spawn stays in the parent checkout', async () => {
-	const team = new Team({
+	const team = test_team({
 		parent: { model: held().model },
 	});
 
@@ -209,33 +212,36 @@ test('a name already used is refused before a worktree is made', async () => {
 	team.dispose();
 });
 
-test('an agent in its own checkout has no extension tools, the parent has', () => {
-	const tool = {
-		name: 'x',
-		description: '',
-		parameters: {},
-		run: async () => ({ text: '' }),
-	};
+host_test(
+	'an agent in its own checkout has no extension tools, the parent has',
+	() => {
+		const tool = {
+			name: 'x',
+			description: '',
+			parameters: {},
+			run: async () => ({ text: '' }),
+		};
 
-	const parent = { model: held().model, extra_tools: () => [tool] };
+		const parent = { model: held().model, extra_tools: () => [tool] };
 
-	expect(
-		agent_options(parent, { name: 'a' }).extra_tools!(),
-	).toHaveLength(1);
-	expect(
-		agent_options(parent, { name: 'a' }, undefined, {
-			writer: memory_writer().writer,
-		}).extra_tools!(),
-	).toEqual([]);
-});
+		expect(
+			agent_options(parent, { name: 'a' }).extra_tools!(),
+		).toHaveLength(1);
+		expect(
+			agent_options(parent, { name: 'a' }, undefined, {
+				writer: memory_writer().writer,
+			}).extra_tools!(),
+		).toEqual([]);
+	},
+);
 
 test('agent_spawn offers a worktree only when the team can open one', async () => {
 	const { team, asked } = make();
-	const [spawn] = coordinator_tools(team);
+	const [spawn] = team.tools();
 
-	const plain = coordinator_tools(
-		new Team({ parent: { model: held().model } }),
-	)[0]!;
+	const plain = test_team({
+		parent: { model: held().model },
+	}).tools()[0]!;
 
 	expect(spawn!.parameters).toHaveProperty('properties.workspace');
 	expect(plain.parameters).not.toHaveProperty('properties.workspace');
@@ -303,7 +309,7 @@ function failing(
 
 	own.opened.close = close;
 
-	return new Team({
+	return test_team({
 		parent: {
 			model: {
 				async reply() {
@@ -369,7 +375,7 @@ test('an agent that fails with no changes says there is nothing to recover', asy
 });
 
 test('an agent without a checkout of its own fails with the reason only', async () => {
-	const team = new Team({
+	const team = test_team({
 		parent: {
 			model: {
 				async reply() {
@@ -397,6 +403,7 @@ test('agent_wait started before the checkout closes returns the failure', async 
 	});
 
 	await team.open(spec);
+
 	const waited = team.wait(['a'], 5000, new AbortController().signal);
 
 	await until(() => team.agent('a')?.status === 'failed');

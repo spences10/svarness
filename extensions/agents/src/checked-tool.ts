@@ -1,8 +1,8 @@
 import type {
-	ExtraTool,
-	ExtraToolResult,
-	JsonObject,
-} from '@svarness/domain';
+	ExtensionTool as ExtraTool,
+	ExtensionToolResult as ExtraToolResult,
+	ExtensionJsonObject as JsonObject,
+} from 'svarness';
 import * as v from 'valibot';
 
 const tool_error = (text: string): ExtraToolResult => ({

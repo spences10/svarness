@@ -1,3 +1,4 @@
+import { agent_chat } from '@svarness/app/agent/agent.svelte';
 import { until } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect } from 'vite-plus/test';
@@ -231,7 +232,7 @@ test('an offline agent rejoins by its saved session ID, not a new agent with the
 	expect(await next.room('@audit continue review')).toContain(
 		'queued for reconnect',
 	);
-	expect(replacement.conversation.messages).toHaveLength(2);
+	expect(agent_chat(replacement)!.messages).toHaveLength(2);
 	next.services.resume_session(saved);
 	await until(() => next.chat.messages.length === 4);
 	expect(next.chat.messages[0].text).toBe('inspect');

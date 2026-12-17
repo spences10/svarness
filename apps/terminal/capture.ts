@@ -25,7 +25,7 @@ import { testRender } from 'opentui-svelte';
 import { capture_tape } from './capture-tape.ts';
 import App from './src/app.svelte';
 import {
-	agents,
+	extensions,
 	bind_team,
 	start_extensions,
 	team_of,
@@ -251,7 +251,7 @@ return {before: total(prev), after: total(next), rows};`,
 function offline_team(coordinator: Conversation, cwd: string) {
 	const slots = start_extensions(
 		{ cwd, auth_path: join(cwd, 'auth.json') },
-		[agents],
+		extensions.filter(({ id }) => id === 'agents'),
 	);
 
 	const review = Promise.withResolvers<string>();
@@ -394,6 +394,7 @@ async function record_scene(scene: Scene, viewport: ReelViewport) {
 	settings.splash = 'still';
 	settings.reduce_motion = 'on';
 	const actors = offline_team(chat, cwd);
+	await actors.slots.user.ready;
 
 	await using ui = await testRender(App, {
 		width: viewport.cols,

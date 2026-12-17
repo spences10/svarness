@@ -27,6 +27,7 @@ import { MouseButton, RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import which from 'which';
 import App from './app.svelte';
+import { offline_extensions } from './extensions/index.ts';
 import { host_clipboard } from './test/env.ts';
 import { frame_with, retry_frame_waits } from './test/frames.ts';
 import { image_files, png } from './test/image.ts';
@@ -76,6 +77,7 @@ for (const width of [48, 120])
 	});
 
 type MountOptions = {
+	extensions?: ReturnType<typeof offline_extensions>;
 	services?: AppServices;
 	settings?: Settings;
 	height?: number;
@@ -89,6 +91,7 @@ async function mount(
 	conversation: Conversation,
 	{
 		services: app_services,
+		extensions = offline_extensions(),
 		settings = new Settings(),
 		height = 24,
 		width = 84,
@@ -97,6 +100,8 @@ async function mount(
 		now,
 	}: MountOptions = {},
 ) {
+	await extensions.user.ready;
+
 	const ui = await testRender(App, {
 		width,
 		height,
@@ -106,6 +111,7 @@ async function mount(
 			conversation,
 			mode: 'Offline fixture',
 			services: app_services,
+			extensions,
 			settings,
 			welcome,
 			cwd,
@@ -2048,6 +2054,21 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 	}
 });
 
+async function archive_commands() {
+	const extensions = offline_extensions([]);
+	await extensions.user.found.register((api) => {
+		api.register_command({
+			name: 'agents',
+			description: 'Browse saved agents',
+			run(_, ctx) {
+				ctx.after_command(() => ctx.ui.open_agents());
+			},
+		});
+	});
+
+	return extensions;
+}
+
 for (const width of [40, 120]) {
 	test(`Enter on an ended agent resumes its session at ${width} columns`, async () => {
 		const chat = new Conversation({ model: answer });
@@ -2055,6 +2076,7 @@ for (const width of [40, 120]) {
 
 		const ui = await mount(chat, {
 			width,
+			extensions: await archive_commands(),
 			services: services({
 				ended_agents: () => [
 					{ ...ended_agent('reviewer'), saved_id: 'a1' },
@@ -2093,6 +2115,7 @@ test('a resumed agent shows its name on the composer and returns to its parent o
 	const resumed: string[] = [];
 
 	const ui = await mount(chat, {
+		extensions: await archive_commands(),
 		services: services({
 			session_name: () => 'Long task title',
 			saved_agent_name: () => 'scout',
