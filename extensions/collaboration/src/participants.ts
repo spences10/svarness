@@ -1,7 +1,9 @@
 import type { ExtensionContext } from '@svarness/domain/extension-api';
-import { everyone } from '@svarness/team';
+import type { MentionTarget } from '@svarness/presentation';
+import { coordinator, everyone } from '@svarness/team';
 import {
 	alias_base,
+	member_detail,
 	member_label,
 	room_roster,
 } from './room-view.ts';
@@ -101,4 +103,58 @@ export async function edit_members(
 	host.store.remove(room.id, member.id);
 
 	return `Removed @${member.alias} from ${room.name}.`;
+}
+
+function room_targets(
+	room: RoomRecord,
+	command: string,
+	only: boolean,
+): MentionTarget[] {
+	const rows: MentionTarget[] = [
+		{ name: everyone, kind: 'Room', command, detail: room.name },
+	];
+
+	for (const member of room.members) {
+		if (!only && member.alias !== coordinator) continue;
+		rows.push({
+			name: member.alias,
+			command,
+			kind: 'Room',
+			detail: member_detail(member, member.alias),
+		});
+	}
+
+	return rows;
+}
+
+export async function participant_targets(
+	host: RoomHost,
+	command: string,
+	only: boolean,
+	signal: AbortSignal,
+) {
+	const self = host.self();
+	const { current: room } = host.store.selection(self.id);
+	const options = room ? room_targets(room, command, only) : [];
+
+	if (only) return options;
+	const active = host.lifetime();
+
+	const members = await directory(
+		host,
+		AbortSignal.any([active, signal]),
+	).catch(
+		() => new Map(host.agents().map((agent) => [agent.id, agent])),
+	);
+
+	for (const member of members.values()) {
+		options.push({
+			name: member.name,
+			kind: member.kind === 'session' ? 'Session' : 'Agent',
+			detail: member_detail(member),
+			send: (text) => host.deliver(member, text, active),
+		});
+	}
+
+	return options;
 }

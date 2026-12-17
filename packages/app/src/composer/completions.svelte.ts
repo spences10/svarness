@@ -7,6 +7,7 @@ export type CompletionSources<W> = {
 	blocked: () => boolean;
 	watch: (draft: string) => W | undefined;
 	files: () => boolean;
+	mention_command?: () => string | undefined;
 };
 
 export class Completions<W> {
@@ -29,7 +30,11 @@ export class Completions<W> {
 		);
 		this.mention = $derived(
 			open && from.files()
-				? mention_at(from.draft(), from.caret())
+				? mention_at(
+						from.draft(),
+						from.caret(),
+						from.mention_command?.(),
+					)
 				: undefined,
 		);
 	}

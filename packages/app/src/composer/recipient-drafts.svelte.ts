@@ -1,8 +1,15 @@
 import type { Conversation } from '@svarness/core';
+import type { MentionTarget } from '@svarness/presentation';
 import type { ComposerEditor } from './controller.svelte.ts';
 import { DraftImages, RequeuePlace } from './draft-images.svelte.ts';
 
+type DirectAddress = {
+	prefix: string;
+	target: Exclude<MentionTarget, { command: string }>;
+};
+
 class RecipientDraft {
+	address = $state.raw<DirectAddress>();
 	readonly attached = new DraftImages();
 	readonly back = new RequeuePlace();
 	#editor?: ComposerEditor;
@@ -33,6 +40,7 @@ class RecipientDraft {
 	}
 
 	clear() {
+		this.address = undefined;
 		this.#text = '';
 		this.#caret = 0;
 		this.#editor?.input().clear();

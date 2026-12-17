@@ -46,7 +46,8 @@ conversation.
   to the recipient's list without starting a turn.
 - `/room members` shows the roster. `@coordinator` addresses the
   session that created the room, not necessarily yours. `@all`
-  includes every listed member.
+  includes every listed member. Use the [@ picker](mentions.md) to
+  send directly without a room.
 - `/room history` opens shared messages. Select one to see the text,
   parent and delivery states. `/room reply` selects a post and replies
   to its author. Only room posts go into this history, not private

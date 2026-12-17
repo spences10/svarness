@@ -32,6 +32,52 @@ test.each([44, 110])(
 );
 
 test.each([44, 110])(
+	'fuzzy mentions route a draft to an agent or room without sending a file at %i columns',
+	async (width) => {
+		const host = await room_host();
+		const { team, chat, services, room } = host;
+		services.list_files = async () => ({
+			entries: ['messaging-tests.ts'],
+			omitted: false,
+		});
+
+		const agent = team.spawn({
+			name: 'messaging-tests',
+			task: 'wait',
+		});
+
+		await until(() => agent.status === 'idle');
+
+		const { keys, frame, gone } = await host.render(width);
+
+		await keys.typeText('hi @msgtest');
+		const options = await frame('Agent · messaging-tests');
+		expect(options).toContain('messaging-tests.ts');
+		keys.pressTab();
+		await frame('To · Agent · messaging-tests');
+		expect(agent.conversation.messages).toHaveLength(2);
+		await keys.typeText('there');
+		keys.pressEnter();
+		await frame('Sent to Agent · messaging-tests');
+		expect(agent.conversation.messages.at(-2)?.text).toBe('hi there');
+		expect(chat.messages).toHaveLength(0);
+		await room('release');
+		await keys.typeText('@all');
+		await frame('Room · all');
+		keys.pressEnter();
+		await frame('/room @all');
+		await gone('Room · all');
+		await keys.typeText('notify');
+		keys.pressEnter();
+		await until(() => chat.messages.length === 2);
+		expect(chat.messages[0].text).toBe(
+			'[Room release · @all] @coordinator: notify',
+		);
+		expect(agent.conversation.messages).toHaveLength(4);
+	},
+);
+
+test.each([44, 110])(
 	'manage rooms without creating one called list at %i columns',
 	async (width) => {
 		const host = await room_host();
@@ -107,6 +153,100 @@ test.each([44, 110])(
 		expect(active()).toBeUndefined();
 	},
 );
+
+test('without Collaboration, the same agent name only completes a file', async () => {
+	const host = await room_host(false);
+	host.services.list_files = async () => ({
+		entries: ['review'],
+		omitted: false,
+	});
+	host.team.spawn({ name: 'review', task: 'wait' });
+
+	const { keys, frame } = await host.render(80);
+
+	await keys.typeText('@review');
+	const picker = await frame('› review');
+	expect(picker).not.toContain('Agent · review');
+	keys.pressEnter();
+	await frame('References ·');
+	keys.pressEnter();
+	await until(() => host.chat.messages.length === 2);
+	expect(host.chat.messages[0].text).toBe('@review');
+});
+
+test('a room completes invited aliases without suggesting unrelated agents', async () => {
+	const host = await room_host();
+
+	const { keys, frame } = await host.render(90);
+
+	host.team.spawn({ name: 'build', task: 'wait' });
+	await host.room('release');
+	const invite = host.room('invite api');
+	await frame('Invite to release');
+	keys.pressEnter();
+	await invite;
+	host.team.spawn({ name: 'unrelated', task: 'wait' });
+	await keys.typeText('/room @');
+	const picker = await frame('Room · api');
+	expect(picker).toContain('Room · coordinator');
+	expect(picker).toContain('Room · all');
+	expect(picker).not.toContain('unrelated');
+	await keys.typeText('ap');
+	await frame('› Room · api');
+	keys.pressTab();
+	await frame('/room @api');
+	await keys.typeText('check');
+	keys.pressEnter();
+	await frame('@api: sent');
+});
+
+test('selecting a session uses its ID even if a file and another session have the same name', async () => {
+	const owner = await room_host();
+	const one = await room_host();
+	const two = await room_host();
+
+	for (const host of [owner, one, two]) {
+		host.services.rename_session('same-name');
+		host.connect();
+	}
+
+	owner.services.list_files = async () => ({
+		entries: ['same-name'],
+		omitted: false,
+	});
+
+	const { keys, frame } = await owner.render(110);
+
+	await keys.typeText('@smenm');
+	const id = two.services.current_session().slice(0, 8);
+	const options = await frame(id);
+
+	expect(options).toContain('same-name');
+
+	if (!options.includes('› Session · same-name  ' + id))
+		keys.pressArrow('down');
+	await frame('› Session · same-name  ' + id);
+	keys.pressEnter();
+	await frame('To · Session · same-name · ' + id);
+	await keys.typeText('hello');
+	keys.pressEnter();
+	await frame('Sent to Session · same-name');
+	await until(() => two.chat.messages.length === 2);
+	expect(two.chat.messages[0].text).toContain('hello');
+	expect(one.chat.messages).toHaveLength(0);
+	expect(owner.chat.messages).toHaveLength(0);
+	two.extensions.team!.peers!.close();
+	await keys.typeText('@same-name');
+	await frame('› Session · same-name');
+	keys.pressEnter();
+	await frame('To · Session · same-name');
+	one.extensions.team!.peers!.close();
+	await keys.typeText('keep this');
+	keys.pressEnter();
+	const failed = await frame('Recipient is not online');
+	expect(failed).toContain('@same-name keep this');
+	expect(owner.chat.messages).toHaveLength(0);
+});
 
 test('a broadcast reaches only selected IDs and switching sessions changes the roster', async () => {
 	const owner = await room_host();

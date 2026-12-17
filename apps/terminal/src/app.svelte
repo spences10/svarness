@@ -189,6 +189,7 @@
 			completion_at(text, chat.sources) ??
 			agent_completion(text, agents.rows),
 		files: () => !!services,
+		mentions: () => extensions.rooms?.mentions,
 		run,
 		scroll_bottom: () => scroll.bottom(),
 	});
@@ -321,12 +322,19 @@
 					{dimensions}
 					theme={framed}
 					onchoose={composer.choose_file}
+					onaddress={composer.choose_target}
+					provider={composer.mentions}
 					onclose={composer.dismiss_picker}
 				/>
 			{/if}
 			<ComposerExtras
 				{theme}
-				draft={composer.completions.visible ? '' : composer.draft}
+				draft={composer.completions.visible
+					? ''
+					: composer.draft.slice(
+							composer.address?.prefix.length ?? 0,
+						)}
+				address={composer.address?.target}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
 				chat={agents.viewed ? undefined : chat}

@@ -237,7 +237,7 @@ function start(
 		);
 
 	if (enabled(collaboration)) {
-		const rooms = create_collaboration();
+		const rooms = create_collaboration(room_commands[0].label);
 
 		if (runtime.team) runtime.rooms = rooms;
 		register(collaboration, rooms.register);

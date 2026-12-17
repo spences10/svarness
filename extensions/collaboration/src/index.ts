@@ -1,6 +1,8 @@
 import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type { MentionProvider } from '@svarness/presentation';
 import { SvelteMap } from 'svelte/reactivity';
 import { receive_pending } from './delivery.ts';
+import { participant_targets } from './participants.ts';
 import { manage_rooms } from './room-manager.ts';
 import type { RoomHost } from './types.ts';
 
@@ -14,7 +16,7 @@ export const room_command_info = {
 		'Manage rooms and members, read messages, or send to @name or @all',
 };
 
-export function create_collaboration() {
+export function create_collaboration(command: string) {
 	let host: RoomHost | undefined;
 	let timer: ReturnType<typeof setInterval> | undefined;
 	const selected = new SvelteMap<string, string>();
@@ -63,6 +65,14 @@ export function create_collaboration() {
 		timer.unref();
 	}
 
+	const mentions: MentionProvider = {
+		command,
+		title: 'Files · Sessions · Agents',
+		scoped_title: 'Room members',
+		targets: async (only, signal) =>
+			host ? participant_targets(host, command, only, signal) : [],
+	};
+
 	function register(api: ExtensionApi) {
 		api.on_dispose(() => {
 			clearInterval(timer);
@@ -85,5 +95,5 @@ export function create_collaboration() {
 		});
 	}
 
-	return { register, active, bind };
+	return { register, mentions, active, bind };
 }

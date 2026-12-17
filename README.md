@@ -104,8 +104,8 @@ pnpm run start                # same flags, e.g. pnpm run start --demo
   live sessions with `/room @all`.
 - Give agents separate Git worktrees or run them in
   [Docker Cloud or Daytona sandboxes](docs/sandboxes.md).
-- [Search past sessions](docs/sessions.md) or message another live
-  session, even across workspaces.
+- [Search past sessions](docs/sessions.md) or
+  [type `@`](docs/mentions.md) to message a live session or agent.
 
 ### Replays, evaluations and workflow optimisation
 

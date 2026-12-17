@@ -15,6 +15,7 @@
 		type MentionListing,
 		type MentionMessage,
 		type MentionSource,
+		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import { get_primitives } from './primitives.ts';
@@ -22,6 +23,8 @@
 
 	let {
 		files,
+		targets,
+		onaddress,
 		mention,
 		messages,
 		source,
@@ -30,6 +33,8 @@
 		onchoose,
 	}: {
 		files: MentionListing;
+		targets: readonly MentionTarget[];
+		onaddress: (target: MentionTarget) => void;
 		mention: Mention;
 		messages: readonly MentionMessage[];
 		source: MentionSource;
@@ -45,7 +50,7 @@
 	const recent = $derived(directory ? [] : recent_mentions(messages));
 
 	const rows = $derived(
-		mention_results(index, mention.query, recent),
+		mention_results(index, mention.query, recent, targets),
 	);
 
 	const limit = $derived(
@@ -93,12 +98,17 @@
 		selected = step_picker(selected, step, rows.length);
 	}
 
+	function pick(entry: typeof current, tab: boolean) {
+		if (entry.target) onaddress(entry.target);
+		else onchoose(entry.path, tab && entry.folder);
+	}
+
 	export function choose(tab: boolean) {
-		if (current) onchoose(current.path, tab && current.folder);
+		if (current) pick(current, tab);
 	}
 
 	export function preview() {
-		if (current && !current.folder)
+		if (current && !current.folder && !current.target)
 			requested = showing ? undefined : current;
 	}
 
@@ -132,12 +142,9 @@
 		width={wide && showing ? '50%' : '100%'}
 		height={showing ? count : undefined}
 	>
-		{#each rows.slice(start, start + opening()) as entry, i (entry.path)}
+		{#each rows.slice(start, start + opening()) as entry, i (entry)}
 			{@const active = i + start === selected}
-			<Text
-				pre
-				onclick={() => onchoose(entry.path, false)}
-				fg={theme.text}
+			<Text pre onclick={() => pick(entry, false)} fg={theme.text}
 				><Span fg={theme.accent}>{active ? '› ' : '  '}</Span
 				>{#each line(entry) as run, j (j)}<Span
 						fg={run_color(run)}
@@ -169,8 +176,8 @@
 </Box>
 <Text fg={theme.muted} wrap
 	>{files.omitted ? 'Truncated · ' : ''}{#if current}{selected +
-			1}/{rows.length} · ↑↓ move · {current.folder
-			? 'Tab open'
-			: '^G preview'} · Enter insert ·
+			1}/{rows.length} · ↑↓ move · {#if current.target}Enter address{:else}{current.folder
+				? 'Tab open'
+				: '^G preview'} · Enter insert{/if} ·
 	{/if}Esc close</Text
 >

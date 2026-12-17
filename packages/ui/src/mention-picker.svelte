@@ -4,8 +4,11 @@
 		type CodeColors,
 		type Keystroke,
 		type Mention,
+		type MentionListing,
 		type MentionMessage,
+		type MentionProvider,
 		type MentionSource,
+		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import MentionResults from './mention-results.svelte';
@@ -18,6 +21,8 @@
 		dimensions,
 		theme,
 		onchoose,
+		onaddress,
+		provider,
 		onclose,
 	}: {
 		mention: Mention;
@@ -26,6 +31,8 @@
 		dimensions: { width: number; height: number };
 		theme: CodeColors;
 		onchoose: (path: string, browse: boolean) => void;
+		onaddress: (target: MentionTarget) => void;
+		provider?: MentionProvider;
 		onclose: () => void;
 	} = $props();
 
@@ -33,8 +40,28 @@
 
 	const directory = $derived(mention.directory);
 
+	const scoped = $derived(!!mention.scoped);
+	const recipients = $derived(!directory && provider);
+
+	const title = $derived.by(() => {
+		if (recipients)
+			return scoped ? recipients.scoped_title : recipients.title;
+
+		return 'Workspace files' + (directory ? ' · ' + directory : '');
+	});
+
 	const listing = $derived(
-		source.list_files(directory || '.', getAbortSignal()),
+		scoped
+			? undefined
+			: source
+					.list_files(directory || '.', getAbortSignal())
+					.catch(() => undefined),
+	);
+
+	const addresses = $derived(
+		recipients
+			? recipients.targets(scoped, getAbortSignal()).catch(() => [])
+			: [],
 	);
 
 	let results = $state<MentionResults>();
@@ -58,14 +85,29 @@
 	on_key(key);
 </script>
 
+{#snippet choices(
+	files: MentionListing | undefined,
+	targets: MentionTarget[],
+)}
+	<MentionResults
+		bind:this={results}
+		files={files ?? { entries: [], omitted: false }}
+		{targets}
+		{onaddress}
+		{mention}
+		{messages}
+		{source}
+		{dimensions}
+		{theme}
+		{onchoose}
+	/>
+{/snippet}
+
 <Box
 	border
 	rounded
 	title={' ' +
-		clip_line(
-			'Workspace files' + (directory ? ' · ' + directory : ''),
-			Math.max(10, dimensions.width - 12),
-		) +
+		clip_line(title, Math.max(10, dimensions.width - 12)) +
 		' '}
 	titleColor={theme.accent}
 	borderColor={theme.border}
@@ -76,20 +118,21 @@
 	{#await listing}
 		<Text fg={theme.muted} content="Loading…" />
 	{:then files}
-		<MentionResults
-			bind:this={results}
-			{files}
-			{mention}
-			{messages}
-			{source}
-			{dimensions}
-			{theme}
-			{onchoose}
-		/>
-	{:catch}
-		<Text
-			fg={theme.warning}
-			content="Cannot list this directory · Esc close"
-		/>
+		{#await addresses}
+			{#if files}
+				{@render choices(files, [])}
+			{:else}
+				<Text fg={theme.muted} content="Loading…" />
+			{/if}
+		{:then targets}
+			{#if files || targets.length || scoped}
+				{@render choices(files, targets)}
+			{:else}
+				<Text
+					fg={theme.warning}
+					content="Cannot list this directory · Esc close"
+				/>
+			{/if}
+		{/await}
 	{/await}
 </Box>
