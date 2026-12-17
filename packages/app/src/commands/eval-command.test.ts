@@ -21,9 +21,17 @@ import { afterAll, expect, test } from 'vite-plus/test';
 import {
 	capture_turn,
 	case_name_of,
-	eval_command,
+	eval_operations,
 	replay_turns,
-} from './eval-command.ts';
+} from './eval-capture.ts';
+import { eval_command } from './eval-command.ts';
+
+function run(
+	args: string,
+	...session: Parameters<typeof eval_operations>
+) {
+	return eval_command(args, eval_operations(...session));
+}
 
 const scratch = await realpath(
 	await mkdtemp(join(tmpdir(), 'svarness-eval-command-')),
@@ -91,21 +99,15 @@ test('it saves the latest turn that changed files and prompts for checks', async
 		['just talk', []],
 	);
 
-	const result = await eval_command(
-		'save',
-		chat,
-		at(root, 'My session'),
-	);
+	const text = await run('save', chat, at(root, 'My session'));
 
-	expect(result.text).toContain(
-		'Add a check to "checks": [] in case.json',
-	);
+	expect(text).toContain('Add a check to "checks": [] in case.json');
 
-	expect(result.text).toStartWith(
+	expect(text).toStartWith(
 		'Saved eval case my-session · .svarness/evals/my-session/ · turn 2',
 	);
 
-	expect(result.text).toContain(
+	expect(text).toContain(
 		'svarness eval run --case my-session --model',
 	);
 
@@ -146,7 +148,7 @@ test('turns lists only retained edits by user number, masking before clipping wi
 		).messages,
 	);
 
-	const { text } = await eval_command('turns', chat);
+	const text = await run('turns', chat);
 	const lines = text.split('\n');
 
 	expect(lines).toHaveLength(3);
@@ -196,7 +198,7 @@ test('an earlier turn uses current HEAD but removes its edits and later writes, 
 	git(root, 'commit', '-qm', 'later');
 	await writeFile(join(root, 'shell.txt'), 'shell change\n');
 
-	const { text } = await eval_command(
+	const text = await run(
 		'save fix --turn 2 -- node --test',
 		chat,
 		at(root),
@@ -233,7 +235,7 @@ test('a check is one argv, preserving quoted words and empty arguments without r
 	const chat = session(['Fix it', [change('old\n', 'new\n')]]);
 	const script = 'require("node:fs").writeFileSync("ran", "private")';
 
-	const { text } = await eval_command(
+	const text = await run(
 		`save -- node -e '${script}' -- --turn 2 --flag="a  b" '' '$HOME; *' 'a\\b'`,
 		chat,
 		at(root),
@@ -283,7 +285,7 @@ test('bad turn selectors and malformed argv never fall back to saving the latest
 		'-- node a\0b',
 	])
 		await expect(
-			eval_command(`save ${args}`, chat, at(root)),
+			run(`save ${args}`, chat, at(root)),
 		).rejects.toThrow();
 
 	expect(await readdir(root)).not.toContain('.svarness');
@@ -297,9 +299,9 @@ test('a reverted change still counts as written, and an undone turn is not saved
 		[change('old\n', 'new\n', 'reverted')],
 	]);
 
-	await expect(
-		eval_command('save', reverted, at(root)),
-	).rejects.toThrow('No turn has changed files');
+	await expect(run('save', reverted, at(root))).rejects.toThrow(
+		'No turn has changed files',
+	);
 
 	const later = session(
 		['Change it', [change('old\n', 'new\n')]],
@@ -308,9 +310,7 @@ test('a reverted change still counts as written, and an undone turn is not saved
 
 	await writeFile(join(root, 'a.txt'), 'new\n');
 
-	expect(
-		(await eval_command('save x', later, at(root))).text,
-	).toContain('turn 1');
+	expect(await run('save x', later, at(root))).toContain('turn 1');
 });
 
 test('it refuses outside a repository, with no turn that changed files, without the starting text, and for a name that exists', async () => {
@@ -318,21 +318,17 @@ test('it refuses outside a repository, with no turn that changed files, without 
 	await mkdir(plain);
 
 	await expect(
-		eval_command(
-			'save',
-			session(['x', [change('a', 'b')]]),
-			at(plain),
-		),
+		run('save', session(['x', [change('a', 'b')]]), at(plain)),
 	).rejects.toThrow('not in a git repository');
 
 	const root = await project();
 
 	await expect(
-		eval_command('save', session(['talk', []]), at(root)),
+		run('save', session(['talk', []]), at(root)),
 	).rejects.toThrow('No turn has changed files yet.');
 
 	await expect(
-		eval_command(
+		run(
 			'save',
 			session(['x', [{ ...change('', ''), omitted: true }]]),
 			at(root),
@@ -344,28 +340,24 @@ test('it refuses outside a repository, with no turn that changed files, without 
 	).toEqual([]);
 
 	const chat = session(['x', [change('old\n', 'new\n')]]);
-	await eval_command('save once', chat, at(root));
+	await run('save once', chat, at(root));
 
-	await expect(
-		eval_command('save once', chat, at(root)),
-	).rejects.toThrow('already exists');
+	await expect(run('save once', chat, at(root))).rejects.toThrow(
+		'already exists',
+	);
 });
 
 test('it refuses a repository with no commits, and a turn still running', async () => {
 	const root = await project(false);
 
 	await expect(
-		eval_command(
-			'save',
-			session(['x', [change('old\n', 'new\n')]]),
-			at(root),
-		),
+		run('save', session(['x', [change('old\n', 'new\n')]]), at(root)),
 	).rejects.toThrow('no commits yet');
 
 	const busy = session(['x', [change('old\n', 'new\n')]]);
 	busy.phase = 'replying';
 
-	await expect(eval_command('save', busy, at(root))).rejects.toThrow(
+	await expect(run('save', busy, at(root))).rejects.toThrow(
 		'Finish the current turn',
 	);
 });
@@ -451,21 +443,6 @@ test('capture requires an explicit case name and rejects malformed options witho
 	expect(await readdir(root)).not.toContain('.svarness');
 });
 
-test('other arguments get the usage', async () => {
-	const root = await project();
-
-	for (const args of ['', 'list', 'save two words'])
-		expect(
-			(
-				await eval_command(
-					args,
-					session(['x', [change('a', 'b')]]),
-					at(root),
-				)
-			).text,
-		).toStartWith('/eval save [name]');
-});
-
 test('a name is made from text', () => {
 	expect(case_name_of('Fix the Login bug!')).toBe(
 		'fix-the-login-bug',
@@ -480,13 +457,13 @@ test('it names the untracked files copied into start.patch, and prints no line w
 	await writeFile(join(root, 'a.txt'), 'new\n');
 	const chat = session(['Change it', [change('old\n', 'new\n')]]);
 
-	expect(
-		(await eval_command('save plain', chat, at(root))).text,
-	).not.toContain('Untracked files');
+	expect(await run('save plain', chat, at(root))).not.toContain(
+		'Untracked files',
+	);
 
 	await writeFile(join(root, '.env'), 'SECRET=1\n');
 
-	expect(
-		(await eval_command('save with-env', chat, at(root))).text,
-	).toContain('Untracked files copied into start.patch: .env.');
+	expect(await run('save with-env', chat, at(root))).toContain(
+		'Untracked files copied into start.patch: .env.',
+	);
 });

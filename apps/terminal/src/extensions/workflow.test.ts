@@ -28,15 +28,31 @@ async function live_workflow() {
 	);
 
 	const { chat, stores, session, close } = open_test_session();
-	onTestFinished(close);
+	onTestFinished(() => {
+		live.user.found.dispose();
+		close();
+	});
 	const { services } = session;
 	const state = live.workflows!;
 	state.bind_chat(chat, stores.observability);
 	state.bind_services(services);
 	const [advice, experiment] = extension_tools(live);
 
-	return { access, settings, advice, experiment, services };
+	return { live, access, settings, advice, experiment, services };
 }
+
+test('unloading Workflows removes /eval and both tools together', async () => {
+	const { live } = await live_workflow();
+	const { found } = live.user;
+	expect(found.command('eval')).toBeDefined();
+	expect(extension_tools(live).map((tool) => tool.name)).toEqual([
+		'workflow_advice',
+		'workflow',
+	]);
+	found.dispose();
+	expect(found.command('eval')).toBeUndefined();
+	expect(extension_tools(live)).toEqual([]);
+});
 
 test('workflow_advice is live only and cannot change workspaces or run cases', async () => {
 	const { advice, services } = await live_workflow();

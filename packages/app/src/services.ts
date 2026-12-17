@@ -6,6 +6,7 @@ import type {
 	EndedAgent,
 } from '@svarness/presentation';
 import type { ModelUsage } from '@svarness/telemetry';
+import type { AdviceServices } from './commands/eval-advice.ts';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 
@@ -34,7 +35,7 @@ import type {
 	UsageSummary,
 } from '@svarness/domain';
 
-export type AppServices = {
+export type AppServices = AdviceServices & {
 	workspace: string;
 	list_sessions(query?: string): readonly {
 		id: string;
@@ -79,14 +80,7 @@ export type AppServices = {
 	usage(scope: UsageScope): UsageSummary;
 	usage_models?(): ModelUsage[];
 	storage?: StorageServices;
-	eval_advice?(case_name?: string): Promise<string>;
-	model_history?(): string;
 	observability?: Pick<ObservabilityReports, 'overview' | 'tools'>;
 	trace?(): SessionTrace;
 	trace_span?(id: number): TraceSpanDetail | undefined;
 };
-
-export type AdviceServices = Pick<
-	AppServices,
-	'eval_advice' | 'model_history'
->;
