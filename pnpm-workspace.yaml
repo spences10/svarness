@@ -62,7 +62,7 @@ catalog:
   schema-dts: 2.1.0
   string-width: 9.0.0
   svead: 0.2.0
-  svelte: 5.61.0
+  svelte: 5.61.1
   svelte-check: ^4.7.9
   tailwind-merge: ^3.7.3
   tailwind-variants: ^4.0.0
