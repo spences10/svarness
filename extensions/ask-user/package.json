@@ -1,0 +1,29 @@
+{
+	"name": "@svarness/ask-user-tool",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Let the model ask you a question during a reply.",
+	"keywords": [
+		"svarness-extension"
+	],
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"scripts": {
+		"build": "vp pack --no-config src/extension.ts",
+		"test": "vp test run",
+		"prepack": "npm run build",
+		"check:api": "tsc --noEmit --ignoreConfig --target esnext --module nodenext --types node --strict --skipLibCheck --allowImportingTsExtensions src/*.ts test/*.ts"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12",
+		"typescript": "7.0.2",
+		"vite-plus": "1.10.0"
+	},
+	"svarness": {
+		"extensions": [
+			"./dist/extension.mjs"
+		]
+	}
+}

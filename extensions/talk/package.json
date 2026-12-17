@@ -1,0 +1,34 @@
+{
+	"name": "@svarness/talk",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Voice input and the hold-Space shortcut. Configure dictation with /talk setup.",
+	"keywords": [
+		"svarness-extension"
+	],
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"scripts": {
+		"build": "vp pack --no-config src/commands.ts",
+		"test": "vp test run",
+		"prepack": "npm run build",
+		"check:api": "tsc --noEmit --ignoreConfig --target esnext --module nodenext --types node --strict --skipLibCheck --allowImportingTsExtensions src/*.ts src/providers/*.ts"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12",
+		"@types/which": "3.0.5",
+		"@types/ws": "8.18.2",
+		"typescript": "7.0.2",
+		"valibot": "1.6.0",
+		"vite-plus": "1.10.0",
+		"which": "7.0.0",
+		"ws": "8.23.2"
+	},
+	"svarness": {
+		"extensions": [
+			"./dist/commands.mjs"
+		]
+	}
+}
