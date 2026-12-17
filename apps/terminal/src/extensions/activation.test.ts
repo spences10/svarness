@@ -41,7 +41,6 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 		...bundles
 			.filter((bundle) => 'files' in bundle)
 			.map(({ id }) => id),
-		'sandbox',
 	].sort();
 
 	for (const id of ids) {
@@ -64,7 +63,7 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 	).toEqual(ids);
 	expect(runtime.team).toBeUndefined();
 	expect(runtime.workflows).toBeUndefined();
-	expect(runtime.sandbox).toBeUndefined();
+	expect(runtime.user.found.sandbox).toBeUndefined();
 	expect(runtime.questions).toBe(questions);
 	expect(extension_tools(runtime)).toEqual([]);
 	const chat = conversation();

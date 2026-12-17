@@ -1,7 +1,7 @@
 import type { Questions } from '@svarness/ask-user';
 import type { ModelAccess } from '@svarness/model';
 import type { Theme } from '@svarness/presentation';
-import type { SandboxSettings } from '@svarness/sandbox';
+import type { SandboxSettingsText } from '@svarness/domain/extension-sandbox';
 import type { Choice } from '../commands/commands.ts';
 import type { ExtensionSettings } from '../settings/extension-settings.svelte.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -17,7 +17,7 @@ export type LiveContext = {
 	session?: () => string | undefined;
 	cwd: string;
 	workflow?: { access: ModelAccess; settings: Settings };
-	sandbox?: () => SandboxSettings;
+	sandbox?: () => SandboxSettingsText;
 	sandbox_prompt?: () => boolean;
 	questions?: Questions;
 	interactive?: boolean;

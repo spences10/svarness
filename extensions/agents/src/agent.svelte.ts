@@ -11,19 +11,15 @@ import {
 	type OnDelivery,
 } from './queued-mail.svelte.ts';
 
-export type WorkspaceResult = {
-	branch: string;
-	kept: boolean;
-	commits: number;
-	diffstat: string;
-	base?: string;
-	note?: string;
-};
+import type {
+	AgentWorkspace,
+	WorkspaceResult,
+} from '@svarness/domain/extension-api';
 
-export type AgentWorkspace = {
-	branch: string;
-	close(): Promise<WorkspaceResult>;
-};
+export type {
+	AgentWorkspace,
+	WorkspaceResult,
+} from '@svarness/domain/extension-api';
 
 export type BranchState = {
 	phase: 'publishing' | 'asking' | 'merging' | BranchLanding;

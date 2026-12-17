@@ -1,20 +1,19 @@
+import type { SandboxRemote } from '@svarness/domain/extension-sandbox';
 import type { CommandRunner } from '@svarness/domain';
 import { max_command_output } from '@svarness/local';
-import { quote } from './files.ts';
-import type { Sandbox } from './types.ts';
 
-const shell_command = (command: string) =>
-	`s=$(command -v bash || echo sh); exec "$s" -c ${quote(command)} 2>&1 < /dev/null`;
+const shell_command =
+	's=$(command -v bash || echo sh); exec "$s" -c "$1" 2>&1 < /dev/null';
 
 export function create_sandbox_runner(
-	sandbox: Sandbox,
+	sandbox: SandboxRemote,
 ): CommandRunner {
 	return {
 		cwd: sandbox.root,
 		async run(command, { timeout_ms, signal, on_output }) {
 			let streamed = false;
 
-			const result = await sandbox.shell(shell_command(command), {
+			const result = await sandbox.script(shell_command, [command], {
 				signal,
 				timeout_ms,
 				on_output: (text) => {

@@ -1,4 +1,4 @@
-import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type { ExtensionContext } from 'svarness';
 import type { SandboxSetup } from './setup/session.ts';
 import type { LeftOver, LeftSandbox } from './setup/workspace.ts';
 

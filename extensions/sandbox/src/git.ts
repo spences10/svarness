@@ -1,8 +1,13 @@
-import { git_identity, identity_args } from '@svarness/local';
 import { spawn } from 'node:child_process';
 import { mkdtempDisposable } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { ExtensionApi } from 'svarness';
+
+export type GitHelpers = Pick<
+	ExtensionApi['helpers'],
+	'git_identity' | 'inside'
+>;
 
 export const sandbox_git =
 	'git -c commit.gpgsign=false -c core.hooksPath=/dev/null';
@@ -61,6 +66,7 @@ export async function commit_index(
 	top: string,
 	parent: string,
 	message: string,
+	author: readonly string[],
 	stage: (env: Record<'GIT_INDEX_FILE', string>) => Promise<void>,
 	signal?: AbortSignal,
 ) {
@@ -81,8 +87,6 @@ export async function commit_index(
 	]);
 
 	if (tree === original.trim()) return parent;
-
-	const author = identity_args(await git_identity(top));
 
 	const commit = await run_git(
 		top,

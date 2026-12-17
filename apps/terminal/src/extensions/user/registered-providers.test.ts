@@ -4,7 +4,7 @@ import type {
 } from '@svarness/domain/extension-api';
 import { expect, test } from 'vite-plus/test';
 import { extension_workspace } from '../../test/extensions.ts';
-import { sandbox, start_extensions } from '../index.ts';
+import { extensions, start_extensions } from '../index.ts';
 import { UserExtensions } from './registry.ts';
 
 const entry: ExtensionSandboxProvider = {
@@ -66,15 +66,19 @@ test('invalid or duplicate sandbox providers reject the entire file', async () =
 	registry.dispose();
 });
 
-test.each([true, false])(
+const bundles = extensions.filter((item) => item.id === 'sandbox');
+
+test.each(bundles.length ? [true, false] : [false])(
 	'provider discovery follows publication and unload (Sandboxes enabled: %s)',
 	async (enabled) => {
 		const { user } = start_extensions(
 			extension_workspace(),
-			enabled ? [sandbox] : [],
+			enabled ? bundles : [],
 		);
 
+		await user.ready;
 		const registry = user.found;
+		expect(registry.failed).toEqual([]);
 		const read = await reader(registry);
 
 		for (const id of ['docker-cloud', 'daytona'])

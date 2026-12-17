@@ -12,12 +12,11 @@ An extension is a JavaScript or TypeScript file that runs as you in
 svarness. Read it before loading it. For the exact signatures in the
 running version, ask the agent to read `extension-api` with
 `svarness_docs`. It returns the
-[public types](../packages/domain/src/extension-api.ts) and
-[sandbox contract](../packages/domain/src/extension-sandbox.ts). No
-package download or source checkout is needed. A user extension passes
-plain data to `ctx.ui`; the terminal renders it. It cannot mount a
-Svelte component, render a custom panel or register panel key
-handlers.
+[public API](../packages/domain/src/extension-api.ts) and the types it
+references. No package download or source checkout is needed. A user
+extension passes plain data to `ctx.ui`; the terminal renders it. It
+cannot mount a Svelte component, render a custom panel or register
+panel key handlers.
 
 ## Ask before a shell command
 
@@ -590,6 +589,37 @@ Enable Sandboxes, name the ID in
 and
 [registration test](../apps/terminal/src/extensions/sandbox.test.ts).
 The test provider runs locally without isolation.
+
+## Manage sandbox workspaces
+
+Call `api.register_sandbox_manager(create)` during setup. In a live
+session the
+[registry](../apps/terminal/src/extensions/user/registry.ts) calls
+`create(host)` and exposes the returned manager after setup succeeds.
+The demo can register a command without starting a manager.
+
+- `host.settings()` reads the current F2 values. `validate_images`
+  checks edits, `probe` starts a check and `report` supplies the lines
+  under the settings. Call `host.changed()` when results change.
+- `host.session()`, `host.prompt()` and `host.live()` supply the
+  session ID, the recovery prompt choice and live agent names.
+  Unloading withdraws the manager without closing workspaces.
+- `workspaces.providers()` lists ready IDs and `text()` describes
+  them. `open(provider, name, files)` returns a
+  [workspace](../packages/domain/src/extension-sandbox.ts) with a
+  remote transport and a `close()` operation to return changes. The
+  [host](../packages/app/src/box-agent.ts) supplies the optional file
+  plan only when Sandbox user files is on. `time_of(name)` contributes
+  milliseconds to agent usage.
+
+[Helpers](../packages/app/src/extensions/helpers.ts) include
+`inside(path, root)` for resolved paths and `await git_identity(cwd)`
+for a commit name, email, Git arguments and optional fallback note.
+`fetch_no_idle_timeout(url, init)` sends HTTP or HTTPS with no idle
+limit. It returns the response without following redirects. Pass
+`init.signal` to cancel the request or response body. See the
+[manager](../extensions/sandbox/src/registration.ts) and
+[Daytona command runner](../extensions/sandbox/src/providers/daytona/exec.ts).
 
 ## Register a theme
 

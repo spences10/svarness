@@ -15,7 +15,7 @@ import { run_git } from './git.ts';
 import { hand_back } from './hand-back.ts';
 import { hand_in } from './hand-in.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
-import { init_repo, put } from './testing/repo.ts';
+import { git_helpers, init_repo, put } from './testing/repo.ts';
 import { shell_step } from './transfer.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-history-'));
@@ -62,7 +62,13 @@ async function hand_in_repo(
 		transfer,
 	}).open('agent');
 
-	const input = { repo, sandbox, name: sandbox.name };
+	const input = {
+		repo,
+		sandbox,
+		name: sandbox.name,
+		helpers: git_helpers,
+	};
+
 	const handed = await hand_in(input);
 
 	const sh = async (command: string) =>

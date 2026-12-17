@@ -1,10 +1,8 @@
-import type { SandboxWorkspaces } from '@svarness/app/box-agent';
 import { commands_with } from '@svarness/app/commands/commands';
 import {
 	agent_commands,
 	command_info,
 	room_commands,
-	sandbox_commands,
 	user_commands,
 } from '@svarness/app/extensions/commands';
 import { shipped_packages } from '@svarness/app/extensions/package-store';
@@ -15,7 +13,6 @@ import type {
 } from '@svarness/app/extensions/types';
 import { create_workflow } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
-import type { SandboxProbeView } from '@svarness/app/settings/sandbox-fields';
 import { Questions } from '@svarness/ask-user';
 import {
 	create_collaboration,
@@ -28,7 +25,6 @@ import type {
 } from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
 import { with_ended } from '@svarness/presentation';
-import { sandbox_registration } from '@svarness/sandbox';
 import { basename, join } from 'node:path';
 import { untrack } from 'svelte';
 import { agents_registration, TeamSlot } from './agents/index.ts';
@@ -59,13 +55,6 @@ export const collaboration = bundled(
 	'Collaboration',
 	'Use /room to address selected agents and live sessions. Requires Agents.',
 	room_commands,
-);
-
-export const sandbox = bundled(
-	'sandbox',
-	'Sandboxes',
-	'Manage remote workspaces for agents. Turning this off does not stop running sandboxes.',
-	sandbox_commands,
 );
 
 export const user = bundled(
@@ -100,7 +89,6 @@ export const extensions = [
 	agents,
 	collaboration,
 	...shipped_extensions,
-	sandbox,
 	user,
 ];
 
@@ -111,10 +99,6 @@ export type ExtensionRuntime = {
 	questions: Questions;
 	team?: TeamSlot;
 	rooms?: ReturnType<typeof create_collaboration>;
-	sandbox?: SandboxProbeView & {
-		workspaces: SandboxWorkspaces;
-		time_of(agent: string): number | undefined;
-	};
 	workflows?: ReturnType<typeof create_workflow>;
 };
 
@@ -186,19 +170,13 @@ function start(
 		register(collaboration, rooms.register);
 	}
 
-	if (enabled(sandbox))
-		register(sandbox, (api) => {
-			runtime.sandbox = sandbox_registration(
-				api,
-				live && {
-					session: live.session,
-					sandbox: live.sandbox,
-					sandbox_prompt: live.sandbox_prompt,
-					live: () => runtime.team?.live_sandboxes() ?? new Set(),
-				},
-			);
-			slot.found.managing_sandboxes = !!runtime.sandbox;
-		});
+	if (live)
+		slot.found.sandbox_host = {
+			session: live.session ?? (() => undefined),
+			settings: live.sandbox ?? (() => undefined),
+			prompt: live.sandbox_prompt ?? (() => true),
+			live: () => runtime.team?.live_sandboxes() ?? new Set(),
+		};
 
 	if (live) runtime.workflows = create_workflow(evals, live);
 	slot.found.replays = runtime.workflows;

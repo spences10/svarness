@@ -11,7 +11,7 @@ import {
 import { run_git } from './git.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
-import { init_repo } from './testing/repo.ts';
+import { git_helpers, init_repo } from './testing/repo.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-agent-sandbox-'));
 const repo = join(base, 'repo');
@@ -20,7 +20,7 @@ const provider = create_offline_test_provider({ folder });
 const signal = new AbortController().signal;
 
 const open = (agent: string) =>
-	open_sandbox_workspace(repo, provider, agent);
+	open_sandbox_workspace(repo, provider, agent, git_helpers);
 
 const sandbox_folder = (agent: string) =>
 	join(folder, sandbox_name(repo, agent));
@@ -45,10 +45,10 @@ afterAll(() => rm(base, { recursive: true, force: true }));
 test('an agent works in its sandbox, and its changes come back on a branch before it is deleted', async () => {
 	const before = await refs();
 	const workspace = await open('ada');
-	const { ports } = workspace;
+	const { remote } = workspace;
 
 	expect(workspace.branch).toBe('agents/ada');
-	expect(workspace.intro).toContain(`sandbox at ${workspace.root}`);
+	expect(workspace.intro).toContain(`sandbox at ${remote.root}`);
 	expect(workspace.intro).toContain(
 		'Relative paths and commands start there',
 	);
@@ -56,22 +56,12 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	expect(workspace.intro).toContain(
 		`one commit on ${workspace.branch}`,
 	);
-	expect(ports.sandbox).toBe(true);
-	expect(await ports.tools.read('README.md', signal)).toContain(
-		'readme',
-	);
+	const read = await remote.read_file('README.md', 100, signal);
+	expect(Buffer.from(read.content).toString()).toBe('readme\n');
+	await remote.write_file('src/new.ts', Buffer.from('new\n'), signal);
 
-	const resolved = await ports.writer.resolve('src/new.ts', signal);
-
-	expect(resolved).toEqual({ path: 'src/new.ts' });
-	expect(
-		await ports.writer.write(resolved.path, null, 'new\n', signal),
-	).toBe('applied');
-
-	const ran = await ports.shell.run('echo more >> README.md', {
-		timeout_ms: 10_000,
+	const ran = await remote.shell('echo more >> README.md', {
 		signal,
-		on_output: () => {},
 	});
 
 	expect(ran.exit_code).toBe(0);
@@ -101,18 +91,20 @@ test('an image in the sandbox home is readable but leaves no branch', async () =
 	const workspace = await open('bo');
 	const data = 'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 
-	await workspace.ports.shell.run(
+	await workspace.remote.shell(
 		`echo ${data} | base64 -d > ~/pixel.gif`,
 		{ timeout_ms: 10_000, signal, on_output: () => {} },
 	);
 
-	const image = await workspace.ports.tools.read_image(
-		'~/pixel.gif',
+	const home = await workspace.remote.shell('printf %s "$HOME"');
+
+	const image = await workspace.remote.read_file(
+		join(home.stdout, 'pixel.gif'),
+		100,
 		signal,
-		(bytes) => (bytes[0] === 71 ? 'image/gif' : undefined),
 	);
 
-	expect(image).toEqual({ mime: 'image/gif', data });
+	expect(Buffer.from(image.content).toString('base64')).toBe(data);
 	const result = await workspace.close();
 
 	expect(result).toEqual({
@@ -128,7 +120,11 @@ test('an image in the sandbox home is readable but leaves no branch', async () =
 test('when the changes cannot come back the sandbox is kept, and clean-up brings them back later', async () => {
 	const workspace = await open('cy');
 
-	await workspace.ports.writer.write('cy.txt', null, 'cy\n', signal);
+	await workspace.remote.write_file(
+		'cy.txt',
+		Buffer.from('cy\n'),
+		signal,
+	);
 	await run_git(repo, ['branch', 'agents/cy', 'main']);
 
 	await rejects(
@@ -140,14 +136,18 @@ test('when the changes cannot come back the sandbox is kept, and clean-up brings
 
 	const left = { name: sandbox_name(repo, 'cy'), agent: 'cy' };
 
-	expect(await recover_sandbox(repo, provider, left)).toMatchObject({
+	expect(
+		await recover_sandbox(repo, provider, left, git_helpers),
+	).toMatchObject({
 		ok: false,
 	});
 	expect(existsSync(sandbox_folder('cy'))).toBe(true);
 
 	await run_git(repo, ['branch', '-D', 'agents/cy']);
 
-	expect(await recover_sandbox(repo, provider, left)).toEqual({
+	expect(
+		await recover_sandbox(repo, provider, left, git_helpers),
+	).toEqual({
 		ok: true,
 		branch: 'agents/cy',
 	});
@@ -161,7 +161,12 @@ test('a sandbox with no record of its base is kept by clean-up', async () => {
 	await provider.open(name);
 
 	expect(
-		await recover_sandbox(repo, provider, { name, agent: 'dee' }),
+		await recover_sandbox(
+			repo,
+			provider,
+			{ name, agent: 'dee' },
+			git_helpers,
+		),
 	).toMatchObject({
 		ok: false,
 		error: expect.stringContaining('no record'),
@@ -189,11 +194,16 @@ test('a name is left or free by the sandbox itself, not by a lagging list', asyn
 	};
 
 	await rejects(
-		open_sandbox_workspace(repo, lagging, 'dee'),
+		open_sandbox_workspace(repo, lagging, 'dee', git_helpers),
 		/still at offline-test/,
 	);
 
-	const fay = await open_sandbox_workspace(repo, lagging, 'fay');
+	const fay = await open_sandbox_workspace(
+		repo,
+		lagging,
+		'fay',
+		git_helpers,
+	);
 
 	await fay.close();
 });
@@ -203,6 +213,7 @@ test('the agent is told what its image has, or that it was not probed', async ()
 		repo,
 		provider,
 		'imgone',
+		git_helpers,
 		{
 			image: {
 				name: 'node:22',
@@ -220,6 +231,7 @@ test('the agent is told what its image has, or that it was not probed', async ()
 		repo,
 		provider,
 		'imgtwo',
+		git_helpers,
 		{ image: { name: 'node:20' } },
 	);
 

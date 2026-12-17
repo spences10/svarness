@@ -4,4 +4,4 @@ export type {
 	SandboxProvider,
 	ShellOptions,
 	ShellResult,
-} from '@svarness/domain/extension-sandbox';
+} from 'svarness';

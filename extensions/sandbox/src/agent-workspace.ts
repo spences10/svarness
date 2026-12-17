@@ -1,13 +1,15 @@
 import type {
-	SandboxPlace,
+	SandboxRemote,
+	SandboxWorkspace,
 	SandboxUserFiles,
-} from '@svarness/domain/extension-sandbox';
+} from 'svarness';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
-import { create_sandbox_runner } from './runner.ts';
+import { run_script, script_command } from './files.ts';
+import type { GitHelpers } from './git.ts';
 import { sandbox_name } from './setup/workspace.ts';
-import { create_sandbox_tools } from './tools.ts';
+import { write_sandbox_file } from './transfer.ts';
 import type { Sandbox, SandboxProvider } from './types.ts';
 import { copy_user_context, user_folder } from './user-context.ts';
 
@@ -16,43 +18,22 @@ export type SandboxOpenOptions = {
 	image?: { name: string; contents?: string };
 };
 
-export function create_sandbox_ports(sandbox: Sandbox) {
-	const tools = create_sandbox_tools(sandbox);
-
+export function sandbox_remote(sandbox: Sandbox): SandboxRemote {
 	return {
-		writer: tools.writer,
-		shell: create_sandbox_runner(sandbox),
-		views: { run: tools.view_script },
-		tools: {
-			read: tools.read,
-			read_image: tools.read_image,
-			read_text: tools.read_text,
-			list: tools.list,
-			codemode: tools.codemode,
-		},
-		sandbox: true,
+		root: sandbox.root,
+		shell: (command, options) => sandbox.shell(command, options),
+		read_file: (path, max, signal) =>
+			sandbox.read_file(path, max, signal),
+		script: (script, args, options) =>
+			sandbox.shell(script_command(script, args), options),
+		file_script: (script, args, signal, problems) =>
+			run_script(sandbox, script, args, signal, problems),
+		write_file: (path, data, signal) =>
+			write_sandbox_file(sandbox, path, data, signal),
 	};
 }
 
-export type SandboxResult = {
-	branch: string;
-	kept: boolean;
-	commits: number;
-	diffstat: string;
-	note?: string;
-};
-
-export type SandboxWorkspace = {
-	sandbox: string;
-	root: string;
-	intro: string;
-	branch: string;
-	ports: ReturnType<typeof create_sandbox_ports> & {
-		place: SandboxPlace;
-	};
-	notes: string[];
-	close(): Promise<SandboxResult>;
-};
+type SandboxResult = Awaited<ReturnType<SandboxWorkspace['close']>>;
 
 const base_ref = (name: string) => `refs/svarness/sandboxes/${name}`;
 
@@ -109,6 +90,7 @@ export async function open_sandbox_workspace(
 	cwd: string,
 	provider: SandboxProvider,
 	agent: string,
+	helpers: GitHelpers,
 	options: SandboxOpenOptions = {},
 ): Promise<SandboxWorkspace> {
 	const top = await repository(cwd);
@@ -133,6 +115,7 @@ export async function open_sandbox_workspace(
 
 	try {
 		handed = await hand_in({
+			helpers,
 			repo: cwd,
 			sandbox,
 			name: agent,
@@ -169,6 +152,7 @@ export async function open_sandbox_workspace(
 
 	const close = async () => {
 		const returned = await return_changes({
+			helpers,
 			repo: top,
 			sandbox,
 			hand_in: handed,
@@ -184,14 +168,10 @@ export async function open_sandbox_workspace(
 	};
 
 	return {
-		sandbox: name,
-		root: sandbox.root,
+		remote: sandbox_remote(sandbox),
 		intro: `Your tools run in a sandbox at ${sandbox.root}, not in the user's checkout. Relative paths and commands start there. Any repository changes left when you are stopped come back as one commit on ${branch}, even if you have not committed them.`,
 		branch,
-		ports: {
-			...create_sandbox_ports(sandbox),
-			place: { ...place, copied: user.copied },
-		},
+		place: { ...place, copied: user.copied },
 		notes,
 		close: () => (closing ??= close()),
 	};
@@ -208,6 +188,7 @@ export async function recover_sandbox(
 	cwd: string,
 	provider: SandboxProvider,
 	left: { name: string; agent: string },
+	helpers: GitHelpers,
 ): Promise<Recovered> {
 	const { name, agent } = left;
 
@@ -241,6 +222,7 @@ export async function recover_sandbox(
 			};
 
 		const returned = await return_changes({
+			helpers,
 			repo: top,
 			sandbox,
 			hand_in: { base, baseline: found.stdout.trim() },

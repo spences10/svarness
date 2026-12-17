@@ -7,7 +7,10 @@ import type {
 	ToolCallHandler,
 	ToolResultHandler,
 } from '@svarness/domain/extension-api';
-import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
+import type {
+	ExtensionSandboxProvider,
+	SandboxManager,
+} from '@svarness/domain/extension-sandbox';
 import { themes, type Theme } from '@svarness/presentation';
 import { dirname, resolve } from 'node:path';
 import * as v from 'valibot';
@@ -43,6 +46,7 @@ export class FileRegistrations {
 	readonly skill_dirs: string[] = [];
 	readonly groups: ExtensionSettingsGroup[] = [];
 	providers: ExtensionSandboxProvider[] = [];
+	sandbox?: SandboxManager;
 	readonly palettes: Theme[] = [];
 	readonly ready: ((
 		ctx: ExtensionContext,
@@ -68,11 +72,12 @@ export class FileRegistrations {
 			this.commands.size > 0 ||
 			!this.tools.empty ||
 			this.skill_dirs.length > 0 ||
-			this.providers.length > 0
+			this.providers.length > 0 ||
+			!!this.sandbox
 		);
 	}
 
-	check(managing_sandboxes: boolean) {
+	check() {
 		for (const name of this.commands.keys())
 			if (this.#published.some((other) => other.commands.has(name)))
 				throw duplicate_command(name);
@@ -81,7 +86,7 @@ export class FileRegistrations {
 		if (this.providers.length)
 			this.providers = registered_providers(
 				this.providers,
-				managing_sandboxes
+				this.#published.some((file) => file.sandbox)
 					? this.#published.flatMap((file) => file.providers)
 					: [],
 			);

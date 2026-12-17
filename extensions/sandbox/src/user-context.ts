@@ -1,4 +1,4 @@
-import type { SandboxCopy } from '@svarness/domain/extension-sandbox';
+import type { SandboxCopy } from 'svarness';
 import { constants } from 'node:fs';
 import { lstat, open, readdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';

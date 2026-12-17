@@ -27,7 +27,7 @@ providers, keys, settings and clean-up.
 
 ## Providers
 
-The [manager](../extensions/sandbox/src/setup/session.ts) combines
+The [sandbox package](../extensions/sandbox/README.md) combines
 [Docker Cloud](../extensions/sandbox/src/providers/docker-cloud/entry.ts)
 and [Daytona](../extensions/sandbox/src/providers/daytona/entry.ts)
 with
@@ -300,7 +300,7 @@ is not stored with the session's usage.
   provider, not here. Relative paths start in the sandbox repository.
   Absolute paths, `~/` and symlinks can reach other files in the
   sandbox, not files on your machine
-  ([paths.ts](../extensions/sandbox/src/paths.ts),
+  ([paths.ts](../packages/app/src/agent/sandbox/paths.ts),
   [files.ts](../extensions/sandbox/src/files.ts)). Only changes in the
   repository can come back on the branch
   ([hand-back.ts](../extensions/sandbox/src/hand-back.ts)).

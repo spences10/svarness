@@ -1,4 +1,4 @@
-import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type { ExtensionContext } from 'svarness';
 import { clean_sandboxes } from './clean.ts';
 import { image_report } from './probe/report.ts';
 import { image_text, network_text } from './setup/describe.ts';

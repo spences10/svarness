@@ -10,10 +10,7 @@
 		type SettingsRow,
 		type SettingsSection,
 	} from '@svarness/app/settings/rows';
-	import {
-		sandbox_fields,
-		sandbox_settings,
-	} from '@svarness/app/settings/sandbox-fields';
+	import { sandbox_fields } from '@svarness/app/settings/sandbox-fields';
 	import type {
 		Field,
 		Settings,
@@ -21,7 +18,6 @@
 	import { row_hint } from '@svarness/app/settings/storage-fields';
 	import { read_role, role_path } from '@svarness/model';
 	import { type Theme } from '@svarness/presentation';
-	import { image_report } from '@svarness/sandbox';
 	import { set_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
@@ -66,16 +62,8 @@
 		);
 
 	let images = $derived(
-		section === 'sandbox' && settings.sandbox
-			? [
-					...(settings.sandbox.probes.running
-						? ['Probing now…']
-						: []),
-					...image_report(
-						sandbox_settings(settings).images,
-						settings.sandbox.probes.results,
-					),
-				]
+		section === 'sandbox'
+			? (settings.sandbox?.()?.report() ?? [])
 			: [],
 	);
 
@@ -175,7 +163,7 @@
 			settings.set(key, value);
 
 			if (sandbox_fields.some((f) => f.key === key))
-				settings.sandbox?.probes.soon();
+				settings.sandbox?.()?.probe();
 		});
 	}
 

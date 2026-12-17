@@ -1,34 +1,96 @@
 import { ToolFailure } from '@svarness/core';
+import type { SandboxRemote } from '@svarness/domain/extension-sandbox';
+import { image_mime } from '@svarness/rules';
 import { rejects } from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import {
 	mkdir,
 	mkdtemp,
+	readFile,
 	rm,
 	symlink,
 	writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, describe, expect, test } from 'vite-plus/test';
+import { create_sandbox_ports } from '../../box-agent.ts';
+import {
+	has_sandbox,
+	offline_provider,
+	sandbox_module,
+} from '../../test/sandbox.ts';
 import { create_sandbox_runner } from './runner.ts';
-import { create_offline_test_provider } from './testing/offline-provider.ts';
 import { create_sandbox_tools } from './tools.ts';
-import { read_sandbox_file } from './transfer.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-tools-'));
 const signal = new AbortController().signal;
 
 afterAll(() => rm(base, { recursive: true, force: true }));
 
-for (const transfer of ['api', 'shell'] as const) {
-	describe(`sandbox tools (${transfer} transfer)`, async () => {
-		const provider = create_offline_test_provider({
-			folder: join(base, transfer),
-			transfer,
-		});
+test('a view reads the file a non-streaming sandbox command wrote', async () => {
+	const root = join(base, 'guest');
+	await mkdir(root);
 
+	const unexpected = () => {
+		throw new Error('Unexpected sandbox operation');
+	};
+
+	const remote: SandboxRemote = {
+		root,
+		async script(script, args, options) {
+			const result = await promisify(execFile)(
+				'sh',
+				['-c', script, 'sh', ...args],
+				{ cwd: root, signal: options?.signal },
+			);
+
+			return { ...result, exit_code: 0, timed_out: false };
+		},
+		read_file: async (path) => ({
+			path,
+			content: await readFile(path),
+		}),
+		shell: unexpected,
+		file_script: unexpected,
+		write_file: unexpected,
+	};
+
+	const { shell, views } = create_sandbox_ports(remote, {
+		root,
+		repo: base,
+		user_folder: '.svarness-user',
+	});
+
+	const output: string[] = [];
+	await shell.run('echo hello > note; echo done', {
+		signal,
+		timeout_ms: 5000,
+		on_output: (text) => output.push(text),
+	});
+	expect(output).toEqual(['done\n']);
+	expect(
+		await views.run('return tools.read({ path: "note" })', signal),
+	).toBe('hello\n');
+});
+
+const transfers = has_sandbox ? (['api', 'shell'] as const) : [];
+
+for (const transfer of transfers) {
+	describe(`sandbox tools (${transfer} transfer)`, async () => {
+		const provider = await offline_provider(
+			join(base, transfer),
+			transfer,
+		);
+
+		const { sandbox_remote } =
+			await sandbox_module('agent-workspace');
+
+		const { read_sandbox_file } = await sandbox_module('transfer');
 		const sandbox = await provider.open('tools');
-		const tools = create_sandbox_tools(sandbox);
+		const remote: SandboxRemote = sandbox_remote(sandbox);
+		const tools = create_sandbox_tools(remote);
 		const { writer } = tools;
 
 		await writeFile(join(sandbox.root, 'a.txt'), 'hello\n');
@@ -57,6 +119,20 @@ for (const transfer of ['api', 'shell'] as const) {
 			expect(await tools.read_text(guest_file, signal)).toBe(
 				'first\nsecond\nthird',
 			);
+		});
+
+		test('read_image detects a GIF in the sandbox home', async () => {
+			const data = 'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+			const file = join(home, 'pixel.gif');
+			await writeFile(file, Buffer.from(data, 'base64'));
+
+			try {
+				expect(
+					await tools.read_image('~/pixel.gif', signal, image_mime),
+				).toEqual({ mime: 'image/gif', data });
+			} finally {
+				await rm(file);
+			}
 		});
 
 		test('hand-back still checks workspace and size', async () => {
@@ -180,7 +256,7 @@ for (const transfer of ['api', 'shell'] as const) {
 		});
 
 		test('commands run in the root', async () => {
-			const runner = create_sandbox_runner(sandbox);
+			const runner = create_sandbox_runner(remote);
 			const output: string[] = [];
 
 			expect(runner.cwd).toBe(sandbox.root);
@@ -201,7 +277,7 @@ for (const transfer of ['api', 'shell'] as const) {
 		});
 
 		test('a command stops at its timeout', async () => {
-			const result = await create_sandbox_runner(sandbox).run(
+			const result = await create_sandbox_runner(remote).run(
 				'sleep 5',
 				{ timeout_ms: 100, signal, on_output: () => {} },
 			);

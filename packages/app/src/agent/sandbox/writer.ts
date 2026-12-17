@@ -1,3 +1,4 @@
+import type { SandboxRemote } from '@svarness/domain/extension-sandbox';
 import type { WorkspaceWriter } from '@svarness/domain';
 import {
 	file_error,
@@ -10,15 +11,9 @@ import { posix } from 'node:path';
 import {
 	remove_script,
 	resolve_script,
-	run_script,
-	script_command,
-	script_error,
-	ScriptFailure,
 	swap_script,
 } from './files.ts';
 import type { SandboxPaths } from './paths.ts';
-import { write_sandbox_file } from './transfer.ts';
-import type { Sandbox } from './types.ts';
 
 const fingerprint = (text: string | null) =>
 	text === null
@@ -26,7 +21,7 @@ const fingerprint = (text: string | null) =>
 		: createHash('sha256').update(text, 'utf8').digest('hex');
 
 export function create_sandbox_writer(
-	sandbox: Sandbox,
+	sandbox: SandboxRemote,
 	paths: SandboxPaths,
 ): WorkspaceWriter {
 	const { root, file_path } = paths;
@@ -36,21 +31,24 @@ export function create_sandbox_writer(
 		args: string[],
 		signal: AbortSignal,
 	) {
-		const result = await sandbox.shell(script_command(script, args), {
-			signal,
-		});
+		try {
+			await sandbox.file_script(script, args, signal);
 
-		if (result.exit_code === 9) return 'stale' as const;
-
-		if (result.exit_code !== 0) throw script_error(result);
-
-		return 'applied' as const;
+			return 'applied' as const;
+		} catch (error) {
+			if (
+				error instanceof Error &&
+				'exit_code' in error &&
+				error.exit_code === 9
+			)
+				return 'stale' as const;
+			throw error;
+		}
 	}
 
 	return {
 		async resolve(path, signal) {
-			const file = await run_script(
-				sandbox,
+			const file = await sandbox.file_script(
 				resolve_script,
 				[await file_path(path, signal)],
 				signal,
@@ -67,7 +65,11 @@ export function create_sandbox_writer(
 
 				return utf8_text(await paths.content(file, signal));
 			} catch (error) {
-				if (error instanceof ScriptFailure && error.exit_code === 3)
+				if (
+					error instanceof Error &&
+					'exit_code' in error &&
+					error.exit_code === 3
+				)
 					return null;
 				throw error;
 			}
@@ -81,7 +83,7 @@ export function create_sandbox_writer(
 				`.svarness-${randomUUID()}.tmp`,
 			);
 
-			await write_sandbox_file(sandbox, staged, bytes, signal);
+			await sandbox.write_file(staged, bytes, signal);
 
 			return swap(
 				swap_script,

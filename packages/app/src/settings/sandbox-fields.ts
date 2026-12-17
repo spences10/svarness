@@ -1,17 +1,13 @@
-import {
-	parse_sandbox_settings,
-	type ProbeResults,
-	type SandboxSettings,
-} from '@svarness/sandbox';
+import type {
+	SandboxManager,
+	SandboxSettingsText,
+} from '@svarness/domain/extension-sandbox';
 import type { Field, Settings } from './settings.svelte.ts';
 
-export type SandboxProbeView = {
-	probes: {
-		running: boolean;
-		results: ProbeResults;
-		soon(): void;
-	};
-};
+export type SandboxProbeView = Pick<
+	SandboxManager,
+	'probe' | 'report' | 'validate_images'
+>;
 
 export type SandboxChoice =
 	| 'sandbox_size'
@@ -132,14 +128,13 @@ export const default_sandbox_user_files = 'off';
 
 export const sandbox_settings = (
 	settings: Settings,
-): SandboxSettings =>
-	parse_sandbox_settings({
-		providers: settings.sandbox_providers,
-		images: settings.sandbox_images,
-		size: settings.sandbox_size,
-		network: settings.sandbox_network,
-		sites: settings.sandbox_sites,
-		limit: settings.sandbox_limit,
-		life: settings.sandbox_life,
-		probe: settings.sandbox_probe,
-	});
+): SandboxSettingsText => ({
+	providers: settings.sandbox_providers,
+	images: settings.sandbox_images,
+	size: settings.sandbox_size,
+	network: settings.sandbox_network,
+	sites: settings.sandbox_sites,
+	limit: settings.sandbox_limit,
+	life: settings.sandbox_life,
+	probe: settings.sandbox_probe,
+});

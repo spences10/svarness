@@ -61,10 +61,16 @@ function start_session(
 		add_themes: (registered) => settings.add_themes(registered),
 	});
 
-	const { sandbox } = extensions;
-	settings.sandbox = sandbox;
+	settings.sandbox = () => extensions.user.found.sandbox;
 
-	return { extensions, questions, trust, sandbox };
+	const agent = live.create_agent_source(
+		cwd,
+		() => settings.project_context === 'on',
+		undefined,
+		() => extensions.user.info(),
+	);
+
+	return { extensions, questions, trust, agent };
 }
 
 export function open_live_model(
@@ -78,7 +84,7 @@ export function open_live_model(
 	let current: AgentRecording['session'] = () => undefined;
 	const session = () => current();
 
-	const { extensions, questions, trust, sandbox } = start_session(
+	const { extensions, questions, trust, agent } = start_session(
 		live,
 		cwd,
 		settings,
@@ -87,14 +93,7 @@ export function open_live_model(
 		flags,
 	);
 
-	const { team, workflows, user: registry } = extensions;
-
-	const agent = live.create_agent_source(
-		cwd,
-		() => settings.project_context === 'on',
-		undefined,
-		() => registry.info(),
-	);
+	const { workflows, user: registry } = extensions;
 
 	const open = (
 		selection: () => Selection,
@@ -126,8 +125,9 @@ export function open_live_model(
 		agent,
 		extensions,
 		trust,
-		team,
-		sandbox,
+		get team() {
+			return extensions.team;
+		},
 		workflows,
 		bind(
 			chat: Conversation,
@@ -139,7 +139,9 @@ export function open_live_model(
 				session,
 				chat,
 				settings,
-				team,
+				get team() {
+					return extensions.team;
+				},
 				get workflows() {
 					return registry.found.workflows;
 				},
@@ -148,20 +150,18 @@ export function open_live_model(
 			};
 
 			workflows?.bind_chat(chat, record.stores.observability);
-			team?.start(record, {
+			extensions.team?.start(record, {
 				open,
 				settings,
 				access,
 				questions,
 				parent,
 				coordinator: chat,
-				sandboxes: sandbox
-					? agent_sandboxes(
-							sandbox.workspaces,
-							settings,
-							agent.context,
-						)
-					: undefined,
+				sandboxes: agent_sandboxes(
+					() => registry.found.sandbox?.workspaces,
+					settings,
+					agent.context,
+				),
 			});
 		},
 	};
@@ -174,10 +174,12 @@ export function bind_live_services(
 	}: { services: AppServices; on_saved: (hook: () => void) => void },
 	opened: ReturnType<typeof open_live_model>,
 ) {
-	const { team, sandbox, workflows } = opened;
+	const { workflows } = opened;
 	const registry = opened.extensions.user;
 	registry.session_signal = () =>
 		services.session_signal?.() ?? registry.found.signal;
+
+	const team = opened.team;
 
 	if (team) {
 		team.attach(services);
@@ -188,13 +190,13 @@ export function bind_live_services(
 	services.trust = opened.trust;
 	workflows?.bind_services(services);
 
-	if (!sandbox) return;
-
 	const usage = services.usage.bind(services);
 	services.usage = (scope) => {
 		const summary = usage(scope);
 
-		if (!summary.agents) return summary;
+		const sandbox = registry.found.sandbox;
+
+		if (!sandbox || !summary.agents) return summary;
 
 		return {
 			...summary,

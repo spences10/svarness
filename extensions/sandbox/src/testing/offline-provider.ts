@@ -1,4 +1,4 @@
-import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
+import type { ExtensionSandboxProvider } from 'svarness';
 import { spawn } from 'node:child_process';
 import {
 	mkdir,

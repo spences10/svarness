@@ -413,27 +413,14 @@ test.each([66, 100])(
 test('the Sandbox panel shows each image result and changing a choice requests a probe', async () => {
 	const settings = new Settings();
 	const soon = vi.fn();
-	const result = { at: 1, key_id: '', error: null, note: null };
-	settings.set(
-		'sandbox_images',
-		'docker-cloud=node:22, docker-cloud=bare',
-	);
-	settings.sandbox = {
-		probes: {
-			running: false,
-			soon,
-			results: {
-				'docker-cloud': {
-					'node:22': {
-						...result,
-						contents: 'Debian. Tools: git, tar.',
-						missing: [],
-					},
-					bare: { ...result, contents: 'Alpine.', missing: ['git'] },
-				},
-			},
-		},
-	};
+	settings.sandbox = () => ({
+		probe: soon,
+		validate_images: () => {},
+		report: () => [
+			'docker-cloud node:22 · passed · Debian. Tools: git, tar.',
+			'docker-cloud bare · not used · no git',
+		],
+	});
 
 	const { keys, wait, frame } = await open_subpanel(
 		settings,

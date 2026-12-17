@@ -1,6 +1,9 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { shipped_packages } from '@svarness/app/extensions/package-store';
 import { build_dashboard, stylesheet } from '@svarness/web/build';
 import {
+	cp,
 	chmod,
 	copyFile,
 	mkdir,
@@ -126,16 +129,18 @@ for (const entry of [
 	});
 }
 
-for (const { root, id, extensions } of shipped_packages(
+for (const { root, id } of shipped_packages(
 	join(here, '../../extensions'),
 )) {
 	const folder = join(dist, 'extensions', id);
-
-	for (const path of ['package.json', ...extensions]) {
-		const target = join(folder, path);
-		await mkdir(dirname(target), { recursive: true });
-		await copyFile(join(root, path), target);
-	}
+	await mkdir(folder, { recursive: true });
+	await copyFile(
+		join(root, 'package.json'),
+		join(folder, 'package.json'),
+	);
+	await cp(join(root, 'dist'), join(folder, 'dist'), {
+		recursive: true,
+	});
 }
 
 const web_dist = join(dist, 'web');
@@ -170,14 +175,30 @@ await mkdir(checks_dist, { recursive: true });
 for (const file of await readdir(eval_checks))
 	await emit_script(join(eval_checks, file), checks_dist);
 
-for (const [source, target] of [
-	['extension-api', 'extension'],
-	['extension-sandbox', 'extension-sandbox'],
-])
-	await copyFile(
-		join(here, `../../packages/domain/src/${source}.ts`),
-		join(dist, `${target}.d.ts`),
-	);
+execFileSync(
+	process.execPath,
+	[
+		fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
+		'--ignoreConfig',
+		'--declaration',
+		'--emitDeclarationOnly',
+		'--rewriteRelativeImportExtensions',
+		'--skipLibCheck',
+		'--target',
+		'esnext',
+		'--module',
+		'nodenext',
+		'--outDir',
+		dist,
+		join(here, '../../packages/domain/src/extension-api.ts'),
+	],
+	{ stdio: 'inherit' },
+);
+
+await writeFile(
+	join(dist, 'extension.d.ts'),
+	"export type * from './extension-api.js';\n",
+);
 
 for (const [name, source] of sql.found) {
 	await mkdir(dirname(join(dist, name)), { recursive: true });

@@ -1,7 +1,12 @@
-import type { ProviderEntry } from '@svarness/domain/extension-sandbox';
+import type { ProviderEntry } from 'svarness';
+import type { DaytonaFetch } from './api.ts';
 
-export const daytona: ProviderEntry = {
-	id: 'daytona',
+export const daytona_id = 'daytona';
+
+export const daytona = (
+	patient_fetch?: DaytonaFetch,
+): ProviderEntry => ({
+	id: daytona_id,
 	label: 'Daytona',
 	needs: 'A Daytona API key; usage is billed by Daytona per second.',
 	key: { format: 'API key from app.daytona.io' },
@@ -10,6 +15,10 @@ export const daytona: ProviderEntry = {
 	networks: ['open', 'none', 'allow'],
 	check_sites: () => undefined,
 	sizes: false,
-	load: async () =>
-		(await import('./index.ts')).create_daytona_provider,
-};
+	load: async () => {
+		const { create_daytona_provider } = await import('./index.ts');
+
+		return (options) =>
+			create_daytona_provider(options, patient_fetch);
+	},
+});

@@ -14,7 +14,7 @@ import {
 	type DaytonaFetch,
 	type DaytonaRemote,
 } from './api.ts';
-import { daytona } from './entry.ts';
+import { daytona_id } from './entry.ts';
 import { daytona_exec, type Toolbox } from './exec.ts';
 
 export type DaytonaProviderOptions = ProviderOptions & {
@@ -312,6 +312,7 @@ function as_sandbox(
 
 export function create_daytona_provider(
 	options: DaytonaProviderOptions,
+	patient_fetch?: DaytonaFetch,
 ): SandboxProvider {
 	const { poll_ms = 1000 } = options;
 	let client: DaytonaApi | undefined;
@@ -326,6 +327,7 @@ export function create_daytona_provider(
 			api_key: options.key,
 			api_url: options.api_url,
 			fetch: options.fetch,
+			patient_fetch,
 		});
 
 		return client;
@@ -355,7 +357,7 @@ export function create_daytona_provider(
 	}
 
 	return {
-		id: daytona.id,
+		id: daytona_id,
 		async open(name, signal) {
 			const found = await find(api(), name);
 

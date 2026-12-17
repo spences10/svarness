@@ -1,8 +1,3 @@
-import {
-	git_identity,
-	inside,
-	placeholder_note,
-} from '@svarness/local';
 import { constants } from 'node:fs';
 import { lstat, open, readlink, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,6 +8,7 @@ import {
 	repository_top,
 	run_git,
 	sandbox_git,
+	type GitHelpers,
 } from './git.ts';
 import {
 	changed_paths,
@@ -39,6 +35,7 @@ export type HandIn = {
 };
 
 export type HandInInput = {
+	helpers: GitHelpers;
 	repo: string;
 	sandbox: Sandbox;
 	name: string;
@@ -64,6 +61,7 @@ const skip = (reason: Skipped['reason']): Found => ({
 async function collect_one(
 	top: string,
 	path: string,
+	inside: GitHelpers['inside'],
 ): Promise<Found> {
 	const file = join(top, path);
 	const info = await lstat(file).catch(() => undefined);
@@ -108,6 +106,7 @@ async function collect_one(
 async function collect(
 	top: string,
 	head: string,
+	inside: GitHelpers['inside'],
 	signal?: AbortSignal,
 ): Promise<Collected> {
 	const listed = await run_git(top, [
@@ -138,7 +137,7 @@ async function collect(
 
 	for (const path of paths) {
 		signal?.throwIfAborted();
-		const found = await collect_one(top, path);
+		const found = await collect_one(top, path, inside);
 
 		if (found.kind === 'deleted') collected.deleted.push(path);
 		else if (found.kind === 'skipped')
@@ -154,12 +153,14 @@ function base_commit(
 	head: string,
 	paths: readonly string[],
 	name: string,
+	author: readonly string[],
 	signal?: AbortSignal,
 ) {
 	return commit_index(
 		top,
 		head,
 		`Uncommitted changes handed to agent ${name}`,
+		author,
 		async (env) => {
 			if (!paths.length) return;
 
@@ -224,7 +225,7 @@ async function commit_baseline(
 }
 
 export async function hand_in(input: HandInInput): Promise<HandIn> {
-	const { sandbox, signal } = input;
+	const { helpers, sandbox, signal } = input;
 	const top = await realpath(await repository_top(input.repo));
 	const head = await ref_commit(top, 'HEAD');
 
@@ -236,6 +237,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 	const { entries, skipped, deleted } = await collect(
 		top,
 		head,
+		helpers.inside,
 		signal,
 	);
 
@@ -246,15 +248,16 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		signal,
 	});
 
+	const identity = await helpers.git_identity(top);
+
 	const base = await base_commit(
 		top,
 		head,
 		[...entries.map((entry) => entry.path), ...deleted],
 		input.name,
+		identity.args,
 		signal,
 	);
-
-	const identity = await git_identity(top);
 
 	await shell_step(
 		sandbox,
@@ -293,8 +296,6 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		files: sending.length,
 		skipped,
 		history: { sent: history.sent, note: history_note(history) },
-		...(placeholder_note(identity) && {
-			note: placeholder_note(identity),
-		}),
+		...(identity.note && { note: identity.note }),
 	};
 }

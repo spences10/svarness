@@ -23,10 +23,9 @@ import {
 import { commit_index, run_git } from './git.ts';
 import { hand_back, return_changes } from './hand-back.ts';
 import { hand_in, type HandIn } from './hand-in.ts';
-import { create_sandbox_runner } from './runner.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
-import { init_repo, put } from './testing/repo.ts';
-import { create_sandbox_tools } from './tools.ts';
+import { git_helpers, init_repo, put } from './testing/repo.ts';
+import { write_sandbox_file } from './transfer.ts';
 import type { Sandbox } from './types.ts';
 
 const env_text = 'KEY=in-the-repository\n';
@@ -104,13 +103,14 @@ async function handoff(
 	repo: string,
 	name: string,
 	transfer: 'api' | 'shell' = 'api',
+	helpers = git_helpers,
 ) {
 	const sandbox = await create_offline_test_provider({
 		folder: await mkdtemp(join(base, 'sandboxes-')),
 		transfer,
 	}).open(name);
 
-	const input = { repo, sandbox, name, signal };
+	const input = { repo, sandbox, name, signal, helpers };
 
 	return { ...input, hand_in: await hand_in(input) };
 }
@@ -256,6 +256,7 @@ describe('hand-back', () => {
 				repo,
 				before.head.trim(),
 				'bad patch',
+				[],
 				async (env) => {
 					folder = dirname(env.GIT_INDEX_FILE);
 					expect((await lstat(env.GIT_INDEX_FILE)).isFile()).toBe(
@@ -291,24 +292,32 @@ describe('hand-back', () => {
 		const before = await user_state(repo);
 		const input = await handoff(repo, 'alpha');
 		const { sandbox, hand_in: handed } = input;
-		const tools = create_sandbox_tools(sandbox);
-		const runner = create_sandbox_runner(sandbox);
 
-		await tools.writer.write(
-			'README.md',
+		const readme = await sandbox.read_file('README.md', 1024, signal);
+
+		expect(Buffer.from(readme.content).toString()).toBe(
 			'readme, edited\n',
-			'by agent\n',
+		);
+
+		await write_sandbox_file(
+			sandbox,
+			'README.md',
+			Buffer.from('by agent\n'),
 			signal,
 		);
-		await tools.writer.write('src/new.ts', null, 'new\n', signal);
-		await runner.run(
-			'rm src/app.ts && printf "\\0\\1\\377" > bin.dat && mkdir -p dist && echo x > dist/ignored.js',
-			{
-				timeout_ms: 5000,
-				signal,
-				on_output: () => {},
-			},
+		await write_sandbox_file(
+			sandbox,
+			'src/new.ts',
+			Buffer.from('new\n'),
+			signal,
 		);
+
+		const result = await sandbox.shell(
+			'rm src/app.ts && printf "\\0\\1\\377" > bin.dat && mkdir -p dist && echo x > dist/ignored.js',
+			{ timeout_ms: 5000, signal },
+		);
+
+		expect(result.exit_code).toBe(0);
 
 		const back = await hand_back(input);
 
@@ -425,7 +434,22 @@ test('without a git identity the placeholder is used, and the hand-in says so', 
 		]);
 		await writeFile(join(bare, 'b.txt'), 'b\n');
 
-		const { sandbox, hand_in: handed } = await handoff(bare, 'delta');
+		const input = await handoff(bare, 'delta', 'api', {
+			...git_helpers,
+			git_identity: async () => ({
+				name: 'svarness',
+				email: 'svarness@localhost',
+				args: [
+					'-c',
+					'user.name=svarness',
+					'-c',
+					'user.email=svarness@localhost',
+				],
+				note: 'Using svarness@localhost',
+			}),
+		});
+
+		const { sandbox, hand_in: handed } = input;
 
 		expect(handed.note).toMatch(/svarness@localhost/);
 
@@ -434,6 +458,12 @@ test('without a git identity the placeholder is used, and the hand-in says so', 
 		);
 
 		expect(baseline.stdout.trim()).toBe('svarness@localhost');
+
+		await put(sandbox.root, 'agent.txt', 'returned\n');
+		const back = await hand_back(input);
+		expect(
+			await run_git(bare, ['log', '-2', '--format=%ae', back.commit]),
+		).toBe('svarness@localhost\nsvarness@localhost\n');
 	} finally {
 		process.env = saved;
 	}

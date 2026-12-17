@@ -1,4 +1,4 @@
-import type { ExtensionPrivateFile } from '@svarness/domain/extension-api';
+import type { ExtensionPrivateFile } from 'svarness';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as v from 'valibot';

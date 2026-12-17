@@ -1,4 +1,3 @@
-import { private_file } from '@svarness/app/extensions/credentials';
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
 import type {
@@ -8,18 +7,17 @@ import type {
 import { workflow_registration } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
-import { form_helpers } from '@svarness/ask-user';
-import { diagnostics_report } from '@svarness/core';
 import type { ToolHooks } from '@svarness/domain';
 import type {
 	ExtensionApi,
 	ExtensionContext,
 	ExtensionKeyEvent,
 } from '@svarness/domain/extension-api';
-import { destructive_reason, redact_text } from '@svarness/local';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
 import * as v from 'valibot';
+import type { SandboxHost } from '@svarness/domain/extension-sandbox';
+import { extension_helpers } from '@svarness/app/extensions/helpers';
 
 const default_reason = 'Blocked by an extension.';
 
@@ -48,7 +46,13 @@ export class UserExtensions {
 		};
 	});
 	add_themes?: (registered: readonly Theme[]) => void;
-	managing_sandboxes = false;
+	sandbox_host?: Omit<SandboxHost, 'changed'>;
+
+	get sandbox() {
+		this.#subscribe();
+
+		return this.#files.find((file) => file.sandbox)?.sandbox;
+	}
 	replays?: Parameters<typeof workflow_registration>[2];
 	conversation?: Parameters<typeof workflow_registration>[3];
 	ui?: (
@@ -208,7 +212,7 @@ export class UserExtensions {
 
 			if (this.signal.aborted) return;
 
-			file.check(this.managing_sandboxes);
+			file.check();
 
 			if (file.palettes.length) this.add_themes?.(file.palettes);
 
@@ -308,20 +312,21 @@ export class UserExtensions {
 					this.conversation,
 				);
 			},
+			register_sandbox_manager: (create) => {
+				if (!starting() || !this.sandbox_host) return;
+				file.sandbox = create({
+					...this.sandbox_host,
+					changed: () => {
+						if (published()) this.#update?.();
+					},
+				});
+			},
 			sandbox_providers: () =>
 				active() ? this.#registered((f) => f.providers) : [],
 			register_setting,
 			register_tool: (tool) => update([tool], true),
 			register_tools: (tools) => update(tools),
-			helpers: {
-				diagnostics_report,
-				private_file,
-				form: { ...form_helpers },
-				text: (value) => (v.is(v.string(), value) ? value : ''),
-				redact: (text) => redact_text(text).text,
-				destructive: (command, cwd) =>
-					destructive_reason(command, cwd),
-			},
+			helpers: extension_helpers(),
 		};
 	}
 
