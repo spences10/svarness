@@ -36,6 +36,7 @@ async function workspace(t: TestContext, policy?: string) {
 		trusted: () => true,
 		helpers: { text: (value) => (is(string(), value) ? value : '') },
 		register_tool(tool) {
+			assert.ok(tool.run);
 			tools.set(tool.name, tool);
 		},
 		on(event, handler) {

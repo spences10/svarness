@@ -24,7 +24,7 @@ import {
 } from './registered-command.ts';
 import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
-import type { workflow_registration } from './workflow.ts';
+import type { create_workflow } from './workflow.ts';
 
 type ResourceApi = Pick<
 	ExtensionApi,
@@ -44,7 +44,7 @@ export class FileRegistrations {
 	readonly tools: RegisteredTools;
 	team?: TeamSlot;
 	messaging?: ExtensionMessagingProvider;
-	workflows?: ReturnType<typeof workflow_registration>;
+	#replay?: ExtensionApi['replay'];
 	readonly commands = new Map<
 		string,
 		ReturnType<typeof registered_command>
@@ -71,6 +71,25 @@ export class FileRegistrations {
 		this.file = file;
 		this.#published = published;
 		this.tools = new RegisteredTools(published);
+	}
+
+	get workflows() {
+		const tools =
+			this.#replay && this.tools.registered(this.#replay.tool);
+
+		return tools && { tools };
+	}
+
+	replay(open?: () => ReturnType<typeof create_workflow>) {
+		if (this.#replay) return this.#replay;
+		const service = open?.();
+
+		if (!service) return;
+		const { replay, run } = service;
+		this.tools.host(Object.freeze(replay.tool), run);
+		this.#replay = Object.freeze(replay);
+
+		return this.#replay;
 	}
 
 	get discoverable() {

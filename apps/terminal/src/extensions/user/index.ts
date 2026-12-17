@@ -1,3 +1,4 @@
+import { command_replay } from '@svarness/app/extensions/workflow';
 import { extension_secrets } from '@svarness/app/extensions/credentials';
 import {
 	installed_entries,
@@ -88,7 +89,6 @@ export class UserSlot {
 			dirname(live.auth_path),
 			live.interactive,
 		);
-		this.found.conversation = () => this.host?.conversation?.();
 		this.found.ui = (source, signal) =>
 			this.context(signal, source).ui;
 		this.found.add_themes = live.add_themes;
@@ -412,7 +412,13 @@ export class UserSlot {
 			await this.ready;
 
 			if (ctx.signal.aborted) return { kind: 'done' };
-			const text = await entry.command.run(args, ctx);
+			const session = this.host?.conversation?.();
+
+			const text = await entry.command.run(args, {
+				...ctx,
+				replay:
+					session && command_replay(name, args, ctx.signal, session),
+			});
 
 			if (ctx.signal.aborted) return { kind: 'done' };
 

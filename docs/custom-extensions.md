@@ -439,27 +439,22 @@ Agents. Register its slash command separately. See the
 
 ## Provide Workflows
 
-Call `api.register_workflows(provider)` during setup. One provider
-owns `/eval` and, in a live session, `workflow_advice` and `workflow`.
-Unloading the file removes all three. See the
-[public types](../packages/domain/src/extension-api.ts).
+Register commands and tools with `api.register_command` and
+`api.register_tool`. The extension owns the command name, argument
+handling, help and advice tool. In a live session, `api.replay`
+exposes `case_name_pattern`, `eval_advice(name?)` and, when available,
+`model_history()`. These read results without starting a trial.
 
-- `description` appears in the command picker.
-- `command(args, sources)` returns the text for a user command.
-  `sources.turns()` lists masked previews of turns with retained
-  edits.
-- `advice(sources)` returns the description, parameters and handler
-  for `workflow_advice`. Both callbacks receive `case_name_pattern`
-  and, when available, `eval_advice(name?)` and `model_history()`.
-  These read project comparisons and workspace history without running
-  a trial.
+Pass `api.replay.tool` directly to `api.register_tool` to offer the
+[replay tool](../packages/eval/src/workflow.ts). The descriptor has no
+run method. Only the file that obtained it can register it. The host
+handles tool hooks, trust and model access.
 
-The [host](../packages/app/src/extensions/workflow.ts) handles a valid
-`/eval save` request from the original user arguments before calling
-provider code. A provider's return value is text, not another command.
-Neither callback receives a capture or replay function. The host owns
-[replay execution](../packages/eval/src/workflow.ts), including trust
-checks and model access.
+During a command, `ctx.replay?.turns()` lists masked previews of turns
+with retained edits. `await ctx.replay?.save_requested_case()` saves
+only when the user invoked `/eval save` with valid arguments. The
+[host](../packages/app/src/extensions/workflow.ts) uses the original
+command arguments, not extension output.
 
 ## Edit the composer and handle keys
 

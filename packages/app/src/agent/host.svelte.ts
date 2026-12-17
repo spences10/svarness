@@ -6,7 +6,6 @@ import {
 	everyone,
 	peer_text_limit,
 	peer_tool_names,
-	workflow_tool_name,
 } from '@svarness/domain';
 import type {
 	AgentWorkspace,
@@ -49,10 +48,7 @@ export function create_team(
 	let agents = $state.raw<ExtensionAgent[]>([]);
 	const workspaces = new WeakMap<AgentWorkspace, OpenedWorkspace>();
 
-	const excluded: ReadonlySet<string> = new Set([
-		...provider.tool_names,
-		workflow_tool_name,
-	]);
+	const excluded = [...provider.tool_names];
 
 	const { open_workspace, sandboxes } = options;
 
@@ -106,7 +102,7 @@ export function create_team(
 			const inherited = setup.extra_tools;
 			setup.extra_tools = () => [
 				...(inherited?.() ?? []).filter(
-					(tool) => !excluded.has(tool.name),
+					(tool) => !excluded.includes(tool.name),
 				),
 				...tools,
 			];

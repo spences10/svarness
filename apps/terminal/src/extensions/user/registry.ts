@@ -2,7 +2,7 @@ import type { TeamSlot } from '@svarness/app/agent/slot';
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
 import type { LiveContext } from '@svarness/app/extensions/types';
-import { workflow_registration } from '@svarness/app/extensions/workflow';
+import type { create_workflow } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
 import type { ToolHooks } from '@svarness/domain';
@@ -53,8 +53,7 @@ export class UserExtensions {
 
 		return this.#files.find((file) => file.sandbox)?.sandbox;
 	}
-	replays?: () => Parameters<typeof workflow_registration>[2];
-	conversation?: Parameters<typeof workflow_registration>[3];
+	replays?: () => ReturnType<typeof create_workflow>;
 	ui?: (
 		source: string,
 		signal: AbortSignal,
@@ -304,6 +303,7 @@ export class UserExtensions {
 	): ExtensionApi {
 		const starting = () => this.#starting.has(file);
 		const resources = file.resources(starting);
+		const open_replay = this.replays;
 		const published = () => this.#files.includes(file);
 
 		const active = () =>
@@ -364,13 +364,8 @@ export class UserExtensions {
 				if (!active()) this.#release(file);
 			},
 			...resources,
-			register_workflows: (provider) => {
-				file.workflows = workflow_registration(
-					resources,
-					provider,
-					this.replays?.(),
-					this.conversation,
-				);
+			get replay() {
+				return active() ? file.replay(open_replay) : undefined;
 			},
 			register_sandbox_manager: (create) => {
 				if (!starting() || !this.sandbox_host) return;
