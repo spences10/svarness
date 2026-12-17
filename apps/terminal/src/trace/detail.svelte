@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { AppServices } from '@svarness/app/services';
 	import type { TraceSpan } from '@svarness/domain';
-	import { get_primitives } from '@svarness/ui';
 	import {
+		ansi_log,
 		clock_text,
 		money,
 		output_language,
@@ -13,6 +13,8 @@
 		tokens_text,
 		type Theme,
 	} from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
+	import LogText from '@svarness/ui/log-text.svelte';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import SourceText from '../primitives/source-text.svelte';
 
@@ -85,7 +87,12 @@
 			/>
 		{/if}
 		{#if detail.error_text}
-			<Text fg={theme.danger} wrap pre content={detail.error_text} />
+			<LogText
+				body={ansi_log(detail.error_text, theme)}
+				{theme}
+				fg={theme.danger}
+				wrap
+			/>
 		{/if}
 		{#if detail.arguments}
 			<Text
@@ -100,11 +107,15 @@
 		{/if}
 		{#if detail.output !== null && detail.output !== detail.error_text}
 			<Text fg={theme.accent} content="Output" />
-			<SourceText
-				text={detail.output}
-				language={output_language(detail.name, detail.arguments)}
-				{theme}
-			/>
+			{@const language = output_language(
+				detail.name,
+				detail.arguments,
+			)}
+			{#if language}
+				<SourceText text={detail.output} {language} {theme} />
+			{:else}
+				<LogText body={ansi_log(detail.output, theme)} {theme} wrap />
+			{/if}
 		{/if}
 		{#if detail.truncated}
 			<Text fg={theme.warning} wrap content={span_output_cut_text} />

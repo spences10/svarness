@@ -1,9 +1,9 @@
 import type { DirectiveArgs } from '@svarness/directives';
+import type { AnsiSpan } from './ansi-spans.ts';
 
 export type StartupNotice = { restored?: boolean; text: string };
 
-export type NoticePart = {
-	text: string;
+export type NoticePart = AnsiSpan & {
 	href?: string;
 	role?: 'heading' | 'failure';
 };

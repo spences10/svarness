@@ -1,11 +1,13 @@
 <script lang="ts">
 	import {
 		notice_parts,
+		themed_log,
 		type CodeColors,
 		type NoticeContent,
 	} from '@svarness/presentation';
 	import { notice_column, set_bar_column } from './bar-labels.ts';
 	import Directive from './directive.svelte';
+	import LogText from './log-text.svelte';
 	import { notice_node } from './notice-node.ts';
 	import { get_primitives } from './primitives.ts';
 
@@ -32,7 +34,13 @@
 {#if lines.length}
 	<Box marginTop={margin_top} flexShrink={0}>
 		{#each lines as parts, l (l)}
-			{#if Array.isArray(parts)}
+			{#if Array.isArray(parts) && parts.every((part) => part.role === 'failure')}
+				<LogText
+					body={themed_log(parts, theme)}
+					{theme}
+					fg={theme.danger}
+				/>
+			{:else if Array.isArray(parts)}
 				<Text fg={theme.text} pre>
 					{#each parts as part, i (i)}{#if part.href}<Link
 								href={link_href(part.href)}

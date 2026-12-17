@@ -4,6 +4,7 @@ import type {
 	TraceSpan,
 } from '@svarness/domain';
 import { SvelteMap } from 'svelte/reactivity';
+import { plain_log } from './ansi-spans.ts';
 import { trace_run_status } from './trace-activity.ts';
 import { failure_after } from './trace.ts';
 
@@ -65,9 +66,12 @@ export class TraceExplorer {
 
 			return (
 				!query ||
-				[span.name, span.kind, span.provider, span.error_text].some(
-					(value) => value?.toLowerCase().includes(query),
-				)
+				[
+					span.name,
+					span.kind,
+					span.provider,
+					plain_log(span.error_text ?? ''),
+				].some((value) => value?.toLowerCase().includes(query))
 			);
 		};
 

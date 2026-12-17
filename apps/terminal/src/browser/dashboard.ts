@@ -120,12 +120,17 @@ async function verify_trace_controls(page: Page) {
 	await read.click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByText('tool call').waitFor();
+	assert.equal(
+		await sheet.locator('pre.danger').innerText(),
+		'missing file',
+	);
 	await page.keyboard.press('Escape');
 	await sheet.waitFor({ state: 'hidden' });
 	await trace.getByRole('tab', { name: /Turns/ }).click();
 	await trace.getByRole('table', { name: 'turns' }).waitFor();
 	await page.keyboard.press('ArrowRight');
 	const tools = trace.getByRole('table', { name: 'tool calls' });
+	await tools.getByText('missing file', { exact: true }).waitFor();
 	await tools.getByRole('link', { name: 'read' }).click();
 	await sheet.getByText('tool call').waitFor();
 	assert.match(page.url(), /tab=tools&span=/);
@@ -202,7 +207,7 @@ try {
 		is_error: true,
 		detail: {
 			arguments: '{"path":"report.txt"}',
-			output: 'missing file',
+			output: 'missing \x1b[33mfile\x1b[0m',
 		},
 	});
 	await page.keyboard.press('p');

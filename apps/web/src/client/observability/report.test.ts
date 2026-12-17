@@ -102,7 +102,7 @@ test('tool totals count calls, not failure samples; each failed call links direc
 						turn_id: 'def',
 						call_id: 'ghi',
 						span_id: 17,
-						error_text: 'bad <input>',
+						error_text: '\x1b[33mbad <input>\x1b[0m',
 						exit_code: 2,
 					},
 				],
@@ -114,4 +114,6 @@ test('tool totals count calls, not failure samples; each failed call links direc
 	expect(body).toContain('#/session/abc?span=17');
 	expect(body).toContain('exit 2');
 	expect(body).toContain('bad &lt;input');
+	expect(body).toContain('var(--warning)');
+	expect(body).not.toContain('\x1b');
 });

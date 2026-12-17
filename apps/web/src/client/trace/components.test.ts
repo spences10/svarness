@@ -326,7 +326,7 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 		...span(1, {
 			name: 'run_command',
 			failed: true,
-			error_text: 'Exit code 2.',
+			error_text: '\x1b[31mExit code 2.\x1b[0m',
 			exit_code: 2,
 			input_tokens: 1200,
 			output_tokens: 30,
@@ -337,7 +337,7 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 		turn_ordinal: 0,
 		call_id: 'c',
 		arguments: '{"command":"<b>x</b>","timeout_seconds":30}',
-		output: 'Exit code 2.\nfull output',
+		output: 'Exit code 2.\n\x1b[1;32mfull output\x1b[0m',
 		stop_reason: null,
 		truncated: true,
 	};
@@ -349,6 +349,9 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 	expect(out).toContain('1.2k in');
 	expect(out).toContain('$0.02');
 	expect(out).toContain('full output');
+	expect(out).toContain('var(--danger)');
+	expect(out).toContain('var(--success)');
+	expect(out).not.toContain('\x1b');
 	expect(out).toContain(
 		'<span class="tok-string">"&lt;b>x&lt;/b>"</span>',
 	);
