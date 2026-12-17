@@ -40,6 +40,7 @@ import {
 	extension_files,
 	load_error,
 	load_extensions,
+	type ExtensionFile,
 } from './load.ts';
 import { UserExtensions } from './registry.ts';
 
@@ -214,13 +215,15 @@ export class UserSlot {
 
 			if (!top || top === '..' || rest.includes('..')) continue;
 
-			const entry = extension_files(folder).find((found) =>
-				rest.length
-					? dirname(found) === join(folder, top)
-					: found === file,
-			);
+			const entries = extension_files(folder);
 
-			if (entry) return { file: entry, scope };
+			const entry =
+				entries.find((found) => found.file === file) ??
+				entries.find((found) =>
+					found.file.startsWith(join(folder, top) + sep),
+				);
+
+			if (entry) return { ...entry, scope };
 		}
 
 		return undefined;
@@ -243,9 +246,9 @@ export class UserSlot {
 		const { file, scope } = entry;
 
 		if (
-			!this.#active(file, scope) ||
+			!this.#active(entry, scope) ||
 			this.#settings.list.some(
-				(row) => row.id === file && !row.enabled,
+				(row) => row.id === this.found.identity(file) && !row.enabled,
 			)
 		)
 			return undefined;
@@ -277,26 +280,43 @@ export class UserSlot {
 					? [{ path: this.#project, scope: 'project' as const }]
 					: []),
 			],
-			loaded: loaded.filter((file) => !this.#shipped.has(file)),
+			loaded: loaded.filter(
+				(file) => !this.#shipped.has(this.found.identity(file)),
+			),
 			skill_dirs: this.found.skill_dirs,
 			failed: [...failed],
 		};
 	}
 
-	#active(file: string, scope: FileScope) {
-		const name = /^index\.[jt]s$/.test(basename(file))
-			? basename(dirname(file))
-			: basename(file);
+	#active({ file, pkg }: ExtensionFile, scope: FileScope) {
+		if (scope === 'user' && pkg?.bundled) {
+			const { id, label, hint, live_tools } = pkg.bundled;
+
+			if (this.#shipped.has(id)) return false;
+			this.found.package_ids.set(file, id);
+
+			return (
+				this.#settings.add(id, label, hint, live_tools) || live_tools
+			);
+		}
+
+		const name =
+			pkg?.name ??
+			(/^index\.[jt]s$/.test(basename(file))
+				? basename(dirname(file))
+				: basename(file));
 
 		return this.#settings.add(file, `${name} (${scope})`, file);
 	}
 
 	#load(
-		files: readonly string[],
+		files: readonly ExtensionFile[],
 		scope: FileScope,
 		records: string[] = [],
 	) {
-		const active = files.filter((file) => this.#active(file, scope));
+		const active = files.flatMap((entry) =>
+			this.#active(entry, scope) ? [entry.file] : [],
+		);
 
 		for (const record of records) {
 			try {
@@ -318,10 +338,9 @@ export class UserSlot {
 	}
 
 	load_shipped(id: string, files: readonly string[]) {
-		for (const file of files) {
-			this.#shipped.add(file);
-			this.found.package_ids.set(file, id);
-		}
+		this.#shipped.add(id);
+
+		for (const file of files) this.found.package_ids.set(file, id);
 
 		this.#enqueue(files);
 	}
@@ -350,7 +369,10 @@ export class UserSlot {
 			'user',
 			this.#records(this.#personal),
 		);
-		this.#load(this.#named, '-e');
+		this.#load(
+			this.#named.map((file) => ({ file })),
+			'-e',
+		);
 
 		const project = this.#records(this.#project);
 
