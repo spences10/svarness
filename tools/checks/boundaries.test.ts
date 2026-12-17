@@ -77,7 +77,7 @@ const messages = (root: string) =>
 const addon = 'extensions/notes/package.json';
 const standalone = JSON.stringify({ name: '@example/notes' });
 
-test('a standalone package can use public types, its own files and npm dependencies', () => {
+test('workspace extensions can use public types, their own files and npm dependencies', () => {
 	const root = fixture({
 		[addon]: JSON.stringify({
 			name: '@example/notes',
@@ -89,7 +89,8 @@ test('a standalone package can use public types, its own files and npm dependenc
 		'apps/terminal/src/extensions/index.ts': "import './user.ts';",
 		'.svarness/extensions/local.ts':
 			"import '../../packages/app/src/local.ts';",
-		'pnpm-workspace.yaml': 'packages: [apps/*, packages/*]',
+		'pnpm-workspace.yaml':
+			'packages: [apps/*, packages/*, extensions/*]',
 	});
 
 	expect(messages(root)).toEqual([]);
@@ -140,11 +141,6 @@ test.each([
 		'vite.config.ts',
 		"import.meta.glob('./extensions/*/src/*.ts')",
 		'bundle extension',
-	],
-	[
-		'pnpm-workspace.yaml',
-		'packages: [apps/*, extensions/*]',
-		'host workspace',
 	],
 ])('checks extension boundaries in %s', (file, source, message) => {
 	const root = fixture({ [addon]: standalone, [file]: source });

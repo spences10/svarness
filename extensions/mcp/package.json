@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/mcp",
-	"version": "0.1.0",
+	"version": "0.0.0",
 	"description": "Connect configured servers and offer their tools to the model.",
 	"keywords": [
 		"svarness",
@@ -21,7 +21,8 @@
 	},
 	"files": [
 		"dist",
-		"README.md"
+		"README.md",
+		"CHANGELOG.md"
 	],
 	"type": "module",
 	"publishConfig": {

@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/workflows",
-	"version": "0.1.0",
+	"version": "0.0.0",
 	"description": "Compare models, save eval cases and replay turns.",
 	"keywords": [
 		"svarness",
@@ -21,7 +21,8 @@
 	},
 	"files": [
 		"dist",
-		"README.md"
+		"README.md",
+		"CHANGELOG.md"
 	],
 	"type": "module",
 	"publishConfig": {

@@ -6,9 +6,10 @@ aliases: [Publishing svarness]
 
 # Package releases
 
-Only the CLI, [`svarness`](../apps/terminal/package.json), is
-published to npm. Every `@svarness/*` workspace package is private and
-bundled into it. The repository uses
+The [CLI](../apps/terminal/package.json) and each package under
+`extensions/` share the [root workspace](../pnpm-workspace.yaml) and
+release independently. Installing the CLI does not install extensions.
+The repository uses
 [Changesets](https://github.com/changesets/changesets): the
 [root scripts](../package.json) apply versions and publish, and the
 [Changesets configuration](../.changeset/config.json) sets public
@@ -23,7 +24,9 @@ pnpm exec changeset status
 ```
 
 Add a Changeset for a user-visible change with `pnpm run changeset`.
-Describe the change, including migration details if behaviour breaks.
+Select the packages that changed. For example, a change to
+`@svarness/talk` alone does not need a `svarness` bump. Describe the
+change, including migration details if behaviour breaks.
 
 ## Apply versions and review
 
@@ -35,12 +38,25 @@ git diff
 git status --short
 ```
 
-`version` applies pending Changesets (bumping
-`apps/terminal/package.json` and writing its `CHANGELOG.md`), then
-runs `pnpm run format`. Review the version and changelog, then commit
-the intended files.
+`version` applies pending Changesets to each affected `package.json`
+and `CHANGELOG.md`, installs dependencies and runs `pnpm run format`.
+Review and commit the changes, including new changelogs.
 
-## Check the package
+## Check the release
+
+From the repository root, preview the unpublished versions and pack
+them without publishing:
+
+```sh
+pnpm exec changeset publish-plan
+pnpm exec changeset pack --out-dir "$(mktemp -d)"
+```
+
+Each extension builds its JavaScript entry during `prepack`. See the
+[extension checks](https://github.com/spences10/svarness/blob/main/extensions/README.md)
+for testing against a packed CLI.
+
+## Check the CLI
 
 `pnpm run build` writes `apps/terminal/dist/` (see
 [build.ts](../apps/terminal/build.ts)) and copies the root README and
@@ -59,9 +75,9 @@ SVARNESS_DB_PATH=:memory: npx svarness --smoke
 ```
 
 Packing runs `pack.ts` around it (`prepack` and `postpack` in
-[the package's scripts](../apps/terminal/package.json)): the
-`@svarness/*` workspace packages are bundled into `dist/`, so they are
-left out of the published `package.json`, then the file is restored.
+[the package's scripts](../apps/terminal/package.json)): the private
+host packages are bundled into `dist/`, so they are left out of the
+published `package.json`, then the file is restored.
 
 The hidden [`--smoke` flag](../apps/terminal/src/smoke.ts) runs tour
 steps 1, 3, 4, 5 and 9 headlessly, then loads the observability
@@ -78,10 +94,11 @@ npm whoami
 pnpm run release
 ```
 
-`release` requires a clean working tree and index, builds the package,
-then runs `changeset publish`. Run it after the release changes are
-committed and reviewed.
+`release` checks for unstaged and staged changes to tracked files,
+builds the CLI and runs `changeset publish`. This publishes every
+unpublished public workspace version, not just packages named in the
+latest Changeset. Run it after reviewing and committing the versions.
 
-Publishing creates a local `svarness@<version>` tag. Pushing commits
-and tags is a separate step; the release script does not push or
-create a GitHub Release.
+Publishing creates a local `<package-name>@<version>` tag for each
+release. The script does not push commits or tags or create a GitHub
+Release.

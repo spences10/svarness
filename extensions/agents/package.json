@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/agents",
-	"version": "0.1.0",
+	"version": "0.0.0",
 	"description": "Run background agents and exchange messages between sessions.",
 	"keywords": [
 		"svarness",
@@ -21,7 +21,8 @@
 	},
 	"files": [
 		"dist",
-		"README.md"
+		"README.md",
+		"CHANGELOG.md"
 	],
 	"type": "module",
 	"publishConfig": {

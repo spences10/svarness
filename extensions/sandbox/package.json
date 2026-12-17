@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/sandbox",
-	"version": "0.1.0",
+	"version": "0.0.0",
 	"description": "Manage remote workspaces for agents. Turning this off does not stop running sandboxes.",
 	"keywords": [
 		"svarness",
@@ -22,7 +22,8 @@
 	},
 	"files": [
 		"dist",
-		"README.md"
+		"README.md",
+		"CHANGELOG.md"
 	],
 	"type": "module",
 	"publishConfig": {

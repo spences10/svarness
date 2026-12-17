@@ -3,13 +3,11 @@ import {
 	basename,
 	dirname,
 	isAbsolute,
-	matchesGlob,
 	relative,
 	resolve,
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as v from 'valibot';
-import { parse } from 'yaml';
 import type { BoundaryIssue } from './boundaries.ts';
 import { package_of } from './externals.ts';
 import {
@@ -87,38 +85,6 @@ function references(file: string, text: string): SourceImport[] {
 	return paths.map((specifier) => ({ specifier, line: 1 }));
 }
 
-function workspace_issues(
-	file: string,
-	text: string,
-	dirs: string[],
-): BoundaryIssue[] {
-	const { packages } = v.parse(
-		v.object({ packages: v.array(v.string()) }),
-		parse(text),
-	);
-
-	return dirs.flatMap((dir) => {
-		const included = packages.some((glob) =>
-			matchesGlob(dir, glob.replace(/^\.\//, '')),
-		);
-
-		const excluded = packages.some(
-			(glob) =>
-				glob.startsWith('!') && matchesGlob(dir, glob.slice(1)),
-		);
-
-		return included && !excluded
-			? [
-					{
-						file,
-						line: 1,
-						message: dir + ' must not be a host workspace package.',
-					},
-				]
-			: [];
-	});
-}
-
 export function extension_policy(root: string) {
 	const names = new Map<string, string>();
 	const issues: BoundaryIssue[] = [];
@@ -152,9 +118,6 @@ export function extension_policy(root: string) {
 		imports?: SourceImport[],
 	): BoundaryIssue[] {
 		try {
-			if (file === 'pnpm-workspace.yaml')
-				return workspace_issues(file, text, dirs);
-
 			return (imports ?? references(file, text)).flatMap(
 				({ specifier, line }) => {
 					const problem = violation(root, file, specifier, names);

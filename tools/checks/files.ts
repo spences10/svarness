@@ -59,7 +59,6 @@ export function extension_directories(root: string) {
 export function boundary_path(file: string) {
 	if (eval_fixture.test(file)) return false;
 
-	if (file === 'pnpm-workspace.yaml') return true;
 	const [group] = file.split('/');
 
 	if (
