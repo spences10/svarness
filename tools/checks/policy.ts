@@ -78,7 +78,6 @@ export const package_policy = {
 			'@svarness/test-support',
 		],
 	},
-	'@svarness/sandbox': { packages: [] },
 	'@svarness/model': {
 		packages: [
 			'@svarness/core',
@@ -105,22 +104,10 @@ export const package_policy = {
 		],
 	},
 
-	'@svarness/collaboration': { packages: [] },
-
 	'@svarness/ask-user': {
 		packages: ['@svarness/domain'],
 		runtime_agnostic: true,
 	},
-
-	'@svarness/agents': { packages: [], runtime_agnostic: true },
-
-	'@svarness/ask-user-tool': { packages: [] },
-	'@svarness/lsp': { packages: [] },
-
-	'@svarness/mcp': { packages: [] },
-
-	'@svarness/talk': { packages: [] },
-	'@svarness/workflows': { packages: [] },
 
 	'@svarness/app': {
 		packages: [

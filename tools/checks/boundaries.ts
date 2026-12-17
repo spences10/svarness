@@ -1,9 +1,4 @@
-import {
-	existsSync,
-	readFileSync,
-	readdirSync,
-	statSync,
-} from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
 	dirname,
 	isAbsolute,
@@ -17,7 +12,6 @@ import {
 	drift_findings,
 	type DriftSources,
 } from './drift.ts';
-import { extension_import_issue } from './extensions.ts';
 import {
 	external_violation,
 	is_runtime_builtin,
@@ -96,7 +90,7 @@ function load_package(path: string): Package {
 	};
 }
 
-const package_groups = ['apps', 'extensions', 'packages'];
+const package_groups = ['apps', 'packages'];
 
 function packages_in(root: string) {
 	const packages = [load_package(root)];
@@ -264,17 +258,6 @@ function check_imports(
 					line,
 					'Cross-package source import; use a public package entrypoint.',
 				);
-
-			const extension = extension_import_issue(
-				relative(context.root, file),
-				relative(context.root, target),
-				(path) =>
-					statSync(resolve(context.root, path), {
-						throwIfNoEntry: false,
-					})?.isDirectory() ?? false,
-			);
-
-			if (extension) report(line, extension);
 			continue;
 		}
 

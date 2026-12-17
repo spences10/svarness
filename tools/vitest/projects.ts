@@ -1,5 +1,3 @@
-import { globSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TestProjectInlineConfiguration } from 'vitest/config';
 import { svelte_tests } from './svelte.ts';
@@ -32,9 +30,6 @@ const packages = [
 	'packages/telemetry',
 	'packages/presentation',
 	'packages/views',
-	...globSync('extensions/*/package.json', {
-		cwd: new URL('../../', import.meta.url),
-	}).map(dirname),
 	'apps/reels',
 ];
 

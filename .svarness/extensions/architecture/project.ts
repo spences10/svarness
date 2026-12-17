@@ -11,7 +11,7 @@ import { oversized } from '../../../tools/checks/size.ts';
 import { script_regions } from '../../../tools/checks/source.ts';
 import { test_windows } from '../../../tools/checks/test-copies.ts';
 
-const roots = ['apps', 'packages', 'extensions', 'tools', 'scripts'];
+const roots = ['apps', 'packages', 'tools', 'scripts'];
 
 export function project_path(root: string, path: string) {
 	const file = relative(root, resolve(root, path));
