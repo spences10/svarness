@@ -26,9 +26,7 @@ import { capture_tape } from './capture-tape.ts';
 import App from './src/app.svelte';
 import {
 	agents,
-	ask_user,
 	bind_team,
-	extension_tools,
 	start_extensions,
 	team_of,
 } from './src/extensions/index.ts';
@@ -253,7 +251,7 @@ return {before: total(prev), after: total(next), rows};`,
 function offline_team(coordinator: Conversation, cwd: string) {
 	const slots = start_extensions(
 		{ cwd, auth_path: join(cwd, 'auth.json') },
-		[agents, ask_user],
+		[agents],
 	);
 
 	const review = Promise.withResolvers<string>();
@@ -278,32 +276,23 @@ async function investigation_scope({
 	ui,
 	hold,
 }: ScriptedReply) {
-	const ask = extension_tools(actors.slots).find(
-		(tool) => tool.name === 'ask_user',
-	);
-
-	assert.ok(ask);
-
-	const answers = ask.run(
-		{
-			questions: [
-				{
-					title: 'Scope',
-					question: 'Where should we look?',
-					options: [{ label: 'Cart totals' }, { label: 'Payments' }],
-				},
-				{
-					title: 'Checks',
-					question: 'Which checks?',
-					options: [
-						{ label: 'Review and tests' },
-						{ label: 'Review only' },
-					],
-				},
-			],
-		},
-		input.signal,
-	);
+	const answers = actors.slots.user
+		.context(input.signal, 'capture')
+		.ui.form([
+			{
+				title: 'Scope',
+				question: 'Where should we look?',
+				options: [{ label: 'Cart totals' }, { label: 'Payments' }],
+			},
+			{
+				title: 'Checks',
+				question: 'Which checks?',
+				options: [
+					{ label: 'Review and tests' },
+					{ label: 'Review only' },
+				],
+			},
+		]);
 
 	for (const label of [
 		'Where should we look?',
@@ -315,9 +304,9 @@ async function investigation_scope({
 		ui.mockInput.pressEnter();
 	}
 
-	assert.match(
-		(await answers).text,
-		/Cart totals.*Review and tests/s,
+	assert.deepEqual(
+		(await answers)?.map(({ picked }) => picked),
+		[['Cart totals'], ['Review and tests']],
 	);
 }
 

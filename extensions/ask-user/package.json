@@ -1,0 +1,25 @@
+{
+	"name": "@svarness/ask-user-tool",
+	"version": "0.1.0",
+	"private": true,
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"scripts": {
+		"build": "vp pack --no-config src/extension.ts",
+		"prepack": "pnpm run build"
+	},
+	"svarness": {
+		"extensions": [
+			"./dist/extension.mjs"
+		],
+		"bundled": {
+			"id": "ask-user",
+			"label": "Questions from the model",
+			"hint": "Let the model ask you a question during a reply.",
+			"source": "./src/extension.ts",
+			"live_tools": true
+		}
+	}
+}

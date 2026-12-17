@@ -21,7 +21,7 @@ import {
 } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
 import { open_url } from '@svarness/app/system';
-import { ask_registration, Questions } from '@svarness/ask-user';
+import { Questions } from '@svarness/ask-user';
 import {
 	create_collaboration,
 	type RoomStore,
@@ -71,12 +71,6 @@ export const agents = bundled(
 	'Agents',
 	'Run background agents and exchange messages between sessions.',
 	agent_commands,
-);
-
-export const ask_user = bundled(
-	'ask-user',
-	'Questions from the model',
-	'Let the model ask you a question during a reply.',
 );
 
 export const collaboration = bundled(
@@ -132,6 +126,7 @@ function shipped_bundles() {
 
 	return shipped_packages(folder).map((pkg) => ({
 		...bundled(pkg.id, pkg.label, pkg.hint),
+		live_tools: pkg.live_tools,
 		files: (source ? [pkg.source] : pkg.extensions).map((entry) =>
 			join(pkg.root, entry),
 		),
@@ -142,7 +137,6 @@ const shipped_extensions = shipped_bundles();
 
 export const extensions = [
 	agents,
-	ask_user,
 	collaboration,
 	...shipped_extensions,
 	mcp,
@@ -152,7 +146,7 @@ export const extensions = [
 	user,
 ];
 
-type Bundle = ReturnType<typeof bundled>;
+type Bundle = ReturnType<typeof bundled> & { live_tools?: boolean };
 
 type Services = {
 	mcp?: McpSlot;
@@ -191,10 +185,16 @@ function selected_bundles(
 	return new Set(
 		list.filter((bundle) => {
 			if (bundle === user) return true;
-			const { id, label, hint } = bundle;
-			const active = live?.extensions?.add(id, label, hint);
+			const { id, label, hint, live_tools } = bundle;
 
-			return bundle === ask_user || active !== false;
+			const active = live?.extensions?.add(
+				id,
+				label,
+				hint,
+				live_tools,
+			);
+
+			return live_tools || active !== false;
 		}),
 	);
 }
@@ -239,15 +239,6 @@ function start(
 		if (live) runtime.team = new TeamSlot();
 		register(agents, agents_registration(runtime.team));
 	}
-
-	if (enabled(ask_user) && live)
-		register(
-			ask_user,
-			ask_registration(
-				live.ask_user ??
-					(() => live.extensions?.active(ask_user.id) ?? true),
-			),
-		);
 
 	if (enabled(collaboration)) {
 		const rooms = create_collaboration(room_commands[0].label);

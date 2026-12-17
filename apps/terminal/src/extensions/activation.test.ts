@@ -12,7 +12,6 @@ import App from '../app.svelte';
 import { retry_frame_waits } from '../test/frames.ts';
 import { settings_store } from '../test/settings.ts';
 import {
-	ask_user,
 	extension_tools,
 	extensions as bundles,
 	MountedExtensions,
@@ -38,7 +37,6 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 
 	const ids = [
 		'agents',
-		'ask-user',
 		'collaboration',
 		...bundles
 			.filter((bundle) => 'files' in bundle)
@@ -73,10 +71,6 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 	expect(runtime.sandbox).toBeUndefined();
 	expect(runtime.questions).toBe(questions);
 	expect(extension_tools(runtime)).toEqual([]);
-	settings.extensions.toggle('ask-user');
-	expect(extension_tools(runtime).map((tool) => tool.name)).toEqual([
-		'ask_user',
-	]);
 	const chat = conversation();
 
 	const extensions = new MountedExtensions(runtime, {
@@ -131,7 +125,7 @@ test.each([42, 110])(
 				auth_path: join(tmp.path, 'auth.json'),
 				questions: new Questions(),
 			},
-			[ask_user],
+			[],
 		);
 
 		const ui = retry_frame_waits(

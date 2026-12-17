@@ -21,7 +21,10 @@ registers each enabled bundle. Packages with a `svarness.bundled`
 entry in the harness's own `extensions/` directory supply their switch
 ID, label, hint and source entry. The
 [build](../apps/terminal/build.ts) copies each manifest and its
-`svarness.extensions` JavaScript entries to `dist/extensions/`. The
+`svarness.extensions` JavaScript entries to `dist/extensions/`. For
+shipped packages with `live_tools: true`, the registry checks the
+switch when reading tools instead of skipping setup. This flag does
+not change how installed packages load. The
 [file loader](../apps/terminal/src/extensions/user/index.ts) checks
 switches by absolute path for loose files and by scope, package name
 and relative path for
@@ -49,8 +52,8 @@ switches.
 - [Agents](../apps/terminal/src/extensions/agents/index.ts): `/agents`
   opens the agent picker or a named conversation. A
   `register_tool_source` callback supplies team and peer tools.
-- [Questions from the model](../packages/ask-user/src/tool.ts):
-  `ask_user` checks its switch each turn and uses
+- [Questions from the model](../extensions/ask-user/src/extension.ts):
+  `ask_user` is offered only in interactive sessions and uses
   `api.ui(signal).form`. Turning the tool off leaves the
   [question panel](../apps/terminal/src/extensions/ask-user/index.ts)
   available for trust and other prompts.

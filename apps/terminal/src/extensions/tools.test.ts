@@ -3,7 +3,6 @@ import { extension_commands } from '@svarness/app/extensions/commands';
 import type { ExtensionTool } from '@svarness/domain/extension-api';
 import { expect, test } from 'vite-plus/test';
 import {
-	ask_user,
 	extension_report,
 	extension_tools,
 	extensions,
@@ -90,12 +89,13 @@ test('tool sources read the workspace of the runtime that registered them', asyn
 	expect(extension_tools(offline)).toEqual([]);
 });
 
-test('ask_user is offered in a live session and not in the offline demo', () => {
-	expect(names(start_extensions(live, [ask_user]))).toContain(
-		'ask_user',
+test('the offline demo does not load shipped tools', async () => {
+	const runtime = offline_extensions(
+		extensions.filter((bundle) => 'files' in bundle),
 	);
-	expect(names(offline_extensions())).not.toContain('ask_user');
-	expect(extensions.map((e) => e.id)).toContain('ask-user');
+
+	await runtime.user.ready;
+	expect(names(runtime)).toEqual([]);
 });
 
 test('reports from separate extensions skip empty results and join in order', async () => {

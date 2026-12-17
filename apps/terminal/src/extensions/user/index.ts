@@ -88,6 +88,7 @@ export class UserSlot {
 			this.#settings,
 			live.trust,
 			dirname(live.auth_path),
+			live.interactive,
 		);
 		this.found.ui = (source, signal) =>
 			this.context(signal, source).ui;

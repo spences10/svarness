@@ -5,6 +5,7 @@ import type {
 	LiveContext,
 } from '@svarness/app/extensions/types';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { form_helpers } from '@svarness/ask-user';
 import { diagnostics_report } from '@svarness/core';
 import type { ToolHooks } from '@svarness/domain';
 import type {
@@ -30,6 +31,7 @@ export class UserExtensions {
 	readonly #files: FileRegistrations[] = [];
 	readonly #starting = new Set<FileRegistrations>();
 	readonly #cwd: string;
+	readonly #interactive: boolean;
 	readonly #config_dir: string;
 	readonly #settings: ExtensionSettings;
 	readonly #trust: LiveContext['trust'];
@@ -68,9 +70,11 @@ export class UserExtensions {
 		settings = new ExtensionSettings(),
 		trust?: LiveContext['trust'],
 		config_dir = cwd,
+		interactive = true,
 	) {
 		this.#cwd = cwd;
 		this.#config_dir = config_dir;
+		this.#interactive = interactive;
 		this.#settings = settings;
 		this.#trust = trust;
 
@@ -103,13 +107,16 @@ export class UserExtensions {
 	}
 
 	get tools() {
-		return this.#registered(({ file, tools }) =>
-			tools.read((error) =>
+		return this.#registered(({ file, tools }) => {
+			if (!this.#settings.tools_active(this.identity(file)))
+				return [];
+
+			return tools.read((error) =>
 				this.notify(
 					`Extension tool source failed: ${file}: ${error}`,
 				),
-			),
-		);
+			);
+		});
 	}
 
 	get commands(): readonly ExtensionCommand[] {
@@ -245,6 +252,7 @@ export class UserExtensions {
 		return {
 			cwd: this.#cwd,
 			config_dir: this.#config_dir,
+			interactive: this.#interactive,
 			ui: (signal) => {
 				signal.throwIfAborted();
 
@@ -291,6 +299,7 @@ export class UserExtensions {
 			register_tools: (tools) => update(tools),
 			helpers: {
 				diagnostics_report,
+				form: { ...form_helpers },
 				text: (value) => (v.is(v.string(), value) ? value : ''),
 				redact: (text) => redact_text(text).text,
 				destructive: (command, cwd) =>

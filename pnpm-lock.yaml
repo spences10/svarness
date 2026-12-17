@@ -697,6 +697,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/test-support
 
+  extensions/ask-user: {}
+
   extensions/collaboration:
     dependencies:
       '@svarness/domain':

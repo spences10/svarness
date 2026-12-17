@@ -1,7 +1,6 @@
 import type { ExtensionContext } from '@svarness/domain/extension-api';
-import * as v from 'valibot';
+import { form_helpers, to_spec } from './form.ts';
 import { distinct_labels, type Questions } from './questions.ts';
-import { form_schema } from './tool.ts';
 
 export function extension_ui(
 	questions: Questions | undefined,
@@ -55,16 +54,15 @@ export function extension_ui(
 		secret: (text) => ask(text, undefined, true),
 		async form(items, options) {
 			if (!questions || signal.aborted) return undefined;
-			const parsed = v.safeParse(form_schema, items);
+			const parsed = form_helpers.parse(items);
 
-			if (!parsed.success)
-				throw new Error(
-					`Invalid form: ${v.summarize(parsed.issues)}`,
-				);
+			if ('problem' in parsed)
+				throw new Error(`Invalid form: ${parsed.problem}`);
+			const specs = parsed.questions.map(to_spec);
 
 			const answer = await (options?.queue === false
-				? questions.ask(parsed.output, signal)
-				: questions.ask_in_turn(parsed.output, signal));
+				? questions.ask(specs, signal)
+				: questions.ask_in_turn(specs, signal));
 
 			if (answer.kind === 'submitted') return answer.answers;
 

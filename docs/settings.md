@@ -67,7 +67,7 @@ immediately.
 | ------------------------ | --------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finished branch          | Pull request, else ask; Keep the branch | Pull request, else ask | Approvals: what happens when an agent finishes with a branch. See [landing a branch](agents.md#landing-a-branch).                                       |
 | Project trust            | Ask, Always, Never                      | Ask                    | Whether the folder may load extensions or add MCP servers. A saved [trust](trust.md) decision wins.                                                     |
-| Questions from the model | Ask me, Do not ask                      | Ask me                 | In live sessions this appears under [Extensions](#extensions) as On / Off.                                                                              |
+| Questions from the model | Ask me, Do not ask                      | Ask me                 | The shipped tool appears under [Extensions](#extensions) as On / Off.                                                                                   |
 | Left-over sandbox prompt | Prompt, Do not prompt                   | Prompt                 | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
 
 ### Turns and agents
@@ -225,8 +225,9 @@ shows both the current and pending states.
 | Talk                                    | [Voice input](talk.md), `/talk` and hold-Space                                                                        |
 | Workflows                               | [Replay and advice tools](workflows.md) and `/eval`                                                                   |
 
-Questions from the model uses the saved `ask_user` choice on the next
-turn. Trust and other prompts still use the question panel.
+The shipped Questions from the model extension uses the saved
+`ask_user` choice on the next turn. Trust and other prompts still use
+the question panel.
 
 Source:
 [switches](../packages/app/src/settings/extension-settings.svelte.ts),

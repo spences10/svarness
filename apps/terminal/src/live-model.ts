@@ -55,7 +55,7 @@ function start_session(
 		extension_files: flags?.extensions,
 		workflow: { access, settings },
 		sandbox: () => sandbox_settings(settings),
-		ask_user: flags?.print ? () => false : undefined,
+		interactive: !flags?.print,
 		sandbox_prompt: () =>
 			!flags?.print && settings.sandbox_prompt === 'on',
 		add_themes: (registered) => settings.add_themes(registered),

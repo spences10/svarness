@@ -295,8 +295,14 @@ Even one question returns an array of `{ picked, text? }`. Each
 `undefined`, not partial answers. Invalid forms reject before opening.
 [Forms](../packages/ask-user/src/extension.ts) wait for a pending
 question by default. Pass `{ queue: false }` as the second argument to
-reject instead, as [`ask_user`](../packages/ask-user/src/tool.ts)
-does.
+reject instead, as
+[`ask_user`](../extensions/ask-user/src/extension.ts) does.
+
+`api.helpers.form.parse(input)` checks a JSON array against the same
+[form rules](../packages/ask-user/src/form.ts) without opening a
+panel. It returns normalized `questions` or a `problem` message. The
+helper exposes `max_questions`, `max_options` and `selection(answer)`
+for the trimmed text and review label.
 
 ### Single-step panels
 
@@ -477,6 +483,8 @@ its scope. This does not isolate code running as you. The
   [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
   to scripts too (`codemode: 'also'`) or only to scripts
   (`codemode: 'only'`).
+- `api.interactive` is false in print mode, including piped input. A
+  tool source can return `[]` when it needs a live terminal.
 - Inside `run`, `api.ui(signal)` gives the tool the same prompts as
   `ctx.ui`, tied to the call's cancellation signal. It does not give
   the tool access to `ctx.session`.
