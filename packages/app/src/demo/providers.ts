@@ -14,7 +14,7 @@ export const providers: Step = async ({ say, head, next, num }) => {
 			'- Provider API key environment variables, such as `OPENAI_API_KEY`, also work.',
 			'- `/agents` opens the team picker. Enter opens a conversation. From an agent, choose `Back to parent session` in the picker to return.',
 			'- Click an agent result to read it, then the command count to see outcomes. Questions stay visible even when delivered with a result.',
-			'- Open two live sessions on this machine, even in different workspaces, and ask one to message the other. Click the unread peer count to read the mail without starting a turn or clearing the inbox.',
+			'- Open two live sessions on this machine, even in different workspaces, and ask one to message the other. An idle session starts a turn. A running session gets the message after its current tool calls.',
 			'- When a model groups independent questions, :key[Tab] moves between them. Review your answers before sending them together.',
 			'- Personal role (F2) edits the role shared across projects. You can also ask the agent to change it.',
 			'- After a fix, ask “Save that as a replay” to try the same task again. “Could a cheaper model do this?” checks existing results without starting paid trials.',

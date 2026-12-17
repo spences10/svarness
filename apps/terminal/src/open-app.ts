@@ -261,7 +261,7 @@ function start_app(built: Built) {
 
 	const disconnect = input.flags?.print
 		? undefined
-		: connect_peers(slots, workspace, services);
+		: connect_peers(slots, conversation, services);
 
 	return {
 		props,

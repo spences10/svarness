@@ -40,7 +40,7 @@ export function agent_failure_text(agent: Agent) {
 
 export function finished_text(agent: Agent) {
 	return [
-		`Agent ${agent.name} is ${agent.status}.`,
+		`Agent ${agent.name} is ${agent.finished ? agent.status : 'stopping'}.`,
 		agent.status === 'failed' && recovery_text(agent),
 	]
 		.filter(Boolean)

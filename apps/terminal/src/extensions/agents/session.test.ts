@@ -16,16 +16,15 @@ import {
 } from '../index.ts';
 import { TeamSlot } from './index.ts';
 
-function command_host(hooks?: ToolHooks) {
+function command_host(hooks?: ToolHooks, model?: ChatModel) {
 	const {
 		chat,
 		session: { services },
 		close,
-	} = open_test_session();
+	} = open_test_session(model);
 
 	const team = new TeamSlot();
 	const settings = new Settings();
-	const signal = services.session_signal!();
 	onTestFinished(() => {
 		team.team?.dispose();
 		team.peers?.close();
@@ -33,6 +32,7 @@ function command_host(hooks?: ToolHooks) {
 	});
 
 	return {
+		chat,
 		team,
 		services,
 		settings,
@@ -47,7 +47,7 @@ function command_host(hooks?: ToolHooks) {
 					session: () => services.current_session(),
 					hooks: () => hooks,
 				},
-				signal,
+				services.session_signal!(),
 			),
 	};
 }
@@ -179,16 +179,21 @@ test('switching sessions while a hook waits prevents dispatch after it resolves'
 	expect(team.team!.agents).toHaveLength(0);
 });
 
-test('peer messages use the active session IDs and inbox, without starting turns', async () => {
-	const connect = () => {
-		const { team, open, services } = command_host();
-		team.connect(services.workspace, services);
+function connected(model?: ChatModel) {
+	const { chat, team, open, services } = command_host(
+		undefined,
+		model,
+	);
 
-		return open();
-	};
+	team.connect(chat, services);
 
-	const sender = connect();
-	const recipient = connect();
+	return { chat, services, open, session: open() };
+}
+
+test('reading pending peer mail takes it out of the conversation queue', async () => {
+	const { session: sender } = connected();
+	const { session: recipient, chat } = connected();
+	chat.queue_paused = () => true;
 	const id = recipient.id()!;
 	expect(await sender.peers!.list()).toContain(id);
 	await expect(
@@ -200,6 +205,47 @@ test('peer messages use the active session IDs and inbox, without starting turns
 	expect(message).toContain('a question');
 	expect(await recipient.peers!.inbox()).not.toContain('a question');
 	expect(recipient.history()).toHaveLength(0);
+	expect(chat.queue.items).toHaveLength(0);
+});
+
+test('peer mail steers a running reply once without interrupting it', async () => {
+	const { session: sender } = connected();
+	const gate = Promise.withResolvers<void>();
+	const updates: string[] = [];
+
+	const { chat, session } = connected({
+		async reply({ steer, signal }) {
+			await gate.promise;
+			signal.throwIfAborted();
+			updates.push(...steer!().map((item) => item.text));
+		},
+	});
+
+	const reply = chat.send('working');
+	await sender.peers!.send(session.id()!, 'say hi');
+	expect(chat.phase).toBe('replying');
+	gate.resolve();
+	await reply;
+	expect(updates).toHaveLength(1);
+	expect(updates[0]).toContain(sender.id());
+	expect(updates[0]).toContain('say hi');
+	expect(chat.queue.items).toHaveLength(0);
+	expect(await session.peers!.inbox()).not.toContain('say hi');
+});
+
+test('pending mail stays with its session across /new and /resume', async () => {
+	const { session: sender } = connected();
+	const { chat, services, open, session } = connected();
+	services.rename_session('original');
+	const id = session.id()!;
+	chat.queue_paused = () => true;
+	await sender.peers!.send(id, 'for original');
+	expect(services.peer_notice?.()).toContain('for original');
+	services.new_session();
+	expect(chat.queue.items).toHaveLength(0);
+	expect(services.peer_notice?.()).toBe('');
+	services.resume_session(id);
+	expect(await open().peers!.inbox()).toContain('for original');
 });
 
 test('workflow commands allow inspection and advice but enforce trust and reject paid or writing actions at runtime', async () => {

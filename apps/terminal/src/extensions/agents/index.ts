@@ -11,7 +11,6 @@ import {
 } from '@svarness/app/extensions/commands';
 import { command_options } from '@svarness/app/local-ports';
 import { merge_asker } from '@svarness/app/merge-question';
-import type { AppServices } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Questions } from '@svarness/ask-user';
 import type { ExtensionApi } from '@svarness/domain/extension-api';
@@ -82,8 +81,8 @@ export class TeamSlot {
 		);
 	}
 
-	connect(workspace: string, services: AppServices) {
-		this.peers = connect_session_peers(workspace, services);
+	connect(...args: Parameters<typeof connect_session_peers>) {
+		this.peers = connect_session_peers(...args);
 
 		return this.peers.close;
 	}

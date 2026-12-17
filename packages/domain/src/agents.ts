@@ -1,5 +1,18 @@
 export const default_agent_limit = 4;
 
+export const agent_post_kinds = [
+	'status',
+	'message',
+	'question',
+] as const;
+
+export const team_mail_kinds = [
+	...agent_post_kinds,
+	'result',
+] as const;
+
+export type MailKind = (typeof team_mail_kinds)[number];
+
 export type AgentStatus =
 	| 'queued'
 	| 'running'

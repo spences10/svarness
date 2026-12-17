@@ -30,7 +30,7 @@ Defined in
 | ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`, `workspace?` | Starts an agent and returns at once. It queues past Agents at once (F2, default 4).      |
 | `agent_send`  | `to`, `message`                                               | A running agent gets the message after its current tool call; an idle one starts a turn. |
-| `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns the next results and questions from those agents, or empty at the timeout.       |
+| `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns messages, questions and results from those agents, or empty at the timeout.      |
 | `agent_stop`  | `name`                                                        | Ends the agent's turn, or takes it out of the queue.                                     |
 | `agent_read`  | `id`                                                          | The full text of a mailbox message.                                                      |
 
@@ -72,8 +72,11 @@ Defined in
 
 ## Tools for agents
 
-- `post({ kind, text, to? })`: `kind` is `status` or `question`; `to`
-  is `coordinator` (default), another agent's name, or `all`.
+- `post({ kind, text, to? })`: use `status` without `to` for quiet
+  progress, `message` for information or an answer, and `question` to
+  ask for a reply. Messages and questions go to `coordinator` by
+  default. Set `to` to another agent's name or `all` (the coordinator
+  and every other live agent).
 - `agent_read({ id })`, as above.
 - An agent's final reply of each turn is posted to the coordinator as
   a `result`; a failed turn posts `Failed:` and the reason, then for
@@ -190,9 +193,13 @@ Messages have an id (`m1`, `m2`, …), sender, recipient, kind, text and
 time
 ([extensions/agents/src/mailbox.svelte.ts](../extensions/agents/src/mailbox.svelte.ts)).
 
-- `status` wakes nobody. It sets the agent's latest status, which
-  `agent_wait` lists beside each agent.
-- `result` and `question` wake the recipient, once each
+- `status` without `to` sets the agent's latest status, which
+  `agent_wait` lists beside each agent. Nobody is notified.
+- A `status` with an explicit recipient becomes a `message`, even when
+  addressed to `coordinator`.
+  [Team.post](../extensions/agents/src/team.svelte.ts) reports a
+  missing, stopping or finished agent instead of confirming a send.
+- `message`, `result` and `question` wake the recipient, once each
   ([extensions/agents/src/coordinator-inbox.ts](../extensions/agents/src/coordinator-inbox.ts)):
   - to an `agent_wait` call waiting on the sender, as its result;
   - otherwise into the recipient's queue: while it replies, as
@@ -208,11 +215,12 @@ time
   Ctrl+T toggles the rows together
   ([packages/ui/src/team-message.svelte](../packages/ui/src/team-message.svelte)).
 - Even when the queue joins several messages for the model, each
-  report has its own row. Questions and user text stay outside those
-  rows. The transcript keeps the queue boundaries separately from the
-  text ([steering.ts](../packages/core/src/steering.ts)). If a saved
-  report has multiple paragraphs but no boundaries, the transcript
-  shows the text instead of folding it
+  report has its own row. Messages, questions and user text stay
+  outside those rows. The transcript keeps the queue boundaries
+  separately from the text
+  ([steering.ts](../packages/core/src/steering.ts)). If a saved report
+  has multiple paragraphs but no boundaries, the transcript shows the
+  text instead of folding it
   ([team-message.ts](../packages/presentation/src/team-message.ts)).
 
 The mailbox is kept in memory for the session; it is not saved yet.

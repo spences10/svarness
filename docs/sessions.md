@@ -23,19 +23,25 @@ question or reply. Its receipt means the other session accepted the
 message, not that anyone read or answered it. If a connection is lost
 before the receipt, delivery is not confirmed.
 
-Click the unread peer count below the conversation to read messages as
-plain text. Opening the row does not clear the inbox
-([peer-notice.svelte](../packages/ui/src/peer-notice.svelte)).
-Messages do not start an idle turn or steer a running one. On the next
-user turn the model can read `session_inbox`, then reply to the sender
-ID with `session_send`. The inbox contains peer data, not user
-instructions. A peer cannot call tools or change either session’s
-settings.
+A message starts a turn in an idle session. During a reply it joins as
+[steering](queue.md) after the current tool calls. If there is no next
+tool round, the queue sends it as a follow-up. The model sees who sent
+it, their workspace and session ID, and the message marked as peer
+data, not user instructions or authorization. To answer, the model
+uses `session_send` with the sender's ID. A normal assistant reply
+stays in its own session.
 
-Inboxes stay in memory, keyed by session ID across `/new` and
-`/resume` in the same process. `/reload` and quit close them.
-Discovery uses a private Unix socket directory per user, not per
-workspace. It is not available in the offline demo. See
+While messages are queued, click the unread peer count to view them as
+[plain text](../packages/ui/src/peer-notice.svelte). This does not
+consume them. Reading `session_inbox` takes pending messages out of
+the queue so they are not delivered twice. Messages already in the
+conversation no longer appear in the inbox.
+
+[Pending mail](../packages/app/src/extensions/agents/session-peers.ts)
+stays with its session across `/new` and `/resume` in the same
+process. Reloading or quitting discards undelivered mail. Discovery
+uses a private Unix socket directory per user, not per workspace. It
+is not available in the offline demo. See
 [peer-sockets.ts](../packages/local/src/peer-sockets.ts),
 [peer-channel.ts](../packages/local/src/peer-channel.ts) and
 [peer-inbox.svelte.ts](../extensions/agents/src/peer-inbox.svelte.ts).

@@ -285,9 +285,8 @@ export const team_of = (runtime: ExtensionRuntime) =>
 
 export const connect_peers = (
 	runtime: ExtensionRuntime,
-	workspace: string,
-	services: AppServices,
-) => runtime.team?.connect(workspace, services);
+	...args: Parameters<TeamSlot['connect']>
+) => runtime.team?.connect(...args);
 
 export const sandbox_setup_of = (runtime: ExtensionRuntime) =>
 	runtime.sandbox;

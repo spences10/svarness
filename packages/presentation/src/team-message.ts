@@ -2,13 +2,14 @@ import {
 	team_header_pattern,
 	transcript_lines,
 } from '@svarness/core';
-import type { ChatMessage } from '@svarness/domain';
+import type { ChatMessage, MailKind } from '@svarness/domain';
 
 const team_kind_titles = {
 	result: 'Result',
 	question: 'Question',
 	status: 'Status',
-} as const;
+	message: 'Message',
+} satisfies Record<MailKind, string>;
 
 export const peer_unread_text = (count: number) =>
 	`${count} unread peer ${count === 1 ? 'message' : 'messages'}`;
@@ -20,7 +21,7 @@ export type TeamSender =
 
 export type TeamMessage = {
 	id: string;
-	kind: keyof typeof team_kind_titles;
+	kind: MailKind;
 	sender: TeamSender;
 	body: string;
 	changes: number;
