@@ -166,12 +166,17 @@ export type Thinking = {
 	ms?: number;
 };
 
+export type DeliverySource = { team: boolean } | { peer: true };
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
 	skill?: { name: string; prompt: string };
 	images?: ImageAttachment[];
-	delivery?: { length: number; commands: number; team: boolean }[];
+	delivery?: (DeliverySource & {
+		length: number;
+		commands: number;
+	})[];
 	changes?: FileChange[];
 	check?: CheckResult;
 	widgets?: WidgetRecord[];

@@ -3,6 +3,7 @@ import { themes } from '@svarness/presentation';
 import { PeerInbox, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
+import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import { frame_with } from '../test/frames.ts';
 import NoticeBox from './notice-box.svelte';
@@ -72,7 +73,59 @@ for (const width of [44, 110]) {
 		}
 	});
 
-	test(`peer mail opens as plain text at ${width} columns`, async () => {
+	test(`delivered peers fold separately and highlight code at ${width} columns`, async () => {
+		const chat = new Conversation({
+			model: { async reply() {} },
+			queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
+		});
+
+		const inbox = new PeerInbox(() => 'here', chat);
+		inbox.receive({
+			from: { name: 'Ada', id: 'one', workspace: '/other' },
+			to: 'here',
+			text: 'Use `count`.\n\n```ts\nconst count = 42;\n```\n::check',
+		});
+		chat.enqueue('Keep this visible.');
+		inbox.receive({
+			from: { name: 'Rex', id: 'two', workspace: '/other' },
+			to: 'here',
+			text: 'Agreed.',
+		});
+		await until(() => chat.messages.length === 2);
+
+		await using ui = await render_transcript({ chat, width });
+		const closed = await ui.frame('▸ Message from Rex');
+		expect(closed).toContain('▸ Message from Ada');
+		expect(closed).toContain('Keep this visible.');
+		expect(closed).not.toContain('count');
+		await click_on(ui, closed, 'Message from Ada');
+		const open = await ui.frame('::check');
+		expect(open).toContain('Use count.');
+		expect(open).toContain('const count = 42;');
+		expect(open).not.toContain('Agreed.');
+		expect(open).not.toContain('Peer data');
+		expect(open).not.toContain('"from"');
+
+		const number = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans)
+			.find((span) => span.text === '42');
+
+		expect(number?.fg.toInts()).toEqual(
+			RGBA.fromHex(themes[0].syntax.number).toInts(),
+		);
+
+		await click_on(ui, open, 'Message from Ada');
+		await ui.gone('Use count.');
+		ui.ctrl('t');
+		await ui.frame('Agreed.');
+		await ui.frame('::check');
+		ui.ctrl('t');
+		await ui.gone('Agreed.');
+		await ui.gone('Use count.');
+	});
+
+	test(`pending peer mail opens as plain text at ${width} columns`, async () => {
 		const chat = new Conversation({ model: { async reply() {} } });
 		chat.queue_paused = () => true;
 		const inbox = new PeerInbox(() => 'here', chat);

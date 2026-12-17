@@ -35,7 +35,7 @@ export class PeerInbox {
 		this.#queued.deliver(
 			mail,
 			peer_header + '\n' + JSON.stringify(mail),
-			undefined,
+			'peer',
 			on_delivery,
 		);
 	}

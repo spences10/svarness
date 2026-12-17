@@ -2,7 +2,12 @@ import {
 	team_header_pattern,
 	transcript_lines,
 } from '@svarness/core';
-import type { ChatMessage, MailKind } from '@svarness/domain';
+import type {
+	ChatMessage,
+	MailKind,
+	DeliverySource,
+} from '@svarness/domain';
+import * as v from 'valibot';
 
 const team_kind_titles = {
 	result: 'Result',
@@ -19,7 +24,7 @@ export type TeamSender =
 	| { kind: 'system' }
 	| { kind: 'coordinator' };
 
-export type TeamMessage = {
+type TeamReport = {
 	id: string;
 	reply_to?: string;
 	kind: MailKind;
@@ -28,7 +33,11 @@ export type TeamMessage = {
 	changes: number;
 };
 
-const is_team_kind = (kind: string): kind is TeamMessage['kind'] =>
+export type TeamMessage =
+	| TeamReport
+	| { kind: 'peer'; sender: string; body: string };
+
+const is_team_kind = (kind: string): kind is MailKind =>
 	Object.hasOwn(team_kind_titles, kind);
 
 const report_marker_line =
@@ -48,7 +57,7 @@ function sender_of(who: string, quoted?: string): TeamSender {
 
 export function parse_team_message(
 	text: string,
-): TeamMessage | undefined {
+): TeamReport | undefined {
 	const found = team_header_pattern.exec(text);
 
 	if (!found || !is_team_kind(found[2])) return undefined;
@@ -72,6 +81,33 @@ export function parse_team_message(
 	};
 }
 
+const peer_content = v.pipe(
+	v.string(),
+	v.parseJson(),
+	v.object({
+		from: v.object({ name: v.string() }),
+		text: v.string(),
+	}),
+);
+
+function delivered_message(
+	source: DeliverySource,
+	body: string,
+): TeamMessage | undefined {
+	if ('team' in source)
+		return source.team ? parse_team_message(body) : undefined;
+
+	const parsed = v.safeParse(
+		peer_content,
+		body.slice(body.indexOf('\n') + 1),
+	);
+
+	if (!parsed.success) return;
+	const { from, text } = parsed.output;
+
+	return { kind: 'peer', sender: from.name, body: text };
+}
+
 type UserPart = Pick<ChatMessage, 'text' | 'commands'> & {
 	team?: TeamMessage;
 };
@@ -93,7 +129,9 @@ export function user_message_parts({
 	let offset = 0;
 	let command = 0;
 
-	for (const { length, commands: count, team } of delivery) {
+	for (const part of delivery) {
+		const { length, commands: count } = part;
+
 		if (parts.length) {
 			if (!text.startsWith('\n\n', offset)) return [whole];
 			offset += 2;
@@ -102,7 +140,7 @@ export function user_message_parts({
 		const body = text.slice(offset, offset + length);
 		parts.push({
 			text: body,
-			team: team ? parse_team_message(body) : undefined,
+			team: delivered_message(part, body),
 			commands: commands?.slice(command, command + count),
 		});
 		offset += length;
@@ -115,6 +153,9 @@ export function user_message_parts({
 }
 
 export function team_message_title(message: TeamMessage, max = 80) {
+	if (message.kind === 'peer')
+		return `Message from ${message.sender}`;
+
 	const { sender, reply_to } = message;
 
 	const question =
@@ -138,8 +179,9 @@ export function team_message_title(message: TeamMessage, max = 80) {
 	return `${who}: ${first.length > max ? `${first.slice(0, max - 1)}…` : first}`;
 }
 
-export function team_message_changes({ changes }: TeamMessage) {
-	if (!changes) return '';
+export function team_message_changes(message: TeamMessage) {
+	if (message.kind === 'peer' || !message.changes) return '';
+	const { changes } = message;
 
 	return `${changes} ${changes === 1 ? 'change' : 'changes'}`;
 }

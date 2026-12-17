@@ -39,6 +39,13 @@ consume them. Reading `session_inbox` takes pending messages out of
 the queue so they are not delivered twice. Messages already in the
 conversation no longer appear in the inbox.
 
+In the transcript, click _Message from_ followed by the sender’s name
+to expand or collapse a
+[delivered message](../packages/ui/src/team-message.svelte). Ctrl+T
+toggles all of them. The
+[message body](../packages/ui/src/user-text.svelte) shows inline code
+and highlights fenced code blocks.
+
 [Pending mail](../packages/app/src/extensions/agents/session-peers.ts)
 stays with its session across `/new` and `/resume` in the same
 process. Reloading or quitting discards undelivered mail. Discovery
