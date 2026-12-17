@@ -171,6 +171,24 @@ function selected_bundles(
 	);
 }
 
+function bundle_registrar(slot: UserSlot, pending: Promise<void>[]) {
+	return function register(
+		bundle: Bundle,
+		setup: (api: ExtensionApi) => void | Promise<void>,
+	) {
+		pending.push(
+			slot.found
+				.register(setup, bundle.id, bundle.commands)
+				.catch((error) => {
+					slot.found.failed.push({
+						file: bundle.id,
+						error: String(error),
+					});
+				}),
+		);
+	};
+}
+
 function start(
 	live: LiveContext | undefined,
 	list: readonly Bundle[],
@@ -187,21 +205,7 @@ function start(
 	const active = selected_bundles(list, live);
 	const enabled = (bundle: Bundle) => active.has(bundle);
 
-	function register(
-		bundle: Bundle,
-		setup: (api: ExtensionApi) => void | Promise<void>,
-	) {
-		pending.push(
-			slot.found
-				.register(setup, bundle.id, bundle.commands)
-				.catch((error) => {
-					slot.found.failed.push({
-						file: bundle.id,
-						error: String(error),
-					});
-				}),
-		);
-	}
+	const register = bundle_registrar(slot, pending);
 
 	if (enabled(agents)) {
 		if (live) runtime.team = new TeamSlot();
