@@ -50,6 +50,9 @@ switches.
   `api.ui(signal).form`. Turning the tool off leaves the
   [question panel](../apps/terminal/src/extensions/ask-user/index.ts)
   available for trust and other prompts.
+- [Collaboration](../packages/app/src/extensions/collaboration.ts):
+  `/room` addresses selected agents and peer sessions through the
+  [session API](../packages/app/src/extensions/session.ts).
 - [Language servers](../extensions/lsp/src/extension.ts): the client
   supplies tools and diagnostics on `files_changed`. `on_dispose`
   stops it.

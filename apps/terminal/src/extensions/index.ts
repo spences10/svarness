@@ -1,8 +1,10 @@
 import { commands_with } from '@svarness/app/commands/commands';
+import { collaboration_registration } from '@svarness/app/extensions/collaboration';
 import {
 	agent_commands,
 	command_info,
 	mcp_commands,
+	room_commands,
 	sandbox_commands,
 	talk_commands,
 	user_commands,
@@ -73,6 +75,13 @@ export const ask_user = bundled(
 	'Let the model ask you a question during a reply.',
 );
 
+export const collaboration = bundled(
+	'collaboration',
+	'Collaboration',
+	'Use /room to address selected agents and live sessions. Requires Agents.',
+	room_commands,
+);
+
 export const lsp = bundled(
 	'lsp',
 	'Language servers',
@@ -117,6 +126,7 @@ export const user = bundled(
 export const extensions = [
 	agents,
 	ask_user,
+	collaboration,
 	lsp,
 	mcp,
 	sandbox,
@@ -219,6 +229,12 @@ function start(
 				live.ask_user ??
 					(() => live.extensions?.active(ask_user.id) ?? true),
 			),
+		);
+
+	if (enabled(collaboration))
+		register(
+			collaboration,
+			collaboration_registration(() => slot.command_host),
 		);
 
 	if (enabled(lsp) && live) register(lsp, register_lsp);

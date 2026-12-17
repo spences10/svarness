@@ -52,6 +52,7 @@ commands "after the reply". The rest run at once.
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                                          | widgets            |
 | `/pin`           | Move a live widget from a reply to the pinned area                                          | widgets            |
 | `/agents`        | Browse agents, or open one by name                                                          | agents             |
+| `/room`          | Open a group, invite agents or sessions, remove members, or send to `@name` or `@all`       | agents             |
 | `/model`         | Choose the session model; `/model default` saves it for new sessions                        | providers          |
 | `/login`         | Add an API key or sign in to a provider                                                     | providers          |
 | `/logout`        | Remove stored provider credentials                                                          | providers          |

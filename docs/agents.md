@@ -21,6 +21,39 @@ agent tools.
 To reuse a team across tasks or test whether a reviewer helps, see
 [Software factories](software-factories.md).
 
+## Rooms
+
+The Collaboration extension adds `/room`. It uses Agents for delivery.
+Both switches are in [F2 → Extensions](settings.md#extensions). After
+changing a switch, run `/reload`. No room is created until you open
+one.
+
+```text
+/room release
+/room invite api
+/room @api Has the public signature changed?
+/room @all Keep the existing signature.
+```
+
+- `/room release` creates or selects a named group in this session.
+  `/room` shows its members and their mentions.
+- `/room invite` opens a picker of live agents and other sessions.
+  Select by name, workspace and session ID. Add a name after `invite`
+  to choose a shorter mention. Duplicate mentions get a number, such
+  as `@api-2`. Adding someone sends nothing.
+- `/room @coordinator text` addresses the current conversation.
+  `/room @all text` includes the coordinator and only the listed
+  members. Each recipient has a separate send result. A disconnected
+  member stays listed until removed with `/room remove @name`.
+- Replies use the existing agent and
+  [peer](sessions.md#messages-between-live-sessions) conversations.
+  There is no shared transcript. Rooms are local to the session that
+  created them and last until reload or exit. Outside `/room`, `@`
+  still mentions files.
+
+Source:
+[room command](../packages/app/src/extensions/collaboration.ts).
+
 ## Tools for the coordinator
 
 Defined in

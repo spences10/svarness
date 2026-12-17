@@ -218,6 +218,7 @@ shows both the current and pending states.
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Agents                                  | [Background agents](agents.md), `/agents` and [messages between sessions](sessions.md#messages-between-live-sessions) |
 | [Questions from the model](ask-user.md) | `ask_user` only. Applies without `/reload`.                                                                           |
+| Collaboration                           | [Rooms](agents.md#rooms) for addressing selected agents and sessions with `/room`                                     |
 | Language servers                        | [Code navigation and diagnostics](lsp.md), including checks after edits                                               |
 | MCP                                     | [Server connections](mcp.md), tools and `/mcp`                                                                        |
 | Sandboxes                               | [Remote workspaces](sandboxes.md) and `/sandbox`                                                                      |

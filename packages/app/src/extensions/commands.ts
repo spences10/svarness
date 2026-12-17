@@ -35,6 +35,15 @@ export const agent_commands = [
 	}),
 ];
 
+export const room_commands = [
+	listed_command({
+		name: 'room',
+		description:
+			'Open a room, invite agents or sessions, or send to @name or @all',
+		takes_args: true,
+	}),
+];
+
 export const workflow_commands = [
 	listed_command({
 		name: 'eval',
@@ -62,6 +71,7 @@ export const user_commands = [
 
 export const extension_commands: readonly ExtensionCommand[] = [
 	...agent_commands,
+	...room_commands,
 	...mcp_commands,
 	...sandbox_commands,
 	...talk_commands,
