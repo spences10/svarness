@@ -1,9 +1,25 @@
-import type { ExtensionApi } from '@svarness/domain/extension-api';
-import { offline_test_entry as entry } from '@svarness/sandbox/testing';
+import type {
+	ExtensionApi,
+	ExtensionSandboxProvider,
+} from '@svarness/domain/extension-api';
 import { expect, test } from 'vite-plus/test';
 import { extension_workspace } from '../../test/extensions.ts';
 import { sandbox, start_extensions } from '../index.ts';
 import { UserExtensions } from './registry.ts';
+
+const entry: ExtensionSandboxProvider = {
+	id: 'custom',
+	label: 'Custom',
+	needs: 'Nothing',
+	image: 'image',
+	image_required: false,
+	networks: ['open'],
+	check_sites: () => undefined,
+	sizes: false,
+	load: async () => {
+		throw new Error('Discovery must not load a provider');
+	},
+};
 
 async function reader(registry: UserExtensions) {
 	let read!: ExtensionApi['sandbox_providers'];
@@ -19,7 +35,6 @@ test('invalid or duplicate sandbox providers reject the entire file', async () =
 	const read = await reader(registry);
 
 	for (const id of [
-		'daytona',
 		'here',
 		'worktree',
 		'../bad',
@@ -61,6 +76,16 @@ test.each([true, false])(
 
 		const registry = user.found;
 		const read = await reader(registry);
+
+		for (const id of ['docker-cloud', 'daytona'])
+			await expect(
+				registry.register((api) =>
+					api.register_sandbox_provider({ ...entry, id }),
+				),
+			).rejects.toThrow(
+				`Sandbox provider id "${id}" is already taken.`,
+			);
+
 		const candidate = { ...entry };
 
 		await registry.register((api) => {

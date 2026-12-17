@@ -54,7 +54,6 @@ export {
 	read_sandbox_keys,
 	sandbox_keys_path,
 	save_sandbox_key,
-	stored_sandbox_keys,
 	type SandboxKeys,
 } from './setup/keys.ts';
 

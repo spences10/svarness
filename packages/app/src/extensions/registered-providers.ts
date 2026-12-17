@@ -1,5 +1,4 @@
 import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
-import { sandbox_providers } from '@svarness/sandbox';
 import * as v from 'valibot';
 
 const provider_text = v.pipe(v.string(), v.trim(), v.nonEmpty());
@@ -30,7 +29,8 @@ export function registered_providers(
 	const taken = new Set([
 		'here',
 		'worktree',
-		...sandbox_providers.map((e) => e.id),
+		'docker-cloud',
+		'daytona',
 		...existing.map((e) => e.id),
 	]);
 

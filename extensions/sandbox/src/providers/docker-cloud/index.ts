@@ -7,6 +7,7 @@ import {
 	type Endpoint,
 	type Fetch,
 } from './api.ts';
+import { docker_cloud } from './entry.ts';
 import { run_in_sandbox, upload } from './exec.ts';
 import {
 	ensure_running,
@@ -132,7 +133,7 @@ export function create_docker_cloud_provider(
 	}
 
 	return {
-		id: 'docker-cloud',
+		id: docker_cloud.id,
 		open,
 		list: () => listed_sandboxes(api),
 		exists: (name) => sandbox_exists(api, name),

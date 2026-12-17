@@ -14,6 +14,7 @@ import {
 	type DaytonaFetch,
 	type DaytonaRemote,
 } from './api.ts';
+import { daytona } from './entry.ts';
 import { daytona_exec, type Toolbox } from './exec.ts';
 
 export type DaytonaProviderOptions = ProviderOptions & {
@@ -354,7 +355,7 @@ export function create_daytona_provider(
 	}
 
 	return {
-		id: 'daytona',
+		id: daytona.id,
 		async open(name, signal) {
 			const found = await find(api(), name);
 

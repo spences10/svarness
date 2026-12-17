@@ -80,6 +80,27 @@ test('stored speech keys stay masked without loading any extension', () => {
 	expect(readFileSync(path, 'utf8')).toBe(json);
 });
 
+test('sandbox keys stay masked without the manager or its providers', () => {
+	const { dir, mask } = secret_fixture();
+	mkdirSync(dir);
+	const path = join(dir, 'sandboxes.json');
+
+	const keys = {
+		'docker-cloud': 'person:synthetic-docker-token',
+		daytona: 'synthetic-daytona-key',
+		retired: 'synthetic-retired-key',
+	};
+
+	const json = JSON.stringify({ keys });
+	writeFileSync(path, json);
+
+	for (const value of Object.values(keys))
+		expect(mask(value)).not.toContain(value);
+	expect(readFileSync(path, 'utf8')).toBe(json);
+	writeFileSync(path, 'not json');
+	expect(mask(keys.retired)).toBe(keys.retired);
+});
+
 test('stored OAuth tokens stay masked with no extension, even in an expired or invalid sign-in', () => {
 	const { dir, mask } = secret_fixture();
 	mkdirSync(dir);
