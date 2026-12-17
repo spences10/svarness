@@ -22,8 +22,6 @@ const side_requests = read_sql(
 	new URL('./migrations/003-side-requests.sql', import.meta.url),
 );
 
-export type TelemetryStore = ReturnType<typeof open_telemetry>;
-
 export type ModelUsage = {
 	provider: string | null;
 	model: string | null;

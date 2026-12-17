@@ -18,7 +18,7 @@ const add_totals = (a: UsageTotals, b: UsageTotals): UsageTotals => ({
 	duration_ms: a.duration_ms + b.duration_ms,
 });
 
-export function with_agents(
+function with_agents(
 	own: UsageSummary,
 	agents: readonly { name: string; totals: UsageTotals }[],
 ): UsageSummary {

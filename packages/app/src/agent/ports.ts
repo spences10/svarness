@@ -57,7 +57,7 @@ export type ReadTools = Pick<
 	'read' | 'list' | 'codemode'
 >;
 
-export type WorkspacePorts = Pick<
+type WorkspacePorts = Pick<
 	ConversationOptions,
 	'writer' | 'shell' | 'views'
 > & {
