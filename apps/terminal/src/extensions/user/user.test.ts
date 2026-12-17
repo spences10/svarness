@@ -133,7 +133,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 	}
 });
 
-test('a personal package loads its declared entry and uses its switch ID', async () => {
+test('a folder package uses its declared entry for loading and its switch', async () => {
 	const root = join(user_extensions_folder(auth_path()), 'hello');
 	const file = join(root, 'dist', 'main.mjs');
 	write(
@@ -143,11 +143,6 @@ test('a personal package loads its declared entry and uses its switch ID', async
 			version: '1.0.0',
 			svarness: {
 				extensions: ['./dist/main.mjs'],
-				bundled: {
-					id: 'greeting',
-					label: 'Greeting',
-					hint: 'Say hello',
-				},
 			},
 		}),
 	);
@@ -155,7 +150,7 @@ test('a personal package loads its declared entry and uses its switch ID', async
 	write(file, guard);
 	using db = open_database(':memory:');
 	const store = open_settings(db);
-	store.setSetting('extension:greeting', 'off');
+	store.setSetting(`extension:${file}`, 'off');
 	const extensions = new ExtensionSettings(store);
 
 	const open = (extensions: ExtensionSettings) =>
@@ -164,8 +159,8 @@ test('a personal package loads its declared entry and uses its switch ID', async
 	const disabled = open(extensions);
 	await disabled.ready;
 	expect(disabled.info().loaded).toEqual([]);
-	expect(disabled.describe()).toContain('Greeting: Off');
-	extensions.toggle('greeting');
+	expect(disabled.describe()).toContain('hello (user): Off');
+	extensions.toggle(file);
 	disabled.found.dispose();
 	const slot = open(new ExtensionSettings(store));
 	await slot.ready;

@@ -283,22 +283,14 @@ export class UserSlot {
 		};
 	}
 
-	#active({ file, pkg }: ExtensionFile, scope: FileScope) {
-		if (scope === 'user' && pkg?.bundled) {
-			const { id, label, hint } = pkg.bundled;
-
-			this.found.package_ids.set(file, id);
-
-			return this.#settings.add(id, label, hint);
-		}
-
-		const name =
-			pkg?.name ??
+	#active({ file, name }: ExtensionFile, scope: FileScope) {
+		const label =
+			name ??
 			(/^index\.[jt]s$/.test(basename(file))
 				? basename(dirname(file))
 				: basename(file));
 
-		return this.#settings.add(file, `${name} (${scope})`, file);
+		return this.#settings.add(file, `${label} (${scope})`, file);
 	}
 
 	#load(
