@@ -7,15 +7,12 @@ import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import { frame_with } from '../test/frames.ts';
-import { start_extensions } from './index.ts';
+import { offline_extensions } from './index.ts';
 
 test.each([44, 110])(
 	'public command and key handlers edit a focused draft at %i columns',
 	async (width) => {
-		const extensions = start_extensions(
-			{ cwd: process.cwd(), auth_path: 'auth.json' },
-			[],
-		);
+		const extensions = offline_extensions();
 
 		const slot = extensions.user;
 

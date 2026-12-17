@@ -2055,7 +2055,7 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 });
 
 async function archive_commands() {
-	const extensions = offline_extensions([]);
+	const extensions = offline_extensions();
 	await extensions.user.found.register((api) => {
 		api.register_command({
 			name: 'agents',

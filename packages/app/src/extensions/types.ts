@@ -1,3 +1,6 @@
+import type { Conversation } from '@svarness/core';
+import type { ObservabilityStore } from '@svarness/observability';
+import type { AppServices } from '../services.ts';
 import type { Questions } from '@svarness/ask-user';
 import type { ModelAccess } from '@svarness/model';
 import type { Theme } from '@svarness/presentation';
@@ -16,7 +19,13 @@ export type LiveContext = {
 	auth_path: string;
 	session?: () => string | undefined;
 	cwd: string;
-	workflow?: { access: ModelAccess; settings: Settings };
+	workflow?: {
+		access: ModelAccess;
+		settings: Settings;
+		chat?: Conversation;
+		log?: ObservabilityStore;
+		trace?: AppServices['trace'];
+	};
 	sandbox?: () => SandboxSettingsText;
 	sandbox_prompt?: () => boolean;
 	questions?: Questions;

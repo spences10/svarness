@@ -11,11 +11,7 @@ import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../../app.svelte';
 import { retry_frame_waits } from '../../test/frames.ts';
-import {
-	MountedExtensions,
-	start_extensions,
-	user_slot,
-} from '../index.ts';
+import { MountedExtensions, start_extensions } from '../index.ts';
 
 const quiet: ChatModel = { async reply() {} };
 const question = 'Which package?';
@@ -40,14 +36,15 @@ function put(
 async function screen(questions = new Questions()) {
 	const seen: string[] = [];
 
-	const runtime = start_extensions(
-		{ cwd: '', auth_path: '', questions },
-		[],
-	);
+	const runtime = start_extensions({
+		cwd: '',
+		auth_path: '',
+		questions,
+	});
 
 	let observer!: ExtensionApi;
 
-	await user_slot(runtime)!.found.register((api) => {
+	await runtime.user.found.register((api) => {
 		observer = api;
 		api.on('key', (event) => {
 			seen.push(event.name);
@@ -451,10 +448,11 @@ test('a stopped question never opens after settings closes', async () => {
 test('a host question marks the terminal as waiting even without ask_user', async () => {
 	const questions = new Questions();
 
-	const runtime = start_extensions(
-		{ cwd: '', auth_path: '', questions },
-		[],
-	);
+	const runtime = start_extensions({
+		cwd: '',
+		auth_path: '',
+		questions,
+	});
 
 	const mounted = new MountedExtensions(runtime, {
 		report: () => {},

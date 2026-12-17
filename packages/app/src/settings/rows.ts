@@ -72,9 +72,7 @@ export const settings_label_width = (room: number) =>
 	Math.min(widest_label + 2, Math.max(1, room - 12));
 
 const sandbox_active = (settings: Settings) =>
-	settings.sandbox
-		? !!settings.sandbox()
-		: settings.extensions.active('sandbox');
+	!settings.sandbox || !!settings.sandbox();
 
 export function initial_section(
 	settings: Settings,
@@ -145,12 +143,10 @@ export function settings_rows(
 		)
 			return true;
 
-		if ('extension' in f) return false;
-
 		if (f.key.startsWith('sandbox_')) return sandbox_active(settings);
 
 		if (f.key === 'agent_limit' || f.key === 'branch_prompt')
-			return extensions.active('agents');
+			return settings.agents?.() ?? true;
 
 		return f.kind === 'pick' || f.kind === 'action'
 			? !!settings.catalog

@@ -7,16 +7,13 @@ description:
 
 # Project trust
 
-Trust allows the workspace to add [MCP servers](mcp.md) from
-`.svarness/mcp.json` and load [extensions](custom-extensions.md) from
-`.svarness/extensions/` and
+Trust allows the workspace to load [extensions](custom-extensions.md)
+from `.svarness/extensions/` and
 [installed packages](custom-extensions.md#install-an-npm-extension)
-from `.svarness/extension-packages/`. Until then, the project can only
-set `enabled` and `timeout` on servers in your user file. Trust does
-not turn on anything disabled in
-[F2 → Extensions](settings.md#extensions). Naming a file with `-e`
-loads it independently of project trust, but still respects its
-switch.
+from `.svarness/extension-packages/`. Trust does not turn on anything
+disabled in [F2 → Extensions](settings.md#extensions). Naming a file
+with `-e` loads it independently of project trust, but still respects
+its switch.
 
 Verifying or running a [replay in chat](workflows.md#save-a-replay)
 requires project trust because setup and checks run as you. If trust
@@ -77,9 +74,6 @@ Project trust does not control these:
 - [Project instructions and `.agents/skills`](skills.md) are text for
   the model. Project context (F2) turns off these files, not skills
   registered by a loaded extension.
-- The language servers are fixed commands in
-  [extensions/lsp/src/servers.ts](../extensions/lsp/src/servers.ts),
-  not set by a project file.
 
 ## Code
 
@@ -91,5 +85,4 @@ Project trust does not control these:
 - The eval cases' check:
   [packages/eval/src/eval-trust.ts](../packages/eval/src/eval-trust.ts).
 - What a trusted project file may add:
-  [extensions/mcp/src/config.ts](../extensions/mcp/src/config.ts) and
   [extension loading](../apps/terminal/src/extensions/user/index.ts).

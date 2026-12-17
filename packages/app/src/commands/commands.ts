@@ -1,9 +1,6 @@
 import type { AgentInfo, PickerOption } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
-import {
-	extension_commands,
-	listed_command,
-} from '../extensions/commands.ts';
+import { listed_command } from '../extensions/commands.ts';
 import type { ExtensionCommand } from '../extensions/types.ts';
 import { skill_prefix } from './skill-command.ts';
 
@@ -11,7 +8,7 @@ export type Choice = PickerOption & {
 	changes?: boolean;
 };
 
-const core_commands: readonly ExtensionCommand[] = [
+export const commands: readonly ExtensionCommand[] = [
 	{
 		id: 'help',
 		label: '/help',
@@ -133,8 +130,7 @@ const core_commands: readonly ExtensionCommand[] = [
 	{
 		id: 'trust',
 		label: '/trust',
-		description:
-			'Decide whether to load this folder’s extensions and MCP servers',
+		description: 'Decide whether to load this folder’s extensions',
 	},
 	{
 		id: 'watch',
@@ -177,16 +173,16 @@ const core_commands: readonly ExtensionCommand[] = [
 		description: 'Remove stored provider credentials',
 		changes: true,
 	},
+	listed_command({
+		name: 'extensions',
+		description: 'Show extension switches, loaded files and failures',
+	}),
 ];
 
 export const commands_with = (added: readonly ExtensionCommand[]) => [
-	...core_commands,
+	...commands,
 	...added,
 ];
-
-export const commands: readonly ExtensionCommand[] = commands_with(
-	extension_commands,
-);
 
 const skill_options = { changes: true, takes_args: true };
 

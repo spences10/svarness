@@ -68,7 +68,6 @@ export class UserSlot {
 	readonly #questions?: Questions;
 	readonly #settings: ExtensionSettings;
 	readonly #named: string[];
-	readonly #shipped = new Set<string>();
 	readonly #personal: string;
 	readonly #project: string;
 	readonly #trusted: () => boolean;
@@ -280,9 +279,7 @@ export class UserSlot {
 					? [{ path: this.#project, scope: 'project' as const }]
 					: []),
 			],
-			loaded: loaded.filter(
-				(file) => !this.#shipped.has(this.found.identity(file)),
-			),
+			loaded: [...loaded],
 			skill_dirs: this.found.skill_dirs,
 			failed: [...failed],
 		};
@@ -290,14 +287,11 @@ export class UserSlot {
 
 	#active({ file, pkg }: ExtensionFile, scope: FileScope) {
 		if (scope === 'user' && pkg?.bundled) {
-			const { id, label, hint, live_tools } = pkg.bundled;
+			const { id, label, hint } = pkg.bundled;
 
-			if (this.#shipped.has(id)) return false;
 			this.found.package_ids.set(file, id);
 
-			return (
-				this.#settings.add(id, label, hint, live_tools) || live_tools
-			);
+			return this.#settings.add(id, label, hint);
 		}
 
 		const name =
@@ -334,20 +328,8 @@ export class UserSlot {
 			}
 		}
 
-		this.#enqueue(active);
-	}
-
-	load_shipped(id: string, files: readonly string[]) {
-		this.#shipped.add(id);
-
-		for (const file of files) this.found.package_ids.set(file, id);
-
-		this.#enqueue(files);
-	}
-
-	#enqueue(files: readonly string[]) {
 		this.ready = this.ready.then(() =>
-			load_extensions(this.found, files),
+			load_extensions(this.found, active),
 		);
 	}
 

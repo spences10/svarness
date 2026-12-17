@@ -125,7 +125,7 @@ pnpm run start                # same flags, e.g. pnpm run start --demo
 
 - [Write or install an extension](docs/custom-extensions.md) for
   commands, tools, prompts, composer keys, audio, settings, themes or
-  sandbox providers. Manage bundled and installed extensions in
+  sandbox providers. Manage installed extensions in
   [F2 → Extensions](docs/settings.md#extensions).
 - Connect [MCP servers](docs/mcp.md) and give the model access to
   [language-server diagnostics, definitions and references](docs/lsp.md).
@@ -189,9 +189,7 @@ model. For example, the terminal and [dashboard](apps/web) use the
 same time range calculation. Package boundaries are enforced by
 `pnpm run check`; see [AGENTS.md](AGENTS.md). The published package is
 built by [build.ts](apps/terminal/build.ts); see
-[docs/releases.md](docs/releases.md) for publishing. The
-[extensions](extensions/) directory holds the agents, language server,
-MCP, sandbox and talk packages. See
+[docs/releases.md](docs/releases.md) for publishing. See
 [how the terminal loads extensions](docs/extensions.md).
 
 ```sh

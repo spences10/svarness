@@ -1,9 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { shipped_packages } from '@svarness/app/extensions/package-store';
 import { build_dashboard, stylesheet } from '@svarness/web/build';
 import {
-	cp,
 	chmod,
 	copyFile,
 	mkdir,
@@ -126,20 +124,6 @@ for (const entry of [
 				output: { entryFileNames: '[name].js', codeSplitting: false },
 			},
 		},
-	});
-}
-
-for (const { root, id } of shipped_packages(
-	join(here, '../../extensions'),
-)) {
-	const folder = join(dist, 'extensions', id);
-	await mkdir(folder, { recursive: true });
-	await copyFile(
-		join(root, 'package.json'),
-		join(folder, 'package.json'),
-	);
-	await cp(join(root, 'dist'), join(folder, 'dist'), {
-		recursive: true,
 	});
 }
 

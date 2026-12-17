@@ -2,6 +2,7 @@ import type { AgentRecording } from '@svarness/app/agent/sessions';
 import type { LiveLaunch } from '@svarness/app/args';
 import { agent_sandboxes, context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
+import type { LiveContext } from '@svarness/app/extensions/types';
 import type { AppServices } from '@svarness/app/services';
 import { image_policy } from '@svarness/app/settings/image-fields';
 import { sandbox_settings } from '@svarness/app/settings/sandbox-fields';
@@ -48,6 +49,11 @@ function start_session(
 		setting: () => settings.project_trust,
 	});
 
+	const workflow: NonNullable<LiveContext['workflow']> = {
+		access,
+		settings,
+	};
+
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
@@ -56,7 +62,7 @@ function start_session(
 		trust,
 		extensions: settings.extensions,
 		extension_files: flags?.extensions,
-		workflow: { access, settings },
+		workflow,
 		sandbox: () => sandbox_settings(settings),
 		interactive: !flags?.print,
 		sandbox_prompt: () =>
@@ -65,6 +71,7 @@ function start_session(
 	});
 
 	settings.sandbox = () => extensions.user.found.sandbox;
+	settings.agents = () => !!extensions.team;
 
 	const agent = live.create_agent_source(
 		cwd,
@@ -73,7 +80,7 @@ function start_session(
 		() => extensions.user.info(),
 	);
 
-	return { extensions, questions, trust, agent };
+	return { extensions, questions, trust, agent, workflow };
 }
 
 export function open_live_model(
@@ -87,16 +94,10 @@ export function open_live_model(
 	let current: AgentRecording['session'] = () => undefined;
 	const session = () => current();
 
-	const { extensions, questions, trust, agent } = start_session(
-		live,
-		cwd,
-		settings,
-		access,
-		session,
-		flags,
-	);
+	const { extensions, questions, trust, agent, workflow } =
+		start_session(live, cwd, settings, access, session, flags);
 
-	const { workflows, user: registry } = extensions;
+	const registry = extensions.user;
 
 	const open = (
 		selection: () => Selection,
@@ -131,7 +132,7 @@ export function open_live_model(
 		get team() {
 			return extensions.team;
 		},
-		workflows,
+		workflow,
 		bind(
 			chat: Conversation,
 			parent: ConversationOptions,
@@ -152,7 +153,8 @@ export function open_live_model(
 				run_call: live.run_call,
 			};
 
-			workflows?.bind_chat(chat, record.stores.observability);
+			workflow.chat = chat;
+			workflow.log = record.stores.observability;
 			registry.found.on_team((team) =>
 				team.start(record, {
 					open,
@@ -179,7 +181,6 @@ export function bind_live_services(
 	}: { services: AppServices; on_saved: (hook: () => void) => void },
 	opened: ReturnType<typeof open_live_model>,
 ) {
-	const { workflows } = opened;
 	const registry = opened.extensions.user;
 	registry.session_signal = () =>
 		services.session_signal?.() ?? registry.found.signal;
@@ -191,7 +192,7 @@ export function bind_live_services(
 
 	services.agent_info = opened.agent.info;
 	services.trust = opened.trust;
-	workflows?.bind_services(services);
+	opened.workflow.trace = services.trace?.bind(services);
 
 	const usage = services.usage.bind(services);
 	services.usage = (scope) => {

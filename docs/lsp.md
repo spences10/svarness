@@ -8,10 +8,10 @@ description:
 
 # Language servers
 
-The model has five tools backed by a language server on your machine.
-They are offered in a live session, not in the offline demo. To skip
-both the tools and the checks after edits, turn off Language servers
-in [F2 → Extensions](settings.md#extensions).
+The optional Language servers extension provides five tools. They are
+offered in a live session, not in the offline demo. To skip both the
+tools and the checks after edits, turn off Language servers in
+[F2 → Extensions](settings.md#extensions).
 
 | Tool                   | Answers                                               |
 | ---------------------- | ----------------------------------------------------- |
@@ -37,8 +37,6 @@ Servers are found on `PATH`, one per language:
 | `.go`                                                 | `gopls serve`                        |
 | `.rs`                                                 | `rust-analyzer`                      |
 
-The list is `servers` in
-[extensions/lsp/src/servers.ts](../extensions/lsp/src/servers.ts).
 `typescript-language-server` needs `typescript` installed in the
 workspace.
 
@@ -52,9 +50,7 @@ workspace.
   and is not started again that session. Later calls get a short
   "reported earlier" answer.
 - A server runs as your account with a short allowlist of your
-  environment variables, `kept_env` in
-  [extensions/lsp/src/session.ts](../extensions/lsp/src/session.ts),
-  and any `LC_*`.
+  environment variables and any `LC_*`.
 
 ## A result is clean only when the server says so
 
@@ -77,19 +73,15 @@ inline. The model reads the full report in both modes.
 Each path counts once. A server that cannot start has one warning
 listing all the files it could not check. If a turn has only
 previously reported startup failures, there is no report. Otherwise
-those files count as failed too. See
-[report.ts](../extensions/lsp/src/report.ts) and
-[diagnostics.ts](../extensions/lsp/src/diagnostics.ts).
+those files count as failed too.
 
 Files changed by a shell command are not tracked. A reply with no
 changed file that has a server shows nothing.
 
 ## Code
 
-- [Package layout and offline test](../extensions/lsp/README.md).
-- The [bundled extension](../extensions/lsp/src/extension.ts) uses the
-  [public API](custom-extensions.md) to register tools, report changed
-  files and stop servers on unload.
+- The extension uses the [public API](custom-extensions.md) to
+  register tools, report changed files and stop servers on unload.
 - The turn-end hook:
   [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts).
 - Transcript display:

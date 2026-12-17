@@ -99,7 +99,7 @@
 			how extensions work in svarness.
 		</p>
 
-		<h2>Build on the same API as bundled extensions</h2>
+		<h2>Build on the extension API</h2>
 		<p>
 			<a href={doc_path('talk')}>Talk</a> listens for a held key.
 			<a href={doc_path('mcp')}>MCP</a> updates the tools available to the
@@ -116,7 +116,7 @@
 			<a href={doc_path('trust')}>trusted projects</a>.
 		</p>
 		<p>
-			Turn bundled features and individual files on or off in
+			Turn installed extensions on or off in
 			<a href={doc_path('settings') + '#extensions'}
 				>F2 → Extensions</a
 			>. Run <code>/reload</code> to apply the changes without leaving your

@@ -37,7 +37,7 @@ Piping input implies --print. With a prompt, --print, --model or --thinking,
 
 The assistant reads and edits files and runs commands in the workspace.
 Edits apply immediately and show as diffs; /undo reverts a turn's edits.
-A trusted folder's .svarness/mcp.json may add MCP servers (/trust).`;
+Project extensions load only in trusted folders (/trust).`;
 
 export type LiveLaunch = {
 	kind: 'live';

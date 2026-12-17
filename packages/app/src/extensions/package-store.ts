@@ -85,13 +85,10 @@ const extension_manifest = v.pipe(
 	}),
 );
 
-const shipped = v.object({
+const folder_settings = v.object({
 	id: v.string(),
 	label: v.string(),
 	hint: v.string(),
-	source: v.string(),
-	live_tools: v.optional(v.boolean()),
-	offline: v.optional(v.boolean()),
 });
 
 export function folder_package(root: string) {
@@ -107,24 +104,8 @@ export function folder_package(root: string) {
 	return {
 		name: parsed.output.name,
 		extensions,
-		bundled: v.is(shipped, bundled) ? bundled : undefined,
+		bundled: v.is(folder_settings, bundled) ? bundled : undefined,
 	};
-}
-
-export function shipped_packages(folder: string) {
-	if (!existsSync(folder)) return [];
-
-	return readdirSync(folder, { withFileTypes: true }).flatMap(
-		(dir) => {
-			if (!dir.isDirectory()) return [];
-			const root = join(folder, dir.name);
-			const pkg = folder_package(root);
-
-			return pkg?.bundled
-				? [{ root, ...pkg.bundled, extensions: pkg.extensions }]
-				: [];
-		},
-	);
 }
 
 export function package_entries(

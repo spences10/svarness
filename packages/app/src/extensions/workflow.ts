@@ -11,10 +11,7 @@ import type {
 } from '@svarness/domain/extension-api';
 import { case_name_pattern } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
-import {
-	model_history_text,
-	type ObservabilityStore,
-} from '@svarness/observability';
+import { model_history_text } from '@svarness/observability';
 import {
 	capture_turn,
 	eval_turns,
@@ -47,25 +44,21 @@ async function available_models(access: ModelAccess, query: string) {
 	].join('\n');
 }
 
-type WorkflowSession = {
-	chat?: Conversation;
-	trace?: AppServices['trace'];
-};
-
 function workflow_host(
 	{ cwd, trust }: LiveContext,
-	{ access, settings }: NonNullable<LiveContext['workflow']>,
-	session: WorkflowSession,
+	session: NonNullable<LiveContext['workflow']>,
 ) {
 	return {
 		workspace: cwd,
 		current() {
 			const { provider, model } =
-				settings.model_override ?? settings.session_model.value;
+				session.settings.model_override ??
+				session.settings.session_model.value;
 
 			return provider && model ? `${provider}/${model}` : undefined;
 		},
-		models: (query: string) => available_models(access, query),
+		models: (query: string) =>
+			available_models(session.access, query),
 		inspect(turn?: number) {
 			const trace = session.trace?.();
 
@@ -105,10 +98,19 @@ export function create_workflow(
 	live: LiveContext,
 ) {
 	if (!live.workflow) return;
-	const session: WorkflowSession = {};
-	const host = workflow_host(live, live.workflow, session);
+	const session = live.workflow;
+	const host = workflow_host(live, session);
 
 	const advice: ExtensionWorkflowAdvice = {
+		get model_history() {
+			const { log } = session;
+
+			if (log)
+				return () =>
+					host.redact(
+						model_history_text(log.model_history(host.workspace)),
+					);
+		},
 		async eval_advice(name) {
 			try {
 				return host.redact(
@@ -127,19 +129,6 @@ export function create_workflow(
 	return {
 		advice,
 		replay: evals.session_workflow(host, live.workflow.access),
-		bind_chat(chat: Conversation, log?: ObservabilityStore) {
-			session.chat = chat;
-
-			if (log)
-				advice.model_history = () =>
-					host.redact(
-						model_history_text(log.model_history(host.workspace)),
-					);
-		},
-		bind_services(services: AppServices) {
-			Object.assign(services, advice);
-			session.trace = services.trace?.bind(services);
-		},
 	};
 }
 
@@ -193,7 +182,7 @@ export function workflow_registration(
 			signal.throwIfAborted();
 
 			return provider.command(args, {
-				...workflow_sources(services),
+				...workflow_sources(service?.advice),
 				turns: () => {
 					signal.throwIfAborted();
 

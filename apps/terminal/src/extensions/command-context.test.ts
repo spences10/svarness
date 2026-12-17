@@ -10,7 +10,7 @@ import {
 	open_live_model,
 } from '../live-model.ts';
 import { test_models } from '../test/settings.ts';
-import { extensions, extension_ports, user_slot } from './index.ts';
+import { extension_ports } from './index.ts';
 
 async function command_fixture() {
 	const access = await test_models();
@@ -47,7 +47,7 @@ async function command_fixture() {
 		() => false,
 	);
 
-	const slot = user_slot(opened.extensions)!;
+	const slot = opened.extensions.user;
 	onTestFinished(() => {
 		slot.found.dispose();
 		opened.team?.team?.dispose();
@@ -113,9 +113,7 @@ test('a live slash command gets the active session and audio, but model hooks ge
 	settings.session_model.select(astra);
 	const ctx = await command();
 
-	if (extensions.some(({ id }) => id === 'agents'))
-		expect(ctx.session?.agents?.list()).toEqual([]);
-	else expect(ctx.session?.agents).toBeUndefined();
+	expect(ctx.session?.agents).toBeUndefined();
 	expect(ctx.session?.model()).toMatchObject(astra);
 	await ctx.audio!.send(sample, 'Listen');
 	expect(sent).toEqual(['AQID']);

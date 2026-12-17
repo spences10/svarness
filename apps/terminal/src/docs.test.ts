@@ -1,6 +1,6 @@
 import {
 	capabilities_summary,
-	commands as built_in_commands,
+	commands,
 	commands_now,
 	tools_help,
 } from '@svarness/app/commands/commands';
@@ -12,18 +12,6 @@ import { built_in_tool_names } from '@svarness/model';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import {
-	offline_extensions,
-	session_commands,
-} from './extensions/index.ts';
-
-const offline = offline_extensions();
-
-await offline.user.ready;
-
-const commands = session_commands(offline);
-
-offline.user.found.dispose();
 
 const docs = join(import.meta.dirname, '../../../docs');
 
@@ -34,9 +22,6 @@ const pages = readdirSync(docs)
 	.map((f) => [f, readFileSync(join(docs, f), 'utf8')] as const);
 
 test('every slash command has an entry in docs/commands.md', () => {
-	expect(commands).toEqual(
-		expect.arrayContaining([...built_in_commands]),
-	);
 	const page = readFileSync(join(docs, 'commands.md'), 'utf8');
 
 	const missing = commands.filter(

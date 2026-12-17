@@ -12,10 +12,9 @@ The model in a live session (the coordinator) can start agents with
 process, built from the session's tools and settings
 ([packages/app/src/agent/ports.ts](../packages/app/src/agent/ports.ts)).
 Agents run in the background and report through the team's mailbox.
-The [Agents extension](../extensions/agents/README.md) provides the
-tools and `/agents`. Turn it off in
-[F2 → Extensions](settings.md#extensions). The offline demo has no
-agent tools.
+The separately installed Agents extension provides the tools and
+`/agents`. Turn it off in [F2 → Extensions](settings.md#extensions).
+The offline demo has no agent tools.
 
 To reuse a team across tasks or test whether a reviewer helps, see
 [Software factories](software-factories.md).
@@ -85,9 +84,6 @@ affected work; expand it to see why. Use `/room plan revise` to review
 or reassign a task. If another member edits the plan while a picker is
 open, reopen the plan and retry.
 
-Sources: [editor](../extensions/collaboration/src/plan-editor.ts) and
-[decision history](../extensions/collaboration/src/plan.ts).
-
 ### Return to a room
 
 Resume the same session with `/resume`. Room selection, members and
@@ -104,15 +100,10 @@ message. Only confirmed consumption by the local queue is marked
 interrupted dispatch with an unknown outcome is not replayed. Separate
 database files and in-memory sessions do not share room storage.
 
-Sources: [manager](../extensions/collaboration/src/room-manager.ts),
-[storage](../packages/history/src/channels.ts),
-[delivery](../extensions/collaboration/src/delivery.ts) and
+Sources: [storage](../packages/history/src/channels.ts) and
 [session connection](../packages/app/src/extensions/messaging.ts).
 
 ## Tools for the coordinator
-
-Defined in
-[extensions/agents/src/tools.ts](../extensions/agents/src/tools.ts).
 
 | Tool          | Arguments                                                     | What it does                                                                             |
 | ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -171,16 +162,13 @@ Defined in
   an agent with a worktree or sandbox of its own what became of its
   work once that is closed: the branch and its diffstat, that it made
   no changes, or that the changes did not come back and the sandbox is
-  kept for `/sandbox clean`
-  ([extensions/agents/src/failure-text.ts](../extensions/agents/src/failure-text.ts)).
-  The result waits for the checkout to close, at most 30 seconds
-  ([failure-notices.ts](../extensions/agents/src/failure-notices.ts));
-  if it is still closing it says so, and the outcome follows as a
-  message from the system. `agent_wait` waits for it. A failed agent's
-  checkout closes by itself, so there is no stop to send, and
-  `agent_send` to it gives the same account. The result's text is the
-  written reply, with no command markers. The commands the agent ran
-  travel beside it
+  kept for `/sandbox clean`. The result waits for the checkout to
+  close, at most 30 seconds; if it is still closing it says so, and
+  the outcome follows as a message from the system. `agent_wait` waits
+  for it. A failed agent's checkout closes by itself, so there is no
+  stop to send, and `agent_send` to it gives the same account. The
+  result's text is the written reply, with no command markers. The
+  commands the agent ran travel beside it
   ([packages/app/src/agent/agent.svelte.ts](../packages/app/src/agent/agent.svelte.ts)).
 
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
@@ -189,8 +177,7 @@ Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 ## Landing a branch
 
 When a worktree or sandbox agent finishes with commits, svarness lands
-its branch `agents/<name>`
-([extensions/agents/src/branch-desk.ts](../extensions/agents/src/branch-desk.ts)):
+its branch `agents/<name>`:
 
 1. It pushes the branch to the remote your current branch follows and
    opens a pull request into that branch with `gh`
@@ -235,20 +222,17 @@ ancestor with your checkout.
 ## Sandboxes
 
 `agent_spawn` with a provider id opens a sandbox named
-`<workspace id>-<agent>`
-([extensions/sandbox/src/agent-workspace.ts](../extensions/sandbox/src/agent-workspace.ts),
-opened by
-[extensions/sandbox/src/setup/session.ts](../extensions/sandbox/src/setup/session.ts)):
+`<workspace id>-<agent>`:
 
 1. It refuses before opening one when branch `agents/<name>` exists or
    a sandbox of that name is left at the provider.
-2. The repository goes in as you have it, uncommitted changes included
-   ([hand-in.ts](../extensions/sandbox/src/hand-in.ts)). The sandbox's
-   repository has your git history up to HEAD and the default branch,
-   with your uncommitted changes as one commit on top, unless the
-   history is withheld ([sandboxes](sandboxes.md#git-history)); the
-   agent's notes say which. The local commit it started from is kept
-   as `refs/svarness/sandboxes/<sandbox>`.
+2. The repository goes in as you have it, uncommitted changes
+   included. The sandbox's repository has your git history up to HEAD
+   and the default branch, with your uncommitted changes as one commit
+   on top, unless the history is withheld
+   ([sandboxes](sandboxes.md#git-history)); the agent's notes say
+   which. The local commit it started from is kept as
+   `refs/svarness/sandboxes/<sandbox>`.
 3. The agent's read tools, writer, shell and views run in the sandbox.
    With its task it gets the sandbox root and the branch its changes
    come back on. Its context is built for the sandbox
@@ -260,18 +244,14 @@ opened by
    The sandbox copies these files (`~/.agents` and instructions from
    folders above the repository) into `.svarness-user/` under the
    root, which the sandbox's git ignores, so they are not in the
-   agent's diff
-   ([user-context.ts](../extensions/sandbox/src/user-context.ts)); the
-   role file stays on this machine. A worktree agent gets the paths of
-   this checkout, which its read tools can read.
+   agent's diff; the role file stays on this machine. A worktree agent
+   gets the paths of this checkout, which its read tools can read.
 4. When the agent is stopped (`agent_stop`) or the team shuts down,
-   its changes come back as one commit on `agents/<name>`
-   ([hand-back.ts](../extensions/sandbox/src/hand-back.ts)); the
-   sandbox is deleted only after the branch exists. With no changes,
-   no branch is left. The agent's `result` names the branch, the
-   commit count and the diffstat, and the coordinator gets a message
-   from the system with the branch and diffstat (or that nothing
-   changed).
+   its changes come back as one commit on `agents/<name>`; the sandbox
+   is deleted only after the branch exists. With no changes, no branch
+   is left. The agent's `result` names the branch, the commit count
+   and the diffstat, and the coordinator gets a message from the
+   system with the branch and diffstat (or that nothing changed).
 5. If the changes cannot come back, or svarness exits first, the
    sandbox is kept; the agent records why (`workspace_error`), and
    `/sandbox clean` tries again ([sandboxes](sandboxes.md#clean-up)).
@@ -280,17 +260,14 @@ opened by
 ## Delivery
 
 Messages have an id (`m1`, `m2`, …), sender, recipient, kind, text and
-time
-([extensions/agents/src/mailbox.ts](../extensions/agents/src/mailbox.ts)).
+time.
 
 - `status` without `to` sets the agent's latest status, which
   `agent_wait` lists beside each agent. Nobody is notified.
 - A `status` with an explicit recipient becomes a `message`, even when
-  addressed to `coordinator`.
-  [Team.post](../extensions/agents/src/team.ts) reports a missing,
-  stopping or finished agent instead of confirming a send.
-- `message`, `result` and `question` wake the recipient, once each
-  ([extensions/agents/src/coordinator-inbox.ts](../extensions/agents/src/coordinator-inbox.ts)):
+  addressed to `coordinator`. Team.post reports a missing, stopping or
+  finished agent instead of confirming a send.
+- `message`, `result` and `question` wake the recipient, once each:
   - to an `agent_wait` call waiting on the sender, as its result;
   - otherwise into the recipient's queue: while it replies, as
     steering that joins the turn after the current tool calls (see
@@ -331,9 +308,8 @@ which stays in view round it, until you choose or cancel. With the
 picker closed, only a status count and the command appear in the
 footer. The picker shows each agent's name, status, current tool or
 latest update, and branch. Agents waiting for user input appear first.
-The rows come from `Team.listed`
-([extensions/agents/src/team.ts](../extensions/agents/src/team.ts))
-through [agent_row](../packages/presentation/src/agents.ts).
+The rows come from `Team.listed` through
+[agent_row](../packages/presentation/src/agents.ts).
 
 - Rows of agents that are done, failed or stopped stay until the
   user's next message to the coordinator (`Team.user_sent`); queued,

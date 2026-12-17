@@ -151,7 +151,10 @@ test('opening an empty menu permits escape; live updates never move focus to ano
 	const team = fake('a', 'b');
 	const nav = new AgentNav(() => team.port);
 	nav.show_picker();
-	team.agents[1]!.tool = 'ask_user';
+	team.agents[1] = {
+		...team.agents[1]!,
+		branch_state: { phase: 'asking' },
+	};
 	expect(nav.rows[0].name).toBe('b');
 	expect(nav.selected).toBe(1);
 	team.agents.splice(0);

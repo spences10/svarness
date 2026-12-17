@@ -40,7 +40,11 @@ test('agents waiting for an answer come first; idle agents are not labelled as b
 	const rows = agent_rows([
 		source,
 		{ ...source, name: 'idle', status: 'idle' },
-		{ ...source, name: 'question', tool: 'ask_user' },
+		{
+			...source,
+			name: 'question',
+			branch_state: { phase: 'asking' },
+		},
 	]);
 
 	expect(rows.map((row) => [row.name, row.status])).toEqual([

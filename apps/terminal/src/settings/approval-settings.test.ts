@@ -2,7 +2,6 @@ import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import {
 	approval_fields,
-	approval_preferences,
 	type ApprovalKey,
 } from '@svarness/app/settings/approval-fields';
 import { themes } from '@svarness/presentation';
@@ -56,18 +55,17 @@ test('reopening restores approval choices and ignores invalid saved options', ()
 	const choices = {
 		branch_prompt: 'off',
 		project_trust: 'never',
-		ask_user: 'off',
 		sandbox_prompt: 'off',
 	};
 
-	for (const { key } of approval_preferences)
+	for (const { key } of approval_fields)
 		settings.set(key, choices[key]);
 	expect(new Settings(store)).toMatchObject(choices);
 
-	store.setSetting('ask_user', 'sometimes');
+	store.setSetting('project_trust', 'sometimes');
 	expect(new Settings(store)).toMatchObject({
 		...choices,
-		ask_user: new Settings().ask_user,
+		project_trust: new Settings().project_trust,
 	});
 });
 

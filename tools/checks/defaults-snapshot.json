@@ -3,7 +3,6 @@
 		"theme": "Midnight",
 		"branch_prompt": "on",
 		"project_trust": "ask",
-		"ask_user": "on",
 		"sandbox_prompt": "on",
 		"agent_limit": "4",
 		"context_window": "",

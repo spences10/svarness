@@ -448,14 +448,11 @@ test('a live settings group shows updates and toggle failures, and cleans up', a
 	let update!: (rows: readonly ExtensionToggle[]) => void;
 	const stop = vi.fn();
 
-	const slot = start_extensions(
-		{
-			cwd: '',
-			auth_path: '',
-			extensions: settings.extensions,
-		},
-		[],
-	).user;
+	const slot = start_extensions({
+		cwd: '',
+		auth_path: '',
+		extensions: settings.extensions,
+	}).user;
 
 	onTestFinished(() => slot.found.dispose());
 	await slot.found.register(

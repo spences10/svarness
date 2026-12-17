@@ -60,13 +60,6 @@ function package_workspace() {
 					version,
 					svarness: {
 						extensions: publish.entries,
-						bundled: {
-							id: 'fixture',
-							label: 'Test',
-							hint: 'Test',
-							source: './index.mjs',
-							live_tools: true,
-						},
 					},
 				}),
 			);

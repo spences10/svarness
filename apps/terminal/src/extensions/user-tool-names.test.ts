@@ -7,7 +7,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { extension_tools, start_extensions, user } from './index.ts';
+import { extension_tools, start_extensions } from './index.ts';
 
 const palette = (names: string[], blocked: boolean) => `
 export default function (svarness) {
@@ -28,7 +28,7 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 	const clashes = [
 		'read',
 		'run_command',
-		'agent_spawn',
+		'reserved_tool',
 		'theme_preview',
 		'twice',
 	];
@@ -50,20 +50,16 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 
 		writeFileSync(join(folder, 'c.ts'), palette(['unused'], false));
 
-		const runtime = start_extensions(
-			{
-				auth_path: join(cwd, 'auth.json'),
-				cwd,
-			},
-			[user],
-		);
+		const runtime = start_extensions({
+			auth_path: join(cwd, 'auth.json'),
+			cwd,
+		});
 
 		const slot = runtime.user;
 		await slot.found.register(
-			(api) => api.register_tool_source(['agent_spawn'], () => []),
+			(api) => api.register_tool_source(['reserved_tool'], () => []),
 			'fixture',
 		);
-		const bundled = slot.found.tools.map((tool) => tool.name);
 		await slot.ready;
 
 		for (const name of clashes)
@@ -71,7 +67,6 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 				`Failed: ${join(folder, `b-${name}.ts`)}\n  Tool name "${name}" is already taken.`,
 			);
 		expect(slot.found.tools.map((tool) => tool.name)).toEqual([
-			...bundled,
 			'theme_preview',
 			'unused',
 		]);

@@ -56,43 +56,6 @@ test('workflow guidance needs the docs tool and a writable local session, not a 
 	expect(hint(true, false)).toBeUndefined();
 });
 
-test('workflow hints name only tools the model can call directly', () => {
-	const hint = (extra_tools: ExtraTool[]) => {
-		const parts = reply_parts(
-			{
-				messages: [],
-				signal: new AbortController().signal,
-				on_event() {},
-				on_change: async () => 'ok',
-				extra_tools,
-			},
-			{ tools: true, docs: true },
-		);
-
-		return prompt_sections(parts).find((s) => s.name === 'Workflows')
-			?.text;
-	};
-
-	const advice = {
-		...tool('advice', 'also', ''),
-		name: 'workflow_advice',
-	};
-
-	const workflow = {
-		...tool('workflow', 'also', ''),
-		name: 'workflow',
-	};
-
-	expect(hint([])).not.toContain('workflow_advice');
-	expect(
-		hint([advice, { ...workflow, codemode: 'only' }]),
-	).not.toContain('"evals"');
-	expect(hint([advice])).toContain(
-		'call workflow_advice without arguments first',
-	);
-	expect(hint([workflow])).toContain('"evals"');
-});
-
 test('a server with a declared and a codemode-only tool is listed once, without claiming all its tools are undeclared', () => {
 	expect(
 		group_text([

@@ -133,7 +133,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 	}
 });
 
-test('a personal package loads its declared entry and keeps its live switch', async () => {
+test('a personal package loads its declared entry and uses its switch ID', async () => {
 	const root = join(user_extensions_folder(auth_path()), 'hello');
 	const file = join(root, 'dist', 'main.mjs');
 	write(
@@ -147,8 +147,6 @@ test('a personal package loads its declared entry and keeps its live switch', as
 					id: 'greeting',
 					label: 'Greeting',
 					hint: 'Say hello',
-					source: './src/main.ts',
-					live_tools: true,
 				},
 			},
 		}),
@@ -160,17 +158,18 @@ test('a personal package loads its declared entry and keeps its live switch', as
 	store.setSetting('extension:greeting', 'off');
 	const extensions = new ExtensionSettings(store);
 
-	const slot = load_user_extensions({
-		auth_path: auth_path(),
-		cwd,
-		extensions,
-	});
+	const open = (extensions: ExtensionSettings) =>
+		load_user_extensions({ auth_path: auth_path(), cwd, extensions });
 
+	const disabled = open(extensions);
+	await disabled.ready;
+	expect(disabled.info().loaded).toEqual([]);
+	expect(disabled.describe()).toContain('Greeting: Off');
+	extensions.toggle('greeting');
+	disabled.found.dispose();
+	const slot = open(new ExtensionSettings(store));
 	await slot.ready;
 	expect(slot.info().loaded).toEqual([file]);
-	expect(slot.describe()).toContain('Greeting: Off');
-	expect(slot.found.tools).toEqual([]);
-	extensions.toggle('greeting');
 	expect(slot.found.tools.map((tool) => tool.name)).toEqual([
 		'greet',
 	]);

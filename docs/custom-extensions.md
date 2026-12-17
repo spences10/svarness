@@ -147,14 +147,14 @@ the directory only when the enabled extension loads successfully. Run
   files load only with [project trust](trust.md). An explicit `-e`
   loads the named file independently of that decision.
 
-Use `.ts`, `.mts`, `.js` or `.mjs`, or a folder with an `index.ts` or
-`index.js`. Export a function as the default. Node removes the
-`import type` line above, so the example needs no build or local
-install. Setup can be async. `api.cwd` is the workspace folder.
-`api.config_dir` is the active svarness configuration folder. For
-persistent state outside the project, use a file of your own under
-that folder, as [Talk](../extensions/talk/src/store.ts) does with
-`talk.json`. Use `ctx.secrets` for credentials, not `auth.json`.
+Use `.ts`, `.mts`, `.js` or `.mjs`, or a folder with
+`svarness.extensions` in `package.json`, `index.ts` or `index.js`.
+Export a function as the default. Node removes the `import type` line
+above, so the example needs no build or local install. Setup can be
+async. `api.cwd` is the workspace folder. `api.config_dir` is the
+active svarness configuration folder. For persistent state outside the
+project, use a file of your own under that folder. Use `ctx.secrets`
+for credentials, not `auth.json`.
 
 For an existing private configuration format,
 `api.helpers.private_file(path)` returns a handle with `path`,
@@ -168,8 +168,9 @@ JSON object. This helper does not register values for log masking.
 
 Run `/extensions` to see current and pending switches, loaded files
 and errors. In [F2 → Extensions](settings.md#extensions), choose a
-bundled extension or a file. The file's hint shows its absolute path.
-The switch follows that path, even for a file passed with `-e`.
+package or a file. Loose files use their absolute path, including with
+`-e`. A personal folder package can declare an `id`, `label` and
+`hint` in `svarness.bundled` for a shared switch and secret scope.
 Switching a file on does not grant trust to its project.
 
 Run `/reload` to apply pending changes in the same session. Disabled
@@ -182,8 +183,7 @@ files are not imported. A renamed file gets its own switch.
   running version stays active until `/reload`.
 - Use `api.on('ready', handler)` for work that needs the terminal. The
   handler receives `ctx` once after setup and mounting, not during
-  edit checks. See
-  [sandbox recovery](../extensions/sandbox/src/registration.ts).
+  edit checks.
 - Use `api.on_dispose(cleanup)` to release resources on unload, after
   an edit check or if setup fails. Cleanup runs even when another
   cleanup throws. Unload does not wait for promises.
@@ -237,9 +237,8 @@ export default function (api: ExtensionApi) {
   reply ends.
 - `ctx.after_command(callback)` runs the callback after the command
   returns and the terminal clears the unchanged command text. For
-  example, [Agents](../extensions/agents/src/extension.ts) defers
-  `ctx.ui.open_agents(name)` to switch drafts. Omit `name` to open the
-  picker. Both methods are for commands only.
+  example, defer `ctx.ui.open_agents(name)` to switch drafts. Omit
+  `name` to open the picker. Both methods are for commands only.
 
 ## Live settings groups
 
@@ -253,8 +252,7 @@ Each toggle has a stable `key`, `label`, `hint`, `value` and a
 `toggle()` function. Its optional `tone` is `muted`, `success`,
 `warning` or `danger`. Enter or either arrow calls `toggle()`. The
 extension saves the change and publishes new values. A thrown error
-appears in the panel. See
-[MCP servers](../extensions/mcp/src/servers.ts).
+appears in the panel.
 
 `await api.open_url(url)` uses the
 [system opener](../packages/app/src/system.ts). It returns whether the
@@ -321,8 +319,7 @@ Even one question returns an array of `{ picked, text? }`. Each
 `undefined`, not partial answers. Invalid forms reject before opening.
 [Forms](../packages/ask-user/src/extension.ts) wait for a pending
 question by default. Pass `{ queue: false }` as the second argument to
-reject instead, as
-[`ask_user`](../extensions/ask-user/src/extension.ts) does.
+reject instead.
 
 `api.helpers.form.parse(input)` checks a JSON array against the same
 [form rules](../packages/ask-user/src/form.ts) without opening a
@@ -359,9 +356,6 @@ const format = await ctx.ui.panel({
 });
 if (format === undefined) return;
 ```
-
-See [Talk setup](../extensions/talk/src/setup.ts) and
-[MCP sign-in](../extensions/mcp/src/commands.ts).
 
 ### Live feeds
 
@@ -402,10 +396,9 @@ limits. A blocked or failed call rejects.
 
 ## Provide Agents
 
-Call `api.register_agents(create)` during setup. The
-[factory](../extensions/agents/src/extension.ts) receives the host's
-mail formatting helpers, tool choices and peer limits. It returns the
-[provider](../packages/domain/src/extension-agents.ts):
+Call `api.register_agents(create)` during setup. The factory receives
+the host's mail formatting helpers, tool choices and peer limits. It
+returns the [provider](../packages/domain/src/extension-agents.ts):
 
 - `tool_names` reserves names during setup. The host reads the team's
   and peer inbox's tools for each turn.
@@ -427,7 +420,6 @@ separately with `api.register_command` and `ctx.ui.open_agents`.
 Call `api.register_messaging(provider)` during setup. The first
 provider connects after loading in a live, interactive session with
 Agents. Register its slash command separately. See the
-[Collaboration entry](../extensions/collaboration/src/index.ts) and
 [public contract](../packages/domain/src/peer-mail.ts).
 
 - `mentions` supplies picker titles, a command prefix and targets. A
@@ -447,7 +439,6 @@ Agents. Register its slash command separately. See the
 Call `api.register_workflows(provider)` during setup. One provider
 owns `/eval` and, in a live session, `workflow_advice` and `workflow`.
 Unloading the file removes all three. See the
-[provider](../extensions/workflows/src/extension.ts) and the
 [public types](../packages/domain/src/extension-api.ts).
 
 - `description` appears in the command picker.
@@ -592,8 +583,7 @@ unload a running file; use `/reload` for that.
 
 `api.register_tools(tools)` replaces the list set by `register_tool`
 and `register_tools`, even after setup. Pass `[]` to withdraw that
-list. A name clash rejects the whole update. See
-[MCP](../extensions/mcp/src/registration.ts).
+list. A name clash rejects the whole update.
 
 For tools that vary by turn, call
 `api.register_tool_source(names, read)` during setup. It reserves the
@@ -617,20 +607,12 @@ requires support for `open` or `none` networking and does not accept a
 `key` field. The provider implements the isolation.
 
 `api.sandbox_providers()` lists providers registered by successfully
-loaded extensions, not the built-in providers. Read it in a `ready`
-handler or later to include files loaded after your setup. The
+loaded extensions. Read it in a `ready` handler or later to include
+files loaded after your setup. The
 [registry](../packages/app/src/extensions/registrations.ts) checks ID
-conflicts within each file and against reserved names. With Sandboxes
-enabled, it also checks across files. With Sandboxes disabled, the
-list includes all registrations, even repeated IDs.
-
-Enable Sandboxes, name the ID in
-[F2 → Sandbox providers](sandboxes.md#settings), then check
-`/sandbox`. See the
-[offline example](../extensions/sandbox/src/testing/offline-provider.ts)
-and
-[registration test](../apps/terminal/src/extensions/sandbox.test.ts).
-The test provider runs locally without isolation.
+conflicts within each file and against reserved names. With a
+registered manager, it also checks across files. Without a manager,
+the list includes all registrations, even repeated IDs.
 
 ## Manage sandbox workspaces
 
@@ -659,9 +641,7 @@ The demo can register a command without starting a manager.
 for a commit name, email, Git arguments and optional fallback note.
 `fetch_no_idle_timeout(url, init)` sends HTTP or HTTPS with no idle
 limit. It returns the response without following redirects. Pass
-`init.signal` to cancel the request or response body. See the
-[manager](../extensions/sandbox/src/registration.ts) and
-[Daytona command runner](../extensions/sandbox/src/providers/daytona/exec.ts).
+`init.signal` to cancel the request or response body.
 
 ## Register a theme
 

@@ -21,7 +21,7 @@ type TrustChoice = AskOption & {
 };
 
 const why_default =
-	'Project extensions and MCP servers load only in a trusted folder.';
+	'Project extensions load only in a trusted folder.';
 
 export class ProjectTrust {
 	readonly #options: TrustOptions;

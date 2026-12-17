@@ -4,8 +4,7 @@ import type { AgentStatus } from '@svarness/domain';
 export const agents_title_text = 'Agents';
 export const untitled_session_text = 'Untitled session';
 
-export const no_agents_text =
-	'No agents yet. The model starts them with agent_spawn.';
+export const no_agents_text = 'No agents yet.';
 
 export const agent_parent_text = 'Back to parent session';
 
@@ -65,7 +64,6 @@ export type AgentRow = {
 export const agent_row = (agent: AgentSource): AgentRow => ({
 	name: agent.name,
 	status:
-		agent.tool === 'ask_user' ||
 		agent.branch_state?.phase === 'asking'
 			? needs_input_text
 			: agent.status,

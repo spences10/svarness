@@ -10,10 +10,8 @@ import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';
 import { retry_frame_waits } from '../test/frames.ts';
-import { settings_store } from '../test/settings.ts';
 import {
 	extension_tools,
-	extensions as bundles,
 	MountedExtensions,
 	session_commands,
 	start_extensions,
@@ -22,32 +20,17 @@ import {
 const conversation = () =>
 	new Conversation({ model: { async reply() {} } });
 
-test('switches gate startup, tools, advertised and typed commands, not the question channel', async () => {
+test('the host exposes /extensions and questions with no extensions installed', async () => {
 	using tmp = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-switches-'),
+		join(tmpdir(), 'svarness-empty-'),
 	);
-
-	const store = settings_store();
-	const first = new Settings(store);
 
 	const live = {
 		cwd: tmp.path,
 		auth_path: join(tmp.path, 'auth.json'),
 	};
 
-	const ids = bundles
-		.values()
-		.filter((bundle) => 'files' in bundle)
-		.map(({ id }) => id)
-		.toArray()
-		.sort();
-
-	for (const id of ids) {
-		first.extensions.add(id, id, id);
-		first.extensions.toggle(id);
-	}
-
-	const settings = new Settings(store);
+	const settings = new Settings();
 	const questions = new Questions();
 
 	const runtime = start_extensions({
@@ -57,11 +40,9 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 	});
 
 	await runtime.user.ready;
-	expect(
-		settings.extensions.list.map((row) => row.id).sort(),
-	).toEqual(ids);
+	expect(settings.extensions.list).toEqual([]);
 	expect(runtime.team).toBeUndefined();
-	expect(runtime.workflows).toBeUndefined();
+	expect(runtime.user.found.workflows).toBeUndefined();
 	expect(runtime.user.found.sandbox).toBeUndefined();
 	expect(runtime.questions).toBe(questions);
 	expect(extension_tools(runtime)).toEqual([]);
@@ -78,26 +59,21 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 		const prompt = capabilities_summary(extensions.commands);
 		expect(prompt).toContain('/extensions');
 
-		for (const name of [
-			'agents',
-			'room',
-			'mcp',
-			'sandbox',
-			'talk',
-			'eval',
-		]) {
-			expect(prompt).not.toContain(`/${name}`);
-			await expect(
-				run_command(
-					`/${name}`,
-					chat,
-					settings,
-					undefined,
-					undefined,
-					extensions,
-				),
-			).rejects.toThrow(`Unknown command /${name}`);
-		}
+		await expect(
+			run_command(
+				'/extensions',
+				chat,
+				settings,
+				undefined,
+				undefined,
+				extensions,
+			),
+		).resolves.toMatchObject({
+			kind: 'message',
+			text: expect.stringContaining(
+				'No extensions of your own are loaded.',
+			),
+		});
 	} finally {
 		extensions.dispose();
 		chat.dispose();
@@ -113,14 +89,11 @@ test.each([42, 110])(
 
 		const chat = conversation();
 
-		const extensions = start_extensions(
-			{
-				cwd: tmp.path,
-				auth_path: join(tmp.path, 'auth.json'),
-				questions: new Questions(),
-			},
-			[],
-		);
+		const extensions = start_extensions({
+			cwd: tmp.path,
+			auth_path: join(tmp.path, 'auth.json'),
+			questions: new Questions(),
+		});
 
 		const ui = retry_frame_waits(
 			await testRender(App, {

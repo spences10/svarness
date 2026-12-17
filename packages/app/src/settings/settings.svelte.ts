@@ -16,7 +16,7 @@ import {
 } from '../model-catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
 import {
-	approval_preferences,
+	approval_fields,
 	type ApprovalKey,
 } from './approval-fields.ts';
 import {
@@ -124,11 +124,11 @@ const comma_list = (text: string) =>
 
 export const fields: readonly Field[] = [
 	theme_field(),
-	...approval_preferences,
+	...approval_fields,
 	{
 		key: 'agent_limit',
 		label: 'Agents at once',
-		hint: 'How many agents started with agent_spawn run at the same time; the rest wait in a queue. Each running agent makes its own model requests.',
+		hint: 'How many agents run at the same time; the rest wait in a queue. Each running agent makes its own model requests.',
 		kind: 'choice',
 		options: ['1', '2', '4', '8'].map((n) => ({
 			value: n,
@@ -285,7 +285,6 @@ export class Settings {
 	block_images = $state('off');
 	resize_images = $state('off');
 	branch_prompt = $state('on');
-	ask_user = $state('on');
 	sandbox_prompt = $state('on');
 	folds = new SectionFolds();
 	shell_env = $state('');
@@ -299,6 +298,7 @@ export class Settings {
 	sandbox_probe = $state('change');
 	sandbox_user_files = $state(default_sandbox_user_files);
 	sandbox?: () => SandboxProbeView | undefined;
+	agents?: () => boolean;
 	database?: DatabaseView;
 	hidden_env = $derived(
 		comma_list(this.shell_env).filter(
@@ -334,7 +334,7 @@ export class Settings {
 		catalog?: ModelCatalog,
 		model_override?: { provider: string; model: string },
 	) {
-		this.extensions = new ExtensionSettings(store, this);
+		this.extensions = new ExtensionSettings(store);
 		this.session_model = new SessionModel(store);
 		this.windows = context_windows(store);
 		this.model_override = model_override;

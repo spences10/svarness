@@ -22,7 +22,7 @@ a WebP until the visitor presses play.
 From the repository root:
 
 ```sh
-pnpm run reels:capture  # regenerate recordings/
+pnpm run reels:capture /absolute/path/to/agent-extension.mjs
 pnpm run reels:build    # build into apps/site/static/reels/build/
 pnpm run reels:stills   # write WebPs to apps/site/src/lib/reels/
 pnpm run reels:play     # check playback in both shapes

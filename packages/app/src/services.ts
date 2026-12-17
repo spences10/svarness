@@ -6,7 +6,6 @@ import type {
 	EndedAgent,
 } from '@svarness/presentation';
 import type { ModelUsage } from '@svarness/telemetry';
-import type { ExtensionWorkflowAdvice } from '@svarness/domain/extension-api';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 
@@ -35,7 +34,7 @@ import type {
 	UsageSummary,
 } from '@svarness/domain';
 
-export type AppServices = ExtensionWorkflowAdvice & {
+export type AppServices = {
 	workspace: string;
 	list_sessions(query?: string): readonly {
 		id: string;
