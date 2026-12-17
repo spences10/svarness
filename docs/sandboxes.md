@@ -71,10 +71,13 @@ itself runs on your machine.
 | `/sandbox clean`             | List this workspace's sandboxes and delete them (below)                                              |
 | `/sandbox probe`             | Probe every listed image now, in the background (image probe)                                        |
 
-- Keys are stored in `sandboxes.json` beside `auth.json`, with the
-  same rules: folder 0700, file 0600, owned by you, not a symlink
-  ([extensions/sandbox/src/setup/keys.ts](../extensions/sandbox/src/setup/keys.ts)).
-  The [log redactor](../packages/app/src/observe.ts) reads stored keys
+- [Sandboxes](../extensions/sandbox/src/setup/keys.ts) stores keys in
+  `sandboxes.json` beside `auth.json`. Checking status does not create
+  the file. The
+  [private file helper](../packages/app/src/extensions/credentials.ts)
+  checks ownership and rejects symlinks. On POSIX the folder is 0700
+  and the file is 0600. The
+  [log redactor](../packages/app/src/observe.ts) reads stored keys
   even with Sandboxes disabled. `/login` stays for model providers.
 - A key is typed or pasted as dots and is not shown again. It goes
   only into the provider's own API requests, never into a sandbox, the

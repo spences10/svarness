@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { agent_sandboxes, context_at } from './box-agent.ts';
+import { private_file } from './extensions/credentials.ts';
 import { default_sandbox_user_files } from './settings/sandbox-fields.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-spawn-'));
@@ -40,8 +41,10 @@ const stored = {
 	probe: 'change',
 };
 
+const file = private_file(join(base, 'config', 'sandboxes.json'));
+
 const setup = new SandboxSetup({
-	auth_path: join(base, 'config', 'auth.json'),
+	file,
 	cwd: repo,
 	sandbox: () => parse_sandbox_settings(stored),
 });
@@ -165,7 +168,7 @@ test('an agent spawned in a sandbox works there and comes back on a branch', asy
 	expect(setup.time_of('nobody')).toBeUndefined();
 
 	const other = new SandboxSetup({
-		auth_path: join(base, 'config', 'auth.json'),
+		file,
 		cwd: repo,
 	});
 
@@ -255,7 +258,7 @@ test('reload can recover a registered provider after hand-back failed, without a
 	git('branch', '-D', 'agents/cy');
 
 	const reloaded = new SandboxSetup({
-		auth_path: join(base, 'config', 'auth.json'),
+		file,
 		cwd: repo,
 		sandbox: () =>
 			parse_sandbox_settings({

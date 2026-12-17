@@ -1,47 +1,67 @@
 import type { ExtensionApi } from '@svarness/domain/extension-api';
 import { clean_sandboxes } from './clean.ts';
 import { sandbox_command, sandbox_command_info } from './commands.ts';
-import type { SandboxSetup } from './setup/session.ts';
+import { sandbox_keys_path } from './setup/keys.ts';
+import {
+	SandboxSetup,
+	type SandboxSession,
+} from './setup/session.ts';
 
 export function sandbox_registration(
-	setup: SandboxSetup | undefined,
+	api: ExtensionApi,
+	options?: SandboxSession & { live: () => ReadonlySet<string> },
 ) {
-	return (api: ExtensionApi) => {
-		api.register_command({
-			...sandbox_command_info,
-			run: (args, { ui, signal }) =>
-				sandbox_command(args, setup, ui.panel.bind(ui), signal),
+	const setup =
+		options &&
+		new SandboxSetup({
+			...options,
+			cwd: api.cwd,
+			file: api.helpers.private_file(
+				sandbox_keys_path(api.config_dir),
+			),
 		});
 
-		if (!setup) return;
-		setup.registered_providers = () => api.sandbox_providers();
+	api.register_command({
+		...sandbox_command_info,
+		run: (args, { ui, signal }) =>
+			sandbox_command(args, setup, ui.panel.bind(ui), signal),
+	});
 
-		api.on('ready', async ({ ui, signal }) => {
-			const session = setup.session();
+	if (!setup || !options) return;
+	setup.live = options.live;
+	setup.registered_providers = () => api.sandbox_providers();
 
-			if (signal.aborted) return;
-			setup.probes.soon();
+	api.on('ready', async ({ ui, signal }) => {
+		const session = setup.session();
 
-			if (!session || !setup.prompt_left_over()) return;
+		if (signal.aborted) return;
+		setup.probes.soon();
 
-			const found = await setup
-				.left_over(session)
-				.catch(() => undefined);
+		if (!session || !setup.prompt_left_over()) return;
 
-			if (!found?.sandboxes.length) return;
+		const found = await setup
+			.left_over(session)
+			.catch(() => undefined);
 
-			const result = await clean_sandboxes(
-				setup,
-				ui.panel.bind(ui),
-				signal,
-				{
-					session,
-					found,
-				},
-			);
+		if (!found?.sandboxes.length) return;
 
-			if (result && !signal.aborted && setup.session() === session)
-				ui.notify(result);
-		});
+		const result = await clean_sandboxes(
+			setup,
+			ui.panel.bind(ui),
+			signal,
+			{
+				session,
+				found,
+			},
+		);
+
+		if (result && !signal.aborted && setup.session() === session)
+			ui.notify(result);
+	});
+
+	return {
+		probes: setup.probes,
+		workspaces: setup.places(),
+		time_of: (agent: string) => setup.time_of(agent),
 	};
 }

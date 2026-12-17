@@ -32,10 +32,7 @@ import type {
 } from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
 import { with_ended } from '@svarness/presentation';
-import {
-	sandbox_registration,
-	SandboxSetup,
-} from '@svarness/sandbox';
+import { sandbox_registration } from '@svarness/sandbox';
 import { basename, join } from 'node:path';
 import { untrack } from 'svelte';
 import { agents_registration, TeamSlot } from './agents/index.ts';
@@ -120,10 +117,6 @@ export const extensions = [
 
 type Bundle = ReturnType<typeof bundled> & { live_tools?: boolean };
 
-type Services = {
-	sandbox?: SandboxSetup;
-};
-
 export type ExtensionRuntime = {
 	user: UserSlot;
 	questions: Questions;
@@ -178,7 +171,6 @@ function bundle_registrar(slot: UserSlot, pending: Promise<void>[]) {
 function start(
 	live: LiveContext | undefined,
 	list: readonly Bundle[],
-	services: Services,
 ): ExtensionRuntime {
 	const questions = live?.questions ?? new Questions();
 
@@ -205,23 +197,19 @@ function start(
 		register(collaboration, rooms.register);
 	}
 
-	if (enabled(sandbox)) {
-		const setup = live
-			? (services.sandbox ?? new SandboxSetup(live))
-			: undefined;
-
-		if (setup) {
-			setup.live = () => runtime.team?.live_sandboxes() ?? new Set();
-			runtime.sandbox = {
-				probes: setup.probes,
-				workspaces: setup.places(),
-				time_of: (agent) => setup.time_of(agent),
-			};
-			slot.found.managing_sandboxes = true;
-		}
-
-		register(sandbox, sandbox_registration(setup));
-	}
+	if (enabled(sandbox))
+		register(sandbox, (api) => {
+			runtime.sandbox = sandbox_registration(
+				api,
+				live && {
+					session: live.session,
+					sandbox: live.sandbox,
+					sandbox_prompt: live.sandbox_prompt,
+					live: () => runtime.team?.live_sandboxes() ?? new Set(),
+				},
+			);
+			slot.found.managing_sandboxes = !!runtime.sandbox;
+		});
 
 	if (enabled(workflow)) {
 		if (live) runtime.workflows = create_workflow(evals, live);
@@ -256,12 +244,11 @@ function start(
 export const start_extensions = (
 	live: LiveContext,
 	list: readonly Bundle[] = extensions,
-	services: Services = {},
-) => start(live, list, services);
+) => start(live, list);
 
 export const offline_extensions = (
 	list: readonly Bundle[] = extensions,
-) => start(undefined, list, {});
+) => start(undefined, list);
 
 export const user_slot = (runtime: ExtensionRuntime) => runtime.user;
 

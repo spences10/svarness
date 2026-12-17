@@ -37,8 +37,8 @@ const probe_file_schema = v.object({
 	),
 });
 
-export const sandbox_probes_path = (auth_path: string) =>
-	join(dirname(auth_path), 'sandbox-probes.json');
+export const sandbox_probes_path = (config_dir: string) =>
+	join(config_dir, 'sandbox-probes.json');
 
 export const key_id_of = (key: string | undefined) =>
 	key

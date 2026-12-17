@@ -1,4 +1,7 @@
-import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type {
+	ExtensionApi,
+	ExtensionPrivateFile,
+} from '@svarness/domain/extension-api';
 import type { SandboxUserFiles } from '@svarness/domain/extension-sandbox';
 import { dirname, join } from 'node:path';
 import {
@@ -17,7 +20,6 @@ import { sandbox_text } from './describe.ts';
 import {
 	forget_sandbox_key,
 	read_sandbox_keys,
-	sandbox_keys_path,
 	save_sandbox_key,
 } from './keys.ts';
 import { SandboxLimits } from './managed.ts';
@@ -45,8 +47,14 @@ export type Removed = {
 	kept: { sandbox: LeftSandbox; error: string }[];
 };
 
+export type SandboxSession = {
+	session?: () => string | undefined;
+	sandbox?: () => SandboxSettings;
+	sandbox_prompt?: () => boolean;
+};
+
 export class SandboxSetup {
-	readonly path: string;
+	readonly #file: ExtensionPrivateFile;
 	readonly folder: string;
 	readonly owners: string;
 	readonly #cwd: string;
@@ -55,23 +63,23 @@ export class SandboxSetup {
 	registered_providers: ExtensionApi['sandbox_providers'] = () => [];
 	readonly prompt_left_over: () => boolean;
 
-	constructor(live: {
-		auth_path: string;
-		cwd: string;
-		session?: () => string | undefined;
-		sandbox?: () => SandboxSettings;
-		sandbox_prompt?: () => boolean;
-		probe?: ProbeRun['probe'];
-	}) {
-		this.path = sandbox_keys_path(live.auth_path);
-		this.folder = join(dirname(live.auth_path), 'sandboxes');
-		this.owners = join(dirname(live.auth_path), 'sandbox-owners');
+	constructor(
+		live: SandboxSession & {
+			file: ExtensionPrivateFile;
+			cwd: string;
+			probe?: ProbeRun['probe'];
+		},
+	) {
+		this.#file = live.file;
+		const config_dir = dirname(live.file.path);
+		this.folder = join(config_dir, 'sandboxes');
+		this.owners = join(config_dir, 'sandbox-owners');
 		this.#cwd = live.cwd;
 		this.session = live.session ?? (() => undefined);
 		this.#settings = live.sandbox;
 		this.prompt_left_over = live.sandbox_prompt ?? (() => true);
 		this.probes = new Probes({
-			path: sandbox_probes_path(live.auth_path),
+			path: sandbox_probes_path(config_dir),
 			folder: this.folder,
 			keys: () => this.keys(),
 			settings: () => this.#settings?.(),
@@ -89,6 +97,10 @@ export class SandboxSetup {
 				(this.#closed.get(agent) ?? 0) + time.ms,
 			);
 		});
+	}
+
+	get path() {
+		return this.#file.path;
 	}
 
 	get providers(): readonly ProviderEntry[] {
@@ -117,7 +129,7 @@ export class SandboxSetup {
 
 	live: () => ReadonlySet<string> = () => new Set();
 
-	keys = () => read_sandbox_keys(this.path);
+	keys = () => read_sandbox_keys(this.#file);
 
 	keyed_entries = () => this.providers.filter((e) => e.key);
 
@@ -211,14 +223,14 @@ export class SandboxSetup {
 		const wrong = entry.key.check?.(key);
 
 		if (wrong) throw new Error(wrong);
-		save_sandbox_key(this.path, id, key);
+		save_sandbox_key(this.#file, id, key);
 		this.probes.soon();
 
 		return entry.label;
 	}
 
 	forget(id: string) {
-		return forget_sandbox_key(this.path, id);
+		return forget_sandbox_key(this.#file, id);
 	}
 
 	#in_other_window = (name: string) =>

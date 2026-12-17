@@ -1,8 +1,15 @@
 import { sandbox_name, SandboxSetup } from '@svarness/sandbox';
 import { until } from '@svarness/test-support';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import {
 	extension_workspace,
 	render_extension,
@@ -17,54 +24,51 @@ import {
 function sandbox_screen(prompt = true) {
 	const workspace = extension_workspace();
 
-	const setup = new SandboxSetup({
-		...workspace,
-		session: () => 'one',
-		sandbox_prompt: () => prompt,
-	});
+	const runtime = start_extensions(
+		{
+			...workspace,
+			session: () => 'one',
+			sandbox_prompt: () => prompt,
+		},
+		[sandbox],
+	);
 
 	return {
-		setup,
-		open: (width: number) =>
-			render_extension(
-				start_extensions(workspace, [sandbox], { sandbox: setup }),
-				width,
-			),
+		path: join(workspace.cwd, 'sandboxes.json'),
+		open: (width: number) => render_extension(runtime, width),
 	};
 }
 
 test.each([60, 120])(
 	'reload scopes the recovery picker; /sandbox clean does not (%i wide)',
 	async (width) => {
-		const { setup, open } = sandbox_screen();
-		const scans: (string | undefined)[] = [];
-		setup.left_over = async (session) => {
-			scans.push(session);
-			const agent = session === 'one' ? 'mine' : 'theirs';
+		const { open } = sandbox_screen();
 
-			return {
-				sandboxes: [
-					{
-						provider: 'daytona',
-						label: 'Daytona',
-						name: agent,
-						agent,
-					},
-				],
-				failed: [],
-			};
-		};
+		using scans = vi
+			.spyOn(SandboxSetup.prototype, 'left_over')
+			.mockImplementation(async (session) => {
+				const agent = session === 'one' ? 'mine' : 'theirs';
 
-		const deleted: string[] = [];
-		setup.remove = async (selected) => {
-			deleted.push(...selected.map((s) => s.agent));
+				return {
+					sandboxes: [
+						{
+							provider: 'daytona',
+							label: 'Daytona',
+							name: agent,
+							agent,
+						},
+					],
+					failed: [],
+				};
+			});
 
-			return {
-				deleted: selected.length,
+		using removal = vi
+			.spyOn(SandboxSetup.prototype, 'remove')
+			.mockResolvedValue({
+				deleted: 1,
 				branches: ['agents/theirs'],
 				kept: [],
-			};
-		};
+			});
 
 		const { frame, gone, keys } = await open(width);
 		await frame('delete mine');
@@ -75,37 +79,39 @@ test.each([60, 120])(
 		await frame('delete theirs');
 		keys.pressEnter();
 		await frame('Deleted 1 sandbox; changes on agents/theirs.');
-		expect(scans).toEqual(['one', undefined]);
-		expect(deleted).toEqual(['theirs']);
+		expect(scans.mock.calls.map(([session]) => session)).toEqual([
+			'one',
+			undefined,
+		]);
+		expect(removal).toHaveBeenCalledOnce();
+		expect(removal.mock.calls[0][0].map((s) => s.agent)).toEqual([
+			'theirs',
+		]);
 	},
 );
 
 test('the Left-over sandbox prompt setting stops the panel at start', async () => {
-	let scans = 0;
+	using scans = vi.spyOn(SandboxSetup.prototype, 'left_over');
 
 	const mounted = async (prompt: boolean) => {
-		const { setup, open } = sandbox_screen(prompt);
-		setup.left_over = async () => {
-			scans += 1;
-
-			return { sandboxes: [], failed: [] };
-		};
+		const { open } = sandbox_screen(prompt);
 
 		const { dispose } = await open(80);
 		await dispose();
 	};
 
 	await mounted(false);
-	expect(scans).toBe(0);
+	expect(scans).not.toHaveBeenCalled();
 	await mounted(true);
-	expect(scans).toBe(1);
+	expect(scans).toHaveBeenCalledOnce();
 });
 
 test.each([60, 120])(
 	'/sandbox key takes a key as dots and stores it (%i wide)',
 	async (width) => {
-		const { setup, open } = sandbox_screen();
+		const { path, open } = sandbox_screen();
 		const { frame, keys } = await open(width);
+		expect(existsSync(path)).toBe(false);
 		await keys.typeText('/sandbox key daytona');
 		keys.pressEnter();
 		const panel = await frame('Sandbox key · Daytona');
@@ -119,9 +125,35 @@ test.each([60, 120])(
 		expect(await frame('Saved the Daytona key')).not.toContain(
 			'dtn_secret',
 		);
-		expect(setup.keys()).toEqual({ daytona: 'dtn_secret' });
+		expect(statSync(path).mode & 0o777).toBe(0o600);
+		expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
+			keys: { daytona: 'dtn_secret' },
+		});
 	},
 );
+
+test('/sandbox refuses a linked credential file without changing it', async () => {
+	const workspace = extension_workspace();
+	const target = join(workspace.cwd, 'other.json');
+
+	const content = JSON.stringify({
+		keys: { daytona: 'synthetic-key' },
+	});
+
+	writeFileSync(target, content);
+	symlinkSync(target, join(workspace.cwd, 'sandboxes.json'));
+	const slot = start_extensions(workspace, [sandbox]).user;
+	const errors: string[] = [];
+	slot.notify = (error) => errors.push(error);
+
+	try {
+		await slot.run('sandbox', 'forget daytona');
+		expect(errors.join(' ')).toContain('symbolic link');
+		expect(readFileSync(target, 'utf8')).toBe(content);
+	} finally {
+		slot.found.dispose();
+	}
+});
 
 const offline = JSON.stringify(
 	import.meta.resolve('@svarness/sandbox/testing'),
