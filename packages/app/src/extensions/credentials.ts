@@ -256,6 +256,27 @@ export function stored_speech_keys(auth_path: string): string[] {
 	}
 }
 
+const legacy_sandbox_keys = v.pipe(
+	v.string(),
+	v.parseJson(),
+	v.object({ keys: v.record(v.string(), v.string()) }),
+);
+
+export function stored_sandbox_keys(auth_path: string): string[] {
+	const path = join(dirname(auth_path), 'sandboxes.json');
+
+	try {
+		const parsed = v.safeParse(
+			legacy_sandbox_keys,
+			readFileSync(path, 'utf8'),
+		);
+
+		return parsed.success ? Object.values(parsed.output.keys) : [];
+	} catch {
+		return [];
+	}
+}
+
 const legacy_oauth_tokens = v.pipe(
 	v.string(),
 	v.parseJson(),

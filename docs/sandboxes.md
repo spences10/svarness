@@ -74,7 +74,8 @@ itself runs on your machine.
 - Keys are stored in `sandboxes.json` beside `auth.json`, with the
   same rules: folder 0700, file 0600, owned by you, not a symlink
   ([extensions/sandbox/src/setup/keys.ts](../extensions/sandbox/src/setup/keys.ts)).
-  `/login` stays for model providers.
+  The [log redactor](../packages/app/src/observe.ts) reads stored keys
+  even with Sandboxes disabled. `/login` stays for model providers.
 - A key is typed or pasted as dots and is not shown again. It goes
   only into the provider's own API requests, never into a sandbox, the
   conversation or an error message.

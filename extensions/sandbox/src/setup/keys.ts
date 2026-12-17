@@ -60,6 +60,3 @@ export function forget_sandbox_key(path: string, id: string) {
 
 	return true;
 }
-
-export const stored_sandbox_keys = (auth_path: string): string[] =>
-	Object.values(read(sandbox_keys_path(auth_path)));
