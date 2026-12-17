@@ -24,6 +24,42 @@ intercept `!` or `!!` commands you type. Rules for one tool do not
 restrict what another tool, agent or program can do. For isolation,
 see [sandboxes](sandboxes.md).
 
+## Live feed
+
+Run `/ticks` and expand the row to see the count change.
+
+```ts
+// ticks.ts
+import type { ExtensionApi } from 'svarness';
+
+export default function (api: ExtensionApi) {
+	api.register_command({
+		name: 'ticks',
+		description: 'Show a live counter',
+		async run(_, ctx) {
+			await ctx.ui.panel({
+				kind: 'feed',
+				title: 'Counter',
+				subscribe(publish) {
+					let count = 0;
+					const tick = () =>
+						publish([
+							{
+								id: 'clock',
+								label: 'Elapsed',
+								detail: 'Ticks: ' + count++,
+							},
+						]);
+					tick();
+					const timer = setInterval(tick, 1000);
+					return () => clearInterval(timer);
+				},
+			});
+		},
+	});
+}
+```
+
 ## Approve file changes
 
 Ask once per file call, including a batch of replacements. The prompt

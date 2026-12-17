@@ -1,7 +1,38 @@
 import type { ExtensionPrompt } from '@svarness/domain/extension-api';
 import { expect, test, vi } from 'vite-plus/test';
-import { render_extension } from '../test/extensions.ts';
-import { offline_extensions } from './index.ts';
+import {
+	documented_extension,
+	extension_workspace,
+	render_extension,
+} from '../test/extensions.ts';
+import {
+	offline_extensions,
+	start_extensions,
+	user,
+} from './index.ts';
+
+test('a standalone extension updates an expanded feed and unloads it', async () => {
+	const live = extension_workspace();
+
+	const extension_files = [
+		documented_extension(live.cwd, 'ticks.ts'),
+	];
+
+	const runtime = start_extensions({ ...live, extension_files }, [
+		user,
+	]);
+
+	await runtime.user.ready;
+	const { frame, gone, keys } = await render_extension(runtime, 60);
+	const open = runtime.user.run('ticks', '');
+	await frame('Elapsed');
+	keys.pressEnter();
+	await frame('Ticks: 0');
+	await frame('Ticks: 1');
+	runtime.user.found.dispose();
+	await open;
+	await gone('Elapsed');
+});
 
 async function screen(width: number) {
 	const extensions = offline_extensions([]);

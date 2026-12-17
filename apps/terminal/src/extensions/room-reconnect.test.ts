@@ -119,15 +119,74 @@ test('a second session sees the same room, replies and reconnects after both ins
 	);
 });
 
+test.each([44, 110])(
+	'live history follows a thread without taking queued mail at %i columns',
+	async (width) => {
+		const file = join(extension_workspace().cwd, 'state.db');
+		const lead = await room_host(true, file);
+		const peer = await room_host(true, file);
+		const { keys, frame, gone } = await lead.render(width);
+		const id = lead.services.current_session();
+		const other = peer.services.current_session();
+		await lead.room('release');
+		const room = lead.store.active(id)!;
+		lead.store.invite(room, {
+			id: other,
+			name: 'api',
+			alias: 'api',
+			kind: 'session',
+			workspace: '/project',
+		});
+		await keys.typeText('keep my draft');
+		const open = lead.room('history');
+		await frame('Waiting for messages');
+
+		const post = peer.store.post(
+			room,
+			other,
+			'coordinator',
+			'Ready?',
+			[id],
+			{ online: new Set([id]) },
+		);
+
+		await frame('Open · @api');
+		keys.pressEnter();
+		await frame('@coordinator: claimed');
+		peer.store.post(room, id, 'api', 'Yes', [other], {
+			reply_to: post.id,
+			online: new Set([other]),
+		});
+		const detail = await frame('@api: claimed');
+		expect(detail).toContain('Ready?');
+		expect(detail).toContain('Yes');
+		keys.pressEscape();
+		expect(await frame('(2) @coordinator')).not.toContain('Open ·');
+		keys.pressEscape();
+		await open;
+		await gone('Live messages');
+		await frame('keep my draft');
+		expect(lead.chat.messages).toEqual([]);
+		expect(lead.store.outcomes(post.id)).toEqual([
+			{ recipient: id, state: 'claimed' },
+		]);
+	},
+);
+
 test('switching sessions returns only unread room mail to pending', async () => {
 	const host = await room_host();
 	const { chat, services, store, room } = host;
 	const id = services.current_session();
+	const { frame, gone } = await host.render(100);
 	await room('release');
 	chat.queue_paused = () => true;
 	await room('@coordinator still waiting');
+	const open = room('history');
+	await frame('Live messages');
 	expect(chat.queue.items).toHaveLength(1);
 	services.new_session();
+	await open;
+	await gone('Live messages');
 	expect(chat.queue.items).toHaveLength(0);
 	expect(store.pending(id)).toMatchObject([
 		{ text: 'still waiting' },

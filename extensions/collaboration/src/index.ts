@@ -4,7 +4,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { receive_pending } from './delivery.ts';
 import { participant_targets } from './participants.ts';
 import { manage_rooms } from './room-manager.ts';
-import type { RoomHost } from './types.ts';
+import type { RoomHost, RoomRecord } from './types.ts';
 
 export { open_room_store, type RoomStore } from './store.ts';
 
@@ -20,6 +20,14 @@ export function create_collaboration(command: string) {
 	let host: RoomHost | undefined;
 	let timer: ReturnType<typeof setInterval> | undefined;
 	const selected = new SvelteMap<string, string>();
+	const listeners = new Set<(current?: RoomRecord) => void>();
+
+	function watch(listener: (current?: RoomRecord) => void) {
+		if (host) listener(host.store.selection(host.self().id).current);
+		listeners.add(listener);
+
+		return () => listeners.delete(listener);
+	}
 
 	function active() {
 		return host && selected.get(host.self().id);
@@ -35,6 +43,8 @@ export function create_collaboration(command: string) {
 		else selected.delete(self.id);
 
 		if (rooms.length) connection.retain(self);
+
+		for (const listener of listeners) listener(current);
 	}
 
 	function bind(connection: RoomHost) {
@@ -76,6 +86,7 @@ export function create_collaboration(command: string) {
 	function register(api: ExtensionApi) {
 		api.on_dispose(() => {
 			clearInterval(timer);
+			listeners.clear();
 			host = undefined;
 		});
 		api.register_command({
@@ -86,7 +97,13 @@ export function create_collaboration(command: string) {
 				if (!host)
 					return 'Enable Agents in F2 → Extensions, then run /reload.';
 				const connection = host;
-				const result = await manage_rooms(connection, args, ctx);
+
+				const result = await manage_rooms(
+					connection,
+					args,
+					ctx,
+					watch,
+				);
 
 				if (!ctx.signal.aborted) refresh(connection);
 

@@ -174,6 +174,11 @@ function room_posts(db: Database) {
 	const outcomes = db.prepare<RoomOutcome>(`
 		SELECT recipient, state FROM room_deliveries WHERE post = ? ORDER BY rowid`);
 
+	const room_results = db.prepare<RoomOutcome & { post: string }>(
+		`SELECT d.* FROM room_deliveries d JOIN room_posts p ON p.id = d.post
+		WHERE p.room = ? ORDER BY d.rowid`,
+	);
+
 	const pending = db.prepare<PostRow>(`
 		SELECT p.* FROM room_deliveries d JOIN room_posts p ON d.post = p.id
 		WHERE d.recipient = ? AND d.state = 'pending' ORDER BY p.rowid`);
@@ -193,6 +198,8 @@ function room_posts(db: Database) {
 			return row && read_post(row);
 		},
 		outcomes: (post: string) => outcomes.all(post),
+		room_outcomes: (room: string) =>
+			Map.groupBy(room_results.all(room), (row) => row.post),
 		pending: (recipient: string) =>
 			pending.all(recipient).map(read_post),
 		claim: (recipient: string, post: string) =>

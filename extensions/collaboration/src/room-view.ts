@@ -70,7 +70,7 @@ export function room_roster(
 export const room_actions = [
 	{ id: 'create', label: 'Create room' },
 	{ id: 'members', label: 'Show members' },
-	{ id: 'history', label: 'Read messages' },
+	{ id: 'history', label: 'Live messages' },
 	{ id: 'reply', label: 'Reply to a message' },
 	{ id: 'invite', label: 'Invite agent or session' },
 	{ id: 'remove', label: 'Remove member' },
@@ -117,7 +117,6 @@ export function message_option(post: RoomPost) {
 export function post_detail(
 	room: RoomRecord,
 	post: RoomPost,
-	parent: RoomPost | undefined,
 	results: readonly RoomOutcome[],
 ) {
 	const outcomes = results.map(({ recipient, state }) => {
@@ -126,11 +125,7 @@ export function post_detail(
 		return `@${member?.alias ?? compact_id(recipient)}: ${state}`;
 	});
 
-	return [
-		parent && post_text(room, parent),
-		post_text(room, post),
-		...outcomes,
-	]
+	return [post_text(room, post), ...outcomes]
 		.filter(Boolean)
 		.join('\n');
 }

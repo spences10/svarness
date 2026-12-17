@@ -48,10 +48,11 @@ conversation.
   session that created the room, not necessarily yours. `@all`
   includes every listed member. Use the [@ picker](mentions.md) to
   send directly without a room.
-- `/room history` opens shared messages. Select one to see the text,
-  parent and delivery states. `/room reply` selects a post and replies
-  to its author. Only room posts go into this history, not private
-  turns, ordinary agent results or direct peer replies.
+- `/room history` follows shared threads live, newest activity first.
+  Enter expands a thread with delivery states. Esc goes back. A post
+  ending in `?` shows as open until it has a linked reply. Reading
+  does not take mail from the queue. `/room reply` selects a post and
+  replies to its author. Private turns and direct messages stay out.
 - `/room leave` deselects the room but keeps membership.
   `/room remove @name` removes that participant and pending
   deliveries. Deleting a room deletes its shared history for everyone,

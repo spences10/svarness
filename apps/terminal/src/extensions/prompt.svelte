@@ -11,7 +11,7 @@
 		answer,
 		theme,
 	}: {
-		spec: ExtensionPrompt;
+		spec: Exclude<ExtensionPrompt, { kind: 'feed' }>;
 		answer: (value?: string) => void;
 	} & PanelProps = $props();
 

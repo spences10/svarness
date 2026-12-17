@@ -2,9 +2,9 @@ import type { ExtensionContext } from '@svarness/domain/extension-api';
 import { coordinator } from '@svarness/team';
 import { send_room } from './delivery.ts';
 import { directory, edit_members } from './participants.ts';
+import { room_feed, type RoomWatch } from './room-feed.ts';
 import {
 	message_option,
-	post_detail,
 	room_actions,
 	room_menu,
 	room_option,
@@ -26,10 +26,9 @@ function room_request(input: string) {
 	return { action: 'create', rest: input };
 }
 
-async function room_history(
+async function reply(
 	host: RoomHost,
 	room: RoomRecord,
-	action: 'history' | 'reply',
 	rest: string,
 	{ ui, signal }: ExtensionContext,
 ) {
@@ -39,7 +38,7 @@ async function room_history(
 
 	const selected = await ui.panel({
 		kind: 'pick',
-		title: `${action === 'history' ? 'Messages' : 'Reply'} · ${room.name}`,
+		title: `Reply · ${room.name}`,
 		options: posts.reverse().map(message_option),
 	});
 
@@ -47,19 +46,6 @@ async function room_history(
 	const post = host.store.lookup(host.self().id, selected);
 
 	if (!post) return 'This room message is no longer available.';
-
-	if (action === 'history') {
-		const parent = post.reply_to
-			? host.store.lookup(host.self().id, post.reply_to)
-			: undefined;
-
-		return post_detail(
-			room,
-			post,
-			parent,
-			host.store.outcomes(post.id),
-		);
-	}
 
 	const author = room.members.find(
 		(member) => member.id === post.sender,
@@ -118,6 +104,7 @@ export async function manage_rooms(
 	host: RoomHost,
 	args: string,
 	ctx: ExtensionContext,
+	watch: RoomWatch,
 ) {
 	const { ui, signal } = ctx;
 	const { store } = host;
@@ -172,8 +159,13 @@ export async function manage_rooms(
 	if (action === 'invite' || action === 'remove')
 		return edit_members(host, current, action, rest, ctx);
 
-	if (action === 'history' || action === 'reply')
-		return room_history(host, current, action, rest, ctx);
+	if (action === 'history') {
+		await ui.panel(room_feed(store, current, watch));
+
+		return;
+	}
+
+	if (action === 'reply') return reply(host, current, rest, ctx);
 
 	if (action === 'leave' || action === 'delete') {
 		if (rest && rest !== current.name)
