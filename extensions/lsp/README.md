@@ -14,17 +14,34 @@ and warnings to `api.helpers.diagnostics_report`. Use a CLI with this
 helper in its public `svarness` declarations. The host owns the saved
 transcript format. No server or diagnostics rules run in the loader.
 
-## Check the tarballs
+## Build and test outside the workspace
 
 From the repository root on a POSIX host with Node 26.4 or later:
 
 ```sh
-pnpm run build
 scratch=$(mktemp -d)
+mkdir "$scratch/lsp"
+(
+  cd extensions/lsp
+  cp -R package.json README.md src test "$scratch/lsp/"
+  cd "$scratch/lsp"
+  pnpm install
+  pnpm test
+  pnpm run build
+  pnpm pack --pack-destination "$scratch"
+)
+```
+
+## Check the tarballs
+
+Only the API type check and CLI test need a compatible `svarness`
+package. Install both tarballs in the parent of the source copy:
+
+```sh
+pnpm run build
 (cd apps/terminal && pnpm pack --pack-destination "$scratch")
-(cd extensions/lsp && pnpm pack --pack-destination "$scratch")
 (cd "$scratch" && npm init -y && npm install ./svarness-*.tgz)
-node extensions/lsp/test/cli.ts "$scratch"
+(cd "$scratch/lsp" && pnpm run check:api && node test/cli.ts ..)
 ```
 
 Installation can need the network. The [test](test/cli.ts) runs
