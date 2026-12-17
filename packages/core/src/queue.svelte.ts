@@ -11,6 +11,10 @@ import type { Conversation } from './conversation.svelte.ts';
 
 export class MessageQueue {
 	#draining = false;
+	#receipts = new Map<
+		number,
+		{ consumed: () => void; failed?: () => void }
+	>();
 	items = $state<QueuedItem[]>([]);
 	#modes: () => QueueModes;
 
@@ -53,6 +57,23 @@ export class MessageQueue {
 		return $state.snapshot(this.items[at]);
 	}
 
+	// Removing an item to edit it or read an inbox is not a model delivery.
+	on_consumed(id: number, consumed: () => void, failed?: () => void) {
+		this.#receipts.set(id, { consumed, failed });
+	}
+
+	settled(items: readonly QueuedItem[], consumed: boolean) {
+		for (const { id } of items) {
+			const receipt = this.#receipts.get(id);
+
+			if (!receipt) continue;
+			this.#receipts.delete(id);
+
+			if (consumed) receipt.consumed();
+			else receipt.failed?.();
+		}
+	}
+
 	take(id?: number): TakenItem | undefined {
 		const at =
 			id === undefined
@@ -62,6 +83,7 @@ export class MessageQueue {
 		if (at < 0) return undefined;
 		const before = this.items[at + 1]?.id;
 		const item = $state.snapshot(this.items.splice(at, 1)[0]);
+		this.#receipts.delete(item.id);
 
 		return before === undefined ? item : { ...item, before };
 	}
@@ -82,7 +104,10 @@ export class MessageQueue {
 		items: QueuedItem[],
 		sent: Promise<boolean | undefined>,
 	) {
-		if ((await sent) === false) this.items.unshift(...items);
+		const result = await sent;
+
+		if (result === false) this.items.unshift(...items);
+		else if (result) this.settled(items, true);
 	}
 
 	async send_next(
@@ -118,10 +143,15 @@ export class MessageQueue {
 
 		if (first < 0) return [];
 
-		if (this.#modes().steering !== 'all')
-			return $state.snapshot(this.items.splice(first, 1));
-		const steering = this.items.filter((i) => i.kind === 'steer');
-		this.items = this.items.filter((i) => i.kind !== 'steer');
+		const all = this.#modes().steering === 'all';
+
+		const steering = all
+			? this.items.filter((i) => i.kind === 'steer')
+			: this.items.splice(first, 1);
+
+		if (all)
+			this.items = this.items.filter((i) => i.kind !== 'steer');
+		this.settled(steering, true);
 
 		return $state.snapshot(steering);
 	}

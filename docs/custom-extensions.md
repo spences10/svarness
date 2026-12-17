@@ -331,6 +331,18 @@ if (format === undefined) return;
 See [Talk setup](../extensions/talk/src/setup.ts) and
 [MCP sign-in](../extensions/mcp/src/commands.ts).
 
+### Live feeds
+
+Use `ctx.ui.panel` with `kind: 'feed'` for a changing list. On mount,
+`subscribe(publish)` returns a cleanup function. Publish the complete
+list of rows, each with a stable `id`, one-line `label` and full
+`detail`. Enter expands the selected row. Esc goes back or closes the
+panel. Calling `publish()` without rows closes it. Cleanup runs on
+unmount, including cancellation and reload.
+
+[Example](extension-examples.md#live-feed) ·
+[Renderer](../apps/terminal/src/extensions/feed.svelte)
+
 ## Use the current session
 
 Only user-invoked slash commands receive `ctx.session`, not key

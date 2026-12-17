@@ -1,3 +1,4 @@
+import { team_header } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
 import {
 	parse_team_message,
@@ -57,7 +58,9 @@ test('a question, a system note and the coordinator each get their words', () =>
 		header('question', 'agent "a"') + 'Which branch?',
 	)!;
 
-	expect(team_message_title(question)).toBe('Question from agent a');
+	expect(team_message_title(question)).toBe(
+		'Question from agent a · m23',
+	);
 	expect(question.body).toBe('Which branch?');
 
 	const note = parse_team_message(
@@ -77,6 +80,17 @@ test('a question, a system note and the coordinator each get their words', () =>
 	expect(team_message_title(long, 20)).toBe(
 		`From the coordinator: ${'x'.repeat(19)}…`,
 	);
+});
+
+test('a reply keeps the original question ID in the transcript title', () => {
+	const header = team_header('m8', 'message', 'agent "review"', 'm1');
+	const answer = parse_team_message(header + '\nYes.')!;
+	expect(answer).toMatchObject({
+		id: 'm8',
+		reply_to: 'm1',
+		body: 'Yes.',
+	});
+	expect(team_message_title(answer)).toContain('in reply to m1');
 });
 
 test('an agent name with quotes is read back; other text is not a team message', () => {

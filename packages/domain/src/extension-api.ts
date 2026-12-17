@@ -38,6 +38,12 @@ export type ExtensionSecrets = {
 	delete(name: string): Promise<void>;
 };
 
+export type ExtensionFeedRow = {
+	id: string;
+	label: string;
+	detail: string;
+};
+
 export type ExtensionPrompt = {
 	title: string;
 	text?: string;
@@ -61,7 +67,19 @@ export type ExtensionPrompt = {
 			allow_empty?: boolean;
 	  }
 	| { kind: 'busy' }
+	| {
+			kind: 'feed';
+			empty?: string;
+			subscribe(
+				publish: (rows?: readonly ExtensionFeedRow[]) => void,
+			): () => void;
+	  }
 );
+
+export type ExtensionFeed = Extract<
+	ExtensionPrompt,
+	{ kind: 'feed' }
+>;
 
 export type ExtensionComposer = {
 	text(): string;

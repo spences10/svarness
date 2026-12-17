@@ -23,6 +23,10 @@ const panel_hidden = read_sql(
 	new URL('./migrations/008-panel-hidden.sql', import.meta.url),
 );
 
+export const mailbox_schema = read_sql(
+	new URL('./migrations/010-mailbox.sql', import.meta.url),
+);
+
 export const migrations: Migration[] = [
 	{ version: 4, sql: session_pins },
 	{ version: 5, sql: session_title_source },
@@ -35,4 +39,5 @@ export const migrations: Migration[] = [
 			new URL('./migrations/009-model.sql', import.meta.url),
 		),
 	},
+	{ version: 10, sql: mailbox_schema },
 ];

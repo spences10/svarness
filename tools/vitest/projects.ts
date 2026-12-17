@@ -31,6 +31,7 @@ const packages = [
 	'packages/presentation',
 	'packages/views',
 	'extensions/agents',
+	'extensions/collaboration',
 	'extensions/lsp',
 	'extensions/mcp',
 	'extensions/sandbox',

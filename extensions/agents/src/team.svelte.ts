@@ -23,6 +23,7 @@ import {
 	Mailbox,
 	notify_coordinator,
 	type Mail,
+	type MailHistory,
 } from './mailbox.svelte.ts';
 import { agent_own_tools, coordinator_tool_names } from './tools.ts';
 
@@ -54,11 +55,16 @@ export type TeamOptions = {
 	model_for?: ModelFor;
 	limit?: () => number;
 	coordinator?: CoordinatorPort;
+	current?: () => boolean;
+	mail_history?: MailHistory;
 	on_turn_end?: (agent: Agent) => void;
 	failure_wait_ms?: number;
 };
 
-export type Post = Pick<Mail, 'kind' | 'text' | 'commands'> & {
+export type Post = Pick<
+	Mail,
+	'kind' | 'text' | 'commands' | 'reply_to'
+> & {
 	to?: string;
 };
 
@@ -76,7 +82,8 @@ const sandbox_of = (place: AgentPlace | undefined) =>
 
 export class Team {
 	agents = $state.raw<Agent[]>([]);
-	readonly mailbox = new Mailbox();
+	readonly mailbox: Mailbox;
+	#senders = new WeakMap<Mail, Agent>();
 	#options: TeamOptions;
 	#inbox: CoordinatorInbox;
 	#branches: BranchDesk;
@@ -85,6 +92,7 @@ export class Team {
 
 	constructor(options: TeamOptions) {
 		this.#options = options;
+		this.mailbox = new Mailbox(options.mail_history);
 		this.#failures = new FailureNotices(
 			this.post.bind(this),
 			() => !this.#disposed,
@@ -264,62 +272,113 @@ export class Team {
 		return agent;
 	}
 
-	send(name: string, text: string) {
-		const agent = this.#named(name);
+	send(to: string | undefined, text: string, reply_to?: string) {
+		if (!to && !reply_to)
+			throw new Error(
+				'Give an agent name in to or a message ID in reply_to.',
+			);
 
-		if (!text.trim()) throw new Error('Nothing to send.');
-
-		if (!agent.deliver(text.trim()))
-			throw new Error(finished_text(agent));
-		this.#start();
+		return this.post(coordinator, {
+			kind: 'message',
+			to,
+			text,
+			reply_to,
+		});
 	}
 
-	post(from: string, { to, ...post }: Post): Mail {
+	post(from: string, { to, reply_to, ...post }: Post): Mail {
 		const body = post.text.trim();
-		const address = to?.trim();
+
+		const original = reply_to
+			? this.mailbox.get(reply_to)
+			: undefined;
+
+		if (reply_to && !original)
+			throw new Error(`There is no message ${reply_to}.`);
+		const address = original?.from ?? to?.trim();
 		const recipient = address || coordinator;
 
 		if (!body) throw new Error('Nothing to post.');
 
 		if (recipient === from) throw new Error('That is the sender.');
 
-		const target =
-			recipient !== coordinator && recipient !== everyone
-				? this.#named(recipient)
-				: undefined;
-
-		if (target && !target.accepts_messages)
-			throw new Error(finished_text(target));
-
 		const mail = this.mailbox.post({
 			from,
 			to: recipient,
 			...post,
+			...(original && { reply_to: original.id }),
 			kind: address && post.kind === 'status' ? 'message' : post.kind,
 			text: body,
 		});
 
-		if (mail.kind === 'status') {
-			const sender = this.agent(from);
+		const sender = this.agent(from);
 
+		if (sender) this.#senders.set(mail, sender);
+
+		if (mail.kind === 'status') {
 			if (sender) sender.latest_status = body;
+			this.mailbox.receipt(mail, recipient)('quiet');
 
 			return mail;
 		}
 
-		if (target) target.deliver(delivered_text(mail), mail);
-		else this.#inbox.deliver(mail);
+		const broadcast = recipient === everyone && from !== coordinator;
 
-		if (recipient === everyone) {
-			const text = delivered_text(mail);
+		if (recipient === coordinator || broadcast) {
+			const receipt = this.mailbox.receipt(mail, coordinator);
 
+			if (this.#options.current?.() === false) {
+				if (original) {
+					receipt('failed');
+					throw new Error(
+						'The coordinator is no longer in this session.',
+					);
+				}
+
+				receipt('unconfirmed');
+			} else this.#inbox.deliver(mail, receipt);
+		}
+
+		if (broadcast) {
 			for (const agent of this.agents)
-				if (agent.name !== from) agent.deliver(text, mail);
+				if (agent.name !== from && agent.accepts_messages)
+					this.#deliver(mail, agent.name, agent);
+		} else if (recipient !== coordinator) {
+			// A restored sender is not the live agent that reused its name.
+			const agent = original
+				? this.#senders.get(original)
+				: this.agent(recipient);
+
+			this.#deliver(mail, recipient, agent);
 		}
 
 		this.#start();
 
 		return mail;
+	}
+
+	#deliver(mail: Mail, recipient: string, agent?: Agent) {
+		const receipt = this.mailbox.receipt(mail, recipient);
+
+		const text =
+			mail.from === coordinator && !mail.reply_to
+				? mail.text
+				: delivered_text(mail);
+
+		if (agent?.deliver(text, mail, receipt)) return;
+		receipt('failed');
+
+		if (agent) throw new Error(finished_text(agent));
+
+		if (mail.reply_to)
+			throw new Error(
+				`The sender of ${mail.reply_to} (${recipient}) is no longer available.`,
+			);
+		throw new Error(`There is no agent named ${recipient}.`);
+	}
+
+	detach() {
+		this.#inbox.detach();
 	}
 
 	wait(
@@ -361,7 +420,7 @@ export class Team {
 		this.#disposed = true;
 
 		for (const agent of this.agents) agent.dispose();
-		this.#inbox.dispose();
+		this.detach();
 	}
 
 	#named(name: string) {

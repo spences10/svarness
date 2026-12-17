@@ -1,6 +1,11 @@
 import { shell_prefix, type Conversation } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
-import { insert_mention } from '@svarness/presentation';
+import {
+	address_draft,
+	insert_mention,
+	type MentionProvider,
+	type MentionTarget,
+} from '@svarness/presentation';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import {
@@ -46,6 +51,7 @@ export type ComposerDeps<W extends { query: string }> =
 		panel: () => boolean;
 		watch: (draft: string) => W | undefined;
 		files: () => boolean;
+		mentions?: () => MentionProvider | undefined;
 		run: (text: string, original: string) => Promise<void>;
 		scroll_bottom: () => void;
 	};
@@ -79,6 +85,7 @@ export class Composer<W extends { query: string }> {
 				!!shell_prefix(this.draft),
 			watch: deps.watch,
 			files: deps.files,
+			mention_command: () => this.mentions?.command,
 		});
 	}
 
@@ -137,6 +144,13 @@ export class Composer<W extends { query: string }> {
 		if (!input) return;
 		this.draft = input.plainText;
 		this.caret = this.#deps.caret_index();
+		const recipient = this.#recipients.current;
+
+		if (
+			recipient.address &&
+			!this.draft.startsWith(recipient.address.prefix)
+		)
+			recipient.address = undefined;
 
 		if (this.draft !== this.dismissed) this.dismissed = '';
 	}
@@ -205,6 +219,34 @@ export class Composer<W extends { query: string }> {
 		input.focus();
 	};
 
+	get mentions() {
+		if (!this.address && !this.#deps.agents.viewed)
+			return this.#deps.mentions?.();
+	}
+
+	get address() {
+		return this.#recipients.current.address;
+	}
+
+	choose_target = (target: MentionTarget) => {
+		const mention = this.completions.mention;
+
+		if (!mention) return;
+
+		const { text, caret, prefix } = address_draft(
+			this.draft,
+			mention,
+			target,
+		);
+
+		set_draft(this.#input, text, caret);
+
+		if ('send' in target)
+			this.#recipients.current.address = { prefix, target };
+		this.dismissed = text;
+		this.#input.focus();
+	};
+
 	choose_file = (path: string, browse: boolean) => {
 		const mention = this.completions.mention;
 
@@ -249,6 +291,35 @@ export class Composer<W extends { query: string }> {
 		return true;
 	}
 
+	async #send_direct(original: string) {
+		const recipient = this.#recipients.current;
+		const address = recipient.address;
+
+		if (!address) return;
+		const { target, prefix } = address;
+		const { feedback } = this.#deps;
+		const body = original.slice(prefix.length).trim();
+		feedback.clear();
+
+		if (!body)
+			return feedback.fail('Write a message after the recipient.');
+
+		if (this.chips.length)
+			return feedback.fail(
+				'Agent and session messages are text only.',
+			);
+
+		await feedback.working('Sending message', async () => {
+			await target.send(body);
+			feedback.notice =
+				'Sent to ' + target.kind + ' · ' + target.name;
+
+			if (recipient.text !== original) return;
+			recipient.back.take();
+			recipient.clear();
+		});
+	}
+
 	async submit(send_now = false) {
 		const { chat: get_chat, agents, feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
@@ -268,6 +339,9 @@ export class Composer<W extends { query: string }> {
 		}
 
 		this.#deps.prompts.reset();
+
+		if (this.address && original.startsWith(this.address.prefix))
+			return this.#send_direct(original);
 
 		if (text.startsWith('/')) return this.#deps.run(text, original);
 

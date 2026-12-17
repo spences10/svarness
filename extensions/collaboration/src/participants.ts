@@ -1,0 +1,160 @@
+import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type { MentionTarget } from '@svarness/presentation';
+import { coordinator, everyone } from '@svarness/team';
+import {
+	alias_base,
+	member_detail,
+	member_label,
+	room_roster,
+} from './room-view.ts';
+import type {
+	RoomHost,
+	RoomMember,
+	RoomParticipant,
+	RoomRecord,
+} from './types.ts';
+
+function member_alias(room: RoomRecord, name: string) {
+	const base = alias_base(name);
+	let alias = base;
+	let suffix = 2;
+
+	while (
+		alias === everyone ||
+		room.members.some((item) => item.alias === alias)
+	)
+		alias = `${base}-${suffix++}`;
+
+	return alias;
+}
+
+export async function directory(host: RoomHost, signal: AbortSignal) {
+	const peers = await host.peers(signal);
+	signal.throwIfAborted();
+	const live = new Map<string, RoomParticipant>();
+
+	for (const peer of peers)
+		live.set(peer.id, { ...peer, kind: 'session' });
+
+	for (const agent of host.agents()) live.set(agent.id, agent);
+
+	return live;
+}
+
+export async function edit_members(
+	host: RoomHost,
+	room: RoomRecord,
+	action: 'invite' | 'remove',
+	alias: string,
+	ctx: ExtensionContext,
+) {
+	const adding = action === 'invite';
+	const live = adding ? await directory(host, ctx.signal) : undefined;
+	const choices: RoomMember[] = [];
+
+	if (live) {
+		for (const member of live.values()) {
+			if (room.members.some((m) => m.id === member.id)) continue;
+			choices.push({
+				...member,
+				alias: member_alias(room, alias || member.name),
+			});
+		}
+	} else
+		choices.push(
+			...room.members.filter((m) => m.id !== room.coordinator),
+		);
+
+	if (!choices.length)
+		return adding
+			? 'No other live agents or sessions to invite.'
+			: 'No invited members to remove.';
+	const name = !adding && alias.replace(/^@/, '');
+
+	const selected =
+		name ||
+		(await ctx.ui.panel({
+			kind: 'pick',
+			title: (adding ? 'Invite to ' : 'Remove from ') + room.name,
+			options: choices.map((item) => ({
+				id: item.id,
+				label: member_label(item),
+			})),
+		}));
+
+	if (!selected || ctx.signal.aborted) return;
+
+	const member = choices.find((item) =>
+		name ? item.alias === name : item.id === selected,
+	);
+
+	if (!member) return `No removable @${name} in ${room.name}.`;
+
+	if (live) {
+		host.store.invite(room.id, member);
+
+		return room_roster(
+			{ ...room, members: [...room.members, member] },
+			host.self().id,
+			live,
+		);
+	}
+
+	host.store.remove(room.id, member.id);
+
+	return `Removed @${member.alias} from ${room.name}.`;
+}
+
+function room_targets(
+	room: RoomRecord,
+	command: string,
+	only: boolean,
+): MentionTarget[] {
+	const rows: MentionTarget[] = [
+		{ name: everyone, kind: 'Room', command, detail: room.name },
+	];
+
+	for (const member of room.members) {
+		if (!only && member.alias !== coordinator) continue;
+		rows.push({
+			name: member.alias,
+			command,
+			kind: 'Room',
+			detail: member_detail(member, member.alias),
+		});
+	}
+
+	return rows;
+}
+
+export async function participant_targets(
+	host: RoomHost,
+	command: string,
+	only: boolean,
+	signal: AbortSignal,
+) {
+	const self = host.self();
+	const { current: room } = host.store.selection(self.id);
+	const options = room ? room_targets(room, command, only) : [];
+
+	if (only) return options;
+	const active = host.lifetime();
+
+	const members = await directory(
+		host,
+		AbortSignal.any([active, signal]),
+	).catch(
+		() => new Map(host.agents().map((agent) => [agent.id, agent])),
+	);
+
+	for (const member of members.values()) {
+		options.push({
+			name: member.name,
+			kind: member.kind === 'session' ? 'Session' : 'Agent',
+			detail: member_detail(member),
+			send: (text) => host.deliver(member, text, active),
+		});
+	}
+
+	return options;
+}

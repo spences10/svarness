@@ -5,7 +5,10 @@ import type { SessionStores } from './session-services.svelte.ts';
 export function observability_services(
 	observability: SessionStores['observability'],
 	current: () => string,
-): Pick<AppServices, 'observability' | 'trace' | 'trace_span'> {
+): Pick<
+	AppServices,
+	'observability' | 'trace' | 'trace_span' | 'record_delivery'
+> {
 	if (!observability) return {};
 
 	const follow = createSubscriber((update) =>
@@ -18,6 +21,7 @@ export function observability_services(
 
 	return {
 		observability: { overview, tools },
+		record_delivery: observability.record_delivery,
 		trace() {
 			follow();
 

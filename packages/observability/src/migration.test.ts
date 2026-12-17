@@ -107,7 +107,7 @@ test('a version 2 database upgrades with its rows and ids kept', () => {
 				"SELECT version FROM schema_versions WHERE module = 'observability'",
 			)
 			.values(),
-	).toEqual([[4]]);
+	).toEqual([[5]]);
 
 	expect(
 		db.prepare('SELECT tool_name, ended_at FROM tool_spans').values(),
@@ -149,7 +149,7 @@ test('an upgraded database has the same tables, indexes and views as a new one',
 	expect(shape(fresh).view_columns.flat()).toContain('reverted');
 });
 
-test('a database of version 1 reaches version 4 in one open', () => {
+test('a database of version 1 reaches version 5 in one open', () => {
 	const db = open_database(':memory:');
 	db.exec(
 		version_2.replace(
@@ -166,7 +166,7 @@ test('a database of version 1 reaches version 4 in one open', () => {
 				"SELECT version FROM schema_versions WHERE module = 'observability'",
 			)
 			.values(),
-	).toEqual([[4]]);
+	).toEqual([[5]]);
 });
 
 test('opening an upgraded database again changes nothing', () => {
@@ -204,7 +204,7 @@ const turn_times = (db: Database) =>
 		)
 		.values();
 
-test('version 3 becomes version 4 with its rows kept and turn times from the turn alone', () => {
+test('version 3 becomes version 5 with its rows kept and turn times from the turn alone', () => {
 	const db = version_3_database();
 
 	expect(turn_times(db)).toEqual([
@@ -224,7 +224,7 @@ test('version 3 becomes version 4 with its rows kept and turn times from the tur
 				"SELECT version FROM schema_versions WHERE module = 'observability'",
 			)
 			.values(),
-	).toEqual([[4]]);
+	).toEqual([[5]]);
 
 	const fresh = open_database(':memory:');
 	open_observability(fresh, { redact });

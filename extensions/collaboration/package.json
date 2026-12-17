@@ -1,0 +1,16 @@
+{
+	"name": "@svarness/collaboration",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"dependencies": {
+		"@svarness/domain": "workspace:*",
+		"@svarness/presentation": "workspace:*",
+		"@svarness/sqlite": "workspace:*",
+		"@svarness/team": "workspace:*",
+		"svelte": "catalog:"
+	},
+	"devDependencies": {
+		"@svarness/test-support": "workspace:*"
+	}
+}

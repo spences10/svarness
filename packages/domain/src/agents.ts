@@ -1,3 +1,5 @@
+import type { CommandRun } from './command-contracts.ts';
+
 export const default_agent_limit = 4;
 
 export const agent_post_kinds = [
@@ -12,6 +14,26 @@ export const team_mail_kinds = [
 ] as const;
 
 export type MailKind = (typeof team_mail_kinds)[number];
+
+export type MailOutcome =
+	| 'quiet'
+	| 'queued'
+	| 'steer'
+	| 'inbox'
+	| 'failed'
+	| 'unconfirmed';
+
+export type Mail = {
+	id: string;
+	from: string;
+	to: string;
+	kind: MailKind;
+	text: string;
+	commands?: CommandRun[];
+	time: number;
+	reply_to?: string;
+	deliveries: { recipient: string; outcome: MailOutcome }[];
+};
 
 export type AgentStatus =
 	| 'queued'

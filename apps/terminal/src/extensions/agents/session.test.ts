@@ -5,8 +5,11 @@ import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel, ToolHooks } from '@svarness/domain';
 import * as evals from '@svarness/eval/command';
 import { run_call } from '@svarness/model';
+import { coordinator, preview_chars } from '@svarness/team';
+import { until } from '@svarness/test-support';
 import { dirname } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
+import { recorded_team, room_host } from '../../test/room.ts';
 import { test_models } from '../../test/settings.ts';
 import {
 	agents,
@@ -20,6 +23,7 @@ function command_host(hooks?: ToolHooks, model?: ChatModel) {
 	const {
 		chat,
 		session: { services },
+		stores: { observability },
 		close,
 	} = open_test_session(model);
 
@@ -35,6 +39,11 @@ function command_host(hooks?: ToolHooks, model?: ChatModel) {
 		chat,
 		team,
 		services,
+		deliveries: () =>
+			observability.delivery_report({
+				workspace: services.workspace,
+				session_id: services.current_session(),
+			}).deliveries,
 		settings,
 		open: (workflows?: ReturnType<typeof create_workflow>) =>
 			extension_session(
@@ -179,20 +188,166 @@ test('switching sessions while a hook waits prevents dispatch after it resolves'
 	expect(team.team!.agents).toHaveLength(0);
 });
 
+test('a saved queued message is unconfirmed after interruption, not a fresh delivery', async () => {
+	const { slot, chat, services, start } = await recorded_team();
+	chat.queue_paused = () => true;
+	services.rename_session('interrupted');
+	slot.saves!.mail_history.save({
+		id: 'm18',
+		from: 'worker',
+		to: coordinator,
+		time: 42,
+		kind: 'result',
+		text: 'before exit',
+		deliveries: [{ recipient: coordinator, outcome: 'queued' }],
+	});
+	start();
+	const team = slot.team!;
+	expect(team.mailbox.get('m18')?.deliveries).toEqual([
+		{ recipient: coordinator, outcome: 'unconfirmed' },
+	]);
+	expect(
+		team.post('worker', { kind: 'status', text: 'new' }).id,
+	).toBe('m19');
+	expect(chat.queue.items).toEqual([]);
+});
+
+test('a coordinator recovers its own mail twice without delivering it or restarting agents', async () => {
+	const { slot, chat, services, start, turns } =
+		await recorded_team();
+
+	chat.queue_paused = () => true;
+
+	const first = services.current_session();
+	const team = slot.team!;
+	const asker = team.spawn({ name: 'asker', task: 'ask' });
+	await until(() => asker.status === 'idle');
+	const long = 'x'.repeat(preview_chars + 100);
+
+	const question = team.post('asker', {
+		kind: 'question',
+		text: long,
+	});
+
+	const signal = new AbortController().signal;
+	expect(await team.wait(undefined, 0, signal)).toHaveLength(2);
+	await chat.send('begin');
+	services.flush_session!();
+	const agent_id = slot.saves!.session_of('asker');
+
+	const reply = team.post(coordinator, {
+		kind: 'message',
+		reply_to: question.id,
+		text: 'answer',
+	});
+
+	await until(() => asker.status === 'idle');
+	expect(chat.queue.items).toHaveLength(1);
+	services.new_session();
+	expect(chat.queue.items).toHaveLength(0);
+	expect(slot.saves!.saved_status(agent_id, 'asker')).toBe('idle');
+
+	const late = team.post('asker', {
+		kind: 'message',
+		text: 'arrived later',
+	});
+
+	expect(chat.queue.items).toHaveLength(0);
+	expect(slot.team!.mailbox.messages).toEqual([]);
+	services.resume_session(first);
+	expect(slot.team!.agent('asker')).toBe(asker);
+	expect(slot.team!.mailbox.get(late.id)?.text).toBe('arrived later');
+
+	const read = (id: string) =>
+		slot
+			.tools()
+			.find((tool) => tool.name === 'agent_read')!
+			.run({ id }, signal);
+
+	for (const id of ['m6', 'm7']) {
+		start();
+		services.resume_session(first);
+		const resumed = slot.team!;
+		expect(resumed.agents).toEqual([]);
+		expect(await resumed.wait(undefined, 0, signal)).toEqual([]);
+		expect(resumed.mailbox.get(question.id)).toMatchObject({
+			...question,
+			deliveries: [{ recipient: coordinator, outcome: 'inbox' }],
+		});
+		expect((await read(question.id)).text).toContain(long);
+		expect((await read(reply.id)).text).toContain('in reply to m2');
+		expect((await read(reply.id)).text).toContain('asker: steer');
+		expect((await read('m4')).text).toContain('unconfirmed');
+		expect(
+			resumed.post('system', { kind: 'status', text: 'quiet' }).id,
+		).toBe(id);
+		expect(chat.queue.items).toEqual([]);
+		expect(turns()).toBe(2);
+	}
+
+	const replacement = slot.team!.spawn({
+		name: 'asker',
+		task: 'other work',
+	});
+
+	expect(() =>
+		slot.team!.post(coordinator, {
+			kind: 'message',
+			reply_to: question.id,
+			text: 'wrong agent',
+		}),
+	).toThrow('no longer available');
+	expect(replacement.conversation.queue.items).toEqual([]);
+});
+
 function connected(model?: ChatModel) {
-	const { chat, team, open, services } = command_host(
+	const { chat, team, open, services, deliveries } = command_host(
 		undefined,
 		model,
 	);
 
 	team.connect(chat, services);
 
-	return { chat, services, open, session: open() };
+	return { chat, services, open, session: open(), deliveries };
 }
 
+test('room discovery respects denials and rewrites of a large session list', async () => {
+	const host = await room_host();
+	const command = host.extensions.user.command_host!;
+	const signal = host.services.session_signal!();
+
+	const targets = () =>
+		host.extensions.rooms!.mentions.targets(false, signal);
+
+	host.connect();
+
+	const peers = Array.from({ length: 10 }, (_, i) => ({
+		id: crypto.randomUUID(),
+		name: 'reviewer-' + i,
+		workspace: '/' + 'x'.repeat(4000),
+	}));
+
+	const list = host.slot
+		.tools()
+		.find((tool) => tool.name === 'session_list')!;
+
+	host.slot.peers!.tools = () => [
+		{ ...list, run: async () => ({ text: JSON.stringify(peers) }) },
+	];
+	command.hooks = () => ({ before: async () => 'hidden' });
+	expect(await targets()).toEqual([]);
+
+	command.hooks = () => ({
+		async after(_, result) {
+			return JSON.stringify(JSON.parse(result.text).slice(-1));
+		},
+	});
+	expect(await targets()).toMatchObject([{ name: 'reviewer-9' }]);
+});
+
 test('reading pending peer mail takes it out of the conversation queue', async () => {
-	const { session: sender } = connected();
-	const { session: recipient, chat } = connected();
+	const { session: sender, deliveries: sent } = connected();
+	const { session: recipient, chat, deliveries } = connected();
 	chat.queue_paused = () => true;
 	const id = recipient.id()!;
 	expect(await sender.peers!.list()).toContain(id);
@@ -205,6 +360,15 @@ test('reading pending peer mail takes it out of the conversation queue', async (
 	expect(message).toContain('a question');
 	expect(await recipient.peers!.inbox()).not.toContain('a question');
 	expect(recipient.history()).toHaveLength(0);
+	expect(deliveries()).toMatchObject([
+		{
+			message_id: sent()[0].message_id,
+			sender: sender.id(),
+			recipient: id,
+			outcome: 'inbox',
+		},
+	]);
+	expect(sent()).toMatchObject([{ outcome: 'queued' }]);
 	expect(chat.queue.items).toHaveLength(0);
 });
 
@@ -213,7 +377,7 @@ test('peer mail steers a running reply once without interrupting it', async () =
 	const gate = Promise.withResolvers<void>();
 	const updates: string[] = [];
 
-	const { chat, session } = connected({
+	const { chat, session, deliveries } = connected({
 		async reply({ steer, signal }) {
 			await gate.promise;
 			signal.throwIfAborted();
@@ -231,11 +395,12 @@ test('peer mail steers a running reply once without interrupting it', async () =
 	expect(updates[0]).toContain('say hi');
 	expect(chat.queue.items).toHaveLength(0);
 	expect(await session.peers!.inbox()).not.toContain('say hi');
+	expect(deliveries()).toMatchObject([{ outcome: 'steer' }]);
 });
 
 test('pending mail stays with its session across /new and /resume', async () => {
 	const { session: sender } = connected();
-	const { chat, services, open, session } = connected();
+	const { chat, services, open, session, deliveries } = connected();
 	services.rename_session('original');
 	const id = session.id()!;
 	chat.queue_paused = () => true;
@@ -244,7 +409,9 @@ test('pending mail stays with its session across /new and /resume', async () => 
 	services.new_session();
 	expect(chat.queue.items).toHaveLength(0);
 	expect(services.peer_notice?.()).toBe('');
+	expect(deliveries()).toEqual([]);
 	services.resume_session(id);
+	expect(deliveries()).toMatchObject([{ outcome: 'queued' }]);
 	expect(await open().peers!.inbox()).toContain('for original');
 });
 

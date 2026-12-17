@@ -47,7 +47,9 @@
 		onclose={close}
 	/>
 {:else if typeof panel === 'object'}
-	<panel.component {...panel.props} {theme} onclose={close} />
+	{#key panel}
+		<panel.component {...panel.props} {theme} onclose={close} />
+	{/key}
 {:else if panel === 'pick' && pick.list}
 	<CommandPicker
 		title={pick.list.title}

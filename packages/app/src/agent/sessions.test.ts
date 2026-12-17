@@ -1,7 +1,7 @@
 import type { ChatModel, RequestRecord } from '@svarness/domain';
-import { Team } from '@svarness/team';
-import { until } from '@svarness/test-support';
 import { notice_text } from '@svarness/presentation';
+import { coordinator, Team } from '@svarness/team';
+import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import { open_test_session } from '../test/session.ts';
 import { usage_notice } from '../usage-text.ts';
@@ -37,7 +37,7 @@ const model = (input_tokens: number): ChatModel => ({
 	},
 });
 
-function open() {
+function open(with_inbox = false) {
 	const s = open_test_session(model(1000));
 	const { stores, session } = s;
 	const { services } = session;
@@ -55,6 +55,8 @@ function open() {
 
 	const team = new Team({
 		parent: { model: model(1000) },
+		coordinator: with_inbox ? s.chat : undefined,
+		mail_history: agents.mail_history,
 		model_for: agents.model_for(() => ({
 			model: model(2000),
 			selection: { provider: 'p', model: 'm', thinking: 'low' },
@@ -153,6 +155,88 @@ test('an agent records its requests and tool calls under its own session', async
 
 		expect(sessions).toHaveLength(1);
 		expect(sessions[0]).toBe(s.agents.session_of('scout'));
+	} finally {
+		s.close();
+	}
+});
+
+test('delivery reports separate each recipient, answer and model turn without logging bodies', async () => {
+	const s = open(true);
+	const { services } = s.session;
+
+	const report = () =>
+		s.stores.observability.delivery_report({
+			workspace: services.workspace,
+			session_id: services.current_session(),
+		});
+
+	const rows = (id: string) =>
+		report()
+			.deliveries.filter((d) => d.message_id === id)
+			.sort((a, b) => a.recipient.localeCompare(b.recipient));
+
+	s.chat.queue_paused = () => true;
+
+	try {
+		const a = s.team.spawn({ name: 'a', task: 'one' });
+		const b = s.team.spawn({ name: 'b', task: 'two' });
+		await until(() => a.status === 'idle' && b.status === 'idle');
+
+		const status = s.team.post('a', {
+			kind: 'status',
+			text: 'still working',
+		});
+
+		expect(rows(status.id)).toMatchObject([{ outcome: 'quiet' }]);
+
+		const q = s.team.post('a', {
+			kind: 'question',
+			to: 'all',
+			text: 'private question',
+		});
+
+		expect(report().unanswered).toBe(2);
+		expect(rows(q.id)).toMatchObject([
+			{ recipient: 'b', outcome: 'queued' },
+			{ recipient: coordinator, outcome: 'queued' },
+		]);
+		await s.team.wait(['a'], 1, new AbortController().signal);
+		await until(() => b.status === 'idle');
+
+		const reply = s.team.post('b', {
+			kind: 'message',
+			reply_to: q.id,
+			text: 'private answer',
+		});
+
+		await until(() => a.status === 'idle');
+		expect(rows(reply.id)).toMatchObject([
+			{ recipient: 'a', reply_to: q.id, outcome: 'steer' },
+		]);
+		expect(rows(q.id)).toMatchObject([
+			{ recipient: 'b', outcome: 'steer', unanswered: 0 },
+			{ recipient: coordinator, outcome: 'inbox', unanswered: 1 },
+		]);
+		s.team.stop('b');
+		expect(() =>
+			s.team.post('a', {
+				kind: 'question',
+				to: 'b',
+				text: 'private retry',
+			}),
+		).toThrow();
+		const result = report();
+		expect(
+			result.deliveries.filter((d) => d.outcome === 'failed'),
+		).toMatchObject([{ sender: 'a', recipient: 'b' }]);
+		expect(result.unanswered).toBe(1);
+		expect(result.model_turns).toBe(4);
+		expect(result.exchanges[0]).toMatchObject({
+			first: 'a',
+			second: 'b',
+			messages: 2,
+		});
+		expect(JSON.stringify(result)).not.toContain('private');
 	} finally {
 		s.close();
 	}

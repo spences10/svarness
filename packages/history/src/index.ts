@@ -17,15 +17,15 @@ import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
 import { open_branches } from './branches.ts';
-import { migrations } from './migrations.ts';
+import { open_mailbox } from './mailbox.ts';
+import { mailbox_schema, migrations } from './migrations.ts';
 import { open_model_selection } from './model-selection.ts';
 import { open_pins } from './pins.ts';
 import { open_search, type SessionSummary } from './search.ts';
 import { open_titles, type Title } from './titles.ts';
 
-const history_schema = read_sql(
-	new URL('./schema.sql', import.meta.url),
-);
+const history_schema =
+	read_sql(new URL('./schema.sql', import.meta.url)) + mailbox_schema;
 
 export type { AgentSummary } from './agents.ts';
 
@@ -280,10 +280,9 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 9, history_schema, migrations);
+	apply_schema(db, 'history', 10, history_schema, migrations);
 
 	const titles = open_titles(db);
-	const pins = open_pins(db);
 	const finder = open_search(db);
 
 	const read_pins = db.prepare<
@@ -385,6 +384,7 @@ export function open_history(db: Database) {
 	return {
 		save,
 		selection: open_model_selection(db),
+		mailbox: open_mailbox(db, stored_user_command),
 		save_agent: agents.save,
 		saved_agent: agents.identity,
 		hide_agent: agents.hide,
@@ -393,7 +393,7 @@ export function open_history(db: Database) {
 		set_title: titles.set,
 		title: titles.get,
 		names: titles.names,
-		save_pins: pins.save,
+		save_pins: open_pins(db).save,
 		load_pins(workspace: string, id: string): PinnedWidget[] {
 			const json = read_pins.get(workspace, id)?.pins_json;
 

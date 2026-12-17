@@ -21,6 +21,95 @@ agent tools.
 To reuse a team across tasks or test whether a reviewer helps, see
 [Software factories](software-factories.md).
 
+## Rooms
+
+Enable Collaboration and Agents in
+[F2 → Extensions](settings.md#extensions). In live sessions using the
+same SQLite database, each member sees the shared room in `/room`.
+Opening the room selects it only in your session. The composer border
+shows the active room. Regular prompts still go to your own
+conversation.
+
+```text
+/room release
+/room invite api
+/room @api Has the public signature changed?
+/room @all Keep the existing signature.
+```
+
+- `/room` or `/room list` opens the manager. Create a room, select one
+  or rename it. If several rooms share a name, select by ID.
+  `/room release` opens or creates a room called release.
+- `/room invite` lists live agents and sessions. Add an alias after
+  `invite` to choose a shorter mention. The picker shows short IDs;
+  delivery uses the complete saved session ID. An invite adds the room
+  to the recipient's list without starting a turn.
+- `/room members` shows the roster. `@coordinator` addresses the
+  session that created the room, not necessarily yours. `@all`
+  includes every listed member. Use the [@ picker](mentions.md) to
+  send directly without a room.
+- `/room history` follows shared threads live, newest activity first.
+  Enter expands a thread with delivery states. Esc goes back. A post
+  ending in `?` shows as open until it has a linked reply. Reading
+  does not take mail from the queue. `/room reply` selects a post and
+  replies to its author. Private turns and direct messages stay out.
+- `/room leave` deselects the room but keeps membership.
+  `/room remove @name` removes that participant and pending
+  deliveries. Deleting a room deletes its shared history for everyone,
+  not their sessions.
+
+### Shared plan
+
+Open a room, then use `/room plan` to follow the plan without starting
+a turn. Enter shows an item's history, author, source and
+dependencies. Esc returns to the list. Use _Update plan_ in `/room` or
+type `/room plan edit` to make a change.
+
+```text
+/room plan goal Ship the API
+/room plan question Which response format?
+/room plan task Write the client guide
+/room plan decide
+```
+
+Choose an owner for the question and the task. In the task's
+_Dependencies_ picker, select the question, then _Done_. Members can
+reply with `/room reply`. The question stays open until someone uses
+`/room plan decide` to select a reply or write a decision. Repeat that
+command to change the decision. Omitting text when creating an item
+lets you select an existing room post or write a new one.
+
+Changes are room posts. The owner, previous author and owners of work
+affected through dependencies receive updates through room messaging,
+excluding the editor. Goal changes affect all tasks. _Review_ marks
+affected work; expand it to see why. Use `/room plan revise` to review
+or reassign a task. If another member edits the plan while a picker is
+open, reopen the plan and retry.
+
+Sources: [editor](../extensions/collaboration/src/plan-editor.ts) and
+[decision history](../extensions/collaboration/src/plan.ts).
+
+### Return to a room
+
+Resume the same session with `/resume`. Room selection, members and
+posts are stored separately from the session transcript. Mail for
+offline participants waits for them to return. For a saved subagent,
+resume that agent's session from `/agents`. Starting a new agent with
+the same name does not reconnect it. No agent restarts merely because
+someone opened a room.
+
+In room history, `pending` waits for reconnect, `claimed` means
+dispatch started and `queued` means a live recipient accepted the
+message. Only confirmed consumption by the local queue is marked
+`delivered`. None of these states means the recipient answered. An
+interrupted dispatch with an unknown outcome is not replayed. Separate
+database files and in-memory sessions do not share room storage.
+
+Sources: [manager](../extensions/collaboration/src/room-manager.ts),
+[storage](../extensions/collaboration/src/store.ts),
+[delivery](../extensions/collaboration/src/delivery.ts) and
+[session connection](../packages/app/src/extensions/room-host.ts).
+
 ## Tools for the coordinator
 
 Defined in
@@ -29,7 +118,7 @@ Defined in
 | Tool          | Arguments                                                     | What it does                                                                             |
 | ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`, `workspace?` | Starts an agent and returns at once. It queues past Agents at once (F2, default 4).      |
-| `agent_send`  | `to`, `message`                                               | A running agent gets the message after its current tool call; an idle one starts a turn. |
+| `agent_send`  | `message`, `to` or `reply_to`                                 | A running agent gets the message after its current tool call; an idle one starts a turn. |
 | `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns messages, questions and results from those agents, or empty at the timeout.      |
 | `agent_stop`  | `name`                                                        | Ends the agent's turn, or takes it out of the queue.                                     |
 | `agent_read`  | `id`                                                          | The full text of a mailbox message.                                                      |
@@ -72,11 +161,11 @@ Defined in
 
 ## Tools for agents
 
-- `post({ kind, text, to? })`: use `status` without `to` for quiet
-  progress, `message` for information or an answer, and `question` to
-  ask for a reply. Messages and questions go to `coordinator` by
-  default. Set `to` to another agent's name or `all` (the coordinator
-  and every other live agent).
+- `post({ kind, text, to?, reply_to? })`: use `status` without `to`
+  for quiet progress, `message` for information or an answer, and
+  `question` to ask for a reply. Messages and questions go to
+  `coordinator` by default. Set `to` to another agent's name or `all`
+  (the coordinator and every other live agent).
 - `agent_read({ id })`, as above.
 - An agent's final reply of each turn is posted to the coordinator as
   a `result`; a failed turn posts `Failed:` and the reason, then for
@@ -223,7 +312,16 @@ time
   text instead of folding it
   ([team-message.ts](../packages/presentation/src/team-message.ts)).
 
-The mailbox is kept in memory for the session; it is not saved yet.
+Use `reply_to` with a message ID instead of `to` in `post` or
+`agent_send`. The reply goes to the original sender, not to an agent
+that reused its name. The final report still goes to the coordinator.
+
+The [team mailbox](../packages/history/src/mailbox.ts) is saved with
+its coordinator. `agent_read` returns the full text, time, reply link
+and recipient outcomes after resume. Restoring mail does not deliver
+it again. A queued delivery interrupted before confirmation appears as
+`unconfirmed`. See
+[delivery reports](observability.md#message-delivery).
 
 ## The agents panel
 

@@ -8,7 +8,9 @@ description:
 
 ## Messages between live sessions
 
-Both sessions need [Agents](settings.md#extensions) enabled.
+Both sessions need [Agents](settings.md#extensions) enabled. To keep
+membership, shared posts and offline deliveries across restarts, use
+[rooms](agents.md#rooms) with the same database.
 
 Run [`/session`](../packages/app/src/commands/session-commands.ts) in
 the receiving session. Copy the ID shown on its own line. In another

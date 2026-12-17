@@ -4,6 +4,7 @@ import {
 	type ConversationOptions,
 } from '@svarness/core';
 import {
+	peer_tool_names,
 	workflow_advice_name,
 	workflow_tool_name,
 	type ExtraTool,
@@ -24,6 +25,7 @@ export type CommandSession = {
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
 	team?: {
 		team?: Team;
+		saves?: { session_of(name: string): string };
 		peers?: { tools(): readonly ExtraTool[] };
 		tools(): readonly ExtraTool[];
 	};
@@ -36,6 +38,7 @@ function command_calls(
 	host: CommandSession,
 	signal: AbortSignal,
 	check: () => void,
+	full_text: boolean,
 ) {
 	return async (name: string, args: JsonObject = {}) => {
 		check();
@@ -73,6 +76,7 @@ function command_calls(
 				signal,
 				hooks: host.hooks?.(),
 				extra_tools: [tool],
+				full_text,
 			},
 			check,
 		);
@@ -145,6 +149,7 @@ export function extension_audio(
 export function extension_session(
 	host: CommandSession,
 	signal: AbortSignal,
+	output: 'text' | 'structured' = 'text',
 ): ExtensionSession {
 	const id = host.session();
 	const team = host.team?.team;
@@ -155,7 +160,12 @@ export function extension_session(
 		if (host.session() !== id) throw new Error('Session changed.');
 	}
 
-	const call = command_calls(host, signal, check);
+	const call = command_calls(
+		host,
+		signal,
+		check,
+		output === 'structured',
+	);
 
 	return {
 		id() {
@@ -194,9 +204,9 @@ export function extension_session(
 			read: (id) => call('agent_read', { id }),
 		},
 		peers: host.team?.peers && {
-			list: () => call('session_list'),
-			send: (to, text) => call('session_send', { to, text }),
-			inbox: () => call('session_inbox'),
+			list: () => call(peer_tool_names.list),
+			send: (to, text) => call(peer_tool_names.send, { to, text }),
+			inbox: () => call(peer_tool_names.inbox),
 		},
 		workflow: host.workflows && {
 			advice: (case_name) =>

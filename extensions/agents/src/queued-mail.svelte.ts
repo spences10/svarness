@@ -1,15 +1,34 @@
 import type { Conversation } from '@svarness/core';
-import type { Mail } from './mailbox.svelte.ts';
+import type { Mail, MailOutcome } from '@svarness/domain';
 
 export type MailPort = Pick<Conversation, 'enqueue' | 'queue'>;
 
-export const enqueue_mail = (
+export type OnDelivery = (outcome: MailOutcome) => void;
+
+export function enqueue_mail(
 	chat: MailPort,
 	text: string,
 	team?: Mail,
-) => chat.enqueue(text, [], 'steer', undefined, team);
+	on_delivery?: OnDelivery,
+) {
+	const item = chat.enqueue(text, [], 'steer', undefined, team);
 
-type QueuedLetter<T> = { mail: T; id?: number };
+	if (item && on_delivery)
+		chat.queue.on_consumed(
+			item.id,
+			() => on_delivery('steer'),
+			() => on_delivery('failed'),
+		);
+	on_delivery?.(item ? 'queued' : 'failed');
+
+	return item;
+}
+
+type QueuedLetter<T> = {
+	mail: T;
+	id?: number;
+	on_delivery?: OnDelivery;
+};
 
 export class QueuedMail<T> {
 	#chat?: MailPort;
@@ -31,25 +50,47 @@ export class QueuedMail<T> {
 		);
 	}
 
-	deliver(mail: T, text: string, team?: Mail) {
-		const id = this.#chat && enqueue_mail(this.#chat, text, team)?.id;
-		this.#entries = [...this.pending, { mail, id }];
+	deliver(
+		mail: T,
+		text: string,
+		team?: Mail,
+		on_delivery?: OnDelivery,
+	) {
+		const id =
+			this.#chat &&
+			enqueue_mail(this.#chat, text, team, on_delivery)?.id;
+
+		if (!this.#chat) on_delivery?.('queued');
+		this.#entries = [...this.pending, { mail, id, on_delivery }];
 	}
 
-	take(matches?: (mail: T) => boolean) {
-		const taken: T[] = [];
+	detach(matches?: (mail: T) => boolean) {
+		const taken: QueuedLetter<T>[] = [];
 		const remaining: QueuedLetter<T>[] = [];
 
 		for (const entry of this.pending) {
 			if (matches && !matches(entry.mail)) remaining.push(entry);
 			else {
 				if (entry.id !== undefined) this.#chat?.queue.take(entry.id);
-				taken.push(entry.mail);
+				taken.push(entry);
 			}
 		}
 
 		this.#entries = remaining;
 
 		return taken;
+	}
+
+	interrupt = () => {
+		for (const { on_delivery } of this.detach())
+			on_delivery?.('unconfirmed');
+	};
+
+	take(matches?: (mail: T) => boolean) {
+		return this.detach(matches).map(({ mail, on_delivery }) => {
+			on_delivery?.('inbox');
+
+			return mail;
+		});
 	}
 }

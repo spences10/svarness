@@ -4,9 +4,14 @@
 		type Attachment,
 	} from '@svarness/app/composer/attachments';
 	import type { Conversation } from '@svarness/core';
+	import {
+		clip_line,
+		queue_rows,
+		type MentionTarget,
+		type Theme,
+	} from '@svarness/presentation';
 	import MentionSummary from '@svarness/ui/mention-summary.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
-	import { queue_rows, type Theme } from '@svarness/presentation';
 	import { use_dimensions } from '../dimensions.ts';
 	import Text from '../primitives/text.svelte';
 
@@ -15,11 +20,13 @@
 		error,
 		chips,
 		draft,
+		address,
 		chat,
 		onedit,
 		onremove,
 	}: {
 		draft: string;
+		address?: MentionTarget;
 		theme: Theme;
 		error: string;
 		chips: readonly Attachment[];
@@ -31,6 +38,15 @@
 	const dimensions = use_dimensions();
 </script>
 
+{#if address}
+	<Text
+		fg={theme.accent}
+		content={clip_line(
+			`To · ${address.kind} · ${address.name} · ${address.detail}`,
+			dimensions.width - 6,
+		)}
+	/>
+{/if}
 {#if draft}<MentionSummary
 		{draft}
 		width={dimensions.width}

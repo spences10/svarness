@@ -1,7 +1,11 @@
-import type { ChatMessage, ChatModel } from '@svarness/domain';
+import type { ChatMessage, ChatModel, Mail } from '@svarness/domain';
 import type { SavedModel } from '@svarness/history';
-import { observe_model } from '@svarness/observability';
-import type { Agent, ModelFor } from '@svarness/team';
+import { observe_mail, observe_model } from '@svarness/observability';
+import {
+	coordinator as coordinator_name,
+	type Agent,
+	type ModelFor,
+} from '@svarness/team';
 import { randomUUID } from 'node:crypto';
 import {
 	save_telemetry,
@@ -26,14 +30,48 @@ type OpenAgentModel = (
 	session: () => string,
 ) => { model: ChatModel; selection: SavedModel };
 
-export function create_agent_sessions(
+function recording_mail(
 	{ stores, workspace, session }: AgentRecording,
-	find: (name: string) => Agent | undefined,
+	session_of: (name: string) => string | undefined,
 ) {
-	const entries = new Map<string, RecordedAgent>();
+	const record = observe_mail(
+		{
+			workspace,
+			record_delivery: stores.observability?.record_delivery,
+		},
+		'team',
+		session_of,
+	);
 
-	const saved = new Map<string, ChatMessage[]>();
-	const waiting = new Set<string>();
+	const pending = new Map<string, Mail>();
+	const { mailbox } = stores.history;
+
+	function save(mail: Mail, delivery?: Mail['deliveries'][number]) {
+		const id = session();
+
+		if (id && mailbox.save(workspace, id, mail))
+			pending.delete(mail.id);
+		else pending.set(mail.id, mail);
+
+		if (id && delivery)
+			record(id, mail, delivery.recipient, delivery.outcome);
+	}
+
+	return {
+		load() {
+			const id = session();
+
+			return id ? mailbox.load(workspace, id) : [];
+		},
+		save,
+		flush() {
+			for (const mail of pending.values()) save(mail);
+		},
+	};
+}
+
+function agent_entries(session: AgentRecording['session']) {
+	const entries = new Map<string, RecordedAgent>();
 
 	const entry = (name: string) => {
 		let found = entries.get(name);
@@ -46,6 +84,25 @@ export function create_agent_sessions(
 
 		return found;
 	};
+
+	return { entry, entries };
+}
+
+export function create_agent_sessions(
+	record: AgentRecording,
+	find: (name: string) => Agent | undefined,
+) {
+	const { stores, workspace, session } = record;
+	const { entry, entries } = agent_entries(session);
+
+	const saved = new Map<string, ChatMessage[]>();
+	const waiting = new Set<string>();
+
+	const mail_history = recording_mail(record, (name) => {
+		if (name === coordinator_name) return session();
+
+		if (find(name)) return entry(name).id;
+	});
 
 	function save(name: string) {
 		const agent = find(name);
@@ -89,10 +146,13 @@ export function create_agent_sessions(
 	}
 
 	const saved_coordinator = () => {
+		mail_history.flush();
+
 		for (const name of waiting) if (save(name)) waiting.delete(name);
 	};
 
 	return {
+		mail_history,
 		model_for:
 			(open: OpenAgentModel): ModelFor =>
 			(agent) => {

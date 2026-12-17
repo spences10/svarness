@@ -1,5 +1,24 @@
 export type MentionListing = { entries: string[]; omitted: boolean };
 
+export type MentionTarget = {
+	name: string;
+	kind: string;
+	detail: string;
+} & (
+	| { command: string }
+	| { send: (body: string) => Promise<string> }
+);
+
+export type MentionProvider = {
+	command: string;
+	title: string;
+	scoped_title: string;
+	targets(
+		scoped: boolean,
+		signal: AbortSignal,
+	): Promise<MentionTarget[]>;
+};
+
 export type MentionSource = {
 	list_files(
 		directory: string,
@@ -36,7 +55,9 @@ export function mention_index(entries: readonly string[]) {
 	});
 }
 
-type Entry = ReturnType<typeof mention_index>[number];
+type Entry = ReturnType<typeof mention_index>[number] & {
+	target?: MentionTarget;
+};
 
 function fuzzy_score(
 	text: string,
@@ -93,10 +114,25 @@ export function mention_results(
 	index: readonly Entry[],
 	filter: string,
 	recent: readonly string[],
+	targets: readonly MentionTarget[] = [],
 ) {
 	const query = filter.toLowerCase();
 	const order = new Map(recent.map((path, i) => [path, i]));
 	const hits = [];
+
+	for (const target of targets) {
+		const entry: Entry = {
+			name: target.name,
+			path: target.name,
+			folder: false,
+			parent: '',
+			target,
+		};
+
+		const match = query ? rank(entry, query) : { tier: 1, score: 0 };
+
+		if (match) hits.push({ entry, ...match, recency: 0 });
+	}
 
 	for (const entry of index) {
 		const at = order.get(entry.path);
@@ -159,6 +195,19 @@ export function mention_line(entry: Entry, query: string) {
 		bare ? 0 : entry.parent.toLowerCase().length,
 		false,
 	);
+
+	if (entry.target) {
+		runs.unshift({
+			text: entry.target.kind + ' · ',
+			hit: false,
+			muted: true,
+		});
+		runs.push({
+			text: '  ' + entry.target.detail,
+			hit: false,
+			muted: true,
+		});
+	}
 
 	if (entry.parent) {
 		runs.push({ text: '  ', hit: false, muted: true });

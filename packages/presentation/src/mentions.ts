@@ -1,3 +1,5 @@
+import type { MentionTarget } from './mention-search.ts';
+
 function* tokens(text: string) {
 	for (const match of text.matchAll(
 		/(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"]*)/gu,
@@ -22,16 +24,23 @@ export type Mention = {
 	end: number;
 	directory: string;
 	query: string;
+	scoped?: boolean;
 };
 
 export function mention_at(
 	draft: string,
 	caret: number,
+	mention_command?: string,
 ): Mention | undefined {
-	if (draft.trimStart().startsWith('/')) return;
+	const command = draft.trimStart().startsWith('/');
+
+	if (command && !mention_command) return;
 
 	for (const { start, end } of tokens(draft)) {
 		if (caret <= start || caret > end) continue;
+
+		if (command && draft.slice(0, start).trim() !== mention_command)
+			return;
 		const prefix = draft.slice(start + 1, caret);
 
 		if (closed(prefix)) return;
@@ -43,8 +52,33 @@ export function mention_at(
 			end,
 			directory: path.slice(0, split),
 			query: path.slice(split),
+			...(command && { scoped: true }),
 		};
 	}
+}
+
+export const mention_token = (name: string) =>
+	'@' + (/[\s"]/.test(name) ? JSON.stringify(name) : name);
+
+export function address_draft(
+	draft: string,
+	mention: Mention,
+	target: MentionTarget,
+) {
+	const head = mention.scoped
+		? ''
+		: draft.slice(0, mention.start).trimStart();
+
+	const prefix =
+		'command' in target
+			? target.command + ' @' + target.name + ' '
+			: mention_token(target.name) + ' ';
+
+	return {
+		prefix,
+		text: prefix + head + draft.slice(mention.end).trimStart(),
+		caret: prefix.length + head.length,
+	};
 }
 
 export function insert_mention(
@@ -54,13 +88,12 @@ export function insert_mention(
 	browse: boolean,
 ) {
 	const path = mention.directory + entry;
-	const quoted = /[\s"]/.test(path);
-	const token = '@' + (quoted ? JSON.stringify(path) : path);
+	const token = mention_token(path);
 	const suffix = draft.slice(mention.end);
 	const space = !browse && !/^\s/.test(suffix) ? ' ' : '';
 	let shift = 0;
 
-	if (browse && quoted) shift = -1;
+	if (browse && token.startsWith('@"')) shift = -1;
 	else if (!browse && (space || suffix.startsWith(' '))) shift = 1;
 
 	return {

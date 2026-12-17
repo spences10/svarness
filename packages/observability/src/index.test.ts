@@ -76,7 +76,7 @@ test('creates the tables and views, and records the schema version', () => {
 			db,
 			"SELECT version FROM schema_versions WHERE module = 'observability'",
 		),
-	).toEqual([{ version: 4 }]);
+	).toEqual([{ version: 5 }]);
 });
 
 test('opening twice keeps the rows', () => {
@@ -84,6 +84,42 @@ test('opening twice keeps the rows', () => {
 	store.record(where, 0, tool_end());
 	open_observability(db, { redact });
 	expect(rows(db)).toHaveLength(1);
+});
+
+test('deliveries stay scoped to the reporting session and follow retention', () => {
+	let time = 1;
+	const { store } = open({ days: 1, events: 2, now: () => time++ });
+	const other = { ...where, session_id: 'other' };
+
+	const row = {
+		...where,
+		channel: 'team',
+		message_id: 'm1',
+		sender: 'a',
+		recipient: 'b',
+		kind: 'question',
+		outcome: 'steer',
+	} as const;
+
+	store.record_delivery(row);
+	store.record_delivery({ ...row, ...other });
+	store.record_delivery({
+		...row,
+		...other,
+		sender: 'b',
+		recipient: 'a',
+		message_id: 'm2',
+		kind: 'message',
+		reply_to: 'm1',
+	});
+	expect(store.delivery_report(where).unanswered).toBe(1);
+	expect(store.delivery_report(other).unanswered).toBe(0);
+	store.prune();
+	expect(store.delivery_report(where).deliveries).toEqual([]);
+	expect(store.delivery_report(other).deliveries).toHaveLength(2);
+	time += 86_400_000;
+	store.prune();
+	expect(store.delivery_report(other).deliveries).toEqual([]);
 });
 
 test('a failing tool call keeps its arguments and error text', () => {

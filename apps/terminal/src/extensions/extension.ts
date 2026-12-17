@@ -2,11 +2,13 @@ import type { AppServices } from '@svarness/app/services';
 import type { Conversation } from '@svarness/core';
 import type {
 	ExtensionComposer,
+	ExtensionFeed,
 	ExtensionPrompt,
 } from '@svarness/domain/extension-api';
 import type { Theme } from '@svarness/presentation';
 import type { Component } from 'svelte';
 import * as v from 'valibot';
+import Feed from './feed.svelte';
 import Prompt from './prompt.svelte';
 
 export type ExtensionHost = {
@@ -50,6 +52,14 @@ const panel_text = {
 };
 
 const prompt_spec = v.variant('kind', [
+	v.object({
+		kind: v.literal('feed'),
+		title: v.string(),
+		empty: optional_text,
+		subscribe: v.custom<ExtensionFeed['subscribe']>((value) =>
+			v.is(v.function(), value),
+		),
+	}),
 	v.object({ ...panel_text, kind: v.literal('busy') }),
 	v.object({
 		...panel_text,
@@ -92,8 +102,12 @@ export function prompt_user(
 
 		if (!parsed.success) throw new Error('Invalid extension panel.');
 
+		const data = parsed.output;
+
 		const panel = open(
-			extension_panel(Prompt, { spec: parsed.output, answer }),
+			data.kind === 'feed'
+				? extension_panel(Feed, { spec: data, answer })
+				: extension_panel(Prompt, { spec: data, answer }),
 		);
 
 		signal.addEventListener('abort', abort, { once: true });

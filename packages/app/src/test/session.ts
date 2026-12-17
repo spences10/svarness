@@ -16,8 +16,9 @@ export function open_test_session(
 	model: ChatModel = { async reply() {} },
 	auto_name = () => true,
 	shell?: CommandRunner,
+	database = ':memory:',
 ) {
-	const db = open_database(':memory:');
+	const db = open_database(database);
 	const stores = open_session_stores(db, auto_name, (text) => text);
 	const { observability } = stores;
 
