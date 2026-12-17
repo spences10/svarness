@@ -595,6 +595,19 @@ scopes names to a loose file's absolute path or an installed package's
 its scope. This does not isolate code running as you. The
 [log redactor](../packages/app/src/observe.ts) reads stored values.
 
+## Mask runtime credentials in logs
+
+For credentials held outside `ctx.secrets`, use
+`const stop = api.register_redactions(() => [token])`. The
+[log redactor](../packages/app/src/observe.ts) calls the reader
+synchronously, without arguments, once per snapshot. Return current
+values, not file paths. The [same value requirements](#store-a-secret)
+apply. The host ignores reader errors without logging them.
+
+Call `stop()` to unregister.
+[Unloading](../apps/terminal/src/extensions/user/registry.ts) removes
+the reader. This masks logs, not what the model receives.
+
 ## Handle tools and results
 
 - `api.on('tool_call', handler)` runs before a tool, including a

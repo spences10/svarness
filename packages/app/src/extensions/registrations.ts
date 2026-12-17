@@ -22,6 +22,7 @@ import {
 	duplicate_command,
 	registered_command,
 } from './registered-command.ts';
+import { ExtensionRedactions } from './credentials.ts';
 import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
 import type { create_workflow } from './workflow.ts';
@@ -42,6 +43,7 @@ export class FileRegistrations {
 	readonly file: string;
 	readonly #published: readonly FileRegistrations[];
 	readonly tools: RegisteredTools;
+	readonly redactions = new ExtensionRedactions();
 	team?: TeamSlot;
 	messaging?: ExtensionMessagingProvider;
 	#replay?: ExtensionApi['replay'];

@@ -403,6 +403,7 @@ export type ExtensionApi = {
 	on(event: 'tool_result', handler: ToolResultHandler): void;
 	on(event: 'files_changed', handler: FilesChangedHandler): void;
 	on_dispose(handler: () => void): void;
+	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
 	readonly replay?: ExtensionReplay;

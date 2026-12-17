@@ -33,34 +33,78 @@ export function known_value_forms(
 	return [...forms].sort((left, right) => right.length - left.length);
 }
 
-type KnownForms = { key: string; pattern?: RegExp };
+type KnownForms = { key: string; forms: string[]; pattern?: RegExp };
 
-let cached: KnownForms = { key: '' };
+let cached: KnownForms = { key: '', forms: [] };
 
-function forms_pattern(values: readonly string[]) {
+function known_forms(values: readonly string[]) {
 	const key = JSON.stringify(values);
 
 	if (cached.key !== key) {
 		const forms = known_value_forms(values);
-		cached = {
-			key,
-			pattern: forms.length
-				? new RegExp(forms.map(escape_regexp).join('|'), 'g')
-				: undefined,
-		};
+		cached = { key, forms };
+
+		if (forms.length) {
+			try {
+				cached.pattern = new RegExp(
+					forms.map(escape_regexp).join('|'),
+					'g',
+				);
+			} catch {
+				// A size error can contain every credential in the pattern.
+			}
+		}
 	}
 
-	return cached.pattern;
+	return cached;
+}
+
+function* known_matches(text: string, known: KnownForms) {
+	const { pattern, forms } = known;
+	let offset = 0;
+
+	if (pattern) {
+		pattern.lastIndex = 0;
+
+		try {
+			for (
+				let match = pattern.exec(text);
+				match;
+				match = pattern.exec(text)
+			) {
+				offset = match.index + 1;
+				pattern.lastIndex = offset;
+				yield [match.index, match.index + match[0].length];
+			}
+
+			return;
+		} catch {
+			// Engines may defer compilation until the first match.
+			known.pattern = undefined;
+		}
+	}
+
+	// Like the pattern, keep the longest match at each start, including overlaps.
+	const ends = new Map<number, number>();
+
+	for (const form of forms)
+		for (
+			let start = text.indexOf(form, offset);
+			start !== -1;
+			start = text.indexOf(form, start + 1)
+		)
+			if (!ends.has(start)) ends.set(start, start + form.length);
+
+	yield* [...ends].sort(([left], [right]) => left - right);
 }
 
 export function find_known_value_spans(
 	text: string,
 	values: readonly string[],
 ): RedactionSpan[] {
-	const pattern = forms_pattern(values);
+	const known = known_forms(values);
 
-	if (!pattern) return [];
-	pattern.lastIndex = 0;
+	if (!known.forms.length) return [];
 
 	const markers = [...text.matchAll(marker_pattern)].map((match) => ({
 		start: match.index,
@@ -70,15 +114,7 @@ export function find_known_value_spans(
 	const spans: RedactionSpan[] = [];
 	let marker_index = 0;
 
-	for (
-		let match = pattern.exec(text);
-		match;
-		match = pattern.exec(text)
-	) {
-		const start = match.index;
-		const end = start + match[0].length;
-		pattern.lastIndex = start + 1;
-
+	for (const [start, end] of known_matches(text, known)) {
 		while (
 			marker_index < markers.length &&
 			markers[marker_index].end <= start

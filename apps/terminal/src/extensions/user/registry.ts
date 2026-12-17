@@ -145,6 +145,12 @@ export class UserExtensions {
 		});
 	}
 
+	get redactions() {
+		if (this.signal.aborted) return [];
+
+		return this.#files.flatMap((file) => file.redactions.values());
+	}
+
 	get skill_dirs() {
 		return [...new Set(this.#registered((f) => f.skill_dirs))];
 	}
@@ -206,7 +212,9 @@ export class UserExtensions {
 		}
 	}
 
-	#release({ file, cleanup }: FileRegistrations) {
+	#release({ file, cleanup, redactions }: FileRegistrations) {
+		redactions.clear();
+
 		for (const stop of cleanup.splice(0))
 			void this.#deliver(file, 'cleanup', stop);
 	}
@@ -363,6 +371,8 @@ export class UserExtensions {
 
 				if (!active()) this.#release(file);
 			},
+			register_redactions: (read) =>
+				active() ? file.redactions.register(read) : () => {},
 			...resources,
 			get replay() {
 				return active() ? file.replay(open_replay) : undefined;

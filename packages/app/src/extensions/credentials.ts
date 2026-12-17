@@ -1,4 +1,5 @@
 import type {
+	ExtensionApi,
 	ExtensionPrivateFile,
 	ExtensionSecrets,
 } from '@svarness/domain/extension-api';
@@ -52,6 +53,51 @@ const secret_value = v.pipe(
 	v.regex(/\S/),
 	v.minLength(min_known_length),
 );
+
+type ReadSecrets = Parameters<ExtensionApi['register_redactions']>[0];
+
+export class ExtensionRedactions {
+	readonly #readers = new Set<ReadSecrets>();
+
+	register(read: ReadSecrets) {
+		const entry = () => read();
+		this.#readers.add(entry);
+
+		return () => {
+			this.#readers.delete(entry);
+		};
+	}
+
+	clear() {
+		this.#readers.clear();
+	}
+
+	values() {
+		const secrets: string[] = [];
+		const readers = [...this.#readers];
+
+		for (const read of readers) {
+			if (!this.#readers.has(read)) continue;
+
+			try {
+				const values = read();
+
+				if (!Array.isArray(values)) {
+					// A JS extension may return a rejecting promise by mistake.
+					void Promise.resolve(values).catch(() => {});
+					continue;
+				}
+
+				for (const value of values)
+					if (v.is(secret_value, value)) secrets.push(value);
+			} catch {
+				// Reader errors may contain credentials.
+			}
+		}
+
+		return secrets;
+	}
+}
 
 const secret_entries = v.pipe(
 	v.string(),
