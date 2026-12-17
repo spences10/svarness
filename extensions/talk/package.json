@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/talk",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Voice input and the hold-Space shortcut. Configure dictation with /talk setup.",
 	"keywords": [
 		"svarness",

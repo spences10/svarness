@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/ask-user-tool",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Let the model ask you a question during a reply.",
 	"keywords": [
 		"svarness",
