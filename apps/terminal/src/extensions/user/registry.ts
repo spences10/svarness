@@ -15,10 +15,8 @@ import type {
 	ExtensionContext,
 	ExtensionKeyEvent,
 } from '@svarness/domain/extension-api';
-import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
 import { destructive_reason, redact_text } from '@svarness/local';
 import type { Theme } from '@svarness/presentation';
-import { validate_sandbox_providers } from '@svarness/sandbox';
 import { createSubscriber } from 'svelte/reactivity';
 import * as v from 'valibot';
 
@@ -49,9 +47,7 @@ export class UserExtensions {
 		};
 	});
 	add_themes?: (registered: readonly Theme[]) => void;
-	add_providers?: (
-		entries: readonly ExtensionSandboxProvider[],
-	) => () => void;
+	managing_sandboxes = false;
 	ui?: (
 		source: string,
 		signal: AbortSignal,
@@ -205,13 +201,7 @@ export class UserExtensions {
 
 			if (this.signal.aborted) return;
 
-			file.check();
-
-			if (file.providers.length) {
-				if (this.add_providers)
-					file.cleanup.push(this.add_providers(file.providers));
-				else validate_sandbox_providers(file.providers);
-			}
+			file.check(this.managing_sandboxes);
 
 			if (file.palettes.length) this.add_themes?.(file.palettes);
 
@@ -302,6 +292,8 @@ export class UserExtensions {
 				if (!active()) this.#release(file);
 			},
 			...file.resources(owned, starting),
+			sandbox_providers: () =>
+				active() ? this.#registered((f) => f.providers) : [],
 			register_setting,
 			register_tool: (tool) => update([tool], true),
 			register_tools: (tools) => update(tools),

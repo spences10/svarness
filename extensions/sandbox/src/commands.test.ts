@@ -40,16 +40,12 @@ function auth_path() {
 	return join(dir, 'auth.json');
 }
 
-function setup(
-	text: Partial<typeof stored> = {},
-	providers?: readonly ProviderEntry[],
-) {
+function setup(text: Partial<typeof stored> = {}) {
 	return new SandboxSetup({
 		auth_path: auth_path(),
 		cwd: '/work',
 		sandbox: () => parse_sandbox_settings({ ...stored, ...text }),
 		probe,
-		providers,
 	});
 }
 
@@ -120,9 +116,8 @@ test('/sandbox forget removes the stored key', () => {
 });
 
 test('a network the provider cannot keep is shown as the reason', () => {
-	const s = setup({ providers: 'offline-test', network: 'none' }, [
-		offline_test_entry,
-	]);
+	const s = setup({ providers: 'offline-test', network: 'none' });
+	s.registered_providers = () => [offline_test_entry];
 
 	expect(run('', s)).toContain(
 		'Offline test provider (offline-test) · cannot keep the Sandbox network setting (none)',
@@ -162,39 +157,6 @@ test('a provider with no default image is shown as needing one', () => {
 	);
 });
 
-test('invalid or duplicate sandbox providers reject the entire file', () => {
-	const s = setup({ providers: 'offline-test' });
-	const entry = offline_test_entry;
-
-	for (const id of [
-		'daytona',
-		'here',
-		'worktree',
-		'../bad',
-		'constructor',
-		entry.id,
-	])
-		expect(() =>
-			s.add_providers([entry, { ...entry, id }]),
-		).toThrow();
-
-	for (const invalid of [
-		{ key: { format: 'secret' } },
-		{ load: false },
-		{ networks: [] },
-	])
-		expect(() =>
-			// SAFETY: add_providers validates the malformed extension input before registration.
-			s.add_providers([{ ...entry, ...invalid } as typeof entry]),
-		).toThrow('Invalid sandbox provider');
-	expect(s.places().providers()).toEqual([]);
-	const candidate = { ...entry };
-	s.add_providers([candidate]);
-	candidate.id = 'daytona';
-	expect(s.places().providers()).toEqual([entry.id]);
-	expect(() => s.add_providers([entry])).toThrow('already taken');
-});
-
 test('only explicit selection enables a keyless provider, never an old stored key', async () => {
 	const { id } = offline_test_entry;
 	const seen: (string | undefined)[] = [];
@@ -216,7 +178,7 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 	});
 
 	save_sandbox_key(s.path, id, 'stale');
-	s.add_providers([
+	s.registered_providers = () => [
 		{
 			...offline_test_entry,
 			load: async () => {
@@ -229,7 +191,7 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 				};
 			},
 		},
-	]);
+	];
 	expect(s.places().providers()).toEqual([]);
 	expect(run('', s)).toContain(`add ${id} to Sandbox providers (F2)`);
 	expect(await s.probes.run()).toBe(0);

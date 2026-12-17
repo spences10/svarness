@@ -14,6 +14,7 @@ export function sandbox_registration(
 		});
 
 		if (!setup) return;
+		setup.registered_providers = () => api.sandbox_providers();
 
 		api.on('ready', async ({ ui, signal }) => {
 			const session = setup.session();

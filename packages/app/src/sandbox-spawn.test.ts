@@ -44,7 +44,7 @@ const setup = new SandboxSetup({
 	sandbox: () => parse_sandbox_settings(stored),
 });
 
-setup.add_providers([offline_test_entry]);
+setup.registered_providers = () => [offline_test_entry];
 
 const refused = () => {
 	throw new Error('The parent’s port was used.');
@@ -219,18 +219,17 @@ test('reload can recover a registered provider after hand-back failed, without a
 
 	const places = reloaded.places();
 	expect(places.providers()).toEqual([]);
-	reloaded.add_providers([offline_test_entry]);
+	const providers = [offline_test_entry];
+	reloaded.registered_providers = () => providers;
 	expect(places.providers()).toEqual(['offline-test']);
-	reloaded.add_providers([
-		{
-			...offline_test_entry,
-			id: 'broken',
-			label: 'Broken',
-			load: async () => {
-				throw new Error('Missing SDK');
-			},
+	providers.push({
+		...offline_test_entry,
+		id: 'broken',
+		label: 'Broken',
+		load: async () => {
+			throw new Error('Missing SDK');
 		},
-	]);
+	});
 	const { sandboxes, failed } = await reloaded.left_over();
 	expect(failed).toEqual([{ label: 'Broken', error: 'Missing SDK' }]);
 	expect(sandboxes).toMatchObject([

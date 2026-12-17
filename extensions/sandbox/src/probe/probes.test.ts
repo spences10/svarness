@@ -37,7 +37,7 @@ test('a request made while probing goes round again with the settings then', asy
 		folder: dir,
 		keys: () => ({}),
 		settings: () => parse_sandbox_settings(stored),
-		entries: [offline_test_entry],
+		entries: () => [offline_test_entry],
 		probe: async (_entry, { image }) => {
 			seen.push(image);
 			await gate;

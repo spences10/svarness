@@ -1,6 +1,6 @@
 import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
+import { sandbox_providers } from '@svarness/sandbox';
 import * as v from 'valibot';
-import { sandbox_providers, type ProviderEntry } from './index.ts';
 
 const provider_text = v.pipe(v.string(), v.trim(), v.nonEmpty());
 
@@ -23,13 +23,14 @@ const registration = v.object({
 	load: v.function(),
 });
 
-export function validate_sandbox_providers(
+export function registered_providers(
 	inputs: readonly ExtensionSandboxProvider[],
-	existing: readonly ProviderEntry[] = sandbox_providers,
+	existing: readonly ExtensionSandboxProvider[],
 ): ExtensionSandboxProvider[] {
 	const taken = new Set([
 		'here',
 		'worktree',
+		...sandbox_providers.map((e) => e.id),
 		...existing.map((e) => e.id),
 	]);
 
@@ -48,10 +49,11 @@ export function validate_sandbox_providers(
 			);
 		taken.add(id);
 
-		return {
+		return Object.freeze({
 			...parsed.output,
+			networks: Object.freeze(parsed.output.networks),
 			check_sites: input.check_sites.bind(input),
 			load: input.load.bind(input),
-		};
+		});
 	});
 }

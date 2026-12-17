@@ -202,10 +202,8 @@ function start(
 
 	if (enabled(sandbox)) {
 		if (live) {
-			const setup = services.sandbox ?? new SandboxSetup(live);
-			runtime.sandbox = setup;
-			slot.found.add_providers = (entries) =>
-				setup.add_providers(entries);
+			runtime.sandbox = services.sandbox ?? new SandboxSetup(live);
+			slot.found.managing_sandboxes = true;
 		}
 
 		register(sandbox, sandbox_registration(runtime.sandbox));
