@@ -1,3 +1,4 @@
+import type { SandboxSettingsText } from 'svarness';
 import {
 	probe_schedules,
 	type ProbeSchedule,
@@ -15,17 +16,6 @@ export type SandboxSettings = {
 	limit: number;
 	probe: ProbeSchedule;
 	longest_life_ms?: number;
-};
-
-export type SandboxSettingsText = {
-	providers: string;
-	images: string;
-	size: string;
-	network: string;
-	sites: string;
-	limit: string;
-	life: string;
-	probe: string;
 };
 
 const sizes: readonly SandboxSize[] = ['default', '1', '2', '4', '8'];

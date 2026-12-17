@@ -1,4 +1,10 @@
-import type { ExtensionSandboxProvider } from './extension-sandbox.js';
+import type {
+	ExtensionSandboxProvider,
+	SandboxHost,
+	SandboxManager,
+} from './extension-sandbox.js';
+
+export type * from './extension-agents.js';
 
 export type * from './extension-sandbox.js';
 
@@ -373,11 +379,25 @@ export type ExtensionApi = {
 	): void;
 	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
 	sandbox_providers(): readonly ExtensionSandboxProvider[];
+	register_sandbox_manager(
+		create: (host: SandboxHost) => SandboxManager,
+	): void;
 	register_theme(theme: ExtensionTheme): void;
 	register_skills(path: string): void;
 	helpers: {
 		form: ExtensionForm;
 		private_file(path: string): ExtensionPrivateFile;
+		fetch_no_idle_timeout(
+			input: string | URL | Request,
+			init?: RequestInit,
+		): Promise<Response>;
+		inside(path: string, root: string): boolean;
+		git_identity(cwd: string): Promise<{
+			name: string;
+			email: string;
+			args: readonly string[];
+			note?: string;
+		}>;
 		diagnostics_report(
 			counts: DiagnosticCounts,
 			sections: DiagnosticSections,

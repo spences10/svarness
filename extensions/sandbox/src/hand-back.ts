@@ -3,6 +3,7 @@ import {
 	repository_top,
 	run_git,
 	sandbox_git,
+	type GitHelpers,
 } from './git.ts';
 import type { HandIn } from './hand-in.ts';
 import { read_sandbox_file, shell_step } from './transfer.ts';
@@ -12,6 +13,7 @@ import { user_folder } from './user-context.ts';
 export const max_patch_bytes = 64 * 1024 * 1024;
 
 export type HandBackInput = {
+	helpers: GitHelpers;
 	repo: string;
 	sandbox: Sandbox;
 	hand_in: Pick<HandIn, 'base' | 'baseline'>;
@@ -50,17 +52,18 @@ async function download_patch(
 	);
 }
 
-function commit_patch(
+async function commit_patch(
 	top: string,
-	base: string,
 	patch: Uint8Array,
-	name: string,
-	signal?: AbortSignal,
+	{ helpers, hand_in, name, signal }: HandBackInput,
 ) {
+	const identity = await helpers.git_identity(top);
+
 	return commit_index(
 		top,
-		base,
+		hand_in.base,
 		`Changes from agent ${name}`,
+		identity.args,
 		async (env) => {
 			await run_git(top, ['apply', '--cached', '--binary', '-'], {
 				env,
@@ -101,7 +104,7 @@ export async function hand_back(
 	);
 
 	const commit = patch.length
-		? await commit_patch(top, hand_in.base, patch, name, signal)
+		? await commit_patch(top, patch, input)
 		: hand_in.base;
 
 	await run_git(top, [

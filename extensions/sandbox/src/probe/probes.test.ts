@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { parse_sandbox_settings } from '../setup/settings.ts';
 import { offline_test_entry } from '../testing/offline-provider.ts';
-import { Probes } from './probes.svelte.ts';
+import { Probes } from './probes.ts';
 
 const dirs: string[] = [];
 

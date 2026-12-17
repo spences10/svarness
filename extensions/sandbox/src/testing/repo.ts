@@ -1,6 +1,18 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { run_git } from '../git.ts';
+import { dirname, join, sep } from 'node:path';
+import { run_git, type GitHelpers } from '../git.ts';
+
+export const git_helpers: GitHelpers = {
+	inside: (path, root) =>
+		path === root || path.startsWith(root + sep),
+	async git_identity(repo) {
+		return {
+			name: (await run_git(repo, ['config', 'user.name'])).trim(),
+			email: (await run_git(repo, ['config', 'user.email'])).trim(),
+			args: [],
+		};
+	},
+};
 
 export async function put(
 	repo: string,

@@ -159,10 +159,10 @@ test('the model is told nothing when no provider is ready', () => {
 	expect(
 		sandbox_text(
 			sandbox_plan({ keyed: 'k1' }, settings, [keyed]).ready,
+		).startsWith(
+			"Sandbox providers an agent can run in: keyed (Keyed; network: open (the provider's default access); image snap, not probed: what it has is unknown, so check before assuming a tool).",
 		),
-	).toStartWith(
-		"Sandbox providers an agent can run in: keyed (Keyed; network: open (the provider's default access); image snap, not probed: what it has is unknown, so check before assuming a tool).",
-	);
+	).toBe(true);
 });
 
 test('the selectable providers are all remote, and the model is told so', () => {

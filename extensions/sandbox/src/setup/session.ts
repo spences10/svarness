@@ -1,15 +1,16 @@
 import type {
 	ExtensionApi,
 	ExtensionPrivateFile,
-} from '@svarness/domain/extension-api';
-import type { SandboxUserFiles } from '@svarness/domain/extension-sandbox';
+	SandboxUserFiles,
+} from 'svarness';
 import { dirname, join } from 'node:path';
 import {
 	open_sandbox_workspace,
 	recover_sandbox,
 	type Recovered,
 } from '../agent-workspace.ts';
-import { Probes } from '../probe/probes.svelte.ts';
+import type { GitHelpers } from '../git.ts';
+import { Probes } from '../probe/probes.ts';
 import { sandbox_probes_path } from '../probe/results.ts';
 import type { ProbeRun } from '../probe/run.ts';
 import {
@@ -49,28 +50,35 @@ export type Removed = {
 
 export type SandboxSession = {
 	session?: () => string | undefined;
-	sandbox?: () => SandboxSettings;
+	sandbox?: () => SandboxSettings | undefined;
 	sandbox_prompt?: () => boolean;
 };
 
 export class SandboxSetup {
 	readonly #file: ExtensionPrivateFile;
+	readonly #helpers: GitHelpers;
+	readonly #builtins: readonly ProviderEntry[];
 	readonly folder: string;
 	readonly owners: string;
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
-	readonly #settings?: () => SandboxSettings;
+	readonly #settings?: () => SandboxSettings | undefined;
 	registered_providers: ExtensionApi['sandbox_providers'] = () => [];
 	readonly prompt_left_over: () => boolean;
 
 	constructor(
 		live: SandboxSession & {
 			file: ExtensionPrivateFile;
+			helpers: GitHelpers;
+			builtins?: readonly ProviderEntry[];
+			changed?: () => void;
 			cwd: string;
 			probe?: ProbeRun['probe'];
 		},
 	) {
 		this.#file = live.file;
+		this.#helpers = live.helpers;
+		this.#builtins = live.builtins ?? sandbox_providers;
 		const config_dir = dirname(live.file.path);
 		this.folder = join(config_dir, 'sandboxes');
 		this.owners = join(config_dir, 'sandbox-owners');
@@ -84,6 +92,7 @@ export class SandboxSetup {
 			keys: () => this.keys(),
 			settings: () => this.#settings?.(),
 			probe: live.probe,
+			changed: live.changed,
 			entries: () => this.providers,
 		});
 
@@ -104,7 +113,7 @@ export class SandboxSetup {
 	}
 
 	get providers(): readonly ProviderEntry[] {
-		return [...sandbox_providers, ...this.registered_providers()];
+		return [...this.#builtins, ...this.registered_providers()];
 	}
 
 	readonly probes: Probes;
@@ -191,6 +200,7 @@ export class SandboxSetup {
 						this.#cwd,
 						built.provider,
 						name,
+						this.#helpers,
 						{
 							user_files,
 							image: found.options.image
@@ -273,7 +283,12 @@ export class SandboxSetup {
 		if ('reason' in built) return { ok: false, error: built.reason };
 
 		if (!sandbox.probe)
-			return recover_sandbox(this.#cwd, built.provider, sandbox);
+			return recover_sandbox(
+				this.#cwd,
+				built.provider,
+				sandbox,
+				this.#helpers,
+			);
 
 		try {
 			await built.provider.remove(sandbox.name);

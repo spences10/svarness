@@ -589,9 +589,6 @@ importers:
       '@svarness/rules':
         specifier: workspace:*
         version: link:../../packages/rules
-      '@svarness/sandbox':
-        specifier: workspace:*
-        version: link:../../extensions/sandbox
       '@svarness/settings':
         specifier: workspace:*
         version: link:../../packages/settings
@@ -750,29 +747,19 @@ importers:
         version: 1.10.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(playwright@1.66.0)(svelte@5.61.1)(typescript@7.0.2)(vitest@5.1.2)(yaml@2.9.1)
 
   extensions/sandbox:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@svarness/http':
-        specifier: workspace:*
-        version: link:../../packages/http
-      '@svarness/local':
-        specifier: workspace:*
-        version: link:../../packages/local
-      svelte:
-        specifier: 'catalog:'
-        version: 5.61.1
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.0.2)
     devDependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@svarness/model':
-        specifier: workspace:*
-        version: link:../../packages/model
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      valibot:
+        specifier: 1.6.0
+        version: 1.6.0(typescript@7.0.2)
+      vite-plus:
+        specifier: 1.10.0
+        version: 1.10.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(playwright@1.66.0)(svelte@5.61.1)(typescript@7.0.2)(vitest@5.1.2)(yaml@2.9.1)
 
   extensions/talk:
     devDependencies:
@@ -854,9 +841,6 @@ importers:
       '@svarness/rules':
         specifier: workspace:*
         version: link:../rules
-      '@svarness/sandbox':
-        specifier: workspace:*
-        version: link:../../extensions/sandbox
       '@svarness/settings':
         specifier: workspace:*
         version: link:../settings

@@ -1,8 +1,12 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
-import { find_provider, sandbox_providers } from './index.ts';
+import { expect, test, vi } from 'vite-plus/test';
+import {
+	builtin_providers,
+	find_provider,
+	sandbox_providers,
+} from './index.ts';
 
 test('every provider has a folder named by its id', () => {
 	for (const entry of sandbox_providers)
@@ -25,6 +29,46 @@ test.each(['fake', 'offline-test'])(
 		expect(find_provider(id)).toBeUndefined();
 	},
 );
+
+test('the lazy Daytona adapter uses the host sender only for commands and forwards cancellation', async () => {
+	using send = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+		Response.json({
+			id: 'id-1',
+			name: 'svarness-ada',
+			state: 'started',
+			toolboxProxyUrl: 'https://toolbox.example',
+		}),
+	);
+
+	const controller = new AbortController();
+
+	const entries = builtin_providers(async (url, init) => {
+		const request = new Request(url, init);
+
+		expect(request.url).toBe(
+			'https://toolbox.example/id-1/process/execute',
+		);
+		expect(request.headers.get('Authorization')).toBe(
+			'Bearer synthetic',
+		);
+		expect(await request.json()).toMatchObject({ timeout: 60 });
+		controller.abort();
+		request.signal.throwIfAborted();
+
+		return Response.json({});
+	});
+
+	const create = await entries
+		.find((entry) => entry.id === 'daytona')!
+		.load();
+
+	const provider = create({ folder: '.', key: 'synthetic' });
+
+	await expect(
+		provider.open('ada', controller.signal),
+	).rejects.toMatchObject({ name: 'AbortError' });
+	expect(send).toHaveBeenCalledTimes(1);
+});
 
 test.each(sandbox_providers)(
 	'$id loads its own adapter',

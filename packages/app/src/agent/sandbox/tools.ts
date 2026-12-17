@@ -1,3 +1,4 @@
+import type { SandboxRemote } from '@svarness/domain/extension-sandbox';
 import {
 	image_header_bytes,
 	type WorkspaceTools,
@@ -12,12 +13,11 @@ import {
 	run_view_script,
 	utf8_text,
 } from '@svarness/local';
-import { list_script, run_script, ScriptFailure } from './files.ts';
+import { list_script } from './files.ts';
 import { sandbox_paths } from './paths.ts';
-import type { Sandbox } from './types.ts';
 import { create_sandbox_writer } from './writer.ts';
 
-export function create_sandbox_tools(sandbox: Sandbox) {
+export function create_sandbox_tools(sandbox: SandboxRemote) {
 	const paths = sandbox_paths(sandbox);
 
 	function access<T>(
@@ -30,7 +30,8 @@ export function create_sandbox_tools(sandbox: Sandbox) {
 			try {
 				return await run(await paths.locate(path, signal));
 			} catch (error) {
-				if (!(error instanceof ScriptFailure)) throw error;
+				if (!(error instanceof Error && 'exit_code' in error))
+					throw error;
 
 				if (error.exit_code === 3) throw coded('ENOENT');
 
@@ -61,8 +62,7 @@ export function create_sandbox_tools(sandbox: Sandbox) {
 			),
 		read_image: (path, signal, detect) =>
 			access('read', path, signal, async (file) => {
-				const header = await run_script(
-					sandbox,
+				const header = await sandbox.file_script(
 					'[ -f "$1" ] || exit 0; head -c "$2" < "$1" | base64',
 					[file, String(image_header_bytes)],
 					signal,
@@ -76,8 +76,7 @@ export function create_sandbox_tools(sandbox: Sandbox) {
 			}),
 		list: (path, signal, options) =>
 			access('list', path, signal, async (directory) => {
-				const output = await run_script(
-					sandbox,
+				const output = await sandbox.file_script(
 					list_script,
 					[directory],
 					signal,

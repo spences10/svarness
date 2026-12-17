@@ -1,4 +1,4 @@
-import type { ExtensionPrivateFile } from '@svarness/domain/extension-api';
+import type { ExtensionPrivateFile } from 'svarness';
 import {
 	mkdtempDisposableSync,
 	readFileSync,

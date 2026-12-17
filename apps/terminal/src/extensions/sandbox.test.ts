@@ -1,5 +1,7 @@
-import { sandbox_name, SandboxSetup } from '@svarness/sandbox';
+import { sandbox_settings } from '@svarness/app/settings/sandbox-fields';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { until } from '@svarness/test-support';
+import { execFileSync } from 'node:child_process';
 import {
 	existsSync,
 	mkdirSync,
@@ -15,13 +17,91 @@ import {
 	render_extension,
 } from '../test/extensions.ts';
 import {
+	extensions,
 	MountedExtensions,
-	sandbox,
 	start_extensions,
 	user,
 } from './index.ts';
 
-function sandbox_screen(prompt = true) {
+const bundles = extensions.filter((item) => item.id === 'sandbox');
+const sandbox_test = test.runIf(bundles.length > 0);
+
+const source = new URL(
+	'../../../../extensions/sandbox/src/',
+	import.meta.url,
+);
+
+sandbox_test(
+	'an offline workspace survives manager unload and returns its changes',
+	async () => {
+		const { cwd } = extension_workspace();
+		const { auth_path } = extension_workspace();
+		const settings = new Settings();
+
+		const git = (...args: string[]) =>
+			execFileSync('git', args, { cwd, encoding: 'utf8' });
+
+		git('init', '-q', '-b', 'main');
+		git('config', 'user.name', 'Test');
+		git('config', 'user.email', 'offline@example.com');
+		git('config', 'commit.gpgsign', 'false');
+		git('commit', '-q', '--allow-empty', '-m', 'base');
+
+		const { user: slot } = start_extensions(
+			{ cwd, auth_path, sandbox: () => sandbox_settings(settings) },
+			bundles,
+		);
+
+		settings.sandbox = () => slot.found.sandbox;
+		await slot.ready;
+
+		const { offline_test_entry } = await import(
+			new URL('testing/offline-provider.ts', source).href
+		);
+
+		await slot.found.register((api) =>
+			api.register_sandbox_provider(offline_test_entry),
+		);
+		const manager = slot.found.sandbox!;
+		expect(() => settings.set('sandbox_images', 'bad')).toThrow(
+			'provider=image',
+		);
+		settings.set('sandbox_providers', 'offline-test');
+		settings.set('sandbox_images', 'offline-test=base');
+		manager.probe();
+		await until(() =>
+			manager.report().some((line) => line.includes('base · passed')),
+		);
+		const box = await manager.workspaces.open('offline-test', 'ada');
+
+		try {
+			expect(manager.time_of('ada')).toBeGreaterThanOrEqual(0);
+			slot.found.dispose();
+			expect(settings.sandbox()).toBeUndefined();
+			expect(existsSync(box.remote.root)).toBe(true);
+			await box.remote.write_file(
+				'note',
+				Buffer.from('still running'),
+			);
+		} finally {
+			await box.close();
+		}
+
+		expect(git('show', 'agents/ada:note')).toBe('still running');
+		expect(existsSync(box.remote.root)).toBe(false);
+		expect(manager.time_of('ada')).toBeGreaterThanOrEqual(0);
+	},
+);
+
+async function setup_prototype() {
+	const session = await import(
+		new URL('setup/session.ts', source).href
+	);
+
+	return session.SandboxSetup.prototype;
+}
+
+async function sandbox_screen(width: number, prompt = true) {
 	const workspace = extension_workspace();
 
 	const runtime = start_extensions(
@@ -30,47 +110,42 @@ function sandbox_screen(prompt = true) {
 			session: () => 'one',
 			sandbox_prompt: () => prompt,
 		},
-		[sandbox],
+		bundles,
 	);
+
+	await runtime.user.ready;
+	expect(runtime.user.found.failed).toEqual([]);
 
 	return {
 		path: join(workspace.cwd, 'sandboxes.json'),
-		open: (width: number) => render_extension(runtime, width),
+		...(await render_extension(runtime, width)),
 	};
 }
 
-test.each([60, 120])(
+sandbox_test.each([60, 120])(
 	'reload scopes the recovery picker; /sandbox clean does not (%i wide)',
 	async (width) => {
-		const { open } = sandbox_screen();
+		const setup = await setup_prototype();
+
+		const found = (agent: string) => ({
+			sandboxes: [
+				{ provider: 'daytona', label: 'Daytona', name: agent, agent },
+			],
+			failed: [],
+		});
 
 		using scans = vi
-			.spyOn(SandboxSetup.prototype, 'left_over')
-			.mockImplementation(async (session) => {
-				const agent = session === 'one' ? 'mine' : 'theirs';
+			.spyOn(setup, 'left_over')
+			.mockResolvedValueOnce(found('mine'))
+			.mockResolvedValueOnce(found('theirs'));
 
-				return {
-					sandboxes: [
-						{
-							provider: 'daytona',
-							label: 'Daytona',
-							name: agent,
-							agent,
-						},
-					],
-					failed: [],
-				};
-			});
+		using removal = vi.spyOn(setup, 'remove').mockResolvedValue({
+			deleted: 1,
+			branches: ['agents/theirs'],
+			kept: [],
+		});
 
-		using removal = vi
-			.spyOn(SandboxSetup.prototype, 'remove')
-			.mockResolvedValue({
-				deleted: 1,
-				branches: ['agents/theirs'],
-				kept: [],
-			});
-
-		const { frame, gone, keys } = await open(width);
+		const { frame, gone, keys } = await sandbox_screen(width);
 		await frame('delete mine');
 		keys.pressEscape();
 		await gone('delete mine');
@@ -84,33 +159,34 @@ test.each([60, 120])(
 			undefined,
 		]);
 		expect(removal).toHaveBeenCalledOnce();
-		expect(removal.mock.calls[0][0].map((s) => s.agent)).toEqual([
-			'theirs',
+		expect(removal).toHaveBeenCalledWith([
+			expect.objectContaining({ agent: 'theirs' }),
 		]);
 	},
 );
 
-test('the Left-over sandbox prompt setting stops the panel at start', async () => {
-	using scans = vi.spyOn(SandboxSetup.prototype, 'left_over');
+sandbox_test(
+	'the Left-over sandbox prompt setting stops the panel at start',
+	async () => {
+		const setup = await setup_prototype();
+		using scans = vi.spyOn(setup, 'left_over');
 
-	const mounted = async (prompt: boolean) => {
-		const { open } = sandbox_screen(prompt);
+		const mounted = async (prompt: boolean) => {
+			const { dispose } = await sandbox_screen(80, prompt);
+			await dispose();
+		};
 
-		const { dispose } = await open(80);
-		await dispose();
-	};
+		await mounted(false);
+		expect(scans).not.toHaveBeenCalled();
+		await mounted(true);
+		expect(scans).toHaveBeenCalledOnce();
+	},
+);
 
-	await mounted(false);
-	expect(scans).not.toHaveBeenCalled();
-	await mounted(true);
-	expect(scans).toHaveBeenCalledOnce();
-});
-
-test.each([60, 120])(
+sandbox_test.each([60, 120])(
 	'/sandbox key takes a key as dots and stores it (%i wide)',
 	async (width) => {
-		const { path, open } = sandbox_screen();
-		const { frame, keys } = await open(width);
+		const { path, frame, keys } = await sandbox_screen(width);
 		expect(existsSync(path)).toBe(false);
 		await keys.typeText('/sandbox key daytona');
 		keys.pressEnter();
@@ -132,31 +208,35 @@ test.each([60, 120])(
 	},
 );
 
-test('/sandbox refuses a linked credential file without changing it', async () => {
-	const workspace = extension_workspace();
-	const target = join(workspace.cwd, 'other.json');
+sandbox_test(
+	'/sandbox refuses a linked credential file without changing it',
+	async () => {
+		const workspace = extension_workspace();
+		const target = join(workspace.cwd, 'other.json');
 
-	const content = JSON.stringify({
-		keys: { daytona: 'synthetic-key' },
-	});
+		const content = JSON.stringify({
+			keys: { daytona: 'synthetic-key' },
+		});
 
-	writeFileSync(target, content);
-	symlinkSync(target, join(workspace.cwd, 'sandboxes.json'));
-	const slot = start_extensions(workspace, [sandbox]).user;
-	const errors: string[] = [];
-	slot.notify = (error) => errors.push(error);
+		writeFileSync(target, content);
+		symlinkSync(target, join(workspace.cwd, 'sandboxes.json'));
+		const slot = start_extensions(workspace, bundles).user;
+		const errors: string[] = [];
+		slot.notify = (error) => errors.push(error);
 
-	try {
-		await slot.run('sandbox', 'forget daytona');
-		expect(errors.join(' ')).toContain('symbolic link');
-		expect(readFileSync(target, 'utf8')).toBe(content);
-	} finally {
-		slot.found.dispose();
-	}
-});
+		try {
+			await slot.ready;
+			await slot.run('sandbox', 'forget daytona');
+			expect(errors.join(' ')).toContain('symbolic link');
+			expect(readFileSync(target, 'utf8')).toBe(content);
+		} finally {
+			slot.found.dispose();
+		}
+	},
+);
 
 const offline = JSON.stringify(
-	import.meta.resolve('@svarness/sandbox/testing'),
+	new URL('testing/offline-provider.ts', source).href,
 );
 
 function write_providers(cwd: string, name: string) {
@@ -190,64 +270,76 @@ function write_providers(cwd: string, name: string) {
 	);
 }
 
-test('startup waits for the user provider, skips untrusted files and scopes recovery to this session', async () => {
-	const workspace = extension_workspace();
-	const name = sandbox_name(workspace.cwd, 'ada');
-	write_providers(workspace.cwd, name);
+sandbox_test(
+	'startup waits for the user provider, skips untrusted files and scopes recovery to this session',
+	async () => {
+		const workspace = extension_workspace();
 
-	let session: string | undefined;
+		const { sandbox_name } = await import(
+			new URL('setup/workspace.ts', source).href
+		);
 
-	const slots = start_extensions(
-		{
-			...workspace,
-			session: () => session,
-			sandbox: () => ({
-				providers: ['offline-test', 'project'],
-				network: 'open',
-				size: 'default',
-				probe: 'off',
-				limit: 1,
-				images: {},
-			}),
-		},
-		[sandbox, user],
-	);
+		const name = sandbox_name(workspace.cwd, 'ada');
+		write_providers(workspace.cwd, name);
 
-	const places = slots.sandbox!.workspaces;
-	const panels: object[] = [];
+		let session: string | undefined;
 
-	session = 'mine';
+		const slots = start_extensions(
+			{
+				...workspace,
+				session: () => session,
+				sandbox: () => ({
+					providers: 'offline-test, project',
+					network: 'open',
+					size: 'default',
+					probe: 'off',
+					limit: '1',
+					images: '',
+					sites: '',
+					life: '',
+				}),
+			},
+			[...bundles, user],
+		);
 
-	const part = new MountedExtensions(slots, {
-		report: () => {},
-		open_panel(panel) {
-			panels.push(panel.props);
+		const panels: object[] = [];
 
-			return { close() {}, waiting: () => false };
-		},
-	});
+		session = 'mine';
 
-	try {
-		const status = await part.run('sandbox', '');
-		expect(slots.user.found.failed).toEqual([]);
-		expect(places.providers()).toEqual(['offline-test']);
-		expect(status).toMatchObject({
-			text: expect.stringContaining('offline-test) · ready'),
-		});
-		await until(() => panels.length === 1);
-		expect(panels[0]).toMatchObject({
-			spec: {
-				kind: 'pick',
-				options: expect.arrayContaining([
-					expect.objectContaining({
-						id: `offline-test/${name}`,
-						label: 'Bring back and delete ada',
-					}),
-				]),
+		const part = new MountedExtensions(slots, {
+			report: () => {},
+			open_panel(panel) {
+				panels.push(panel.props);
+
+				return { close() {}, waiting: () => false };
 			},
 		});
-	} finally {
-		part.dispose();
-		expect(places.providers()).toEqual([]);
-	}
-});
+
+		await slots.user.ready;
+		const places = slots.user.found.sandbox?.workspaces;
+
+		try {
+			expect(slots.user.found.failed).toEqual([]);
+			const status = await part.run('sandbox', '');
+			expect(places?.providers()).toEqual(['offline-test']);
+			expect(status).toMatchObject({
+				text: expect.stringContaining('offline-test) · ready'),
+			});
+			await until(() => panels.length === 1);
+			expect(panels[0]).toMatchObject({
+				spec: {
+					kind: 'pick',
+					options: expect.arrayContaining([
+						expect.objectContaining({
+							id: `offline-test/${name}`,
+							label: 'Bring back and delete ada',
+						}),
+					]),
+				},
+			});
+		} finally {
+			part.dispose();
+			expect(places?.providers()).toEqual([]);
+		}
+	},
+);

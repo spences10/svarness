@@ -1,16 +1,15 @@
+import type { SandboxRemote } from '@svarness/domain/extension-sandbox';
 import { file_error, resolve_path } from '@svarness/local';
-import { run_script } from './files.ts';
-import type { Sandbox } from './types.ts';
 
 export type SandboxPaths = ReturnType<typeof sandbox_paths>;
 
-export function sandbox_paths(sandbox: Sandbox) {
+export function sandbox_paths(sandbox: SandboxRemote) {
 	const { root } = sandbox;
 
 	async function locate(path: string, signal: AbortSignal) {
 		const home =
 			path === '~' || path.startsWith('~/')
-				? await run_script(sandbox, 'printf %s "$HOME"', [], signal)
+				? await sandbox.file_script('printf %s "$HOME"', [], signal)
 				: root;
 
 		return resolve_path(path, root, home);

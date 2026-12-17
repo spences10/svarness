@@ -1,4 +1,3 @@
-import { createSubscriber } from 'svelte/reactivity';
 import type { ProviderEntry } from '../providers/index.ts';
 import type { SandboxKeys } from '../setup/keys.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
@@ -6,6 +5,7 @@ import { read_probe_results, type ProbeResults } from './results.ts';
 import { run_probes, type ProbeRun } from './run.ts';
 
 type ProbeDeps = {
+	changed?: () => void;
 	path: string;
 	folder: string;
 	keys: () => SandboxKeys;
@@ -15,15 +15,7 @@ type ProbeDeps = {
 };
 
 export class Probes {
-	#update?: () => void;
-	readonly #subscribe = createSubscriber((update) => {
-		this.#update = update;
-
-		return () => {
-			this.#update = undefined;
-		};
-	});
-	running = $state(false);
+	running = false;
 	#again = false;
 	#force = false;
 	readonly #deps: ProbeDeps;
@@ -33,8 +25,6 @@ export class Probes {
 	}
 
 	get results(): ProbeResults {
-		this.#subscribe();
-
 		return read_probe_results(this.#deps.path);
 	}
 
@@ -44,6 +34,7 @@ export class Probes {
 
 		if (this.running) return 0;
 		this.running = true;
+		this.#deps.changed?.();
 
 		let count = 0;
 
@@ -65,11 +56,12 @@ export class Probes {
 					force: forced,
 					probe: this.#deps.probe,
 					entries: this.#deps.entries(),
-					on_result: () => this.#update?.(),
+					on_result: this.#deps.changed,
 				});
 			}
 		} finally {
 			this.running = false;
+			this.#deps.changed?.();
 			this.#again = false;
 		}
 

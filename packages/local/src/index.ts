@@ -1,3 +1,5 @@
+export { node_fetch } from '@svarness/http';
+
 export { describe_command, run_check } from './check.ts';
 
 export {

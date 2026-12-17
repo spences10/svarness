@@ -7,6 +7,7 @@ import { SandboxSetup } from './setup/session.ts';
 import { parse_sandbox_settings } from './setup/settings.ts';
 import { offline_test_entry } from './testing/offline-provider.ts';
 import { test_key_file } from './testing/private-file.ts';
+import { git_helpers } from './testing/repo.ts';
 
 const stored = {
 	providers: '',
@@ -31,6 +32,7 @@ const probe = async (
 
 function setup(text: Partial<typeof stored> = {}) {
 	return new SandboxSetup({
+		helpers: git_helpers,
 		file: test_key_file(),
 		cwd: '/work',
 		sandbox: () => parse_sandbox_settings({ ...stored, ...text }),
@@ -93,8 +95,8 @@ test('/sandbox forget removes the stored key', () => {
 	const s = setup();
 
 	s.save('daytona', 'dtn_secret');
-	expect(run('forget daytona', s)).toStartWith(
-		'Removed the stored daytona key',
+	expect(run('forget daytona', s)).toMatch(
+		/^Removed the stored daytona key/,
 	);
 	expect(s.keys()).toEqual({});
 	expect(run('forget daytona', s)).toBe('No daytona key was stored.');
@@ -154,6 +156,7 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 	const file = test_key_file();
 
 	const s = new SandboxSetup({
+		helpers: git_helpers,
 		file,
 		cwd: '/work',
 		sandbox: () => settings,

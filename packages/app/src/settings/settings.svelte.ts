@@ -8,7 +8,6 @@ import {
 	theme_named,
 	themes,
 } from '@svarness/presentation';
-import { parse_sandbox_images } from '@svarness/sandbox';
 import type { SettingsStore } from '@svarness/settings';
 import { basename } from 'node:path';
 import {
@@ -299,7 +298,7 @@ export class Settings {
 	sandbox_life = $state('provider');
 	sandbox_probe = $state('change');
 	sandbox_user_files = $state(default_sandbox_user_files);
-	sandbox?: SandboxProbeView;
+	sandbox?: () => SandboxProbeView | undefined;
 	database?: DatabaseView;
 	hidden_env = $derived(
 		comma_list(this.shell_env).filter(
@@ -365,7 +364,8 @@ export class Settings {
 	}
 
 	set(key: Field['key'], value: string) {
-		if (key === 'sandbox_images') parse_sandbox_images(value);
+		if (key === 'sandbox_images')
+			this.sandbox?.()?.validate_images(value);
 
 		if (key === 'http_proxy') parse_proxy(value);
 

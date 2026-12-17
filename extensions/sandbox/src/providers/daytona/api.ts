@@ -1,4 +1,3 @@
-import { node_fetch } from '@svarness/http';
 import * as v from 'valibot';
 
 export const daytona_sandbox_schema = v.object({
@@ -124,8 +123,7 @@ export function daytona_api(options: {
 }): DaytonaApi {
 	const { api_key, fetch: send = fetch } = options;
 
-	const patient =
-		options.patient_fetch ?? options.fetch ?? node_fetch;
+	const patient = options.patient_fetch ?? options.fetch;
 
 	const api_url = (options.api_url ?? default_api_url).replace(
 		/\/$/,
@@ -144,7 +142,12 @@ export function daytona_api(options: {
 		for (const [key, value] of Object.entries(request.query ?? {}))
 			if (value !== undefined) url.searchParams.set(key, value);
 
-		const response = await (request.no_idle_timeout ? patient : send)(
+		const sender = request.no_idle_timeout ? patient : send;
+
+		if (!sender)
+			throw new Error('Daytona commands need fetch_no_idle_timeout.');
+
+		const response = await sender(
 			url,
 			request_init(method, api_key, request),
 		);

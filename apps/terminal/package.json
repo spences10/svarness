@@ -70,7 +70,6 @@
 		"@svarness/observability": "workspace:*",
 		"@svarness/presentation": "workspace:*",
 		"@svarness/rules": "workspace:*",
-		"@svarness/sandbox": "workspace:*",
 		"@svarness/settings": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
 		"@svarness/team": "workspace:*",

@@ -78,15 +78,7 @@ export const package_policy = {
 			'@svarness/test-support',
 		],
 	},
-	'@svarness/sandbox': {
-		packages: [
-			'@svarness/core',
-			'@svarness/domain',
-			'@svarness/http',
-			'@svarness/local',
-			'@svarness/model',
-		],
-	},
+	'@svarness/sandbox': { packages: [] },
 	'@svarness/model': {
 		packages: [
 			'@svarness/core',
@@ -159,7 +151,6 @@ export const package_policy = {
 			'@svarness/model',
 			'@svarness/observability',
 			'@svarness/rules',
-			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/team',
@@ -196,7 +187,6 @@ export const package_policy = {
 			'@svarness/model',
 			'@svarness/observability',
 			'@svarness/rules',
-			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
 			'@svarness/team',

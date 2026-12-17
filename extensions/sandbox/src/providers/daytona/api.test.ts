@@ -1,7 +1,5 @@
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import * as v from 'valibot';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { daytona_api, type DaytonaFetch } from './api.ts';
 import { daytona_exec } from './exec.ts';
 
@@ -40,35 +38,21 @@ test('only a call that waits for a command goes to the sender with no timeout', 
 	]);
 });
 
-test('a command whose reply comes late still completes over the default sender', async () => {
-	const server = createServer((_req, res) => {
-		setTimeout(() => res.end(JSON.stringify({ ok: true })), 300);
-	}).listen(0, '127.0.0.1');
+test('a command without a sender never falls back to global fetch', async () => {
+	using send = vi
+		.spyOn(globalThis, 'fetch')
+		.mockResolvedValue(Response.json({}));
 
-	await once(server, 'listening');
-	const address = server.address();
+	const api = daytona_api({ api_key: 'key' });
 
-	if (!(address instanceof Object)) throw new Error('No port.');
-	const { port } = address;
-
-	try {
-		const api = daytona_api({ api_key: 'key' });
-
-		const result = await api.request(
-			'POST',
-			'/process/execute',
-			schema,
-			{
-				base: `http://127.0.0.1:${port}`,
-				no_idle_timeout: true,
-				body: { command: 'sleep 1' },
-			},
-		);
-
-		expect(result).toEqual({ ok: true });
-	} finally {
-		server.close();
-	}
+	await expect(
+		daytona_exec(
+			{ api, base: 'https://toolbox.example/proxy' },
+			undefined,
+			'pwd',
+		),
+	).rejects.toThrow('fetch_no_idle_timeout');
+	expect(send).not.toHaveBeenCalled();
 });
 
 test('running a command goes through the sender with no timeout', async () => {

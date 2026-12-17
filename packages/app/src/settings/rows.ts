@@ -71,6 +71,11 @@ export function longest_settings_hint(settings: Settings) {
 export const settings_label_width = (room: number) =>
 	Math.min(widest_label + 2, Math.max(1, room - 12));
 
+const sandbox_active = (settings: Settings) =>
+	settings.sandbox
+		? !!settings.sandbox()
+		: settings.extensions.active('sandbox');
+
 export function initial_section(
 	settings: Settings,
 	key?: Field['key'],
@@ -81,7 +86,7 @@ export function initial_section(
 
 	const sandbox =
 		sandbox_fields.some((f) => f.key === key) &&
-		settings.extensions.active('sandbox');
+		sandbox_active(settings);
 
 	return { key, section: sandbox ? ('sandbox' as const) : undefined };
 }
@@ -131,7 +136,7 @@ export function settings_rows(
 			return false;
 
 		if (f.kind === 'group')
-			return 'rows' in f || extensions.active(f.key);
+			return 'rows' in f || sandbox_active(settings);
 
 		if (
 			f.kind === 'heading' ||
@@ -142,8 +147,7 @@ export function settings_rows(
 
 		if ('extension' in f) return false;
 
-		if (f.key.startsWith('sandbox_'))
-			return extensions.active('sandbox');
+		if (f.key.startsWith('sandbox_')) return sandbox_active(settings);
 
 		if (f.key === 'agent_limit' || f.key === 'branch_prompt')
 			return extensions.active('agents');

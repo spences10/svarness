@@ -1,3 +1,5 @@
+import type { AgentWorkspace } from './extension-agents.js';
+
 export type SandboxNetwork =
 	| 'open'
 	| 'none'
@@ -56,6 +58,70 @@ export type SandboxCopy = {
 export type SandboxUserFiles = (
 	place: SandboxPlace,
 ) => readonly SandboxCopy[];
+
+export type SandboxSettingsText = {
+	providers: string;
+	images: string;
+	size: string;
+	network: string;
+	sites: string;
+	limit: string;
+	life: string;
+	probe: string;
+};
+
+export type SandboxRemote = Pick<
+	Sandbox,
+	'root' | 'read_file' | 'shell'
+> & {
+	script(
+		script: string,
+		args: readonly string[],
+		options?: ShellOptions,
+	): Promise<ShellResult>;
+	file_script(
+		script: string,
+		args: readonly string[],
+		signal: AbortSignal,
+		problems?: ReadonlyMap<number, string>,
+	): Promise<string>;
+	write_file(
+		path: string,
+		data: Uint8Array,
+		signal?: AbortSignal,
+	): Promise<void>;
+};
+
+export type SandboxWorkspace = AgentWorkspace & {
+	remote: SandboxRemote;
+	place: SandboxPlace;
+	intro: string;
+	notes: readonly string[];
+};
+
+export type SandboxManager = {
+	workspaces: {
+		providers(): readonly string[];
+		text(): string;
+		open(
+			provider: string,
+			name: string,
+			files?: SandboxUserFiles,
+		): Promise<SandboxWorkspace>;
+	};
+	time_of(agent: string): number | undefined;
+	validate_images(value: string): void;
+	probe(): void;
+	report(): readonly string[];
+};
+
+export type SandboxHost = {
+	session(): string | undefined;
+	settings(): SandboxSettingsText | undefined;
+	prompt(): boolean;
+	live(): ReadonlySet<string>;
+	changed(): void;
+};
 
 export type SandboxProvider = {
 	readonly id: string;
