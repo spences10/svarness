@@ -1,3 +1,7 @@
+import type {
+	SandboxCopy,
+	SandboxPlace,
+} from '@svarness/domain/extension-sandbox';
 import { createHash } from 'node:crypto';
 import { basename, join, posix, relative } from 'node:path';
 import type { AgentContext } from './agent-context.ts';
@@ -5,23 +9,10 @@ import type { AgentSkill } from './agent-skills.ts';
 import { within_folder } from './context-paths.ts';
 import { read_role } from './role-file.ts';
 
-export const user_folder = '.svarness-user';
-
-export type BoxPlace = {
-	repo: string;
-	root: string;
-	copied?: ReadonlySet<string>;
+export type BoxContext = {
+	context: AgentContext;
+	copies: SandboxCopy[];
 };
-
-export type BoxCopy = {
-	from: string;
-	to: string;
-	main: string;
-	label: string;
-	skill?: boolean;
-};
-
-export type BoxContext = { context: AgentContext; copies: BoxCopy[] };
 
 const host_only = (context: AgentContext): Partial<AgentContext> => ({
 	role_file: undefined,
@@ -32,9 +23,10 @@ const host_only = (context: AgentContext): Partial<AgentContext> => ({
 
 export function box_context(
 	context: AgentContext,
-	place: BoxPlace,
+	place: SandboxPlace,
 ): BoxContext {
-	const copies: BoxCopy[] = [];
+	const copies: SandboxCopy[] = [];
+	const { user_folder } = place;
 	const user = join(context.home, '.agents');
 
 	const in_box = (relative_path: string) =>

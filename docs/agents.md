@@ -256,10 +256,12 @@ opened by
    ([box-context.ts](../packages/model/src/box-context.ts)): the
    instruction files and skills inside the repository are named by
    their path under the sandbox's root, where step 2 put them; the
-   user's own (`~/.agents`, and instruction files in folders above the
-   repository) are copied, when Sandbox user files is on, into
-   `.svarness-user/` under the root, which the sandbox's git ignores,
-   so they are not in the agent's diff
+   [host](../packages/app/src/box-agent.ts) supplies a list of user
+   files to copy only when Sandbox user files is on at agent start.
+   The sandbox copies these files (`~/.agents` and instructions from
+   folders above the repository) into `.svarness-user/` under the
+   root, which the sandbox's git ignores, so they are not in the
+   agent's diff
    ([user-context.ts](../extensions/sandbox/src/user-context.ts)); the
    role file stays on this machine. A worktree agent gets the paths of
    this checkout, which its read tools can read.

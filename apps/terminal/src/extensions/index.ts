@@ -1,3 +1,4 @@
+import type { SandboxWorkspaces } from '@svarness/app/box-agent';
 import { commands_with } from '@svarness/app/commands/commands';
 import {
 	agent_commands,
@@ -18,6 +19,7 @@ import {
 	workflow_registration,
 } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
+import type { SandboxProbeView } from '@svarness/app/settings/sandbox-fields';
 import { Questions } from '@svarness/ask-user';
 import {
 	create_collaboration,
@@ -127,7 +129,10 @@ export type ExtensionRuntime = {
 	questions: Questions;
 	team?: TeamSlot;
 	rooms?: ReturnType<typeof create_collaboration>;
-	sandbox?: SandboxSetup;
+	sandbox?: SandboxProbeView & {
+		workspaces: SandboxWorkspaces;
+		time_of(agent: string): number | undefined;
+	};
 	workflows?: ReturnType<typeof create_workflow>;
 };
 
@@ -201,12 +206,21 @@ function start(
 	}
 
 	if (enabled(sandbox)) {
-		if (live) {
-			runtime.sandbox = services.sandbox ?? new SandboxSetup(live);
+		const setup = live
+			? (services.sandbox ?? new SandboxSetup(live))
+			: undefined;
+
+		if (setup) {
+			setup.live = () => runtime.team?.live_sandboxes() ?? new Set();
+			runtime.sandbox = {
+				probes: setup.probes,
+				workspaces: setup.places(),
+				time_of: (agent) => setup.time_of(agent),
+			};
 			slot.found.managing_sandboxes = true;
 		}
 
-		register(sandbox, sandbox_registration(runtime.sandbox));
+		register(sandbox, sandbox_registration(setup));
 	}
 
 	if (enabled(workflow)) {
@@ -273,9 +287,6 @@ export function connect_rooms(
 		);
 	}
 }
-
-export const sandbox_setup_of = (runtime: ExtensionRuntime) =>
-	runtime.sandbox;
 
 export function bind_team(
 	runtime: ExtensionRuntime,

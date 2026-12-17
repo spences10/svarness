@@ -10,7 +10,6 @@ import {
 import {
 	MountedExtensions,
 	sandbox,
-	sandbox_setup_of,
 	start_extensions,
 	user,
 } from './index.ts';
@@ -176,14 +175,13 @@ test('startup waits for the user provider, skips untrusted files and scopes reco
 				size: 'default',
 				probe: 'off',
 				limit: 1,
-				user_files: false,
 				images: {},
 			}),
 		},
 		[sandbox, user],
 	);
 
-	const places = sandbox_setup_of(slots)!.places();
+	const places = slots.sandbox!.workspaces;
 	const panels: object[] = [];
 
 	session = 'mine';

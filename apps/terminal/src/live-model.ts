@@ -1,6 +1,6 @@
 import type { AgentRecording } from '@svarness/app/agent/sessions';
 import type { LiveLaunch } from '@svarness/app/args';
-import { context_at } from '@svarness/app/box-agent';
+import { agent_sandboxes, context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import type { AppServices } from '@svarness/app/services';
 import { image_policy } from '@svarness/app/settings/image-fields';
@@ -153,11 +153,14 @@ export function open_live_model(
 				questions,
 				parent,
 				coordinator: chat,
-				sandboxes: sandbox?.places(agent.context),
+				sandboxes: sandbox
+					? agent_sandboxes(
+							sandbox.workspaces,
+							settings,
+							agent.context,
+						)
+					: undefined,
 			});
-
-			if (sandbox)
-				sandbox.live = () => team?.live_sandboxes() ?? new Set();
 		},
 	};
 }

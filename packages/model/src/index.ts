@@ -157,12 +157,7 @@ export {
 	stored_secrets,
 } from './auth-file.ts';
 
-export {
-	box_context,
-	user_folder,
-	type BoxCopy,
-	type BoxPlace,
-} from './box-context.ts';
+export { box_context } from './box-context.ts';
 
 export {
 	agent_info,

@@ -1,4 +1,3 @@
-import { user_folder } from '@svarness/model';
 import {
 	commit_index,
 	repository_top,
@@ -8,6 +7,7 @@ import {
 import type { HandIn } from './hand-in.ts';
 import { read_sandbox_file, shell_step } from './transfer.ts';
 import type { Sandbox } from './types.ts';
+import { user_folder } from './user-context.ts';
 
 export const max_patch_bytes = 64 * 1024 * 1024;
 

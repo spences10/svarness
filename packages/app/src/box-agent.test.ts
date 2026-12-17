@@ -14,6 +14,7 @@ test("a sandboxed agent's context has the paths of the box", () => {
 	const boxed = context_at(context, {
 		repo: '/home/me/app',
 		root: '/work',
+		user_folder: '.svarness-user',
 	});
 
 	expect(boxed().cwd).toBe('/work');
