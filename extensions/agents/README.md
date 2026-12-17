@@ -1,16 +1,37 @@
-# Agents
+# @svarness/agents
 
-The [entry point](src/extension.ts) registers `/agents` and a
+[![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
+[![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![npm version](https://img.shields.io/npm/v/@svarness/agents?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/agents)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/spences10/svarness/blob/main/LICENSE)
+
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/spences10/svarness/main/assets/readme-hero.png)](https://svarness.com)
+
+Run agents in the background while you keep working in svarness.
+Agents can exchange messages, work in separate Git worktrees and
+report back to the same conversation.
+
+## Install
+
+```sh
+svarness install npm:@svarness/agents
+```
+
+In an open session, run `/reload`, then `/extensions` to check the installation.
+
+## Agents and messaging
+
+The [entry point](https://github.com/spences10/svarness/blob/main/extensions/agents/src/extension.ts) registers `/agents` and a
 provider with `api.register_agents`. The
-[team](src/team.ts) schedules turns, routes [mail](src/mailbox.ts) and
+[team](https://github.com/spences10/svarness/blob/main/extensions/agents/src/team.ts) schedules turns, routes [mail](https://github.com/spences10/svarness/blob/main/extensions/agents/src/mailbox.ts) and
 handles worktree and sandbox results. The
-[peer inbox](src/peer-inbox.ts) keeps pending letters with their
-original session. The [channel](src/peer-channel.ts) sends messages
-through [local Unix sockets](src/peer-sockets.ts). The host supplies
+[peer inbox](https://github.com/spences10/svarness/blob/main/extensions/agents/src/peer-inbox.ts) keeps pending letters with their
+original session. The [channel](https://github.com/spences10/svarness/blob/main/extensions/agents/src/peer-channel.ts) sends messages
+through [local Unix sockets](https://github.com/spences10/svarness/blob/main/extensions/agents/src/peer-sockets.ts). The host supplies
 identity, validation, queue access and receipt recording through
 `peers(host)`.
 
 Run `/agents` to open the picker without starting a model turn. See
-[Agents](../../docs/agents.md) for workspaces and messaging.
+[Agents](https://github.com/spences10/svarness/blob/main/docs/agents.md) for workspaces and messaging.
 
-[Build and test with the packed CLI](../README.md)
+[Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)

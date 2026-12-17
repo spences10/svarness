@@ -1,12 +1,33 @@
-# Questions from the model
+# @svarness/ask-user-tool
 
-The [entry](src/extension.ts) registers `ask_user` in interactive
+[![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
+[![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![npm version](https://img.shields.io/npm/v/@svarness/ask-user-tool?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/ask-user-tool)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/spences10/svarness/blob/main/LICENSE)
+
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/spences10/svarness/main/assets/readme-hero.png)](https://svarness.com)
+
+Let the model ask you to choose between options in the terminal.
+Answer one question or review several together. You can dismiss the
+form and continue the conversation.
+
+## Install
+
+```sh
+svarness install npm:@svarness/ask-user-tool
+```
+
+In an open session, run `/reload`, then `/extensions` to check the installation.
+
+## Questions
+
+The [entry](https://github.com/spences10/svarness/blob/main/extensions/ask-user/src/extension.ts) registers `ask_user` in interactive
 sessions. It uses `api.helpers.form` for validation and review labels
-and `api.ui(signal).form` for the [question panel](../../docs/ask-user.md).
+and `api.ui(signal).form` for the [question panel](https://github.com/spences10/svarness/blob/main/docs/ask-user.md).
 
 ## Offline check
 
-After building, use the [scripted provider](test/provider.ts) from this
+After building, use the [scripted provider](https://github.com/spences10/svarness/blob/main/extensions/ask-user/test/provider.ts) from this
 folder. The first run offers one question. Choose `core` and check for
 `The user chose: core.` Quit before the print run, which expects
 `No model question tool.`
@@ -25,4 +46,4 @@ folder. The first run offers one question. Choose `core` and check for
 )
 ```
 
-[Build and test with the packed CLI](../README.md)
+[Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)
