@@ -610,9 +610,6 @@ importers:
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite
-      '@svarness/talk':
-        specifier: workspace:*
-        version: link:../../extensions/talk
       '@svarness/team':
         specifier: workspace:*
         version: link:../../extensions/agents
@@ -770,19 +767,6 @@ importers:
         version: 1.6.0(typescript@7.0.2)
 
   extensions/talk:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@svarness/model':
-        specifier: workspace:*
-        version: link:../../packages/model
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.0.2)
-      which:
-        specifier: 'catalog:'
-        version: 7.0.0
     devDependencies:
       '@types/which':
         specifier: 'catalog:'
@@ -790,6 +774,12 @@ importers:
       '@types/ws':
         specifier: 'catalog:'
         version: 8.18.2
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.0.2)
+      which:
+        specifier: 'catalog:'
+        version: 7.0.0
       ws:
         specifier: 'catalog:'
         version: 8.23.2
@@ -844,9 +834,6 @@ importers:
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
-      '@svarness/talk':
-        specifier: workspace:*
-        version: link:../../extensions/talk
       '@svarness/team':
         specifier: workspace:*
         version: link:../../extensions/agents

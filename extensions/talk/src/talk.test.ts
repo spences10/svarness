@@ -1,18 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import type { SpeechProvider, Transcript } from './provider.ts';
 import type { Recorder } from './recorder.ts';
 import { Talk } from './talk.ts';
-
-let dir: string;
-
-beforeEach(() => {
-	dir = mkdtempSync(join(tmpdir(), 'svarness-talk-'));
-});
-
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const echo: SpeechProvider = {
 	id: 'echo',
@@ -47,8 +36,16 @@ const local: SpeechProvider = {
 };
 
 function talk(env: Record<string, string> = {}, recorder?: Recorder) {
+	let data = '{}';
+
 	return new Talk({
-		config_dir: join(dir, 'svarness'),
+		file: {
+			path: '/config/talk.json',
+			read: () => data,
+			write: (text) => {
+				data = text;
+			},
+		},
 		env,
 		providers: [echo, local],
 		recorder,
@@ -69,16 +66,14 @@ test('off and not ready until set up', () => {
 	expect(status.key_source).toBeUndefined();
 });
 
-test('setup stores the key in a private file and reports only its source', () => {
-	const t = talk();
+test('a stored key takes priority over the environment and status reports only its source', () => {
+	const t = talk({ ECHO_KEY: 'from-env' });
 	const status = t.setup({ provider: 'echo', key: 'secret-key' });
 
 	expect(status).toMatchObject({ enabled: true, ready: true });
 	expect(status.key_source).toBe('stored');
 	expect(JSON.stringify(status)).not.toContain('secret-key');
-	expect(t.path).toBe(join(dir, 'svarness', 'talk.json'));
-	expect(statSync(t.path).mode & 0o777).toBe(0o600);
-	expect(readFileSync(t.path, 'utf8')).toContain('secret-key');
+	expect(JSON.stringify(status)).not.toContain('from-env');
 });
 
 test('an environment key is used and named', () => {
@@ -119,7 +114,7 @@ test('forget removes the keys and turns talk off', () => {
 	t.setup({ provider: 'echo', key: 'k1' });
 	expect(t.forget()).toBe(true);
 	expect(t.status()).toMatchObject({ enabled: false, ready: false });
-	expect(readFileSync(t.path, 'utf8')).not.toContain('k1');
+	expect(t.status().key_source).toBeUndefined();
 	expect(t.forget()).toBe(false);
 });
 

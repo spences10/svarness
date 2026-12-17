@@ -43,7 +43,6 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 			.map(({ id }) => id),
 		'mcp',
 		'sandbox',
-		'talk',
 		'workflow',
 	].sort();
 

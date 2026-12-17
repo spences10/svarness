@@ -5,7 +5,6 @@ import {
 	mcp_commands,
 	room_commands,
 	sandbox_commands,
-	talk_commands,
 	user_commands,
 	workflow_commands,
 } from '@svarness/app/extensions/commands';
@@ -43,11 +42,6 @@ import {
 	sandbox_registration,
 	SandboxSetup,
 } from '@svarness/sandbox';
-import {
-	register_talk,
-	talk_registration,
-	type Talk,
-} from '@svarness/talk';
 import { basename, dirname, join } from 'node:path';
 import { untrack } from 'svelte';
 import { agents_registration, TeamSlot } from './agents/index.ts';
@@ -94,13 +88,6 @@ export const sandbox = bundled(
 	sandbox_commands,
 );
 
-export const talk = bundled(
-	'talk',
-	'Talk',
-	'Voice input and the hold-Space shortcut. Configure dictation with /talk setup.',
-	talk_commands,
-);
-
 export const workflow = bundled(
 	'workflow',
 	'Workflows',
@@ -141,7 +128,6 @@ export const extensions = [
 	...shipped_extensions,
 	mcp,
 	sandbox,
-	talk,
 	workflow,
 	user,
 ];
@@ -151,7 +137,6 @@ type Bundle = ReturnType<typeof bundled> & { live_tools?: boolean };
 type Services = {
 	mcp?: McpSlot;
 	sandbox?: SandboxSetup;
-	talk?: Talk;
 };
 
 export type ExtensionRuntime = {
@@ -262,14 +247,6 @@ function start(
 
 		register(sandbox, sandbox_registration(runtime.sandbox));
 	}
-
-	if (enabled(talk))
-		register(
-			talk,
-			live && !services.talk
-				? register_talk
-				: talk_registration(services.talk),
-		);
 
 	if (enabled(workflow)) {
 		if (live) runtime.workflows = create_workflow(evals, live);

@@ -1,4 +1,4 @@
-import { AuthFileError } from '@svarness/model/auth-file';
+import type { ExtensionPrivateFile } from 'svarness';
 import { mic_level } from './level.ts';
 import {
 	destination,
@@ -9,12 +9,7 @@ import {
 } from './provider.ts';
 import { speech_providers } from './providers/index.ts';
 import { pw_record, type Recorder } from './recorder.ts';
-import {
-	read_talk_file,
-	talk_path,
-	write_talk_file,
-	type TalkFile,
-} from './store.ts';
+import { parse_talk_file, type TalkFile } from './store.ts';
 
 export type TalkStatus = {
 	enabled: boolean;
@@ -43,7 +38,7 @@ const keep = (value: string | undefined, before?: string) =>
 	value === undefined ? before : value || undefined;
 
 export class Talk {
-	readonly path: string;
+	readonly #file: ExtensionPrivateFile;
 	#cached?: TalkFile;
 	#error?: string;
 	readonly #env: Record<string, string | undefined>;
@@ -51,20 +46,24 @@ export class Talk {
 	readonly #recorder: Recorder;
 
 	constructor({
-		config_dir,
+		file,
 		env = process.env,
 		providers = speech_providers,
 		recorder = pw_record,
 	}: {
-		config_dir: string;
+		file: ExtensionPrivateFile;
 		env?: Record<string, string | undefined>;
 		providers?: readonly SpeechProvider[];
 		recorder?: Recorder;
 	}) {
-		this.path = talk_path(config_dir);
+		this.#file = file;
 		this.#env = env;
 		this.#providers = providers;
 		this.#recorder = recorder;
+	}
+
+	get path() {
+		return this.#file.path;
 	}
 
 	get error() {
@@ -189,15 +188,13 @@ export class Talk {
 
 	#read(): TalkFile {
 		try {
-			this.#cached ??= read_talk_file(this.path);
+			this.#cached ??= parse_talk_file(this.#file.read());
 			this.#error = undefined;
 
 			return structuredClone(this.#cached);
 		} catch (e) {
 			this.#error =
-				e instanceof AuthFileError
-					? e.message
-					: `Cannot read ${this.path}.`;
+				e instanceof Error ? e.message : `Cannot read ${this.path}.`;
 
 			return { enabled: false, providers: {} };
 		}
@@ -206,15 +203,7 @@ export class Talk {
 	#write(file: TalkFile) {
 		this.#cached = undefined;
 
-		try {
-			write_talk_file(this.path, file);
-		} catch (e) {
-			throw new Error(
-				e instanceof AuthFileError
-					? e.message
-					: `Cannot write ${this.path}.`,
-			);
-		}
+		this.#file.write(JSON.stringify(file, null, '\t') + '\n');
 	}
 
 	#find(id: string | undefined) {

@@ -144,9 +144,7 @@ export const package_policy = {
 		packages: ['@svarness/domain', '@svarness/model'],
 	},
 
-	'@svarness/talk': {
-		packages: ['@svarness/domain', '@svarness/model'],
-	},
+	'@svarness/talk': { packages: [] },
 
 	'@svarness/app': {
 		packages: [
@@ -166,7 +164,6 @@ export const package_policy = {
 			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
-			'@svarness/talk',
 			'@svarness/team',
 			'@svarness/telemetry',
 			'@svarness/test-support',
@@ -205,7 +202,6 @@ export const package_policy = {
 			'@svarness/sandbox',
 			'@svarness/settings',
 			'@svarness/sqlite',
-			'@svarness/talk',
 			'@svarness/team',
 			'@svarness/test-support',
 			'@svarness/ui',
