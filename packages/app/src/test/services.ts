@@ -19,8 +19,6 @@ export function test_services(
 			return '';
 		},
 		open_url: async () => false,
-		copy_text: async () => true,
-		read_clipboard: async () => undefined,
 		usage: () => ({
 			totals: {
 				turns: 0,

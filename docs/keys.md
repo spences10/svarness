@@ -64,12 +64,10 @@ with the wheel, arrows or PgUp/PgDn. Files use syntax colours by
 extension. Markdown opens rendered; Tab switches between the rendered
 view and highlighted source.
 
-Right-click reads text from the desktop running svarness via
-`pbpaste`, `wl-paste`, `xclip` or `xsel`. For a remote session, use
-the terminal’s paste shortcut to paste from the local machine.
-Sources:
-[clipboard.svelte.ts](../apps/terminal/src/clipboard.svelte.ts),
-[system.ts](../packages/app/src/system.ts).
+[Right-click](../apps/terminal/src/clipboard.svelte.ts) reads text
+from the desktop running svarness through OpenTUI. In a remote
+session, use the terminal’s paste shortcut to paste from the local
+machine.
 
 Ctrl+Enter needs the kitty keyboard protocol (kitty, WezTerm, Ghostty,
 foot, recent iTerm2); Alt+Enter does the same, for terminals without

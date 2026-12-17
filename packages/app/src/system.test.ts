@@ -5,7 +5,12 @@ import { open_url } from './system.ts';
 vi.mock('which', () => ({ default: { sync: () => 'opener' } }));
 
 vi.mock('node:child_process', () => ({
-	spawn: vi.fn(() => ({ once: vi.fn(), unref: vi.fn() })),
+	spawn: vi.fn(() => ({
+		once(event: string, listener: () => void) {
+			if (event === 'spawn') listener();
+		},
+		unref: vi.fn(),
+	})),
 }));
 
 test('files, active content and non-URLs never start an opener', async () => {

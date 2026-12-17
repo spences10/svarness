@@ -27,6 +27,7 @@ import { MouseButton, RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import which from 'which';
 import App from './app.svelte';
+import { host_clipboard } from './test/env.ts';
 import { frame_with, retry_frame_waits } from './test/frames.ts';
 import { image_files, png } from './test/image.ts';
 import { click_on } from './transcript/test-transcript.ts';
@@ -142,8 +143,12 @@ test.each([48, 120])(
 			const rows = (await frame_with(ui, 'package')).split('\n');
 			const y = rows.findIndex((line) => line.includes('package'));
 			const x = rows[y].indexOf('package');
-			ui.renderer.copyToClipboardOSC52 = () => true;
+			ui.renderer.copyToClipboardOSC52 = () => false;
+			host_clipboard.writeText.mockResolvedValueOnce({
+				status: 'written',
+			});
 			await ui.mockMouse.drag(x, y, x + 3, y);
+			await frame_with(ui, 'Copied');
 			const bad = rows.findIndex((line) => line.includes('bad'));
 			await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
 			expect(opened).toEqual([]);
@@ -310,16 +315,13 @@ test('Tab switches a rendered Markdown preview to source and back without reread
 
 test('right-click pastes once at the caret without sending or opening a panel', async () => {
 	const chat = new Conversation({ model: answer });
-	let reads = 0;
-
-	const ui = await mount(chat, {
-		services: services({
-			async read_clipboard() {
-				reads++;
-
-				return 'one\ntwo';
-			},
-		}),
+	const ui = await mount(chat);
+	host_clipboard.read.mockResolvedValueOnce({
+		status: 'read',
+		representation: {
+			mimeType: 'text/plain',
+			bytes: new TextEncoder().encode('one\ntwo'),
+		},
 	});
 
 	try {
@@ -328,11 +330,13 @@ test('right-click pastes once at the caret without sending or opening a panel', 
 		ui.mockInput.pressArrow('left');
 		await ui.renderOnce();
 		await ui.mockMouse.click(4, 3, MouseButton.LEFT);
-		expect(reads).toBe(0);
+		expect(host_clipboard.read).not.toHaveBeenCalled();
 		await ui.mockMouse.click(4, 3, MouseButton.RIGHT);
 		const frame = await frame_with(ui, 'twob');
 		expect(frame).toContain('aone');
-		expect(reads).toBe(1);
+		expect(host_clipboard.read).toHaveBeenCalledExactlyOnceWith({
+			preferredTypes: ['text/plain'],
+		});
 		expect(chat.messages).toHaveLength(0);
 	} finally {
 		await ui.dispose();

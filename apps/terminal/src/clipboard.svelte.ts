@@ -2,6 +2,9 @@ import type { AppServices } from '@svarness/app/services';
 import type { Conversation } from '@svarness/core';
 import { getRenderer } from 'opentui-svelte';
 import {
+	createClipboard,
+	createHostClipboard,
+	createRendererClipboardAdapter,
 	MouseButton,
 	type MouseEvent,
 	type TextareaRenderable,
@@ -18,6 +21,12 @@ export function use_clipboard(
 	},
 ) {
 	const renderer = getRenderer();
+
+	const clipboard = createClipboard({
+		host: createHostClipboard(),
+		terminal: createRendererClipboardAdapter(renderer),
+	});
+
 	let notice = $state('');
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let disposed = false;
@@ -36,12 +45,14 @@ export function use_clipboard(
 
 		if (!text.trim()) return;
 
-		const osc52 =
-			renderer.capabilities?.osc52_support !== 'unsupported';
+		const result = await clipboard
+			.writeText(text, { destination: 'all-available' })
+			.catch(() => undefined);
 
-		if (osc52) renderer.copyToClipboardOSC52(text);
-
-		if ((await services()?.copy_text(text)) || osc52)
+		if (
+			result?.host.status === 'written' ||
+			result?.terminal.status === 'attempted'
+		)
 			report(`Copied ${text.length} characters`);
 	}
 
@@ -51,7 +62,10 @@ export function use_clipboard(
 		const { input, panel, shown } = target();
 		const focused = renderer.currentFocusedRenderable;
 		const session = services()?.current_session();
-		const text = await services()?.read_clipboard();
+
+		const result = await clipboard
+			.read({ preferredTypes: ['text/plain'] })
+			.catch(() => undefined);
 
 		if (
 			disposed ||
@@ -62,19 +76,24 @@ export function use_clipboard(
 		)
 			return;
 
-		if (text === undefined)
+		if (result?.status === 'empty') return;
+
+		if (result?.status !== 'read')
 			return report('Cannot read clipboard text');
 
-		if (!text) return;
+		const { bytes } = result.representation;
+
+		if (!bytes.length) return;
 
 		if (!panel) input.focus();
-		renderer.keyInput.processPaste(new TextEncoder().encode(text));
+		renderer.keyInput.processPaste(bytes);
 	}
 
 	renderer.on('selection', copy);
 	onDestroy(() => {
 		disposed = true;
 		renderer.off('selection', copy);
+		void clipboard.dispose();
 		clearTimeout(timer);
 	});
 

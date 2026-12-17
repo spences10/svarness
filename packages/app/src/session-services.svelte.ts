@@ -22,7 +22,7 @@ import type { AppServices } from './services.ts';
 import { session_context } from './session-context.ts';
 import { observability_services } from './session-trace.ts';
 import type { SessionModel } from './settings/session-model.svelte.ts';
-import { copy_text, open_url, read_clipboard } from './system.ts';
+import { open_url } from './system.ts';
 
 export type SessionStores = {
 	transaction: <T>(write: () => T) => T;
@@ -127,11 +127,6 @@ export function snapshot_messages(
 	}));
 }
 
-type Desktop = Pick<
-	AppServices,
-	'open_url' | 'copy_text' | 'read_clipboard'
->;
-
 type SessionTools = Pick<
 	Awaited<ReturnType<typeof create_workspace_tools>>,
 	'list_files' | 'codemode' | 'read_text'
@@ -139,9 +134,8 @@ type SessionTools = Pick<
 
 function tool_services(
 	tools: SessionTools,
-	desktop: Desktop,
 	signal: AbortSignal,
-): Desktop & Pick<AppServices, 'list_files' | 'read_file'> {
+): Pick<AppServices, 'list_files' | 'read_file' | 'open_url'> {
 	const until_closed = (request?: AbortSignal) =>
 		request ? AbortSignal.any([signal, request]) : signal;
 
@@ -150,7 +144,7 @@ function tool_services(
 			tools.list_files(dir, until_closed(request)),
 		read_file: (path, request) =>
 			tools.read_text(path, until_closed(request)),
-		...desktop,
+		open_url,
 	};
 }
 
@@ -336,7 +330,6 @@ export function bind_session_services(
 	stores: SessionStores,
 	workspace: string,
 	tools: SessionTools,
-	desktop: Desktop = { open_url, copy_text, read_clipboard },
 ) {
 	const { history, telemetry, session_model } = stores;
 	const controller = new AbortController();
@@ -440,7 +433,7 @@ export function bind_session_services(
 
 			return draft;
 		},
-		...tool_services(tools, desktop, controller.signal),
+		...tool_services(tools, controller.signal),
 		...observability_services(stores.observability, current),
 		...usage_services(stores, workspace, current, flush),
 	};

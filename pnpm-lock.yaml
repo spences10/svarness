@@ -211,7 +211,7 @@ catalogs:
       specifier: 1.2.0
       version: 1.2.0
     '@opentui/core':
-      specifier: ^0.9.9
+      specifier: ^0.9.18
       version: 0.9.18
     '@oxlint/plugins':
       specifier: 1.98.0

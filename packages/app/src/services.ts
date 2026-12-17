@@ -76,8 +76,6 @@ export type AppServices = {
 	dashboard?(): Promise<string>;
 	dashboard_url?(): string | undefined;
 	open_url(url: string): Promise<boolean>;
-	copy_text(text: string): Promise<boolean>;
-	read_clipboard(): Promise<string | undefined>;
 	usage(scope: UsageScope): UsageSummary;
 	usage_models?(): ModelUsage[];
 	storage?: StorageServices;
