@@ -233,6 +233,25 @@ export type ExtensionSlashCommand = {
 	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
 };
 
+export type ExtensionToggle = {
+	key: string;
+	label: string;
+	hint: string;
+	value: string;
+	tone?: 'muted' | 'success' | 'warning' | 'danger';
+	toggle(): void | Promise<void>;
+};
+
+export type ExtensionSettingsGroup = {
+	key: string;
+	label: string;
+	hint: string;
+	empty: string;
+	subscribe(
+		publish: (rows: readonly ExtensionToggle[]) => void,
+	): () => void;
+};
+
 export type ExtensionSetting = {
 	key: string;
 	label: string;
@@ -323,6 +342,8 @@ export type ExtensionApi = {
 	on_dispose(handler: () => void): void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_setting(setting: ExtensionSetting): () => string;
+	register_settings_group(group: ExtensionSettingsGroup): void;
+	open_url(url: string): Promise<boolean>;
 	register_tool(tool: ExtensionTool): void;
 	register_tools(tools: readonly ExtensionTool[]): void;
 	register_tool_source(

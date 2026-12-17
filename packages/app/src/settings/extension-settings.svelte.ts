@@ -1,3 +1,7 @@
+import type {
+	ExtensionSettingsGroup,
+	ExtensionToggle,
+} from '@svarness/domain/extension-api';
 import type { SettingsStore } from '@svarness/settings';
 import { SvelteMap } from 'svelte/reactivity';
 import {
@@ -29,7 +33,16 @@ const legacy_switches = new Map<string, ApprovalKey>(
 	),
 );
 
+export type ToggleGroup = Pick<
+	ExtensionSettingsGroup,
+	'key' | 'label' | 'hint' | 'empty'
+> & {
+	kind: 'group';
+	readonly rows: readonly ExtensionToggle[];
+};
+
 export class ExtensionSettings {
+	readonly groups = new SvelteMap<string, ToggleGroup>();
 	readonly #store?: SettingsStore;
 	readonly #settings?: Pick<Settings, 'get' | 'set'>;
 	readonly #switches = new SvelteMap<string, ExtensionSwitch>();
@@ -106,6 +119,33 @@ export class ExtensionSettings {
 			enabled ? undefined : 'off',
 		);
 		this.#switches.set(id, { ...row, active, enabled });
+	}
+
+	add_group(id: string, group: ExtensionSettingsGroup) {
+		const key = `extension-group:${JSON.stringify([id, group.key])}`;
+		let rows = $state.raw<readonly ExtensionToggle[]>([]);
+
+		const stop = group.subscribe((next) => {
+			rows = [...next];
+		});
+
+		const { label, hint, empty } = group;
+
+		this.groups.set(key, {
+			kind: 'group',
+			key,
+			label,
+			hint,
+			empty,
+			get rows() {
+				return rows;
+			},
+		});
+
+		return () => {
+			this.groups.delete(key);
+			stop();
+		};
 	}
 
 	choices(id: string) {

@@ -2,6 +2,7 @@ import type {
 	ExtensionApi,
 	ExtensionContext,
 	ExtensionKeyHandler,
+	ExtensionSettingsGroup,
 	FilesChangedHandler,
 	ToolCallHandler,
 	ToolResultHandler,
@@ -22,6 +23,7 @@ type ResourceApi = Pick<
 	ExtensionApi,
 	| 'register_command'
 	| 'register_skills'
+	| 'register_settings_group'
 	| 'register_tool_source'
 	| 'register_sandbox_provider'
 	| 'register_theme'
@@ -36,6 +38,7 @@ export class FileRegistrations {
 		ReturnType<typeof registered_command>
 	>();
 	readonly skill_dirs: string[] = [];
+	readonly groups: ExtensionSettingsGroup[] = [];
 	readonly providers: ExtensionSandboxProvider[] = [];
 	readonly palettes: Theme[] = [];
 	readonly ready: ((
@@ -89,6 +92,10 @@ export class FileRegistrations {
 
 				if (this.commands.has(name)) throw duplicate_command(name);
 				this.commands.set(name, entry);
+			},
+			register_settings_group: (group) => {
+				during_setup('settings groups');
+				this.groups.push(group);
 			},
 			register_skills: (path) => {
 				during_setup('skills');
