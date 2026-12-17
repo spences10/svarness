@@ -1,4 +1,4 @@
-import type { ExtensionSandboxProvider } from '@svarness/domain/extension-sandbox';
+import type { ExtensionApi } from '@svarness/domain/extension-api';
 import { box_context, type AgentContext } from '@svarness/model';
 import { dirname, join } from 'node:path';
 import {
@@ -13,7 +13,6 @@ import {
 	sandbox_providers,
 	type ProviderEntry,
 } from '../providers/index.ts';
-import { validate_sandbox_providers } from '../providers/registered.ts';
 import { sandbox_text } from './describe.ts';
 import {
 	forget_sandbox_key,
@@ -53,7 +52,7 @@ export class SandboxSetup {
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings;
-	readonly #providers: ProviderEntry[];
+	registered_providers: ExtensionApi['sandbox_providers'] = () => [];
 	readonly prompt_left_over: () => boolean;
 
 	constructor(live: {
@@ -63,9 +62,7 @@ export class SandboxSetup {
 		sandbox?: () => SandboxSettings;
 		sandbox_prompt?: () => boolean;
 		probe?: ProbeRun['probe'];
-		providers?: readonly ProviderEntry[];
 	}) {
-		this.#providers = [...(live.providers ?? sandbox_providers)];
 		this.path = sandbox_keys_path(live.auth_path);
 		this.folder = join(dirname(live.auth_path), 'sandboxes');
 		this.owners = join(dirname(live.auth_path), 'sandbox-owners');
@@ -79,7 +76,7 @@ export class SandboxSetup {
 			keys: () => this.keys(),
 			settings: () => this.#settings?.(),
 			probe: live.probe,
-			entries: this.providers,
+			entries: () => this.providers,
 		});
 
 		const prefix = `${workspace_id(live.cwd)}-`;
@@ -95,20 +92,7 @@ export class SandboxSetup {
 	}
 
 	get providers(): readonly ProviderEntry[] {
-		return this.#providers;
-	}
-
-	add_providers(inputs: readonly ExtensionSandboxProvider[]) {
-		const added = validate_sandbox_providers(inputs, this.providers);
-		this.#providers.push(...added);
-
-		return () => {
-			for (const entry of added) {
-				const at = this.#providers.indexOf(entry);
-
-				if (at !== -1) this.#providers.splice(at, 1);
-			}
-		};
+		return [...sandbox_providers, ...this.registered_providers()];
 	}
 
 	readonly probes: Probes;

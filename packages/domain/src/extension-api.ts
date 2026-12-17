@@ -351,6 +351,7 @@ export type ExtensionApi = {
 		read: () => readonly ExtensionTool[],
 	): void;
 	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
+	sandbox_providers(): readonly ExtensionSandboxProvider[];
 	register_theme(theme: ExtensionTheme): void;
 	register_skills(path: string): void;
 	helpers: {

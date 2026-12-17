@@ -1,0 +1,86 @@
+import type { ExtensionApi } from '@svarness/domain/extension-api';
+import { offline_test_entry as entry } from '@svarness/sandbox/testing';
+import { expect, test } from 'vite-plus/test';
+import { extension_workspace } from '../../test/extensions.ts';
+import { sandbox, start_extensions } from '../index.ts';
+import { UserExtensions } from './registry.ts';
+
+async function reader(registry: UserExtensions) {
+	let read!: ExtensionApi['sandbox_providers'];
+	await registry.register((api) => {
+		read = () => api.sandbox_providers();
+	}, 'reader');
+
+	return read;
+}
+
+test('invalid or duplicate sandbox providers reject the entire file', async () => {
+	const registry = new UserExtensions();
+	const read = await reader(registry);
+
+	for (const id of [
+		'daytona',
+		'here',
+		'worktree',
+		'../bad',
+		'constructor',
+		entry.id,
+	])
+		await expect(
+			registry.register((api) => {
+				api.register_sandbox_provider(entry);
+				api.register_sandbox_provider({ ...entry, id });
+			}),
+		).rejects.toThrow();
+
+	for (const invalid of [
+		{ key: { format: 'secret' } },
+		{ load: false },
+		{ networks: [] },
+	])
+		await expect(
+			registry.register((api) => {
+				// SAFETY: exercise validation of malformed JavaScript extension input.
+				api.register_sandbox_provider({
+					...entry,
+					...invalid,
+				} as typeof entry);
+			}),
+		).rejects.toThrow('Invalid sandbox provider');
+	expect(read()).toEqual([]);
+	registry.dispose();
+});
+
+test.each([true, false])(
+	'provider discovery follows publication and unload (Sandboxes enabled: %s)',
+	async (enabled) => {
+		const { user } = start_extensions(
+			extension_workspace(),
+			enabled ? [sandbox] : [],
+		);
+
+		const registry = user.found;
+		const read = await reader(registry);
+		const candidate = { ...entry };
+
+		await registry.register((api) => {
+			api.register_sandbox_provider(candidate);
+			expect(read()).toEqual([]);
+		}, 'first');
+		candidate.id = 'daytona';
+		expect(read().map((p) => p.id)).toEqual([entry.id]);
+
+		const second = registry.register((api) => {
+			api.register_sandbox_provider({ ...entry, label: 'Second' });
+		}, 'second');
+
+		if (enabled)
+			await expect(second).rejects.toThrow('already taken');
+		else await second;
+		expect(read().map((p) => p.label)).toEqual(
+			enabled ? [entry.label] : [entry.label, 'Second'],
+		);
+		registry.dispose();
+		expect(read()).toEqual([]);
+	},
+);

@@ -11,7 +11,7 @@ type ProbeDeps = {
 	keys: () => SandboxKeys;
 	settings: () => SandboxSettings | undefined;
 	probe?: ProbeRun['probe'];
-	entries?: readonly ProviderEntry[];
+	entries: () => readonly ProviderEntry[];
 };
 
 export class Probes {
@@ -64,7 +64,7 @@ export class Probes {
 					folder: this.#deps.folder,
 					force: forced,
 					probe: this.#deps.probe,
-					entries: this.#deps.entries,
+					entries: this.#deps.entries(),
 					on_result: () => this.#update?.(),
 				});
 			}

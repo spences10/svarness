@@ -546,9 +546,17 @@ depend on it.
 Call `api.register_sandbox_provider(entry)` during setup. Its
 [`load()`](../packages/domain/src/extension-sandbox.ts) returns a
 factory for opening, listing, checking and deleting sandboxes.
-[Registration](../extensions/sandbox/src/providers/registered.ts)
-requires a unique ID, no `key` field and support for at least one of
-`open` or `none` networking. The provider implements the isolation.
+[Registration](../packages/app/src/extensions/registered-providers.ts)
+requires support for `open` or `none` networking and does not accept a
+`key` field. The provider implements the isolation.
+
+`api.sandbox_providers()` lists providers registered by successfully
+loaded extensions, not the built-in providers. Read it in a `ready`
+handler or later to include files loaded after your setup. The
+[registry](../packages/app/src/extensions/registrations.ts) checks ID
+conflicts within each file and against reserved names. With Sandboxes
+enabled, it also checks across files. With Sandboxes disabled, the
+list includes all registrations, even repeated IDs.
 
 Enable Sandboxes, name the ID in
 [F2 → Sandbox providers](sandboxes.md#settings), then check

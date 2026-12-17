@@ -16,6 +16,7 @@ import {
 	duplicate_command,
 	registered_command,
 } from './registered-command.ts';
+import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
 import type { ExtensionCommand } from './types.ts';
 
@@ -39,7 +40,7 @@ export class FileRegistrations {
 	>();
 	readonly skill_dirs: string[] = [];
 	readonly groups: ExtensionSettingsGroup[] = [];
-	readonly providers: ExtensionSandboxProvider[] = [];
+	providers: ExtensionSandboxProvider[] = [];
 	readonly palettes: Theme[] = [];
 	readonly ready: ((
 		ctx: ExtensionContext,
@@ -64,15 +65,24 @@ export class FileRegistrations {
 		return (
 			this.commands.size > 0 ||
 			!this.tools.empty ||
-			this.skill_dirs.length > 0
+			this.skill_dirs.length > 0 ||
+			this.providers.length > 0
 		);
 	}
 
-	check() {
+	check(managing_sandboxes: boolean) {
 		for (const name of this.commands.keys())
 			if (this.#published.some((other) => other.commands.has(name)))
 				throw duplicate_command(name);
 		this.tools.check();
+
+		if (this.providers.length)
+			this.providers = registered_providers(
+				this.providers,
+				managing_sandboxes
+					? this.#published.flatMap((file) => file.providers)
+					: [],
+			);
 	}
 
 	resources(
