@@ -53,7 +53,7 @@ test('a version 1 database upgrades with its events kept, and can label eval run
 				"SELECT version FROM schema_versions WHERE module = 'observability'",
 			)
 			.values(),
-	).toEqual([[4]]);
+	).toEqual([[5]]);
 });
 
 test('a new database and an upgraded one have the same eval_runs columns', () => {

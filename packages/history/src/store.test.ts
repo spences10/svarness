@@ -8,6 +8,8 @@ import { expect, test } from 'vite-plus/test';
 import { max_image_bytes, open_history } from './index.ts';
 
 function drop_agents(db: Database) {
+	db.exec('DROP TABLE team_mail');
+
 	for (const column of ['provider', 'model', 'thinking'])
 		db.exec(`ALTER TABLE sessions DROP COLUMN ${column}`);
 	db.exec('DROP TRIGGER sessions_agents_delete');

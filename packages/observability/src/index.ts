@@ -2,6 +2,7 @@ import type { ReplyEvent } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { event_columns, type EventColumns } from './columns.ts';
+import { delivery_reader, delivery_writer } from './deliveries.ts';
 import { model_history } from './model-history.ts';
 import { outcome_recorder } from './outcomes.ts';
 import type { Redact } from './payload.ts';
@@ -30,6 +31,12 @@ const turn_outcomes = read_sql(
 const turn_span_times = read_sql(
 	new URL('./migrations/004-turn-span-times.sql', import.meta.url),
 );
+
+const deliveries = read_sql(
+	new URL('./migrations/005-message-deliveries.sql', import.meta.url),
+);
+
+export { observe_mail, type Delivery } from './deliveries.ts';
 
 export type { EvalLabel } from './rows.ts';
 
@@ -165,11 +172,18 @@ export function open_observability(
 		now = Date.now,
 	}: ObservabilityOptions,
 ) {
-	apply_schema(db, 'observability', 4, observability_schema, [
-		{ version: 2, sql: eval_runs },
-		{ version: 3, sql: turn_outcomes },
-		{ version: 4, sql: turn_span_times },
-	]);
+	apply_schema(
+		db,
+		'observability',
+		5,
+		observability_schema + deliveries,
+		[
+			{ version: 2, sql: eval_runs },
+			{ version: 3, sql: turn_outcomes },
+			{ version: 4, sql: turn_span_times },
+			{ version: 5, sql: deliveries },
+		],
+	);
 
 	const listeners = new Set<(session: string) => void>();
 
@@ -203,6 +217,8 @@ export function open_observability(
 
 	return {
 		...observability_queries(db),
+		record_delivery: log_writer(delivery_writer(db, now), on_error),
+		delivery_report: delivery_reader(db, flush),
 		model_history: (workspace: string) =>
 			model_history(db, workspace, redact.snapshot?.() ?? redact),
 		...prompt_previews(redact),

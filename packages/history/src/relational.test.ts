@@ -1,10 +1,10 @@
-import type { ChatMessage } from '@svarness/domain';
-import { open_database } from '@svarness/sqlite';
+import type { ChatMessage, Mail } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
-import { expect, test } from 'vite-plus/test';
+import { open_database } from '@svarness/sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import { open_history } from './index.ts';
 
 const user = (text: string): ChatMessage => ({ role: 'user', text });
@@ -26,6 +26,61 @@ function with_database(
 		rmSync(dir, { recursive: true, force: true });
 	}
 }
+
+test('the saved mailbox follows its coordinator, not a workspace neighbour or a branch', () => {
+	with_database((store, db) => {
+		const mail: Mail = {
+			id: 'm9',
+			time: 1234,
+			from: 'reviewer',
+			to: 'coordinator',
+			kind: 'result',
+			text: 'first workspace',
+			commands: [
+				{
+					command: 'check',
+					status: 'done',
+					cwd: 'work',
+					output: 'private output',
+				},
+			],
+			deliveries: [{ recipient: 'coordinator', outcome: 'queued' }],
+		};
+
+		store.save('w', 'c', [user('first')]);
+		store.save('other', 'c', [user('second')]);
+		store.mailbox.save('w', 'c', mail);
+		store.mailbox.save('other', 'c', {
+			...mail,
+			text: 'second workspace',
+		});
+		mail.deliveries[0]!.outcome = 'inbox';
+		store.mailbox.save('w', 'c', mail);
+		store.branch('w', 'c', null, 'branch', [user('first')]);
+
+		using other = open_database(db.filename);
+		const { mailbox } = open_history(other);
+
+		expect(mailbox.load('w', 'c')).toMatchObject([
+			{
+				id: mail.id,
+				time: mail.time,
+				text: mail.text,
+				commands: [{ command: 'check', output: '' }],
+				deliveries: mail.deliveries,
+			},
+		]);
+		expect(mailbox.load('w', 'branch')).toEqual([]);
+		store.remove('w', 'c');
+		expect(mailbox.load('w', 'c')).toEqual([]);
+		expect(mailbox.load('other', 'c')).toMatchObject([
+			{
+				text: 'second workspace',
+				deliveries: [{ outcome: 'queued' }],
+			},
+		]);
+	});
+});
 
 test('append preserves existing turn and message rows, including irregular turn boundaries', () => {
 	with_database((store, db) => {
