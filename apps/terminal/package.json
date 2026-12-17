@@ -38,7 +38,7 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "node build.ts",
+		"build": "pnpm --filter '../../extensions/*' --if-present run build && node build.ts",
 		"reels:capture": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register capture.ts",
 		"prepack": "node pack.ts strip",
 		"postpack": "node pack.ts restore",
@@ -65,7 +65,6 @@
 		"@svarness/domain": "workspace:*",
 		"@svarness/eval": "workspace:*",
 		"@svarness/local": "workspace:*",
-		"@svarness/lsp": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/mcp": "workspace:*",
 		"@svarness/model": "workspace:*",

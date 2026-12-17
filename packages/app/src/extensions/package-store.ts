@@ -79,10 +79,43 @@ const extension_manifest = v.pipe(
 		name: v.string(),
 		version: v.string(),
 		svarness: v.object({
+			bundled: v.optional(v.unknown()),
 			extensions: v.pipe(v.array(v.string()), v.minLength(1)),
 		}),
 	}),
 );
+
+const shipped = v.object({
+	id: v.string(),
+	label: v.string(),
+	hint: v.string(),
+	source: v.string(),
+});
+
+export function shipped_packages(folder: string) {
+	if (!existsSync(folder)) return [];
+
+	return readdirSync(folder, { withFileTypes: true }).flatMap(
+		(dir) => {
+			const root = join(folder, dir.name);
+			const file = join(root, 'package.json');
+
+			if (!dir.isDirectory() || !existsSync(file)) return [];
+
+			const parsed = v.safeParse(
+				extension_manifest,
+				package_text(file),
+			);
+
+			if (!parsed.success) return [];
+			const { extensions, bundled } = parsed.output.svarness;
+
+			if (!v.is(shipped, bundled)) return [];
+
+			return [{ root, ...bundled, extensions }];
+		},
+	);
+}
 
 export function package_entries(
 	folder: string,

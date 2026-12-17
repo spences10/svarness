@@ -1,4 +1,3 @@
-import { diagnostics_report } from '@svarness/core';
 import {
 	check_files,
 	diagnostic_counts,
@@ -10,7 +9,7 @@ export async function report_changes(
 	session: LspSession,
 	files: readonly string[],
 	signal: AbortSignal,
-): Promise<string | undefined> {
+) {
 	const checks = await check_files(
 		session,
 		files.filter((file) => session.handles(file)),
@@ -21,8 +20,8 @@ export async function report_changes(
 	if (signal.aborted || checks.every((check) => check.quiet))
 		return undefined;
 
-	return diagnostics_report(
-		diagnostic_counts(checks),
-		diagnostic_sections(checks),
-	);
+	return {
+		counts: diagnostic_counts(checks),
+		sections: diagnostic_sections(checks),
+	};
 }

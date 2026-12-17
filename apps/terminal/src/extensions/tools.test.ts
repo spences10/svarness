@@ -1,14 +1,12 @@
 import { commands } from '@svarness/app/commands/commands';
 import { extension_commands } from '@svarness/app/extensions/commands';
 import type { ExtensionTool } from '@svarness/domain/extension-api';
-import { LspSession } from '@svarness/lsp';
-import { expect, test, vi } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import {
 	ask_user,
 	extension_report,
 	extension_tools,
 	extensions,
-	lsp,
 	offline_extensions,
 	session_commands,
 	start_extensions,
@@ -118,25 +116,6 @@ test('reports from separate extensions skip empty results and join in order', as
 	expect(
 		await extension_report(offline_extensions())(['x.ts'], signal),
 	).toBeUndefined();
-});
-
-test('the lsp extension offers its tools live, none offline, and stops its servers on dispose', () => {
-	using stop = vi.spyOn(LspSession.prototype, 'stop');
-	const runtime = start_extensions(live, [lsp]);
-	expect(names(runtime)).toEqual(
-		expect.arrayContaining([
-			'lsp_diagnostics',
-			'lsp_hover',
-			'lsp_definition',
-			'lsp_references',
-			'lsp_document_symbols',
-		]),
-	);
-	expect(names(offline_extensions())).not.toContain('lsp_hover');
-	expect(extensions.map((e) => e.id)).toContain('lsp');
-	runtime.user.found.dispose();
-	expect(stop).toHaveBeenCalledOnce();
-	expect(extension_tools(runtime)).toEqual([]);
 });
 
 test('the picker lists exactly the commands the extensions declare', () => {

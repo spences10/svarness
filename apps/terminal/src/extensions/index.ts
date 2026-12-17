@@ -9,6 +9,7 @@ import {
 	user_commands,
 	workflow_commands,
 } from '@svarness/app/extensions/commands';
+import { shipped_packages } from '@svarness/app/extensions/package-store';
 import { room_host_port } from '@svarness/app/extensions/room-host';
 import type {
 	ExtensionCommand,
@@ -31,7 +32,6 @@ import type {
 	ExtensionKeyEvent,
 } from '@svarness/domain/extension-api';
 import * as evals from '@svarness/eval/command';
-import { register_lsp } from '@svarness/lsp';
 import {
 	mcp_auth_path,
 	mcp_registration,
@@ -48,7 +48,7 @@ import {
 	talk_registration,
 	type Talk,
 } from '@svarness/talk';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { untrack } from 'svelte';
 import { agents_registration, TeamSlot } from './agents/index.ts';
 import { mount_questions } from './ask-user/index.ts';
@@ -86,12 +86,6 @@ export const collaboration = bundled(
 	room_commands,
 );
 
-export const lsp = bundled(
-	'lsp',
-	'Language servers',
-	'Offer code navigation tools and check changed files for diagnostics.',
-);
-
 export const mcp = bundled(
 	'mcp',
 	'MCP',
@@ -127,11 +121,30 @@ export const user = bundled(
 	user_commands,
 );
 
+function shipped_bundles() {
+	const here = import.meta.dirname;
+	const source = basename(here) === 'extensions';
+
+	const folder = join(
+		here,
+		source ? '../../../../extensions' : 'extensions',
+	);
+
+	return shipped_packages(folder).map((pkg) => ({
+		...bundled(pkg.id, pkg.label, pkg.hint),
+		files: (source ? [pkg.source] : pkg.extensions).map((entry) =>
+			join(pkg.root, entry),
+		),
+	}));
+}
+
+const shipped_extensions = shipped_bundles();
+
 export const extensions = [
 	agents,
 	ask_user,
 	collaboration,
-	lsp,
+	...shipped_extensions,
 	mcp,
 	sandbox,
 	talk,
@@ -243,8 +256,6 @@ function start(
 		register(collaboration, rooms.register);
 	}
 
-	if (enabled(lsp) && live) register(lsp, register_lsp);
-
 	if (enabled(mcp)) {
 		if (live) runtime.mcp = services.mcp ?? mcp_slot(live);
 		register(mcp, mcp_registration(runtime.mcp));
@@ -289,7 +300,12 @@ function start(
 
 	slot.ready = Promise.all(pending).then(() => {});
 
-	if (live && list.includes(user)) slot.load(live.trust);
+	if (live) {
+		for (const bundle of shipped_extensions)
+			if (enabled(bundle)) slot.load_shipped(bundle.id, bundle.files);
+
+		if (list.includes(user)) slot.load(live.trust);
+	}
 
 	return runtime;
 }

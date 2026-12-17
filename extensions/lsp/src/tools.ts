@@ -1,8 +1,4 @@
-import type {
-	ExtraTool,
-	ExtraToolResult,
-	JsonObject,
-} from '@svarness/domain';
+import type { ExtensionTool, ExtensionToolResult } from 'svarness';
 import * as v from 'valibot';
 import type { LspClientLike } from './client.ts';
 import {
@@ -53,7 +49,7 @@ const position_properties = {
 	character: { type: 'integer', description: 'Zero-based column.' },
 } as const;
 
-const fail = (text: string): ExtraToolResult => ({
+const fail = (text: string): ExtensionToolResult => ({
 	text,
 	is_error: true,
 });
@@ -66,22 +62,25 @@ async function with_file(
 		uri: string,
 		path: string,
 	) => Promise<string>,
-): Promise<ExtraToolResult> {
+): Promise<ExtensionToolResult> {
 	const used = await session.use(path, act);
 
 	return used.ok ? { text: used.value } : fail(used.message);
 }
 
 const tool = <S extends v.GenericSchema>(
-	definition: Pick<ExtraTool, 'name' | 'description' | 'parameters'>,
+	definition: Pick<
+		ExtensionTool,
+		'name' | 'description' | 'parameters'
+	>,
 	schema: S,
 	run: (
 		args: v.InferOutput<S>,
 		signal: AbortSignal,
-	) => Promise<ExtraToolResult>,
-): ExtraTool => ({
+	) => Promise<ExtensionToolResult>,
+): ExtensionTool => ({
 	...definition,
-	async run(args: JsonObject, signal) {
+	async run(args, signal) {
 		const parsed = v.safeParse(schema, args);
 
 		return parsed.success
@@ -92,7 +91,7 @@ const tool = <S extends v.GenericSchema>(
 	},
 });
 
-export const lsp_tools = (session: LspSession): ExtraTool[] => [
+export const lsp_tools = (session: LspSession): ExtensionTool[] => [
 	diagnostics_tool(session),
 	...navigation_tools(session),
 ];
@@ -143,7 +142,7 @@ const at_parameters = {
 	required: ['file', 'line', 'character'],
 } as const;
 
-function navigation_tools(session: LspSession): ExtraTool[] {
+function navigation_tools(session: LspSession): ExtensionTool[] {
 	return [
 		tool(
 			{

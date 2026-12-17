@@ -187,6 +187,19 @@ export type ToolResultHandler = (
 	ctx: ExtensionContext,
 ) => ExtensionAnswer<{ text: string }>;
 
+export type DiagnosticCounts = {
+	files: number;
+	found: number;
+	clean: number;
+	failed: number;
+	incomplete: number;
+};
+
+export type DiagnosticSections = {
+	details?: string;
+	warnings: readonly string[];
+};
+
 export type FilesChangedHandler = (
 	changes: { files: readonly string[] },
 	ctx: ExtensionContext,
@@ -208,6 +221,13 @@ export type ExtensionSetting = {
 	default: string;
 };
 
+export type ExtensionToolResult = {
+	text: string;
+	is_error?: boolean;
+	shown?: string;
+	images?: readonly { data: string; mime: string }[];
+};
+
 export type ExtensionTool = {
 	name: string;
 	description: string;
@@ -218,12 +238,7 @@ export type ExtensionTool = {
 		args: ExtensionJsonObject,
 		signal: AbortSignal,
 		call_id?: string,
-	): Promise<{
-		text: string;
-		is_error?: boolean;
-		shown?: string;
-		images?: readonly { data: string; mime: string }[];
-	}>;
+	): Promise<ExtensionToolResult>;
 };
 
 type ExtensionSyntaxToken =
@@ -297,6 +312,10 @@ export type ExtensionApi = {
 	register_theme(theme: ExtensionTheme): void;
 	register_skills(path: string): void;
 	helpers: {
+		diagnostics_report(
+			counts: DiagnosticCounts,
+			sections: DiagnosticSections,
+		): string;
 		text(value: ExtensionJson | undefined): string;
 		redact(text: string): string;
 		destructive(

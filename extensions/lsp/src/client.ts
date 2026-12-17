@@ -1,4 +1,4 @@
-import type { JsonObject } from '@svarness/domain';
+import type { ExtensionJsonObject } from 'svarness';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import * as v from 'valibot';
@@ -340,7 +340,7 @@ export class LspClient implements LspClientLike {
 
 	#request<T>(
 		method: string,
-		params: JsonObject | null,
+		params: ExtensionJsonObject | null,
 		schema: v.GenericSchema<unknown, T>,
 		timeout_ms?: number,
 	) {

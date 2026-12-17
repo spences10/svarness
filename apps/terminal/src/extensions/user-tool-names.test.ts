@@ -11,7 +11,6 @@ import {
 	agents,
 	ask_user,
 	extension_tools,
-	lsp,
 	start_extensions,
 	user,
 } from './index.ts';
@@ -37,7 +36,6 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 		'run_command',
 		'ask_user',
 		'agent_spawn',
-		'lsp_hover',
 		'theme_preview',
 		'twice',
 	];
@@ -63,14 +61,14 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 			{
 				auth_path: join(cwd, 'auth.json'),
 				cwd,
-				ask_user: () => false,
+				ask_user: () => true,
 			},
-			[user, ask_user, agents, lsp],
+			[user, ask_user, agents],
 		);
 
 		const slot = runtime.user;
 		const bundled = slot.found.tools.map((tool) => tool.name);
-		expect(bundled).toContain('lsp_hover');
+		expect(bundled).toContain('ask_user');
 		await slot.ready;
 
 		for (const name of clashes)
@@ -88,7 +86,7 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 		).toBeUndefined();
 		const tools = extension_tools(runtime);
 		expect(
-			tools.filter((tool) => tool.name === 'lsp_hover'),
+			tools.filter((tool) => tool.name === 'ask_user'),
 		).toHaveLength(1);
 
 		const preview = tools.find(

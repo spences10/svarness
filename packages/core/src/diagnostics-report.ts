@@ -1,15 +1,12 @@
+import type {
+	DiagnosticCounts,
+	DiagnosticSections,
+} from '@svarness/domain/extension-api';
+
 const report_title =
 	'Language server diagnostics for the changed files';
 
 const report_prefix = `${report_title} · `;
-
-export type DiagnosticCounts = {
-	files: number;
-	found: number;
-	clean: number;
-	failed: number;
-	incomplete: number;
-};
 
 function count_labels({
 	files,
@@ -42,7 +39,7 @@ function diagnostic_fence(label: string, text: string) {
 
 export function diagnostics_report(
 	counts: DiagnosticCounts,
-	{ details, warnings }: { details?: string; warnings: string[] },
+	{ details, warnings }: DiagnosticSections,
 ) {
 	return [
 		report_prefix + count_labels(counts),

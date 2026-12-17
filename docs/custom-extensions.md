@@ -460,6 +460,11 @@ its scope. This does not isolate code running as you. The
   edits. Its first argument is `{ files }`, the changed paths. Return
   Markdown to append to the reply, or nothing. Shell commands don't
   report changed paths.
+- `api.helpers.diagnostics_report(counts, sections)` formats a
+  language server report for `files_changed`. Pass `files`, `found`,
+  `clean`, `failed` and `incomplete` counts, plus a `warnings` array
+  and optional `details` text. Compact activity folds the report under
+  Diagnostics.
 - `api.helpers.text(value)` returns a string or `''` for a non-string.
   `api.helpers.redact(text)` masks likely secrets.
   `await api.helpers.destructive(command, cwd)` gives a reason the

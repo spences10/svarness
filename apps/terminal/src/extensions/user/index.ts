@@ -67,6 +67,7 @@ export class UserSlot {
 	readonly #questions?: Questions;
 	readonly #settings: ExtensionSettings;
 	readonly #named: string[];
+	readonly #shipped = new Set<string>();
 	readonly #personal: string;
 	readonly #project: string;
 	readonly #trusted: () => boolean;
@@ -274,7 +275,7 @@ export class UserSlot {
 					? [{ path: this.#project, scope: 'project' as const }]
 					: []),
 			],
-			loaded: [...loaded],
+			loaded: loaded.filter((file) => !this.#shipped.has(file)),
 			skill_dirs: this.found.skill_dirs,
 			failed: [...failed],
 		};
@@ -311,8 +312,21 @@ export class UserSlot {
 			}
 		}
 
+		this.#enqueue(active);
+	}
+
+	load_shipped(id: string, files: readonly string[]) {
+		for (const file of files) {
+			this.#shipped.add(file);
+			this.found.package_ids.set(file, id);
+		}
+
+		this.#enqueue(files);
+	}
+
+	#enqueue(files: readonly string[]) {
 		this.ready = this.ready.then(() =>
-			load_extensions(this.found, active),
+			load_extensions(this.found, files),
 		);
 	}
 
@@ -361,7 +375,7 @@ export class UserSlot {
 	}
 
 	describe() {
-		const { loaded, failed } = this.found;
+		const { loaded, failed } = this.info();
 		const state = (on: boolean) => (on ? 'On' : 'Off');
 
 		return [

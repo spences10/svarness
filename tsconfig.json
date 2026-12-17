@@ -3,6 +3,9 @@
 		"target": "ESNext",
 		"module": "ESNext",
 		"moduleResolution": "bundler",
+		"paths": {
+			"svarness": ["./packages/domain/src/extension-api.ts"]
+		},
 		"strict": true,
 		"skipLibCheck": true,
 		"allowJs": true,
