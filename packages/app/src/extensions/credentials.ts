@@ -1,4 +1,7 @@
-import type { ExtensionSecrets } from '@svarness/domain/extension-api';
+import type {
+	ExtensionPrivateFile,
+	ExtensionSecrets,
+} from '@svarness/domain/extension-api';
 import { min_known_length } from '@svarness/local';
 import {
 	AuthFileError,
@@ -18,6 +21,28 @@ import {
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as v from 'valibot';
+
+export function private_file(path: string): ExtensionPrivateFile {
+	function access<T>(action: 'read' | 'write', run: () => T) {
+		try {
+			secure_auth_file(path);
+
+			return run();
+		} catch (error) {
+			if (error instanceof AuthFileError) throw error;
+			throw new Error(`Cannot ${action} ${path}.`);
+		}
+	}
+
+	return {
+		path,
+		read: () => access('read', () => readFileSync(path, 'utf8')),
+		write: (text) =>
+			access('write', () =>
+				writeFileSync(path, text, { mode: 0o600 }),
+			),
+	};
+}
 
 const secret_owner = v.pipe(v.string(), v.check(isAbsolute));
 const secret_name = v.pipe(v.string(), v.regex(/\S/));
@@ -198,6 +223,37 @@ export function extension_secrets(
 		},
 		delete: (name) => change(name),
 	};
+}
+
+// Existing keys must stay masked even when the extension is not installed.
+const legacy_provider_keys = v.pipe(
+	v.string(),
+	v.parseJson(),
+	v.object({
+		providers: v.record(
+			v.string(),
+			v.fallback(v.object({ key: v.optional(v.string()) }), {}),
+		),
+	}),
+);
+
+export function stored_speech_keys(auth_path: string): string[] {
+	const path = join(dirname(auth_path), 'talk.json');
+
+	try {
+		const parsed = v.safeParse(
+			legacy_provider_keys,
+			readFileSync(path, 'utf8'),
+		);
+
+		if (!parsed.success) return [];
+
+		return Object.values(parsed.output.providers).flatMap(({ key }) =>
+			key ? [key] : [],
+		);
+	} catch {
+		return [];
+	}
 }
 
 export function stored_extension_secrets(

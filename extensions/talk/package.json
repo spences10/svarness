@@ -1,18 +1,31 @@
 {
 	"name": "@svarness/talk",
+	"version": "0.1.0",
 	"private": true,
+	"files": [
+		"dist"
+	],
 	"type": "module",
-	"exports": "./src/index.ts",
-	"scripts": {},
-	"dependencies": {
-		"@svarness/domain": "workspace:*",
-		"@svarness/model": "workspace:*",
-		"valibot": "catalog:",
-		"which": "catalog:"
+	"scripts": {
+		"build": "vp pack --no-config src/commands.ts",
+		"prepack": "pnpm run build"
 	},
 	"devDependencies": {
 		"@types/which": "catalog:",
 		"@types/ws": "catalog:",
+		"valibot": "catalog:",
+		"which": "catalog:",
 		"ws": "catalog:"
+	},
+	"svarness": {
+		"extensions": [
+			"./dist/commands.mjs"
+		],
+		"bundled": {
+			"id": "talk",
+			"label": "Talk",
+			"hint": "Voice input and the hold-Space shortcut. Configure dictation with /talk setup.",
+			"source": "./src/commands.ts"
+		}
 	}
 }

@@ -1,32 +1,15 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, expect, test } from 'vite-plus/test';
-import { talk_keys, talk_path } from './store.ts';
+import { expect, test } from 'vite-plus/test';
+import { parse_talk_file } from './store.ts';
 
-const roots: string[] = [];
+test('existing speech settings retain the selected provider and its overrides', () => {
+	const saved = {
+		enabled: true,
+		provider: 'deepgram',
+		providers: {
+			deepgram: { key: 'test-token', model: 'nova' },
+			local: { endpoint: 'http://localhost:9000' },
+		},
+	};
 
-afterEach(() => {
-	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
-});
-
-test('talk_keys lists the speech providers’ keys without touching the file', () => {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-talk-'));
-	roots.push(dir);
-	const auth = join(dir, 'auth.json');
-
-	expect(talk_keys(auth)).toEqual([]);
-
-	writeFileSync(
-		talk_path(dir),
-		JSON.stringify({
-			enabled: true,
-			providers: {
-				deepgram: { key: 'stored-talk-key-1', model: 'nova' },
-				local: { endpoint: 'http://localhost:9000' },
-			},
-		}),
-	);
-
-	expect(talk_keys(auth)).toEqual(['stored-talk-key-1']);
+	expect(parse_talk_file(JSON.stringify(saved))).toEqual(saved);
 });

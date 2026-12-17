@@ -9,7 +9,8 @@ description:
 Dictate into the composer instead of typing. The Talk extension is on
 by default, but dictation is off until `/talk setup`. To disable both
 `/talk` and its shortcut, use
-[F2 → Extensions](settings.md#extensions).
+[F2 → Extensions](settings.md#extensions) and run `/reload`. The
+offline demo does not load Talk.
 
 Talk transcribes speech into an editable draft. Sending
 [native audio](custom-extensions.md#send-native-audio) to the chat
@@ -68,7 +69,9 @@ with the same rules: directory 0700, file 0600, not a symlink, owned
 by you
 ([extensions/talk/src/store.ts](../extensions/talk/src/store.ts)). A
 stored key is used before an environment key. `/talk status` names
-where the key comes from and never shows it.
+where the key comes from and never shows it. The
+[log redactor](../packages/app/src/extensions/credentials.ts) reads
+stored provider keys even when Talk is disabled or absent.
 
 ## Recording
 
@@ -77,6 +80,8 @@ kHz), so it needs Linux with PipeWire
 ([extensions/talk/src/recorder.ts](../extensions/talk/src/recorder.ts)).
 It runs under coreutils' `stdbuf -o0` when that is installed, so audio
 arrives every ~10 ms instead of every 128 ms.
+
+[Package layout and offline verification](../extensions/talk/README.md).
 
 Source: [Talk](../extensions/talk/src/talk.ts),
 [dictation](../extensions/talk/src/dictation.ts),

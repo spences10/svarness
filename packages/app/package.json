@@ -23,7 +23,6 @@
 		"@svarness/sandbox": "workspace:*",
 		"@svarness/settings": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
-		"@svarness/talk": "workspace:*",
 		"@svarness/team": "workspace:*",
 		"@svarness/telemetry": "workspace:*",
 		"string-width": "catalog:",

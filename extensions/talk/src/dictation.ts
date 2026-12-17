@@ -2,7 +2,7 @@ import type {
 	ExtensionComposer,
 	ExtensionContext,
 	ExtensionKeyEvent,
-} from '@svarness/domain/extension-api';
+} from 'svarness';
 import { HoldSpace } from './hold-space.ts';
 import { LiveTranscript } from './live-transcript.ts';
 import type { Dictation, Talk } from './talk.ts';

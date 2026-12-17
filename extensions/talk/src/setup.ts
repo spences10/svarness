@@ -1,4 +1,4 @@
-import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type { ExtensionContext } from 'svarness';
 import { destination, is_local } from './provider.ts';
 import type { Talk } from './talk.ts';
 

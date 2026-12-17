@@ -1,3 +1,4 @@
+import { private_file } from '@svarness/app/extensions/credentials';
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
 import type {
@@ -299,6 +300,7 @@ export class UserExtensions {
 			register_tools: (tools) => update(tools),
 			helpers: {
 				diagnostics_report,
+				private_file,
 				form: { ...form_helpers },
 				text: (value) => (v.is(v.string(), value) ? value : ''),
 				redact: (text) => redact_text(text).text,

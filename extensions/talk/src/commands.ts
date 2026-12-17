@@ -1,12 +1,10 @@
-import type {
-	ExtensionApi,
-	ExtensionContext,
-} from '@svarness/domain/extension-api';
+import type { ExtensionApi, ExtensionContext } from 'svarness';
 import { TalkInput } from './dictation.ts';
+import { talk_path } from './store.ts';
 import { talk_setup } from './setup.ts';
 import { Talk, type TalkStatus } from './talk.ts';
 
-export const talk_command_info = {
+const talk_command_info = {
 	name: 'talk',
 	description:
 		'Dictate (hold Space) · setup, on, off, forget, status',
@@ -86,27 +84,18 @@ function talk_command(
 	}
 }
 
-export function talk_registration(talk: Talk | undefined) {
-	return (api: ExtensionApi) => {
-		const input = talk && new TalkInput(talk);
+export default function register_talk(api: ExtensionApi) {
+	const talk = new Talk({
+		file: api.helpers.private_file(talk_path(api.config_dir)),
+	});
 
-		api.register_command({
-			...talk_command_info,
-			run(args, ctx) {
-				if (!talk || !input)
-					throw new Error('Talk is unavailable in the offline demo.');
+	const input = new TalkInput(talk);
 
-				return talk_command(args, ctx, talk, input);
-			},
-		});
-
-		if (!input) return;
-		api.on('key', (event, ctx) => input.key(event, ctx));
-		api.on('blur', () => input.cancel());
-		api.on_dispose(() => input.cancel());
-	};
-}
-
-export function register_talk(api: ExtensionApi) {
-	talk_registration(new Talk({ config_dir: api.config_dir }))(api);
+	api.register_command({
+		...talk_command_info,
+		run: (args, ctx) => talk_command(args, ctx, talk, input),
+	});
+	api.on('key', (event, ctx) => input.key(event, ctx));
+	api.on('blur', () => input.cancel());
+	api.on_dispose(() => input.cancel());
 }

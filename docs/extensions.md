@@ -71,7 +71,9 @@ switches.
   manages providers. The `ready` handler starts image probes and
   checks for sandboxes to recover.
 - [Talk](../extensions/talk/src/commands.ts): dictation starts on a
-  held Space or via `after_command` for `/talk`. `blur` cancels it.
+  held Space or via `after_command` for `/talk`. `blur` and
+  `on_dispose` cancel it. The package registers the command at load
+  time.
 - [Workflows](../packages/app/src/extensions/workflow.ts): the host
   passes the advice and replay tools and a way to read the current
   conversation to the factory that registers `/eval`.

@@ -1,6 +1,4 @@
-import { secure_auth_file } from '@svarness/model/auth-file';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import * as v from 'valibot';
 
 const choice_schema = v.object({
@@ -14,8 +12,6 @@ const file_schema = v.object({
 	provider: v.fallback(v.optional(v.string()), undefined),
 	providers: v.fallback(v.record(v.string(), choice_schema), {}),
 });
-
-export type ProviderChoice = v.InferOutput<typeof choice_schema>;
 
 export type TalkFile = v.InferOutput<typeof file_schema>;
 
@@ -31,31 +27,4 @@ export function parse_talk_file(json: string): TalkFile {
 	);
 
 	return parsed.success ? parsed.output : empty();
-}
-
-export function read_talk_file(path: string): TalkFile {
-	secure_auth_file(path);
-
-	return parse_talk_file(readFileSync(path, 'utf8'));
-}
-
-export function write_talk_file(path: string, file: TalkFile) {
-	secure_auth_file(path);
-	writeFileSync(path, JSON.stringify(file, null, '\t') + '\n', {
-		mode: 0o600,
-	});
-}
-
-export function talk_keys(auth_path: string): string[] {
-	let json: string;
-
-	try {
-		json = readFileSync(talk_path(dirname(auth_path)), 'utf8');
-	} catch {
-		return [];
-	}
-
-	return Object.values(parse_talk_file(json).providers).flatMap(
-		(choice) => (choice.key ? [choice.key] : []),
-	);
 }
