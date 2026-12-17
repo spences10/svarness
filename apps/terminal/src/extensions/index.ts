@@ -101,6 +101,7 @@ function shipped_bundles() {
 	return shipped_packages(folder).map((pkg) => ({
 		...bundled(pkg.id, pkg.label, pkg.hint),
 		live_tools: pkg.live_tools,
+		offline: pkg.offline,
 		files: (source ? [pkg.source] : pkg.extensions).map((entry) =>
 			join(pkg.root, entry),
 		),
@@ -243,12 +244,11 @@ function start(
 
 	slot.ready = Promise.all(pending).then(() => {});
 
-	if (live) {
-		for (const bundle of shipped_extensions)
-			if (enabled(bundle)) slot.load_shipped(bundle.id, bundle.files);
+	for (const bundle of shipped_extensions)
+		if ((live || bundle.offline) && enabled(bundle))
+			slot.load_shipped(bundle.id, bundle.files);
 
-		if (list.includes(user)) slot.load(live.trust);
-	}
+	if (live && list.includes(user)) slot.load(live.trust);
 
 	return runtime;
 }

@@ -23,8 +23,10 @@ ID, label, hint and source entry. The
 [build](../apps/terminal/build.ts) copies each manifest and its
 `svarness.extensions` JavaScript entries to `dist/extensions/`. For
 shipped packages with `live_tools: true`, the registry checks the
-switch when reading tools instead of skipping setup. This flag does
-not change how installed packages load. The
+switch when reading tools instead of skipping setup. The offline demo
+loads only shipped packages with `offline: true` and
+[waits for setup](../apps/terminal/src/open-app.ts) before mounting.
+Neither flag changes how installed packages load. The
 [file loader](../apps/terminal/src/extensions/user/index.ts) checks
 switches by absolute path for loose files and by scope, package name
 and relative path for

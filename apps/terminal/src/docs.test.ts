@@ -1,6 +1,6 @@
 import {
 	capabilities_summary,
-	commands,
+	commands as built_in_commands,
 	commands_now,
 	tools_help,
 } from '@svarness/app/commands/commands';
@@ -12,6 +12,18 @@ import { built_in_tool_names } from '@svarness/model';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
+import {
+	offline_extensions,
+	session_commands,
+} from './extensions/index.ts';
+
+const offline = offline_extensions();
+
+await offline.user.ready;
+
+const commands = session_commands(offline);
+
+offline.user.found.dispose();
 
 const docs = join(import.meta.dirname, '../../../docs');
 
@@ -22,6 +34,9 @@ const pages = readdirSync(docs)
 	.map((f) => [f, readFileSync(join(docs, f), 'utf8')] as const);
 
 test('every slash command has an entry in docs/commands.md', () => {
+	expect(commands).toEqual(
+		expect.arrayContaining([...built_in_commands]),
+	);
 	const page = readFileSync(join(docs, 'commands.md'), 'utf8');
 
 	const missing = commands.filter(
@@ -71,7 +86,7 @@ test('docs/commands.md lists exactly the commands that wait for a reply', () => 
 		.map((c) => c.label);
 
 	const marked = (idle: boolean) =>
-		commands_now(idle)
+		commands_now(idle, commands)
 			.filter((c) => c.description.endsWith('after the reply'))
 			.map((c) => c.label);
 
@@ -103,7 +118,7 @@ test('every docs page has a title and description', () => {
 });
 
 test('the capabilities summary lists every command and stays short', () => {
-	const summary = capabilities_summary();
+	const summary = capabilities_summary(commands);
 
 	for (const c of commands) expect(summary).toContain(c.label);
 	expect(summary.length).toBeLessThan(900);
