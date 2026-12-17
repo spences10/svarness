@@ -1,9 +1,10 @@
-import { extension_session } from '@svarness/app/extensions/session';
-import { create_workflow } from '@svarness/app/extensions/workflow';
+import {
+	extension_session,
+	type CommandSession,
+} from '@svarness/app/extensions/session';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel, ToolHooks } from '@svarness/domain';
-import * as evals from '@svarness/eval/command';
 import { run_call } from '@svarness/model';
 import { coordinator, preview_chars } from '@svarness/team';
 import { until } from '@svarness/test-support';
@@ -15,9 +16,11 @@ import {
 	agents,
 	extension_tools,
 	start_extensions,
-	workflow,
+	extensions,
 } from '../index.ts';
 import { TeamSlot } from './index.ts';
+
+const workflows = extensions.filter(({ id }) => id === 'workflow');
 
 function command_host(hooks?: ToolHooks, model?: ChatModel) {
 	const {
@@ -45,7 +48,7 @@ function command_host(hooks?: ToolHooks, model?: ChatModel) {
 				session_id: services.current_session(),
 			}).deliveries,
 		settings,
-		open: (workflows?: ReturnType<typeof create_workflow>) =>
+		open: (workflows?: CommandSession['workflows']) =>
 			extension_session(
 				{
 					chat,
@@ -64,7 +67,7 @@ function command_host(hooks?: ToolHooks, model?: ChatModel) {
 test('tool names are reserved before binding; spawn follows model changes and team shutdown', async () => {
 	const runtime = start_extensions({ cwd: '', auth_path: '' }, [
 		agents,
-		workflow,
+		...workflows,
 	]);
 
 	const { found } = runtime.user;
@@ -73,7 +76,11 @@ test('tool names are reserved before binding; spawn follows model changes and te
 	expect(found.failed).toEqual([]);
 	expect(extension_tools(runtime)).toEqual([]);
 
-	for (const name of ['session_send', 'workflow', 'workflow_advice'])
+	const reserved = ['session_send'];
+
+	if (workflows.length) reserved.push('workflow', 'workflow_advice');
+
+	for (const name of reserved)
 		await expect(
 			found.register((api) =>
 				api.register_tool_source([name], () => []),
@@ -415,30 +422,51 @@ test('pending mail stays with its session across /new and /resume', async () => 
 	expect(await open().peers!.inbox()).toContain('for original');
 });
 
-test('workflow commands allow inspection and advice but enforce trust and reject paid or writing actions at runtime', async () => {
-	const { open, settings } = command_host();
-	const access = await test_models();
-	const { auth_path } = access;
+test.runIf(workflows.length > 0)(
+	'workflow commands allow inspection and advice but enforce trust and reject paid or writing actions at runtime',
+	async () => {
+		const seen: string[] = [];
 
-	const state = create_workflow(evals, {
-		auth_path,
-		cwd: dirname(auth_path),
-		workflow: { access, settings },
-	});
+		const { open, settings } = command_host({
+			async before(call) {
+				seen.push(call.name);
+			},
+		});
 
-	const port = open(state).workflow!;
-	expect(await port.advice()).toContain('Project evals');
-	const request = { action: 'inspect' } as const;
-	const pending = port.replay(request);
-	Object.assign(request, { action: 'run' });
-	expect(await pending).toContain('Cases:');
-	await expect(port.replay(request)).rejects.toThrow('Only inspect');
-	Object.assign(request, { action: 'capture' });
-	await expect(port.replay(request)).rejects.toThrow('Only inspect');
-	await expect(
-		port.replay({ action: 'preview', case_name: 'fixture' }),
-	).rejects.toThrow('Select a model');
-	await expect(
-		port.replay({ action: 'verify', case_name: 'fixture' }),
-	).rejects.toThrow('trusted workspace');
-});
+		const access = await test_models();
+		const { auth_path } = access;
+
+		const { user } = start_extensions(
+			{
+				auth_path,
+				cwd: dirname(auth_path),
+				workflow: { access, settings },
+			},
+			workflows,
+		);
+
+		onTestFinished(() => user.found.dispose());
+		await user.ready;
+
+		const port = open(user.found.workflows).workflow!;
+		expect(await port.advice()).toContain('Project evals');
+		expect(seen).toEqual(['workflow_advice']);
+		const request = { action: 'inspect' } as const;
+		const pending = port.replay(request);
+		Object.assign(request, { action: 'run' });
+		expect(await pending).toContain('Cases:');
+		await expect(port.replay(request)).rejects.toThrow(
+			'Only inspect',
+		);
+		Object.assign(request, { action: 'capture' });
+		await expect(port.replay(request)).rejects.toThrow(
+			'Only inspect',
+		);
+		await expect(
+			port.replay({ action: 'preview', case_name: 'fixture' }),
+		).rejects.toThrow('Select a model');
+		await expect(
+			port.replay({ action: 'verify', case_name: 'fixture' }),
+		).rejects.toThrow('trusted workspace');
+	},
+);

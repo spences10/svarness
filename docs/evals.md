@@ -342,10 +342,11 @@ arguments unless inside single or double quotes. No shell expansion.
 
 `/eval save [name]` without `--turn` picks the last eligible turn.
 Without a check, add one to the saved case before running it. With no
-name, one is made from the session name, or from the prompt. The code
-is `eval_command` in `packages/app/src/commands/eval-command.ts`; the
-case format and the writing are in `packages/eval-case`, which
-`packages/eval` reads cases with.
+name, one is made from the session name, or from the prompt. The host
+[parses the save arguments](../packages/app/src/commands/eval-command.ts)
+and [captures the turn](../packages/app/src/commands/eval-capture.ts).
+[Case files](../packages/eval-case/src/write-case.ts) use the same
+format as the replay runner.
 
 - `case.json`: `prompt` is that turn's message, `base.commit` is the
   repository's `HEAD` now and `base.patch` names `start.patch` if

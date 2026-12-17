@@ -6,7 +6,6 @@ import {
 	room_commands,
 	sandbox_commands,
 	user_commands,
-	workflow_commands,
 } from '@svarness/app/extensions/commands';
 import { shipped_packages } from '@svarness/app/extensions/package-store';
 import { room_host_port } from '@svarness/app/extensions/room-host';
@@ -14,10 +13,7 @@ import type {
 	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
-import {
-	create_workflow,
-	workflow_registration,
-} from '@svarness/app/extensions/workflow';
+import { create_workflow } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
 import type { SandboxProbeView } from '@svarness/app/settings/sandbox-fields';
 import { Questions } from '@svarness/ask-user';
@@ -72,13 +68,6 @@ export const sandbox = bundled(
 	sandbox_commands,
 );
 
-export const workflow = bundled(
-	'workflow',
-	'Workflows',
-	'Compare models, save eval cases and replay turns.',
-	workflow_commands,
-);
-
 export const user = bundled(
 	'user',
 	'Extensions',
@@ -98,6 +87,7 @@ function shipped_bundles() {
 	return shipped_packages(folder).map((pkg) => ({
 		...bundled(pkg.id, pkg.label, pkg.hint),
 		live_tools: pkg.live_tools,
+		offline: pkg.offline,
 		files: (source ? [pkg.source] : pkg.extensions).map((entry) =>
 			join(pkg.root, entry),
 		),
@@ -111,7 +101,6 @@ export const extensions = [
 	collaboration,
 	...shipped_extensions,
 	sandbox,
-	workflow,
 	user,
 ];
 
@@ -211,15 +200,8 @@ function start(
 			slot.found.managing_sandboxes = !!runtime.sandbox;
 		});
 
-	if (enabled(workflow)) {
-		if (live) runtime.workflows = create_workflow(evals, live);
-		register(
-			workflow,
-			workflow_registration(runtime.workflows, () =>
-				slot.host?.conversation?.(),
-			),
-		);
-	}
+	if (live) runtime.workflows = create_workflow(evals, live);
+	slot.found.replays = runtime.workflows;
 
 	if (enabled(user))
 		register(user, (api) =>
@@ -231,12 +213,11 @@ function start(
 
 	slot.ready = Promise.all(pending).then(() => {});
 
-	if (live) {
-		for (const bundle of shipped_extensions)
-			if (enabled(bundle)) slot.load_shipped(bundle.id, bundle.files);
+	for (const bundle of shipped_extensions)
+		if ((live || bundle.offline) && enabled(bundle))
+			slot.load_shipped(bundle.id, bundle.files);
 
-		if (list.includes(user)) slot.load(live.trust);
-	}
+	if (live && list.includes(user)) slot.load(live.trust);
 
 	return runtime;
 }

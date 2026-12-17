@@ -19,6 +19,7 @@ import {
 import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
 import type { ExtensionCommand } from './types.ts';
+import type { workflow_registration } from './workflow.ts';
 
 type ResourceApi = Pick<
 	ExtensionApi,
@@ -34,6 +35,7 @@ export class FileRegistrations {
 	readonly file: string;
 	readonly #published: readonly FileRegistrations[];
 	readonly tools: RegisteredTools;
+	workflows?: ReturnType<typeof workflow_registration>;
 	readonly commands = new Map<
 		string,
 		ReturnType<typeof registered_command>

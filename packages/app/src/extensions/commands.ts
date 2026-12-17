@@ -36,16 +36,6 @@ export const agent_commands = [
 
 export const room_commands = [listed_command(room_command_info)];
 
-export const workflow_commands = [
-	listed_command({
-		name: 'eval',
-		description:
-			'Compare models and save eval cases · recommend, save, turns, help',
-		changes: true,
-		takes_args: true,
-	}),
-];
-
 export const sandbox_commands = [
 	listed_command(sandbox_command_info),
 ];
@@ -61,6 +51,5 @@ export const extension_commands: readonly ExtensionCommand[] = [
 	...agent_commands,
 	...room_commands,
 	...sandbox_commands,
-	...workflow_commands,
 	...user_commands,
 ];

@@ -23,8 +23,10 @@ ID, label, hint and source entry. The
 [build](../apps/terminal/build.ts) copies each manifest and its
 `svarness.extensions` JavaScript entries to `dist/extensions/`. For
 shipped packages with `live_tools: true`, the registry checks the
-switch when reading tools instead of skipping setup. This flag does
-not change how installed packages load. The
+switch when reading tools instead of skipping setup. The offline demo
+loads only shipped packages with `offline: true` and
+[waits for setup](../apps/terminal/src/open-app.ts) before mounting.
+Neither flag changes how installed packages load. The
 [file loader](../apps/terminal/src/extensions/user/index.ts) checks
 switches by absolute path for loose files and by scope, package name
 and relative path for
@@ -76,14 +78,12 @@ switches.
   held Space or via `after_command` for `/talk`. `blur` and
   `on_dispose` cancel it. The package registers the command at load
   time.
-- [Workflows](../packages/app/src/extensions/workflow.ts) registers
-  [`/eval`](../packages/app/src/commands/eval-command.ts) and the two
-  live tools. The command reads
-  [advice](../packages/app/src/commands/eval-advice.ts), lists masked
-  turn previews and
-  [saves cases](../packages/app/src/commands/eval-capture.ts). The
-  [replay tool](../packages/eval/src/workflow.ts) handles
-  verification, previews and paid runs.
+- [Workflows](../extensions/workflows/README.md) supplies the
+  [workflow provider](custom-extensions.md#provide-workflows) for
+  `/eval` and `workflow_advice`. The
+  [host](../packages/app/src/extensions/workflow.ts) registers the
+  command and, in live sessions, advice and the
+  [replay tool](../packages/eval/src/workflow.ts).
 
 ## Terminal integration
 

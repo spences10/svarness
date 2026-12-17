@@ -42,7 +42,6 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 			.filter((bundle) => 'files' in bundle)
 			.map(({ id }) => id),
 		'sandbox',
-		'workflow',
 	].sort();
 
 	for (const id of ids) {

@@ -143,6 +143,7 @@ export const package_policy = {
 	'@svarness/mcp': { packages: [] },
 
 	'@svarness/talk': { packages: [] },
+	'@svarness/workflows': { packages: [] },
 
 	'@svarness/app': {
 		packages: [
