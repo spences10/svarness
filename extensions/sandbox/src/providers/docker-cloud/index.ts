@@ -1,0 +1,146 @@
+import type {
+	ProviderOptions,
+	Sandbox,
+	SandboxProvider,
+	SandboxSize,
+} from 'svarness';
+import { shell_read_file } from '../../transfer.ts';
+import {
+	docker_cloud_api,
+	type DockerCloudApi,
+	type Endpoint,
+	type Fetch,
+} from './api.ts';
+import { docker_cloud } from './entry.ts';
+import { run_in_sandbox, upload } from './exec.ts';
+import {
+	ensure_running,
+	listed_sandboxes,
+	remove_sandbox,
+	sandbox_exists,
+	stop_sandbox,
+	type DockerCloudSize,
+} from './sandboxes.ts';
+import type { Remote } from './wire.ts';
+
+const default_longest_life_ms = 24 * 60 * 60 * 1000;
+
+const sandbox_root = '/work';
+
+const docker_sizes = {
+	default: 'micro',
+	'1': 'micro',
+	'2': 'small',
+	'4': 'medium',
+	'8': 'large',
+} as const satisfies Record<SandboxSize, DockerCloudSize>;
+
+type DockerCloudProviderOptions = ProviderOptions & {
+	fetch?: Fetch;
+	poll_ms?: number;
+};
+
+function open_sandbox(
+	api: DockerCloudApi,
+	name: string,
+	first: { remote: Remote; endpoint: Endpoint },
+	start: () => Promise<Remote>,
+	poll_ms: number,
+): Sandbox {
+	let ready: Promise<Endpoint> | undefined = Promise.resolve(
+		first.endpoint,
+	);
+
+	const endpoint = () => {
+		ready ??= start()
+			.then((remote) => api.endpoint(remote))
+			.catch((cause: unknown) => {
+				ready = undefined;
+				throw cause;
+			});
+
+		return ready;
+	};
+
+	const sandbox: Sandbox = {
+		name,
+		root: sandbox_root,
+		shell: async (command, options) =>
+			run_in_sandbox(
+				await endpoint(),
+				sandbox_root,
+				command,
+				options,
+			),
+		read_file: (path, max_bytes, signal) =>
+			shell_read_file(sandbox, path, max_bytes, signal),
+		upload: async (path, content, signal) =>
+			upload(await endpoint(), path, content, signal),
+		download: async (path) => (await endpoint()).file(path),
+		async stop() {
+			const current = await ready?.catch(() => undefined);
+
+			ready = undefined;
+
+			if (current) await stop_sandbox(api, first.remote.name);
+		},
+		async destroy() {
+			await ready?.catch(() => {});
+			ready = undefined;
+			await remove_sandbox(api, name, poll_ms);
+		},
+	};
+
+	return sandbox;
+}
+
+export function create_docker_cloud_provider(
+	options: DockerCloudProviderOptions,
+): SandboxProvider {
+	const api = docker_cloud_api({
+		key: options.key,
+		fetch: options.fetch ?? fetch,
+	});
+
+	const poll_ms = options.poll_ms ?? 1000;
+
+	const settings = {
+		image: options.image,
+		session: options.session,
+		size: docker_sizes[options.size ?? 'default'],
+		network: options.network,
+		longest_life_seconds: Math.ceil(
+			(options.longest_life_ms ?? default_longest_life_ms) / 1000,
+		),
+	} as const;
+
+	const running = (name: string, signal?: AbortSignal) =>
+		ensure_running(api, name, settings, poll_ms, signal);
+
+	async function open(name: string, signal?: AbortSignal) {
+		const remote = await running(name, signal);
+		const endpoint = api.endpoint(remote);
+		const made = await endpoint.exec(['mkdir', '-p', sandbox_root]);
+
+		if (made.exit_code !== 0)
+			throw new Error(
+				`Sandbox ${name} has no ${sandbox_root}: ${made.stderr.trim()}`,
+			);
+
+		return open_sandbox(
+			api,
+			name,
+			{ remote, endpoint },
+			() => running(name),
+			poll_ms,
+		);
+	}
+
+	return {
+		id: docker_cloud.id,
+		open,
+		list: () => listed_sandboxes(api),
+		exists: (name) => sandbox_exists(api, name),
+		remove: (name) => remove_sandbox(api, name, poll_ms),
+	};
+}
