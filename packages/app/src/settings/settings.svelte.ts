@@ -17,7 +17,7 @@ import {
 } from '../model-catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
 import {
-	approval_fields,
+	approval_preferences,
 	type ApprovalKey,
 } from './approval-fields.ts';
 import {
@@ -126,7 +126,7 @@ const comma_list = (text: string) =>
 
 export const fields: readonly Field[] = [
 	theme_field(),
-	...approval_fields,
+	...approval_preferences,
 	{
 		key: 'agent_limit',
 		label: 'Agents at once',

@@ -1,4 +1,4 @@
-export const approval_fields = [
+export const approval_preferences = [
 	{
 		key: 'branch_prompt',
 		label: 'Finished branch',
@@ -22,6 +22,7 @@ export const approval_fields = [
 	},
 	{
 		key: 'ask_user',
+		extension: 'ask-user',
 		label: 'Questions from the model',
 		kind: 'choice',
 		hint: 'Off: the model is not offered the ask_user tool.',
@@ -42,4 +43,9 @@ export const approval_fields = [
 	},
 ] as const;
 
-export type ApprovalKey = (typeof approval_fields)[number]['key'];
+export type ApprovalKey =
+	(typeof approval_preferences)[number]['key'];
+
+export const approval_fields = approval_preferences.filter(
+	(field) => !('extension' in field),
+);
