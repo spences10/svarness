@@ -17,7 +17,7 @@ export function open_session_stores(
 	retention?: Pick<ObservabilityOptions, 'days' | 'events'>,
 ): SessionStores {
 	return {
-		transaction: (write) => db.transaction(write)(),
+		transaction: (run, mode) => db.transaction(run, mode)(),
 		history: open_history(db),
 		open_rooms: () => open_room_store(db, redact),
 		telemetry: open_telemetry(db),

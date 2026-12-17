@@ -534,6 +534,38 @@ const answered: ChatModel = {
 	},
 };
 
+test('another session cannot write between the title read and the session save', () => {
+	const file = session_file();
+	const first = launch(file, answered);
+	const other = launch(file, answered);
+	other.db.exec('PRAGMA busy_timeout = 0');
+	first.chat.restore([{ role: 'user', text: 'first' }]);
+	other.chat.restore([{ role: 'user', text: 'other' }]);
+	const { save } = first.history;
+	let conflict: unknown;
+
+	first.history.save = (workspace, id, messages) => {
+		first.history.save = save;
+		first.history.title(workspace, id);
+
+		try {
+			other.services.flush_session!();
+		} catch (error) {
+			conflict = error;
+		}
+
+		save(workspace, id, messages);
+	};
+
+	first.services.flush_session!();
+	expect(conflict).toMatchObject({
+		message: expect.stringContaining('database is locked'),
+	});
+	other.services.flush_session!();
+	expect(first.saved()?.[0].text).toBe('first');
+	expect(other.saved()?.[0].text).toBe('other');
+});
+
 async function failed_autosave() {
 	const session = recording_session({ model: answered });
 	session.db.exec('PRAGMA query_only = ON');
