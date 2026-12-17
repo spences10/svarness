@@ -194,8 +194,11 @@ server name and URL, so a trusted project server that reuses a user
 server's name keeps its own sign-in. The file follows the same rules
 (directory 0700, file 0600, owned by you, not a symlink;
 [extensions/mcp/src/oauth-store.ts](../extensions/mcp/src/oauth-store.ts)).
-They are refreshed when they expire; a refresh takes the lock file
-`mcp-auth.json.lock` so two svarness processes do not refresh at once.
+The [log redactor](../packages/app/src/extensions/credentials.ts)
+masks stored access and refresh tokens even when MCP is disabled or
+absent. Tokens are refreshed when they expire; a refresh takes the
+lock file `mcp-auth.json.lock` so two svarness processes do not
+refresh at once.
 
 A server whose `headers` set `Authorization` does not use OAuth; an
 entry with both `Authorization` and `oauth` is invalid. The `oauth`
@@ -232,8 +235,9 @@ set in the project `mcp.json` if its server or override loaded,
 otherwise in the user file. Skipped entries are left alone. On is the
 default, so a full entry loses the key; an override keeps it. Other
 content is kept and the file keeps its indentation. The MCP servers
-row in settings (F2) does the same: it lists each server with its
-state and tool count, and Enter or Left / Right turns it on or off.
+row in F2 → Sandboxes and servers does the same: it lists each server
+with its state and tool count, and Enter or Left / Right turns it on
+or off.
 
 ## Not supported yet
 
@@ -244,7 +248,6 @@ the tokens at the authorization server.
 
 ## Code
 
-- Config, connections, sign-in and tools:
-  [extensions/mcp/src](../extensions/mcp/src/index.ts).
+- [Package layout and offline verification](../extensions/mcp/README.md).
 - [Commands](../extensions/mcp/src/commands.ts) and
   [extension registration](../extensions/mcp/src/registration.ts).
