@@ -1,8 +1,8 @@
 import { until } from '@svarness/test-support';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 import { extension_workspace } from '../test/extensions.ts';
-import { room_host } from '../test/room.ts';
+import { room_host, room_test as test } from '../test/room.ts';
 
 async function invite_to_release(
 	host: Awaited<ReturnType<typeof room_host>>,
@@ -95,7 +95,9 @@ test('a second session sees the same room, replies and reconnects after both ins
 			returning.chat.messages.length === 4 &&
 			returning.chat.phase === 'idle',
 	);
-	expect(returning.extensions.rooms?.active()).toBe('release');
+	expect(returning.extensions.user.found.mention_title).toBe(
+		'Room · release',
+	);
 	expect(returning.chat.messages[2].text).toContain('later');
 	const messages = returning.store.history(id);
 	expect(messages.map((message) => message.text)).toEqual([
@@ -108,7 +110,10 @@ test('a second session sees the same room, replies and reconnects after both ins
 	returning.dispose();
 	const again = await room_host(true, file);
 	again.services.resume_session(reviewer);
-	await until(() => again.extensions.rooms?.active() === 'release');
+	await until(
+		() =>
+			again.extensions.user.found.mention_title === 'Room · release',
+	);
 	expect(again.chat.messages).toHaveLength(4);
 	expect(again.store.outcomes(messages[2].id)).toEqual([
 		{ recipient: reviewer, state: 'delivered' },

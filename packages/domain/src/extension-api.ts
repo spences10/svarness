@@ -1,3 +1,4 @@
+import type { ExtensionMessagingProvider } from './peer-mail.js';
 import type {
 	ExtensionSandboxProvider,
 	SandboxHost,
@@ -5,6 +6,15 @@ import type {
 } from './extension-sandbox.js';
 
 export type * from './extension-agents.js';
+
+export type {
+	AgentStatus,
+	Mail,
+	MailKind,
+	MailOutcome,
+} from './agents.js';
+
+export type * from './peer-mail.js';
 
 export type * from './extension-sandbox.js';
 
@@ -367,6 +377,7 @@ export type ExtensionApi = {
 	on(event: 'files_changed', handler: FilesChangedHandler): void;
 	on_dispose(handler: () => void): void;
 	register_command(command: ExtensionSlashCommand): void;
+	register_messaging(provider: ExtensionMessagingProvider): void;
 	register_workflows(provider: ExtensionWorkflowProvider): void;
 	register_setting(setting: ExtensionSetting): () => string;
 	register_settings_group(group: ExtensionSettingsGroup): void;

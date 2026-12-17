@@ -1,4 +1,3 @@
-import { room_command_info } from '@svarness/collaboration';
 import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import type { ExtensionCommand } from './types.ts';
 
@@ -33,8 +32,6 @@ export const agent_commands = [
 	}),
 ];
 
-export const room_commands = [listed_command(room_command_info)];
-
 export const user_commands = [
 	listed_command({
 		name: 'extensions',
@@ -44,6 +41,5 @@ export const user_commands = [
 
 export const extension_commands: readonly ExtensionCommand[] = [
 	...agent_commands,
-	...room_commands,
 	...user_commands,
 ];

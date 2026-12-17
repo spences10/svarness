@@ -8,7 +8,6 @@
 	"scripts": {},
 	"dependencies": {
 		"@svarness/ask-user": "workspace:*",
-		"@svarness/collaboration": "workspace:*",
 		"@svarness/context": "workspace:*",
 		"@svarness/core": "workspace:*",
 		"@svarness/domain": "workspace:*",

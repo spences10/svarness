@@ -1,6 +1,6 @@
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
-import { room_host } from '../test/room.ts';
+import { expect } from 'vite-plus/test';
+import { room_host, room_test as test } from '../test/room.ts';
 
 test.each([44, 110])(
 	'invite and message an agent from the composer at %i columns',
@@ -85,7 +85,7 @@ test.each([44, 110])(
 
 		const { keys, frame, gone } = await host.render(width);
 
-		const active = () => extensions.rooms?.active();
+		const active = () => extensions.user.found.mention_title;
 
 		async function choose(label: string) {
 			await keys.typeText(label);
@@ -309,4 +309,38 @@ test('a broadcast reaches only selected IDs and switching sessions changes the r
 	);
 	services.new_session();
 	expect(await room('members')).toContain('Open a room');
+});
+
+test('room discovery respects denials and rewrites of a large session list', async () => {
+	const host = await room_host();
+	const command = host.extensions.user.command_host!;
+	const signal = host.services.session_signal!();
+
+	const targets = () =>
+		host.extensions.user.found.mentions!.targets(false, signal);
+
+	host.connect();
+
+	const peers = Array.from({ length: 10 }, (_, i) => ({
+		id: crypto.randomUUID(),
+		name: 'reviewer-' + i,
+		workspace: '/' + 'x'.repeat(4000),
+	}));
+
+	const list = host.slot
+		.tools()
+		.find((tool) => tool.name === 'session_list')!;
+
+	host.slot.peers!.tools = () => [
+		{ ...list, run: async () => ({ text: JSON.stringify(peers) }) },
+	];
+	command.hooks = () => ({ before: async () => 'hidden' });
+	expect(await targets()).toEqual([]);
+
+	command.hooks = () => ({
+		async after(_, result) {
+			return JSON.stringify(JSON.parse(result.text).slice(-1));
+		},
+	});
+	expect(await targets()).toMatchObject([{ name: 'reviewer-9' }]);
 });

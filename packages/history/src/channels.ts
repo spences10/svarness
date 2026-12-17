@@ -3,13 +3,14 @@ import {
 	revision_reader,
 	type Database,
 } from '@svarness/sqlite';
-import { everyone } from '@svarness/team';
-import type {
-	PlanEdit,
-	RoomMember,
-	RoomPost,
-	RoomRecord,
-} from './types.ts';
+import {
+	everyone,
+	type ChannelMember,
+	type ChannelPost,
+	type ChannelRecord,
+	type ChannelOutcome,
+	type ExtensionChannels,
+} from '@svarness/domain';
 
 const schema = `
 	CREATE TABLE rooms (
@@ -58,14 +59,11 @@ const schema = `
 const plan_schema =
 	'ALTER TABLE room_posts ADD COLUMN plan_json TEXT;';
 
-export type RoomOutcome = {
-	recipient: string;
-	state: 'pending' | 'claimed' | 'queued' | 'delivered' | 'failed';
+type MemberRow = Omit<ChannelMember, 'owner'> & {
+	owner: string | null;
 };
 
-type MemberRow = Omit<RoomMember, 'owner'> & { owner: string | null };
-
-type PostRow = Omit<RoomPost, 'reply_to' | 'plan'> & {
+type PostRow = Omit<ChannelPost, 'reply_to' | 'metadata'> & {
 	plan_json: string | null;
 	reply_to: string | null;
 };
@@ -74,16 +72,16 @@ function read_post({
 	reply_to,
 	plan_json,
 	...post
-}: PostRow): RoomPost {
+}: PostRow): ChannelPost {
 	return {
 		...post,
 		...(reply_to && { reply_to }),
-		...(plan_json && { plan: JSON.parse(plan_json) }),
+		...(plan_json && { metadata: JSON.parse(plan_json) }),
 	};
 }
 
 function room_list(db: Database) {
-	const rooms = db.prepare<Omit<RoomRecord, 'members'>>(`
+	const rooms = db.prepare<Omit<ChannelRecord, 'members'>>(`
 		SELECT r.* FROM rooms r JOIN room_members m ON r.id = m.room
 		WHERE m.id = ? ORDER BY r.rowid`);
 
@@ -91,7 +89,7 @@ function room_list(db: Database) {
 		SELECT id, kind, name, workspace, alias, owner FROM room_members
 		WHERE room = ? ORDER BY rowid`);
 
-	return db.transaction((session: string): RoomRecord[] =>
+	return db.transaction((session: string): ChannelRecord[] =>
 		rooms.all(session).map((room) => ({
 			...room,
 			members: members
@@ -133,13 +131,13 @@ function post_writer(db: Database, redact: (text: string) => string) {
 			{
 				reply_to,
 				online,
-				plan,
+				update,
 			}: {
 				reply_to?: string;
 				online?: ReadonlySet<string>;
-				plan?: PlanEdit;
+				update?: { base?: string; change: unknown };
 			} = {},
-		): RoomPost => {
+		): ChannelPost => {
 			const author = member.get(room, sender)?.alias;
 
 			if (!author) throw new Error('Sender is not in this room.');
@@ -147,13 +145,13 @@ function post_writer(db: Database, redact: (text: string) => string) {
 			if (reply_to !== undefined && !parent.get(room, reply_to))
 				throw new Error('Reply must be to a post in this room.');
 
-			if (plan && version.get(room)?.id !== plan.base)
+			if (update && version.get(room)?.id !== update.base)
 				throw new Error(
-					'The plan changed. Reopen /room plan before editing.',
+					'The shared data changed. Reopen it before editing.',
 				);
 
 			target = target.replace(/^@/, '');
-			const direct = !plan && target !== everyone;
+			const direct = !update && target !== everyone;
 			const ids = new Set(recipients);
 
 			if (direct && ids.size !== 1)
@@ -177,7 +175,7 @@ function post_writer(db: Database, redact: (text: string) => string) {
 				redact(text),
 				Date.now(),
 				reply_to ?? null,
-				plan ? JSON.stringify(plan.change) : null,
+				update ? JSON.stringify(update.change) : null,
 			)!;
 
 			for (const recipient of ids)
@@ -202,10 +200,10 @@ function room_posts(db: Database) {
 		SELECT p.* FROM room_posts p JOIN room_members m ON p.room = m.room
 		WHERE m.id = ? AND p.id = ?`);
 
-	const outcomes = db.prepare<RoomOutcome>(`
+	const outcomes = db.prepare<ChannelOutcome>(`
 		SELECT recipient, state FROM room_deliveries WHERE post = ? ORDER BY rowid`);
 
-	const room_results = db.prepare<RoomOutcome & { post: string }>(
+	const room_results = db.prepare<ChannelOutcome & { post: string }>(
 		`SELECT d.* FROM room_deliveries d JOIN room_posts p ON p.id = d.post
 		WHERE p.room = ? ORDER BY d.rowid`,
 	);
@@ -238,19 +236,17 @@ function room_posts(db: Database) {
 		settle(
 			recipient: string,
 			post: string,
-			outcome: Exclude<RoomOutcome['state'], 'claimed'>,
+			outcome: Exclude<ChannelOutcome['state'], 'claimed'>,
 		) {
 			settle.run(outcome, recipient, post);
 		},
 	};
 }
 
-export type RoomStore = ReturnType<typeof open_room_store>;
-
-export function open_room_store(
+export function open_channels(
 	db: Database,
 	redact: (text: string) => string,
-) {
+): ExtensionChannels {
 	apply_schema(db, 'collaboration', 2, schema + plan_schema, [
 		{ version: 2, sql: plan_schema },
 	]);
@@ -287,7 +283,7 @@ export function open_room_store(
 
 	const drop = db.prepare('DELETE FROM rooms WHERE id = ?');
 
-	function invite(room: string, member: RoomMember) {
+	function invite(room: string, member: ChannelMember) {
 		const { id, kind, name, workspace, alias, owner } = member;
 
 		if (alias === everyone)
@@ -312,7 +308,7 @@ export function open_room_store(
 			else select.run(session, room);
 		},
 		create: db.transaction(
-			(name: string, coordinator: RoomMember): RoomRecord => {
+			(name: string, coordinator: ChannelMember): ChannelRecord => {
 				const id = crypto.randomUUID();
 				insert.run(id, name, coordinator.id);
 				invite(id, coordinator);

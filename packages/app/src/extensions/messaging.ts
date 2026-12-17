@@ -1,8 +1,9 @@
 import type {
-	RoomHost,
-	RoomParticipant,
-	RoomStore,
-} from '@svarness/collaboration';
+	ExtensionChannels,
+	ExtensionMessaging,
+	ExtensionParticipant,
+} from '@svarness/domain/extension-api';
+import { coordinator, everyone } from '@svarness/domain';
 import { peer_identity } from '@svarness/local';
 import { observe_mail } from '@svarness/observability';
 import { QueuedMail } from '@svarness/team';
@@ -11,11 +12,11 @@ import type { AppServices } from '../services.ts';
 import { session_peer } from './agents/session-peers.ts';
 import { extension_session, type CommandSession } from './session.ts';
 
-function live_room_agents(
+function live_participants(
 	team: CommandSession['team'],
 	services: AppServices,
 ) {
-	const members: RoomParticipant[] = [];
+	const members: ExtensionParticipant[] = [];
 	const saves = team?.saves;
 
 	if (!saves) return members;
@@ -35,19 +36,21 @@ function live_room_agents(
 	return members;
 }
 
-export function room_host_port(
-	store: RoomStore,
+export function messaging_port(
+	store: ExtensionChannels,
 	command: CommandSession,
 	services: AppServices,
 	notify: (message: string) => void,
-): RoomHost {
+): ExtensionMessaging {
 	const { team } = command;
 	const lifetime = () => services.session_signal!();
-	const agents = () => live_room_agents(team, services);
+	const agents = () => live_participants(team, services);
 	const local = new QueuedMail<string>(command.chat);
 
 	return {
 		store,
+		coordinator,
+		everyone,
 		lifetime,
 		agents,
 		notify,

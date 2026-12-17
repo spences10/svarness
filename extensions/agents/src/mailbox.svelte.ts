@@ -3,11 +3,11 @@ import type { Mail, MailKind, MailOutcome } from '@svarness/domain';
 
 export type { Mail, MailKind } from '@svarness/domain';
 
-export const coordinator = 'coordinator';
+import { coordinator } from '@svarness/domain';
+
+export { coordinator, everyone } from '@svarness/domain';
 
 export const system = 'system';
-
-export const everyone = 'all';
 
 export type MailHistory = {
 	load(): Mail[];

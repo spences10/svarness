@@ -1,6 +1,5 @@
-import { everyone } from '@svarness/team';
 import { basename } from 'node:path';
-import type { RoomOutcome } from './store.ts';
+import type { ChannelOutcome } from 'svarness';
 import type {
 	RoomMember,
 	RoomParticipant,
@@ -11,7 +10,7 @@ import type {
 export const compact_id = (id: string) => id.slice(0, 8);
 
 const post_target = (post: RoomPost) =>
-	post.plan ? 'Plan · ' + post.plan.kind : '@' + post.target;
+	post.metadata ? 'Plan · ' + post.metadata.kind : '@' + post.target;
 
 export function post_text(room: RoomRecord, post: RoomPost) {
 	const prefix = `[Room ${room.name} · ${post_target(post)}]`;
@@ -55,6 +54,7 @@ export function room_roster(
 	room: RoomRecord,
 	session: string,
 	online: ReadonlyMap<string, RoomParticipant>,
+	everyone: string,
 ) {
 	return [
 		`Room: ${room.name}`,
@@ -122,7 +122,7 @@ export function message_option(post: RoomPost) {
 export function post_detail(
 	room: RoomRecord,
 	post: RoomPost,
-	results: readonly RoomOutcome[],
+	results: readonly ChannelOutcome[],
 ) {
 	const outcomes = results.map(({ recipient, state }) => {
 		const member = room.members.find((item) => item.id === recipient);

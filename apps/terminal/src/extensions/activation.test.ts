@@ -37,7 +37,6 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 
 	const ids = [
 		'agents',
-		'collaboration',
 		...bundles
 			.filter((bundle) => 'files' in bundle)
 			.map(({ id }) => id),

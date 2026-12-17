@@ -1,16 +1,32 @@
 {
 	"name": "@svarness/collaboration",
+	"version": "0.1.0",
 	"private": true,
+	"files": [
+		"dist"
+	],
 	"type": "module",
-	"exports": "./src/index.ts",
-	"dependencies": {
-		"@svarness/domain": "workspace:*",
-		"@svarness/presentation": "workspace:*",
-		"@svarness/sqlite": "workspace:*",
-		"@svarness/team": "workspace:*",
-		"svelte": "catalog:"
+	"scripts": {
+		"build": "vp pack --no-config src/index.ts",
+		"test": "vp test run",
+		"prepack": "npm run build",
+		"check:api": "tsc --noEmit --ignoreConfig --target esnext --module nodenext --types node --strict --skipLibCheck --allowImportingTsExtensions src/*.ts"
 	},
 	"devDependencies": {
-		"@svarness/test-support": "workspace:*"
+		"@types/node": "26.6.12",
+		"typescript": "7.0.2",
+		"vite-plus": "1.10.0"
+	},
+	"svarness": {
+		"extensions": [
+			"./dist/index.mjs"
+		],
+		"bundled": {
+			"id": "collaboration",
+			"label": "Collaboration",
+			"hint": "Use /room to address selected agents and live sessions. Requires Agents.",
+			"source": "./src/index.ts",
+			"offline": true
+		}
 	}
 }

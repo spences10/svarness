@@ -12,6 +12,8 @@ import type {
 	ExtensionApi,
 	ExtensionContext,
 	ExtensionKeyEvent,
+	ExtensionMessaging,
+	MentionProvider,
 } from '@svarness/domain/extension-api';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
@@ -107,6 +109,45 @@ export class UserExtensions {
 		return this.#files.flatMap(get);
 	}
 
+	#mentions?: MentionProvider;
+	#title?: () => string | undefined;
+
+	get mentions() {
+		this.#subscribe();
+
+		return this.#mentions;
+	}
+
+	get mention_title() {
+		this.#subscribe();
+
+		return this.#title?.();
+	}
+
+	connect_messaging(open: () => ExtensionMessaging) {
+		const file = this.#files.find((f) => f.messaging);
+
+		if (!file?.messaging || this.signal.aborted) return;
+		const provider = file.messaging;
+		const messaging = open();
+
+		function display(text?: string) {
+			const id = messaging.self().id;
+
+			return () => (messaging.self().id === id ? text : undefined);
+		}
+
+		void this.#deliver(file.file, 'messaging', () => {
+			provider.connect(messaging, (text) => {
+				if (this.signal.aborted) return;
+				this.#title = display(text);
+				this.#update?.();
+			});
+			this.#mentions = provider.mentions;
+			this.#update?.();
+		});
+	}
+
 	get skill_dirs() {
 		return [...new Set(this.#registered((f) => f.skill_dirs))];
 	}
@@ -163,6 +204,8 @@ export class UserExtensions {
 		if (this.signal.aborted) return;
 		this.#lifetime.abort();
 		this.#context = undefined;
+		this.#mentions = undefined;
+		this.#title = undefined;
 		this.ui = undefined;
 		this.blur();
 

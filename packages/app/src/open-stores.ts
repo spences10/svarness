@@ -1,6 +1,5 @@
-import { open_room_store } from '@svarness/collaboration';
 import { open_context } from '@svarness/context';
-import { open_history } from '@svarness/history';
+import { open_channels, open_history } from '@svarness/history';
 import {
 	open_observability,
 	type ObservabilityOptions,
@@ -19,7 +18,7 @@ export function open_session_stores(
 	return {
 		transaction: (run, mode) => db.transaction(run, mode)(),
 		history: open_history(db),
-		open_rooms: () => open_room_store(db, redact),
+		open_channels: () => open_channels(db, redact),
 		telemetry: open_telemetry(db),
 		context: open_context(db),
 		observability: open_observability(db, { redact, ...retention }),

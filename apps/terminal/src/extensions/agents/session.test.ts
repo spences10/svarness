@@ -10,7 +10,7 @@ import { coordinator, preview_chars } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { dirname } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { recorded_team, room_host } from '../../test/room.ts';
+import { recorded_team } from '../../test/room.ts';
 import { test_models } from '../../test/settings.ts';
 import {
 	agents,
@@ -317,40 +317,6 @@ function connected(model?: ChatModel) {
 
 	return { chat, services, open, session: open(), deliveries };
 }
-
-test('room discovery respects denials and rewrites of a large session list', async () => {
-	const host = await room_host();
-	const command = host.extensions.user.command_host!;
-	const signal = host.services.session_signal!();
-
-	const targets = () =>
-		host.extensions.rooms!.mentions.targets(false, signal);
-
-	host.connect();
-
-	const peers = Array.from({ length: 10 }, (_, i) => ({
-		id: crypto.randomUUID(),
-		name: 'reviewer-' + i,
-		workspace: '/' + 'x'.repeat(4000),
-	}));
-
-	const list = host.slot
-		.tools()
-		.find((tool) => tool.name === 'session_list')!;
-
-	host.slot.peers!.tools = () => [
-		{ ...list, run: async () => ({ text: JSON.stringify(peers) }) },
-	];
-	command.hooks = () => ({ before: async () => 'hidden' });
-	expect(await targets()).toEqual([]);
-
-	command.hooks = () => ({
-		async after(_, result) {
-			return JSON.stringify(JSON.parse(result.text).slice(-1));
-		},
-	});
-	expect(await targets()).toMatchObject([{ name: 'reviewer-9' }]);
-});
 
 test('reading pending peer mail takes it out of the conversation queue', async () => {
 	const { session: sender, deliveries: sent } = connected();

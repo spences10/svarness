@@ -1,6 +1,5 @@
-import type { ExtensionContext } from '@svarness/domain/extension-api';
-import type { MentionTarget } from '@svarness/presentation';
-import { coordinator, everyone } from '@svarness/team';
+import type { ExtensionContext } from 'svarness';
+import type { MentionTarget } from 'svarness';
 import {
 	alias_base,
 	member_detail,
@@ -14,7 +13,11 @@ import type {
 	RoomRecord,
 } from './types.ts';
 
-function member_alias(room: RoomRecord, name: string) {
+function member_alias(
+	room: RoomRecord,
+	name: string,
+	everyone: string,
+) {
 	const base = alias_base(name);
 	let alias = base;
 	let suffix = 2;
@@ -57,7 +60,11 @@ export async function edit_members(
 			if (room.members.some((m) => m.id === member.id)) continue;
 			choices.push({
 				...member,
-				alias: member_alias(room, alias || member.name),
+				alias: member_alias(
+					room,
+					alias || member.name,
+					host.everyone,
+				),
 			});
 		}
 	} else
@@ -97,6 +104,7 @@ export async function edit_members(
 			{ ...room, members: [...room.members, member] },
 			host.self().id,
 			live,
+			host.everyone,
 		);
 	}
 
@@ -106,6 +114,7 @@ export async function edit_members(
 }
 
 function room_targets(
+	{ coordinator, everyone }: RoomHost,
 	room: RoomRecord,
 	command: string,
 	only: boolean,
@@ -135,7 +144,7 @@ export async function participant_targets(
 ) {
 	const self = host.self();
 	const { current: room } = host.store.selection(self.id);
-	const options = room ? room_targets(room, command, only) : [];
+	const options = room ? room_targets(host, room, command, only) : [];
 
 	if (only) return options;
 	const active = host.lifetime();

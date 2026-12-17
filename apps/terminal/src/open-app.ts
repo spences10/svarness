@@ -38,7 +38,7 @@ import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
 import {
 	connect_peers,
-	connect_rooms,
+	connect_messaging,
 	extension_ports,
 	offline_extensions,
 } from './extensions/index.ts';
@@ -265,7 +265,7 @@ function start_app(built: Built) {
 		: connect_peers(slots, conversation, services);
 
 	if (!input.flags?.print)
-		connect_rooms(slots, services, stores.open_rooms);
+		connect_messaging(slots, services, stores.open_channels);
 
 	return {
 		props,

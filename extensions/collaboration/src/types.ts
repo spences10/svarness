@@ -1,45 +1,23 @@
-import type { MailOutcome, SessionPeer } from '@svarness/domain';
-import type { OnDelivery } from '@svarness/team';
-import type { RoomStore } from './store.ts';
+import type {
+	ChannelMember,
+	ChannelPost,
+	ChannelRecord,
+	ExtensionChannels,
+	ExtensionMessaging,
+	ExtensionParticipant,
+} from 'svarness';
 
-export type RoomMember = SessionPeer & {
-	kind: 'session' | 'agent';
-	alias: string;
-	owner?: string;
-};
+export type RoomMember = ChannelMember;
 
-export type RoomParticipant = Omit<RoomMember, 'alias'> & {
-	status?: string;
-};
+export type RoomRecord = ChannelRecord;
 
-export type RoomHost = {
-	store: RoomStore;
-	self(): SessionPeer;
-	retain(peer: SessionPeer): void;
-	agents(): RoomParticipant[];
-	peers(signal: AbortSignal): Promise<SessionPeer[]>;
-	lifetime(): AbortSignal;
-	deliver(
-		member: RoomParticipant,
-		text: string,
-		signal: AbortSignal,
-		receipt?: OnDelivery,
-	): Promise<string>;
-	record(
-		local: string,
-		post: RoomPost,
-		recipient: string,
-		outcome: MailOutcome,
-	): void;
-	notify(message: string): void;
-};
+export type RoomParticipant = ExtensionParticipant;
 
-export type RoomRecord = {
-	id: string;
-	name: string;
-	coordinator: string;
-	members: RoomMember[];
-};
+export type RoomHost = ExtensionMessaging<PlanChange>;
+
+export type RoomStore = ExtensionChannels<PlanChange>;
+
+export type RoomPost = ChannelPost<PlanChange>;
 
 export type PlanChange = {
 	kind: 'goal' | 'task' | 'question' | 'decision';
@@ -49,15 +27,3 @@ export type PlanChange = {
 };
 
 export type PlanEdit = { base?: string; change: PlanChange };
-
-export type RoomPost = {
-	id: string;
-	room: string;
-	sender: string;
-	author: string;
-	target: string;
-	text: string;
-	time: number;
-	reply_to?: string;
-	plan?: PlanChange;
-};
