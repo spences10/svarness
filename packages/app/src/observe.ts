@@ -1,10 +1,10 @@
 import { redact_text } from '@svarness/local';
-import { stored_mcp_tokens } from '@svarness/mcp';
 import type { ModelAccess } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
 import { stored_sandbox_keys } from '@svarness/sandbox';
 import {
 	stored_extension_secrets,
+	stored_mcp_tokens,
 	stored_speech_keys,
 } from './extensions/credentials.ts';
 import type { SessionStores } from './session-services.svelte.ts';

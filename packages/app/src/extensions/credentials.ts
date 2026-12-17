@@ -256,6 +256,49 @@ export function stored_speech_keys(auth_path: string): string[] {
 	}
 }
 
+const legacy_oauth_tokens = v.pipe(
+	v.string(),
+	v.parseJson(),
+	v.object({
+		servers: v.record(
+			v.string(),
+			v.fallback(
+				v.object({
+					tokens: v.optional(
+						v.object({
+							access_token: v.optional(v.string()),
+							refresh_token: v.optional(v.string()),
+						}),
+					),
+				}),
+				{},
+			),
+		),
+	}),
+);
+
+export function stored_mcp_tokens(auth_path: string): string[] {
+	try {
+		const json = readFileSync(
+			join(dirname(auth_path), 'mcp-auth.json'),
+			'utf8',
+		);
+
+		const parsed = v.safeParse(legacy_oauth_tokens, json);
+
+		if (!parsed.success) return [];
+
+		return Object.values(parsed.output.servers).flatMap(
+			({ tokens }) =>
+				[tokens?.access_token, tokens?.refresh_token].filter(
+					(token) => token !== undefined,
+				),
+		);
+	} catch {
+		return [];
+	}
+}
+
 export function stored_extension_secrets(
 	auth_path: string,
 ): string[] {
