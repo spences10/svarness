@@ -6,7 +6,7 @@ import type {
 	TraceSpan,
 	TraceSpanDetail,
 } from '@svarness/domain';
-import type { Database } from '@svarness/sqlite';
+import { revision_reader, type Database } from '@svarness/sqlite';
 import * as v from 'valibot';
 import type { Redact } from './payload.ts';
 import { raw_event, search_events } from './raw-events.ts';
@@ -380,15 +380,13 @@ export function trace_reader(
 	redact: Redact,
 	active: (where: Where) => string | undefined,
 ) {
-	const revision = db.prepare<{ revision: number }>(
-		'SELECT data_version + total_changes() AS revision FROM pragma_data_version',
-	);
+	const revision = revision_reader(db);
 
 	return {
 		revision() {
 			flush();
 
-			return revision.get()!.revision;
+			return revision();
 		},
 		current_request_run(
 			workspace: string,

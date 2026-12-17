@@ -1,3 +1,4 @@
+import { room_command_info } from '@svarness/collaboration';
 import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import { mcp_command_info } from '@svarness/mcp';
 import { sandbox_command_info } from '@svarness/sandbox';
@@ -35,6 +36,8 @@ export const agent_commands = [
 	}),
 ];
 
+export const room_commands = [listed_command(room_command_info)];
+
 export const workflow_commands = [
 	listed_command({
 		name: 'eval',
@@ -62,6 +65,7 @@ export const user_commands = [
 
 export const extension_commands: readonly ExtensionCommand[] = [
 	...agent_commands,
+	...room_commands,
 	...mcp_commands,
 	...sandbox_commands,
 	...talk_commands,

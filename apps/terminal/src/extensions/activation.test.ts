@@ -38,6 +38,7 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 	const ids = [
 		'agents',
 		'ask-user',
+		'collaboration',
 		'lsp',
 		'mcp',
 		'sandbox',
@@ -85,7 +86,14 @@ test('switches gate startup, tools, advertised and typed commands, not the quest
 		const prompt = capabilities_summary(extensions.commands);
 		expect(prompt).toContain('/extensions');
 
-		for (const name of ['agents', 'mcp', 'sandbox', 'talk', 'eval']) {
+		for (const name of [
+			'agents',
+			'room',
+			'mcp',
+			'sandbox',
+			'talk',
+			'eval',
+		]) {
 			expect(prompt).not.toContain(`/${name}`);
 			await expect(
 				run_command(

@@ -21,6 +21,62 @@ agent tools.
 To reuse a team across tasks or test whether a reviewer helps, see
 [Software factories](software-factories.md).
 
+## Rooms
+
+Enable Collaboration and Agents in
+[F2 → Extensions](settings.md#extensions). In live sessions using the
+same SQLite database, each member sees the shared room in `/room`.
+Opening the room selects it only in your session. The composer border
+shows the active room. Regular prompts still go to your own
+conversation.
+
+```text
+/room release
+/room invite api
+/room @api Has the public signature changed?
+/room @all Keep the existing signature.
+```
+
+- `/room` or `/room list` opens the manager. Create a room, select one
+  or rename it. If several rooms share a name, select by ID.
+  `/room release` opens or creates a room called release.
+- `/room invite` lists live agents and sessions. Add an alias after
+  `invite` to choose a shorter mention. The picker shows short IDs;
+  delivery uses the complete saved session ID. An invite adds the room
+  to the recipient's list without starting a turn.
+- `/room members` shows the roster. `@coordinator` addresses the
+  session that created the room, not necessarily yours. `@all`
+  includes every listed member.
+- `/room history` opens shared messages. Select one to see the text,
+  parent and delivery states. `/room reply` selects a post and replies
+  to its author. Only room posts go into this history, not private
+  turns, ordinary agent results or direct peer replies.
+- `/room leave` deselects the room but keeps membership.
+  `/room remove @name` removes that participant and pending
+  deliveries. Deleting a room deletes its shared history for everyone,
+  not their sessions.
+
+### Return to a room
+
+Resume the same session with `/resume`. Room selection, members and
+posts are stored separately from the session transcript. Mail for
+offline participants waits for them to return. For a saved subagent,
+resume that agent's session from `/agents`. Starting a new agent with
+the same name does not reconnect it. No agent restarts merely because
+someone opened a room.
+
+In room history, `pending` waits for reconnect, `claimed` means
+dispatch started and `queued` means a live recipient accepted the
+message. Only confirmed consumption by the local queue is marked
+`delivered`. None of these states means the recipient answered. An
+interrupted dispatch with an unknown outcome is not replayed. Separate
+database files and in-memory sessions do not share room storage.
+
+Sources: [manager](../extensions/collaboration/src/room-manager.ts),
+[storage](../extensions/collaboration/src/store.ts),
+[delivery](../extensions/collaboration/src/delivery.ts) and
+[session connection](../packages/app/src/extensions/room-host.ts).
+
 ## Tools for the coordinator
 
 Defined in

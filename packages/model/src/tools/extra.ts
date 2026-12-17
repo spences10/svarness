@@ -28,6 +28,7 @@ export async function run_extra(
 	tool: ExtraTool,
 	signal: AbortSignal,
 	on_tool: (name: string) => void,
+	full_text = false,
 ) {
 	if (call.argumentsError !== undefined || !call.arguments)
 		return tool_result(
@@ -49,12 +50,13 @@ export async function run_extra(
 		);
 
 		const left_out = (images?.length ?? 0) - sent.length;
+		const output = full_text ? text : text.slice(0, result_limit);
 
 		return tool_result(
 			call,
 			left_out > 0
-				? `${text.slice(0, result_limit)}\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
-				: text.slice(0, result_limit),
+				? `${output}\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
+				: output,
 			!!is_error,
 			sent.map(({ data, mime }) => ({
 				type: 'image',

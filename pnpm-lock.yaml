@@ -565,6 +565,9 @@ importers:
       '@svarness/ask-user':
         specifier: workspace:*
         version: link:../../packages/ask-user
+      '@svarness/collaboration':
+        specifier: workspace:*
+        version: link:../../extensions/collaboration
       '@svarness/context':
         specifier: workspace:*
         version: link:../../packages/context
@@ -697,6 +700,28 @@ importers:
         specifier: workspace:*
         version: link:../../packages/test-support
 
+  extensions/collaboration:
+    dependencies:
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@svarness/presentation':
+        specifier: workspace:*
+        version: link:../../packages/presentation
+      '@svarness/sqlite':
+        specifier: workspace:*
+        version: link:../../packages/sqlite
+      '@svarness/team':
+        specifier: workspace:*
+        version: link:../agents
+      svelte:
+        specifier: 'catalog:'
+        version: 5.61.0
+    devDependencies:
+      '@svarness/test-support':
+        specifier: workspace:*
+        version: link:../../packages/test-support
+
   extensions/lsp:
     dependencies:
       '@svarness/core':
@@ -781,6 +806,9 @@ importers:
       '@svarness/ask-user':
         specifier: workspace:*
         version: link:../ask-user
+      '@svarness/collaboration':
+        specifier: workspace:*
+        version: link:../../extensions/collaboration
       '@svarness/context':
         specifier: workspace:*
         version: link:../context

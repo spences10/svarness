@@ -65,6 +65,8 @@ export {
 
 export { open_peer_channel } from './peer-channel.ts';
 
+export { peer_identity } from './peer-sockets.ts';
+
 export {
 	open_worktree,
 	type Worktree,

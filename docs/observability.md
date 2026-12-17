@@ -81,7 +81,7 @@ sqlite3 ~/.local/state/svarness/state.db \
 
 The
 [message_outcomes view](../packages/observability/src/migrations/005-message-deliveries.sql)
-records the latest outcome for each recipient of team and peer
+records the latest outcome for each recipient of team, peer and room
 messages. It stores identifiers, timestamps, message kind and reply
 links, not body text. The separate tool log and session history may
 contain message text.
@@ -97,6 +97,9 @@ GROUP BY channel, outcome;
   `steer` means automatic consumption, including an idle wake, and
   `inbox` means an explicit read. `failed` and `unconfirmed`
   distinguish rejection from an unknown result.
+- Offline room posts stay in
+  [room history](agents.md#return-to-a-room) until dispatch. They do
+  not count as exchanges while pending.
 - For peers, the sender records the receipt and the recipient records
   consumption. Match the message ID across reporting sessions. Receipt
   does not imply an answer.
@@ -108,8 +111,8 @@ GROUP BY channel, outcome;
   messages.
 
 Delivery metadata follows the [retention settings](#retention)
-separately from events. Deleting the metadata does not delete team
-messages.
+separately from events. Deleting the metadata does not delete room or
+team messages.
 
 ## Views
 

@@ -25,6 +25,7 @@ export type CommandSession = {
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
 	team?: {
 		team?: Team;
+		saves?: { session_of(name: string): string };
 		peers?: { tools(): readonly ExtraTool[] };
 		tools(): readonly ExtraTool[];
 	};
@@ -37,6 +38,7 @@ function command_calls(
 	host: CommandSession,
 	signal: AbortSignal,
 	check: () => void,
+	full_text: boolean,
 ) {
 	return async (name: string, args: JsonObject = {}) => {
 		check();
@@ -74,6 +76,7 @@ function command_calls(
 				signal,
 				hooks: host.hooks?.(),
 				extra_tools: [tool],
+				full_text,
 			},
 			check,
 		);
@@ -146,6 +149,7 @@ export function extension_audio(
 export function extension_session(
 	host: CommandSession,
 	signal: AbortSignal,
+	output: 'text' | 'structured' = 'text',
 ): ExtensionSession {
 	const id = host.session();
 	const team = host.team?.team;
@@ -156,7 +160,12 @@ export function extension_session(
 		if (host.session() !== id) throw new Error('Session changed.');
 	}
 
-	const call = command_calls(host, signal, check);
+	const call = command_calls(
+		host,
+		signal,
+		check,
+		output === 'structured',
+	);
 
 	return {
 		id() {

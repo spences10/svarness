@@ -3,11 +3,13 @@ import {
 	agent_commands,
 	command_info,
 	mcp_commands,
+	room_commands,
 	sandbox_commands,
 	talk_commands,
 	user_commands,
 	workflow_commands,
 } from '@svarness/app/extensions/commands';
+import { room_host_port } from '@svarness/app/extensions/room-host';
 import type {
 	ExtensionCommand,
 	LiveContext,
@@ -19,6 +21,10 @@ import {
 import type { AppServices } from '@svarness/app/services';
 import { open_url } from '@svarness/app/system';
 import { ask_registration, Questions } from '@svarness/ask-user';
+import {
+	create_collaboration,
+	type RoomStore,
+} from '@svarness/collaboration';
 import type { ChangeReporter } from '@svarness/core';
 import type {
 	ExtensionApi,
@@ -73,6 +79,13 @@ export const ask_user = bundled(
 	'Let the model ask you a question during a reply.',
 );
 
+export const collaboration = bundled(
+	'collaboration',
+	'Collaboration',
+	'Use /room to address selected agents and live sessions. Requires Agents.',
+	room_commands,
+);
+
 export const lsp = bundled(
 	'lsp',
 	'Language servers',
@@ -117,6 +130,7 @@ export const user = bundled(
 export const extensions = [
 	agents,
 	ask_user,
+	collaboration,
 	lsp,
 	mcp,
 	sandbox,
@@ -137,6 +151,7 @@ export type ExtensionRuntime = {
 	user: UserSlot;
 	questions: Questions;
 	team?: TeamSlot;
+	rooms?: ReturnType<typeof create_collaboration>;
 	mcp?: McpSlot;
 	sandbox?: SandboxSetup;
 	workflows?: ReturnType<typeof create_workflow>;
@@ -171,6 +186,24 @@ function selected_bundles(
 	);
 }
 
+function bundle_registrar(slot: UserSlot, pending: Promise<void>[]) {
+	return function register(
+		bundle: Bundle,
+		setup: (api: ExtensionApi) => void | Promise<void>,
+	) {
+		pending.push(
+			slot.found
+				.register(setup, bundle.id, bundle.commands)
+				.catch((error) => {
+					slot.found.failed.push({
+						file: bundle.id,
+						error: String(error),
+					});
+				}),
+		);
+	};
+}
+
 function start(
 	live: LiveContext | undefined,
 	list: readonly Bundle[],
@@ -187,21 +220,7 @@ function start(
 	const active = selected_bundles(list, live);
 	const enabled = (bundle: Bundle) => active.has(bundle);
 
-	function register(
-		bundle: Bundle,
-		setup: (api: ExtensionApi) => void | Promise<void>,
-	) {
-		pending.push(
-			slot.found
-				.register(setup, bundle.id, bundle.commands)
-				.catch((error) => {
-					slot.found.failed.push({
-						file: bundle.id,
-						error: String(error),
-					});
-				}),
-		);
-	}
+	const register = bundle_registrar(slot, pending);
 
 	if (enabled(agents)) {
 		if (live) runtime.team = new TeamSlot();
@@ -216,6 +235,13 @@ function start(
 					(() => live.extensions?.active(ask_user.id) ?? true),
 			),
 		);
+
+	if (enabled(collaboration)) {
+		const rooms = create_collaboration();
+
+		if (runtime.team) runtime.rooms = rooms;
+		register(collaboration, rooms.register);
+	}
 
 	if (enabled(lsp) && live) register(lsp, register_lsp);
 
@@ -287,6 +313,21 @@ export const connect_peers = (
 	runtime: ExtensionRuntime,
 	...args: Parameters<TeamSlot['connect']>
 ) => runtime.team?.connect(...args);
+
+export function connect_rooms(
+	{ rooms, user }: ExtensionRuntime,
+	services: AppServices,
+	open?: () => RoomStore,
+) {
+	if (rooms && user.command_host && open) {
+		const { command_host, found } = user;
+		rooms.bind(
+			room_host_port(open(), command_host, services, (message) =>
+				found.notify(message),
+			),
+		);
+	}
+}
 
 export const sandbox_setup_of = (runtime: ExtensionRuntime) =>
 	runtime.sandbox;

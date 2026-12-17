@@ -24,6 +24,8 @@ export {
 	type MergeQuestion,
 } from './branch-review.ts';
 
+export { QueuedMail, type OnDelivery } from './queued-mail.svelte.ts';
+
 export { PeerInbox } from './peer-inbox.svelte.ts';
 
 export type { CoordinatorPort } from './coordinator-inbox.ts';

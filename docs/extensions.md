@@ -50,6 +50,9 @@ switches.
   `api.ui(signal).form`. Turning the tool off leaves the
   [question panel](../apps/terminal/src/extensions/ask-user/index.ts)
   available for trust and other prompts.
+- [Collaboration](../extensions/collaboration/src/index.ts):
+  [rooms](agents.md#rooms) share membership and history through
+  SQLite.
 - [Language servers](../extensions/lsp/src/extension.ts): the client
   supplies tools and diagnostics on `files_changed`. `on_dispose`
   stops it.

@@ -169,9 +169,11 @@ function script_tools(
 	return available;
 }
 
+type CallInput = ReplyInput & { full_text?: boolean };
+
 function dispatch(
 	call: ToolCall,
-	input: ReplyInput,
+	input: CallInput,
 	on_tool: (name: string) => void,
 	tools?: WorkspaceTools,
 	docs_dir?: string,
@@ -226,7 +228,8 @@ function dispatch(
 		) &&
 		extra_tools?.find((t) => t.name === call.name && declared(t));
 
-	if (extra) return run_extra(call, extra, signal, on_tool);
+	if (extra)
+		return run_extra(call, extra, signal, on_tool, input.full_text);
 
 	if (tools)
 		return run_tool(tools, call, signal, on_tool, context, {
@@ -277,7 +280,7 @@ async function hooked(
 
 export async function run_call(
 	call: ToolCall,
-	input: ReplyInput,
+	input: CallInput,
 	on_tool: (name: string) => void,
 	tools?: WorkspaceTools,
 	docs_dir?: string,

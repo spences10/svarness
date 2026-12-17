@@ -341,6 +341,7 @@
 				{services}
 				{settings}
 				{status}
+				room={agents.viewed ? undefined : extensions.rooms?.active()}
 				terminal_height={dimensions.height}
 				agent={agents.viewed}
 				focused={!blocked()}

@@ -2,11 +2,25 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { run_call } from '@svarness/model';
 import { onTestFinished } from 'vite-plus/test';
-import { agents, start_extensions } from '../extensions/index.ts';
+import {
+	agents,
+	collaboration,
+	connect_rooms,
+	start_extensions,
+} from '../extensions/index.ts';
+import { render_extension } from './extensions.ts';
 import { test_models } from './settings.ts';
 
-export async function recorded_team() {
-	const { chat, session, close, stores } = open_test_session();
+export async function recorded_team(rooms?: {
+	enabled: boolean;
+	database?: string;
+}) {
+	const { chat, session, close, stores } = open_test_session(
+		undefined,
+		undefined,
+		undefined,
+		rooms?.database,
+	);
 
 	const { services } = session;
 	const access = await test_models();
@@ -14,7 +28,7 @@ export async function recorded_team() {
 
 	const extensions = start_extensions(
 		{ cwd: services.workspace, auth_path: access.auth_path },
-		[agents],
+		rooms?.enabled ? [agents, collaboration] : [agents],
 	);
 
 	const { user, questions } = extensions;
@@ -40,7 +54,7 @@ export async function recorded_team() {
 			access,
 			questions,
 			parent: { model },
-			coordinator: chat,
+			coordinator: rooms ? undefined : chat,
 			sandboxes: undefined,
 		});
 
@@ -80,5 +94,31 @@ export async function recorded_team() {
 		dispose,
 		start,
 		turns: () => turns,
+	};
+}
+
+export async function room_host(enabled = true, database?: string) {
+	const host = await recorded_team({ enabled, database });
+	const { extensions, services, slot, stores, chat } = host;
+	const store = stores.open_rooms!();
+	connect_rooms(extensions, services, () => store);
+
+	return {
+		...host,
+		store,
+		get saves() {
+			return slot.saves!;
+		},
+		get team() {
+			return slot.team!;
+		},
+		connect: () => slot.connect(chat, services),
+		render: (width: number) =>
+			render_extension(extensions, width, true, host),
+		room: async (args: string) => {
+			const result = await extensions.user.run('room', args);
+
+			return result.kind === 'message' ? result.text : '';
+		},
 	};
 }

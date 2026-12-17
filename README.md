@@ -100,6 +100,8 @@ pnpm run start                # same flags, e.g. pnpm run start --demo
 
 - [Background agents](docs/agents.md) report through a team mailbox.
   Use `/agents` to open an agent's conversation and watch it live.
+  [Rooms](docs/agents.md#rooms) let you message a group of agents and
+  live sessions with `/room @all`.
 - Give agents separate Git worktrees or run them in
   [Docker Cloud or Daytona sandboxes](docs/sandboxes.md).
 - [Search past sessions](docs/sessions.md) or message another live
