@@ -1,73 +1,43 @@
-import {
-	existsSync,
-	mkdtempSync,
-	readFileSync,
-	rmSync,
-	statSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, expect, test } from 'vite-plus/test';
+import { existsSync } from 'node:fs';
+import { expect, test } from 'vite-plus/test';
+import { test_key_file } from '../testing/private-file.ts';
 import {
 	forget_sandbox_key,
 	read_sandbox_keys,
-	sandbox_keys_path,
 	save_sandbox_key,
 } from './keys.ts';
 
-const roots: string[] = [];
+test('a missing file stays missing until a key is saved', () => {
+	const file = test_key_file();
+	expect(read_sandbox_keys(file)).toEqual({});
+	expect(forget_sandbox_key(file, 'daytona')).toBe(false);
+	expect(existsSync(file.path)).toBe(false);
 
-function auth_path() {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-keys-'));
-	roots.push(dir);
+	save_sandbox_key(file, 'daytona', 'dtn_one');
+	save_sandbox_key(file, 'docker-cloud', 'me:dckr_two');
 
-	return join(dir, 'svarness', 'auth.json');
-}
-
-afterEach(() => {
-	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
-});
-
-test('keys sit in sandboxes.json beside auth.json, readable only by the user', () => {
-	const auth = auth_path();
-	const path = sandbox_keys_path(auth);
-
-	expect(path).toBe(join(auth, '..', 'sandboxes.json'));
-	expect(read_sandbox_keys(path)).toEqual({});
-	expect(existsSync(path)).toBe(false);
-
-	save_sandbox_key(path, 'daytona', 'dtn_one');
-	save_sandbox_key(path, 'docker-cloud', 'me:dckr_two');
-
-	expect(statSync(path).mode & 0o777).toBe(0o600);
-	expect(read_sandbox_keys(path)).toEqual({
+	expect(read_sandbox_keys(file)).toEqual({
 		daytona: 'dtn_one',
 		'docker-cloud': 'me:dckr_two',
 	});
 });
 
 test('forget removes one key and says whether it was stored', () => {
-	const path = sandbox_keys_path(auth_path());
-
-	save_sandbox_key(path, 'daytona', 'dtn_one');
-
-	expect(forget_sandbox_key(path, 'daytona')).toBe(true);
-	expect(forget_sandbox_key(path, 'daytona')).toBe(false);
-	expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
-		keys: {},
+	const file = test_key_file();
+	file.write(
+		JSON.stringify({ keys: { daytona: 'dtn_one', other: 'saved' } }),
+	);
+	expect(forget_sandbox_key(file, 'daytona')).toBe(true);
+	expect(forget_sandbox_key(file, 'daytona')).toBe(false);
+	expect(JSON.parse(file.read())).toEqual({
+		keys: { other: 'saved' },
 	});
 });
 
-test('an unreadable file holds no keys and the next save replaces it', () => {
-	const auth = auth_path();
-	const path = sandbox_keys_path(auth);
-
-	save_sandbox_key(path, 'daytona', 'dtn_one');
-	writeFileSync(path, 'not json');
-
-	expect(read_sandbox_keys(path)).toEqual({});
-
-	save_sandbox_key(path, 'daytona', 'dtn_two');
-	expect(read_sandbox_keys(path)).toEqual({ daytona: 'dtn_two' });
+test('invalid JSON holds no keys and the next save replaces it', () => {
+	const file = test_key_file();
+	file.write('not json');
+	expect(read_sandbox_keys(file)).toEqual({});
+	save_sandbox_key(file, 'daytona', 'dtn_two');
+	expect(read_sandbox_keys(file)).toEqual({ daytona: 'dtn_two' });
 });

@@ -1,16 +1,12 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { afterEach, expect, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
 import type { ProviderEntry } from './providers/index.ts';
 import { save_sandbox_key } from './setup/keys.ts';
 import { SandboxSetup } from './setup/session.ts';
 import { parse_sandbox_settings } from './setup/settings.ts';
 import { offline_test_entry } from './testing/offline-provider.ts';
-
-const roots: string[] = [];
+import { test_key_file } from './testing/private-file.ts';
 
 const stored = {
 	providers: '',
@@ -33,25 +29,14 @@ const probe = async (
 	note: null,
 });
 
-function auth_path() {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-sandbox-cmd-'));
-	roots.push(dir);
-
-	return join(dir, 'auth.json');
-}
-
 function setup(text: Partial<typeof stored> = {}) {
 	return new SandboxSetup({
-		auth_path: auth_path(),
+		file: test_key_file(),
 		cwd: '/work',
 		sandbox: () => parse_sandbox_settings({ ...stored, ...text }),
 		probe,
 	});
 }
-
-afterEach(() => {
-	for (const dir of roots.splice(0)) rmSync(dir, { recursive: true });
-});
 
 const run = (
 	args: string,
@@ -166,8 +151,10 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 		images: `${id}=base`,
 	});
 
+	const file = test_key_file();
+
 	const s = new SandboxSetup({
-		auth_path: auth_path(),
+		file,
 		cwd: '/work',
 		sandbox: () => settings,
 		probe: async (entry, options) => {
@@ -177,7 +164,7 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 		},
 	});
 
-	save_sandbox_key(s.path, id, 'stale');
+	save_sandbox_key(file, id, 'stale');
 	s.registered_providers = () => [
 		{
 			...offline_test_entry,

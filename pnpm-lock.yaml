@@ -751,9 +751,6 @@ importers:
 
   extensions/sandbox:
     dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@svarness/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -763,15 +760,19 @@ importers:
       '@svarness/local':
         specifier: workspace:*
         version: link:../../packages/local
-      '@svarness/model':
-        specifier: workspace:*
-        version: link:../../packages/model
       svelte:
         specifier: 'catalog:'
         version: 5.61.1
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)
+    devDependencies:
+      '@svarness/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@svarness/model':
+        specifier: workspace:*
+        version: link:../../packages/model
 
   extensions/talk:
     devDependencies:
