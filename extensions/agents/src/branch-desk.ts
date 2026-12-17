@@ -1,11 +1,11 @@
-import type { Agent } from './agent.svelte.ts';
-import {
-	branch_outcome_text,
-	type BranchLanding,
-	type BranchOutcome,
-	type BranchPort,
-	type MergeQuestion,
-} from './branch-review.ts';
+import type { ExtensionAgent as Agent } from 'svarness';
+import type {
+	BranchLanding,
+	BranchOutcome,
+	BranchPort,
+	MergeQuestion,
+} from 'svarness';
+import { branch_outcome_text } from './branch-review.ts';
 
 const tried = (outcome: Promise<BranchOutcome>) =>
 	outcome.catch((error): BranchOutcome => ({

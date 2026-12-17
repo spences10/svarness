@@ -1,11 +1,10 @@
 import type { ChatMessage, ChatModel, Mail } from '@svarness/domain';
 import type { SavedModel } from '@svarness/history';
 import { observe_mail, observe_model } from '@svarness/observability';
-import {
-	coordinator as coordinator_name,
-	type Agent,
-	type ModelFor,
-} from '@svarness/team';
+import { coordinator as coordinator_name } from '@svarness/domain';
+import type { ExtensionAgent } from '@svarness/domain/extension-api';
+import type { ModelFor } from './ports.ts';
+import { agent_chat } from './agent.svelte.ts';
 import { randomUUID } from 'node:crypto';
 import {
 	save_telemetry,
@@ -90,7 +89,7 @@ function agent_entries(session: AgentRecording['session']) {
 
 export function create_agent_sessions(
 	record: AgentRecording,
-	find: (name: string) => Agent | undefined,
+	find: (name: string) => ExtensionAgent | undefined,
 ) {
 	const { stores, workspace, session } = record;
 	const { entry, entries } = agent_entries(session);
@@ -106,7 +105,7 @@ export function create_agent_sessions(
 
 	function save(name: string) {
 		const agent = find(name);
-		const chat = agent?.conversation;
+		const chat = agent && agent_chat(agent);
 		const found = entry(name);
 		const { id } = found;
 		const coordinator = (found.coordinator ??= session());
@@ -164,8 +163,11 @@ export function create_agent_sessions(
 				return observe_model(model, stores, {
 					workspace,
 					session: session_id,
-					messages: () =>
-						find(agent.name)?.conversation.messages ?? [],
+					messages: () => {
+						const child = find(agent.name);
+
+						return child ? (agent_chat(child)?.messages ?? []) : [];
+					},
 				});
 			},
 		turn_ended(name: string) {

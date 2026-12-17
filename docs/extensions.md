@@ -40,9 +40,9 @@ passes
 [registered skill directories](custom-extensions.md#ship-skills-with-an-extension)
 to [skill discovery](../packages/model/src/agent-context.ts).
 `session_commands` combines core commands with the registered
-commands. The
-[bundled names](../packages/app/src/extensions/commands.ts) stay
-reserved even when disabled.
+commands. The host
+[registers /extensions](../packages/app/src/extensions/commands.ts).
+Packages register their own commands when loaded.
 
 Once the terminal is attached and initial setup finishes, the registry
 calls `ready` handlers. Later files get `ready` after their own setup.
@@ -51,9 +51,10 @@ switches.
 
 ## Bundled extensions
 
-- [Agents](../apps/terminal/src/extensions/agents/index.ts): `/agents`
-  opens the agent picker or a named conversation. A
-  `register_tool_source` callback supplies team and peer tools.
+- [Agents](../extensions/agents/src/extension.ts): `/agents` opens the
+  agent picker or a named conversation. The
+  [provider](custom-extensions.md#provide-agents) supplies team and
+  peer tools.
 - [Questions from the model](../extensions/ask-user/src/extension.ts):
   `ask_user` is offered only in interactive sessions and uses
   `api.ui(signal).form`. Turning the tool off leaves the

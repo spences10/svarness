@@ -20,7 +20,6 @@
 		"@svarness/rules": "workspace:*",
 		"@svarness/settings": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
-		"@svarness/team": "workspace:*",
 		"@svarness/telemetry": "workspace:*",
 		"string-width": "catalog:",
 		"svelte": "catalog:",

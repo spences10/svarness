@@ -7,12 +7,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import {
-	agents,
-	extension_tools,
-	start_extensions,
-	user,
-} from './index.ts';
+import { extension_tools, start_extensions, user } from './index.ts';
 
 const palette = (names: string[], blocked: boolean) => `
 export default function (svarness) {
@@ -60,10 +55,14 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 				auth_path: join(cwd, 'auth.json'),
 				cwd,
 			},
-			[user, agents],
+			[user],
 		);
 
 		const slot = runtime.user;
+		await slot.found.register(
+			(api) => api.register_tool_source(['agent_spawn'], () => []),
+			'fixture',
+		);
 		const bundled = slot.found.tools.map((tool) => tool.name);
 		await slot.ready;
 

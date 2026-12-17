@@ -1,11 +1,8 @@
-import { delivered_text, type Mail } from './mailbox.svelte.ts';
-import {
-	QueuedMail,
-	type MailPort,
-	type OnDelivery,
-} from './queued-mail.svelte.ts';
-
-export type CoordinatorPort = MailPort;
+import type {
+	ExtensionInbox,
+	ExtensionDelivery as OnDelivery,
+	Mail,
+} from 'svarness';
 
 type Waiter = {
 	from?: ReadonlySet<string>;
@@ -19,11 +16,16 @@ const from_any = (
 ) => !from || from.has(mail.from);
 
 export class CoordinatorInbox {
-	#queued: QueuedMail<Mail>;
+	#queued: ExtensionInbox<Mail>;
+	#format: (mail: Mail) => string;
 	#waiters = new Set<Waiter>();
 
-	constructor(port?: CoordinatorPort) {
-		this.#queued = new QueuedMail(port);
+	constructor(
+		queue: ExtensionInbox<Mail>,
+		format: (mail: Mail) => string,
+	) {
+		this.#queued = queue;
+		this.#format = format;
 	}
 
 	deliver(mail: Mail, on_delivery?: OnDelivery) {
@@ -36,12 +38,7 @@ export class CoordinatorInbox {
 				return;
 			}
 
-		this.#queued.deliver(
-			mail,
-			delivered_text(mail),
-			mail,
-			on_delivery,
-		);
+		this.#queued.deliver(mail, this.#format(mail), mail, on_delivery);
 	}
 
 	wait(

@@ -1,5 +1,5 @@
-import { expect, test } from 'vite-plus/test';
-import { coordinator_tools, Team } from './index.ts';
+import { test_team, agent_test as test } from '../test/agents.ts';
+import { expect } from 'vite-plus/test';
 import { held } from './test/fixtures.ts';
 
 async function checkout() {
@@ -27,7 +27,7 @@ test.each([
 ] as const)(
 	'agent_spawn says where the agent works for workspace %s',
 	async (workspace, place) => {
-		const team = new Team({
+		const team = test_team({
 			parent: { model: held().model },
 			open_workspace: checkout,
 			sandboxes: {
@@ -38,9 +38,9 @@ test.each([
 		});
 
 		try {
-			const spawn = coordinator_tools(team).find(
-				(tool) => tool.name === 'agent_spawn',
-			)!;
+			const spawn = team
+				.tools()
+				.find((tool) => tool.name === 'agent_spawn')!;
 
 			const result = await spawn.run(
 				{ name: 'a', task: 't', ...(workspace && { workspace }) },

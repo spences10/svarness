@@ -4,7 +4,7 @@ import type {
 	SandboxRemote,
 } from '@svarness/domain/extension-sandbox';
 import { box_context, type AgentContext } from '@svarness/model';
-import type { SandboxPlaces } from '@svarness/team';
+import type { SandboxPlaces } from './agent/ports.ts';
 import { create_sandbox_runner } from './agent/sandbox/runner.ts';
 import { create_sandbox_tools } from './agent/sandbox/tools.ts';
 import type { Settings } from './settings/settings.svelte.ts';

@@ -10,11 +10,10 @@ description:
 The model in a live session (the coordinator) can start agents with
 `agent_spawn`. Each agent is a second conversation in the same
 process, built from the session's tools and settings
-([extensions/agents/src/agent-options.ts](../extensions/agents/src/agent-options.ts)).
+([packages/app/src/agent/ports.ts](../packages/app/src/agent/ports.ts)).
 Agents run in the background and report through the team's mailbox.
-The
-[Agents extension](../apps/terminal/src/extensions/agents/index.ts)
-provides the tools and `/agents`. Turn it off in
+The [Agents extension](../extensions/agents/README.md) provides the
+tools and `/agents`. Turn it off in
 [F2 → Extensions](settings.md#extensions). The offline demo has no
 agent tools.
 
@@ -182,7 +181,7 @@ Defined in
   `agent_send` to it gives the same account. The result's text is the
   written reply, with no command markers. The commands the agent ran
   travel beside it
-  ([extensions/agents/src/agent.svelte.ts](../extensions/agents/src/agent.svelte.ts)).
+  ([packages/app/src/agent/agent.svelte.ts](../packages/app/src/agent/agent.svelte.ts)).
 
 Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 `agent_stop`, so they cannot start agents of their own.
@@ -191,7 +190,7 @@ Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
 
 When a worktree or sandbox agent finishes with commits, svarness lands
 its branch `agents/<name>`
-([extensions/agents/src/branch-desk.svelte.ts](../extensions/agents/src/branch-desk.svelte.ts)):
+([extensions/agents/src/branch-desk.ts](../extensions/agents/src/branch-desk.ts)):
 
 1. It pushes the branch to the remote your current branch follows and
    opens a pull request into that branch with `gh`
@@ -282,14 +281,14 @@ opened by
 
 Messages have an id (`m1`, `m2`, …), sender, recipient, kind, text and
 time
-([extensions/agents/src/mailbox.svelte.ts](../extensions/agents/src/mailbox.svelte.ts)).
+([extensions/agents/src/mailbox.ts](../extensions/agents/src/mailbox.ts)).
 
 - `status` without `to` sets the agent's latest status, which
   `agent_wait` lists beside each agent. Nobody is notified.
 - A `status` with an explicit recipient becomes a `message`, even when
   addressed to `coordinator`.
-  [Team.post](../extensions/agents/src/team.svelte.ts) reports a
-  missing, stopping or finished agent instead of confirming a send.
+  [Team.post](../extensions/agents/src/team.ts) reports a missing,
+  stopping or finished agent instead of confirming a send.
 - `message`, `result` and `question` wake the recipient, once each
   ([extensions/agents/src/coordinator-inbox.ts](../extensions/agents/src/coordinator-inbox.ts)):
   - to an `agent_wait` call waiting on the sender, as its result;
@@ -333,7 +332,7 @@ picker closed, only a status count and the command appear in the
 footer. The picker shows each agent's name, status, current tool or
 latest update, and branch. Agents waiting for user input appear first.
 The rows come from `Team.listed`
-([extensions/agents/src/team.svelte.ts](../extensions/agents/src/team.svelte.ts))
+([extensions/agents/src/team.ts](../extensions/agents/src/team.ts))
 through [agent_row](../packages/presentation/src/agents.ts).
 
 - Rows of agents that are done, failed or stopped stay until the

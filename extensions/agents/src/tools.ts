@@ -1,38 +1,15 @@
-import {
-	agent_post_kinds,
-	peer_tool_names,
-	workflow_tool_name,
-	type ExtraTool,
-	type JsonObject,
-} from '@svarness/domain';
+import type {
+	ExtensionAgentSupport,
+	ExtensionTool as ExtraTool,
+	ExtensionJsonObject as JsonObject,
+	Mail,
+} from 'svarness';
 import * as v from 'valibot';
-import { agent_tools } from './agent-options.ts';
 import {
 	checked_tool,
 	string_parameter as string,
 } from './checked-tool.ts';
-import {
-	coordinator,
-	delivered_text,
-	everyone,
-	with_commands,
-	type Mail,
-} from './mailbox.svelte.ts';
-import type { Team } from './team.svelte.ts';
-
-export const team_tool_names = [
-	...Object.values(peer_tool_names),
-	'agent_spawn',
-	'agent_send',
-	'agent_wait',
-	'agent_stop',
-	'agent_read',
-] as const;
-
-export const coordinator_tool_names: ReadonlySet<string> = new Set([
-	...team_tool_names,
-	workflow_tool_name,
-]);
+import type { Team } from './team.ts';
 
 const default_wait_seconds = 300;
 const max_wait_seconds = 3600;
@@ -48,14 +25,21 @@ const name_schema = v.pipe(
 
 const text_schema = v.pipe(v.string(), v.trim(), v.minLength(1));
 
-const spawn_schema = v.object({
-	name: name_schema,
-	task: text_schema,
-	model: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
-	thinking: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
-	tools: v.optional(v.array(v.picklist(agent_tools))),
-	workspace: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
-});
+const spawn_schema = (
+	agent_tools: ExtensionAgentSupport['agent_tools'],
+) =>
+	v.object({
+		name: name_schema,
+		task: text_schema,
+		model: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
+		thinking: v.optional(
+			v.pipe(v.string(), v.trim(), v.minLength(1)),
+		),
+		tools: v.optional(v.array(v.picklist(agent_tools))),
+		workspace: v.optional(
+			v.pipe(v.string(), v.trim(), v.minLength(1)),
+		),
+	});
 
 const reply_parameter = string(
 	'The message ID to answer, e.g. m3. This routes the reply to its original sender instead of using to.',
@@ -78,12 +62,15 @@ const wait_schema = v.object({
 const stop_schema = v.object({ name: name_schema });
 const read_schema = v.object({ id: text_schema });
 
-const post_schema = v.object({
-	reply_to: v.optional(text_schema),
-	kind: v.picklist(agent_post_kinds),
-	text: text_schema,
-	to: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
-});
+const post_schema = (
+	agent_post_kinds: ExtensionAgentSupport['post_kinds'],
+) =>
+	v.object({
+		reply_to: v.optional(text_schema),
+		kind: v.picklist(agent_post_kinds),
+		text: text_schema,
+		to: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
+	});
 
 const roster = (team: Team, names?: readonly string[]) =>
 	team.agents
@@ -94,7 +81,10 @@ const roster = (team: Team, names?: readonly string[]) =>
 		)
 		.join('\n');
 
-function full_text(mail: Mail) {
+function full_text(
+	mail: Mail,
+	{ with_commands }: ExtensionAgentSupport,
+) {
 	const labels = [
 		`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}`,
 		mail.reply_to && `in reply to ${mail.reply_to}`,
@@ -124,7 +114,7 @@ const read_tool = (team: Team) =>
 
 			if (!mail) throw new Error(`There is no message ${id}.`);
 
-			return full_text(mail);
+			return full_text(mail, team.support);
 		},
 	);
 
@@ -184,7 +174,10 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 				}),
 				tools: {
 					type: 'array',
-					items: { type: 'string', enum: [...agent_tools] },
+					items: {
+						type: 'string',
+						enum: [...team.support.agent_tools],
+					},
 					description:
 						'Your tools it keeps beyond reading: write (file edits), shell, views, recall, extensions. Default: all.',
 				},
@@ -192,7 +185,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 			},
 			required: ['name', 'task'],
 		},
-		spawn_schema,
+		spawn_schema(team.support.agent_tools),
 		async (spec, signal, call) => {
 			if (!choices && (spec.model || spec.thinking))
 				throw new Error(
@@ -235,7 +228,7 @@ const wait_tool = (team: Team) =>
 			const now = roster(team, names);
 
 			return mail.length
-				? `${mail.map((m) => with_commands(delivered_text(m), m)).join('\n\n')}\n\nAgents:\n${now}`
+				? `${mail.map((m) => team.support.with_commands(team.support.delivered_text(m), m)).join('\n\n')}\n\nAgents:\n${now}`
 				: `No team message${signal.aborted ? '' : ` within ${timeout_seconds} s`}.\n\nAgents:\n${now || 'none'}`;
 		},
 	);
@@ -293,16 +286,19 @@ export function agent_own_tools(
 			`You are agent ${JSON.stringify(name)}. Your final reply goes to the coordinator, not to other agents. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
 			{
 				properties: {
-					kind: { type: 'string', enum: [...agent_post_kinds] },
+					kind: {
+						type: 'string',
+						enum: [...team.support.post_kinds],
+					},
 					text: string('The message.'),
 					reply_to: reply_parameter,
 					to: string(
-						`An agent's name, "${coordinator}" (default for messages and questions), or "${everyone}" for the coordinator and all other live agents. Omit for quiet status.`,
+						`An agent's name, "${team.support.coordinator}" (default for messages and questions), or "${team.support.everyone}" for the coordinator and all other live agents. Omit for quiet status.`,
 					),
 				},
 				required: ['kind', 'text'],
 			},
-			post_schema,
+			post_schema(team.support.post_kinds),
 			(post) => {
 				const mail = team.post(name, post);
 

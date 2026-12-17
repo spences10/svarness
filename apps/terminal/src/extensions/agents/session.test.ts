@@ -6,19 +6,28 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel, ToolHooks } from '@svarness/domain';
 import { run_call } from '@svarness/model';
-import { coordinator, preview_chars } from '@svarness/team';
+import { coordinator } from '@svarness/domain';
+import { agent_chat } from '@svarness/app/agent/agent.svelte';
+import { preview_chars } from '@svarness/app/agent/mail-text';
+import {
+	agent_provider,
+	agent_test as test,
+} from '@svarness/app/test/agents';
 import { until } from '@svarness/test-support';
 import { dirname } from 'node:path';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import {
+	expect,
+	onTestFinished,
+	test as host_test,
+} from 'vite-plus/test';
 import { recorded_team } from '../../test/room.ts';
 import { test_models } from '../../test/settings.ts';
 import {
-	agents,
 	extension_tools,
 	start_extensions,
 	extensions,
 } from '../index.ts';
-import { TeamSlot } from './index.ts';
+import { TeamSlot } from '@svarness/app/agent/slot';
 
 const workflows = extensions.filter(({ id }) => id === 'workflow');
 
@@ -30,7 +39,7 @@ function command_host(hooks?: ToolHooks, model?: ChatModel) {
 		close,
 	} = open_test_session(model);
 
-	const team = new TeamSlot();
+	const team = new TeamSlot(agent_provider);
 	const settings = new Settings();
 	onTestFinished(() => {
 		team.team?.dispose();
@@ -66,7 +75,7 @@ function command_host(hooks?: ToolHooks, model?: ChatModel) {
 
 test('tool names are reserved before binding; spawn follows model changes and team shutdown', async () => {
 	const runtime = start_extensions({ cwd: '', auth_path: '' }, [
-		agents,
+		...extensions.filter(({ id }) => id === 'agents'),
 		...workflows,
 	]);
 
@@ -304,7 +313,7 @@ test('a coordinator recovers its own mail twice without delivering it or restart
 			text: 'wrong agent',
 		}),
 	).toThrow('no longer available');
-	expect(replacement.conversation.queue.items).toEqual([]);
+	expect(agent_chat(replacement)!.queue.items).toEqual([]);
 });
 
 function connected(model?: ChatModel) {
@@ -388,7 +397,7 @@ test('pending mail stays with its session across /new and /resume', async () => 
 	expect(await open().peers!.inbox()).toContain('for original');
 });
 
-test.runIf(workflows.length > 0)(
+host_test.runIf(workflows.length > 0)(
 	'workflow commands allow inspection and advice but enforce trust and reject paid or writing actions at runtime',
 	async () => {
 		const seen: string[] = [];

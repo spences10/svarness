@@ -79,6 +79,9 @@ const session = bind_session_services(
 );
 
 const { services } = session;
+
+await slots.user.ready;
+
 const close = connect_peers(slots, chat, services);
 
 services.rename_session('same name');

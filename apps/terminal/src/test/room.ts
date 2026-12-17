@@ -3,7 +3,6 @@ import { open_test_session } from '@svarness/app/test/session';
 import { run_call } from '@svarness/model';
 import { onTestFinished, test } from 'vite-plus/test';
 import {
-	agents,
 	extensions as bundles,
 	connect_messaging,
 	start_extensions,
@@ -12,7 +11,9 @@ import { render_extension } from './extensions.ts';
 import { test_models } from './settings.ts';
 
 export const room_test = test.runIf(
-	bundles.some((bundle) => bundle.id === 'collaboration'),
+	['agents', 'collaboration'].every((id) =>
+		bundles.some((bundle) => bundle.id === id),
+	),
 );
 
 export async function recorded_team(rooms?: {
@@ -34,8 +35,7 @@ export async function recorded_team(rooms?: {
 		{ cwd: services.workspace, auth_path: access.auth_path },
 		bundles.filter(
 			({ id }) =>
-				id === agents.id ||
-				(rooms?.enabled && id === 'collaboration'),
+				id === 'agents' || (rooms?.enabled && id === 'collaboration'),
 		),
 	);
 

@@ -246,20 +246,20 @@ test('checks bundled extensions as packages under their manifest names', () => {
 	const root = fixture(
 		{
 			'extensions/agents/package.json': JSON.stringify({
-				name: '@svarness/team',
+				name: '@svarness/agents',
 			}),
 			'extensions/agents/src/BadName.ts': "import 'node:fs';",
 		},
 		{
 			'packages/core': {
-				dependencies: { '@svarness/team': 'workspace:*' },
+				dependencies: { '@svarness/agents': 'workspace:*' },
 			},
 		},
 	);
 
 	expect(messages(root).sort()).toEqual([
-		'@svarness/core must not depend on @svarness/team.',
-		expect.stringMatching(/@svarness\/team is runtime-agnostic/),
+		expect.stringMatching(/@svarness\/agents is runtime-agnostic/),
+		'@svarness/core must not depend on @svarness/agents.',
 		expect.stringMatching(/kebab-case \(BadName.ts\)/),
 	]);
 });

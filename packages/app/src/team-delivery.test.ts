@@ -1,3 +1,5 @@
+import { test_team, test_peers, agent_test } from './test/agents.ts';
+import { delivered_text } from './agent/mail-text.ts';
 import { Conversation, team_header } from '@svarness/core';
 import type {
 	ChatMessage,
@@ -7,7 +9,6 @@ import type {
 } from '@svarness/domain';
 import { open_history } from '@svarness/history';
 import { open_database } from '@svarness/sqlite';
-import { delivered_text, PeerInbox, Team } from '@svarness/team';
 import { until } from '@svarness/test-support';
 import { user_message_parts } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
@@ -44,7 +45,7 @@ function resume(chat: Conversation) {
 	return chat.messages[2];
 }
 
-test.each(['steer', 'message'] as const)(
+agent_test.each(['steer', 'message'] as const)(
 	'a joined %s keeps mailbox boundaries through save, restore and model replay',
 	async (mode) => {
 		let replay: readonly ChatMessage[] = [];
@@ -66,9 +67,9 @@ test.each(['steer', 'message'] as const)(
 			queue_modes: () => ({ steering: 'all', follow_up: 'all' }),
 		});
 
-		const team = new Team({ coordinator: chat, parent: { model } });
+		const team = test_team({ coordinator: chat, parent: { model } });
 
-		const inbox = new PeerInbox(() => 'here', chat);
+		const inbox = test_peers(() => 'here', chat);
 
 		const letter = {
 			from: { id: 'one', name: 'Ada', workspace: '/other' },

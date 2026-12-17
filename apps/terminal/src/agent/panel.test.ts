@@ -1,14 +1,16 @@
+import { agent_test as test } from '@svarness/app/test/agents';
 import {
 	Conversation,
 	type ConversationOptions,
 } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
+import { agent_chat } from '@svarness/app/agent/agent.svelte';
 import { default_auth_path } from '@svarness/model/auth-file';
 import { until } from '@svarness/test-support';
 import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { expect, test } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 import App from '../app.svelte';
 import {
 	bind_team,
@@ -49,6 +51,7 @@ async function mount(width: number) {
 		cwd: '',
 	});
 
+	await slots.user.ready;
 	bind_team(slots, {
 		parent: { model: { reply: async () => {} }, writer },
 		model_for: ({ name }) => agent_model(name!),
@@ -160,7 +163,7 @@ for (const width of [40, 96]) {
 			keys.pressEnter();
 			await until(
 				() =>
-					team.agent('docs')!.conversation.queue.items[0]?.text ===
+					agent_chat(team.agent('docs')!)!.queue.items[0]?.text ===
 					'agent draft',
 			);
 		} finally {

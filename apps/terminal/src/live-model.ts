@@ -16,7 +16,10 @@ import {
 import type { WorkspaceTools } from '@svarness/domain';
 import type { ModelAccess, Selection } from '@svarness/model';
 import { observe_model } from '@svarness/observability';
-import type { ReadTools, SandboxPlace } from '@svarness/team';
+import type {
+	ReadTools,
+	SandboxPlace,
+} from '@svarness/app/agent/ports';
 import {
 	session_commands,
 	start_extensions,
@@ -150,19 +153,21 @@ export function open_live_model(
 			};
 
 			workflows?.bind_chat(chat, record.stores.observability);
-			extensions.team?.start(record, {
-				open,
-				settings,
-				access,
-				questions,
-				parent,
-				coordinator: chat,
-				sandboxes: agent_sandboxes(
-					() => registry.found.sandbox?.workspaces,
+			registry.found.on_team((team) =>
+				team.start(record, {
+					open,
 					settings,
-					agent.context,
-				),
-			});
+					access,
+					questions,
+					parent,
+					coordinator: chat,
+					sandboxes: agent_sandboxes(
+						() => registry.found.sandbox?.workspaces,
+						settings,
+						agent.context,
+					),
+				}),
+			);
 		},
 	};
 }
@@ -179,12 +184,10 @@ export function bind_live_services(
 	registry.session_signal = () =>
 		services.session_signal?.() ?? registry.found.signal;
 
-	const team = opened.team;
-
-	if (team) {
+	registry.found.on_team((team) => {
 		team.attach(services);
 		on_saved(() => team.saves?.saved_coordinator());
-	}
+	});
 
 	services.agent_info = opened.agent.info;
 	services.trust = opened.trust;

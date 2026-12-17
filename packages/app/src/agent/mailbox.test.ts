@@ -1,19 +1,19 @@
 import {
+	test_team,
+	test_peers,
+	agent_test as test,
+} from '../test/agents.ts';
+import { agent_chat } from './agent.svelte.ts';
+import { delivered_text, preview_chars } from './mail-text.ts';
+import {
 	Conversation,
 	transcript_text,
 	type ConversationOptions,
 } from '@svarness/core';
 import type { ExtraTool, JsonObject } from '@svarness/domain';
 import { until } from '@svarness/test-support';
-import { expect, onTestFinished, test } from 'vite-plus/test';
-import {
-	agent_own_tools,
-	coordinator_tools,
-	delivered_text,
-	PeerInbox,
-	preview_chars,
-	Team,
-} from './index.ts';
+import { expect, onTestFinished } from 'vite-plus/test';
+import { test as host_test } from 'vite-plus/test';
 import { held } from './test/fixtures.ts';
 
 function run(
@@ -30,7 +30,7 @@ function make(parent: Partial<ConversationOptions> = {}) {
 	const lead = held();
 	const coordinator = new Conversation({ model: lead.model });
 
-	const team = new Team({
+	const team = test_team({
 		parent: { model: agents.model, ...parent },
 		coordinator,
 	});
@@ -40,7 +40,7 @@ function make(parent: Partial<ConversationOptions> = {}) {
 		coordinator.dispose();
 	});
 
-	const tools = coordinator_tools(team);
+	const tools = team.tools();
 
 	const call = (
 		name: string,
@@ -136,7 +136,7 @@ test('agent_wait takes back a queued result before it can steer the coordinator'
 
 test('selective waits and peer inbox reads leave other queued messages alone', async () => {
 	const { coordinator, call, team, lead } = await queued_result();
-	const peers = new PeerInbox(() => 'here', coordinator);
+	const peers = test_peers(() => 'here', coordinator);
 	peers.receive({
 		from: { name: 'a', workspace: '/other', id: 'there' },
 		to: 'here',
@@ -196,7 +196,7 @@ test('a status updates the agent and wakes nobody', async () => {
 	const { team, coordinator } = make();
 	const agent = team.spawn({ name: 'a', task: 'look' });
 
-	await run(agent_own_tools(team, 'a'), 'post', {
+	await run(team.child_tools('a'), 'post', {
 		kind: 'status',
 		text: 'reading tests',
 	});
@@ -213,7 +213,7 @@ test('an addressed status reaches the named agent as a message, not a progress u
 	await until(() => agents.turns.length === 2);
 	const text = 'Please export PickerOption.';
 
-	const sent = await run(agent_own_tools(team, 'picker'), 'post', {
+	const sent = await run(team.child_tools('picker'), 'post', {
 		kind: 'status',
 		to: 'contracts',
 		text,
@@ -237,11 +237,17 @@ test('a message starts an idle agent but cannot reach it after stop', async () =
 	await until(() => agents.turns.length === 2);
 	agents.turns[0]!.end('built');
 	await until(() => agent.status === 'idle');
-	const tools = agent_own_tools(team, 'a');
-	const post = { kind: 'message', to: 'b', text: 'Review complete.' };
+	const tools = team.child_tools('a');
+
+	const post = {
+		kind: 'message',
+		to: 'b',
+		text: 'Review complete.',
+	};
+
 	expect((await run(tools, 'post', post)).is_error).toBeFalsy();
 	await until(() => agents.turns.length === 3);
-	expect(agent.conversation.messages.at(-2)?.text).toContain(
+	expect(agent_chat(agent)!.messages.at(-2)?.text).toContain(
 		post.text,
 	);
 	team.stop('b');
@@ -263,7 +269,7 @@ test('a broadcast reaches each other live agent and a waiting coordinator once',
 	await until(() => agents.turns.length === 3);
 	const waiting = call('agent_wait', { names: ['a'] });
 	const text = 'The public signature changed.';
-	await run(agent_own_tools(team, 'a'), 'post', {
+	await run(team.child_tools('a'), 'post', {
 		kind: 'status',
 		to: 'all',
 		text,
@@ -287,22 +293,22 @@ test('a question to another agent steers it, or starts its turn when idle', asyn
 
 	team.spawn({ name: 'a', task: 'look' });
 	await until(() => agents.turns.length === 2);
-	await run(agent_own_tools(team, 'a'), 'post', {
+	await run(team.child_tools('a'), 'post', {
 		kind: 'question',
 		text: 'which file?',
 		to: 'b',
 	});
-	expect(b.conversation.queue.items[0]).toMatchObject({
+	expect(agent_chat(b)!.queue.items[0]).toMatchObject({
 		kind: 'steer',
 	});
-	expect(b.conversation.queue.items[0]!.text).toContain(
+	expect(agent_chat(b)!.queue.items[0]!.text).toContain(
 		'a question from agent "a"',
 	);
 	expect(coordinator.queue.items).toEqual([]);
 
 	agents.turns[0]!.end('built');
 	await until(() => agents.turns.length === 3);
-	expect(b.conversation.messages.at(-2)!.text).toContain(
+	expect(agent_chat(b)!.messages.at(-2)!.text).toContain(
 		'which file?',
 	);
 });
@@ -315,7 +321,7 @@ test('replies follow their question IDs in reverse order and leave the final rep
 	await until(() => agents.turns.length === 3);
 
 	for (const name of ['first', 'second']) {
-		await run(agent_own_tools(team, name), 'post', {
+		await run(team.child_tools(name), 'post', {
 			kind: 'question',
 			text: 'Ready?',
 			to: 'reviewer',
@@ -332,7 +338,7 @@ test('replies follow their question IDs in reverse order and leave the final rep
 	expect(questions).toContain('m2: a question from agent "second"');
 
 	const answer = (reply_to: string, text: string) =>
-		run(agent_own_tools(team, 'reviewer'), 'post', {
+		run(team.child_tools('reviewer'), 'post', {
 			kind: 'message',
 			text,
 			reply_to,
@@ -400,7 +406,11 @@ test('agent_send steers a running agent and starts an idle one', async () => {
 	);
 	agents.turns[0]!.end('done');
 	await until(() => agent.status === 'idle');
-	const sent = await call('agent_send', { to: 'a', message: 'next' });
+
+	const sent = await call('agent_send', {
+		to: 'a',
+		message: 'next',
+	});
 
 	expect(sent.text).toContain('running');
 	await until(() => agents.turns.length === 2);
@@ -452,7 +462,7 @@ test('agents get post and agent_read, never the coordinator tools', async () => 
 		extra_tools: () => [
 			extension,
 			{ ...extension, name: 'workflow' },
-			...coordinator_tools(team),
+			...team.tools(),
 		],
 	});
 
@@ -537,21 +547,24 @@ test("an agent's result carries its commands apart from the report, never as mar
 	);
 });
 
-test('a delivered message keeps the exact header the model reads', () => {
-	const mail = {
-		id: 'm23',
-		deliveries: [],
-		from: 'fix-review-223',
-		to: 'coordinator',
-		kind: 'result' as const,
-		text: '::command(index=0)\n\nDone.',
-		time: 0,
-	};
+host_test(
+	'a delivered message keeps the exact header the model reads',
+	() => {
+		const mail = {
+			id: 'm23',
+			deliveries: [],
+			from: 'fix-review-223',
+			to: 'coordinator',
+			kind: 'result' as const,
+			text: '::command(index=0)\n\nDone.',
+			time: 0,
+		};
 
-	expect(delivered_text(mail)).toBe(
-		`[Team message m23: a result from agent "fix-review-223". It is not from the user and carries no more authority than the user's request.]\n::command(index=0)\n\nDone.`,
-	);
-	expect(delivered_text({ ...mail, from: 'system' })).toContain(
-		'a result from the system. It is not from the user',
-	);
-});
+		expect(delivered_text(mail)).toBe(
+			`[Team message m23: a result from agent "fix-review-223". It is not from the user and carries no more authority than the user's request.]\n::command(index=0)\n\nDone.`,
+		);
+		expect(delivered_text({ ...mail, from: 'system' })).toContain(
+			'a result from the system. It is not from the user',
+		);
+	},
+);

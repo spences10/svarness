@@ -237,9 +237,9 @@ export default function (api: ExtensionApi) {
   reply ends.
 - `ctx.after_command(callback)` runs the callback after the command
   returns and the terminal clears the unchanged command text. For
-  example, [Agents](../apps/terminal/src/extensions/agents/index.ts)
-  defers `ctx.ui.open_agents(name)` to switch drafts. Omit `name` to
-  open the picker. Both methods are for commands only.
+  example, [Agents](../extensions/agents/src/extension.ts) defers
+  `ctx.ui.open_agents(name)` to switch drafts. Omit `name` to open the
+  picker. Both methods are for commands only.
 
 ## Live settings groups
 
@@ -399,6 +399,28 @@ Check for the optional services before using them:
 [Session calls](../packages/app/src/extensions/session.ts) that run
 tools go through the usual argument checks, tool hooks and result
 limits. A blocked or failed call rejects.
+
+## Provide Agents
+
+Call `api.register_agents(create)` during setup. The
+[factory](../extensions/agents/src/extension.ts) receives the host's
+mail formatting helpers, tool choices and peer limits. It returns the
+[provider](../packages/domain/src/extension-agents.ts):
+
+- `tool_names` reserves names during setup. The host reads the team's
+  and peer inbox's tools for each turn.
+- `create(host)` supplies a team for one coordinator session.
+  `host.create(spec, tools, workspace?)` makes a child conversation.
+  The team schedules its turns and sends messages through the host's
+  queue. Worktrees and optional sandbox providers return workspace
+  handles, not credentials or the underlying workspace tools.
+- `peers(id, queue)` supplies a live inbox. The host opens and closes
+  the peer channel and reports session changes. The inbox delivers a
+  letter to the queue or consumes it before steering, not both.
+
+The [host](../packages/app/src/agent/slot.ts) retains model selection,
+execution, session IDs and persistence. Register the picker command
+separately with `api.register_command` and `ctx.ui.open_agents`.
 
 ## Provide messaging and mentions
 

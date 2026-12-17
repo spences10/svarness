@@ -1,10 +1,11 @@
+import { agent_test as test } from '@svarness/app/test/agents';
 import type { SessionPeer } from '@svarness/domain';
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { expect, test } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 
 function launch_peer(workspace: string) {
 	const cwd = resolve(import.meta.dirname, '../../..');

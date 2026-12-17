@@ -4,6 +4,14 @@ export const coordinator = 'coordinator';
 
 export const everyone = 'all';
 
+export const agent_tools = [
+	'write',
+	'shell',
+	'views',
+	'recall',
+	'extensions',
+] as const;
+
 export const default_agent_limit = 4;
 
 export const agent_post_kinds = [

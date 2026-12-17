@@ -1,3 +1,4 @@
+import { agent_chat } from '@svarness/app/agent/agent.svelte';
 import { until } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect } from 'vite-plus/test';
@@ -88,7 +89,7 @@ test('a reply becomes a decision, notifies dependent work and stays linked after
 	await view;
 	await until(() => agent.status === 'idle');
 
-	const updates = agent.conversation.messages.filter((m) =>
+	const updates = agent_chat(agent)!.messages.filter((m) =>
 		m.text.includes('YAML'),
 	);
 

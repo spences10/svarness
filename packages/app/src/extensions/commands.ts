@@ -25,13 +25,6 @@ export function listed_command({
 	};
 }
 
-export const agent_commands = [
-	listed_command({
-		name: 'agents',
-		description: 'Browse agents, or open one by name',
-	}),
-];
-
 export const user_commands = [
 	listed_command({
 		name: 'extensions',
@@ -39,7 +32,5 @@ export const user_commands = [
 	}),
 ];
 
-export const extension_commands: readonly ExtensionCommand[] = [
-	...agent_commands,
-	...user_commands,
-];
+export const extension_commands: readonly ExtensionCommand[] =
+	user_commands;

@@ -1,6 +1,6 @@
-import type { Agent } from './agent.svelte.ts';
+import type { ExtensionAgent as Agent } from 'svarness';
 import { agent_failure_text } from './failure-text.ts';
-import type { Mail } from './mailbox.svelte.ts';
+import type { Mail } from './mailbox.ts';
 
 export const failure_wait_ms = 30_000;
 

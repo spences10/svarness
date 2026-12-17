@@ -12,8 +12,6 @@ export const agent_parent_text = 'Back to parent session';
 export const agent_view_hint_text =
 	'Enter sends to the agent · Esc agents';
 
-export const agents_usage_text = 'Usage: /agents [name]';
-
 export const agent_unknown_text = (name: string) =>
 	`There is no agent named ${name}.`;
 

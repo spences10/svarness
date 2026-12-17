@@ -1,8 +1,10 @@
+import { test_team, agent_test as test } from '../test/agents.ts';
+import { agent_chat } from './agent.svelte.ts';
+import type { AgentTool } from '@svarness/domain/extension-api';
 import type { ConversationOptions } from '@svarness/core';
 import { memory_writer } from '@svarness/core/testing';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
-import { Team, type AgentTool } from './index.ts';
+import { expect } from 'vite-plus/test';
 import { held } from './test/fixtures.ts';
 
 function make(
@@ -12,7 +14,7 @@ function make(
 	const parent_model = held('ok');
 	const { writer } = memory_writer();
 
-	const team = new Team({
+	const team = test_team({
 		parent: { model: parent_model.model, ...options, writer },
 		limit: limit === undefined ? undefined : () => limit,
 		model_for: ({ model, thinking }) =>
@@ -30,13 +32,13 @@ test('an agent runs its task, then is idle', async () => {
 
 	expect(agent.status).toBe('running');
 	await until(() => parent_model.turns.length === 1);
-	expect(agent.conversation.messages[0]).toMatchObject({
+	expect(agent_chat(agent)!.messages[0]).toMatchObject({
 		role: 'user',
 		text: 'do it',
 	});
 	parent_model.turns[0]!.end();
 	await until(() => agent.status === 'idle');
-	expect(agent.conversation.messages.at(-1)!.text).toBe('ok');
+	expect(agent_chat(agent)!.messages.at(-1)!.text).toBe('ok');
 
 	const mail = team.send('a', 'more');
 	expect(agent.status).toBe('running');
@@ -66,10 +68,10 @@ test('agents past the limit queue, and start as others end', async () => {
 	expect(team.running).toBe(2);
 	team.send('c', 'follow up');
 	team.post('b', { kind: 'message', to: 'c', text: 'handoff' });
-	expect(c!.conversation.messages).toHaveLength(0);
+	expect(agent_chat(c!)!.messages).toHaveLength(0);
 	parent_model.turns[0]!.end();
 	await until(() => c!.status === 'running');
-	const prompt = c!.conversation.messages[0]!.text;
+	const prompt = agent_chat(c!)!.messages[0]!.text;
 	expect(prompt).toMatch(/^c\n\nfollow up\n\n\[Team message/);
 	expect(prompt).toContain('handoff');
 	expect(a!.status).toBe('idle');
@@ -104,7 +106,7 @@ test('stop ends one agent only; stop_all ends the rest', async () => {
 	team.stop('a');
 	await until(() => a.status === 'stopped');
 	expect(b.status).toBe('running');
-	expect(a.conversation.messages.at(-1)!.text).toContain(
+	expect(agent_chat(a)!.messages.at(-1)!.text).toContain(
 		'_Stopped._',
 	);
 	team.stop_all();
@@ -114,7 +116,7 @@ test('stop ends one agent only; stop_all ends the rest', async () => {
 });
 
 test('a failed turn marks the agent failed with the reason', async () => {
-	const team = new Team({
+	const team = test_team({
 		parent: {
 			model: {
 				async reply() {
@@ -176,7 +178,12 @@ test('an agent gets the parent tools it is given, never more', () => {
 	});
 
 	const all = team.spawn({ name: 'every', task: 'x' });
-	const read_only = team.spawn({ name: 'ro', task: 'x', tools: [] });
+
+	const read_only = team.spawn({
+		name: 'ro',
+		task: 'x',
+		tools: [],
+	});
 
 	const shell_only = team.spawn({
 		name: 'sh',
@@ -185,16 +192,16 @@ test('an agent gets the parent tools it is given, never more', () => {
 	});
 
 	expect([
-		all.conversation.can_write,
-		all.conversation.can_run,
+		agent_chat(all)!.can_write,
+		agent_chat(all)!.can_run,
 	]).toEqual([true, true]);
 	expect([
-		read_only.conversation.can_write,
-		read_only.conversation.can_run,
+		agent_chat(read_only)!.can_write,
+		agent_chat(read_only)!.can_run,
 	]).toEqual([false, false]);
 	expect([
-		shell_only.conversation.can_write,
-		shell_only.conversation.can_run,
+		agent_chat(shell_only)!.can_write,
+		agent_chat(shell_only)!.can_run,
 	]).toEqual([false, true]);
 	team.dispose();
 });
@@ -211,14 +218,14 @@ test('a chosen model and level build the agent its own model', async () => {
 
 	expect([agent.model, agent.thinking]).toEqual(['big', 'high']);
 	await until(
-		() => agent.conversation.messages.at(-1)?.text === 'big/high',
+		() => agent_chat(agent)!.messages.at(-1)?.text === 'big/high',
 	);
 	expect(parent_model.turns.length).toBe(0);
 	team.dispose();
 });
 
 test('choosing a model needs a way to open one', () => {
-	const team = new Team({
+	const team = test_team({
 		parent: { model: held().model },
 	});
 
@@ -296,7 +303,7 @@ test('on_turn_end is called with the agent when each of its turns ends', async (
 	const model = held();
 	const ended: string[] = [];
 
-	const team = new Team({
+	const team = test_team({
 		parent: { model: model.model },
 		on_turn_end: (agent) =>
 			ended.push(`${agent.name}:${agent.status}`),

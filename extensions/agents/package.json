@@ -1,16 +1,33 @@
 {
-	"name": "@svarness/team",
+	"name": "@svarness/agents",
+	"version": "0.1.0",
 	"private": true,
+	"files": [
+		"dist"
+	],
 	"type": "module",
-	"exports": "./src/index.ts",
-	"scripts": {},
-	"dependencies": {
-		"@svarness/core": "workspace:*",
-		"@svarness/domain": "workspace:*",
-		"svelte": "catalog:",
-		"valibot": "catalog:"
+	"scripts": {
+		"build": "vp pack --no-config src/extension.ts",
+		"test": "vp test run",
+		"prepack": "npm run build",
+		"check:api": "tsc --noEmit --ignoreConfig --target esnext --module nodenext --types node --strict --skipLibCheck --allowImportingTsExtensions src/*.ts"
 	},
 	"devDependencies": {
-		"@svarness/test-support": "workspace:*"
+		"@types/node": "26.6.12",
+		"typescript": "7.0.2",
+		"valibot": "1.6.0",
+		"vite-plus": "1.10.0"
+	},
+	"svarness": {
+		"extensions": [
+			"./dist/extension.mjs"
+		],
+		"bundled": {
+			"id": "agents",
+			"label": "Agents",
+			"hint": "Run background agents and exchange messages between sessions.",
+			"source": "./src/extension.ts",
+			"offline": true
+		}
 	}
 }
