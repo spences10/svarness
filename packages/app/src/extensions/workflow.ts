@@ -6,25 +6,23 @@ import {
 import type {
 	ExtensionApi,
 	ExtensionTool,
+	ExtensionWorkflowAdvice,
+	ExtensionWorkflowProvider,
 } from '@svarness/domain/extension-api';
+import { case_name_pattern } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
 import {
 	model_history_text,
 	type ObservabilityStore,
 } from '@svarness/observability';
 import {
-	workflow_tool,
-	type AdviceServices,
-} from '../commands/eval-advice.ts';
-import {
 	capture_turn,
-	eval_operations,
+	eval_turns,
+	save_requested_case,
 	replay_turns,
 } from '../commands/eval-capture.ts';
-import { eval_command } from '../commands/eval-command.ts';
 import { workflow_trace } from '../commands/workflow-trace.ts';
 import type { AppServices } from '../services.ts';
-import { command_info, workflow_commands } from './commands.ts';
 import type { LiveContext } from './types.ts';
 
 async function available_models(access: ModelAccess, query: string) {
@@ -110,21 +108,33 @@ export function create_workflow(
 	const session: WorkflowSession = {};
 	const host = workflow_host(live, live.workflow, session);
 
-	const advice: AdviceServices = {
-		eval_advice: (name) => evals.project_advice(host.workspace, name),
+	const advice: ExtensionWorkflowAdvice = {
+		async eval_advice(name) {
+			try {
+				return host.redact(
+					await evals.project_advice(host.workspace, name),
+				);
+			} catch (error) {
+				throw new Error(
+					host.redact(
+						error instanceof Error ? error.message : String(error),
+					),
+				);
+			}
+		},
 	};
 
 	return {
-		tools: [
-			workflow_tool(advice),
-			evals.session_workflow(host, live.workflow.access),
-		],
+		advice,
+		replay: evals.session_workflow(host, live.workflow.access),
 		bind_chat(chat: Conversation, log?: ObservabilityStore) {
 			session.chat = chat;
 
 			if (log)
 				advice.model_history = () =>
-					model_history_text(log.model_history(host.workspace));
+					host.redact(
+						model_history_text(log.model_history(host.workspace)),
+					);
 		},
 		bind_services(services: AppServices) {
 			Object.assign(services, advice);
@@ -133,27 +143,65 @@ export function create_workflow(
 	};
 }
 
+function workflow_sources(advice?: ExtensionWorkflowAdvice) {
+	return {
+		case_name_pattern: case_name_pattern.source,
+		eval_advice: advice?.eval_advice?.bind(advice),
+		get model_history() {
+			return advice?.model_history?.bind(advice);
+		},
+	};
+}
+
 export function workflow_registration(
+	api: Pick<
+		ExtensionApi,
+		'register_command' | 'register_tool_source'
+	>,
+	provider: ExtensionWorkflowProvider,
 	service: ReturnType<typeof create_workflow>,
-	current: () =>
+	current?: () =>
 		| { chat: Conversation; services?: AppServices }
 		| undefined,
 ) {
-	return (api: ExtensionApi) => {
-		api.register_tool_source(
-			[workflow_advice_name, workflow_tool_name],
-			() => service?.tools ?? [],
-		);
-		api.register_command({
-			...command_info(workflow_commands[0]),
-			async run(args) {
-				const session = current();
+	const tools = service && [
+		{
+			...provider.advice(workflow_sources(service.advice)),
+			name: workflow_advice_name,
+		},
+		service.replay,
+	];
 
-				if (!session) throw new Error('Evals are unavailable.');
-				const { chat, services } = session;
+	api.register_tool_source(
+		[workflow_advice_name, workflow_tool_name],
+		() => tools ?? [],
+	);
+	api.register_command({
+		name: 'eval',
+		description: provider.description,
+		changes: true,
+		takes_args: true,
+		async run(args, { signal }) {
+			const session = current?.();
 
-				return eval_command(args, eval_operations(chat, services));
-			},
-		});
-	};
+			if (!session) throw new Error('Evals are unavailable.');
+			const { chat, services } = session;
+			signal.throwIfAborted();
+			const saved = await save_requested_case(args, chat, services);
+
+			if (saved !== undefined) return saved;
+			signal.throwIfAborted();
+
+			return provider.command(args, {
+				...workflow_sources(services),
+				turns: () => {
+					signal.throwIfAborted();
+
+					return eval_turns(chat.turns, chat.redact);
+				},
+			});
+		},
+	});
+
+	return tools && { tools };
 }

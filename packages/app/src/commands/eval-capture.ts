@@ -14,10 +14,9 @@ import { clip_line } from '@svarness/presentation';
 import { relative } from 'node:path';
 import * as v from 'valibot';
 import type { AppServices } from '../services.ts';
-import type { AdviceServices } from './eval-advice.ts';
-import type {
-	EvalCommandHost,
-	SaveCaseOptions,
+import {
+	save_options,
+	type SaveCaseOptions,
 } from './eval-command.ts';
 
 export const case_name_of = (text: string, redact?: Redact) =>
@@ -39,7 +38,10 @@ function case_label(text: string, redact?: Redact) {
 	}
 }
 
-function eval_turns(history: readonly Turn[], redact?: Redact) {
+export function eval_turns(
+	history: readonly Turn[],
+	redact?: Redact,
+) {
 	const turns = history.filter((turn) => turn.changes_applied);
 
 	if (!turns.length) return no_changes;
@@ -128,28 +130,23 @@ export async function capture_turn(
 	}
 }
 
-export function eval_operations(
+export async function save_requested_case(
+	args: string,
 	chat: Conversation,
-	services?: AdviceServices &
-		Pick<AppServices, 'workspace' | 'session_title'>,
-): EvalCommandHost {
-	return {
-		eval_advice: services?.eval_advice?.bind(services),
-		model_history: services?.model_history?.bind(services),
-		turns: () => eval_turns(chat.turns, chat.redact),
-		async save(options) {
-			if (!services) throw new Error('Eval cases are unavailable.');
+	services?: Pick<AppServices, 'workspace' | 'session_title'>,
+) {
+	const options = save_options(args.trim());
 
-			if (chat.phase !== 'idle')
-				throw new Error(
-					'Finish the current turn before saving a case.',
-				);
+	if (!options) return;
 
-			const turn = selected_turn(chat.turns, options.turn);
+	if (!services) throw new Error('Eval cases are unavailable.');
 
-			return save_case(chat, turn, options, services);
-		},
-	};
+	if (chat.phase !== 'idle')
+		throw new Error('Finish the current turn before saving a case.');
+
+	const turn = selected_turn(chat.turns, options.turn);
+
+	return save_case(chat, turn, options, services);
 }
 
 async function save_case(

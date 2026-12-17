@@ -5,6 +5,7 @@ import type {
 	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
+import { workflow_registration } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
 import { form_helpers } from '@svarness/ask-user';
@@ -48,6 +49,8 @@ export class UserExtensions {
 	});
 	add_themes?: (registered: readonly Theme[]) => void;
 	managing_sandboxes = false;
+	replays?: Parameters<typeof workflow_registration>[2];
+	conversation?: Parameters<typeof workflow_registration>[3];
 	ui?: (
 		source: string,
 		signal: AbortSignal,
@@ -115,6 +118,10 @@ export class UserExtensions {
 				),
 			);
 		});
+	}
+
+	get workflows() {
+		return this.#files.find((file) => file.workflows)?.workflows;
 	}
 
 	get commands(): readonly ExtensionCommand[] {
@@ -232,6 +239,7 @@ export class UserExtensions {
 		owned: readonly ExtensionCommand[],
 	): ExtensionApi {
 		const starting = () => this.#starting.has(file);
+		const resources = file.resources(owned, starting);
 		const published = () => this.#files.includes(file);
 
 		const active = () =>
@@ -291,7 +299,15 @@ export class UserExtensions {
 
 				if (!active()) this.#release(file);
 			},
-			...file.resources(owned, starting),
+			...resources,
+			register_workflows: (provider) => {
+				file.workflows = workflow_registration(
+					resources,
+					provider,
+					this.replays,
+					this.conversation,
+				);
+			},
 			sandbox_providers: () =>
 				active() ? this.#registered((f) => f.providers) : [],
 			register_setting,

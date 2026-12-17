@@ -21,17 +21,10 @@ import { afterAll, expect, test } from 'vite-plus/test';
 import {
 	capture_turn,
 	case_name_of,
-	eval_operations,
+	eval_turns,
+	save_requested_case as run,
 	replay_turns,
 } from './eval-capture.ts';
-import { eval_command } from './eval-command.ts';
-
-function run(
-	args: string,
-	...session: Parameters<typeof eval_operations>
-) {
-	return eval_command(args, eval_operations(...session));
-}
 
 const scratch = await realpath(
 	await mkdtemp(join(tmpdir(), 'svarness-eval-command-')),
@@ -148,7 +141,7 @@ test('turns lists only retained edits by user number, masking before clipping wi
 		).messages,
 	);
 
-	const text = await run('turns', chat);
+	const text = eval_turns(chat.turns, chat.redact);
 	const lines = text.split('\n');
 
 	expect(lines).toHaveLength(3);

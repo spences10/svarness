@@ -6,7 +6,6 @@ import {
 	room_commands,
 	sandbox_commands,
 	user_commands,
-	workflow_commands,
 } from '@svarness/app/extensions/commands';
 import { shipped_packages } from '@svarness/app/extensions/package-store';
 import { room_host_port } from '@svarness/app/extensions/room-host';
@@ -14,10 +13,7 @@ import type {
 	ExtensionCommand,
 	LiveContext,
 } from '@svarness/app/extensions/types';
-import {
-	create_workflow,
-	workflow_registration,
-} from '@svarness/app/extensions/workflow';
+import { create_workflow } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
 import type { SandboxProbeView } from '@svarness/app/settings/sandbox-fields';
 import { Questions } from '@svarness/ask-user';
@@ -75,13 +71,6 @@ export const sandbox = bundled(
 	sandbox_commands,
 );
 
-export const workflow = bundled(
-	'workflow',
-	'Workflows',
-	'Compare models, save eval cases and replay turns.',
-	workflow_commands,
-);
-
 export const user = bundled(
 	'user',
 	'Extensions',
@@ -115,7 +104,6 @@ export const extensions = [
 	collaboration,
 	...shipped_extensions,
 	sandbox,
-	workflow,
 	user,
 ];
 
@@ -224,15 +212,8 @@ function start(
 		register(sandbox, sandbox_registration(setup));
 	}
 
-	if (enabled(workflow)) {
-		if (live) runtime.workflows = create_workflow(evals, live);
-		register(
-			workflow,
-			workflow_registration(runtime.workflows, () =>
-				slot.host?.conversation?.(),
-			),
-		);
-	}
+	if (live) runtime.workflows = create_workflow(evals, live);
+	slot.found.replays = runtime.workflows;
 
 	if (enabled(user))
 		register(user, (api) =>

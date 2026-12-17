@@ -233,6 +233,26 @@ export type ExtensionSlashCommand = {
 	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
 };
 
+export type ExtensionWorkflowAdvice = {
+	eval_advice?(case_name?: string): Promise<string>;
+	model_history?(): string;
+};
+
+export type ExtensionWorkflowSources = ExtensionWorkflowAdvice & {
+	readonly case_name_pattern: string;
+};
+
+export type ExtensionWorkflowProvider = {
+	description: string;
+	command(
+		args: string,
+		sources: ExtensionWorkflowSources & { turns(): string },
+	): Promise<string>;
+	advice(
+		sources: ExtensionWorkflowSources,
+	): Pick<ExtensionTool, 'description' | 'parameters' | 'run'>;
+};
+
 export type ExtensionToggle = {
 	key: string;
 	label: string;
@@ -341,6 +361,7 @@ export type ExtensionApi = {
 	on(event: 'files_changed', handler: FilesChangedHandler): void;
 	on_dispose(handler: () => void): void;
 	register_command(command: ExtensionSlashCommand): void;
+	register_workflows(provider: ExtensionWorkflowProvider): void;
 	register_setting(setting: ExtensionSetting): () => string;
 	register_settings_group(group: ExtensionSettingsGroup): void;
 	open_url(url: string): Promise<boolean>;

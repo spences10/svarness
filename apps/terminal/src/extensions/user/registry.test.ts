@@ -1,7 +1,7 @@
 import { commands } from '@svarness/app/commands/commands';
 import {
 	command_info,
-	workflow_commands,
+	room_commands,
 } from '@svarness/app/extensions/commands';
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/ask-user';
@@ -161,7 +161,7 @@ test('skill directories publish only after setup and cannot be registered later'
 
 test('only matching bundled declarations fill reserved command names, keeping their wait flags', async () => {
 	const registry = new UserExtensions();
-	const metadata = workflow_commands[0];
+	const metadata = room_commands[0];
 	const command = { ...command_info(metadata), run: () => 'done' };
 	const setup = (api: ExtensionApi) => api.register_command(command);
 	await expect(registry.register(setup, 'file')).rejects.toThrow(
@@ -179,21 +179,21 @@ test('only matching bundled declarations fill reserved command names, keeping th
 
 	for (const mismatch of [
 		{ description: 'wrong' },
-		{ changes: false },
-		{ takes_args: false },
+		{ changes: !metadata.changes },
+		{ takes_args: !metadata.takes_args },
 	])
 		await expect(
 			registry.register(
 				(api) => api.register_command({ ...command, ...mismatch }),
-				'workflow',
-				workflow_commands,
+				'collaboration',
+				room_commands,
 			),
 		).rejects.toThrow('already taken');
-	await registry.register(setup, 'workflow', workflow_commands);
-	expect(registry.commands).toEqual(workflow_commands);
-	expect(registry.command(metadata.id)?.file).toBe('workflow');
+	await registry.register(setup, 'collaboration', room_commands);
+	expect(registry.commands).toEqual(room_commands);
+	expect(registry.command(metadata.id)?.file).toBe('collaboration');
 	await expect(
-		registry.register(setup, 'again', workflow_commands),
+		registry.register(setup, 'again', room_commands),
 	).rejects.toThrow('already taken');
 });
 

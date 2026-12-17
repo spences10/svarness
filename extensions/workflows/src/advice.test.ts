@@ -1,21 +1,32 @@
+import type {
+	ExtensionJsonObject,
+	ExtensionWorkflowAdvice,
+	ExtensionWorkflowProvider,
+} from 'svarness';
 import { expect, test } from 'vite-plus/test';
-import type { AdviceServices } from './eval-advice.ts';
-import { eval_command } from './eval-command.ts';
+import register_workflows from './extension.ts';
 
+let provider!: ExtensionWorkflowProvider;
+
+register_workflows({
+	register_workflows(value) {
+		provider = value;
+	},
+});
+
+const case_name_pattern = '^[a-z-]+$';
 const project = 'Project evals · latest comparison';
 const history = 'Workspace history: tasks may differ.';
 
-function ask(args: string, services: AdviceServices) {
+function ask(args: string, services: ExtensionWorkflowAdvice) {
 	const unexpected = () => {
-		throw new Error(
-			'Advice does not need access to turns or case writes.',
-		);
+		throw new Error('Advice does not need access to turns.');
 	};
 
-	return eval_command(args, {
+	return provider.command(args, {
+		case_name_pattern,
 		...services,
 		turns: unexpected,
-		save: unexpected,
 	});
 }
 
@@ -31,7 +42,7 @@ test('/eval shows the latest comparison and next steps without querying sessions
 		},
 	});
 
-	expect(text).toStartWith(project);
+	expect(text.startsWith(project)).toBe(true);
 	expect(text).toContain('/eval save [name]');
 	expect(text).toContain('/eval recommend [case]');
 	expect(text).toContain('/eval help');
@@ -62,9 +73,37 @@ test('unknown commands and invalid case names show usage', async () => {
 		'recommend ../other',
 	]) {
 		const text = await ask(args, {});
-		expect(text).toStartWith('/eval save [name]');
+		expect(text.startsWith('/eval save [name]')).toBe(true);
 		expect(text).toContain('/eval recommend [case]');
 	}
+});
+
+test('advice uses the supplied case format and never accepts replay options', async () => {
+	const reads: string[] = [];
+
+	const tool = provider.advice({
+		case_name_pattern,
+		async eval_advice(name) {
+			reads.push(name ?? 'latest');
+
+			return project;
+		},
+		model_history: () => history,
+	});
+
+	const signal = new AbortController().signal;
+	expect(await tool.run({ case_name: 'a' }, signal)).toEqual({
+		text: `${project}\n\n${history}`,
+	});
+
+	const invalid: ExtensionJsonObject[] = [
+		{ case_name: '123' },
+		{ action: 'run' },
+	];
+
+	for (const args of invalid)
+		expect((await tool.run(args, signal)).is_error).toBe(true);
+	expect(reads).toEqual(['a']);
 });
 
 test('an unavailable source does not hide the other evidence', async () => {

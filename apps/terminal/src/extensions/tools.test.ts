@@ -187,9 +187,28 @@ test('reports from separate extensions skip empty results and join in order', as
 	).toBeUndefined();
 });
 
-test('the picker lists exactly the commands the extensions declare', () => {
+test('the offline picker adds only commands from offline-enabled packages', async () => {
 	expect(extensions.flatMap((e) => e.commands)).toEqual(
 		extension_commands,
 	);
-	expect(session_commands(offline_extensions())).toEqual(commands);
+	const runtime = offline_extensions();
+	onTestFinished(() => runtime.user.found.dispose());
+	await runtime.user.ready;
+	expect(runtime.user.found.failed).toEqual([]);
+
+	const enabled = extensions.filter(
+		(bundle) => 'offline' in bundle && bundle.offline,
+	);
+
+	expect(runtime.user.found.loaded).toEqual(
+		enabled.flatMap((bundle) =>
+			'files' in bundle ? bundle.files : [],
+		),
+	);
+
+	const extra = runtime.user.commands.filter(
+		({ id }) => !commands.some((entry) => entry.id === id),
+	);
+
+	expect(session_commands(runtime)).toEqual([...commands, ...extra]);
 });

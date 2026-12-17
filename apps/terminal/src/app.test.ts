@@ -972,56 +972,6 @@ test.each([48, 120])(
 	},
 );
 
-test.each([48, 120])(
-	'/eval recommend shows both sources without a model call at %i columns',
-	async (width) => {
-		const chat = new Conversation({ model: answer });
-
-		const ui = await mount(chat, {
-			width,
-			services: services({
-				eval_advice: async (name) => `Project evals · ${name}`,
-				model_history: () => 'Workspace history: 2 turns',
-			}),
-		});
-
-		try {
-			await ui.mockInput.typeText('/eval recommend pagination');
-			ui.mockInput.pressEnter();
-			const frame = await frame_with(ui, 'Workspace history');
-			expect(frame).toContain('Project evals · pagination');
-			expect(chat.messages).toEqual([]);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
-	},
-);
-
-test('Tab completes /eval without running it; Enter shows usage', async () => {
-	const chat = new Conversation({ model: answer });
-	const ui = await mount(chat);
-	const keys = ui.mockInput;
-
-	try {
-		await keys.typeText('/ev');
-		await ui.waitForFrame((s) => s.includes('› /eval'));
-		keys.pressTab();
-
-		const frame = await ui.waitForFrame(
-			(s) => s.includes('/eval') && !s.includes('› /eval'),
-		);
-
-		expect(frame).not.toContain('/eval save [name]');
-		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('/eval save [name]'));
-		expect(chat.messages).toEqual([]);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
-});
-
 test.each([48, 132])(
 	'fuzzy file picker previews only on request at %i columns',
 	async (width) => {

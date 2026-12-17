@@ -140,7 +140,9 @@ export function open_live_model(
 				chat,
 				settings,
 				team,
-				workflows,
+				get workflows() {
+					return registry.found.workflows;
+				},
 				hooks: parent.hooks,
 				run_call: live.run_call,
 			};

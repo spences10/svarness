@@ -90,6 +90,7 @@ export class UserSlot {
 			dirname(live.auth_path),
 			live.interactive,
 		);
+		this.found.conversation = () => this.host?.conversation?.();
 		this.found.ui = (source, signal) =>
 			this.context(signal, source).ui;
 		this.found.add_themes = live.add_themes;

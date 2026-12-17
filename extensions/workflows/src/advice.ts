@@ -1,14 +1,9 @@
-import {
-	workflow_advice_name,
-	type ExtraTool,
-} from '@svarness/domain';
-import { case_name_pattern } from '@svarness/eval-case';
+import type {
+	ExtensionWorkflowAdvice,
+	ExtensionWorkflowProvider,
+	ExtensionWorkflowSources,
+} from 'svarness';
 import * as v from 'valibot';
-
-export type AdviceServices = {
-	eval_advice?(case_name?: string): Promise<string>;
-	model_history?(): string;
-};
 
 async function advice_text(
 	label: string,
@@ -25,12 +20,12 @@ async function advice_text(
 }
 
 export const project_text = (
-	services: AdviceServices,
+	services: ExtensionWorkflowAdvice,
 	name?: string,
 ) => advice_text('Project evals', () => services.eval_advice?.(name));
 
 export async function recommendation(
-	services: AdviceServices,
+	services: ExtensionWorkflowAdvice,
 	name?: string,
 ) {
 	const project = await project_text(services, name);
@@ -42,18 +37,21 @@ export async function recommendation(
 	return `${project}\n\n${history}`;
 }
 
-const advice_schema = v.strictObject({
-	case_name: v.nullish(
-		v.union([
-			v.literal(''),
-			v.pipe(v.string(), v.regex(case_name_pattern)),
-		]),
-	),
-});
+export function workflow_tool(
+	services: ExtensionWorkflowSources,
+): ReturnType<ExtensionWorkflowProvider['advice']> {
+	const case_name_pattern = new RegExp(services.case_name_pattern);
 
-export function workflow_tool(services: AdviceServices): ExtraTool {
+	const advice_schema = v.strictObject({
+		case_name: v.nullish(
+			v.union([
+				v.literal(''),
+				v.pipe(v.string(), v.regex(case_name_pattern)),
+			]),
+		),
+	});
+
 	return {
-		name: workflow_advice_name,
 		description:
 			'Read measured project comparisons and separate workspace history. Start with no arguments to see the latest results and available case IDs. Prefer matching evals over general history. Never runs a benchmark.',
 		parameters: {

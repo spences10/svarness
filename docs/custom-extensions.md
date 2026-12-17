@@ -401,6 +401,31 @@ Check for the optional services before using them:
 tools go through the usual argument checks, tool hooks and result
 limits. A blocked or failed call rejects.
 
+## Provide Workflows
+
+Call `api.register_workflows(provider)` during setup. One provider
+owns `/eval` and, in a live session, `workflow_advice` and `workflow`.
+Unloading the file removes all three. See the
+[provider](../extensions/workflows/src/extension.ts) and the
+[public types](../packages/domain/src/extension-api.ts).
+
+- `description` appears in the command picker.
+- `command(args, sources)` returns the text for a user command.
+  `sources.turns()` lists masked previews of turns with retained
+  edits.
+- `advice(sources)` returns the description, parameters and handler
+  for `workflow_advice`. Both callbacks receive `case_name_pattern`
+  and, when available, `eval_advice(name?)` and `model_history()`.
+  These read project comparisons and workspace history without running
+  a trial.
+
+The [host](../packages/app/src/extensions/workflow.ts) handles a valid
+`/eval save` request from the original user arguments before calling
+provider code. A provider's return value is text, not another command.
+Neither callback receives a capture or replay function. The host owns
+[replay execution](../packages/eval/src/workflow.ts), including trust
+checks and model access.
+
 ## Edit the composer and handle keys
 
 This file inserts text at the caret on F8 without sending a message.
