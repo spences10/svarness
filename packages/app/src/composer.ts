@@ -67,12 +67,12 @@ export function composer_title(
 	hidden: { count: number; above: boolean },
 	width: number,
 	shell?: ShellMode,
-	room?: string,
+	mention_title?: string,
 ) {
 	const parts = [
 		shell?.title,
 		status === ready_text ? '' : status,
-		room && 'Room · ' + room,
+		mention_title,
 		hidden.count ? hidden_lines_text(hidden.count, hidden.above) : '',
 	].filter(Boolean);
 

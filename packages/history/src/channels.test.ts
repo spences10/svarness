@@ -1,14 +1,16 @@
 import { open_database } from '@svarness/sqlite';
-import { coordinator, everyone } from '@svarness/team';
+import {
+	coordinator,
+	everyone,
+	type ChannelMember,
+} from '@svarness/domain';
 import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { open_room_store } from './store.ts';
-import { plan_recipients, plan_rows, room_plan } from './plan.ts';
-import type { RoomMember } from './types.ts';
+import { open_channels } from './channels.ts';
 
-const lead: RoomMember = {
+const lead: ChannelMember = {
 	id: 'lead-session',
 	kind: 'session',
 	name: 'Release',
@@ -16,7 +18,7 @@ const lead: RoomMember = {
 	alias: coordinator,
 };
 
-const peer: RoomMember = {
+const peer: ChannelMember = {
 	id: 'peer-session',
 	kind: 'session',
 	name: 'Reviewer',
@@ -24,7 +26,7 @@ const peer: RoomMember = {
 	alias: 'review',
 };
 
-const agent: RoomMember = {
+const agent: ChannelMember = {
 	id: 'agent-session',
 	kind: 'agent',
 	name: 'api',
@@ -42,7 +44,7 @@ function shared_room() {
 		onTestFinished(() => db[Symbol.dispose]());
 
 		return {
-			...open_room_store(db, (text) => text.replace('secret', '***')),
+			...open_channels(db, (text) => text.replace('secret', '***')),
 			close: () => db.close(),
 		};
 	}
@@ -237,93 +239,22 @@ test('concurrent edits cannot overwrite a newer decision or enqueue stale work',
 		'goal',
 		'secret',
 		[],
-		{ plan },
+		{ update: plan },
 	);
 
 	expect(() =>
 		second.post(room.id, peer.id, 'goal', 'stale', [lead.id], {
-			plan,
+			update: plan,
 		}),
-	).toThrow('plan changed');
+	).toThrow('shared data changed');
 	expect(first.pending(lead.id)).toEqual([]);
 	expect(second.history(room.id)).toEqual([original]);
 	expect(original.text).toBe('***');
 	expect(second.history(other.id)).toEqual([]);
-	second.post(other.id, peer.id, 'goal', 'independent', [], { plan });
+	second.post(other.id, peer.id, 'goal', 'independent', [], {
+		update: plan,
+	});
 	expect(first.history(room.id)).toEqual([original]);
-});
-
-test('a decision flags indirect dependencies without reassigning work to a reused alias', () => {
-	const { first, room } = shared_room();
-	first.invite(room.id, peer);
-	first.invite(room.id, agent);
-
-	const question = first.post(
-		room.id,
-		lead.id,
-		'question',
-		'API?',
-		[],
-		{
-			plan: { change: { kind: 'question', depends: [] } },
-		},
-	);
-
-	const build = first.post(room.id, lead.id, 'task', 'Build', [], {
-		plan: {
-			base: question.id,
-			change: {
-				kind: 'task',
-				owner: agent.id,
-				depends: [question.id],
-			},
-		},
-	});
-
-	const docs = first.post(room.id, lead.id, 'task', 'Document', [], {
-		plan: {
-			base: build.id,
-			change: { kind: 'task', owner: peer.id, depends: [build.id] },
-		},
-	});
-
-	first.remove(room.id, agent.id);
-	first.invite(room.id, { ...agent, id: 'replacement' });
-	const current = first.list(lead.id)[0]!;
-
-	const change = {
-		kind: 'decision' as const,
-		item: question.id,
-		depends: [],
-	};
-
-	const { items } = room_plan(first.history(room.id));
-	expect(plan_recipients(items, change, lead.id)).toEqual(
-		new Set([agent.id, peer.id]),
-	);
-
-	const decision = first.post(
-		room.id,
-		lead.id,
-		'decision',
-		'v2',
-		[],
-		{ reply_to: question.id, plan: { base: docs.id, change } },
-	);
-
-	const rows = plan_rows(current, first.history(room.id));
-	expect(rows[1].label).toContain('Review · Former member');
-	expect(rows[2].label).toContain('Review · @review');
-	first.post(room.id, lead.id, 'task', 'Document v2', [], {
-		reply_to: docs.id,
-		plan: {
-			base: decision.id,
-			change: { ...docs.plan!, item: docs.id },
-		},
-	});
-	expect(room_plan(first.history(room.id)).review.has(docs.id)).toBe(
-		false,
-	);
 });
 
 test('dispatch reserves online delivery before another connection polls', () => {

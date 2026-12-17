@@ -2,6 +2,7 @@ import type {
 	ExtensionApi,
 	ExtensionContext,
 	ExtensionKeyHandler,
+	ExtensionMessagingProvider,
 	ExtensionSettingsGroup,
 	FilesChangedHandler,
 	ToolCallHandler,
@@ -27,6 +28,7 @@ import type { workflow_registration } from './workflow.ts';
 type ResourceApi = Pick<
 	ExtensionApi,
 	| 'register_command'
+	| 'register_messaging'
 	| 'register_skills'
 	| 'register_settings_group'
 	| 'register_tool_source'
@@ -38,6 +40,7 @@ export class FileRegistrations {
 	readonly file: string;
 	readonly #published: readonly FileRegistrations[];
 	readonly tools: RegisteredTools;
+	messaging?: ExtensionMessagingProvider;
 	workflows?: ReturnType<typeof workflow_registration>;
 	readonly commands = new Map<
 		string,
@@ -73,7 +76,8 @@ export class FileRegistrations {
 			!this.tools.empty ||
 			this.skill_dirs.length > 0 ||
 			this.providers.length > 0 ||
-			!!this.sandbox
+			!!this.sandbox ||
+			!!this.messaging
 		);
 	}
 
@@ -102,6 +106,10 @@ export class FileRegistrations {
 		}
 
 		return {
+			register_messaging: (provider) => {
+				during_setup('messaging');
+				this.messaging = provider;
+			},
 			register_command: (command) => {
 				during_setup('commands');
 				const entry = registered_command(command, owned);

@@ -1,23 +1,11 @@
+import type { MentionTarget } from '@svarness/domain/extension-api';
+
+export type {
+	MentionProvider,
+	MentionTarget,
+} from '@svarness/domain/extension-api';
+
 export type MentionListing = { entries: string[]; omitted: boolean };
-
-export type MentionTarget = {
-	name: string;
-	kind: string;
-	detail: string;
-} & (
-	| { command: string }
-	| { send: (body: string) => Promise<string> }
-);
-
-export type MentionProvider = {
-	command: string;
-	title: string;
-	scoped_title: string;
-	targets(
-		scoped: boolean,
-		signal: AbortSignal,
-	): Promise<MentionTarget[]>;
-};
 
 export type MentionSource = {
 	list_files(

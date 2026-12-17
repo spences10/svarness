@@ -105,15 +105,7 @@ export const package_policy = {
 		],
 	},
 
-	'@svarness/collaboration': {
-		packages: [
-			'@svarness/domain',
-			'@svarness/presentation',
-			'@svarness/sqlite',
-			'@svarness/team',
-			'@svarness/test-support',
-		],
-	},
+	'@svarness/collaboration': { packages: [] },
 
 	'@svarness/ask-user': {
 		packages: ['@svarness/domain'],
@@ -140,7 +132,6 @@ export const package_policy = {
 	'@svarness/app': {
 		packages: [
 			'@svarness/ask-user',
-			'@svarness/collaboration',
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/domain',
@@ -176,7 +167,6 @@ export const package_policy = {
 		packages: [
 			'@svarness/app',
 			'@svarness/ask-user',
-			'@svarness/collaboration',
 			'@svarness/context',
 			'@svarness/core',
 			'@svarness/directives',

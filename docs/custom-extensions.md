@@ -400,6 +400,26 @@ Check for the optional services before using them:
 tools go through the usual argument checks, tool hooks and result
 limits. A blocked or failed call rejects.
 
+## Provide messaging and mentions
+
+Call `api.register_messaging(provider)` during setup. The first
+provider connects after loading in a live, interactive session with
+Agents. Register its slash command separately. See the
+[Collaboration entry](../extensions/collaboration/src/index.ts) and
+[public contract](../packages/domain/src/peer-mail.ts).
+
+- `mentions` supplies picker titles, a command prefix and targets. A
+  target either inserts a command or sends the draft to a selected ID.
+- `connect(messaging, set_title)` receives agent and peer discovery,
+  delivery and receipts. `set_title` updates the current session's
+  composer. Use `messaging.lifetime()` for session cancellation and
+  `api.on_dispose` to stop listeners on reload.
+- `messaging.store` provides
+  [channel operations](../packages/history/src/channels.ts), not a
+  database handle. It stores membership, posts, reply links, JSON
+  metadata and delivery states. Reading history does not consume mail.
+  Use a stable post ID to claim pending deliveries.
+
 ## Provide Workflows
 
 Call `api.register_workflows(provider)` during setup. One provider

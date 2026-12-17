@@ -1,4 +1,4 @@
-import type { RoomStore } from '@svarness/collaboration';
+import type { ExtensionChannels } from '@svarness/domain/extension-api';
 import type { open_context } from '@svarness/context';
 import {
 	composer_command,
@@ -27,7 +27,7 @@ import { open_url } from './system.ts';
 export type SessionStores = {
 	transaction: <T>(write: () => T) => T;
 	session_model?: SessionModel;
-	open_rooms?: () => RoomStore;
+	open_channels?: () => ExtensionChannels;
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;

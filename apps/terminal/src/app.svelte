@@ -189,7 +189,7 @@
 			completion_at(text, chat.sources) ??
 			agent_completion(text, agents.rows),
 		files: () => !!services,
-		mentions: () => extensions.rooms?.mentions,
+		mentions: () => extensions.user.found.mentions,
 		run,
 		scroll_bottom: () => scroll.bottom(),
 	});
@@ -349,7 +349,9 @@
 				{services}
 				{settings}
 				{status}
-				room={agents.viewed ? undefined : extensions.rooms?.active()}
+				mention_title={agents.viewed
+					? undefined
+					: extensions.user.found.mention_title}
 				terminal_height={dimensions.height}
 				agent={agents.viewed}
 				focused={!blocked()}

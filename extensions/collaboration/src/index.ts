@@ -1,25 +1,20 @@
-import type { ExtensionApi } from '@svarness/domain/extension-api';
-import type { MentionProvider } from '@svarness/presentation';
-import { SvelteMap } from 'svelte/reactivity';
+import type { ExtensionApi, MentionProvider } from 'svarness';
 import { receive_pending } from './delivery.ts';
 import { participant_targets } from './participants.ts';
 import { manage_rooms } from './room-manager.ts';
 import type { RoomHost, RoomRecord } from './types.ts';
 
-export { open_room_store, type RoomStore } from './store.ts';
-
-export type { RoomHost, RoomParticipant } from './types.ts';
-
-export const room_command_info = {
+const room_command_info = {
 	name: 'room',
 	description:
 		'Manage rooms, follow live threads, share a plan or send to @name or @all',
 };
 
-export function create_collaboration(command: string) {
+export default function register_collaboration(api: ExtensionApi) {
+	const command = '/' + room_command_info.name;
 	let host: RoomHost | undefined;
 	let timer: ReturnType<typeof setInterval> | undefined;
-	const selected = new SvelteMap<string, string>();
+	let title: (text?: string) => void;
 	const listeners = new Set<(current?: RoomRecord) => void>();
 
 	function watch(listener: (current?: RoomRecord) => void) {
@@ -29,25 +24,21 @@ export function create_collaboration(command: string) {
 		return () => listeners.delete(listener);
 	}
 
-	function active() {
-		return host && selected.get(host.self().id);
-	}
-
 	function refresh(connection: RoomHost) {
 		const { store } = connection;
 		const self = connection.self();
 		const { rooms, current } = store.selection(self.id);
 		const name = current?.name;
 
-		if (name) selected.set(self.id, name);
-		else selected.delete(self.id);
+		title(name && 'Room · ' + name);
 
 		if (rooms.length) connection.retain(self);
 
 		for (const listener of listeners) listener(current);
 	}
 
-	function bind(connection: RoomHost) {
+	function connect(connection: RoomHost, set_title: typeof title) {
+		title = set_title;
 		clearInterval(timer);
 		host = connection;
 		let revision: number | undefined;
@@ -83,34 +74,26 @@ export function create_collaboration(command: string) {
 			host ? participant_targets(host, command, only, signal) : [],
 	};
 
-	function register(api: ExtensionApi) {
-		api.on_dispose(() => {
-			clearInterval(timer);
-			listeners.clear();
-			host = undefined;
-		});
-		api.register_command({
-			...room_command_info,
-			async run(args, ctx) {
-				if (!ctx.session) return 'Rooms need a live session.';
+	api.register_messaging({ mentions, connect });
+	api.on_dispose(() => {
+		clearInterval(timer);
+		listeners.clear();
+		host = undefined;
+	});
+	api.register_command({
+		...room_command_info,
+		async run(args, ctx) {
+			if (!ctx.session) return 'Rooms need a live session.';
 
-				if (!host)
-					return 'Enable Agents in F2 → Extensions, then run /reload.';
-				const connection = host;
+			if (!host)
+				return 'Enable Agents in F2 → Extensions, then run /reload.';
+			const connection = host;
 
-				const result = await manage_rooms(
-					connection,
-					args,
-					ctx,
-					watch,
-				);
+			const result = await manage_rooms(connection, args, ctx, watch);
 
-				if (!ctx.signal.aborted) refresh(connection);
+			if (!ctx.signal.aborted) refresh(connection);
 
-				return result;
-			},
-		});
-	}
-
-	return { register, mentions, active, bind };
+			return result;
+		},
+	});
 }

@@ -1,4 +1,8 @@
-import type { CommandRun } from './command-contracts.ts';
+import type { CommandRun } from './command-contracts.js';
+
+export const coordinator = 'coordinator';
+
+export const everyone = 'all';
 
 export const default_agent_limit = 4;
 

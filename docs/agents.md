@@ -106,9 +106,9 @@ interrupted dispatch with an unknown outcome is not replayed. Separate
 database files and in-memory sessions do not share room storage.
 
 Sources: [manager](../extensions/collaboration/src/room-manager.ts),
-[storage](../extensions/collaboration/src/store.ts),
+[storage](../packages/history/src/channels.ts),
 [delivery](../extensions/collaboration/src/delivery.ts) and
-[session connection](../packages/app/src/extensions/room-host.ts).
+[session connection](../packages/app/src/extensions/messaging.ts).
 
 ## Tools for the coordinator
 

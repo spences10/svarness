@@ -1,11 +1,7 @@
-import type {
-	ExtensionFeed,
-	ExtensionFeedRow,
-} from '@svarness/domain/extension-api';
+import type { ExtensionFeed, ExtensionFeedRow } from 'svarness';
 import { room_plan } from './plan.ts';
 import { message_option, post_detail } from './room-view.ts';
-import type { RoomStore } from './store.ts';
-import type { RoomPost, RoomRecord } from './types.ts';
+import type { RoomPost, RoomRecord, RoomStore } from './types.ts';
 
 export type RoomWatch = (
 	listener: (room?: RoomRecord) => void,
@@ -64,7 +60,7 @@ export function room_feed(
 				const last = thread.at(-1)!;
 
 				const waiting = thread.some((post) => {
-					if (post.plan)
+					if (post.metadata)
 						return items.get(post.id)?.kind === 'question';
 
 					return (

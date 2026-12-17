@@ -24,7 +24,7 @@
 		agent,
 		settings,
 		status,
-		room,
+		mention_title,
 		terminal_height,
 		focused,
 		active,
@@ -45,7 +45,7 @@
 			'active_theme' | 'git_status' | 'git_diff'
 		>;
 		status: string;
-		room?: string;
+		mention_title?: string;
 		terminal_height: number;
 		focused: boolean;
 		active: boolean;
@@ -79,7 +79,13 @@
 	const dimensions = use_dimensions();
 
 	const title = $derived(
-		composer_title(status, hidden, dimensions.width, shell, room),
+		composer_title(
+			status,
+			hidden,
+			dimensions.width,
+			shell,
+			mention_title,
+		),
 	);
 
 	const tint = $derived(shell && theme[shell.tone]);

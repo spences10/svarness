@@ -1,15 +1,19 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { run_call } from '@svarness/model';
-import { onTestFinished } from 'vite-plus/test';
+import { onTestFinished, test } from 'vite-plus/test';
 import {
 	agents,
-	collaboration,
-	connect_rooms,
+	extensions as bundles,
+	connect_messaging,
 	start_extensions,
 } from '../extensions/index.ts';
 import { render_extension } from './extensions.ts';
 import { test_models } from './settings.ts';
+
+export const room_test = test.runIf(
+	bundles.some((bundle) => bundle.id === 'collaboration'),
+);
 
 export async function recorded_team(rooms?: {
 	enabled: boolean;
@@ -28,10 +32,15 @@ export async function recorded_team(rooms?: {
 
 	const extensions = start_extensions(
 		{ cwd: services.workspace, auth_path: access.auth_path },
-		rooms?.enabled ? [agents, collaboration] : [agents],
+		bundles.filter(
+			({ id }) =>
+				id === agents.id ||
+				(rooms?.enabled && id === 'collaboration'),
+		),
 	);
 
 	const { user, questions } = extensions;
+	await user.ready;
 	const slot = extensions.team!;
 	let turns = 0;
 
@@ -83,7 +92,6 @@ export async function recorded_team(rooms?: {
 	}
 
 	onTestFinished(dispose);
-	await user.ready;
 
 	return {
 		chat,
@@ -100,8 +108,9 @@ export async function recorded_team(rooms?: {
 export async function room_host(enabled = true, database?: string) {
 	const host = await recorded_team({ enabled, database });
 	const { extensions, services, slot, stores, chat } = host;
-	const store = stores.open_rooms!();
-	connect_rooms(extensions, services, () => store);
+	const store = stores.open_channels!();
+	connect_messaging(extensions, services, () => store);
+	await extensions.user.ready;
 
 	return {
 		...host,

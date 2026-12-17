@@ -1,4 +1,4 @@
-import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type { ExtensionContext } from 'svarness';
 import { send_room } from './delivery.ts';
 import {
 	affected_tasks,
@@ -82,7 +82,7 @@ async function plan_source(
 	const versions = new Set(previous?.versions.map((post) => post.id));
 
 	const choices = posts.filter((post) => {
-		if (post.plan) return false;
+		if (post.metadata) return false;
 
 		if (!previous) return true;
 

@@ -556,9 +556,6 @@ importers:
       '@svarness/ask-user':
         specifier: workspace:*
         version: link:../../packages/ask-user
-      '@svarness/collaboration':
-        specifier: workspace:*
-        version: link:../../extensions/collaboration
       '@svarness/context':
         specifier: workspace:*
         version: link:../../packages/context
@@ -692,26 +689,16 @@ importers:
         version: 1.10.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(playwright@1.66.0)(svelte@5.61.1)(typescript@7.0.2)(vitest@5.1.2)(yaml@2.9.1)
 
   extensions/collaboration:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@svarness/presentation':
-        specifier: workspace:*
-        version: link:../../packages/presentation
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../../packages/sqlite
-      '@svarness/team':
-        specifier: workspace:*
-        version: link:../agents
-      svelte:
-        specifier: 'catalog:'
-        version: 5.61.1
     devDependencies:
-      '@svarness/test-support':
-        specifier: workspace:*
-        version: link:../../packages/test-support
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite-plus:
+        specifier: 1.10.0
+        version: 1.10.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(jiti@2.7.0)(playwright@1.66.0)(svelte@5.61.1)(typescript@7.0.2)(vitest@5.1.2)(yaml@2.9.1)
 
   extensions/lsp:
     devDependencies:
@@ -808,9 +795,6 @@ importers:
       '@svarness/ask-user':
         specifier: workspace:*
         version: link:../ask-user
-      '@svarness/collaboration':
-        specifier: workspace:*
-        version: link:../../extensions/collaboration
       '@svarness/context':
         specifier: workspace:*
         version: link:../context

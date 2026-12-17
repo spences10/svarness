@@ -44,7 +44,7 @@ export function room_plan(posts: RoomPost[]) {
 	let base: string | undefined;
 
 	for (const post of posts) {
-		const change = post.plan;
+		const change = post.metadata;
 
 		if (!change) continue;
 		base = post.id;
@@ -116,7 +116,7 @@ export function plan_rows(room: RoomRecord, posts: RoomPost[]) {
 
 		const history = versions.map((post) => {
 			const source = post.reply_to && sources.get(post.reply_to);
-			const change = post.plan!;
+			const change = post.metadata!;
 
 			return [
 				post_detail(room, post, []),
@@ -129,7 +129,7 @@ export function plan_rows(room: RoomRecord, posts: RoomPost[]) {
 						items.get(key)?.latest.text,
 				),
 				source &&
-					!source.plan &&
+					!source.metadata &&
 					'Proposed by @' + source.author + ': ' + source.text,
 			]
 				.filter(Boolean)

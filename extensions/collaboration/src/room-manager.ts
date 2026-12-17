@@ -1,5 +1,4 @@
-import type { ExtensionContext } from '@svarness/domain/extension-api';
-import { coordinator } from '@svarness/team';
+import type { ExtensionContext } from 'svarness';
 import { send_room } from './delivery.ts';
 import { directory, edit_members } from './participants.ts';
 import { plan_command } from './plan-editor.ts';
@@ -101,7 +100,7 @@ async function select_room(
 		room = host.store.create(name, {
 			...self,
 			kind: 'session',
-			alias: coordinator,
+			alias: host.coordinator,
 		});
 	}
 
@@ -155,7 +154,12 @@ export async function manage_rooms(
 	let { action, rest } = room_request(args.trim());
 
 	const show = async (room: RoomRecord) =>
-		room_roster(room, self.id, await directory(host, signal));
+		room_roster(
+			room,
+			self.id,
+			await directory(host, signal),
+			host.everyone,
+		);
 
 	if (action === 'list') {
 		const picked = await ui.panel(room_menu(rooms, current));

@@ -2,11 +2,11 @@ import { commands_with } from '@svarness/app/commands/commands';
 import {
 	agent_commands,
 	command_info,
-	room_commands,
 	user_commands,
 } from '@svarness/app/extensions/commands';
 import { shipped_packages } from '@svarness/app/extensions/package-store';
-import { room_host_port } from '@svarness/app/extensions/room-host';
+import { messaging_port } from '@svarness/app/extensions/messaging';
+import type { SessionStores } from '@svarness/app/session-services.svelte';
 import type {
 	ExtensionCommand,
 	LiveContext,
@@ -14,10 +14,6 @@ import type {
 import { create_workflow } from '@svarness/app/extensions/workflow';
 import type { AppServices } from '@svarness/app/services';
 import { Questions } from '@svarness/ask-user';
-import {
-	create_collaboration,
-	type RoomStore,
-} from '@svarness/collaboration';
 import type { ChangeReporter } from '@svarness/core';
 import type {
 	ExtensionApi,
@@ -50,13 +46,6 @@ export const agents = bundled(
 	agent_commands,
 );
 
-export const collaboration = bundled(
-	'collaboration',
-	'Collaboration',
-	'Use /room to address selected agents and live sessions. Requires Agents.',
-	room_commands,
-);
-
 export const user = bundled(
 	'user',
 	'Extensions',
@@ -85,12 +74,7 @@ function shipped_bundles() {
 
 const shipped_extensions = shipped_bundles();
 
-export const extensions = [
-	agents,
-	collaboration,
-	...shipped_extensions,
-	user,
-];
+export const extensions = [agents, ...shipped_extensions, user];
 
 type Bundle = ReturnType<typeof bundled> & { live_tools?: boolean };
 
@@ -98,7 +82,6 @@ export type ExtensionRuntime = {
 	user: UserSlot;
 	questions: Questions;
 	team?: TeamSlot;
-	rooms?: ReturnType<typeof create_collaboration>;
 	workflows?: ReturnType<typeof create_workflow>;
 };
 
@@ -163,13 +146,6 @@ function start(
 		register(agents, agents_registration(runtime.team));
 	}
 
-	if (enabled(collaboration)) {
-		const rooms = create_collaboration(room_commands[0].label);
-
-		if (runtime.team) runtime.rooms = rooms;
-		register(collaboration, rooms.register);
-	}
-
 	if (live)
 		slot.found.sandbox_host = {
 			session: live.session ?? (() => undefined),
@@ -219,19 +195,24 @@ export const connect_peers = (
 	...args: Parameters<TeamSlot['connect']>
 ) => runtime.team?.connect(...args);
 
-export function connect_rooms(
-	{ rooms, user }: ExtensionRuntime,
+export function connect_messaging(
+	{ user }: ExtensionRuntime,
 	services: AppServices,
-	open?: () => RoomStore,
+	open?: SessionStores['open_channels'],
 ) {
-	if (rooms && user.command_host && open) {
-		const { command_host, found } = user;
-		rooms.bind(
-			room_host_port(open(), command_host, services, (message) =>
-				found.notify(message),
-			),
-		);
-	}
+	const { found } = user;
+	user.ready = user.ready
+		.then(() => {
+			const command = user.command_host;
+
+			if (command?.team && open)
+				found.connect_messaging(() =>
+					messaging_port(open(), command, services, (text) =>
+						found.notify(text),
+					),
+				);
+		})
+		.catch((error) => found.notify(String(error)));
 }
 
 export function bind_team(

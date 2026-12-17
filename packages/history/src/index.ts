@@ -27,6 +27,8 @@ import { open_titles, type Title } from './titles.ts';
 const history_schema =
 	read_sql(new URL('./schema.sql', import.meta.url)) + mailbox_schema;
 
+export { open_channels } from './channels.ts';
+
 export type { AgentSummary } from './agents.ts';
 
 export type { SavedModel } from './model-selection.ts';

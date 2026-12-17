@@ -1,8 +1,8 @@
 import { until } from '@svarness/test-support';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 import { extension_workspace } from '../test/extensions.ts';
-import { room_host } from '../test/room.ts';
+import { room_host, room_test as test } from '../test/room.ts';
 
 test('a reply becomes a decision, notifies dependent work and stays linked after resume', async () => {
 	const file = join(extension_workspace().cwd, 'state.db');
@@ -58,7 +58,7 @@ test('a reply becomes a decision, notifies dependent work and stays linked after
 	expect(await task).toContain('@docs: sent');
 	await until(() => agent.status === 'idle');
 	const [goal, question, work] = lead.store.history(room);
-	expect(work.plan).toMatchObject({
+	expect(work.metadata).toMatchObject({
 		owner: writer,
 		depends: [question.id],
 	});
@@ -98,7 +98,7 @@ test('a reply becomes a decision, notifies dependent work and stays linked after
 	expect(reply.reply_to).toBe(question.id);
 	expect(decision.reply_to).toBe(reply.id);
 	expect(changed.reply_to).toBe(decision.id);
-	expect(changed.plan?.item).toBe(question.id);
+	expect(changed.metadata).toMatchObject({ item: question.id });
 	expect(goal.sender).toBe(id);
 	await dispose();
 	lead.dispose();
