@@ -18,6 +18,7 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import { log_redactor } from '../observe.ts';
 import {
 	extension_secrets,
+	private_file,
 	stored_extension_secrets,
 } from './credentials.ts';
 
@@ -44,6 +45,40 @@ function secret_fixture() {
 		mask: log_redactor(live, { auth_path: auth }),
 	};
 }
+
+test('private files keep credential protections on both read and write', () => {
+	const { dir } = secret_fixture();
+	const file = private_file(join(dir, 'voice.json'));
+	expect(existsSync(dir)).toBe(false);
+	file.write('synthetic value');
+	expect(file.read()).toBe('synthetic value');
+	expect(statSync(dir).mode & 0o777).toBe(0o700);
+	expect(statSync(file.path).mode & 0o777).toBe(0o600);
+	renameSync(file.path, file.path + '.backup');
+	symlinkSync(file.path + '.backup', file.path);
+	expect(() => file.read()).toThrow('symbolic link');
+	expect(() => file.write('replacement')).toThrow('symbolic link');
+	expect(readFileSync(file.path, 'utf8')).toBe('synthetic value');
+});
+
+test('stored speech keys stay masked without loading any extension', () => {
+	const { dir, mask } = secret_fixture();
+	mkdirSync(dir);
+	const path = join(dir, 'talk.json');
+
+	const providers = {
+		one: { key: 'synthetic-speech-key' },
+		two: { model: 'model-label' },
+	};
+
+	const json = JSON.stringify({ enabled: false, providers });
+	writeFileSync(path, json);
+	expect(mask('synthetic-speech-key')).not.toContain(
+		'synthetic-speech-key',
+	);
+	expect(mask('model-label')).toBe('model-label');
+	expect(readFileSync(path, 'utf8')).toBe(json);
+});
 
 test('unused contexts, missing reads, deletes and masking create nothing', async () => {
 	const { dir, store, mask } = secret_fixture();

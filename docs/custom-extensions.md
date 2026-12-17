@@ -157,6 +157,14 @@ persistent state outside the project, use a file of your own under
 that folder, as [Talk](../extensions/talk/src/store.ts) does with
 `talk.json`. Use `ctx.secrets` for credentials, not `auth.json`.
 
+For an existing private configuration format,
+`api.helpers.private_file(path)` returns a handle with `path`,
+`read()` and `write(text)`. Both operations apply the
+[credential file checks](../packages/model/src/auth-file.ts) to the
+file and its parent directory. On POSIX this sets the file to 0600 and
+the directory to 0700. Reading a missing file creates it with an empty
+JSON object. This helper does not register values for log masking.
+
 ## Turn extensions on or off
 
 Run `/extensions` to see current and pending switches, loaded files

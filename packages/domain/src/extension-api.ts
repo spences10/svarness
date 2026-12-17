@@ -46,6 +46,12 @@ export type ExtensionForm = {
 	};
 };
 
+export type ExtensionPrivateFile = {
+	readonly path: string;
+	read(): string;
+	write(text: string): void;
+};
+
 export type ExtensionSecrets = {
 	get(name: string): Promise<string | undefined>;
 	set(name: string, value: string): Promise<void>;
@@ -328,6 +334,7 @@ export type ExtensionApi = {
 	register_skills(path: string): void;
 	helpers: {
 		form: ExtensionForm;
+		private_file(path: string): ExtensionPrivateFile;
 		diagnostics_report(
 			counts: DiagnosticCounts,
 			sections: DiagnosticSections,
