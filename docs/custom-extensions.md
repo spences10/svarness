@@ -194,6 +194,31 @@ files are not imported. A renamed file gets its own switch.
   ask rather than edit the rule to get around it. This is an
   instruction, not a security boundary.
 
+## Send events between extensions
+
+Use `api.events` to exchange JSON values between extensions in the
+same runtime. Topics are separate from built-in `api.on` hooks. Each
+listener receives its own deep copy.
+
+```ts
+// In one extension's setup:
+const unsubscribe = api.events.on('build:done', (data) => {
+	if (typeof data === 'string') api.notify(data);
+});
+
+// In another extension's command:
+api.events.emit('build:done', 'Tests passed');
+```
+
+The [event bus](../packages/app/src/extensions/event-bus.ts) delivers
+only after both extensions finish setup. It does not replay events or
+wait for async handlers. Handler errors are reported without stopping
+other listeners.
+
+Subscriptions survive `/new` in the same host. They end when you call
+`unsubscribe()` or the extension unloads, including on `/reload`.
+Failed setup also removes subscriptions.
+
 ## Add a command and an F2 setting
 
 This file adds `/where`. Change _Show folder_ in F2 → Extensions and
@@ -413,6 +438,22 @@ and reload.
 
 [Example](extension-examples.md#live-feed) ·
 [Renderer](../apps/terminal/src/extensions/feed.svelte)
+
+## Observe session changes
+
+Subscribe with `api.on('session_start', handler)` and
+`api.on('session_end', handler)`. Both receive a snapshot with `id`,
+`workspace`, `reason` and `signal`, not a command context. Neither
+needs Agents.
+
+- Start runs once for the current session when the extension is ready,
+  including a late subscription, then on each switch. The reason is
+  `new`, `resume` or `branch`.
+- End runs with the same ID and an aborted signal before the next
+  start (`switch`) or on unload or shutdown (`dispose`).
+- The [event dispatcher](../packages/app/src/extensions/lifecycle.ts)
+  calls handlers without waiting for promises. Use the start signal to
+  cancel work when the session ends.
 
 ## Use the current session
 

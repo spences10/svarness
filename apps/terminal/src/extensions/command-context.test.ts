@@ -1,7 +1,11 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
-import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type {
+	ExtensionContext,
+	ExtensionSessionStart,
+	ExtensionSessionEnd,
+} from '@svarness/domain/extension-api';
 import * as live from '@svarness/model';
 import { dirname, join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -131,6 +135,74 @@ test('a live slash command gets the active session and audio, but model hooks ge
 	expect(latest().audio).toBeUndefined();
 	expect(latest().session).toBeUndefined();
 	expect(latest().composer).toBeUndefined();
+});
+
+test('session events follow live identities without Agents and stop on unload', async () => {
+	const { slot, services, chat } = await command_fixture();
+	const { found } = slot;
+	const events: (ExtensionSessionStart | ExtensionSessionEnd)[] = [];
+	const order: string[] = [];
+	await found.register((api) => {
+		api.on('session_start', (event) => {
+			events.push(event);
+			order.push(event.reason);
+		});
+		api.on('session_end', (event) => {
+			events.push(event);
+			order.push(event.signal.aborted ? event.reason : 'not aborted');
+		});
+		api.on_dispose(() => order.push('cleanup'));
+	});
+
+	const ready = () =>
+		found.ready((source) => slot.context(found.signal, source));
+
+	const first = services.current_session();
+	expect(found.team).toBeUndefined();
+	expect(events).toEqual([]);
+	ready();
+	ready();
+	expect(events[0]).toEqual({
+		id: first,
+		workspace: services.workspace,
+		reason: 'new',
+		signal: expect.any(AbortSignal),
+	});
+	expect(events[0].signal.aborted).toBe(false);
+	await chat.send('Save this session');
+	services.new_session();
+	const second = services.current_session();
+	expect(events[0].signal.aborted).toBe(true);
+	expect(events[1].signal).toBe(events[0].signal);
+	expect(events[2].signal.aborted).toBe(false);
+	expect(() => services.resume_session('missing')).toThrow();
+	services.resume_session(first);
+	expect(events[4].signal).not.toBe(events[0].signal);
+	services.branch_session(null);
+	const branch = services.current_session();
+	found.dispose();
+	services.new_session();
+	expect(order).toEqual([
+		'new',
+		'switch',
+		'new',
+		'switch',
+		'resume',
+		'switch',
+		'branch',
+		'dispose',
+		'cleanup',
+	]);
+	expect(events.map(({ id }) => id)).toEqual([
+		first,
+		first,
+		second,
+		second,
+		first,
+		first,
+		branch,
+		branch,
+	]);
 });
 
 test('changing chat or leaving the composer invalidates a pending recording', async () => {

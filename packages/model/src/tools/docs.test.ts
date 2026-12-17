@@ -73,6 +73,7 @@ test('the docs tool lists and returns the running extension API and sandbox type
 	expect(text(result)).toContain(
 		'export type ExtensionSandboxProvider =',
 	);
+	expect(text(result)).toContain('export type ExtensionSession =');
 	expect(text(result)).not.toContain('[truncated]');
 });
 

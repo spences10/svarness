@@ -8,6 +8,12 @@ import type {
 	SandboxHost,
 	SandboxManager,
 } from './extension-sandbox.js';
+import type {
+	ExtensionSession,
+	ExtensionSessionEnd,
+	ExtensionSessionHandler,
+	ExtensionSessionStart,
+} from './extension-session.js';
 
 export type * from './extension-agents.js';
 
@@ -21,6 +27,8 @@ export type {
 export type * from './peer-mail.js';
 
 export type * from './extension-sandbox.js';
+
+export type * from './extension-session.js';
 
 export type ExtensionJson =
 	| string
@@ -148,47 +156,6 @@ export type ExtensionKeyHandler = (
 	event: ExtensionKeyEvent,
 	ctx: ExtensionContext,
 ) => boolean | void;
-
-export type ExtensionSession = {
-	id(): string | undefined;
-	history(): readonly { role: 'user' | 'assistant'; text: string }[];
-	model(): { provider?: string; model?: string; thinking?: string };
-	agents?: {
-		list(): readonly {
-			name: string;
-			status: string;
-			latest_status?: string;
-		}[];
-		spawn(input: {
-			name: string;
-			task: string;
-			model?: string;
-			thinking?: string;
-			workspace?: string;
-			tools?: readonly string[];
-		}): Promise<string>;
-		send(to: string, message: string): Promise<string>;
-		wait(
-			names?: readonly string[],
-			timeout_seconds?: number,
-		): Promise<string>;
-		stop(name: string): Promise<string>;
-		read(id: string): Promise<string>;
-	};
-	peers?: {
-		list(): Promise<string>;
-		send(to: string, text: string): Promise<string>;
-		inbox(): Promise<string>;
-	};
-	workflow?: {
-		advice(case_name?: string): Promise<string>;
-		replay(
-			input: {
-				action: 'inspect' | 'verify' | 'preview';
-			} & ExtensionJsonObject,
-		): Promise<string>;
-	};
-};
 
 export type ExtensionContext = {
 	cwd: string;
@@ -385,10 +352,25 @@ export type ExtensionApi = {
 	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;
+	readonly events: {
+		on(
+			topic: string,
+			handler: (data: ExtensionJson) => void | Promise<void>,
+		): () => void;
+		emit(topic: string, data: ExtensionJson): void;
+	};
 	ui(signal: AbortSignal): ExtensionContext['ui'];
 	on(
 		event: 'ready',
 		handler: (ctx: ExtensionContext) => void | Promise<void>,
+	): void;
+	on(
+		event: 'session_start',
+		handler: ExtensionSessionHandler<ExtensionSessionStart>,
+	): void;
+	on(
+		event: 'session_end',
+		handler: ExtensionSessionHandler<ExtensionSessionEnd>,
 	): void;
 	on(event: 'blur', handler: () => void): void;
 	trusted(): boolean;

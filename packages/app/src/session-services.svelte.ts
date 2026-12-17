@@ -1,4 +1,7 @@
-import type { ExtensionChannels } from '@svarness/domain/extension-api';
+import type {
+	ExtensionChannels,
+	ExtensionSessionStart,
+} from '@svarness/domain/extension-api';
 import type { open_context } from '@svarness/context';
 import {
 	composer_command,
@@ -192,10 +195,17 @@ function session_identity(
 	const initial_id = randomUUID();
 	let id = $state<string>(initial_id);
 	let lifetime = new AbortController();
+	let reason: ExtensionSessionStart['reason'] = 'new';
 	session_model?.enter(history, workspace, initial_id);
 	const agent = $derived(history.saved_agent(workspace, id));
 
 	return {
+		session_start: (): ExtensionSessionStart => ({
+			id,
+			workspace,
+			reason,
+			signal: lifetime.signal,
+		}),
 		services: {
 			workspace,
 			current_session: () => id,
@@ -203,8 +213,14 @@ function session_identity(
 			agent_parent: () => agent?.parent,
 			saved_agent_name: () => agent?.name,
 		},
-		enter(next: string, resume: boolean) {
-			session_model?.enter(history, workspace, next, resume);
+		enter(next: string, action: ExtensionSessionStart['reason']) {
+			session_model?.enter(
+				history,
+				workspace,
+				next,
+				action !== 'new',
+			);
+			reason = action;
 			id = next;
 			const previous = lifetime;
 			lifetime = new AbortController();
@@ -341,12 +357,8 @@ export function bind_session_services(
 	const identity = session_identity(stores, workspace);
 	const current = identity.services.current_session;
 
-	const { flush, restored, save_error, on_saved } = session_writer(
-		chat,
-		stores,
-		workspace,
-		current,
-	);
+	const writer = session_writer(chat, stores, workspace, current);
+	const { flush, restored, save_error, on_saved } = writer;
 
 	let name = $state('');
 
@@ -380,14 +392,14 @@ export function bind_session_services(
 	function switch_to(
 		next: string,
 		messages: readonly ChatMessage[],
+		reason: ExtensionSessionStart['reason'],
 		pins: readonly PinnedWidget[] = [],
-		resume = true,
 	) {
 		chat.require_idle('changing sessions');
 		flush();
 		namer.cancel();
 		chat.restore(messages, pins);
-		identity.enter(next, resume);
+		identity.enter(next, reason);
 		show_name();
 
 		if (messages.length) namer.skip(next);
@@ -405,10 +417,11 @@ export function bind_session_services(
 			switch_to(
 				selected,
 				saved_transcript(history, workspace, selected),
+				'resume',
 				history.load_pins(workspace, selected),
 			);
 		},
-		new_session: () => switch_to(randomUUID(), [], [], false),
+		new_session: () => switch_to(randomUUID(), [], 'new'),
 		...identity.services,
 		session_name: () => name,
 		save_error,
@@ -434,7 +447,9 @@ export function bind_session_services(
 			const next = randomUUID();
 			flush();
 			history.branch(workspace, from, index, next, messages, name);
-			switch_to(next, saved_transcript(history, workspace, next));
+
+			const saved = saved_transcript(history, workspace, next);
+			switch_to(next, saved, 'branch');
 
 			return draft;
 		},
@@ -445,6 +460,7 @@ export function bind_session_services(
 
 	return {
 		services,
+		session_start: identity.session_start,
 		on_saved,
 		context: () => stores.context.store(workspace, current()),
 		dispose() {

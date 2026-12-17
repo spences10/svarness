@@ -1,16 +1,25 @@
 import type { TeamSlot } from '@svarness/app/agent/slot';
+import { extension_event_bus } from '@svarness/app/extensions/event-bus';
+import {
+	ExtensionLifecycle,
+	type ExtensionContextFor,
+} from '@svarness/app/extensions/lifecycle';
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
 import type { LiveContext } from '@svarness/app/extensions/types';
 import type { create_workflow } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
-import type { ToolHooks } from '@svarness/domain';
+import {
+	extension_tool_hooks,
+	type ToolHookContext,
+} from '@svarness/app/extensions/tool-hooks';
 import type {
 	ExtensionApi,
 	ExtensionContext,
 	ExtensionKeyEvent,
 	ExtensionMessaging,
+	ExtensionSessionStart,
 	MentionProvider,
 } from '@svarness/domain/extension-api';
 import type { Theme } from '@svarness/presentation';
@@ -19,12 +28,7 @@ import * as v from 'valibot';
 import type { SandboxHost } from '@svarness/domain/extension-sandbox';
 import { extension_helpers } from '@svarness/app/extensions/helpers';
 
-const default_reason = 'Blocked by an extension.';
-
-export const blocked_reason = (reason: string, file: string) =>
-	`${reason} (blocked by the extension ${file})`;
-
-type ExtensionContextFor = (source: string) => ExtensionContext;
+export { blocked_reason } from '@svarness/app/extensions/tool-hooks';
 
 export class UserExtensions {
 	readonly #files: FileRegistrations[] = [];
@@ -36,7 +40,15 @@ export class UserExtensions {
 	readonly #trust: LiveContext['trust'];
 	readonly #keys = new ExtensionKeys();
 	readonly #lifetime = new AbortController();
-	#context?: ExtensionContextFor;
+	readonly #events = extension_event_bus(this.signal, (message) =>
+		this.notify(message),
+	);
+	readonly #lifecycle = new ExtensionLifecycle(
+		this.#files,
+		this.signal,
+		this.#deliver.bind(this),
+	);
+	session?: () => ExtensionSessionStart;
 	#update?: () => void;
 	readonly #subscribe = createSubscriber((update) => {
 		this.#update = update;
@@ -223,7 +235,7 @@ export class UserExtensions {
 		if (this.signal.aborted) return;
 		this.#lifetime.abort();
 		this.#waiting.clear();
-		this.#context = undefined;
+		this.session = undefined;
 		this.#mentions = undefined;
 		this.#title = undefined;
 		this.ui = undefined;
@@ -237,23 +249,7 @@ export class UserExtensions {
 	}
 
 	ready(context: ExtensionContextFor) {
-		if (this.#context || this.signal.aborted) return;
-		this.#context = context;
-
-		for (const file of this.#files) this.#start(file);
-	}
-
-	#start({ file, ready }: FileRegistrations) {
-		const context = this.#context;
-
-		if (!context) return;
-
-		for (const handler of ready.splice(0)) {
-			if (this.signal.aborted) return;
-			void this.#deliver(file, 'ready handler', () =>
-				handler(context(file)),
-			);
-		}
+		this.#lifecycle.ready(context, this.session);
 	}
 
 	async register(
@@ -302,7 +298,7 @@ export class UserExtensions {
 			this.#project_trust(file, file.decision);
 
 		if (file.request) this.#trust?.ask(file.request);
-		this.#start(file);
+		this.#lifecycle.publish(file);
 	}
 
 	#api(
@@ -329,6 +325,7 @@ export class UserExtensions {
 		return {
 			cwd: this.#cwd,
 			config_dir: this.#config_dir,
+			events: this.#events(file, published),
 			interactive: this.#interactive,
 			open_url: async (url) => active() && open_url(url),
 			ui: (signal) => {
@@ -352,19 +349,13 @@ export class UserExtensions {
 			on: (event: string, handler: never) => {
 				if (!active()) return;
 
-				if (event === 'tool_call') file.calls.push(handler);
-				else if (event === 'tool_result') file.results.push(handler);
-				else if (event === 'files_changed')
-					file.reports.push(handler);
-				else if (event === 'key') file.keys.push(handler);
-				else if (event === 'blur') file.blur.push(handler);
-				else if (event === 'ready') {
-					file.ready.push(handler);
+				file.on(event, handler);
 
-					if (published()) this.#start(file);
-				} else if (event === 'project_trust')
-					file.trust.push(handler);
-				else throw new Error(`No event named ${event}.`);
+				if (!published()) return;
+
+				if (event === 'ready') this.#lifecycle.run_ready(file);
+				else if (event === 'session_start')
+					this.#lifecycle.start(file, [handler]);
 			},
 			on_dispose: (handler) => {
 				file.cleanup.push(handler);
@@ -451,45 +442,7 @@ export class UserExtensions {
 		return notes.join('\n\n') || undefined;
 	}
 
-	hooks(
-		ready: () => Promise<void>,
-		context: (
-			signal: AbortSignal,
-			source: string,
-		) => ExtensionContext,
-	): ToolHooks {
-		return {
-			before: async (call, signal) => {
-				await ready();
-
-				for (const { file, calls } of this.#files)
-					for (const handler of calls) {
-						const answer = await handler(call, context(signal, file));
-
-						if (answer?.block)
-							return blocked_reason(
-								answer.reason ?? default_reason,
-								file,
-							);
-					}
-
-				return undefined;
-			},
-			after: async (call, result, signal) => {
-				let text: string | undefined;
-
-				for (const { file, results } of this.#files)
-					for (const handler of results) {
-						const answer = await handler(
-							{ ...call, ...result, text: text ?? result.text },
-							context(signal, file),
-						);
-
-						if (answer) ({ text } = answer);
-					}
-
-				return text;
-			},
-		};
+	hooks(ready: () => Promise<void>, context: ToolHookContext) {
+		return extension_tool_hooks(this.#files, ready, context);
 	}
 }

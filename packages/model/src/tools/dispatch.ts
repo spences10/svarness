@@ -259,7 +259,10 @@ async function hooked(
 	const reason = await hooks.before?.(seen, signal);
 
 	if (reason !== undefined) return tool_result(call, reason, true);
+	signal.throwIfAborted();
 	const result = await run();
+
+	if (signal.aborted) return result;
 
 	const replaced = await hooks.after?.(
 		seen,

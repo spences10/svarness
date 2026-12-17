@@ -3,7 +3,7 @@ import type { LiveLaunch } from '@svarness/app/args';
 import { agent_sandboxes, context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import type { LiveContext } from '@svarness/app/extensions/types';
-import type { AppServices } from '@svarness/app/services';
+import type { bind_session_services } from '@svarness/app/session-services.svelte';
 import { image_policy } from '@svarness/app/settings/image-fields';
 import { sandbox_settings } from '@svarness/app/settings/sandbox-fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
@@ -178,10 +178,12 @@ export function bind_live_services(
 	{
 		services,
 		on_saved,
-	}: { services: AppServices; on_saved: (hook: () => void) => void },
+		session_start,
+	}: ReturnType<typeof bind_session_services>,
 	opened: ReturnType<typeof open_live_model>,
 ) {
 	const registry = opened.extensions.user;
+	registry.found.session = session_start;
 	registry.session_signal = () =>
 		services.session_signal?.() ?? registry.found.signal;
 

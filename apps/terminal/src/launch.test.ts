@@ -9,6 +9,7 @@ import { open_database } from '@svarness/sqlite';
 import {
 	mkdirSync,
 	mkdtempDisposableSync,
+	readFileSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -116,6 +117,30 @@ test('print combines stdin with instructions, saves a resumable session and rest
 		'Continue',
 		'Two.',
 	]);
+});
+
+test('a print extension observes the resumed session, not the temporary startup id', async () => {
+	const { cwd, print, faux } = workspace();
+	faux.setResponses([
+		fauxAssistantMessage('One'),
+		fauxAssistantMessage('Two'),
+	]);
+	const { session } = await print([...choose, 'First']);
+	const file = join(cwd, 'observer.mjs');
+	writeFileSync(
+		file,
+		`import { appendFileSync } from 'node:fs';
+		export default function (api) {
+			const log = ({ reason, workspace, id, signal }) =>
+				appendFileSync(workspace + '/events', [reason, id, signal.aborted].join(' ') + '\\n');
+			api.on('session_start', log);
+			api.on('session_end', log);
+		}`,
+	);
+	await print(['-e', file, '--resume', session.id, 'Next']);
+	expect(readFileSync(join(cwd, 'events'), 'utf8')).toBe(
+		`resume ${session.id} false\ndispose ${session.id} true\n`,
+	);
 });
 
 test('a loaded extension can mask private values in the stored tool log', async () => {

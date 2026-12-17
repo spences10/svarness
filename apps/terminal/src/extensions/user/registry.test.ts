@@ -1,13 +1,15 @@
+import { open_test_session } from '@svarness/app/test/session';
 import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/app/questions';
 import type { ExtraTool } from '@svarness/domain';
 import type {
 	ExtensionApi,
 	ExtensionKeyEvent,
+	ExtensionStorage,
 } from '@svarness/domain/extension-api';
 import { flushSync } from 'svelte';
 import { toStore } from 'svelte/store';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { UserSlot } from './index.ts';
 import { UserExtensions } from './registry.ts';
 
@@ -203,6 +205,157 @@ test('ready waits for mount and successful publication, including late setups, a
 	scratch.dispose();
 	scratch.ready(context);
 	expect(ready).toEqual(['.', '.']);
+});
+
+function mounted_registry() {
+	const { session, close } = open_test_session();
+
+	const slot = new UserSlot({
+		cwd: '/project',
+		auth_path: 'auth.json',
+	});
+
+	const { found } = slot;
+	onTestFinished(() => {
+		found.dispose();
+		close();
+	});
+	const errors: string[] = [];
+	slot.notify = (text) => errors.push(text);
+	found.session = session.session_start;
+	found.ready((source) => slot.context(found.signal, source));
+
+	return { session, found, errors };
+}
+
+test('a start listener registered by another extension during delivery runs once per session', async () => {
+	const { session, found } = mounted_registry();
+	const seen: string[] = [];
+	let subscribe: (() => void) | undefined;
+	await found.register((api) => {
+		api.on('session_start', () => {
+			subscribe?.();
+			subscribe = undefined;
+		});
+	});
+	await found.register((api) => {
+		subscribe = () =>
+			api.on('session_start', ({ id }) => {
+				seen.push(id);
+			});
+	});
+	session.services.new_session();
+	const first = session.services.current_session();
+	session.services.new_session();
+	expect(seen).toEqual([first, session.services.current_session()]);
+});
+
+test('late extensions initialize storage before start, including subscriptions made in ready', async () => {
+	const { found } = mounted_registry();
+	const seen: unknown[] = [];
+	await found.register((api) => {
+		let storage: ExtensionStorage | undefined;
+		api.on('session_start', () => {
+			seen.push(storage?.get('status'));
+		});
+		api.on('ready', (ctx) => {
+			api.on('session_start', () => {
+				seen.push('from ready');
+			});
+			storage = ctx.storage;
+			storage.set('status', 'initialized');
+			seen.push('ready');
+		});
+	});
+	expect(seen).toEqual(['ready', 'initialized', 'from ready']);
+});
+
+test('session events reach published bus listeners across switches but not after unload', async () => {
+	const { session, found } = mounted_registry();
+	const seen: unknown[] = [];
+	const setup = Promise.withResolvers<void>();
+	let sender!: ExtensionApi['events'];
+
+	await found.register((api) => {
+		sender = api.events;
+		api.on('session_start', ({ id }) => sender.emit('current', id));
+		api.on('session_end', ({ reason }) =>
+			sender.emit('current', reason),
+		);
+	});
+
+	const pending = found.register((api) => {
+		api.events.on('current', (id) => {
+			seen.push(id);
+		});
+
+		return setup.promise;
+	});
+
+	session.services.new_session();
+	expect(seen).toEqual([]);
+	setup.resolve();
+	await pending;
+	session.services.new_session();
+	found.dispose();
+	sender.emit('current', 'stale');
+	expect(seen).toEqual([
+		'switch',
+		session.services.current_session(),
+	]);
+});
+
+test('late session listeners see only the active session and failures do not interrupt delivery', async () => {
+	const { session, found, errors } = mounted_registry();
+	const seen: string[] = [];
+	const setup = Promise.withResolvers<void>();
+	let late!: ExtensionApi;
+
+	const register = (api: ExtensionApi) => {
+		api.on('session_start', ({ id }) => {
+			seen.push(id);
+		});
+		api.on('session_end', ({ reason }) => {
+			seen.push(reason);
+		});
+	};
+
+	await expect(
+		found.register((api) => {
+			register(api);
+			throw new Error('bad setup');
+		}),
+	).rejects.toThrow('bad setup');
+
+	const pending = found.register((api) => {
+		late = api;
+		api.on('session_start', async () => {
+			throw new Error('failed start');
+		});
+		api.on('session_end', () => {
+			throw new Error('failed end');
+		});
+		register(api);
+
+		return setup.promise;
+	}, 'late.ts');
+
+	session.services.new_session();
+	expect(seen).toEqual([]);
+	setup.resolve();
+	await pending;
+	const current = session.services.current_session();
+	late.on('session_start', (event) => {
+		seen.push('late ' + event.id);
+	});
+	expect(seen).toEqual([current, 'late ' + current]);
+	session.dispose();
+	found.dispose();
+	expect(seen).toEqual([current, 'late ' + current, 'dispose']);
+	expect(errors).toEqual([
+		expect.stringContaining('late.ts: Error: failed start'),
+		expect.stringContaining('late.ts: Error: failed end'),
+	]);
 });
 
 test('tool UI is scoped to a published extension and requires a live signal', async () => {
