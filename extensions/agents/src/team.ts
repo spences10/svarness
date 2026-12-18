@@ -15,10 +15,11 @@ import { FailureNotices } from './failure-notices.ts';
 import { finished_text } from './failure-text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { Mailbox, notify_coordinator } from './mailbox.ts';
-import { Scheduler } from './scheduler.ts';
+import { Scheduler, type TurnActivity } from './scheduler.ts';
 import { agent_own_tools, coordinator_tools } from './tools.ts';
 
 type Manager = { team: Team; name: string };
+type Delegation = { send?: ExtensionTool; activity?: TurnActivity };
 
 export class Team {
 	readonly #manager?: Manager;
@@ -32,6 +33,7 @@ export class Team {
 	#closing?: Promise<void>;
 	on_dispose?: () => void;
 	delegate?: (agent: string, to: string) => ExtensionTool;
+	activity?: (ref: string) => TurnActivity;
 
 	get managed() {
 		return !!this.#manager;
@@ -151,12 +153,13 @@ export class Team {
 	async open(
 		spec: AgentSpec,
 		signal?: AbortSignal,
-		send?: ExtensionTool,
+		delegation?: Delegation,
 	): Promise<Agent> {
 		signal?.throwIfAborted();
 		const place = spec.workspace ?? 'here';
 
-		if (place === 'here') return this.#add(spec, undefined, send);
+		if (place === 'here')
+			return this.#add(spec, undefined, delegation);
 		const opener = this.#opener(place);
 		this.#check(spec);
 		const name = spec.name.trim();
@@ -169,7 +172,7 @@ export class Team {
 			workspace = await opener(this.#prefix + name);
 			controller.signal.throwIfAborted();
 			signal?.throwIfAborted();
-			return this.#add(spec, workspace, send);
+			return this.#add(spec, workspace, delegation);
 		} catch (error) {
 			await workspace?.close().catch(() => {});
 			throw error;
@@ -222,7 +225,7 @@ export class Team {
 	#add(
 		spec: AgentSpec,
 		workspace?: AgentWorkspace,
-		send?: ExtensionTool,
+		{ send, activity }: Delegation = {},
 	): Agent {
 		this.#check(spec);
 		const name = spec.name.trim();
@@ -261,7 +264,7 @@ export class Team {
 				if (text && !this.#disposed) notify_coordinator(this, text);
 				void this.#branches.arrived(agent);
 			});
-		this.#start();
+		this.#start(agent, activity);
 
 		return agent;
 	}
@@ -459,9 +462,10 @@ export class Team {
 		return agent;
 	}
 
-	#start() {
+	#start(initial?: Agent, activity?: TurnActivity) {
 		if (this.#disposed) return;
-		for (const agent of this.agents) this.#queue(agent);
+		for (const agent of this.agents)
+			this.#queue(agent, agent === initial ? activity : undefined);
 		const manager = this.#manager;
 		if (manager) {
 			const owner = manager.team.agent(manager.name);
@@ -470,9 +474,9 @@ export class Team {
 		this.#inbox.recheck();
 	}
 
-	#queue(agent: Agent) {
+	#queue(agent: Agent, activity?: TurnActivity) {
 		if (!this.#disposed)
-			this.#scheduler.queue(agent, () => this.#ran(agent));
+			this.#scheduler.queue(agent, () => this.#ran(agent), activity);
 	}
 
 	#ran(agent: Agent) {
