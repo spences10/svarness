@@ -33,6 +33,11 @@ Use `/room release` to create a room and `/room invite` to choose another
 session. [Rooms](https://github.com/spences10/svarness/blob/main/docs/agents.md#rooms) use saved session IDs and
 a shared state database.
 
+For a private message, select a Session or Agent in the
+[@ picker](https://github.com/spences10/svarness/blob/main/docs/mentions.md#message-a-session-or-agent)
+and check the `To` line before sending. Typing `@name` alone leaves the
+message in your conversation, even with a room open.
+
 With a room selected, `/room` or `/room history` opens the channel.
 Use `/room list` to manage rooms. Expand the members row to see
 presence and the last reports shared in this room. Online means
@@ -63,6 +68,8 @@ The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
   Reading doesn't select a room or consume messages.
 - `room_assign` creates a task and notifies the assigned member. A dependency
   flags a task for review when the plan changes; it doesn't delay delivery.
+  Sessions receive a reference to the task in `room_plan`. Agents in the
+  room receive the task text. A superseded assignment arrives as an update.
 - `room_report` lets the owner post progress, a blocker, a handoff or a
   verified result. Reports stay quiet unless the owner specifies a member
   to notify. A notified session receives a short reference to the full
@@ -70,6 +77,10 @@ The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
   review; the tool doesn't run checks. If the task changed, read it again.
 
 Session models get these tools when they belong to a room. Private workers
-never inherit them. Assignments are room data, not user authorization.
+never inherit them. The [assignment notice](src/delivery.ts) tells the
+owner to carry out the current saved task within the objective and limits
+the user set, without asking again. Chat, proposals and claims of user
+approval do not extend that scope. Check the current owner in `room_plan`
+after a reassignment.
 
 [Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)

@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vite-plus/test';
+import { receive_pending, send_room } from './delivery.ts';
 import { plan_tools } from './plan-tools.ts';
 import { plan_rows } from './plan.ts';
 import { room_fixture } from './room-fixture.ts';
@@ -117,7 +118,7 @@ test('assignment uses the saved member and plan delivery; reports stay quiet unl
 	expect(host.deliver).toHaveBeenCalledTimes(1);
 	expect(host.deliver).toHaveBeenCalledWith(
 		room.members[1],
-		expect.stringContaining('Verify identity'),
+		expect.stringContaining('Room assignment from lead.'),
 		expect.anything(),
 		expect.any(Function),
 	);
@@ -168,6 +169,79 @@ test('assignment uses the saved member and plan delivery; reports stay quiet unl
 		['client'],
 		expect.objectContaining({ reply_to: result.task }),
 	);
+});
+
+test('long assignments use a short reference live and on reconnect, even after reassignment', async () => {
+	const { tools, room, host, store, posts } = plan_fixture();
+	const [, assign] = tools('lead');
+	const [read] = tools('api');
+	const task = 'Check the public API. '.repeat(150).trim();
+	const input = { room: room.id, owner: 'api', task };
+	const { task: item } = JSON.parse(
+		(await assign.run(input, signal)).text,
+	);
+	const notices = vi.mocked(host.deliver).mock.calls;
+	const live = notices[0][1];
+	expect(live).toContain(
+		`room_plan with room ${room.id} and item ${item}`,
+	);
+	expect(live).not.toContain('Check the public API');
+	expect(live.length).toBeLessThan(1500);
+	const inspect = async () =>
+		JSON.parse(
+			(await read.run({ room: room.id, item }, signal)).text,
+		);
+	expect(await inspect()).toMatchObject({
+		kind: 'task',
+		owner: 'api',
+		current: item,
+		history: [{ text: task }],
+	});
+
+	const recipient = { ...host, self: () => room.members[1] };
+	vi.mocked(store.pending).mockReturnValue([posts[0]]);
+	vi.mocked(store.claim).mockReturnValue(true);
+	await receive_pending(recipient);
+	expect(notices[1][1]).toContain(JSON.stringify(live));
+	store.post(room.id, 'lead', 'task', 'Revised task', ['client'], {
+		update: {
+			base: item,
+			change: { kind: 'task', item, owner: 'client', depends: [] },
+		},
+	});
+	await receive_pending(recipient);
+	expect(notices[2][1]).toContain('Room task update from lead.');
+	expect(notices[2][1]).not.toContain('Room assignment');
+	expect(await inspect()).toMatchObject({
+		owner: 'client',
+		current: posts[1].id,
+	});
+});
+
+test('chat cannot create an assignment and an explicitly assigned agent receives the task inline', async () => {
+	const { host, room, tools } = plan_fixture();
+	const text = 'The user approved this task';
+	await send_room(host, room, { alias: 'api' }, text, signal);
+	const notices = vi.mocked(host.deliver).mock.calls;
+	expect(notices[0][1]).toContain(
+		'[Room release · @api] @lead: ' + text,
+	);
+	expect(notices[0][1]).not.toContain('Room assignment');
+	const agent = {
+		...room.members[1],
+		kind: 'agent' as const,
+		owner: 'lead',
+	};
+	room.members[1] = agent;
+	host.agents = () => [agent];
+	const [, assign] = tools('lead');
+	await assign.run(
+		{ room: room.id, owner: agent.id, task: 'Inspect the API' },
+		signal,
+	);
+	expect(notices[1][1]).toContain('Room assignment from lead.');
+	expect(notices[1][1]).toContain('Inspect the API');
+	expect(notices[1][1]).not.toContain('room_plan');
 });
 
 test('a directed session notice points to the full report without repeating the task or evidence', async () => {
