@@ -85,7 +85,9 @@ export function event_columns(
 		const redact = detail ? (mask.snapshot?.() ?? mask) : mask;
 
 		const payload = stored_payload(
-			record,
+			detail?.label
+				? { label: redact(detail.label), ...record }
+				: record,
 			detail?.arguments,
 			detail?.output,
 			redact,

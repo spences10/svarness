@@ -826,6 +826,14 @@ the reader. This masks logs, not what the model receives.
   to scripts too (`codemode: 'also'`) or only to scripts
   (`codemode: 'only'`). Set `inherit: false` to keep the tool out of
   child conversations in the same checkout.
+- Set `expandable: true` on the tool to show a direct call’s result in
+  an [expandable row](../packages/core/src/reply-telemetry.ts). The
+  row masks and clips the text after result hooks. Set `label` for a
+  short name on the row and in
+  [tool reports](../packages/observability/src/queries.ts). Both
+  options are independent of `shown`. The model, hooks and telemetry
+  still use `name`. Tool totals use the name if labels conflict or
+  vary in the selected range.
 - `api.interactive` is false in print mode, including piped input. A
   tool source can return `[]` when it needs a live terminal.
 - Inside `run`, `api.ui(signal)` gives the tool the same prompts as

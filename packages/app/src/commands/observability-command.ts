@@ -5,10 +5,6 @@ import {
 	type ObservabilityRangeName,
 	type ObservabilityTools,
 } from '@svarness/domain';
-import {
-	is_observability_range,
-	observability_range,
-} from '@svarness/rules';
 import type {
 	NoticeContent,
 	NoticePart,
@@ -33,6 +29,10 @@ import {
 	trace_hash,
 	wrap_pieces,
 } from '@svarness/presentation';
+import {
+	is_observability_range,
+	observability_range,
+} from '@svarness/rules';
 import type { AppServices } from '../services.ts';
 import { string_width } from '../string-width.ts';
 import type { Choice } from './commands.ts';
@@ -126,8 +126,8 @@ const report_row = (
 	role?: NoticePart['role'],
 ): NoticePart[] => [{ text, role }];
 
-export function table_name(name: string) {
-	const label = name.replace(/^mcp__/, '');
+export function table_name(name: string, short?: string | null) {
+	const label = short ?? name.replace(/^mcp__/, '');
 
 	if (label.length <= name_width) return label;
 	const tail = Math.floor((name_width - 1) / 2);
@@ -155,7 +155,7 @@ function tools_table(
 	const head = ['Tool', 'Calls', 'Err', 'p50', 'p95', 'max'];
 
 	const rows = top.map((t) => [
-		table_name(t.name),
+		table_name(t.name, t.label),
 		String(t.calls),
 		String(t.errors),
 		duration_text(t.p50_ms),
@@ -345,7 +345,7 @@ export function observability_notice(
 			? failures.slice(0, failures_shown).flatMap((f) => {
 					const error = f.error_text.trim() || 'no error text';
 
-					const head = `${ago(f.ts, now)} · ${table_name(f.tool_name)} · `;
+					const head = `${ago(f.ts, now)} · ${table_name(f.tool_name, f.label)} · `;
 
 					return wrap_error(head, error, notice_width(columns));
 				})

@@ -13,7 +13,8 @@ export const command_marker = (index: number) =>
 	`\n\n::command(index=${index})\n\n`;
 
 export function command_note(run: CommandRun) {
-	const name = `\`${run.command.replace(/\s+/g, ' ').slice(0, 200)}\``;
+	const command = run.tool ?? run.command;
+	const name = `\`${command.replace(/\s+/g, ' ').slice(0, 200)}\``;
 
 	if (run.tool === 'codemode' && run.exit_code)
 		return 'Codemode failed.';

@@ -171,6 +171,27 @@ async function verify_context(page: Page) {
 		.waitFor();
 }
 
+async function verify_tool_report(page: Page) {
+	await page
+		.getByRole('link', { name: 'Observability', exact: true })
+		.first()
+		.click();
+	await page
+		.getByRole('link', { name: 'Tools', exact: true })
+		.first()
+		.click();
+	const tools = page.getByRole('table', { name: 'tools' });
+	await tools.getByText('Inspect file').waitFor();
+	await page
+		.getByRole('searchbox', { name: 'Search tools' })
+		.fill('read');
+	assert.equal(
+		await tools.getByTitle('read').innerText(),
+		'Inspect file',
+	);
+	await page.locator('.failures').getByText('Inspect file').waitFor();
+}
+
 try {
 	await using browser = await chromium.launch();
 
@@ -206,6 +227,7 @@ try {
 		result_bytes: 5,
 		is_error: true,
 		detail: {
+			label: 'Inspect file',
 			arguments: '{"path":"report.txt"}',
 			output: 'missing \x1b[33mfile\x1b[0m',
 		},
@@ -244,10 +266,7 @@ try {
 	stores.observability.end_turn(where);
 	await page.getByRole('tab', { name: 'Trace', exact: true }).click();
 	await timeline.getByText('Running').waitFor({ state: 'hidden' });
-	await page
-		.getByRole('link', { name: 'Observability', exact: true })
-		.first()
-		.click();
+	await verify_tool_report(page);
 	await page
 		.getByRole('link', { name: 'Sessions', exact: true })
 		.first()

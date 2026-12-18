@@ -16,8 +16,11 @@
 		field === 'total_ms' ? 'Total time' : 'p95 duration',
 	);
 
-	const shorten = (name: string) =>
-		name.length > 20 ? name.slice(0, 19) + '…' : name;
+	function shorten(name: string) {
+		const text = tools.find((t) => t.name === name)?.label ?? name;
+
+		return text.length > 20 ? text.slice(0, 19) + '…' : text;
+	}
 </script>
 
 {#if tools.length}
@@ -43,7 +46,7 @@
 		/>
 		<ul class="chart-values">
 			{#each tools as tool (tool.name)}<li>
-					{tool.name}: {duration_text(tool[field])}
+					{tool.label ?? tool.name}: {duration_text(tool[field])}
 				</li>{/each}
 		</ul>
 	</div>

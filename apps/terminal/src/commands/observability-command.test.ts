@@ -13,12 +13,12 @@ import { string_width } from '@svarness/app/string-width';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ReplyEvent } from '@svarness/domain';
 import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
 import {
 	notice_parts,
 	notice_text,
 	themes,
 } from '@svarness/presentation';
+import { open_database } from '@svarness/sqlite';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -40,6 +40,7 @@ const tool = (
 	ended_at: number,
 	duration: number,
 	error?: string,
+	label?: string,
 ): ReplyEvent => ({
 	type: 'tool_end',
 	call_id: `${name}-${ended_at}`,
@@ -48,7 +49,7 @@ const tool = (
 	ended_at,
 	is_error: !!error,
 	result_bytes: 1,
-	detail: { arguments: '{}', output: error ?? 'ok' },
+	detail: { arguments: '{}', output: error ?? 'ok', label },
 });
 
 const request = (ended_at: number): ReplyEvent => ({
@@ -125,6 +126,40 @@ test('a seeded log shows the overview, the tools table and the failures', () => 
 	expect(text).toMatch(/read\s+1\s+0\s+100ms/);
 	expect(text).toContain('59m ago · run_command · Exit code 1. boom');
 	expect(text).toContain('Live trace: /observability tui');
+});
+
+test('reports retain masked labels without merging or relabelling distinct tools', () => {
+	using db = open_database(':memory:');
+
+	const redact = (text: string) =>
+		text.replaceAll('secret', 'masked');
+
+	const log = open_observability(db, { redact });
+	const where = { workspace: '/w', session_id: 's' };
+
+	for (const [name, label] of [
+		['a', 'Same'],
+		['b', 'Same'],
+		['c', 'd'],
+		['d', 'One'],
+		['d', 'Two'],
+	])
+		log.record(where, 0, tool(name, now - 1, 10, undefined, label));
+	log.record(
+		where,
+		0,
+		tool('lookup', now - 1, 10, 'failed', 'Find secret'),
+	);
+	const reopened = open_observability(db, { redact });
+	const report = reopened.tools({ from: 0, to: now });
+	expect(
+		report.tools.map((row) => row.label ?? row.name).sort(),
+	).toEqual(['Find masked', 'a', 'b', 'c', 'd']);
+	expect(report.tools.find((row) => row.name === 'd')?.calls).toBe(2);
+	expect(report.failures[0].tool_name).toBe('lookup');
+	const text = observability_text(reopened, '24h');
+	expect(text).toMatch(/Find masked\s+1\s+1/);
+	expect(text).toContain('· Find masked · failed');
 });
 
 const long_error =

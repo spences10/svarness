@@ -1,10 +1,17 @@
+import {
+	fauxAssistantMessage,
+	fauxToolCall,
+} from '@earendil-works/pi-ai';
 import { commands } from '@svarness/app/commands/commands';
+import { test_stores } from '@svarness/app/test/stores';
+import { Conversation, transcript_text } from '@svarness/core';
 import type { ExtensionTool } from '@svarness/domain/extension-api';
 import { create_workspace_tools } from '@svarness/local';
-import { run_call } from '@svarness/model';
+import { bind_model, run_call } from '@svarness/model';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { extension_workspace } from '../test/extensions.ts';
 import {
+	extension_ports,
 	extension_report,
 	extension_tools,
 	offline_extensions,
@@ -35,6 +42,58 @@ test("every extension's tools are collected in registration order", async () => 
 	await found.register((api) => api.register_tool(echo('three')));
 
 	expect(names(runtime)).toEqual(['one', 'two', 'three']);
+});
+
+test('direct tool rows keep their masked label through reload without renaming calls', async () => {
+	const runtime = offline_extensions();
+	const name = 'catalog_lookup';
+	const seen: string[] = [];
+	const output = '{"count":42}';
+	await runtime.user.found.register((api) => {
+		api.register_tool(echo('plain'));
+		api.register_tool({
+			...echo(name),
+			label: 'Find secret',
+			expandable: true,
+		});
+		api.on('tool_result', (call) => {
+			seen.push(call.name);
+
+			if (call.name === name) return { text: output };
+		});
+	});
+
+	const steps = [
+		fauxAssistantMessage(
+			[fauxToolCall('plain', {}), fauxToolCall(name, {})],
+			{ stopReason: 'toolUse' },
+		),
+		fauxAssistantMessage('Done.'),
+	];
+
+	const chat = new Conversation({
+		model: bind_model(async () => steps.shift()!),
+		...extension_ports(runtime),
+		redact: (text) => text.replace('secret', 'masked'),
+	});
+
+	onTestFinished(() => chat.dispose());
+	await chat.send('go');
+	const reply = chat.messages[1];
+	expect(seen).toEqual(['plain', name]);
+	expect(reply.telemetry?.tools.map((t) => t.name)).toEqual(seen);
+	expect(reply.tool_context?.messages.at(-1)).toMatchObject({
+		toolName: name,
+		content: [{ type: 'text', text: output }],
+	});
+	expect(JSON.stringify(reply.tool_context)).not.toContain('Find');
+	expect(transcript_text(reply)).toContain(`Ran \`${name}\``);
+	const { history } = test_stores();
+	history.save('w', 's', chat.messages);
+	runtime.user.found.dispose();
+	expect(history.load('w', 's')![1].commands).toMatchObject([
+		{ tool: name, command: 'Find masked', output },
+	]);
 });
 
 test('an extension that only registers a command offers no tools', async () => {

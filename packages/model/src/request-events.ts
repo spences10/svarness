@@ -3,7 +3,11 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ReplyEvent, RequestRecord } from '@svarness/domain';
+import type {
+	ReplyEvent,
+	RequestRecord,
+	ToolDisplay,
+} from '@svarness/domain';
 import * as v from 'valibot';
 import { tool_result_text } from './tools/dispatch.ts';
 import { workspace_input } from './tools/workspace.ts';
@@ -53,6 +57,7 @@ export const finished_tool = (
 	call: ToolCall,
 	started_at: number,
 	result: ToolResultMessage,
+	display: ToolDisplay,
 ): ReplyEvent => ({
 	type: 'tool_end',
 	call_id: call.id,
@@ -68,6 +73,7 @@ export const finished_tool = (
 		0,
 	),
 	detail: {
+		...display,
 		arguments: JSON.stringify(call.arguments ?? {}),
 		...(call.name === 'codemode' && {
 			script: workspace_input(call, 'code'),

@@ -38,20 +38,25 @@ const bounds = ({ from, to }: ObservabilityRange) => ({
 
 type Params = Record<string, string | number>;
 
+// columns.ts writes label first so unlabelled calls skip JSON parsing.
+const tool_label = `CASE WHEN payload_json GLOB '{"label":*' THEN json_extract(payload_json, '$.label') END AS label`;
+
 type ToolRow = {
 	name: string;
+	label: string | null;
 	duration_ms: number;
 	is_error: number;
 };
 
 function tool_stats(rows: readonly ToolRow[]): ObservabilityTool[] {
-	const by_name = new Map<string, ToolRow[]>();
+	const by_name = Map.groupBy(rows, (row) => row.name);
+	const owners = new Map<string, string | null>();
 
-	for (const row of rows) {
-		const list = by_name.get(row.name) ?? [];
+	for (const { label, name } of rows) {
+		if (!label || by_name.has(label)) continue;
 
-		list.push(row);
-		by_name.set(row.name, list);
+		if (!owners.has(label)) owners.set(label, name);
+		else if (owners.get(label) !== name) owners.set(label, null);
 	}
 
 	return [...by_name].map(([name, list]) => {
@@ -59,8 +64,16 @@ function tool_stats(rows: readonly ToolRow[]): ObservabilityTool[] {
 			.map((r) => r.duration_ms)
 			.sort((a, b) => a - b);
 
+		const { label } = list[0];
+
+		const unique =
+			label &&
+			owners.get(label) === name &&
+			list.every((r) => r.label === label);
+
 		return {
 			name,
+			...(unique && { label }),
 			calls: list.length,
 			errors: list.filter((r) => r.is_error).length,
 			p50_ms: percentile(durations, 0.5),
@@ -89,7 +102,7 @@ const session_columns = `
 function tools(db: Database, range: ObservabilityRange) {
 	const rows = db
 		.prepare<ToolRow, Params>(
-			`SELECT tool_name AS name, duration_ms, coalesce(is_error, 0) AS is_error
+			`SELECT tool_name AS name, ${tool_label}, duration_ms, coalesce(is_error, 0) AS is_error
 			FROM tool_spans WHERE ${in_range('ended_at')}`,
 		)
 		.all(bounds(range));
@@ -103,7 +116,7 @@ function failures(db: Database, range: ObservabilityRange) {
 	return db
 		.prepare<ObservabilityFailure, Params>(
 			`SELECT ended_at AS ts, workspace, session_id, turn_id, call_id,
-				tool_name, coalesce(error_text, '') AS error_text, exit_code,
+				tool_name, ${tool_label}, coalesce(error_text, '') AS error_text, exit_code,
 				coalesce(
 					(SELECT s.id FROM events s WHERE s.turn_id = tool_spans.turn_id
 						AND s.call_id = tool_spans.call_id AND s.type = 'tool_start'),

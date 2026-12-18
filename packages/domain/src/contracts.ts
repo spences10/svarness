@@ -77,7 +77,9 @@ export type ToolRecord = {
 	result_bytes: number;
 };
 
-export type ToolDetail = {
+export type ToolDisplay = Pick<ExtraTool, 'label' | 'expandable'>;
+
+export type ToolDetail = ToolDisplay & {
 	arguments: string;
 	script?: string;
 	output: string;

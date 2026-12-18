@@ -2,6 +2,7 @@
 	export type ActivityCell = {
 		value: string | number;
 		text?: string;
+		title?: string;
 		href?: string;
 		inspect?: () => void;
 		danger?: boolean;
@@ -71,10 +72,12 @@
 
 				return (
 					!local ||
-					row.cells.some((cell) =>
-						(cell.text ?? String(cell.value))
-							.toLowerCase()
-							.includes(local),
+					row.cells.some(
+						(cell) =>
+							cell.title?.toLowerCase().includes(local) ||
+							(cell.text ?? String(cell.value))
+								.toLowerCase()
+								.includes(local),
 					)
 				);
 			})
@@ -166,7 +169,10 @@
 						{#each filtered.slice(0, limit) as row (row.id)}
 							<tr>
 								{#each row.cells as cell, i (headings[i])}
-									<td class={{ danger: cell.danger }}>
+									<td
+										title={cell.title}
+										class={{ danger: cell.danger }}
+									>
 										{#if cell.href}<a href={cell.href}>
 												{cell.text ?? cell.value}
 											</a>

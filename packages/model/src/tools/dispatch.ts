@@ -6,6 +6,7 @@ import type {
 import type {
 	ExtraTool,
 	ReplyInput,
+	ToolDisplay,
 	WorkspaceTools,
 } from '@svarness/domain';
 import { change_tools, run_change_call } from './change.ts';
@@ -175,6 +176,7 @@ function dispatch(
 	call: ToolCall,
 	input: CallInput,
 	on_tool: (name: string) => void,
+	display: ToolDisplay,
 	tools?: WorkspaceTools,
 	docs_dir?: string,
 ) {
@@ -228,8 +230,15 @@ function dispatch(
 		) &&
 		extra_tools?.find((t) => t.name === call.name && declared(t));
 
-	if (extra)
+	if (extra) {
+		const { label, expandable } = extra;
+
+		if (label?.trim()) display.label = label;
+
+		if (expandable !== undefined) display.expandable = expandable;
+
 		return run_extra(call, extra, signal, on_tool, input.full_text);
+	}
 
 	if (tools)
 		return run_tool(tools, call, signal, on_tool, context, {
@@ -288,9 +297,11 @@ export async function run_call(
 	tools?: WorkspaceTools,
 	docs_dir?: string,
 ) {
-	return {
-		result: await hooked(call, input, () =>
-			dispatch(call, input, on_tool, tools, docs_dir),
-		),
-	};
+	const display: ToolDisplay = {};
+
+	const result = await hooked(call, input, () =>
+		dispatch(call, input, on_tool, display, tools, docs_dir),
+	);
+
+	return { result, display };
 }

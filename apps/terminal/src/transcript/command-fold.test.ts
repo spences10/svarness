@@ -392,48 +392,53 @@ test.each([44, 110])(
 	},
 );
 
-test('a long MCP JSON line wraps and highlights the last field', async () => {
-	const tool = 'mcp__docs__search';
+test.each([
+	[44, 'mcp__docs__search', 'mcp__docs__search'],
+	[44, 'catalog_lookup', 'Find'],
+	[110, 'catalog_lookup', 'Find'],
+] as const)(
+	'tool JSON highlights the last field at %i columns for %s',
+	async (width, tool, command) => {
+		const output = JSON.stringify({
+			query: 'how to profile slow test files',
+			count: 42,
+		});
 
-	const output = JSON.stringify({
-		query: 'how to profile slow test files',
-		count: 42,
-	});
+		await using ui = await render_transcript({
+			width,
+			messages: [
+				{
+					role: 'assistant',
+					text: '::command(index=0)',
+					commands: [
+						{
+							command,
+							tool,
+							cwd: '',
+							status: 'done',
+							exit_code: 0,
+							output,
+						},
+					],
+				},
+			],
+		});
 
-	await using ui = await render_transcript({
-		width: 44,
-		messages: [
-			{
-				role: 'assistant',
-				text: '::command(index=0)',
-				commands: [
-					{
-						command: tool,
-						tool,
-						cwd: '',
-						status: 'done',
-						exit_code: 0,
-						output,
-					},
-				],
-			},
-		],
-	});
+		await ui.frame(command);
+		ui.ctrl('o');
+		await ui.frame('42}');
+		await ui.renderOnce();
 
-	await ui.frame(tool);
-	ui.ctrl('o');
-	await ui.frame('42}');
-	await ui.renderOnce();
+		const count = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans)
+			.find((span) => span.text === '42');
 
-	const count = ui
-		.captureSpans()
-		.lines.flatMap((line) => line.spans)
-		.find((span) => span.text === '42');
-
-	expect(count?.fg.toInts()).toEqual(
-		RGBA.fromHex(themes[0].syntax.number).toInts(),
-	);
-});
+		expect(count?.fg.toInts()).toEqual(
+			RGBA.fromHex(themes[0].syntax.number).toInts(),
+		);
+	},
+);
 
 async function export_colours(command: string, width: number) {
 	await using ui = await commands(

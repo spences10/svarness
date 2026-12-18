@@ -34,6 +34,7 @@ function tool_display(
 ) {
 	try {
 		return {
+			...(detail.label && { command: redact(detail.label) }),
 			script:
 				detail.script &&
 				redact(detail.script).slice(0, max_script_chars),
@@ -63,7 +64,8 @@ function record_telemetry(
 
 	if (
 		detail &&
-		(record.name === 'codemode' || record.name.startsWith('mcp__'))
+		(record.name === 'codemode' ||
+			(detail.expandable ?? record.name.startsWith('mcp__')))
 	)
 		append_command(reply, {
 			command: record.name,

@@ -54,7 +54,7 @@
 			label: 'Failed calls',
 			value: errors,
 			detail: worst?.errors
-				? `Most from ${worst.name} (${worst.errors})`
+				? `Most from ${worst.label ?? worst.name} (${worst.errors})`
 				: 'No failed calls',
 			danger: errors > 0,
 		},
@@ -82,6 +82,7 @@
 				!needle ||
 				[
 					f.tool_name,
+					f.label ?? '',
 					f.workspace,
 					f.session_id,
 					f.turn_id,
@@ -106,7 +107,10 @@
 			id: tool.name,
 			failed: tool.errors > 0,
 			cells: [
-				{ value: tool.name },
+				{
+					value: tool.label ?? tool.name,
+					title: tool.label ? tool.name : undefined,
+				},
 				{ value: tool.calls },
 				{
 					value: tool.errors,
@@ -156,7 +160,7 @@
 												span: f.span_id,
 											})}
 										>
-											<strong>{f.tool_name}</strong>
+											<strong>{f.label ?? f.tool_name}</strong>
 											{#if f.exit_code !== null}<span class="danger">
 													exit {f.exit_code}
 												</span>{/if}

@@ -35,6 +35,7 @@ export type ObservabilityDay = {
 
 export type ObservabilityTool = {
 	name: string;
+	label?: string;
 	calls: number;
 	errors: number;
 	p50_ms: number;
@@ -66,6 +67,7 @@ export type ObservabilityFailure = {
 	call_id: string;
 	span_id: number;
 	tool_name: string;
+	label?: string | null;
 	error_text: string;
 	exit_code: number | null;
 };

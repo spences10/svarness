@@ -308,6 +308,8 @@ export type ExtensionToolResult = {
 
 export type ExtensionTool = {
 	name: string;
+	label?: string;
+	expandable?: boolean;
 	description: string;
 	parameters: ExtensionJsonObject;
 	codemode?: 'also' | 'only';
