@@ -11,7 +11,11 @@ import {
 	recorded_drift,
 	type DriftBaseline,
 } from './drift.ts';
-import { mixed_changes, mixed_review } from './files.ts';
+import {
+	extension_package,
+	mixed_changes,
+	mixed_review,
+} from './files.ts';
 import { lowered, type SizeBaseline } from './size.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -64,7 +68,11 @@ function flag_mixed_changes() {
 	];
 
 	if (mixed_changes(changed))
-		console.warn('::warning::' + mixed_review);
+		issues.push({
+			file: changed.find(extension_package)!,
+			line: 1,
+			message: mixed_review,
+		});
 }
 
 const write_json = (

@@ -15,9 +15,9 @@ description: Use when adding, changing or locally linking an extension, changing
    reusable contract. Keep service access and rendering in the host;
    pass data, not private services. Check whether another package
    could use it without a host branch on a package name or command.
-3. For a mixed change, explain why both sides changed. Review the
-   public contract separately from its consumer. Check what happens
-   when a user installs, disables, upgrades or removes the package.
+3. Put a required host capability in a separate PR before changing its
+   consumer. Check what happens when a user installs, disables,
+   upgrades or removes the package.
 4. Run `pnpm run check:boundaries` with both trees present. Verify the
    host builds, tests and packs without `extensions/`. Run
    `node tools/checks/extension-ci.ts extensions <tarball-directory>`

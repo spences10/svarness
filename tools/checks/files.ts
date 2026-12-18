@@ -87,7 +87,7 @@ export function boundary_files(root: string) {
 }
 
 export const mixed_review =
-	'Host and extension changes: review the public API separately from the feature. See .agents/skills/extension-boundaries/SKILL.md.';
+	'Host and extension changes must be in separate PRs. See .agents/skills/extension-boundaries/SKILL.md.';
 
 export function mixed_changes(files: readonly string[]) {
 	return (

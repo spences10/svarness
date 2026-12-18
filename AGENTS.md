@@ -38,10 +38,10 @@ bundles these packages. `apps/terminal/src/extensions` is host code.
 `.svarness/extensions` contains project tooling, not distributed
 features.
 
-Use `extension-boundaries` for ownership decisions. A change touching
-both sides needs review, not automatic rejection. The mechanical
-checks live in `tools/checks/extension-boundaries.ts`; see
-`.github/workflows/ci.yml` for isolated builds.
+Use `extension-boundaries` for ownership decisions. Keep host and
+extension changes in separate PRs. `pnpm run check:boundaries` fails
+mixed changes (`tools/checks/run.ts`). See `.github/workflows/ci.yml`
+for isolated builds.
 
 ## Checks
 
