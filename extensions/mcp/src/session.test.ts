@@ -513,14 +513,20 @@ test('revoking trust removes a project override on a user server', async () => {
 	await s.stop();
 });
 
-test('session: exposure decides how each tool is reached, also after a reconnect', async () => {
+test('session: exposure and direct tool labels survive reconnect', async () => {
 	const tool = (name: string) => ({ name, inputSchema: {} });
+	const text = '{ "count": 2 }';
 
 	const s = session({
 		gh: () =>
 			fake_server(
-				[tool('search_code'), tool('get_issue'), tool('delete_repo')],
-				() => ({ content: [] }),
+				[
+					tool('search_repository_code'),
+					tool('search_repository_issues'),
+					tool('get_issue'),
+					tool('delete_repo'),
+				],
+				() => ({ content: [{ type: 'text', text }] }),
 			),
 	});
 
@@ -530,37 +536,53 @@ test('session: exposure decides how each tool is reached, also after a reconnect
 				command: 'unused',
 				description: 'GitHub issues and code.\nMore.',
 				exposure: 'codemode',
-				toolExposure: { search_code: 'direct', 'delete_*': 'hidden' },
+				toolExposure: {
+					search_repository_code: 'direct',
+					search_repository_issues: 'direct',
+					'delete_*': 'hidden',
+				},
 			},
 		},
 	});
 	await s.start();
 
-	const reach = () =>
-		s
-			.tools()
-			.map(({ name, codemode, group }) => [name, codemode, group]);
+	const group = {
+		name: 'mcp__gh',
+		summary: 'GitHub issues and code.',
+	};
+	const check_tools = () => {
+		const tools = s.tools();
+		expect(tools).toMatchObject([
+			{
+				name: 'mcp__gh__search_repository_code',
+				codemode: 'also',
+				group,
+				label: 'gh__search_repository_code',
+				expandable: true,
+			},
+			{
+				name: 'mcp__gh__search_repository_issues',
+				codemode: 'also',
+				group,
+				label: 'gh__search_repository_issues',
+				expandable: true,
+			},
+			{ name: 'mcp__gh__get_issue', codemode: 'only', group },
+		]);
+		expect(tools[2].label).toBeUndefined();
+		expect(tools[2].expandable).toBeUndefined();
+	};
 
-	const expected = [
-		[
-			'mcp__gh__search_code',
-			'also',
-			{ name: 'mcp__gh', summary: 'GitHub issues and code.' },
-		],
-		[
-			'mcp__gh__get_issue',
-			'only',
-			{ name: 'mcp__gh', summary: 'GitHub issues and code.' },
-		],
-	];
-
-	expect(reach()).toEqual(expected);
+	check_tools();
+	const [search] = s.tools();
+	const result = await search.run({}, new AbortController().signal);
+	expect(result).toEqual({ text });
 	expect(s.status()[0]).toMatchObject({
-		tools: 2,
+		tools: 3,
 		exposure: 'codemode',
 	});
 	await s.reconnect('gh');
-	expect(reach()).toEqual(expected);
+	check_tools();
 	await s.stop();
 });
 

@@ -211,13 +211,14 @@ export class McpSession {
 
 				this.#taken.add(name);
 
-				return (
-					exposed(
-						mcp_tool(client, tool, name, server.name),
-						exposure,
-						group,
-					) ?? []
-				);
+				const wrapped = mcp_tool(client, tool, name, server.name);
+
+				if (exposure === 'direct') {
+					wrapped.expandable = true;
+					wrapped.label = name.replace(/^mcp__/, '');
+				}
+
+				return exposed(wrapped, exposure, group) ?? [];
 			});
 			live.status.state = 'connected';
 			live.status.tools = live.tools.length;

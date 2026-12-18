@@ -26,6 +26,10 @@ workspace. Project servers follow `api.trusted()` and the
 `project_trust` event. [Server controls](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/servers.ts) publish live
 status in F2. `/mcp` lists servers and available commands.
 
+[Direct server calls](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/session.ts)
+have expandable results. Their labels omit the `mcp__` prefix; the
+model still uses the full tool name.
+
 [OAuth](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/oauth-store.ts) keeps sign-ins in `mcp-auth.json` by
 server name and URL. The host must provide `api.helpers.private_file`,
 `api.open_url` and `api.register_settings_group`.
