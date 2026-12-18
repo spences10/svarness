@@ -70,6 +70,23 @@ pnpm install --frozen-lockfile
 pnpm run start                # same flags, e.g. pnpm run start --demo
 ```
 
+## Install extensions
+
+Want agents to talk to each other? In a live chat, across workspaces?
+ask:
+
+> Install Agents so two agents can message each other. Add
+> Collaboration so I can join a shared room.
+
+Run `/reload`, then `/extensions` to check both packages loaded. Ask
+svarness to start two reviewers. Open `/room review` and use
+`/room invite` to add them.
+
+[Browse official extensions](https://svarness.com/extensions) for
+dictation, code navigation, MCP servers, sandboxes, questions or
+replays. Extensions are optional and install for every workspace by
+default. Ask for “this project only” to limit the installation.
+
 ## Features
 
 ### Working with code

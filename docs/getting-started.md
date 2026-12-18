@@ -76,6 +76,16 @@ workspace is a starting folder, not a sandbox.
 3. To use this selection for new sessions, run `/model default`. See
    [providers and login](providers.md) for other options.
 
+### Add an optional extension
+
+For example, to dictate into the composer, ask in chat:
+
+> Install Talk for this project only so I can dictate messages.
+
+Run `/reload`, check `/extensions`, then run [`/talk setup`](talk.md).
+See [Browse extensions](https://svarness.com/extensions) for more
+requests and the commands to run yourself.
+
 ### Make your first edit and run a test
 
 Start with a question. For example:

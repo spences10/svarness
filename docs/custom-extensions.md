@@ -1,24 +1,101 @@
 ---
-title: Custom extensions
+title: Extension guide
 description:
-  Add commands, forms, composer keys, audio, tools, skills, settings,
-  themes and sandbox providers. Inspect with /extensions and apply
-  with /reload.
+  Install official or community extensions, or write a custom
+  extension for yourself or your team.
 ---
 
-# Custom extensions
+# Extension guide
 
-An extension is a JavaScript or TypeScript file that runs as you in
-svarness. Read it before loading it. For the exact signatures in the
-running version, ask the agent to read `extension-api` with
-`svarness_docs`. It returns the
+Extensions run with your user account’s access. Review the code before
+loading an extension.
+
+## Official extensions
+
+The svarness team maintains the packages below. Install them
+separately from the CLI. In live chat, ask for what you need:
+
+> I want two agents to review a change and send findings to each
+> other. Install the extension I need for this project only.
+
+Use Agents for direct messages. Add Collaboration if you want a shared
+room where you can follow the discussion and join in.
+
+| Extension                        | npm package                                    | Ask svarness in chat                                              | After loading                                                                          |
+| -------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Agents](agents.md)              | `@svarness/agents`                             | Install Agents so background agents can message each other.       | Ask for a second reviewer, then open `/agents` to follow its work.                     |
+| [Collaboration](agents.md#rooms) | `@svarness/collaboration` + `@svarness/agents` | Install Collaboration and Agents so I can join a shared room.     | Open `/room review` and use `/room invite` to bring agents and live sessions together. |
+| [Talk](talk.md)                  | `@svarness/talk`                               | Install Talk so I can dictate messages.                           | Run `/talk setup`, then hold Space to dictate an editable draft.                       |
+| [Ask User](ask-user.md)          | `@svarness/ask-user-tool`                      | Install Ask User so the model can offer me choices in chat.       | Ask for two ways to solve a problem and pick one from a list.                          |
+| [Language servers](lsp.md)       | `@svarness/lsp`                                | Install LSP so I can find definitions and check edits for errors. | Set up a language server for your language, then ask where a symbol is used.           |
+| [MCP](mcp.md)                    | `@svarness/mcp`                                | Install MCP so my agent can use tools from my servers.            | Configure a server in `mcp.json` and check its status with `/mcp`.                     |
+| [Sandboxes](sandboxes.md)        | `@svarness/sandbox` + `@svarness/agents`       | Install Sandboxes and Agents so agents can work remotely.         | Check Docker Cloud or Daytona with `/sandbox`. Remote runs can cost money.             |
+| [Workflows](workflows.md)        | `@svarness/workflows`                          | Install Workflows so I can replay tasks and compare models.       | Run `/eval help` to see how to save a task. Live trials can cost money.                |
+
+By default, packages load in every workspace. Ask for “this project
+only” to install them in a [trusted project](trust.md) instead. The
+offline demo does not load extensions.
+
+After installation, run `/reload` in the open session, then
+`/extensions` to check what loaded and see any errors.
+
+## Install an npm extension
+
+You can also run the commands yourself in a shell. For example, to
+install Agents and Collaboration for this project only:
+
+```sh
+svarness install npm:@svarness/agents --project
+svarness install npm:@svarness/collaboration --project
+svarness list --project
+```
+
+If you use npx, replace `svarness` with `npx svarness@latest`. To
+update or remove a package, use
+`svarness update npm:@svarness/collaboration --project` or
+`svarness remove npm:@svarness/collaboration --project`.
+
+- Omit `--project` to manage personal packages. `--workspace DIR`
+  chooses a different workspace. Run `/reload` to apply changes in an
+  open session.
+- `svarness install npm:@svarness/agents@0.1.0` pins an exact version.
+  `svarness update` updates all unpinned packages in that scope.
+  Reinstall without a version to unpin. No downloads happen at
+  startup.
+- [Install and update](../packages/app/src/extensions/npm.ts) need
+  `npm` on your path. npm applies your configured release-age policy.
+  svarness skips lifecycle scripts and adds no waiting period.
+- Each package gets an isolated npm directory under
+  `extension-packages/` in the
+  [personal config folder](#load-an-extension-automatically) or
+  `.svarness/`. The
+  [installer](../packages/app/src/extensions/packages.ts) doesn't edit
+  your project's dependencies. Keep `.svarness/extension-packages/`
+  out of version control.
+- F2 → Extensions lists the package version and scope. Each entry
+  keeps its switch, settings and secrets across updates as long as its
+  package name, scope and relative path stay the same.
+
+## Community extensions
+
+Other developers can publish extensions on npm using the same
+[package format](#publish-an-npm-extension). Check the publisher and
+review the source before installing. Use the
+[same install command](#install-an-npm-extension) with the full npm
+package name.
+
+## Write a custom extension
+
+Write an extension in JavaScript or TypeScript. For the exact
+signatures in the running version, ask the agent to read
+`extension-api` with `svarness_docs`. It returns the
 [public API](../packages/domain/src/extension-api.ts) and the types it
 references. No package download or source checkout is needed. A user
 extension passes plain data to `ctx.ui`; the terminal renders it. It
 cannot mount a Svelte component, render a custom panel or register
 panel key handlers.
 
-## Ask before a shell command
+### Ask before a shell command
 
 Save this as `confirm-shell.mts` in your workspace:
 
@@ -53,43 +130,6 @@ This checks `run_command` only. For copyable rules covering file
 edits, outside writes, review-only sessions, secrets, destructive
 commands, timeouts and coding preferences, see
 [Extension examples](https://svarness.com/docs/extension-examples).
-
-## Install an npm extension
-
-Use `svarness install` with an npm registry name. These examples use a
-placeholder package; substitute the publisher's name. Review the code
-first. Extensions run with your user account's access, not in a
-sandbox.
-
-```sh
-svarness install npm:@example/review
-svarness list
-svarness update npm:@example/review
-svarness remove npm:@example/review
-```
-
-- Personal packages load in every workspace. Add `--project` to any of
-  the four commands to manage only this workspace. Project packages
-  load only after [project trust](trust.md). `--workspace DIR` chooses
-  a different workspace.
-- `svarness install npm:@example/review@1.2.3` pins an exact version.
-  `svarness update` updates all unpinned packages in that scope.
-  Reinstall without a version to unpin. No downloads happen at
-  startup.
-- [Install and update](../packages/app/src/extensions/npm.ts) need
-  `npm` on your path. npm applies your configured release-age policy.
-  svarness skips lifecycle scripts and adds no waiting period.
-- Each package gets an isolated npm directory under
-  `extension-packages/` in the
-  [personal config folder](#load-an-extension-automatically) or
-  `.svarness/`. The
-  [installer](../packages/app/src/extensions/packages.ts) doesn't edit
-  your project's dependencies. Keep `.svarness/extension-packages/`
-  out of version control.
-- Run `/reload` in an open session, then `/extensions` to check for
-  errors. F2 → Extensions lists the package version and scope. Each
-  entry keeps its switch, settings and secrets across updates as long
-  as its package name, scope and relative path stay the same.
 
 ## Publish an npm extension
 

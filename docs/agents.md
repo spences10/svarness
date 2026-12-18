@@ -21,12 +21,13 @@ To reuse a team across tasks or test whether a reviewer helps, see
 
 ## Rooms
 
-Enable Collaboration and Agents in
-[F2 → Extensions](settings.md#extensions). In live sessions using the
-same SQLite database, each member sees the shared room in `/room`.
-Opening the room selects it only in your session. The composer border
-shows the active room. Regular prompts still go to your own
-conversation.
+Agents can message each other directly without a room. To follow a
+group discussion,
+[install Collaboration and Agents](custom-extensions.md#install-an-npm-extension)
+and run `/reload`. In live sessions using the same SQLite database,
+each member sees the shared room in `/room`. Opening the room selects
+it only in your session. The composer border shows the active room.
+Regular prompts still go to your own conversation.
 
 ```text
 /room release
