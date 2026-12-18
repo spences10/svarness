@@ -1,6 +1,6 @@
-import type { ExtensionRow } from './extension-choices.svelte.ts';
 import type { ExtensionToggle } from '@svarness/domain/extension-api';
-import type { ToggleGroup } from './extension-settings.svelte.ts';
+import type { ExtensionRow } from './extension-choices.svelte.ts';
+import type { SettingsGroup } from './extension-settings.svelte.ts';
 import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';
 import {
 	extensions_section,
@@ -44,7 +44,7 @@ export type SettingsRow =
 	| typeof default_row
 	| Field
 	| typeof sandbox_row
-	| ToggleGroup
+	| SettingsGroup
 	| (ExtensionToggle & { kind: 'toggle' });
 
 export type TextRow = Extract<SettingsRow, { kind: 'text' }>;
@@ -112,19 +112,29 @@ export function settings_rows(
 	const matching = (() => {
 		if (section === 'sandbox') return sandbox_fields;
 
-		if (section)
-			return (
-				settings.extensions.groups.get(section)?.rows.map((row) => ({
+		if (section) {
+			const group = extensions.groups.get(section);
+
+			if (!group) return [];
+
+			return [
+				...group.fields,
+				...group.rows.map((row) => ({
 					...row,
 					kind: 'toggle' as const,
-				})) ?? []
-			);
+					key: `toggle:${row.key}`,
+				})),
+			];
+		}
+
+		const groups = Array.from(extensions.groups.values());
 
 		return [
 			...general,
-			...extensions.groups.values(),
+			...groups,
 			...extensions.rows,
 			...(search ? sandbox_fields : []),
+			...(search ? groups.flatMap((group) => group.fields) : []),
 		];
 	})();
 

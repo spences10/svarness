@@ -28,6 +28,7 @@ const setting_number = v.pipe(
 
 const details = {
 	key: setting_text,
+	group: v.optional(setting_text),
 	label: setting_text,
 	hint: setting_text,
 };
@@ -60,8 +61,12 @@ const setting_schema = v.union([
 	}),
 ]);
 
+export const group_key = (id: string, group: string) =>
+	`extension-group:${JSON.stringify([id, group])}`;
+
 type RowDetails = {
 	id: string;
+	group?: string;
 	key: string;
 	label: string;
 	hint: string;
@@ -72,13 +77,20 @@ export type ExtensionRow = RowDetails & { readonly value: string } & (
 		| { kind: 'text'; placeholder: string; save(value: string): void }
 	);
 
+type Save = (
+	next: string | number,
+	current: string | number,
+	update: () => void,
+) => void;
+
 function editable(
 	row: RowDetails,
 	field: Extract<
 		v.InferOutput<typeof setting_schema>,
 		{ kind: string }
 	>,
-	store?: SettingsStore,
+	saved: string | undefined,
+	save: Save,
 ) {
 	function parse(raw: string) {
 		const value = v.parse(
@@ -93,7 +105,6 @@ function editable(
 		return value;
 	}
 
-	const saved = store?.getSetting(row.key);
 	let value = $state(parse(String(field.default)));
 
 	if (saved !== undefined) {
@@ -115,8 +126,10 @@ function editable(
 			},
 			save(raw: string) {
 				const next = parse(raw);
-				store?.setSetting(row.key, String(next));
-				value = next;
+
+				save(next, value, () => {
+					value = next;
+				});
 			},
 		},
 	};
@@ -125,9 +138,12 @@ function editable(
 export function extension_choices(
 	id: string,
 	store: SettingsStore | undefined,
-	publish: (rows: readonly ExtensionRow[]) => void,
+	publish: (rows: readonly ExtensionRow[]) => () => void,
+	notify: (group: string, key: string) => void,
 ) {
 	const rows: ExtensionRow[] = [];
+	let unpublish: (() => void) | undefined;
+	let disposed = false;
 
 	function register(input: ExtensionInput<number>): () => number;
 	function register(
@@ -145,15 +161,28 @@ export function extension_choices(
 		if (rows.some((row) => row.key === key))
 			throw new Error(`Duplicate setting key: ${field.key}.`);
 
+		const group = field.group && group_key(id, field.group);
+
+		const save: Save = (next, current, update) => {
+			if (disposed) return;
+			store?.setSetting(key, String(next));
+			update();
+
+			if (group && next !== current) notify(group, field.key);
+		};
+
 		const row = {
 			id,
 			key,
-			label: `  ${field.label}`,
+			group,
+			label: group ? field.label : `  ${field.label}`,
 			hint: `${field.hint} (${id})`,
 		};
 
+		const saved = store?.getSetting(key);
+
 		if ('kind' in field) {
-			const editor = editable(row, field, store);
+			const editor = editable(row, field, saved, save);
 			rows.push(editor.row);
 
 			return editor.read;
@@ -172,8 +201,8 @@ export function extension_choices(
 				`No option matches the default for ${field.key}.`,
 			);
 
-		const saved = values.indexOf(store?.getSetting(key) ?? '');
-		let at = $state(saved < 0 ? fallback : saved);
+		const index = values.indexOf(saved ?? '');
+		let at = $state(index < 0 ? fallback : index);
 
 		rows.push({
 			...row,
@@ -183,13 +212,24 @@ export function extension_choices(
 			},
 			cycle(step) {
 				const next = (at + step + options.length) % options.length;
-				store?.setSetting(key, values[next]);
-				at = next;
+
+				save(values[next], values[at], () => {
+					at = next;
+				});
 			},
 		});
 
 		return () => values[at];
 	}
 
-	return { register, publish: () => publish([...rows]) };
+	return {
+		register,
+		publish() {
+			unpublish = publish([...rows]);
+		},
+		dispose() {
+			disposed = true;
+			unpublish?.();
+		},
+	};
 }

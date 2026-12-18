@@ -358,10 +358,54 @@ uses the default without overwriting the saved value.
 ## Live settings groups
 
 Call `api.register_settings_group(group)` during setup to add a panel
-under F2 → Sandboxes and servers. Supply a stable `key`, a `label`, a
-`hint` and `empty` text. The host calls `subscribe(publish)` after
-setup. Publish the full list of toggles on each change. Return an
+under F2 → Sandboxes and servers. Supply a `key` unique within the
+extension, a `label`, a `hint` and `empty` text. Set `group` on a
+registered choice, text or number field to that key. F2 finds the
+field by label both inside the group and from the main search.
+
+The [host](../packages/app/src/settings/extension-settings.svelte.ts)
+calls `subscribe(publish)` after setup. Call `publish(toggles, lines)`
+with the full list of toggles and optional report lines. Use
+`publish([], lines)` for a report with only editable fields. Return an
 unsubscribe function for unload.
+
+The group's optional `on_change(key)` runs once after a field's value
+changes and saves. Read the new values with the functions returned by
+`register_setting`. Failed validation leaves the report unchanged.
+
+```ts
+const prefix = api.register_setting({
+	group: 'notes',
+	key: 'prefix',
+	kind: 'text',
+	label: 'Note prefix',
+	hint: 'Text before each note.',
+	default: '',
+});
+let refresh: (() => void) | undefined;
+api.register_settings_group({
+	key: 'notes',
+	label: 'Notes',
+	hint: 'Note display.',
+	empty: 'No notes',
+	subscribe(publish) {
+		refresh = () => publish([], [`Preview: ${prefix()}Example`]);
+		refresh();
+
+		return () => {
+			refresh = undefined;
+		};
+	},
+	on_change: () => refresh?.(),
+});
+```
+
+Moving a field into a group keeps its saved value if the extension
+identity and field key stay the same. The
+[settings reader](../packages/app/src/settings/extension-choices.svelte.ts)
+looks up only extension-scoped keys. Moving a built-in preference
+requires a separate migration from that specific host key to the
+owning extension's key; matching the name does not import it.
 
 Each toggle has a stable `key`, `label`, `hint`, `value` and a
 `toggle()` function. Its optional `tone` is `muted`, `success`,

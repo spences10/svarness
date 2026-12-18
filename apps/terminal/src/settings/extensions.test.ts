@@ -1,5 +1,6 @@
 import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import type { ExtensionApi } from '@svarness/domain/extension-api';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { UserSlot } from '../extensions/user/index.ts';
 import { render_settings, settings_store } from '../test/settings.ts';
@@ -155,9 +156,7 @@ test.each([48, 120])(
 	},
 );
 
-async function jobs({ extensions }: Settings, id = file) {
-	extensions.add(id, 'Jobs', id);
-
+function registry({ extensions }: Settings) {
 	const { found } = new UserSlot({
 		auth_path: '',
 		cwd: '',
@@ -165,6 +164,169 @@ async function jobs({ extensions }: Settings, id = file) {
 	});
 
 	onTestFinished(() => found.dispose());
+
+	return found;
+}
+
+const panel = {
+	key: 'notebook',
+	label: 'Notebook',
+	hint: 'Note display.',
+	empty: 'No notes',
+};
+
+function notebook(api: ExtensionApi) {
+	const group = panel.key;
+	const display = api.register_setting({ ...mode, group });
+
+	const prefix = api.register_setting({
+		key: 'prefix',
+		group,
+		label: 'Note prefix',
+		hint: 'Before each note.',
+		kind: 'text',
+		default: '',
+		validate: (value) =>
+			value === '?' ? 'Choose a prefix.' : undefined,
+	});
+
+	const edits: string[] = [];
+	let refresh!: () => void;
+
+	api.register_settings_group({
+		...panel,
+		on_change(key) {
+			edits.push(key);
+			refresh();
+		},
+		subscribe(publish) {
+			refresh = () =>
+				publish([], [`Preview: ${prefix()}${display()}`]);
+			refresh();
+
+			return () => {};
+		},
+	});
+
+	return { edits, display, prefix };
+}
+
+test.each([48, 120])(
+	'grouped fields validate, save and refresh one report per edit at %i columns',
+	async (width) => {
+		const store = settings_store();
+		const settings = new Settings(store);
+		settings.extensions.add(file, 'Notes', file);
+		const found = registry(settings);
+		let book!: ReturnType<typeof notebook>;
+		await found.register((api) => {
+			book = notebook(api);
+		}, file);
+		const { keys, frame } = await open_extensions(settings, width);
+		expect(await frame('› ▾ Extensions')).not.toContain('Note mode');
+		await keys.typeText('notebook');
+		await frame('› Notebook');
+		keys.pressEnter();
+		expect(await frame('Settings · Notebook')).toContain(
+			'Preview: s',
+		);
+		await keys.typeText('prefix');
+		expect(await frame('› Note prefix')).not.toContain('Note mode');
+		keys.pressEnter();
+		await frame('Enter save');
+		await keys.typeText('?');
+		keys.pressEnter();
+		expect(await frame('Choose a prefix.')).toContain('Preview: s');
+		expect(book.edits).toEqual([]);
+		keys.pressBackspace();
+		await keys.typeText('tag-');
+		keys.pressEnter();
+		await frame('Preview: tag-s');
+		keys.pressEscape();
+		await frame('› Note mode');
+		keys.pressEscape();
+		await frame('› ▸ Model');
+		await keys.typeText('note mode');
+		await frame('‹ Short ›');
+		keys.pressArrow('right');
+		expect(await frame('Preview: tag-f')).toContain('‹ Full ›');
+		expect(book.edits).toEqual(['prefix', 'theme']);
+		found.dispose();
+		await frame('No matches');
+		expect(settings.extensions.groups.size).toBe(0);
+		const reopened = registry(new Settings(store));
+		await reopened.register((api) => {
+			const saved = notebook(api);
+			expect([saved.prefix(), saved.display()]).toEqual([
+				'tag-',
+				'f',
+			]);
+		}, file);
+		expect(store.getSetting('theme')).toBeUndefined();
+	},
+);
+
+test('same keys in two extensions route edits and reports to their own group', async () => {
+	const store = settings_store();
+	const settings = new Settings(store);
+	const found = registry(settings);
+	const books: ReturnType<typeof notebook>[] = [];
+
+	for (const source of [file, other])
+		await found.register((api) => {
+			books.push(notebook(api));
+		}, source);
+
+	const [first, second] = settings_rows(
+		settings,
+		undefined,
+		'note mode',
+	);
+
+	expect(first.key).not.toBe(second.key);
+
+	if (second.kind === 'extension') second.cycle(1);
+	expect(books.map((book) => book.edits)).toEqual([[], ['theme']]);
+	expect(
+		Array.from(settings.extensions.groups.values(), (g) => g.report),
+	).toEqual([['Preview: s'], ['Preview: f']]);
+	found.dispose();
+
+	if (second.kind === 'extension') second.cycle(1);
+	expect(notes(new Settings(store), file)()).toBe('s');
+	expect(notes(new Settings(store), other)()).toBe('f');
+});
+
+test('failed and stale registrations leave no group or searchable fields', async () => {
+	const settings = new Settings();
+	const found = registry(settings);
+	let retained!: ExtensionApi;
+	const group = { ...panel, subscribe: () => () => {} };
+
+	await expect(
+		found.register((api) => {
+			retained = api;
+			api.register_settings_group(group);
+			api.register_settings_group(group);
+		}, file),
+	).rejects.toThrow('Duplicate settings group');
+	expect(() => retained.register_settings_group(group)).toThrow(
+		'during setup',
+	);
+	expect(retained.register_setting(mode)()).toBe('s');
+	await expect(
+		found.register((api) => {
+			api.register_setting({ ...mode, group: panel.key });
+		}, file),
+	).rejects.toThrow('Unknown settings group');
+	expect(settings.extensions.groups.size).toBe(0);
+	expect(settings_rows(settings, undefined, 'note mode')).toEqual([]);
+});
+
+async function jobs(settings: Settings, id = file) {
+	settings.extensions.add(id, 'Jobs', id);
+
+	const found = registry(settings);
 	let images!: () => string;
 	let limit!: () => number;
 

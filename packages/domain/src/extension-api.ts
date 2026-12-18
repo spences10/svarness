@@ -270,13 +270,18 @@ export type ExtensionSettingsGroup = {
 	label: string;
 	hint: string;
 	empty: string;
+	on_change?(key: string): void | Promise<void>;
 	subscribe(
-		publish: (rows: readonly ExtensionToggle[]) => void,
+		publish: (
+			rows: readonly ExtensionToggle[],
+			report?: readonly string[],
+		) => void,
 	): () => void;
 };
 
 type SettingDetails = {
 	key: string;
+	group?: string;
 	label: string;
 	hint: string;
 };

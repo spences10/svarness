@@ -62,12 +62,6 @@
 			shown.findIndex((f) => f.key === focus.key),
 		);
 
-	let images = $derived(
-		section === 'sandbox'
-			? (settings.sandbox?.()?.report() ?? [])
-			: [],
-	);
-
 	const { Box, Input } = set_primitives(terminal_primitives());
 	const dimensions = use_dimensions();
 	let selected = $state(start());
@@ -83,6 +77,18 @@
 		shown[Math.min(selected, shown.length - 1)],
 	);
 
+	const report = $derived.by(() => {
+		if (section === 'sandbox')
+			return settings.sandbox?.()?.report() ?? [];
+
+		if (field && 'group' in field && field.group)
+			return (
+				settings.extensions.groups.get(field.group)?.report ?? []
+			);
+
+		return group?.report ?? [];
+	});
+
 	const width = $derived(Math.min(64, dimensions.width));
 	const room = $derived(Math.max(1, width - 6));
 
@@ -90,15 +96,15 @@
 
 	const hint_lines = $derived(Math.ceil(longest / room));
 
-	let image_rows = $derived(
-		images.reduce(
+	let report_rows = $derived(
+		report.reduce(
 			(sum, line) => sum + Math.ceil(line.length / room),
 			0,
 		),
 	);
 
 	let count = $derived(
-		Math.max(3, dimensions.height - (hint_lines + 8 + image_rows)),
+		Math.max(3, dimensions.height - (hint_lines + 8 + report_rows)),
 	);
 
 	let first = $derived.by(() => {
@@ -370,7 +376,7 @@
 				(field && row_hint(field, settings.database)) ||
 				(search ? 'No matches' : (group?.empty ?? ''))}
 		></text>
-		{#each images as line (line)}
+		{#each report as line, i (i)}
 			<text fg={theme.muted} content={line}></text>
 		{/each}
 		{#if error}<text fg={theme.danger} content={error}></text>{/if}

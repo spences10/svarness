@@ -267,7 +267,13 @@ export class UserExtensions {
 		if (this.signal.aborted) return;
 
 		const file = new FileRegistrations(source, this.#files);
-		const choices = this.#settings.choices(this.identity(source));
+
+		const choices = this.#settings.choices(
+			this.identity(source),
+			(run) => void this.#deliver(source, 'setting change', run),
+		);
+
+		file.cleanup.push(() => choices.dispose());
 
 		this.#starting.add(file);
 
