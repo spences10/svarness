@@ -1,7 +1,7 @@
 {
 	"name": "@svarness/talk",
 	"version": "0.1.0",
-	"description": "Voice input and the hold-Space shortcut. Configure dictation with /talk setup.",
+	"description": "Hold Space to dictate a draft or send native audio to chat. Choose a provider with /talk setup.",
 	"keywords": [
 		"svarness",
 		"svarness-extension",

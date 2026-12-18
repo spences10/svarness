@@ -4,6 +4,7 @@ import type { Recorder } from './recorder.ts';
 import { Talk } from './talk.ts';
 
 const echo: SpeechProvider = {
+	mode: 'dictation',
 	id: 'echo',
 	name: 'Echo',
 	streams: false,

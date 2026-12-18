@@ -1,46 +1,18 @@
 import type { ExtensionApi, ExtensionContext } from 'svarness';
 import { TalkInput } from './dictation.ts';
-import { talk_path } from './store.ts';
+import { talk_settings, talk_status_text } from './settings.ts';
 import { talk_setup } from './setup.ts';
-import { Talk, type TalkStatus } from './talk.ts';
+import { talk_path } from './store.ts';
+import { Talk } from './talk.ts';
 
 const talk_command_info = {
 	name: 'talk',
 	description:
-		'Dictate (hold Space) · setup, on, off, forget, status',
+		'Voice input (hold Space) · setup, on, off, forget, status',
 } as const;
 
 const talk_usage =
-	'/talk starts dictation · /talk setup · /talk on · /talk off · /talk forget · /talk status';
-
-const hold_hint = 'Hold Space to dictate; release to stop.';
-
-function talk_status_text(s: TalkStatus, error?: string) {
-	const keyed = s.key_source ? `key: ${s.key_source}` : 'no key';
-
-	let state: string;
-	let next: string;
-
-	if (!s.key_source && s.provider.key === 'required') {
-		state = 'not set up';
-		next = 'Run /talk setup.';
-	} else if (!s.enabled) {
-		state = 'off';
-		next = 'Run /talk on.';
-	} else {
-		state = 'ready';
-		next = hold_hint;
-	}
-
-	return [
-		`Talk · ${state} · ${s.provider.name} (${s.model}) · ${keyed}`,
-		`Audio goes to ${s.destination}${s.local ? ', on this machine' : ''}.`,
-		error,
-		next,
-	]
-		.filter(Boolean)
-		.join('\n');
-}
+	'/talk starts recording · /talk setup · /talk on · /talk off · /talk forget · /talk status';
 
 function talk_command(
 	args: string,
@@ -52,7 +24,8 @@ function talk_command(
 		case '': {
 			const status = talk.status();
 
-			if (!status.ready) return talk_status_text(status, talk.error);
+			if (!status.ready || (status.mode === 'native' && !ctx.audio))
+				return talk_status_text(status, ctx, talk.error);
 
 			return ctx.after_command(() => input.toggle(ctx));
 		}
@@ -61,13 +34,8 @@ function talk_command(
 			if (talk.error) throw new Error(talk.error);
 
 			return talk_setup(talk, ctx);
-		case 'on': {
-			const status = talk.enable(true);
-
-			return status.ready
-				? `Talk is on · audio goes to ${status.destination}. ${hold_hint}`
-				: talk_status_text(status);
-		}
+		case 'on':
+			return talk_status_text(talk.enable(true), ctx);
 
 		case 'off':
 			talk.enable(false);
@@ -78,7 +46,7 @@ function talk_command(
 				? `Talk is off and its stored keys were removed from ${talk.path}.`
 				: 'Talk is off. No keys were stored.';
 		case 'status':
-			return talk_status_text(talk.status(), talk.error);
+			return talk_status_text(talk.status(), ctx, talk.error);
 		default:
 			throw new Error(`Usage: ${talk_usage}`);
 	}
@@ -91,6 +59,7 @@ export default function register_talk(api: ExtensionApi) {
 
 	const input = new TalkInput(talk);
 
+	api.register_settings_group(talk_settings(talk));
 	api.register_command({
 		...talk_command_info,
 		run: (args, ctx) => talk_command(args, ctx, talk, input),

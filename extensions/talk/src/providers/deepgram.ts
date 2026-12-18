@@ -119,6 +119,7 @@ function open(
 }
 
 export const deepgram: SpeechProvider = {
+	mode: 'dictation',
 	id: 'deepgram',
 	name: 'Deepgram',
 	streams: true,

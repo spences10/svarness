@@ -1,0 +1,102 @@
+import type {
+	ExtensionSettingsGroup,
+	ExtensionToggle,
+} from 'svarness';
+import type { Talk, TalkContext, TalkStatus } from './talk.ts';
+
+function chat_target(ctx: TalkContext) {
+	const model = ctx.session?.model();
+	return (
+		[model?.provider, model?.model].filter(Boolean).join('/') ||
+		'active chat'
+	);
+}
+
+export function provider_note(s: TalkStatus, ctx?: TalkContext) {
+	if (s.mode === 'native') {
+		if (!ctx)
+			return `Send on stop · active chat, e.g. ${s.provider.example}`;
+		return ctx.audio
+			? `Send on stop · ${chat_target(ctx)}`
+			: `Unavailable · needs ${s.provider.example}`;
+	}
+
+	const key = s.key_source
+		? `key: ${s.key_source}`
+		: s.needs_key
+			? 'needs a key'
+			: 'key optional';
+	return [
+		s.provider.streams ? 'Live draft' : 'Draft on stop',
+		s.destination + (s.local ? ' (local)' : ''),
+		s.model,
+		key,
+	].join(' · ');
+}
+
+export function talk_status_text(
+	s: TalkStatus,
+	ctx: TalkContext,
+	error?: string,
+) {
+	const native = s.mode === 'native';
+	let state = 'ready';
+	let next = native
+		? 'Uses chat sign-in. Hold Space to record; release sends audio directly to chat.'
+		: 'Hold Space to dictate; release to stop.';
+
+	if (!native && s.needs_key) {
+		state = 'not set up';
+		next = 'Run /talk setup.';
+	} else if (!s.enabled) {
+		state = 'off';
+		next = 'Run /talk on.';
+	} else if (native && !ctx.audio) {
+		state = 'unavailable';
+		next = s.unavailable;
+	}
+
+	const target = native ? chat_target(ctx) : provider_note(s);
+	return [
+		`Talk · ${state} · ${s.provider.name} · ${target}`,
+		error,
+		next,
+	]
+		.filter(Boolean)
+		.join('\n');
+}
+
+function provider_toggle(talk: Talk, s: TalkStatus): ExtensionToggle {
+	const hint =
+		s.mode === 'native'
+			? 'Uses chat sign-in. Check /talk status for availability.'
+			: 'Configure with /talk setup.';
+	return {
+		key: s.provider.id,
+		label: s.provider.name,
+		hint: `${provider_note(s)}. ${hint}`,
+		value: !s.enabled ? 'Off' : s.ready ? 'On' : 'Needs setup',
+		toggle() {
+			if (talk.error) throw new Error(talk.error);
+			if (s.enabled) talk.enable(false);
+			else talk.setup({ provider: s.provider.id });
+		},
+	};
+}
+
+export function talk_settings(talk: Talk): ExtensionSettingsGroup {
+	return {
+		key: 'providers',
+		label: 'Talk providers',
+		hint: 'Select one provider or turn it off. Use /talk setup for endpoints, models and keys.',
+		empty: 'No Talk providers.',
+		subscribe(publish) {
+			const update = () =>
+				publish(
+					talk.providers().map((s) => provider_toggle(talk, s)),
+				);
+			update();
+			return talk.subscribe(update);
+		},
+	};
+}
