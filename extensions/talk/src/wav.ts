@@ -1,4 +1,42 @@
-import { sample_rate } from './provider.ts';
+import { sample_rate, type SpeechSession } from './provider.ts';
+
+export function wav_session(
+	send: (
+		audio: Uint8Array<ArrayBuffer>,
+		signal: AbortSignal,
+	) => Promise<void>,
+	on_error?: (message: string) => void,
+): SpeechSession {
+	const chunks: Uint8Array[] = [];
+	const controller = new AbortController();
+
+	return {
+		send(pcm) {
+			chunks.push(pcm);
+		},
+		async finish() {
+			const pcm = Buffer.concat(chunks);
+			chunks.length = 0;
+			if (!pcm.byteLength || controller.signal.aborted) return;
+
+			try {
+				await send(wav(pcm), controller.signal);
+			} catch (error) {
+				if (controller.signal.aborted) return;
+				if (!on_error) throw error;
+				on_error(
+					error instanceof Error
+						? error.message
+						: 'Transcription failed.',
+				);
+			}
+		},
+		cancel() {
+			chunks.length = 0;
+			controller.abort();
+		},
+	};
+}
 
 export function wav(
 	pcm: Uint8Array,
