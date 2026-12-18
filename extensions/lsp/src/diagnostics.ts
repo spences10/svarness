@@ -1,4 +1,3 @@
-import type { DiagnosticCounts } from 'svarness';
 import { format_diagnostics, format_incomplete } from './format.ts';
 import type { LspSession } from './session.ts';
 
@@ -80,9 +79,7 @@ export async function check_files(
 	return results.filter(Boolean);
 }
 
-export function diagnostic_counts(
-	checks: readonly FileCheck[],
-): DiagnosticCounts {
+export function diagnostic_counts(checks: readonly FileCheck[]) {
 	const counts = {
 		files: checks.length,
 		found: 0,

@@ -280,6 +280,22 @@ test('the report names changed files that have a server and checks them', async 
 	expect(report?.sections.details).not.toContain('notes.md');
 });
 
+test('the report keeps nested fences in diagnostics literal', async () => {
+	const message = 'before\n````ts\n```\n````\nafter';
+	const { s } = session(
+		{ '/w/a.ts': 'x' },
+		fake_client(() => [{ range, message, severity: 1 }]),
+	);
+	const report = await report_changes(s, ['a.ts'], signal);
+
+	expect(report?.summary).toBe(
+		'Diagnostics · 1 file · 1 with diagnostics',
+	);
+	expect(report?.sections.details).toBe(
+		`/w/a.ts: 1 diagnostic(s)\n  3:5 error: ${message}`,
+	);
+});
+
 test('the report has nothing to say for files without a server', async () => {
 	const { s, created } = session({});
 
@@ -296,9 +312,11 @@ test('the report has nothing to say for files without a server', async () => {
 test('the report mentions a missing server once, then stays quiet', async () => {
 	const { s } = missing_server();
 
-	expect(
-		(await report_changes(s, ['a.ts'], signal))?.sections.warnings[0],
-	).toContain('was not found on PATH');
+	const report = await report_changes(s, ['a.ts'], signal);
+	expect(report?.summary).toBe('Diagnostics · 1 file · 1 failed');
+	expect(report?.sections.warnings[0]).toContain(
+		'was not found on PATH',
+	);
 	expect(await report_changes(s, ['a.ts'], signal)).toBeUndefined();
 });
 
@@ -330,6 +348,9 @@ test('an unavailable server counts each path and has one explanation in both rep
 
 	const tool = summarize(await check_files(offline_session(), paths));
 
+	expect(report?.summary).toBe(
+		'Diagnostics · 4 files · 1 clean · 3 failed',
+	);
 	expect(report?.counts).toMatchObject({
 		files: 4,
 		clean: 1,
@@ -368,6 +389,9 @@ test('quiet failures still count alongside ordered results and other unavailable
 		signal,
 	);
 
+	expect(report?.summary).toBe(
+		'Diagnostics · 7 files · 1 with diagnostics · 1 clean · 4 failed · 1 incomplete',
+	);
 	expect(report?.counts).toEqual({
 		files: 7,
 		found: 1,

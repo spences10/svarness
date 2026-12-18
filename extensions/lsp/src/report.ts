@@ -20,8 +20,18 @@ export async function report_changes(
 	if (signal.aborted || checks.every((check) => check.quiet))
 		return undefined;
 
-	return {
-		counts: diagnostic_counts(checks),
-		sections: diagnostic_sections(checks),
-	};
+	const counts = diagnostic_counts(checks);
+	const { files: total, found, clean, failed, incomplete } = counts;
+	const summary = [
+		'Diagnostics',
+		`${total} ${total === 1 ? 'file' : 'files'}`,
+		found && `${found} with diagnostics`,
+		clean && `${clean} clean`,
+		failed && `${failed} failed`,
+		incomplete && `${incomplete} incomplete`,
+	]
+		.filter(Boolean)
+		.join(' · ');
+
+	return { summary, counts, sections: diagnostic_sections(checks) };
 }

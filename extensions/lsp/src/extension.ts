@@ -11,10 +11,12 @@ export default function register_lsp(api: HarnessApi) {
 	api.on('files_changed', async ({ files }, { signal }) => {
 		const report = await report_changes(session, files, signal);
 
-		if (report)
-			return api.helpers.diagnostics_report(
-				report.counts,
-				report.sections,
-			);
+		if (!report) return;
+		const { summary, counts, sections } = report;
+
+		return (
+			api.helpers.change_report?.({ summary, ...sections }) ??
+			api.helpers.diagnostics_report(counts, sections)
+		);
 	});
 }

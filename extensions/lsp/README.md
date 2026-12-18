@@ -23,8 +23,12 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 
 The [entry](https://github.com/spences10/svarness/blob/main/extensions/lsp/src/extension.ts) registers navigation and diagnostics
 tools, checks changed files and stops servers on disposal. The
-[report](https://github.com/spences10/svarness/blob/main/extensions/lsp/src/report.ts) passes counts, details and warnings to
-`api.helpers.diagnostics_report`. See [LSP](https://github.com/spences10/svarness/blob/main/docs/lsp.md) for
+[report](https://github.com/spences10/svarness/blob/main/extensions/lsp/src/report.ts)
+counts files with diagnostics, clean files, failed checks and incomplete
+checks separately. It sends the summary, literal details and warnings to
+`api.helpers.change_report`. On older hosts the entry passes counts and
+sections to `api.helpers.diagnostics_report`. See
+[LSP](https://github.com/spences10/svarness/blob/main/docs/lsp.md) for
 server setup.
 
 After building, `npm test` runs unit tests and an [offline CLI

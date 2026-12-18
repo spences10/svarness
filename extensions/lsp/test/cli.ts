@@ -75,7 +75,7 @@ await test('LSP tools and changed-file diagnostics follow the extension switch',
 			'lsp_document_symbols',
 		]);
 		assert.equal(requests[1].last, 'a number');
-		assert.match(text, /1 file · 1 with diagnostics/);
+		assert.match(text, /Diagnostics · 1 file · 1 with diagnostics/);
 		assert.match(
 			text,
 			/a.ts: 1 diagnostic\(s\)\s+1:3 error \[fake\]: bad/,
@@ -95,14 +95,16 @@ await test('LSP tools and changed-file diagnostics follow the extension switch',
 		const { text, requests } = turn(cwd, ...args);
 		assert.deepEqual(requests[0].names, []);
 		assert.equal(readFileSync(join(cwd, 'a.ts'), 'utf8'), 'ERROR');
-		assert.doesNotMatch(text, /Language server diagnostics/);
+		assert.doesNotMatch(text, /Diagnostics ·/);
 	};
 
 	without();
 	check();
 	using db = new DatabaseSync(join(cwd, 'state.db'));
 	const key = 'extension:' + entry;
-	db.prepare("INSERT INTO settings(key, value) VALUES (?, 'off')").run(key);
+	db.prepare(
+		"INSERT INTO settings(key, value) VALUES (?, 'off')",
+	).run(key);
 	without('-e', entry);
 	db.prepare('DELETE FROM settings WHERE key = ?').run(key);
 	check();
