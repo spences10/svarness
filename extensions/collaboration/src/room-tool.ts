@@ -1,5 +1,6 @@
 import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
 import type { RoomHost } from './types.ts';
+import type { ActivityReference } from './worker-activity.ts';
 
 export type RoomToolDefinition = Omit<ExtensionTool, 'run'> & {
 	run: (
@@ -7,6 +8,7 @@ export type RoomToolDefinition = Omit<ExtensionTool, 'run'> & {
 		session: string,
 		args: ExtensionJsonObject,
 		signal: AbortSignal,
+		reference?: ActivityReference,
 	) => unknown;
 };
 

@@ -43,6 +43,16 @@ or click a row to see its task and spawn call when available. Esc goes
 back. Reading the tree does not consume mail or start a model turn.
 The tree shows the current team, not saved history or usage totals.
 
+## Share a delegated turn’s activity
+
+When a task supplies an opaque `activity_ref`, the coordinator can pass
+it to `agent_spawn`. The [scheduler](https://github.com/spences10/svarness/blob/main/extensions/agents/src/scheduler.ts)
+tracks only that first turn. The local `agents:activity` event carries
+`ref`, a unique `run` ID and `state`: `started`, then `finished`, `failed` or
+`stopped`. No agent name or message is included. A finished turn does
+not verify a task. Queued work that never runs, follow-ups and nested
+workers emit nothing. Switching sessions or unloading ends reporting.
+
 ## Delegate a direct message
 
 Ask “Have greeter say hi here and directly to session A.” The coordinator

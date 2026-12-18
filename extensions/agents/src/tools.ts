@@ -45,6 +45,7 @@ const spawn_schema = (
 		tools: v.optional(v.array(v.picklist(agent_tools))),
 		workspace: v.optional(text_schema),
 		session_send_to: v.optional(peer_id),
+		activity_ref: v.optional(v.string()),
 	});
 
 const reply_parameter = string(
@@ -216,6 +217,11 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 					description:
 						'Your tools it keeps beyond reading: write (file edits), shell, views, recall, extensions. Default: all.',
 				},
+				...(team.activity && {
+					activity_ref: string(
+						'Opaque activity reference supplied by the task. Shares the first turn’s start and outcome, not the agent name or task text.',
+					),
+				}),
 				...(team.delegate && {
 					session_send_to: string(
 						'Full live session ID delegated to this agent for direct messages. Gives only this agent session_send for that destination.',
@@ -226,7 +232,11 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 			required: ['name', 'task'],
 		},
 		spawn_schema(team.support.agent_tools),
-		async ({ session_send_to, ...spec }, signal, call) => {
+		async (
+			{ session_send_to, activity_ref, ...spec },
+			signal,
+			call,
+		) => {
 			if (!choices && (spec.model || spec.thinking))
 				throw new Error(
 					'This session cannot choose a model for an agent.',
@@ -239,7 +249,13 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 			const send = session_send_to
 				? team.delegate?.(spec.name, session_send_to)
 				: undefined;
-			const agent = await team.open({ ...spec, call }, signal, send);
+			const activity = activity_ref
+				? team.activity?.(activity_ref)
+				: undefined;
+			const agent = await team.open({ ...spec, call }, signal, {
+				send,
+				activity,
+			});
 
 			return [
 				`Agent ${agent.name} is ${agent.status}${place_text(agent, team.managed)}.`,

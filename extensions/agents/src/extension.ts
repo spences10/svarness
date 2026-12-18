@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { ExtensionAgentHost, ExtensionApi } from 'svarness';
 import { delegation_feed } from './delegation-feed.ts';
 import { PeerInbox } from './peer-inbox.ts';
@@ -15,7 +16,11 @@ export function agent_argument(args: string) {
 export default function register(
 	api: Pick<
 		ExtensionApi,
-		'register_agents' | 'register_command' | 'on_dispose'
+		| 'register_agents'
+		| 'register_command'
+		| 'on_dispose'
+		| 'on'
+		| 'events'
 	> & {
 		helpers: Pick<ExtensionApi['helpers'], 'redact'>;
 	},
@@ -23,6 +28,11 @@ export default function register(
 	const roots = new Map<ExtensionAgentHost, Team>();
 	let inbox: PeerInbox | undefined;
 	const lifetime = new AbortController();
+	let session: AbortSignal | undefined;
+
+	api.on('session_start', ({ signal }) => {
+		session = signal;
+	});
 
 	function current() {
 		for (const [host, team] of roots)
@@ -63,6 +73,24 @@ export default function register(
 			const team = new Team(host, support);
 			roots.set(host, team);
 			team.on_dispose = () => roots.delete(host);
+			team.activity = (ref) => {
+				const active = session;
+				const run = randomUUID();
+				let started = false;
+
+				return (state) => {
+					if (
+						!active ||
+						active.aborted ||
+						lifetime.signal.aborted ||
+						!host.current?.()
+					)
+						return;
+					if (state === 'started') started = true;
+					if (started)
+						api.events.emit('agents:activity', { ref, run, state });
+				};
+			};
 			team.delegate = (agent, to) => {
 				if (!inbox || !host.current?.())
 					throw new Error('No active session for peer messaging.');

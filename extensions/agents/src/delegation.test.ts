@@ -160,8 +160,15 @@ function registered_provider() {
 	let provider!: ExtensionAgentProvider;
 	let command!: ExtensionSlashCommand;
 	let unload!: () => void;
+	const emit = vi.fn();
+	const session = new AbortController();
 
 	register({
+		events: { emit, on: vi.fn() },
+		on: vi.fn((event, listener) => {
+			if (event === 'session_start')
+				listener({ signal: session.signal });
+		}),
 		helpers: {
 			redact: (text) => text.replaceAll('synthetic-secret', '***'),
 		},
@@ -180,8 +187,129 @@ function registered_provider() {
 		unload();
 	});
 
-	return { provider, command, unload };
+	return { provider, command, unload, emit, session };
 }
+
+function activity_team(script: Script) {
+	const { provider, emit, session } = registered_provider();
+	const host = scripted_host(script, 1);
+	host.current = () => true;
+	const team = provider.create(host);
+	onTestFinished(() => team.dispose());
+	const tool = team.tools().find((t) => t.name === 'agent_spawn')!;
+
+	return {
+		emit,
+		session,
+		team,
+		host,
+		spawn: (name: string, activity_ref?: string) =>
+			tool.run(
+				{
+					name,
+					task: 'Private instruction',
+					...(activity_ref && { activity_ref }),
+				},
+				signal,
+			),
+	};
+}
+
+test('activity is opt-in, bound to the first delegated turn, and carries no worker data', async () => {
+	const { emit, spawn, team } = activity_team(
+		async () => 'private result',
+	);
+	await spawn('personal');
+	await team.wait(['personal'], 1000, signal);
+	expect(emit).not.toHaveBeenCalled();
+
+	for (const name of ['first', 'second']) {
+		await spawn(name, 'opaque');
+		await team.wait([name], 1000, signal);
+		team.send(name, 'Private follow-up');
+		await team.wait([name], 1000, signal);
+	}
+
+	const first = emit.mock.calls[0][1].run;
+	const second = emit.mock.calls[2][1].run;
+	expect(first).not.toBe(second);
+	expect(emit.mock.calls).toEqual(
+		[first, second].flatMap((run) => [
+			['agents:activity', { ref: 'opaque', run, state: 'started' }],
+			['agents:activity', { ref: 'opaque', run, state: 'finished' }],
+		]),
+	);
+});
+
+test('stopped queued work stays silent and started turns distinguish stop from failure', async () => {
+	const { emit, spawn, team } = activity_team(
+		async ({ name }, _tools, active) => {
+			if (name === 'error') throw new Error('private failure');
+			await new Promise<void>((resolve) =>
+				active.addEventListener('abort', () => resolve(), {
+					once: true,
+				}),
+			);
+			return 'stopped';
+		},
+	);
+	await spawn('busy', 'active');
+	await spawn('waiting', 'cancelled');
+	team.stop('waiting');
+	await spawn('error', 'failure');
+	expect(emit).toHaveBeenCalledOnce();
+	team.stop('busy');
+	await team.wait(['error'], 1000, signal);
+	expect(
+		emit.mock.calls.map(([, event]) => [event.ref, event.state]),
+	).toEqual([
+		['active', 'started'],
+		['active', 'stopped'],
+		['failure', 'started'],
+		['failure', 'failed'],
+	]);
+});
+
+test('an inactive team cannot emit a start or an orphaned finish after resume', async () => {
+	const pending = Promise.withResolvers<string>();
+	const { host, spawn, team, emit } = activity_team(
+		async () => pending.promise,
+	);
+	host.current = () => false;
+	await spawn('lead', 'opaque');
+	host.current = () => true;
+	pending.resolve('done');
+	await team.wait(undefined, 1000, signal);
+	expect(emit).not.toHaveBeenCalled();
+});
+
+test('a nested spawn cannot opt in and a switched session receives no late outcome', async () => {
+	const pending = Promise.withResolvers<string>();
+	const { emit, spawn, team, session } = activity_team(
+		async () => pending.promise,
+	);
+	await spawn('lead', 'opaque');
+	const workers = (team as Team).workers('lead')!;
+	const nested = workers
+		.tools()
+		.find((t) => t.name === 'agent_spawn')!;
+	expect(nested.parameters.properties).not.toHaveProperty(
+		'activity_ref',
+	);
+	await nested.run(
+		{ name: 'nested', task: 'private', activity_ref: 'hidden' },
+		signal,
+	);
+	session.abort();
+	pending.resolve('done');
+	await team.wait(['lead'], 1000, signal);
+	await team.wait(['lead'], 1000, signal);
+	expect(emit).toHaveBeenCalledOnce();
+	expect(emit.mock.calls[0][1]).toMatchObject({
+		ref: 'opaque',
+		state: 'started',
+	});
+});
 
 function tree_command() {
 	vi.useFakeTimers();

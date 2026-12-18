@@ -4,6 +4,7 @@ import { participant_targets } from './participants.ts';
 import { plan_tool_names, plan_tools } from './plan-tools.ts';
 import { manage_rooms } from './room-manager.ts';
 import type { RoomHost, RoomRecord } from './types.ts';
+import { worker_activity } from './worker-activity.ts';
 
 const room_command_info = {
 	name: 'room',
@@ -75,9 +76,13 @@ export default function register_collaboration(api: ExtensionApi) {
 			host ? participant_targets(host, command, only, signal) : [],
 	};
 
+	const activity = worker_activity();
+	api.events.on('agents:activity', (event) => {
+		if (host) activity.receive(host, event);
+	});
 	api.register_messaging({ mentions, connect });
 	api.register_tool_source(plan_tool_names, () =>
-		host ? plan_tools(host) : [],
+		host ? plan_tools(host, activity.reference) : [],
 	);
 	api.on_dispose(() => {
 		clearInterval(timer);

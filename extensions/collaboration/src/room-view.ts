@@ -210,6 +210,14 @@ export function channel_label(
 	if (open && post.metadata?.owner)
 		return 'Open · ' + question_label(room, post) + ' · ' + time;
 	const delivery = results.length ? 'Addressed' : 'Passive';
+	if (!post.metadata && post.reply_to && !results.length && !open)
+		return [
+			preview(post),
+			'@' + post.author,
+			'Reply',
+			delivery,
+			time,
+		].join(' · ');
 	if (post.metadata?.report)
 		return [
 			'@' + post.author,
