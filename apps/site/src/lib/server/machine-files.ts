@@ -72,6 +72,7 @@ export function sitemap() {
 		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
 		sitemap_entry('/'),
 		sitemap_entry('/about'),
+		sitemap_entry('/extensions'),
 		sitemap_entry('/changelog'),
 		sitemap_entry('/docs'),
 		...docs.map((doc) => sitemap_entry(doc_path(doc.slug))),

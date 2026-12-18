@@ -143,8 +143,7 @@
 			{@render entry('Do the work.')}
 			<div>
 				<p>
-					svarness is an open-source, <a
-						href={doc_path('custom-extensions')}
+					svarness is an open-source, <a href={resolve('/extensions')}
 						>extensible AI coding agent</a
 					>
 					for your terminal. Ask it to fix a failing test. Open the
@@ -237,8 +236,9 @@
 			<div>
 				<p>
 					Describe the command you want in chat. For example, try
-					asking for a <a href={doc_path('custom-extensions')}
-						>personal extension</a
+					asking for a <a
+						href={doc_path('custom-extensions') +
+							'#write-a-custom-extension'}>personal extension</a
 					> you can use across projects:
 				</p>
 				<blockquote

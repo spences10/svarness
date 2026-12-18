@@ -49,6 +49,13 @@ const pages: PaletteEntry[] = [
 		href: '/docs',
 	},
 	{
+		label: chrome_copy.extensions,
+		detail: 'Browse and install',
+		kind: 'page',
+		icon: 'terminal',
+		href: '/extensions',
+	},
+	{
 		label: chrome_copy.changelog,
 		detail: 'Releases',
 		kind: 'page',

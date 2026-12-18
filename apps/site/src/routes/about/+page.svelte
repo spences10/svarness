@@ -108,7 +108,10 @@
 			command.
 		</p>
 		<p>
-			<a href={doc_path('custom-extensions')}>Write an extension</a>
+			<a
+				href={doc_path('custom-extensions') +
+					'#write-a-custom-extension'}>Write an extension</a
+			>
 			or ask the agent to build one. It can look up the API for the version
 			you’re running. Keep personal extensions in your config or share one
 			with your team in <code>.svarness/extensions/</code>. Project

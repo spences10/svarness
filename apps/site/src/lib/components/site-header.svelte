@@ -20,6 +20,11 @@
 	const sections = [
 		{ path: '/docs', label: chrome_copy.docs, current: 'location' },
 		{
+			path: '/extensions',
+			label: chrome_copy.extensions,
+			current: 'page',
+		},
+		{
 			path: '/changelog',
 			label: chrome_copy.changelog,
 			current: 'page',
@@ -67,7 +72,8 @@
 				<a
 					class={[
 						'relative',
-						section.path === '/about' && 'max-[60rem]:hidden',
+						section.path === '/about' && 'max-[65rem]:hidden',
+						section.path === '/changelog' && 'max-[38rem]:hidden',
 					]}
 					href={resolve(section.path)}
 					aria-current={active ? section.current : undefined}
@@ -81,7 +87,7 @@
 					{/if}
 				</a>
 			{/each}
-			<a class="max-[42rem]:hidden" href={site.repository}
+			<a class="max-[47rem]:hidden" href={site.repository}
 				>{chrome_copy.github} <Icon name="external" size={14} /></a
 			>
 		</nav>

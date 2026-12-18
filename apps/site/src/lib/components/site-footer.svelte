@@ -14,6 +14,12 @@
 		>
 			<li><a href={resolve('/about')}>About</a></li>
 			<li>
+				<a href={resolve('/extensions')}>{chrome_copy.extensions}</a>
+			</li>
+			<li>
+				<a href={resolve('/changelog')}>{chrome_copy.changelog}</a>
+			</li>
+			<li>
 				<a href={site.repository}>{chrome_copy.footer.source}</a>
 			</li>
 			<li><a href={site.npm}>{chrome_copy.npm}</a></li>
