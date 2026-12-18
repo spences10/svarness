@@ -7,6 +7,7 @@ import {
 } from './plan-change.ts';
 import { room_plan } from './plan.ts';
 import { recruitment_definitions } from './recruitment.ts';
+import { report_fields, shared_report } from './report.ts';
 import {
 	field,
 	member_room,
@@ -230,9 +231,7 @@ async function report_task(
 		);
 	const report = report_kinds.find((kind) => kind === args.status);
 	if (!report) throw new Error('Choose a report status.');
-	let text = required_text(args.summary, 'summary');
-	if (report === 'verified' || args.evidence !== undefined)
-		text += '\nEvidence: ' + required_text(args.evidence, 'evidence');
+	const { text, shared } = shared_report(args, report);
 	const change: PlanChange = {
 		kind: 'task',
 		item: task.id,
@@ -240,6 +239,7 @@ async function report_task(
 		depends: task.depends,
 		report,
 		based_on: task.version,
+		shared,
 	};
 	if (args.notify !== undefined)
 		change.notify = member_id(room, args.notify);
@@ -309,6 +309,7 @@ const plan_definitions: RoomToolDefinition[] = [
 				status: { type: 'string', enum: report_kinds },
 				summary: field('Finding or blocker and next step.'),
 				evidence: field('Checks or sources; required for verified.'),
+				...report_fields,
 				notify: field(
 					'Optional member ID for a directed request or handoff.',
 				),

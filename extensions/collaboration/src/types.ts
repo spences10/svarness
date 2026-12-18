@@ -34,6 +34,7 @@ export type PlanChange = {
 	report?: (typeof report_kinds)[number];
 	notify?: string;
 	based_on?: string;
+	shared?: ('files' | 'checks')[];
 };
 
 export type PlanEdit = { base?: string; change: PlanChange };
