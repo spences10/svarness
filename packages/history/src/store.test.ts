@@ -5,7 +5,12 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { max_image_bytes, open_history } from './index.ts';
+import {
+	expired_sessions,
+	max_image_bytes,
+	open_history,
+	trim_undo_data,
+} from './index.ts';
 
 function drop_agents(db: Database) {
 	db.exec('DROP TABLE team_mail');
@@ -736,6 +741,11 @@ test('a version 5 database upgrades to agent sessions, keeps its sessions and ma
 	expect(history.agents('w', 'c').map((a) => a.name)).toEqual([
 		'reviewer',
 	]);
+	history.save_agent('w', 'a1', 'worker', 'check', [
+		{ role: 'user', text: 'review the patch' },
+	]);
+	history.remove('w', 'c');
+	expect(history.saved_agent('w', 'worker')).toBeUndefined();
 
 	const columns = (db: typeof fresh) =>
 		db
@@ -817,7 +827,7 @@ test('saving an agent again replaces its transcript and keeps its link', () => {
 	expect(history.list('w').map((s) => s.id)).toEqual(['c']);
 });
 
-test('an agent needs a saved coordinator that is not itself an agent, and an id that is not another session', () => {
+test('an agent needs a saved parent and cannot replace a session or change parents', () => {
 	const { db, history } = coordinator_with_agents();
 	using _ = db;
 	const m = [{ role: 'user', text: 'x' }] as const;
@@ -828,8 +838,9 @@ test('an agent needs a saved coordinator that is not itself an agent, and an id 
 	expect(() => history.save_agent('other', 'c', 'b', 'n', m)).toThrow(
 		'Coordinator session not found.',
 	);
-	expect(() => history.save_agent('w', 'a1', 'b', 'n', m)).toThrow(
-		'An agent cannot have agents.',
+	history.save_agent('w', 'a1', 'b', 'n', m);
+	expect(() => history.save_agent('w', 'b', 'a1', 'n', m)).toThrow(
+		'not an agent of this session',
 	);
 	expect(() => history.save_agent('w', 'c', 'c', 'n', m)).toThrow(
 		'its own coordinator',
@@ -846,6 +857,43 @@ test('an agent needs a saved coordinator that is not itself an agent, and an id 
 		'not an agent of this session',
 	);
 	expect(history.agents('w', 'c')).toHaveLength(2);
+});
+
+test('retention keeps the entire tree of a recent, pinned or open worker', () => {
+	const { db, history } = coordinator_with_agents();
+	using _ = db;
+
+	const edit: ChatMessage = {
+		role: 'assistant',
+		text: 'done',
+		changes: [
+			{ path: 'x', status: 'applied', before: 'a', after: 'b' },
+		],
+	};
+
+	history.save('w', 'c', [edit]);
+	history.save('w', 'a1', [edit]);
+	history.save_agent('w', 'a1', 'worker', 'tester', [edit]);
+	db.exec("UPDATE sessions SET updated = 1 WHERE id <> 'worker'");
+	const now = Date.now();
+	const worker = { workspace: 'w', id: 'worker' };
+	expect(expired_sessions(db, 1, now)).toEqual([]);
+	db.exec('UPDATE sessions SET updated = 1');
+	expect(expired_sessions(db, 1, now, [worker])).toEqual([]);
+	expect(trim_undo_data(db, 1, now, [worker])).toBe(0);
+	history.save_pins('w', 'worker', [
+		{ source: 'git_status', args: {} },
+	]);
+	expect(expired_sessions(db, 1, now)).toEqual([]);
+	expect(trim_undo_data(db, 1, now)).toBe(0);
+	history.save_pins('w', 'worker', []);
+	const other = { workspace: 'other', id: 'worker' };
+	expect(
+		expired_sessions(db, 1, now, [other])
+			.map((s) => s.id)
+			.sort(),
+	).toEqual(['a1', 'a2', 'c', 'worker']);
+	expect(trim_undo_data(db, 1, now, [other])).toBe(3);
 });
 
 test('search_messages includes agent sessions and labels hits with the agent name', () => {
@@ -869,6 +917,16 @@ test('deleting a coordinator deletes its agents, their messages and search entri
 	history.save_agent('w', 'c2', 'b1', 'reviewer', [
 		{ role: 'user', text: 'zebra again' },
 	]);
+
+	let parent = 'a1';
+
+	for (let i = 0; i < 12; i++) {
+		const id = 'worker-' + i;
+		history.save_agent('w', parent, id, 'reviewer', [
+			{ role: 'user', text: 'zebra nested' },
+		]);
+		parent = id;
+	}
 
 	expect(history.remove('w', 'c')).toBe(true);
 	expect(history.remove('w', 'c')).toBe(false);

@@ -23,9 +23,18 @@ const panel_hidden = read_sql(
 	new URL('./migrations/008-panel-hidden.sql', import.meta.url),
 );
 
-export const mailbox_schema = read_sql(
+const mailbox_schema = read_sql(
 	new URL('./migrations/010-mailbox.sql', import.meta.url),
 );
+
+const agent_descendants = read_sql(
+	new URL('./migrations/011-agent-descendants.sql', import.meta.url),
+);
+
+export const history_schema =
+	read_sql(new URL('./schema.sql', import.meta.url)) +
+	mailbox_schema +
+	agent_descendants;
 
 export const migrations: Migration[] = [
 	{ version: 4, sql: session_pins },
@@ -40,4 +49,5 @@ export const migrations: Migration[] = [
 		),
 	},
 	{ version: 10, sql: mailbox_schema },
+	{ version: 11, sql: agent_descendants },
 ];

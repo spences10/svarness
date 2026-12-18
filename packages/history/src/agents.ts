@@ -60,13 +60,10 @@ export function open_agents(
 
 				if (id === coordinator)
 					throw new Error('An agent is not its own coordinator.');
-				const parent = link.get(workspace, coordinator);
 
-				if (!parent)
+				if (!link.get(workspace, coordinator))
 					throw new Error('Coordinator session not found.');
 
-				if (parent.agent_of !== null)
-					throw new Error('An agent cannot have agents.');
 				const stored = link.get(workspace, id);
 
 				if (stored && stored.agent_of !== coordinator)

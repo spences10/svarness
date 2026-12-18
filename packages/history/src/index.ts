@@ -14,18 +14,15 @@ import {
 	type WidgetRecord,
 } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
-import { apply_schema, read_sql } from '@svarness/sqlite';
+import { apply_schema } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
 import { open_branches } from './branches.ts';
 import { open_mailbox } from './mailbox.ts';
-import { mailbox_schema, migrations } from './migrations.ts';
+import { history_schema, migrations } from './migrations.ts';
 import { open_model_selection } from './model-selection.ts';
 import { open_pins } from './pins.ts';
 import { open_search, type SessionSummary } from './search.ts';
 import { open_titles, type Title } from './titles.ts';
-
-const history_schema =
-	read_sql(new URL('./schema.sql', import.meta.url)) + mailbox_schema;
 
 export { open_channels } from './channels.ts';
 
@@ -282,7 +279,7 @@ function restored_message(row: StoredMessage): ChatMessage {
 }
 
 export function open_history(db: Database) {
-	apply_schema(db, 'history', 10, history_schema, migrations);
+	apply_schema(db, 'history', 11, history_schema, migrations);
 
 	const titles = open_titles(db);
 	const finder = open_search(db);
