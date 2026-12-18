@@ -82,6 +82,66 @@ test('the saved mailbox follows its coordinator, not a workspace neighbour or a 
 	});
 });
 
+test('reopening keeps same-named workers and saved results under their immediate parent', () => {
+	with_database((store, db) => {
+		store.save('w', 'root', [user('coordinate')]);
+
+		for (const lead of ['api', 'docs']) {
+			const id = lead + '-worker';
+			store.save_agent('w', 'root', lead, lead, [user('lead')]);
+			store.save_agent(
+				'w',
+				lead,
+				id,
+				'reviewer',
+				[user(lead)],
+				lead + '-call',
+			);
+			store.save_agent('w', lead, id, 'reviewer', [
+				user(lead),
+				answer('done'),
+			]);
+			store.mailbox.save('w', lead, {
+				id: 'm1',
+				time: 1,
+				from: 'reviewer',
+				to: 'coordinator',
+				kind: 'result',
+				text: lead,
+				deliveries: [{ recipient: 'coordinator', outcome: 'inbox' }],
+			});
+		}
+
+		using other = open_database(db.filename);
+		const restored = open_history(other);
+		expect(restored.agents('w', 'root').map((a) => a.id)).toEqual([
+			'api',
+			'docs',
+		]);
+		expect(restored.mailbox.load('w', 'root')).toEqual([]);
+
+		for (const lead of ['api', 'docs']) {
+			const id = lead + '-worker';
+			expect(restored.agents('w', lead)).toMatchObject([
+				{ id, name: 'reviewer', call: lead + '-call' },
+			]);
+			expect(restored.saved_agent('w', id)?.parent).toBe(lead);
+			expect(restored.load('w', id)).toEqual([
+				user(lead),
+				answer('done'),
+			]);
+			expect(restored.mailbox.load('w', lead)).toMatchObject([
+				{ id: 'm1', text: lead, deliveries: [{ outcome: 'inbox' }] },
+			]);
+		}
+
+		restored.remove('w', 'api');
+		expect(restored.mailbox.load('w', 'api')).toEqual([]);
+		expect(restored.load('w', 'api-worker')).toBeUndefined();
+		expect(restored.load('w', 'docs-worker')).toHaveLength(2);
+	});
+});
+
 test('append preserves existing turn and message rows, including irregular turn boundaries', () => {
 	with_database((store, db) => {
 		const history = [

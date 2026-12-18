@@ -64,7 +64,11 @@ const wait_schema = v.object({
 });
 
 const stop_schema = v.object({ name: name_schema });
-const read_schema = v.object({ id: text_schema });
+const mailbox_scopes = ['parent', 'workers'] as const;
+const read_schema = v.object({
+	id: text_schema,
+	scope: v.optional(v.picklist(mailbox_scopes)),
+});
 
 const post_schema = (
 	agent_post_kinds: ExtensionAgentSupport['post_kinds'],
@@ -104,17 +108,37 @@ function full_text(
 	);
 }
 
-const read_tool = (team: Team) =>
+const read_tool = (team: Team, name?: string) =>
 	checked_tool(
 		team_tool_names.read,
 		'Read a team message by ID, including saved history. Returns its full text, reply link and delivery outcomes.',
 		{
-			properties: { id: string('The id, e.g. m3.') },
+			properties: {
+				id: string('The id, e.g. m3.'),
+				...(name && {
+					scope: {
+						type: 'string',
+						enum: mailbox_scopes,
+						description:
+							'Use parent for your coordinator and siblings, workers for your own agents. IDs are local to each team.',
+					},
+				}),
+			},
 			required: ['id'],
 		},
 		read_schema,
-		({ id }) => {
-			const mail = team.mailbox.get(id);
+		({ id, scope }) => {
+			const parent =
+				scope !== 'workers' ? team.mailbox.get(id) : undefined;
+			const worker =
+				name && scope !== 'parent'
+					? team.workers(name)?.mailbox.get(id)
+					: undefined;
+			if (parent && worker)
+				throw new Error(
+					`Both mailboxes contain ${id}. Choose scope parent or workers.`,
+				);
+			const mail = parent ?? worker;
 
 			if (!mail) throw new Error(`There is no message ${id}.`);
 
@@ -122,7 +146,10 @@ const read_tool = (team: Team) =>
 		},
 	);
 
-const place_text = (agent: { branch?: string; sandbox?: string }) => {
+const place_text = (
+	agent: { branch?: string; sandbox?: string },
+	managed: boolean,
+) => {
 	if (agent.sandbox) {
 		return ` in a ${agent.sandbox} sandbox, for untrusted code or a network policy. Your keys never enter it. Changes come back on branch ${agent.branch} when it is stopped`;
 	}
@@ -130,7 +157,9 @@ const place_text = (agent: { branch?: string; sandbox?: string }) => {
 	if (agent.branch)
 		return ` in a worktree, on branch ${agent.branch}`;
 
-	return ' on this machine, in this checkout';
+	return managed
+		? ' in your current workspace'
+		: ' on this machine, in this checkout';
 };
 
 function workspace_parameter(team: Team): JsonObject {
@@ -145,9 +174,9 @@ function workspace_parameter(team: Team): JsonObject {
 	if (places.length < 2) return {};
 
 	const described = [
-		'here (default): this checkout.',
+		'here (default): your current workspace.',
 		team.worktrees &&
-			'worktree: a git worktree of its own on branch agents/<name>, so its edits do not touch this checkout; its extension tools are left out.',
+			'worktree: a git worktree with its own branch, so its edits do not touch this checkout; its extension tools are left out.',
 		sandboxes.length &&
 			`A sandbox provider id: ${team.sandbox_text} Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
 		'When an agent in a worktree or sandbox finishes with commits, svarness opens a pull request for its branch when it can, and otherwise asks the user whether to merge it; you are told which. Do not merge or push the branch yourself.',
@@ -198,7 +227,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 			const agent = await team.open({ ...spec, call }, signal);
 
 			return [
-				`Agent ${agent.name} is ${agent.status}${place_text(agent)}.`,
+				`Agent ${agent.name} is ${agent.status}${place_text(agent, team.managed)}.`,
 				...agent.notes,
 			].join('\n');
 		},
@@ -207,7 +236,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 const wait_tool = (team: Team) =>
 	checked_tool(
 		team_tool_names.wait,
-		`Wait for a message, question or result from an agent. Returns early, empty, when none of them is running or at the timeout. Messages it returns are not delivered again.`,
+		`Wait for a message, question or result from an agent. Returns empty at the timeout or when the selected agents and their workers have no pending work. Messages it returns are not delivered again.`,
 		{
 			properties: {
 				names: {
@@ -276,7 +305,7 @@ export function coordinator_tools(
 				return `Stopping ${name}.`;
 			},
 		),
-		read_tool(team),
+		...(!team.managed ? [read_tool(team)] : []),
 	];
 }
 
@@ -287,7 +316,7 @@ export function agent_own_tools(
 	return [
 		checked_tool(
 			'post',
-			`You are agent ${JSON.stringify(name)}. Your final reply goes to the coordinator, not to other agents. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
+			`You are agent ${JSON.stringify(name)}. Your final reply goes to your immediate coordinator. Use post with that team, agent_send with your own workers. Summarise worker findings for your coordinator. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
 			{
 				properties: {
 					kind: {
@@ -318,6 +347,6 @@ export function agent_own_tools(
 					: `Sent ${mail.kind} ${mail.id} to ${mail.to}.`;
 			},
 		),
-		read_tool(team),
+		read_tool(team, name),
 	];
 }

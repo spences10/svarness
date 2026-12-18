@@ -1,11 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import type {
 	ExtensionAgent as Agent,
+	AgentSpec,
+	AgentWorkspace,
 	ExtensionAgentHost,
 	ExtensionAgentSupport,
-	AgentWorkspace,
-	AgentSpec,
-	Post,
 	Mail,
+	Post,
 } from 'svarness';
 import { BranchDesk } from './branch-desk.ts';
 import { CoordinatorInbox } from './coordinator-inbox.ts';
@@ -13,9 +14,30 @@ import { FailureNotices } from './failure-notices.ts';
 import { finished_text } from './failure-text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { Mailbox, notify_coordinator } from './mailbox.ts';
+import { Scheduler } from './scheduler.ts';
 import { agent_own_tools, coordinator_tools } from './tools.ts';
 
+type Manager = { team: Team; name: string };
+
 export class Team {
+	readonly #manager?: Manager;
+	readonly #scheduler: Scheduler;
+	readonly #children = new Map<string, Team>();
+	readonly #opening = new Map<
+		AbortController,
+		{ name: string; done: Promise<void> }
+	>();
+	readonly #prefix: string;
+	#closing?: Promise<void>;
+
+	get managed() {
+		return !!this.#manager;
+	}
+
+	workers(name: string) {
+		return this.#children.get(name);
+	}
+
 	get agents() {
 		return this.#options.agents;
 	}
@@ -40,7 +62,13 @@ export class Team {
 	constructor(
 		options: ExtensionAgentHost,
 		support: ExtensionAgentSupport,
+		manager?: Manager,
 	) {
+		this.#manager = manager;
+		this.#scheduler = manager
+			? manager.team.#scheduler
+			: new Scheduler(() => this.limit);
+		this.#prefix = manager ? randomUUID().slice(0, 8) + '-' : '';
 		this.support = support;
 		this.#options = options;
 		this.mailbox = new Mailbox(options.mail_history);
@@ -91,16 +119,17 @@ export class Team {
 	}
 
 	live_sandboxes(): Set<string> {
-		return new Set(
-			this.agents
-				.filter(
-					(agent) =>
-						agent.sandbox &&
-						!agent.result &&
-						agent.workspace_error === undefined,
-				)
-				.map((agent) => agent.name),
-		);
+		const live = new Set<string>();
+		for (const agent of this.agents)
+			if (
+				agent.sandbox &&
+				!agent.result &&
+				agent.workspace_error === undefined
+			)
+				live.add(this.#prefix + agent.name);
+		for (const team of this.#children.values())
+			for (const key of team.live_sandboxes()) live.add(key);
+		return live;
 	}
 
 	agent(name: string) {
@@ -123,15 +152,23 @@ export class Team {
 		if (place === 'here') return this.#add(spec);
 		const opener = this.#opener(place);
 		this.#check(spec);
-		const workspace = await opener(spec.name.trim());
+		const name = spec.name.trim();
+		const controller = new AbortController();
+		const { promise, resolve } = Promise.withResolvers<void>();
+		this.#opening.set(controller, { name, done: promise });
+		let workspace: AgentWorkspace | undefined;
 
 		try {
+			workspace = await opener(this.#prefix + name);
+			controller.signal.throwIfAborted();
 			signal?.throwIfAborted();
-
 			return this.#add(spec, workspace);
 		} catch (error) {
-			await workspace.close().catch(() => {});
+			await workspace?.close().catch(() => {});
 			throw error;
+		} finally {
+			this.#opening.delete(controller);
+			resolve();
 		}
 	}
 
@@ -183,6 +220,17 @@ export class Team {
 			{ ...spec, name },
 			this.child_tools(name),
 			workspace,
+			(host) => {
+				const workers = new Team(host, this.support, {
+					team: this,
+					name,
+				});
+				this.#children.set(name, workers);
+				return {
+					tools: workers.tools(host.models),
+					dispose: () => workers.dispose(),
+				};
+			},
 		);
 
 		if (workspace)
@@ -317,6 +365,21 @@ export class Team {
 		this.#inbox.detach();
 	}
 
+	// An idle lead can still be woken by a result from its workers.
+	#busy(from?: ReadonlySet<string>): boolean {
+		return this.agents.some((agent) => {
+			if (from && !from.has(agent.name)) return false;
+			const workers = this.#children.get(agent.name);
+			return (
+				agent.active ||
+				this.#scheduler.finishing(agent) ||
+				agent.status === 'queued' ||
+				this.#failures.awaiting(agent) ||
+				(agent.accepts_messages && workers && workers.#busy())
+			);
+		});
+	}
+
 	wait(
 		names: readonly string[] | undefined,
 		ms: number,
@@ -325,24 +388,30 @@ export class Team {
 		for (const name of names ?? []) this.#named(name);
 		const from = names?.length ? new Set(names) : undefined;
 
-		const idle = () =>
-			!this.agents.some(
-				(agent) =>
-					(!from || from.has(agent.name)) &&
-					(agent.active ||
-						agent.status === 'queued' ||
-						this.#failures.awaiting(agent)),
-			);
-
-		return this.#inbox.wait(from, idle, ms, signal);
+		const mail = this.#inbox.wait(
+			from,
+			() => !this.#busy(from),
+			ms,
+			signal,
+		);
+		const parent = this.#manager?.team.agent(this.#manager.name);
+		return parent && mail instanceof Promise
+			? this.#scheduler.waiting(parent, mail, signal)
+			: Promise.resolve(mail);
 	}
 
 	stop(name: string) {
+		for (const [controller, opening] of this.#opening) {
+			if (opening.name !== name) continue;
+			controller.abort();
+			if (!this.agent(name)) return;
+		}
 		this.#named(name).stop();
 		this.#start();
 	}
 
 	stop_all() {
+		for (const controller of this.#opening.keys()) controller.abort();
 		for (const agent of this.agents) agent.stop();
 		this.#start();
 	}
@@ -352,11 +421,18 @@ export class Team {
 		this.#start();
 	}
 
-	dispose() {
+	dispose(): Promise<void> {
+		if (this.#closing) return this.#closing;
 		this.#disposed = true;
-
+		for (const controller of this.#opening.keys()) controller.abort();
 		for (const agent of this.agents) agent.dispose();
 		this.detach();
+		this.#closing = Promise.all([
+			this.#branches.drain(),
+			...this.agents.map((agent) => agent.closed),
+			...Array.from(this.#opening.values(), ({ done }) => done),
+		]).then(() => undefined);
+		return this.#closing;
 	}
 
 	#named(name: string) {
@@ -369,17 +445,18 @@ export class Team {
 
 	#start() {
 		if (this.#disposed) return;
-		let room = this.limit - this.running;
-
-		for (const agent of this.agents) {
-			if (room <= 0) break;
-
-			if (agent.status !== 'queued') continue;
-			room -= 1;
-			void agent.run().then(() => this.#ran(agent));
+		for (const agent of this.agents) this.#queue(agent);
+		const manager = this.#manager;
+		if (manager) {
+			const owner = manager.team.agent(manager.name);
+			if (owner) manager.team.#queue(owner);
 		}
-
 		this.#inbox.recheck();
+	}
+
+	#queue(agent: Agent) {
+		if (!this.#disposed)
+			this.#scheduler.queue(agent, () => this.#ran(agent));
 	}
 
 	#ran(agent: Agent) {

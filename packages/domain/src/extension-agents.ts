@@ -1,14 +1,14 @@
 import type {
-	ExtensionJson,
-	ExtensionTool,
-} from './extension-api.js';
-import type {
 	AgentStatus,
 	Mail,
 	MailOutcome,
-	agent_tools,
 	agent_post_kinds,
+	agent_tools,
 } from './agents.js';
+import type {
+	ExtensionJson,
+	ExtensionTool,
+} from './extension-api.js';
 import type {
 	PeerLetter,
 	SessionPeer,
@@ -129,7 +129,12 @@ export type ExtensionAgentHost = {
 		spec: AgentSpec,
 		tools: ExtensionTool[],
 		workspace?: AgentWorkspace,
+		bind?: (child: ExtensionAgentHost) => {
+			tools: ExtensionTool[];
+			dispose(): Promise<void>;
+		},
 	): ExtensionAgent;
+	models?(): string;
 	open_workspace?: (name: string) => Promise<AgentWorkspace>;
 	sandboxes?: {
 		providers(): readonly string[];

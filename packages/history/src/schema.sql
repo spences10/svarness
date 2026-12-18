@@ -23,11 +23,6 @@ CREATE INDEX sessions_recent
 CREATE INDEX sessions_agents
     ON sessions (workspace, agent_of);
 
-CREATE TRIGGER sessions_agents_delete AFTER DELETE ON sessions BEGIN
-    DELETE FROM sessions
-    WHERE workspace = old.workspace AND agent_of = old.id;
-END;
-
 CREATE TABLE turns (
     id INTEGER PRIMARY KEY,
     workspace TEXT NOT NULL,
@@ -66,4 +61,3 @@ CREATE TRIGGER message_fts_update AFTER UPDATE ON messages BEGIN
     VALUES ('delete', old.id, old.text);
     INSERT INTO message_fts (rowid, text) VALUES (new.id, new.text);
 END;
-

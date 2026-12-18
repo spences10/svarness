@@ -1,0 +1,368 @@
+import type {
+	ExtensionAgent as Agent,
+	ExtensionAgentSupport,
+	ExtensionTool,
+	ExtensionAgentHost as Host,
+	Mail,
+} from 'svarness';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { BranchDesk } from './branch-desk.ts';
+import { Team } from './team.ts';
+
+const support: ExtensionAgentSupport = {
+	coordinator: 'coordinator',
+	everyone: 'all',
+	system: 'system',
+	agent_tools: ['write', 'shell', 'views', 'recall', 'extensions'],
+	post_kinds: ['status', 'message', 'question'],
+	peer_names: {
+		list: 'session_list',
+		send: 'session_send',
+		inbox: 'session_inbox',
+	},
+	peer_text_limit: 1500,
+	delivered_text: (mail) => `${mail.id} ${mail.text}`,
+	with_commands: (text) => text,
+};
+
+function coordinator_queue(): Host['coordinator'] {
+	const queued = new Set<Mail>();
+	return {
+		get pending() {
+			return Array.from(queued, (mail) => ({ mail }));
+		},
+		deliver: (mail) => void queued.add(mail),
+		interrupt: () => queued.clear(),
+		detach: () => [],
+		take(matches) {
+			const ready = [...queued].filter((m) => !matches || matches(m));
+			for (const mail of ready) queued.delete(mail);
+			return ready;
+		},
+	};
+}
+
+type Script = (
+	agent: Agent,
+	tools: ExtensionTool[],
+	signal: AbortSignal,
+	input: string,
+) => Promise<string>;
+
+// The provider owns scheduling and routing. This host only executes the scripted turns.
+function scripted_host(
+	script: Script,
+	slots: number,
+	open_workspace?: Host['open_workspace'],
+): Host {
+	const agents: Agent[] = [];
+	return {
+		agents,
+		limit: () => slots,
+		coordinator: coordinator_queue(),
+		open_workspace,
+		create(spec, tools, workspace, bind) {
+			const workers = scripted_host(script, slots, open_workspace);
+			const child = bind?.(workers);
+			const controller = new AbortController();
+			const { promise: closed, resolve } =
+				Promise.withResolvers<void>();
+			let status: Agent['status'] = 'queued';
+			let input = spec.task;
+			let text = '';
+			const dispose = () => {
+				if (controller.signal.aborted) return;
+				controller.abort();
+				if (status !== 'failed') status = 'stopped';
+				void Promise.resolve(child?.dispose())
+					.then(() => workspace?.close())
+					.then(() => resolve());
+			};
+			const agent: Agent = {
+				...spec,
+				notes: [],
+				closed,
+				prompt_branch: false,
+				dismissed: false,
+				get status() {
+					if (status === 'idle' && workers.coordinator.pending.length)
+						return 'queued';
+					return status;
+				},
+				get active() {
+					return status === 'running';
+				},
+				get finished() {
+					return controller.signal.aborted;
+				},
+				get accepts_messages() {
+					return !controller.signal.aborted;
+				},
+				get report() {
+					return { text };
+				},
+				get error() {
+					return status === 'failed' ? text : undefined;
+				},
+				deliver(message, _mail, receipt) {
+					if (this.finished) return false;
+					input = message;
+					status = 'queued';
+					receipt?.('steer');
+					return true;
+				},
+				async run() {
+					status = 'running';
+					try {
+						text = await script(
+							agent,
+							[...tools, ...(child?.tools ?? [])],
+							controller.signal,
+							workers.coordinator.take()[0]?.text ?? input,
+						);
+						if (status === 'running') status = 'idle';
+					} catch (error) {
+						text = String(error);
+						status = 'failed';
+						dispose();
+					}
+				},
+				stop: dispose,
+				finish: dispose,
+				dispose,
+			};
+			agents.push(agent);
+			return agent;
+		},
+	};
+}
+
+function setup_team(
+	script: Script,
+	slots = 1,
+	open?: Host['open_workspace'],
+) {
+	const team = new Team(scripted_host(script, slots, open), support);
+	onTestFinished(() => team.dispose());
+	return team;
+}
+
+const signal = new AbortController().signal;
+
+test.each([1, 2])(
+	'two leads route same-named workers independently at concurrency %i',
+	async (slots) => {
+		const team = setup_team(
+			async ({ name, task }, tools, active, input) => {
+				const invoke = async (
+					tool: string,
+					args: Parameters<ExtensionTool['run']>[0],
+				) => {
+					const matches = tools.filter((t) => t.name === tool);
+					expect(matches).toHaveLength(1);
+					const result = await matches[0].run(args, active);
+					expect(result.is_error, result.text).toBeFalsy();
+					return result.text;
+				};
+				if (name === 'reviewer') {
+					if (input !== task) return `checked ${input}`;
+					await invoke('post', {
+						kind: 'question',
+						text: `question ${task}`,
+					});
+					return 'waiting';
+				}
+				await invoke('post', {
+					kind: 'status',
+					text: 'Reviewing ' + name,
+				});
+				await invoke('agent_spawn', { name: 'reviewer', task: name });
+				const wait = () =>
+					invoke('agent_wait', {
+						names: ['reviewer'],
+						timeout_seconds: 1,
+					});
+				const question = await wait();
+				expect(question).toContain(`question ${name}`);
+				await invoke('agent_send', {
+					reply_to: 'm1',
+					message: `answer ${name}`,
+				});
+				let result = await wait();
+				if (!result.includes('checked')) result = await wait();
+				expect(result).toContain(`answer ${name}`);
+				expect(
+					await invoke('agent_read', { id: 'm1', scope: 'workers' }),
+				).toContain(`question ${name}`);
+				const initial = await invoke('agent_read', {
+					id: 'm1',
+					scope: 'parent',
+				});
+				expect(initial).toContain('Reviewing api');
+				return `summary ${name}`;
+			},
+			slots,
+		);
+		for (const name of ['api', 'ui'])
+			team.spawn({ name, task: name });
+		const reports: Mail[] = [];
+		while (reports.length < 2) {
+			const next = await team.wait(undefined, 1000, signal);
+			expect(next.length).toBeGreaterThan(0);
+			reports.push(...next);
+		}
+		expect(reports.map((m) => m.text).sort()).toEqual([
+			'summary api',
+			'summary ui',
+		]);
+		expect(
+			team.mailbox.messages.filter((m) => m.kind !== 'status'),
+		).toHaveLength(2);
+		expect(await team.wait(undefined, 1000, signal)).toEqual([]);
+	},
+);
+
+test('waiting on an idle lead waits for its worker and returns only the summary', async () => {
+	const work = Promise.withResolvers<string>();
+	const team = setup_team(async ({ name }, tools, active, input) => {
+		if (name === 'worker') return work.promise;
+		if (input === 'checked') return 'summary';
+		await tools
+			.find((t) => t.name === 'agent_spawn')!
+			.run({ name: 'worker', task: 'check' }, active);
+		return 'delegated';
+	});
+	team.spawn({ name: 'lead', task: 'delegate' });
+	const wait = () => team.wait(['lead'], 1000, signal);
+	expect(await wait()).toMatchObject([{ text: 'delegated' }]);
+	expect(team.agent('lead')?.status).toBe('idle');
+	const next = wait();
+	work.resolve('checked');
+	expect(await next).toMatchObject([
+		{ from: 'lead', text: 'summary' },
+	]);
+	expect(await wait()).toEqual([]);
+});
+
+test('only the immediate lead receives a failed worker result', async () => {
+	const team = setup_team(async ({ name }, tools, active) => {
+		if (name === 'worker') throw new Error('worker failure');
+		const find = (name: string) =>
+			tools.find((t) => t.name === name)!;
+		await find('agent_spawn').run(
+			{ name: 'worker', task: 'fail' },
+			active,
+		);
+		const result = await find('agent_wait').run({}, active);
+		expect(result.text).toContain('worker failure');
+		return 'lead handled failure';
+	});
+	team.spawn({ name: 'lead', task: 'handle' });
+	const result = await team.wait(undefined, 1000, signal);
+	expect(result.map((m) => m.text)).toEqual(['lead handled failure']);
+	expect(team.workers('lead')!.mailbox.messages).toHaveLength(1);
+});
+
+test('stopping a waiting parent cancels a worker and lets the queued sibling run', async () => {
+	const started = Promise.withResolvers<void>();
+	const team = setup_team(async ({ name }, tools, active) => {
+		if (name === 'sibling') return 'sibling ready';
+		if (name === 'slow') {
+			started.resolve();
+			await new Promise<void>((resolve) =>
+				active.addEventListener('abort', () => resolve(), {
+					once: true,
+				}),
+			);
+			return 'cancelled';
+		}
+		await tools
+			.find((t) => t.name === 'agent_spawn')!
+			.run({ name: 'slow', task: 'hold' }, active);
+		await tools.find((t) => t.name === 'agent_wait')!.run({}, active);
+		return 'should not be posted';
+	});
+	team.spawn({ name: 'lead', task: 'delegate' });
+	await started.promise;
+	team.spawn({ name: 'sibling', task: 'go' });
+	expect(team.agent('sibling')?.status).toBe('queued');
+	team.stop('lead');
+	const result = await team.wait(undefined, 1000, signal);
+	expect(result.map((m) => m.text)).toEqual(['sibling ready']);
+	expect(team.workers('lead')!.agent('slow')?.status).toBe('stopped');
+});
+
+test('shutdown drains late workspace opens and returns them once without starting a turn', async () => {
+	const opening =
+		Promise.withResolvers<
+			Awaited<ReturnType<NonNullable<Host['open_workspace']>>>
+		>();
+	const close = vi.fn(async () => ({
+		branch: 'topic',
+		commits: 0,
+		kept: false,
+		diffstat: '',
+	}));
+	const team = setup_team(
+		async () => 'ready',
+		1,
+		() => opening.promise,
+	);
+	const lead = team.spawn({ name: 'lead', task: 'lead' });
+	await team.wait(undefined, 1000, signal);
+	const child = team.workers('lead')!;
+	const start = child.open({
+		name: 'worker',
+		workspace: 'worktree',
+		task: 'work',
+	});
+	team.stop('lead');
+	opening.resolve({ branch: 'topic', close });
+	await expect(start).rejects.toThrow();
+	await lead.closed;
+	expect(close).toHaveBeenCalledOnce();
+	expect(child.agents).toHaveLength(0);
+});
+
+test('an older host can ignore the binding and keep flat agent tools', async () => {
+	const host = scripted_host(
+		async (_agent, tools) => tools.map((t) => t.name).join(','),
+		1,
+	);
+	const create = host.create;
+	host.create = (spec, tools, place) => create(spec, tools, place);
+	const team = new Team(host, support);
+	onTestFinished(() => team.dispose());
+	team.spawn({ name: 'solo', task: 'one job' });
+	const [result] = await team.wait(undefined, 1000, signal);
+	expect(result.text).toBe('post,agent_read');
+});
+
+test('branch operations drain before the parent workspace closes', async () => {
+	const publish = Promise.withResolvers<{ ok: true; text: string }>();
+	const host = scripted_host(async () => '', 1);
+	const worker = host.create({ name: 'check', task: 'task' }, []);
+	const desk = new BranchDesk(
+		{ publish: () => publish.promise, merge: vi.fn() },
+		vi.fn(),
+		() => true,
+	);
+	const arrived = desk.arrived({
+		...worker,
+		prompt_branch: true,
+		result: {
+			kept: true,
+			branch: 'branch',
+			commits: 1,
+			diffstat: '',
+		},
+	});
+	const closed = vi.fn();
+	const drain = desk.drain().then(closed);
+	await new Promise<void>((resolve) => queueMicrotask(resolve));
+	expect(closed).not.toHaveBeenCalled();
+	publish.resolve({ ok: true, text: 'Published' });
+	await Promise.all([drain, arrived]);
+	expect(closed).toHaveBeenCalledOnce();
+	worker.dispose();
+});

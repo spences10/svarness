@@ -1,5 +1,5 @@
-import type { ExtensionAgent as Agent } from 'svarness';
 import type {
+	ExtensionAgent as Agent,
 	BranchLanding,
 	BranchOutcome,
 	BranchPort,
@@ -7,13 +7,8 @@ import type {
 } from 'svarness';
 import { branch_outcome_text } from './branch-review.ts';
 
-const tried = (outcome: Promise<BranchOutcome>) =>
-	outcome.catch((error): BranchOutcome => ({
-		ok: false,
-		reason: error instanceof Error ? error.message : String(error),
-	}));
-
 export class BranchDesk {
+	readonly #in_flight = new Set<Promise<BranchOutcome>>();
 	readonly #port?: BranchPort;
 	readonly #tell: (text: string) => void;
 	readonly #open: () => boolean;
@@ -31,6 +26,28 @@ export class BranchDesk {
 		this.#ask = ask;
 	}
 
+	// Keep the parent checkout alive for Git operations, not pending UI prompts.
+	drain() {
+		return Promise.allSettled(this.#in_flight);
+	}
+
+	async #run(
+		operation: Promise<BranchOutcome>,
+	): Promise<BranchOutcome> {
+		this.#in_flight.add(operation);
+		try {
+			return await operation;
+		} catch (error) {
+			return {
+				ok: false,
+				reason:
+					error instanceof Error ? error.message : String(error),
+			};
+		} finally {
+			this.#in_flight.delete(operation);
+		}
+	}
+
 	async arrived(agent: Agent) {
 		const { result } = agent;
 		const port = this.#port;
@@ -44,7 +61,7 @@ export class BranchDesk {
 			return;
 
 		agent.branch_state = { phase: 'publishing' };
-		const published = await tried(port.publish(result));
+		const published = await this.#run(port.publish(result));
 
 		if (published.ok)
 			return this.#landed(agent, 'published', published.text);
@@ -73,7 +90,7 @@ export class BranchDesk {
 		if (!merge || !this.#open()) return this.#landed(agent, 'kept');
 
 		agent.branch_state = { phase: 'merging' };
-		const merged = await tried(port.merge(result));
+		const merged = await this.#run(port.merge(result));
 
 		if (merged.ok) this.#landed(agent, 'merged', merged.text);
 		else this.#landed(agent, 'kept', merged.reason);

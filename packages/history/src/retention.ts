@@ -4,23 +4,19 @@ export type SessionRef = { workspace: string; id: string };
 
 const ms_per_day = 24 * 60 * 60 * 1000;
 
-const unpinned = `(s.pins_json IS NULL OR s.pins_json IN ('', '[]'))`;
-
-const same = (a: SessionRef, b: SessionRef) =>
-	a.workspace === b.workspace && a.id === b.id;
-
-function spared(db: Database, keep: readonly SessionRef[]) {
-	const coordinator = db.prepare<
-		{ agent_of: string | null },
-		[string, string]
-	>('SELECT agent_of FROM sessions WHERE workspace = ? AND id = ?');
-
-	return keep.flatMap((k) => {
-		const parent = coordinator.get(k.workspace, k.id)?.agent_of;
-
-		return parent ? [k, { workspace: k.workspace, id: parent }] : [k];
-	});
-}
+// Keep open and pinned sessions and their ancestors. For whole-session
+// expiry, a recent descendant also keeps the tree; undo ages separately.
+const spared = `WITH RECURSIVE kept(workspace, id) AS (
+	SELECT json_extract(value, '$.workspace'), json_extract(value, '$.id')
+	FROM json_each(?)
+	UNION
+	SELECT workspace, id FROM sessions
+	WHERE pins_json NOT IN ('', '[]') OR updated >= ?
+	UNION
+	SELECT s.workspace, s.agent_of FROM kept k JOIN sessions s
+		ON s.workspace = k.workspace AND s.id = k.id
+	WHERE s.agent_of IS NOT NULL
+)`;
 
 export function expired_sessions(
 	db: Database,
@@ -30,24 +26,21 @@ export function expired_sessions(
 ): SessionRef[] {
 	if (!(days > 0)) return [];
 
-	const stale = db.prepare<SessionRef, [number]>(`
-		SELECT s.workspace, s.id FROM sessions s
-		WHERE s.agent_of IS NULL AND s.updated < ?1 AND ${unpinned}
-			AND NOT EXISTS (
-				SELECT 1 FROM sessions a
-				WHERE a.workspace = s.workspace AND a.agent_of = s.id AND a.updated >= ?1
-			)`);
-
-	const agents = db.prepare<SessionRef, [string, string]>(
-		'SELECT workspace, id FROM sessions WHERE workspace = ? AND agent_of = ?',
-	);
-
-	const kept = spared(db, keep);
-
-	return stale
-		.all(now - days * ms_per_day)
-		.filter((s) => !kept.some((k) => same(k, s)))
-		.flatMap((s) => [s, ...agents.all(s.workspace, s.id)]);
+	// Return every removed id so callers can clear per-session telemetry.
+	return db
+		.prepare<
+			SessionRef,
+			[string, number]
+		>(`${spared}, expired(workspace, id) AS (
+			SELECT s.workspace, s.id FROM sessions s
+			LEFT JOIN kept k ON k.workspace = s.workspace AND k.id = s.id
+			WHERE s.agent_of IS NULL AND k.id IS NULL
+			UNION ALL
+			SELECT s.workspace, s.id FROM expired e JOIN sessions s
+				ON s.workspace = e.workspace AND s.agent_of = e.id
+		)
+		SELECT workspace, id FROM expired`)
+		.all(JSON.stringify(keep), now - days * ms_per_day);
 }
 
 type StoredParts = {
@@ -78,35 +71,26 @@ export function trim_undo_data(
 
 	const rows = db
 		.prepare<
-			{
-				id: number;
-				parts_json: string;
-				workspace: string;
-				session: string;
-			},
-			[number]
+			{ id: number; parts_json: string },
+			[string, null, number]
 		>(
-			`SELECT m.id, m.parts_json, t.workspace, t.session_id AS session
-			FROM messages m
+			`${spared}
+			SELECT m.id, m.parts_json FROM messages m
 			JOIN turns t ON t.id = m.turn_id
 			JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
-			WHERE m.parts_json LIKE '%"changes"%' AND s.updated < ? AND ${unpinned}`,
+			LEFT JOIN kept k ON k.workspace = s.workspace AND k.id = s.id
+			WHERE m.parts_json LIKE '%"changes"%' AND s.updated < ? AND k.id IS NULL`,
 		)
-		.all(now - days * ms_per_day);
+		.all(JSON.stringify(keep), null, now - days * ms_per_day);
 
 	const write = db.prepare(
 		'UPDATE messages SET parts_json = ? WHERE id = ?',
 	);
 
-	const kept = spared(db, keep);
 	let trimmed = 0;
 
 	for (const row of rows) {
-		const owner = { workspace: row.workspace, id: row.session };
-
-		const json = kept.some((k) => same(k, owner))
-			? undefined
-			: without_undo_data(row.parts_json);
+		const json = without_undo_data(row.parts_json);
 
 		if (json === undefined) continue;
 		write.run(json, row.id);

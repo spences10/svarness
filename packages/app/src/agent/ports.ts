@@ -6,15 +6,16 @@ export type { SandboxPlace } from '@svarness/domain/extension-sandbox';
 
 import { agent_tools } from '@svarness/domain';
 import type {
-	AgentTool,
 	AgentChoices,
+	AgentTool,
 	AgentWorkspace,
-	ExtensionAgentHost,
 	ExtensionAgent,
+	ExtensionAgentHost,
 } from '@svarness/domain/extension-api';
 import type { MailPort } from './queued-mail.svelte.ts';
 
 export type OpenedWorkspace = AgentWorkspace & {
+	root?: string;
 	ports: WorkspacePorts;
 	notes?: readonly string[];
 	intro?: string;
@@ -33,8 +34,24 @@ export type TeamOptions = Pick<
 	| 'ask_merge'
 	| 'current'
 	| 'mail_history'
+	| 'models'
 > & {
 	parent: ConversationOptions;
+	place?: OpenedWorkspace;
+	checkout?: (
+		root: string,
+	) => Pick<TeamOptions, 'branches' | 'open_workspace'>;
+	children?: (
+		parent: string,
+		find: (name: string) => ExtensionAgent | undefined,
+	) => Pick<
+		TeamOptions,
+		| 'model_for'
+		| 'models'
+		| 'mail_history'
+		| 'on_turn_end'
+		| 'children'
+	>;
 	model_for?: ModelFor;
 	open_workspace?: (name: string) => Promise<OpenedWorkspace>;
 	sandboxes?: SandboxPlaces;

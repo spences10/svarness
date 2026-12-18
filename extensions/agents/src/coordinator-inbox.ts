@@ -1,7 +1,7 @@
 import type {
 	ExtensionInbox,
-	ExtensionDelivery as OnDelivery,
 	Mail,
+	ExtensionDelivery as OnDelivery,
 } from 'svarness';
 
 type Waiter = {
@@ -46,11 +46,10 @@ export class CoordinatorInbox {
 		idle: () => boolean,
 		ms: number,
 		signal: AbortSignal,
-	): Promise<Mail[]> {
+	): Promise<Mail[]> | Mail[] {
 		const ready = this.#queued.take((mail) => from_any(from, mail));
 
-		if (ready.length || idle() || signal.aborted)
-			return Promise.resolve(ready);
+		if (ready.length || idle() || signal.aborted) return ready;
 		const { promise, resolve } = Promise.withResolvers<Mail[]>();
 
 		const waiter: Waiter = {
