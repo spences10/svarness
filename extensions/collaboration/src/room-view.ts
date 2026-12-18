@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import type { ChannelOutcome } from 'svarness';
-import { room_activity } from './activity.ts';
+import { room_activity, type TaskActivity } from './activity.ts';
+import { shared_report_detail } from './report.ts';
 import type {
 	RoomMember,
 	RoomParticipant,
@@ -19,6 +20,7 @@ export function post_text(
 	room: RoomRecord,
 	post: RoomPost,
 	target = post_target(post),
+	text = post.text,
 ) {
 	const prefix = `[Room ${room.name} · ${target}]`;
 
@@ -26,7 +28,7 @@ export function post_text(
 		? ` reply to ${compact_id(post.reply_to)}`
 		: '';
 
-	return `${prefix} @${post.author}${reply}: ${post.text}`;
+	return `${prefix} @${post.author}${reply}: ${text}`;
 }
 
 export const alias_base = (name: string) =>
@@ -66,7 +68,7 @@ export function room_roster(
 	online: ReadonlyMap<string, RoomParticipant>,
 	everyone: string,
 ) {
-	const activity = room_activity(room, [], session, online);
+	const activity = room_activity(room, session, online);
 	return [
 		`Room: ${room.name}`,
 		...room.members.map((member, i) => {
@@ -126,6 +128,44 @@ export function room_menu(rooms: RoomRecord[], active?: RoomRecord) {
 export const preview = (post: RoomPost) =>
 	post.text.split(/\r?\n/, 1)[0];
 
+export function task_summary(
+	{ task, owner, review, decisions }: TaskActivity,
+	view: 'overview' | 'thread',
+) {
+	const name = owner
+		? '@' + owner.alias
+		: task.owner
+			? 'Former member ' + compact_id(task.owner)
+			: 'Unassigned';
+	const report = task.last_report;
+	const lines = [
+		`Task ${compact_id(task.id)} · Owner: ${name} · ` +
+			(view === 'overview'
+				? preview(task.latest)
+				: 'Version: ' + compact_id(task.version)),
+	];
+	if (review)
+		lines.push(
+			`Review after ${compact_id(review.id)}: ${preview(review)}`,
+		);
+	if (report) {
+		const label =
+			report.id === task.version ? 'Last report' : 'Previous report';
+		lines.push(
+			`${label}: ${report.metadata?.report} · ` +
+				(view === 'overview'
+					? preview(report)
+					: compact_id(report.id)),
+		);
+	} else lines.push('No shared report for this assignment');
+	if (view === 'thread')
+		for (const decision of decisions)
+			lines.push(
+				`Decision ${compact_id(decision.id)}: ${preview(decision.latest)}`,
+			);
+	return lines.join('\n  ');
+}
+
 export function channel_label(
 	post: RoomPost,
 	results: readonly ChannelOutcome[],
@@ -163,14 +203,16 @@ export function post_detail(
 	const outcomes = results.map(({ recipient, state }) => {
 		const member = room.members.find((item) => item.id === recipient);
 
-		return `@${member?.alias ?? compact_id(recipient)}: ${state}`;
+		return `Delivery · @${member?.alias ?? compact_id(recipient)}: ${state}`;
 	});
 
 	const target =
 		post.metadata || results.length ? post_target(post) : 'Passive';
 	return [
 		new Date(post.time).toLocaleString(),
-		compact_id(post.id) + ' · ' + post_text(room, post, target),
+		compact_id(post.id) +
+			' · ' +
+			post_text(room, post, target, shared_report_detail(post)),
 		...outcomes,
 	]
 		.filter(Boolean)

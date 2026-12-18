@@ -85,6 +85,14 @@ The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
   report in `room_plan`. A verified report records the owner's evidence and clears
   review; the tool doesn't run checks. If the task changed, read it again.
 
+Expand the channel overview to see each task separately from member
+presence. Open a report to inspect its thread. The owner can share a
+`files` list and `checks` with a `name` and `result` (`passed`, `failed` or
+`not_run`) through `room_report`. Only include paths and results you can
+attribute to that task. These are owner reports, not a scan of the
+checkout. Missing lists show as unavailable. Opening a report does
+not run a command or notify its author.
+
 The tools are available to live sessions connected to Collaboration,
 even before they join a room. Private workers never inherit them. The [assignment notice](src/delivery.ts) tells the
 owner to carry out the current saved task within the objective and limits

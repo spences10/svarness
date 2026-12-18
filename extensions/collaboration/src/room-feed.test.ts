@@ -1,5 +1,6 @@
 import type { ChannelOutcome, ExtensionFeedRow } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
+import { shared_report } from './report.ts';
 import { room_feed, type RoomWatch } from './room-feed.ts';
 import { room_fixture } from './room-fixture.ts';
 import type { RoomParticipant, RoomPost } from './types.ts';
@@ -10,12 +11,13 @@ function channel() {
 		id: string,
 		text: string,
 		reply_to?: string,
+		sender = 'lead',
 	): RoomPost {
 		return {
 			id,
 			room: room.id,
-			author: 'lead',
-			sender: 'lead',
+			author: sender,
+			sender,
 			target: 'all',
 			text,
 			reply_to,
@@ -161,9 +163,106 @@ test('only a directed report displays a recipient and the overview follows the l
 	const [members, next, first] = read()!;
 	expect(first.label).toContain('blocked · Passive');
 	expect(next.label).toContain('verified · Addressed');
-	expect(next.detail).toContain('@api: delivered');
+	expect(next.detail).toContain('Delivery · @api: delivered');
 	expect(members.detail).toContain('Last report: verified · Passed');
 	expect(members.detail).not.toContain('Waiting');
 	expect(members.detail).not.toContain('Evidence:');
 	expect(next.detail).toContain('Evidence: test output');
+	expect(next.detail).toContain('File list unavailable');
+	expect(next.detail).toContain('Check results unavailable');
+});
+
+test('a changed decision marks the prior verification for review without losing its evidence', () => {
+	const { post, posts, read } = channel();
+	posts.push(
+		{
+			...post('format', 'Which format?'),
+			metadata: { kind: 'question', depends: [] },
+		},
+		{
+			...post('task', 'Update parser'),
+			metadata: { kind: 'task', owner: 'api', depends: ['format'] },
+		},
+		{
+			...post(
+				'check',
+				'Verified\nEvidence: parser test',
+				'task',
+				'api',
+			),
+			metadata: {
+				kind: 'task',
+				item: 'task',
+				owner: 'api',
+				report: 'verified',
+				depends: ['format'],
+			},
+		},
+	);
+	const [, before] = read()!;
+	posts.push({
+		...post('choice', 'Use JSON', 'format'),
+		metadata: { kind: 'decision', item: 'format', depends: [] },
+	});
+	const [overview, , report, task] = read()!;
+	expect(report.id).toBe(before.id);
+	expect(report.detail).toBe(task.detail);
+	expect(report.detail).toContain(
+		'Task task · Owner: @api · Version: choice',
+	);
+	expect(report.detail).toContain('Decision format: Use JSON');
+	expect(report.detail).toContain('Evidence: parser test');
+	expect(overview.detail).toMatch(
+		/Review after choice: Use JSON\s+Previous report: verified/,
+	);
+	expect(overview.detail).not.toContain('Last report: verified');
+});
+
+test('two sessions in one checkout see only the files and checks shared on each thread', () => {
+	const { post, posts, read, host } = channel();
+	for (const owner of ['api', 'client']) {
+		const task = owner + '-job';
+		const { text, shared } = shared_report(
+			{
+				summary: 'Testing',
+				files: [owner + '.ts'],
+				checks: [
+					{ name: owner + ' unit', result: 'passed' },
+					{ name: owner + ' integration', result: 'failed' },
+				],
+			},
+			'progress',
+		);
+		posts.push(
+			{
+				...post(task, 'Test ' + owner),
+				metadata: { kind: 'task', owner, depends: [] },
+			},
+			{
+				...post(owner, text, task, owner),
+				metadata: {
+					kind: 'task',
+					item: task,
+					owner,
+					report: 'progress',
+					shared,
+					depends: [],
+				},
+			},
+		);
+	}
+	const [overview, client, , api] = read()!;
+	expect(overview.detail).toContain('Owner: @api · Test api');
+	expect(overview.detail).toContain('Owner: @client · Test client');
+	expect(overview.detail + api.label + client.label).not.toMatch(
+		/\.ts|unit|integration/,
+	);
+	expect(api.detail).toContain('api.ts');
+	expect(api.detail).toContain('passed: api unit');
+	expect(api.detail).toContain('failed: api integration');
+	expect(api.detail).not.toMatch(/client|unavailable/);
+	expect(client.detail).toContain('client.ts');
+	expect(client.detail).not.toContain('api');
+	expect(host.store.pending).not.toHaveBeenCalled();
+	expect(host.deliver).not.toHaveBeenCalled();
 });
