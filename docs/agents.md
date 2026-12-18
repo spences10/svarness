@@ -140,15 +140,15 @@ Sources: [storage](../packages/history/src/channels.ts) and
   `in a <provider> sandbox`, with the reason to pick one and where its
   changes come back. Silence would let a sandbox that was not opened
   read as one.
-- An agent in a worktree or sandbox reads, writes and runs commands
-  there, not in this checkout, and has no extension tools other than
-  `post` and `agent_read`.
+- A worker started with `here` inside a worktree or sandbox uses that
+  workspace, not the original checkout. Agents in isolated workspaces
+  keep team tools but not other inherited extension tools.
 - A worktree agent is told the folder of its worktree with its task
   ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
-- `agent_wait` returns empty at once when none of the agents it waits
-  on is running or queued, and when the turn is stopped.
+- `agent_wait` returns empty when the turn stops or when the selected
+  agents and their workers have no pending work or messages.
 
 ## Tools for agents
 
@@ -172,8 +172,28 @@ Sources: [storage](../packages/history/src/channels.ts) and
   commands the agent ran travel beside it
   ([packages/app/src/agent/agent.svelte.ts](../packages/app/src/agent/agent.svelte.ts)).
 
-Agents do not get `agent_spawn`, `agent_send`, `agent_wait` or
-`agent_stop`, so they cannot start agents of their own.
+### Delegate part of a task
+
+> Start an API lead and a client lead. Have each delegate a read-only
+> check to a worker named reviewer, then report its own conclusions.
+
+With a host that supports
+[child conversations](custom-extensions.md#provide-agents), each lead
+can use `agent_spawn`, `agent_send`, `agent_wait` and `agent_stop` for
+its own workers. Workers inherit their immediate parent's model,
+thinking level and available tools unless narrowed or overridden.
+Names are local to the team. No room is needed.
+
+Use `post` to contact the parent or a sibling. Worker questions and
+results go to the lead, not the root session. If two mailboxes have
+the same message ID, use `agent_read` with `scope: "parent"` or
+`scope: "workers"`. An idle lead can receive a worker result and start
+another turn. Stopping the lead stops its workers.
+
+All levels share _Agents at once_. A lead waiting for mail releases
+its slot so a worker can run even with a single slot. New worktrees
+and sandboxes opened by a lead use a team prefix to distinguish
+same-named workers. Use the branch reported by the spawn tool.
 
 ## Landing a branch
 
@@ -374,5 +394,5 @@ still live: `h` does not hide it.
 - An agent's requests and tool calls are recorded in the
   [observability log](observability.md) under the agent's session, not
   the coordinator's.
-- The coordinator's `/usage` includes its agents (see
-  [usage](usage.md)).
+- The coordinator's `/usage` includes its direct agents, not their
+  descendants. Workspace [usage](usage.md) includes all sessions.

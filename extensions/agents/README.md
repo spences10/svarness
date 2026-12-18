@@ -9,7 +9,11 @@
 
 Run agents in the background while you keep working in svarness.
 Agents can exchange messages, work in separate Git worktrees and
-report back to the same conversation.
+report back to the conversation that started them. With a host that
+supports nested delegation, each agent can manage its own workers. The
+[scheduler](https://github.com/spences10/svarness/blob/main/extensions/agents/src/scheduler.ts)
+shares execution slots across all levels, including when a lead waits
+for a worker to report back.
 
 ## Install
 
