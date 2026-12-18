@@ -2,7 +2,7 @@ import type {
 	ExtensionContext,
 	ExtensionForm,
 	ExtensionJson,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import * as v from 'valibot';
 import {
 	distinct_labels,

@@ -1,4 +1,4 @@
-import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
+import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
 import * as v from 'valibot';
 import { commands, listed_command } from '../commands/commands.ts';
 import type { WatchCompletion } from '../watch-completion.ts';

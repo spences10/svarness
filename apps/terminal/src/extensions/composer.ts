@@ -1,5 +1,5 @@
 import { set_draft } from '@svarness/app/composer';
-import type { ExtensionComposer } from '@svarness/domain/extension-api';
+import type { ExtensionComposer } from '@svarness/domain/harness-api';
 import type { Theme } from '@svarness/presentation';
 import {
 	getRenderer,

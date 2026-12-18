@@ -2,7 +2,7 @@
 	"extends": "../../../tsconfig.json",
 	"compilerOptions": {
 		"paths": {
-			"svarness": ["../../../packages/domain/src/extension-api.ts"]
+			"svarness": ["../../../packages/domain/src/harness-api.ts"]
 		}
 	},
 	"files": [],

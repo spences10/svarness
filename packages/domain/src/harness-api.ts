@@ -360,7 +360,7 @@ export type ExtensionTheme = {
 	>;
 };
 
-export type ExtensionApi = {
+export type HarnessApi = {
 	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;

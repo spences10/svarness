@@ -4,7 +4,7 @@ import type {
 	ExtensionAgentHost,
 	ExtensionTool,
 	Mail,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { until } from '@svarness/test-support';
 import { expect, test, vi } from 'vite-plus/test';
 import { test_stores } from '../test/stores.ts';

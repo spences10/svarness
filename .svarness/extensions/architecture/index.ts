@@ -1,5 +1,5 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionContext,
 	ExtensionJsonObject,
 	FilesChangedHandler,
@@ -27,10 +27,10 @@ export type Hooks = {
 };
 
 type ArchitectureApi = Pick<
-	ExtensionApi,
+	HarnessApi,
 	'cwd' | 'trusted' | 'register_tool'
 > & {
-	helpers: Pick<ExtensionApi['helpers'], 'text'>;
+	helpers: Pick<HarnessApi['helpers'], 'text'>;
 	on<K extends keyof Hooks>(event: K, handler: Hooks[K]): void;
 };
 

@@ -21,7 +21,7 @@ import type {
 	HookedCall,
 	ToolHooks,
 } from '@svarness/domain';
-import type { ExtensionContext } from '@svarness/domain/extension-api';
+import type { ExtensionContext } from '@svarness/domain/harness-api';
 import type { ExtensionsInfo } from '@svarness/model';
 import { homedir } from 'node:os';
 import {

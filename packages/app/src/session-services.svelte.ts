@@ -1,7 +1,7 @@
 import type {
 	ExtensionChannels,
 	ExtensionSessionStart,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { open_context } from '@svarness/context';
 import {
 	composer_command,

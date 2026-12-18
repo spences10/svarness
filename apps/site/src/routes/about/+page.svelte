@@ -99,7 +99,7 @@
 			how extensions work in svarness.
 		</p>
 
-		<h2>Build on the extension API</h2>
+		<h2>Build on the Harness API</h2>
 		<p>
 			<a href={doc_path('talk')}>Talk</a> listens for a held key.
 			<a href={doc_path('mcp')}>MCP</a> updates the tools available to the

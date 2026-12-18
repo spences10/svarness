@@ -1,4 +1,4 @@
-import type { ExtensionToggle } from '@svarness/domain/extension-api';
+import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import { settings_rows } from '@svarness/app/settings/rows';
 import { settings_sections } from '@svarness/app/settings/sections';
 import {

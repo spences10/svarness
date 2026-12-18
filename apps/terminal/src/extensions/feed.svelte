@@ -2,7 +2,7 @@
 	import type {
 		ExtensionFeed,
 		ExtensionFeedRow,
-	} from '@svarness/domain/extension-api';
+	} from '@svarness/domain/harness-api';
 	import {
 		clip_line,
 		picker_start,

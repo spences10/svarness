@@ -1,4 +1,4 @@
-import type { ExtensionToggle } from '@svarness/domain/extension-api';
+import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import type { ExtensionRow } from './extension-choices.svelte.ts';
 import type { SettingsGroup } from './extension-settings.svelte.ts';
 import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';

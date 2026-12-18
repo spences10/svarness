@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ExtensionPrompt } from '@svarness/domain/extension-api';
+	import type { ExtensionPrompt } from '@svarness/domain/harness-api';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';

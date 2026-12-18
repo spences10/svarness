@@ -1,4 +1,4 @@
-import type { ExtensionQuestion } from '@svarness/domain/extension-api';
+import type { ExtensionQuestion } from '@svarness/domain/harness-api';
 import { expect, test } from 'vite-plus/test';
 import { Questions } from '../questions.ts';
 import { extension_ui } from './forms.ts';

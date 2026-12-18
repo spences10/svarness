@@ -87,9 +87,9 @@ package name.
 ## Write a custom extension
 
 Write an extension in JavaScript or TypeScript. For the exact
-signatures in the running version, ask the agent to read
-`extension-api` with `svarness_docs`. It returns the
-[public API](../packages/domain/src/extension-api.ts) and the types it
+signatures in the running version, ask the agent to read `harness-api`
+with `svarness_docs`. It returns the
+[public API](../packages/domain/src/harness-api.ts) and the types it
 references. No package download or source checkout is needed. A user
 extension passes plain data to `ctx.ui`; the terminal renders it. It
 cannot mount a Svelte component, render a custom panel or register
@@ -100,9 +100,9 @@ panel key handlers.
 Save this as `confirm-shell.mts` in your workspace:
 
 ```ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('tool_call', async (call, ctx) => {
 		if (call.name !== 'run_command') return;
 		const command = api.helpers.text(call.input.command);
@@ -162,9 +162,9 @@ includes every entry and its imports before publishing to npm.
 Call `api.register_skills` during setup, once per directory:
 
 ```ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.register_skills('./skills');
 }
 ```
@@ -266,9 +266,9 @@ run `/where` again. The function returned by `register_setting` reads
 the current value without a reload.
 
 ```ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	const formats = [
 		{ value: 'full', label: 'Full path' },
 		{ value: 'short', label: 'Name only' },
@@ -445,9 +445,9 @@ This file adds `/count-messages`. Try answering the second question
 first. The results still come back in question order.
 
 ```ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.register_command({
 		name: 'count-messages',
 		description: 'Count messages by role',
@@ -692,9 +692,9 @@ command arguments, not extension output.
 This file inserts text at the caret on F8 without sending a message.
 
 ```ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('key', (key, ctx) => {
 		if (key.name !== 'f8' || !ctx.composer) return;
 		if (key.kind === 'press') ctx.composer.insert('Review: ');
@@ -916,9 +916,9 @@ Save this file as `desk.mts` in your personal extension folder. Run
 `/reload`, then choose `Desk` in `/theme`.
 
 ```ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.register_theme({
 		name: 'Desk',
 		base: 'Midnight',

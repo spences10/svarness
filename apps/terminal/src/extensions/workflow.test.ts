@@ -1,8 +1,8 @@
 import { open_test_session } from '@svarness/app/test/session';
 import type {
 	ExtensionContext,
-	ExtensionApi,
-} from '@svarness/domain/extension-api';
+	HarnessApi,
+} from '@svarness/domain/harness-api';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
@@ -64,7 +64,7 @@ test('only the original /eval arguments can request a save', async () => {
 test('registered replay stays behind tool hooks, trust and the active session', async () => {
 	const { slot, services } = await live_extension_session();
 	let command!: ExtensionContext;
-	let owner!: ExtensionApi;
+	let owner!: HarnessApi;
 	await slot.found.register((api) => {
 		owner = api;
 		expect(api.replay!.tool).not.toHaveProperty('run');

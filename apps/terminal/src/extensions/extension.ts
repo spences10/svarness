@@ -4,7 +4,7 @@ import type {
 	ExtensionComposer,
 	ExtensionFeed,
 	ExtensionPrompt,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { Theme } from '@svarness/presentation';
 import type { Component } from 'svelte';
 import * as v from 'valibot';

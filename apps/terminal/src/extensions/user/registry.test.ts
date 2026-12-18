@@ -3,10 +3,10 @@ import { ProjectTrust } from '@svarness/app/trust';
 import { Questions } from '@svarness/app/questions';
 import type { ExtraTool } from '@svarness/domain';
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionKeyEvent,
 	ExtensionStorage,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { flushSync } from 'svelte';
 import { toStore } from 'svelte/store';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -22,7 +22,7 @@ const offered = (name: string): ExtraTool => ({
 
 test('a dynamic tool list replaces only its owner and rejects the whole update on a clash', async () => {
 	const registry = new UserExtensions();
-	let active!: ExtensionApi;
+	let active!: HarnessApi;
 	await registry.register((api) => {
 		api.register_tool_source(['reserved'], () => []);
 		api.register_tool(offered('other'));
@@ -59,7 +59,7 @@ test('a source reserves names without reading, then offers a fresh, complete sna
 	const reserved = ['first', 'second'];
 	let current: ExtraTool[] = [];
 	let reads = 0;
-	let live!: ExtensionApi;
+	let live!: HarnessApi;
 	await registry.register((api) => {
 		live = api;
 		api.register_tool_source(reserved, () => {
@@ -127,7 +127,7 @@ test('an async source rechecks reservations at publication', async () => {
 test('skill directories publish only after setup and cannot be registered later', async () => {
 	const registry = new UserExtensions();
 	const setup = Promise.withResolvers<void>();
-	let live!: ExtensionApi;
+	let live!: HarnessApi;
 
 	const pending = registry.register((api) => {
 		live = api;
@@ -164,7 +164,7 @@ test('ready waits for mount and successful publication, including late setups, a
 	slot.notify = (message) => errors.push(message);
 	const ready: string[] = [];
 
-	const register = (api: ExtensionApi) => {
+	const register = (api: HarnessApi) => {
 		api.on('ready', (ctx) => {
 			ready.push(ctx.cwd);
 			ctx.set_status('ready');
@@ -274,7 +274,7 @@ test('session events reach published bus listeners across switches but not after
 	const { session, found } = mounted_registry();
 	const seen: unknown[] = [];
 	const setup = Promise.withResolvers<void>();
-	let sender!: ExtensionApi['events'];
+	let sender!: HarnessApi['events'];
 
 	await found.register((api) => {
 		sender = api.events;
@@ -309,9 +309,9 @@ test('late session listeners see only the active session and failures do not int
 	const { session, found, errors } = mounted_registry();
 	const seen: string[] = [];
 	const setup = Promise.withResolvers<void>();
-	let late!: ExtensionApi;
+	let late!: HarnessApi;
 
-	const register = (api: ExtensionApi) => {
+	const register = (api: HarnessApi) => {
 		api.on('session_start', ({ id }) => {
 			seen.push(id);
 		});
@@ -378,7 +378,7 @@ test('tool UI is scoped to a published extension and requires a live signal', as
 		return ui;
 	};
 
-	let live!: ExtensionApi;
+	let live!: HarnessApi;
 	await registry.register((api) => {
 		live = api;
 		expect(api.config_dir).toBe('/config');
@@ -426,7 +426,7 @@ test('only published extensions receive trust changes, including the latest deci
 	const changes: boolean[] = [];
 	const errors: string[] = [];
 	registry.notify = (text) => errors.push(text);
-	let saved!: ExtensionApi;
+	let saved!: HarnessApi;
 
 	const setup = registry.register((api) => {
 		saved = api;
@@ -459,7 +459,7 @@ test('only published extensions receive trust changes, including the latest deci
 
 test('a late setup rechecks names before publishing, then cannot change live tools or request trust', async () => {
 	const { registry, questions } = trust_registry();
-	let stale!: ExtensionApi;
+	let stale!: HarnessApi;
 	const wait = Promise.withResolvers<void>();
 	let released = 0;
 

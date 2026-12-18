@@ -1,7 +1,7 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
-import type { ExtensionSession } from '@svarness/domain/extension-api';
+import type { ExtensionSession } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';

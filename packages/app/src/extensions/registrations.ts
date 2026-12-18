@@ -1,5 +1,5 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionContext,
 	ExtensionKeyHandler,
 	ExtensionMessagingProvider,
@@ -10,7 +10,7 @@ import type {
 	FilesChangedHandler,
 	ToolCallHandler,
 	ToolResultHandler,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type {
 	ExtensionSandboxProvider,
 	SandboxManager,
@@ -31,7 +31,7 @@ import { RegisteredTools } from './registered-tools.ts';
 import type { create_workflow } from './workflow.ts';
 
 type ResourceApi = Pick<
-	ExtensionApi,
+	HarnessApi,
 	| 'register_agents'
 	| 'register_command'
 	| 'register_messaging'
@@ -49,7 +49,7 @@ export class FileRegistrations {
 	readonly redactions = new ExtensionRedactions();
 	team?: TeamSlot;
 	messaging?: ExtensionMessagingProvider;
-	#replay?: ExtensionApi['replay'];
+	#replay?: HarnessApi['replay'];
 	readonly commands = new Map<
 		string,
 		ReturnType<typeof registered_command>

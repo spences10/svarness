@@ -6,7 +6,7 @@ import type { SessionStores } from '@svarness/app/session-services.svelte';
 import type { AppServices } from '@svarness/app/services';
 import { Questions } from '@svarness/app/questions';
 import type { ChangeReporter } from '@svarness/core';
-import type { ExtensionKeyEvent } from '@svarness/domain/extension-api';
+import type { ExtensionKeyEvent } from '@svarness/domain/harness-api';
 import * as evals from '@svarness/eval/command';
 import { with_ended } from '@svarness/presentation';
 import { untrack } from 'svelte';

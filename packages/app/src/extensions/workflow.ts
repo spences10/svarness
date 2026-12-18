@@ -3,7 +3,7 @@ import type {
 	ExtensionContext,
 	ExtensionReplay,
 	ExtensionTool,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { case_name_pattern } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
 import { model_history_text } from '@svarness/observability';

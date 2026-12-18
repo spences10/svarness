@@ -1,7 +1,7 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionJson,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { FileRegistrations } from './registrations.ts';
 
 type Listener = (data: ExtensionJson) => Promise<void>;
@@ -15,7 +15,7 @@ export function extension_event_bus(
 	return function connect(
 		file: Pick<FileRegistrations, 'file' | 'cleanup'>,
 		published: () => boolean,
-	): ExtensionApi['events'] {
+	): HarnessApi['events'] {
 		const subscriptions = new Set<() => void>();
 		let closed = false;
 		const live = () => !closed && !signal.aborted && published();

@@ -1,17 +1,17 @@
 import { log_redactor } from '@svarness/app/observe';
 import { workflow_tool_name } from '@svarness/domain';
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionSession,
 	ExtensionTool,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
 import { live_extension_session } from '../test/extensions.ts';
 
-async function command(setup?: (api: ExtensionApi) => void) {
+async function command(setup?: (api: HarnessApi) => void) {
 	const { slot, services } = await live_extension_session();
 	let caller!: ExtensionSession;
-	let owner!: ExtensionApi;
+	let owner!: HarnessApi;
 	await slot.found.register((api) => {
 		api.register_command({
 			name: 'check',

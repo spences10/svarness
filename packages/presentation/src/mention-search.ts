@@ -1,9 +1,9 @@
-import type { MentionTarget } from '@svarness/domain/extension-api';
+import type { MentionTarget } from '@svarness/domain/harness-api';
 
 export type {
 	MentionProvider,
 	MentionTarget,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 
 export type MentionListing = { entries: string[]; omitted: boolean };
 

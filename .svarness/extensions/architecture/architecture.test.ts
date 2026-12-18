@@ -164,7 +164,7 @@ await test('file and shell edits use the same extension policy and mixed changes
 		),
 		'workspace dependencies',
 	);
-	const ok = "import type { ExtensionApi } from 'svarness';";
+	const ok = "import type { HarnessApi } from 'svarness';";
 	assert.equal(await write(entry, ok), undefined);
 	assert.equal(await report([entry]), undefined);
 	contains(await report([entry, path]), 'Host and extension changes');

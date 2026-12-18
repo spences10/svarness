@@ -1,7 +1,7 @@
 import { private_file } from './credentials.ts';
 import { form_helpers } from './forms.ts';
 import { diagnostics_report } from '@svarness/core';
-import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type { HarnessApi } from '@svarness/domain/harness-api';
 import {
 	destructive_reason,
 	git_identity,
@@ -13,7 +13,7 @@ import {
 } from '@svarness/local';
 import * as v from 'valibot';
 
-export function extension_helpers(): ExtensionApi['helpers'] {
+export function extension_helpers(): HarnessApi['helpers'] {
 	return {
 		diagnostics_report,
 		private_file,

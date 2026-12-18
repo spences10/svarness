@@ -3,7 +3,7 @@ import type {
 	ExtensionAgentBindings,
 	ExtensionSession,
 	ExtensionToolCall,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { TeamSlot } from './slot.ts';
 
 // Providers published before operation bindings used these calls.

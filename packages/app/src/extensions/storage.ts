@@ -1,4 +1,4 @@
-import type { ExtensionStorage } from '@svarness/domain/extension-api';
+import type { ExtensionStorage } from '@svarness/domain/harness-api';
 import type { SettingsStore } from '@svarness/settings';
 
 function memory_store(): SettingsStore {

@@ -13,7 +13,7 @@ import type {
 	ExtensionAgentHost,
 	ExtensionAgentProvider,
 	ExtensionAgentSupport,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { Agent, agent_chat } from './agent.svelte.ts';
 import {
 	delivered_text,

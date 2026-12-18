@@ -11,7 +11,7 @@ import type {
 	AgentWorkspace,
 	ExtensionAgent,
 	ExtensionAgentHost,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { MailPort } from './queued-mail.svelte.ts';
 
 export type OpenedWorkspace = AgentWorkspace & {

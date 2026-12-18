@@ -2,7 +2,7 @@ import { Conversation } from '@svarness/core';
 import type {
 	ExtensionComposer,
 	ExtensionKeyEvent,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from '../app.svelte';

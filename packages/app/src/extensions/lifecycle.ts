@@ -2,7 +2,7 @@ import type {
 	ExtensionContext,
 	ExtensionSessionEnd,
 	ExtensionSessionStart,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { FileRegistrations } from './registrations.ts';
 
 export type ExtensionContextFor = (

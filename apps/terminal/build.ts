@@ -174,14 +174,14 @@ execFileSync(
 		'nodenext',
 		'--outDir',
 		dist,
-		join(here, '../../packages/domain/src/extension-api.ts'),
+		join(here, '../../packages/domain/src/harness-api.ts'),
 	],
 	{ stdio: 'inherit' },
 );
 
 await writeFile(
 	join(dist, 'extension.d.ts'),
-	"export type * from './extension-api.js';\n",
+	"export type * from './harness-api.js';\n",
 );
 
 for (const [name, source] of sql.found) {

@@ -1,8 +1,8 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionPrivateFile,
 	ExtensionSecrets,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { min_known_length } from '@svarness/local';
 import {
 	AuthFileError,
@@ -54,7 +54,7 @@ const secret_value = v.pipe(
 	v.minLength(min_known_length),
 );
 
-type ReadSecrets = Parameters<ExtensionApi['register_redactions']>[0];
+type ReadSecrets = Parameters<HarnessApi['register_redactions']>[0];
 
 export class ExtensionRedactions {
 	readonly #readers = new Set<ReadSecrets>();

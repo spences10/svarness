@@ -2,7 +2,7 @@ import type {
 	ExtensionContext,
 	ExtensionKeyEvent,
 	ExtensionKeyHandler,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 
 type KeyOwner = { file: string; handler: ExtensionKeyHandler };
 

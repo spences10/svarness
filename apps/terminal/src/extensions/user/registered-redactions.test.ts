@@ -1,5 +1,5 @@
 import { log_redactor } from '@svarness/app/observe';
-import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type { HarnessApi } from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
 import { UserExtensions } from './registry.ts';
 
@@ -46,7 +46,7 @@ test('snapshots keep their own values across rotation, cleanup and disposal', as
 	const { found, mask } = fixture();
 	const values = ['before-rotation'];
 	const read = vi.fn(() => values);
-	let owner!: ExtensionApi;
+	let owner!: HarnessApi;
 	await found.register((api) => {
 		owner = api;
 	});
@@ -73,7 +73,7 @@ test('pending and failed registrations cannot contribute or revive a reader', as
 	const { found, mask } = fixture();
 	const read = vi.fn(() => ['unpublished']);
 	const wait = Promise.withResolvers<void>();
-	let stale!: ExtensionApi;
+	let stale!: HarnessApi;
 
 	const setup = found.register((api) => {
 		stale = api;

@@ -508,7 +508,7 @@ test('the coding-preferences example blocks what its rules name and lets the res
 
 test('the published declarations only refer to types shipped beside them', () => {
 	const entry = new URL(
-		import.meta.resolve('@svarness/domain/extension-api'),
+		import.meta.resolve('@svarness/domain/harness-api'),
 	);
 
 	const files = new Set([entry.href]);

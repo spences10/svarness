@@ -1,7 +1,7 @@
 import type {
 	ExtensionTool,
 	ExtensionToolDescriptor,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { built_in_tool_names } from '@svarness/model';
 
 type ToolSource = {

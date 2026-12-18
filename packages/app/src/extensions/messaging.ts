@@ -2,7 +2,7 @@ import type {
 	ExtensionChannels,
 	ExtensionMessaging,
 	ExtensionParticipant,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { coordinator, everyone } from '@svarness/domain';
 import { peer_identity } from '@svarness/local';
 import { observe_mail } from '@svarness/observability';

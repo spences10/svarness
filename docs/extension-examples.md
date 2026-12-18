@@ -30,9 +30,9 @@ Run `/ticks` and expand the row to see the count change.
 
 ```ts
 // ticks.ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.register_command({
 		name: 'ticks',
 		description: 'Show a live counter',
@@ -68,9 +68,9 @@ it to ask only for `package.json` and lockfiles.
 
 ```ts
 // confirm-edits.ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('tool_call', async ({ name, input }, ctx) => {
 		if (name !== 'edit_file' && name !== 'write_file') return;
 		const path = api.helpers.text(input.path);
@@ -100,7 +100,7 @@ import {
 	resolve,
 	sep,
 } from 'node:path';
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
 async function existing_parent(path: string): Promise<string> {
 	try {
@@ -117,7 +117,7 @@ async function existing_parent(path: string): Promise<string> {
 	}
 }
 
-export default async function (api: ExtensionApi) {
+export default async function (api: HarnessApi) {
 	const root = await realpath(api.cwd);
 
 	api.on('tool_call', async ({ name, input }, ctx) => {
@@ -159,9 +159,9 @@ scripts as well. This is not a read-only sandbox.
 
 ```ts
 // read-only-tools.ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('tool_call', ({ name }) => {
 		if (['write_file', 'edit_file', 'run_command'].includes(name))
 			return {
@@ -183,9 +183,9 @@ from local commands, use [Hidden env vars](shell.md#environment).
 ```ts
 // protect-env.ts
 import { basename } from 'node:path';
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('tool_call', ({ name, input }) => {
 		if (!['read', 'edit_file', 'write_file'].includes(name)) return;
 		const file = basename(api.helpers.text(input.path));
@@ -207,9 +207,9 @@ images or the environment, and the detector can miss secrets.
 
 ```ts
 // redact.ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('tool_result', (result) => ({
 		text: api.helpers.redact(result.text),
 	}));
@@ -224,9 +224,9 @@ about every command instead, use
 
 ```ts
 // confirm-destructive.ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('tool_call', async (call, ctx) => {
 		if (call.name !== 'run_command') return;
 		const command = api.helpers.text(call.input.command);
@@ -248,9 +248,9 @@ The hook does not change the arguments or supply a default.
 
 ```ts
 // require-timeout.ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	api.on('tool_call', ({ name, input }) => {
 		if (name !== 'run_command') return;
 		const seconds = Number(input.timeout_seconds);
@@ -273,9 +273,9 @@ final file.
 
 ```ts
 // coding-preferences.ts
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
-export default function (api: ExtensionApi) {
+export default function (api: HarnessApi) {
 	const { text } = api.helpers;
 	api.on('tool_call', ({ name, input }) => {
 		if (name === 'run_command' && /^npm\b/.test(text(input.command)))

@@ -9,7 +9,7 @@ import type {
 	ExtensionJson,
 	ExtensionTool,
 	ExtensionToolCall,
-} from './extension-api.js';
+} from './harness-api.js';
 import type { ExtensionSession } from './extension-session.js';
 import type {
 	PeerLetter,

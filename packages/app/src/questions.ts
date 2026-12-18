@@ -1,7 +1,7 @@
 import type {
 	ExtensionQuestion,
 	ExtensionSelection,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 
 export type AskOption = NonNullable<
 	ExtensionQuestion['options']

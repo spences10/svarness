@@ -2,11 +2,11 @@ import { messaging_port } from '@svarness/app/extensions/messaging';
 import { test_stores } from '@svarness/app/test/stores';
 import type {
 	ExtensionAgentBindings,
-	ExtensionApi,
+	HarnessApi,
 	ExtensionTool,
 	ExtensionToolCall,
 	ExtensionJsonObject as Input,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
 import { live_extension_session } from '../test/extensions.ts';
 
@@ -60,7 +60,7 @@ async function provider(mode: 'bound' | 'legacy' = 'bound') {
 		},
 	});
 
-	let api!: ExtensionApi;
+	let api!: HarnessApi;
 	await slot.found.register((entry) => {
 		api = entry;
 		entry.register_agents(() => ({

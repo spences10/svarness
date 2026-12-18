@@ -1,6 +1,6 @@
 import type { AgentInfo, PickerOption } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
-import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
+import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
 import { skill_prefix } from './skill-command.ts';
 
 export type Choice = PickerOption & {

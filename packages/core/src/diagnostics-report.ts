@@ -1,7 +1,7 @@
 import type {
 	DiagnosticCounts,
 	DiagnosticSections,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 
 const report_title =
 	'Language server diagnostics for the changed files';

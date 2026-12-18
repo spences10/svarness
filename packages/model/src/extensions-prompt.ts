@@ -42,7 +42,7 @@ export function extensions_text(
 			? `Extensions now: ${list.join('; ')}.`
 			: 'No extension is loaded now.',
 		options.docs
-			? `For extensions, use ${docs_tool_name}: start with "custom-extensions" for behaviour and examples. Check "extension-api" for exact signatures and supported features in this running version. If the public API cannot do what the user asks, explain the limit rather than guessing.`
+			? `For extensions, use ${docs_tool_name}: start with "custom-extensions" for behaviour and examples. Check "harness-api" for exact signatures and supported features in this running version. If the public API cannot do what the user asks, explain the limit rather than guessing.`
 			: '',
 		'Use svarness install npm:name [--project] for packages. Edit loose files with edit_file or write_file. File edits and F2 extension toggles take effect on the next /reload. If an extension blocks a call and the user did not ask to lift that rule, name the extension and ask; do not edit it to get past the block.',
 	]

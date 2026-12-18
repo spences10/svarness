@@ -1,4 +1,4 @@
-import type { ExtensionJsonObject } from './extension-api.js';
+import type { ExtensionJsonObject } from './harness-api.js';
 import type { UsageTotals } from './usage.js';
 
 type SessionEvent = {

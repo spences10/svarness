@@ -6,7 +6,7 @@ import {
 } from '@svarness/app/questions';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
-import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type { HarnessApi } from '@svarness/domain/harness-api';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import App from '../app.svelte';
@@ -45,7 +45,7 @@ async function screen(questions = new Questions()) {
 		questions,
 	});
 
-	let observer!: ExtensionApi;
+	let observer!: HarnessApi;
 
 	await runtime.user.found.register((api) => {
 		observer = api;

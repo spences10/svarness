@@ -6,8 +6,8 @@ import { tool_result } from './workspace.ts';
 export const docs_tool_name = 'svarness_docs';
 
 const extension_reference = {
-	page: 'extension-api',
-	title: 'Extension API',
+	page: 'harness-api',
+	title: 'Harness API',
 	description:
 		'Public TypeScript declarations for this version of svarness.',
 };
@@ -17,7 +17,7 @@ function extension_declarations() {
 	const source = join(here, '../../../domain/src');
 
 	const built = existsSync(join(here, 'extension.d.ts'));
-	const files = new Set(['extension-api']);
+	const files = new Set(['harness-api']);
 	const declarations: string[] = [];
 
 	for (const name of files) {

@@ -2,7 +2,7 @@ import type {
 	ExtensionFeed,
 	ExtensionFeedRow,
 	ExtensionPrompt,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
 import {
 	documented_extension,

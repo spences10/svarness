@@ -3,7 +3,7 @@ import type {
 	ExtensionJsonObject,
 	ExtensionTool,
 	ExtensionToolResult,
-} from './extension-api.ts';
+} from './harness-api.ts';
 
 export const workflow_advice_name = 'workflow_advice';
 export const workflow_tool_name = 'workflow';

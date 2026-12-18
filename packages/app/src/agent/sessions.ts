@@ -1,6 +1,6 @@
 import type { ChatMessage, ChatModel, Mail } from '@svarness/domain';
 import { coordinator as coordinator_name } from '@svarness/domain';
-import type { ExtensionAgent } from '@svarness/domain/extension-api';
+import type { ExtensionAgent } from '@svarness/domain/harness-api';
 import type { SavedModel } from '@svarness/history';
 import { observe_mail, observe_model } from '@svarness/observability';
 import { randomUUID } from 'node:crypto';

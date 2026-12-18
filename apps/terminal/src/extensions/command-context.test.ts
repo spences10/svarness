@@ -5,7 +5,7 @@ import type {
 	ExtensionContext,
 	ExtensionSessionStart,
 	ExtensionSessionEnd,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import * as live from '@svarness/model';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

@@ -1,4 +1,4 @@
-import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
+import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
 import { SvelteMap } from 'svelte/reactivity';
 import { expect, test, vi } from 'vite-plus/test';
 import { render_extension } from '../../test/extensions.ts';

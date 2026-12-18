@@ -2,7 +2,7 @@ import type { Conversation } from '@svarness/core';
 import { peer_identity, peer_letter } from '@svarness/local';
 import * as v from 'valibot';
 import { observe_mail } from '@svarness/observability';
-import type { ExtensionAgentProvider } from '@svarness/domain/extension-api';
+import type { ExtensionAgentProvider } from '@svarness/domain/harness-api';
 import { QueuedMail } from './queued-mail.svelte.ts';
 import type { AppServices } from '../services.ts';
 

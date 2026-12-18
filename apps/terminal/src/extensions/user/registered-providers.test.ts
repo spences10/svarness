@@ -1,7 +1,7 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionSandboxProvider,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { expect, test } from 'vite-plus/test';
 import { UserExtensions } from './registry.ts';
 
@@ -20,7 +20,7 @@ const entry: ExtensionSandboxProvider = {
 };
 
 async function reader(registry: UserExtensions) {
-	let read!: ExtensionApi['sandbox_providers'];
+	let read!: HarnessApi['sandbox_providers'];
 	await registry.register((api) => {
 		read = () => api.sandbox_providers();
 	}, 'reader');

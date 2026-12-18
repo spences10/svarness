@@ -85,7 +85,7 @@ test('workspace extensions can use public types, their own files and npm depende
 			svarness: { extensions: ['./dist/index.js'] },
 		}),
 		'extensions/notes/src/index.ts':
-			"import type { ExtensionApi } from 'svarness'; import './format.ts';",
+			"import type { HarnessApi } from 'svarness'; import './format.ts';",
 		'apps/terminal/src/extensions/index.ts': "import './user.ts';",
 		'.svarness/extensions/local.ts':
 			"import '../../packages/app/src/local.ts';",

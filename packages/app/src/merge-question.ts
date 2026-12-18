@@ -1,5 +1,5 @@
 import type { AskSpec, Questions } from './questions.ts';
-import type { MergeQuestion } from '@svarness/domain/extension-api';
+import type { MergeQuestion } from '@svarness/domain/harness-api';
 
 const merge_label = 'Merge';
 const keep_label = 'Not now';

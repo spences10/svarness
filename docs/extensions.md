@@ -6,7 +6,7 @@ tags: [extensions, contributing]
 # Extensions in the terminal app
 
 Extension files and installed packages use the same
-[ExtensionApi](../packages/domain/src/extension-api.ts) and
+[HarnessApi](../packages/domain/src/harness-api.ts) and
 [registry](../apps/terminal/src/extensions/user/registry.ts). The
 [build](../apps/terminal/build.ts) publishes the types with
 `svarness`. See [Custom extensions](custom-extensions.md) for the API

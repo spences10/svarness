@@ -2,7 +2,7 @@ import type { Conversation } from '@svarness/core';
 import type {
 	ExtensionAgentProvider,
 	ExtensionAgentTeam as Team,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import {
 	create_branch_lander,
 	create_worktree_opener,

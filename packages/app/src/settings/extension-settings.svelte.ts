@@ -1,7 +1,7 @@
 import type {
 	ExtensionSettingsGroup,
 	ExtensionToggle,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { SettingsStore } from '@svarness/settings';
 import { SvelteMap } from 'svelte/reactivity';
 import { extension_storage } from '../extensions/storage.ts';

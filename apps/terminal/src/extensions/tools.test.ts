@@ -5,7 +5,7 @@ import {
 import { commands } from '@svarness/app/commands/commands';
 import { test_stores } from '@svarness/app/test/stores';
 import { Conversation, transcript_text } from '@svarness/core';
-import type { ExtensionTool } from '@svarness/domain/extension-api';
+import type { ExtensionTool } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import { bind_model, run_call } from '@svarness/model';
 import { expect, onTestFinished, test } from 'vite-plus/test';

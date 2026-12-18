@@ -1,4 +1,4 @@
-import type { ExtensionJson } from '@svarness/domain/extension-api';
+import type { ExtensionJson } from '@svarness/domain/harness-api';
 import { expect, test } from 'vite-plus/test';
 import { extension_event_bus } from './event-bus.ts';
 

@@ -1,6 +1,6 @@
 import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import type { ExtensionApi } from '@svarness/domain/extension-api';
+import type { HarnessApi } from '@svarness/domain/harness-api';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { UserSlot } from '../extensions/user/index.ts';
 import { render_settings, settings_store } from '../test/settings.ts';
@@ -175,7 +175,7 @@ const panel = {
 	empty: 'No notes',
 };
 
-function notebook(api: ExtensionApi) {
+function notebook(api: HarnessApi) {
 	const group = panel.key;
 	const display = api.register_setting({ ...mode, group });
 
@@ -300,7 +300,7 @@ test('same keys in two extensions route edits and reports to their own group', a
 test('failed and stale registrations leave no group or searchable fields', async () => {
 	const settings = new Settings();
 	const found = registry(settings);
-	let retained!: ExtensionApi;
+	let retained!: HarnessApi;
 	const group = { ...panel, subscribe: () => () => {} };
 
 	await expect(

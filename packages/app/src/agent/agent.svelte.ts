@@ -10,7 +10,7 @@ import type {
 	ExtensionAgent,
 	ExtensionDelivery as OnDelivery,
 	WorkspaceResult,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import { enqueue_mail } from './queued-mail.svelte.ts';
 
 const conversations = new WeakMap<

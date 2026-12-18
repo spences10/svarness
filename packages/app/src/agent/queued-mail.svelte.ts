@@ -1,6 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import type { QueueMail } from '@svarness/domain';
-import type { ExtensionDelivery as OnDelivery } from '@svarness/domain/extension-api';
+import type { ExtensionDelivery as OnDelivery } from '@svarness/domain/harness-api';
 
 export type MailPort = Pick<Conversation, 'enqueue' | 'queue'>;
 

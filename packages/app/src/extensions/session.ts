@@ -13,7 +13,7 @@ import type {
 	ExtensionContext,
 	ExtensionSession,
 	ExtensionToolCall,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import {
 	supports_audio,
 	type ModelAccess,

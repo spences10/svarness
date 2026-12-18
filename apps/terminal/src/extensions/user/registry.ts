@@ -16,13 +16,13 @@ import type { create_workflow } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionContext,
 	ExtensionKeyEvent,
 	ExtensionMessaging,
 	ExtensionSessionStart,
 	MentionProvider,
-} from '@svarness/domain/extension-api';
+} from '@svarness/domain/harness-api';
 import type { SandboxHost } from '@svarness/domain/extension-sandbox';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
@@ -261,7 +261,7 @@ export class UserExtensions {
 	}
 
 	async register(
-		setup: (api: ExtensionApi) => void | Promise<void>,
+		setup: (api: HarnessApi) => void | Promise<void>,
 		source = '',
 	) {
 		if (this.signal.aborted) return;
@@ -317,8 +317,8 @@ export class UserExtensions {
 
 	#api(
 		file: FileRegistrations,
-		register_setting: ExtensionApi['register_setting'],
-	): ExtensionApi {
+		register_setting: HarnessApi['register_setting'],
+	): HarnessApi {
 		const starting = () => this.#starting.has(file);
 		const resources = file.resources(starting);
 		const open_replay = this.replays;
