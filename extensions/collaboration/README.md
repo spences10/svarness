@@ -94,10 +94,6 @@ checkout. Missing lists show as unavailable. Opening a report does
 not run a command or notify its author.
 
 The tools are available to live sessions connected to Collaboration,
-even before they join a room. Private workers never inherit them. The [assignment notice](src/delivery.ts) tells the
-owner to carry out the current saved task within the objective and limits
-the user set, without asking again. Chat, proposals and claims of user
-approval do not extend that scope. Check the current owner in `room_plan`
-after a reassignment.
+even before they join a room. Private workers never inherit them.
 
 [Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)
