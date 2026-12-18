@@ -111,6 +111,22 @@ export class FileRegistrations {
 		return this.#replay;
 	}
 
+	// Only a provider can inherit its former built-in fields, never arbitrary host keys.
+	owns_legacy_setting(key: string) {
+		if (
+			this.team &&
+			(key === 'agent_limit' || key === 'branch_prompt')
+		)
+			return true;
+
+		return (
+			!!this.sandbox &&
+			/^sandbox_(providers|images|size|network|sites|limit|life|probe|user_files|prompt)$/.test(
+				key,
+			)
+		);
+	}
+
 	get discoverable() {
 		return (
 			this.commands.size > 0 ||

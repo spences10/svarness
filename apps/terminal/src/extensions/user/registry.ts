@@ -271,6 +271,7 @@ export class UserExtensions {
 		const choices = this.#settings.choices(
 			this.identity(source),
 			(run) => void this.#deliver(source, 'setting change', run),
+			(key) => file.owns_legacy_setting(key),
 		);
 
 		file.cleanup.push(() => choices.dispose());
@@ -341,6 +342,7 @@ export class UserExtensions {
 			config_dir: this.#config_dir,
 			events: this.#events(file, published),
 			interactive: this.#interactive,
+			settings_groups: true,
 			open_url: async (url) => active() && open_url(url),
 			ui: (signal) => {
 				signal.throwIfAborted();

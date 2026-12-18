@@ -1,15 +1,5 @@
 export const approval_fields = [
 	{
-		key: 'branch_prompt',
-		label: 'Finished branch',
-		kind: 'choice',
-		hint: "When an agent finishes with a branch: open a pull request for it, or ask once whether to merge it when none can be opened. Keep the branch does neither; git branch --list 'agents/*' lists kept branches.",
-		options: [
-			{ value: 'on', label: 'Pull request, else ask' },
-			{ value: 'off', label: 'Keep the branch' },
-		],
-	},
-	{
 		key: 'project_trust',
 		label: 'Project trust',
 		kind: 'choice',
@@ -18,16 +8,6 @@ export const approval_fields = [
 			{ value: 'ask', label: 'Ask' },
 			{ value: 'always', label: 'Always' },
 			{ value: 'never', label: 'Never' },
-		],
-	},
-	{
-		key: 'sandbox_prompt',
-		label: 'Left-over sandbox prompt',
-		kind: 'choice',
-		hint: 'Off: no panel at start for sandboxes this workspace left behind. They can keep running and accruing charges.',
-		options: [
-			{ value: 'on', label: 'Prompt' },
-			{ value: 'off', label: 'Do not prompt' },
 		],
 	},
 ] as const;

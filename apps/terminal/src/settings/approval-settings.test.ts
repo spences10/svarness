@@ -43,9 +43,9 @@ for (const width of [52, 100])
 	});
 
 test('a narrow settings panel keeps the selected value beside a clipped label', async () => {
-	const frame = await approvals(34, 'sandbox_prompt');
-	expect(frame).toMatch(/› Left-over.*….*‹ Prompt ›/);
-	expect(frame).toContain('Esc close');
+	const frame = await approvals(29, 'project_trust');
+	expect(frame).toMatch(/› Project.*….*‹ Ask ›/);
+	expect(frame.replace(/[│\s]+/g, ' ')).toContain('Esc close');
 });
 
 test('reopening restores approval choices and ignores invalid saved options', () => {
@@ -53,9 +53,7 @@ test('reopening restores approval choices and ignores invalid saved options', ()
 	const settings = new Settings(store);
 
 	const choices = {
-		branch_prompt: 'off',
 		project_trust: 'never',
-		sandbox_prompt: 'off',
 	};
 
 	for (const { key } of approval_fields)

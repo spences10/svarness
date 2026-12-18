@@ -6,8 +6,8 @@ description: The settings panel, its fields and the theme selector.
 # Settings
 
 F2 or `/settings` opens the panel. Rows sit under section headings:
-Model, Approvals, Turns and agents, Context and compaction, Requests
-and caching, Observability log, Storage, Shell, Sandboxes and servers,
+Model, Approvals, Turns and queue, Context and compaction, Requests
+and caching, Observability log, Storage, Shell, Extension settings,
 Appearance and [Extensions](#extensions). Up / Down move, Left / Right
 change a choice, Enter edits text, Esc closes. The sections start
 folded, and one is open at a time: on a heading, Enter or Left / Right
@@ -15,14 +15,9 @@ folds or unfolds its section, unfolding one folds the one that was
 open, and PageUp / PageDown jump to the previous or next heading; a
 click on a heading folds it too. The rows of a section come and go a
 row at a time. The open section stays open until the app exits. Typing
-filters the rows by label across all sections, folded ones and the
-Approvals and Sandbox fields included, without headings (Space types a
-space; Esc clears the filter first). The Approvals section holds the
-prompt settings listed below as rows. Choices save immediately. The
-Sandbox row opens a panel of the sandbox fields (Sandbox providers to
-Sandbox probe below), titled Settings · Sandbox, with each image's
-probe result; Esc goes back. Extensions can add their own settings
-groups. Fields:
+filters rows by label across folded sections and extension groups,
+without headings (Space types a space; Esc clears the filter first).
+Choices save immediately. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -52,30 +47,18 @@ Personal role is shared.
 
 ### Approvals
 
-F2 → Approvals controls which prompts can pause a turn. Choices save
-immediately.
+| Setting       | Values             | Default | Notes                                                                            |
+| ------------- | ------------------ | ------- | -------------------------------------------------------------------------------- |
+| Project trust | Ask, Always, Never | Ask     | Whether the folder may load extensions. A saved [trust](trust.md) decision wins. |
 
-| Prompt                                               | Switch                                  |
-| ---------------------------------------------------- | --------------------------------------- |
-| Pull request or merge question for a finished branch | Finished branch: Keep the branch        |
-| Project trust question                               | Project trust: Always or Never          |
-| Clean-up panel for left-over sandboxes at start      | Left-over sandbox prompt: Do not prompt |
+### Turns and queue
 
-| Setting                  | Values                                  | Default                | Notes                                                                                                                                                   |
-| ------------------------ | --------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finished branch          | Pull request, else ask; Keep the branch | Pull request, else ask | Approvals: what happens when an agent finishes with a branch. See [landing a branch](agents.md#landing-a-branch).                                       |
-| Project trust            | Ask, Always, Never                      | Ask                    | Whether the folder may load extensions. A saved [trust](trust.md) decision wins.                                                                        |
-| Left-over sandbox prompt | Prompt, Do not prompt                   | Prompt                 | Approvals: the panel at start for sandboxes this workspace left behind. Off leaves them until `/sandbox clean`. See [sandboxes](sandboxes.md#clean-up). |
-
-### Turns and agents
-
-| Setting                | Values                      | Default       | Notes                                                                                     |
-| ---------------------- | --------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
-| Agents at once         | 1, 2, 4, 8 agents           | 4 agents      | Agents started with `agent_spawn` that run at once; the rest queue (see agents)           |
-| Agent messages         | All together, One at a time | All together  | Messages from agents delivered together at the next tool step or one per step (see queue) |
-| Queue delivery         | One at a time, All together | One at a time | After a reply, send one message per turn or join them. Ctrl+Enter sends them together.    |
-| Next-prompt suggestion | On, Off                     | Off           | One extra request per turn for a prompt Tab takes                                         |
-| Name sessions          | On, Off                     | On            | One extra request per session to name it from its first exchange; a `/name` name is kept  |
+| Setting                | Values                      | Default       | Notes                                                                                    |
+| ---------------------- | --------------------------- | ------------- | ---------------------------------------------------------------------------------------- |
+| Steering delivery      | All together, One at a time | All together  | Deliver [steering messages](queue.md#delivery) together or one per tool step.            |
+| Queue delivery         | One at a time, All together | One at a time | After a reply, send one message per turn or join them. Ctrl+Enter sends them together.   |
+| Next-prompt suggestion | On, Off                     | Off           | One extra request per turn for a prompt Tab takes                                        |
+| Name sessions          | On, Off                     | On            | One extra request per session to name it from its first exchange; a `/name` name is kept |
 
 ### Context and compaction
 
@@ -127,21 +110,12 @@ not raise the provider's limit.
 | --------------- | --------------------------- | ------- | ---------------------------------------------------------- |
 | Hidden env vars | name globs, comma separated | none    | Matching variables are omitted from local commands (shell) |
 
-### Sandboxes and servers
+### Extension settings
 
-The Sandbox row opens these settings when a manager is registered.
-
-| Setting              | Values                                              | Default          | Notes                                                                                        |
-| -------------------- | --------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------- |
-| Sandbox providers    | provider ids, comma separated                       | all with a key   | Providers agents may run in (see sandboxes)                                                  |
-| Sandbox images       | `provider=name`, comma separated; repeat a provider | none             | Images or snapshots per provider; the probe checks for git and tar (see sandboxes)           |
-| Sandbox size         | Provider default, 1, 2, 4, 8 CPUs (2 GiB each)      | Provider default | For providers with a size setting                                                            |
-| Sandbox network      | Open, None, Allowed sites                           | Open             | A provider that cannot keep it is not offered (see sandboxes)                                |
-| Sandbox sites        | domains, comma separated                            | none             | With Allowed sites                                                                           |
-| Sandboxes at once    | No cap, 1, 2, 4, 8 sandboxes                        | No cap           | Across providers; No cap leaves it to Agents at once; each is billed while it runs           |
-| Sandbox longest life | Provider default, 1 hour, 4 hours, 24 hours         | Provider default | Stopped this long after it opens; files stay until deleted (see sandboxes)                   |
-| Sandbox probe        | Off, On change, Daily, Weekly                       | On change        | When to probe the listed images for what they have; `/sandbox probe` now (see sandboxes)     |
-| Sandbox user files   | On, Off                                             | Off              | Copy your skills and instruction files outside the repository into a sandbox (see sandboxes) |
+This section appears when an extension registers a
+[settings group](custom-extensions.md#live-settings-groups). Enter
+opens a group, Esc goes back. For sandbox choices and image probe
+results, see [Sandboxes](sandboxes.md#settings).
 
 ### Appearance
 

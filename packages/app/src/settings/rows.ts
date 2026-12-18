@@ -1,7 +1,6 @@
 import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import type { ExtensionRow } from './extension-choices.svelte.ts';
 import type { SettingsGroup } from './extension-settings.svelte.ts';
-import { sandbox_fields, sandbox_row } from './sandbox-fields.ts';
 import {
 	extensions_section,
 	section_of,
@@ -43,7 +42,6 @@ export type SettingsRow =
 	| typeof role_row
 	| typeof default_row
 	| Field
-	| typeof sandbox_row
 	| SettingsGroup
 	| (ExtensionToggle & { kind: 'toggle' });
 
@@ -63,7 +61,6 @@ const widest_label = Math.max(
 export function longest_settings_hint(settings: Settings) {
 	const rows = [
 		...fields,
-		sandbox_row,
 		...settings.extensions.groups.values(),
 		...settings_sections,
 		extensions_section,
@@ -77,9 +74,6 @@ export function longest_settings_hint(settings: Settings) {
 export const settings_label_width = (room: number) =>
 	Math.min(widest_label + 2, Math.max(1, room - 12));
 
-const sandbox_active = (settings: Settings) =>
-	!settings.sandbox || !!settings.sandbox();
-
 export function initial_section(
 	settings: Settings,
 	key?: Field['key'],
@@ -88,18 +82,13 @@ export function initial_section(
 
 	if (opened) settings.folds.set(opened.id, false);
 
-	const sandbox =
-		sandbox_fields.some((f) => f.key === key) &&
-		sandbox_active(settings);
-
-	return { key, section: sandbox ? ('sandbox' as const) : undefined };
+	return key;
 }
 
 const general: readonly SettingsRow[] = [
-	...fields.filter((f) => !sandbox_fields.includes(f)),
+	...fields,
 	default_row,
 	role_row,
-	sandbox_row,
 ];
 
 export function settings_rows(
@@ -110,8 +99,6 @@ export function settings_rows(
 	const { extensions } = settings;
 
 	const matching = (() => {
-		if (section === 'sandbox') return sandbox_fields;
-
 		if (section) {
 			const group = extensions.groups.get(section);
 
@@ -133,7 +120,6 @@ export function settings_rows(
 			...general,
 			...groups,
 			...extensions.rows,
-			...(search ? sandbox_fields : []),
 			...(search ? groups.flatMap((group) => group.fields) : []),
 		];
 	})();
@@ -149,20 +135,13 @@ export function settings_rows(
 		if (search && !f.label.toLowerCase().includes(search))
 			return false;
 
-		if (f.kind === 'group')
-			return 'rows' in f || sandbox_active(settings);
-
 		if (
+			f.kind === 'group' ||
 			f.kind === 'heading' ||
 			f.kind === 'toggle' ||
 			f.kind === 'file'
 		)
 			return true;
-
-		if (f.key.startsWith('sandbox_')) return sandbox_active(settings);
-
-		if (f.key === 'agent_limit' || f.key === 'branch_prompt')
-			return settings.agents?.() ?? true;
 
 		return f.kind === 'pick' || f.kind === 'action'
 			? !!settings.catalog
@@ -184,10 +163,8 @@ function with_headings(
 				? rows.filter(is_extension)
 				: s.keys.flatMap((key) => rows.filter((r) => r.key === key));
 
-		if (s.id === 'sandboxes')
-			own.push(
-				...rows.filter((r) => r.kind === 'group' && 'rows' in r),
-			);
+		if (s.id === 'groups')
+			own.push(...rows.filter((r) => r.kind === 'group'));
 
 		if (!own.length) return [];
 		const folded = settings.folds.has(s.id);

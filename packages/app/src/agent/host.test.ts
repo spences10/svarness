@@ -5,11 +5,14 @@ import type {
 	ExtensionTool,
 	Mail,
 } from '@svarness/domain/harness-api';
+import { open_settings } from '@svarness/settings';
 import { until } from '@svarness/test-support';
 import { expect, test, vi } from 'vite-plus/test';
+import { Settings } from '../settings/settings.svelte.ts';
 import { test_stores } from '../test/stores.ts';
 import { agent_host } from './host.svelte.ts';
 import { recorded_host } from './recorded-host.ts';
+import { legacy_agent_settings } from './slot.ts';
 import { team_models } from './team-models.ts';
 
 const model: ChatModel = {
@@ -17,6 +20,22 @@ const model: ChatModel = {
 		on_event({ type: 'text', delta: 'done' });
 	},
 };
+
+test('older providers keep their saved concurrency and branch preferences', () => {
+	const store = open_settings(test_stores().db);
+
+	const host = agent_host([], {
+		parent: { model },
+		...legacy_agent_settings(new Settings(store)),
+	});
+
+	expect(host.limit()).toBe(4);
+	expect(host.branch_prompt?.()).toBe(true);
+	store.setSetting('agent_limit', '2');
+	store.setSetting('branch_prompt', 'off');
+	expect(host.limit()).toBe(2);
+	expect(host.branch_prompt?.()).toBe(false);
+});
 
 const tool = (name: string): ExtensionTool => ({
 	name,

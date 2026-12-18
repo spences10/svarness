@@ -16,15 +16,9 @@ export const settings_sections = [
 	},
 	{
 		id: 'turns',
-		title: 'Turns and agents',
-		hint: 'Agents, message queue and extra requests.',
-		keys: [
-			'agent_limit',
-			'steering_mode',
-			'follow_up_mode',
-			'suggest',
-			'auto_name',
-		],
+		title: 'Turns and queue',
+		hint: 'Message delivery and extra requests.',
+		keys: ['steering_mode', 'follow_up_mode', 'suggest', 'auto_name'],
 	},
 	{
 		id: 'context',
@@ -71,10 +65,10 @@ export const settings_sections = [
 		keys: ['shell_env'],
 	},
 	{
-		id: 'sandboxes',
-		title: 'Sandboxes and servers',
-		hint: 'Where agents run, and connections managed by extensions.',
-		keys: ['sandbox'],
+		id: 'groups',
+		title: 'Extension settings',
+		hint: 'Settings panels provided by extensions.',
+		keys: [],
 	},
 	{
 		id: 'appearance',

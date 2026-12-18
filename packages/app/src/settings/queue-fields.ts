@@ -12,8 +12,8 @@ const single = {
 export const queue_fields: readonly Field[] = [
 	{
 		key: 'steering_mode',
-		label: 'Agent messages',
-		hint: 'Deliver messages from agents together at the next tool step or one per step.',
+		label: 'Steering delivery',
+		hint: 'Deliver steering messages together at the next tool step or one per step.',
 		kind: 'choice',
 		options: [together, single],
 	},

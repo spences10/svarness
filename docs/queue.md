@@ -34,9 +34,9 @@ After a reply, _Queue delivery_ in F2 sends one message per turn by
 default. All together joins waiting messages in order. Commands run
 separately and end a group, including when you use Send now.
 
-Messages from [agents](agents.md) can join a reply after its current
-tool calls. _Agent messages_ in F2 delivers them together by default
-or one per tool step.
+Steering messages, including those from [agents](agents.md), can join
+a reply after its current tool calls. F2 → Turns and queue → _Steering
+delivery_ sends them together by default or one per tool step.
 
 ## Tool calls
 

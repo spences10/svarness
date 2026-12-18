@@ -110,9 +110,11 @@ export type SandboxManager = {
 		): Promise<SandboxWorkspace>;
 	};
 	time_of(agent: string): number | undefined;
-	validate_images(value: string): void;
-	probe(): void;
-	report(): readonly string[];
+	/** Whether the host should supply its user-file plan when opening a workspace. */
+	user_files?(): boolean;
+	validate_images?(value: string): void;
+	probe?(): void;
+	report?(): readonly string[];
 };
 
 export type SandboxHost = {

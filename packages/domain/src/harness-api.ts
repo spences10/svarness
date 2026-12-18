@@ -18,6 +18,11 @@ import type {
 	ExtensionSessionHandler,
 	ExtensionSessionStart,
 } from './extension-session.js';
+import type {
+	ExtensionInput,
+	ExtensionSetting,
+	ExtensionSettingsGroup,
+} from './extension-settings.js';
 import type { ExtensionMessagingProvider } from './peer-mail.js';
 
 export type * from './change-report.js';
@@ -36,6 +41,8 @@ export type * from './peer-mail.js';
 export type * from './extension-sandbox.js';
 
 export type * from './extension-session.js';
+
+export type * from './extension-settings.js';
 
 export type ExtensionJson =
 	| string
@@ -300,49 +307,6 @@ export type ExtensionReplay = ExtensionWorkflowSources & {
 	readonly tool: ExtensionToolDescriptor;
 };
 
-export type ExtensionToggle = {
-	key: string;
-	label: string;
-	hint: string;
-	value: string;
-	tone?: 'muted' | 'success' | 'warning' | 'danger';
-	toggle(): void | Promise<void>;
-};
-
-export type ExtensionSettingsGroup = {
-	key: string;
-	label: string;
-	hint: string;
-	empty: string;
-	on_change?(key: string): void | Promise<void>;
-	subscribe(
-		publish: (
-			rows: readonly ExtensionToggle[],
-			report?: readonly string[],
-		) => void,
-	): () => void;
-};
-
-type SettingDetails = {
-	key: string;
-	group?: string;
-	label: string;
-	hint: string;
-};
-
-export type ExtensionSetting = SettingDetails & {
-	options: readonly { value: string; label: string }[];
-	default: string;
-};
-
-export type ExtensionInput<T extends string | number> =
-	SettingDetails & {
-		kind: T extends number ? 'number' : 'text';
-		default: T;
-		placeholder?: string;
-		validate?: (value: T) => string | undefined;
-	};
-
 export type ExtensionToolResult = {
 	text: string;
 	is_error?: boolean;
@@ -405,6 +369,8 @@ export type ExtensionTheme = {
 };
 
 export type HarnessApi = {
+	/** Providers supply their own grouped preferences instead of built-in controls. */
+	readonly settings_groups?: true;
 	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;

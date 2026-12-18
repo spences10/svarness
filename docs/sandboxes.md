@@ -74,8 +74,9 @@ itself runs on your machine.
 
 ## Settings
 
-Set in [settings](settings.md) (F2): the Sandbox row opens a panel of
-these, titled Settings · Sandbox, and Esc goes back to F2.
+Open F2 → [Extension settings](settings.md#extension-settings) →
+Sandbox. The Sandboxes extension provides this panel. Esc returns to
+F2.
 
 - **Sandbox providers**: ids agents may use, comma-separated. Empty:
   every provider with a stored key. An id that is not a provider is
@@ -225,7 +226,8 @@ Each sandbox's name starts with an id of the workspace's path (eight
 hex characters of its SHA-256), so the path itself is not sent. At
 startup and on `/reload`, the recovery prompt shows only sandboxes in
 this workspace labelled with the current session ID at creation. The
-Left-over sandbox prompt setting (F2 Approvals) turns that prompt off.
+Left-over sandbox prompt setting in the [Sandbox panel](#settings)
+turns that prompt off. Print mode skips the prompt.
 
 `/sandbox clean` lists leftovers across workspace sessions, including
 sandboxes without a session label and the image probes described

@@ -363,7 +363,7 @@ uses the default without overwriting the saved value.
 ## Live settings groups
 
 Call `api.register_settings_group(group)` during setup to add a panel
-under F2 → Sandboxes and servers. Supply a `key` unique within the
+under F2 → Extension settings. Supply a `key` unique within the
 extension, a `label`, a `hint` and `empty` text. Set `group` on a
 registered choice, text or number field to that key. F2 finds the
 field by label both inside the group and from the main search.
@@ -408,9 +408,11 @@ api.register_settings_group({
 Moving a field into a group keeps its saved value if the extension
 identity and field key stay the same. The
 [settings reader](../packages/app/src/settings/extension-choices.svelte.ts)
-looks up only extension-scoped keys. Moving a built-in preference
-requires a separate migration from that specific host key to the
-owning extension's key; matching the name does not import it.
+looks up only extension-scoped keys. On hosts with
+`api.settings_groups`, agent and sandbox providers register their
+grouped fields after registering the provider. If a field has no saved
+value, it inherits the corresponding former built-in preference. Edits
+save only to that extension's key.
 
 Each toggle has a stable `key`, `label`, `hint`, `value` and a
 `toggle()` function. Its optional `tone` is `muted`, `success`,
@@ -966,18 +968,20 @@ session the
 `create(host)` and exposes the returned manager after setup succeeds.
 The demo can register a command without starting a manager.
 
-- `host.settings()` reads the current F2 values. `validate_images`
-  checks edits, `probe` starts a check and `report` supplies the lines
-  under the settings. Call `host.changed()` when results change.
-- `host.session()`, `host.prompt()` and `host.live()` supply the
-  session ID, the recovery prompt choice and live agent names.
-  Unloading withdraws the manager without closing workspaces.
+- Register [grouped fields](#live-settings-groups) for validation,
+  probe requests and reports. Use `api.interactive` to distinguish a
+  live terminal from print mode. Older managers can read saved values
+  through `host.settings()` and `host.prompt()`.
+- `host.session()` and `host.live()` supply the session ID and live
+  agent names. Unloading withdraws the manager without closing
+  workspaces.
 - `workspaces.providers()` lists ready IDs and `text()` describes
   them. `open(provider, name, files)` returns a
   [workspace](../packages/domain/src/extension-sandbox.ts) with a
   remote transport and a `close()` operation to return changes. The
   [host](../packages/app/src/box-agent.ts) supplies the optional file
-  plan only when Sandbox user files is on. `time_of(name)` contributes
+  plan when the manager’s `user_files()` returns true, falling back to
+  the saved opt-in for older managers. `time_of(name)` contributes
   milliseconds to agent usage.
 
 [Helpers](../packages/app/src/extensions/helpers.ts) include

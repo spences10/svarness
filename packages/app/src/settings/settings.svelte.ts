@@ -1,7 +1,4 @@
-import {
-	default_agent_limit,
-	default_queue_modes,
-} from '@svarness/domain';
+import { default_queue_modes } from '@svarness/domain';
 import {
 	default_badge_style,
 	spinners,
@@ -43,13 +40,6 @@ import {
 	type RequestText,
 } from './request-fields.ts';
 import {
-	default_sandbox_user_files,
-	sandbox_fields,
-	type SandboxChoice,
-	type SandboxProbeView,
-	type SandboxText,
-} from './sandbox-fields.ts';
-import {
 	SessionModel,
 	is_model_field,
 } from './session-model.svelte.ts';
@@ -72,7 +62,6 @@ export type Field =
 				| ApprovalKey
 				| (typeof display_fields)[number]['key']
 				| QueueChoice
-				| 'agent_limit'
 				| CompactionChoice
 				| 'prompt_cache'
 				| 'context_sidecar'
@@ -80,7 +69,6 @@ export type Field =
 				| 'suggest'
 				| 'auto_name'
 				| RequestChoice
-				| SandboxChoice
 				| ImageSettingKey
 				| ObservabilityChoice
 				| StorageChoice;
@@ -97,12 +85,7 @@ export type Field =
 			options: readonly { value: string; label: string }[];
 	  }
 	| {
-			key:
-				| 'context_window'
-				| 'shell_env'
-				| RequestText
-				| SandboxText
-				| StorageText;
+			key: 'context_window' | 'shell_env' | RequestText | StorageText;
 			label: string;
 			hint: string;
 			kind: 'text';
@@ -125,16 +108,6 @@ const comma_list = (text: string) =>
 export const fields: readonly Field[] = [
 	theme_field(),
 	...approval_fields,
-	{
-		key: 'agent_limit',
-		label: 'Agents at once',
-		hint: 'How many agents run at the same time; the rest wait in a queue. Each running agent makes its own model requests.',
-		kind: 'choice',
-		options: ['1', '2', '4', '8'].map((n) => ({
-			value: n,
-			label: n === '1' ? '1 agent' : n + ' agents',
-		})),
-	},
 	...compaction_fields,
 	{
 		key: 'prompt_cache',
@@ -219,7 +192,6 @@ export const fields: readonly Field[] = [
 		placeholder: 'none',
 	},
 	...queue_fields,
-	...sandbox_fields,
 	...observability_fields,
 	...storage_fields,
 ];
@@ -240,7 +212,6 @@ export class Settings {
 	widget_width = $state('60');
 	steering_mode = $state<string>(default_queue_modes.steering);
 	follow_up_mode = $state<string>(default_queue_modes.follow_up);
-	agent_limit = $state(String(default_agent_limit));
 	readonly windows: ReturnType<typeof context_windows>;
 	get context_window() {
 		return this.windows.shown(
@@ -284,21 +255,8 @@ export class Settings {
 	undo_days = $state('0');
 	block_images = $state('off');
 	resize_images = $state('off');
-	branch_prompt = $state('on');
-	sandbox_prompt = $state('on');
 	folds = new SectionFolds();
 	shell_env = $state('');
-	sandbox_providers = $state('');
-	sandbox_images = $state('');
-	sandbox_size = $state('default');
-	sandbox_network = $state('open');
-	sandbox_sites = $state('');
-	sandbox_limit = $state('off');
-	sandbox_life = $state('provider');
-	sandbox_probe = $state('change');
-	sandbox_user_files = $state(default_sandbox_user_files);
-	sandbox?: () => SandboxProbeView | undefined;
-	agents?: () => boolean;
 	database?: DatabaseView;
 	hidden_env = $derived(
 		comma_list(this.shell_env).filter(
@@ -359,14 +317,15 @@ export class Settings {
 		}
 	}
 
+	legacy_setting(key: string) {
+		return this.#store?.getSetting(key);
+	}
+
 	get project() {
 		return basename(this.#workspace);
 	}
 
 	set(key: Field['key'], value: string) {
-		if (key === 'sandbox_images')
-			this.sandbox?.()?.validate_images(value);
-
 		if (key === 'http_proxy') parse_proxy(value);
 
 		if (key === 'context_window')

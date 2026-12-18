@@ -112,7 +112,7 @@ with the session database.
 
 | Tool          | Arguments                                                     | What it does                                                                             |
 | ------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`, `workspace?` | Starts an agent and returns at once. It queues past Agents at once (F2, default 4).      |
+| `agent_spawn` | `name`, `task`, `model?`, `thinking?`, `tools?`, `workspace?` | Starts an agent and returns at once. Extra agents queue when all slots are busy.         |
 | `agent_send`  | `message`, `to` or `reply_to`                                 | A running agent gets the message after its current tool call; an idle one starts a turn. |
 | `agent_wait`  | `names?`, `timeout_seconds?` (default 300, ≤3600)             | Returns messages, questions and results from those agents, or empty at the timeout.      |
 | `agent_stop`  | `name`                                                        | Ends the agent's turn, or takes it out of the queue.                                     |
@@ -194,10 +194,12 @@ the same message ID, use `agent_read` with `scope: "parent"` or
 `scope: "workers"`. An idle lead can receive a worker result and start
 another turn. Stopping the lead stops its workers.
 
-All levels share _Agents at once_. A lead waiting for mail releases
-its slot so a worker can run even with a single slot. New worktrees
-and sandboxes opened by a lead use a team prefix to distinguish
-same-named workers. Use the branch reported by the spawn tool.
+In F2, search for _Agents at once_ to set how many agents can run at
+once (default 4). All levels share the slots. A lead waiting for mail
+releases its slot so a worker can run even with a single slot. New
+worktrees and sandboxes opened by a lead use a team prefix to
+distinguish same-named workers. Use the branch reported by the spawn
+tool.
 
 ## Landing a branch
 
@@ -220,8 +222,8 @@ its branch `agents/<name>`:
    current branch, and Not now, which leaves the branch as it is; ↑
    and ↓ choose, Enter answers, and Esc leaves the branch.
 
-To have neither, choose F2 → Approvals → Finished branch → Keep the
-branch. `git branch --list 'agents/*'` lists kept branches and
+To have neither, search F2 for _Finished branch_ and choose _Keep the
+branch_. `git branch --list 'agents/*'` lists kept branches and
 `git diff HEAD...agents/<name>` shows the changes since the common
 ancestor with your checkout.
 

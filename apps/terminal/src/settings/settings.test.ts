@@ -12,6 +12,8 @@ import {
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation } from '@svarness/core';
 import type { ContextStore } from '@svarness/domain';
+import { create_workspace_tools } from '@svarness/local';
+import * as live from '@svarness/model';
 import { themes } from '@svarness/presentation';
 import { database_location } from '@svarness/sqlite';
 import { mkdtempDisposableSync } from 'node:fs';
@@ -19,9 +21,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { start_extensions } from '../extensions/index.ts';
+import { open_live_model } from '../live-model.ts';
+import { extension_workspace } from '../test/extensions.ts';
 import {
 	settings_store as memory,
 	render_settings,
+	test_models,
 } from '../test/settings.ts';
 
 async function open_panel(
@@ -44,28 +49,6 @@ async function open_panel(
 
 const page_up = '\x1b[5~';
 const page_down = '\x1b[6~';
-
-async function open_subpanel(
-	settings: Settings,
-	name: 'Sandbox' | 'Connections',
-	width = 70,
-) {
-	const panel = await open_panel(settings, width);
-	const { first, keys, wait } = panel;
-	expect(first).not.toContain('Sandbox providers');
-	keys.pressKey(page_up);
-	keys.pressKey(page_up);
-	keys.pressEnter();
-	await wait(`  ${name}`);
-	keys.pressArrow('down');
-
-	if (name === 'Connections') keys.pressArrow('down');
-	await wait(`› ${name}`);
-	keys.pressEnter();
-	const frame = await wait(`Settings · ${name}`);
-
-	return { ...panel, frame };
-}
 
 test('preferences survive changing workspace', () => {
 	const store = memory();
@@ -177,7 +160,7 @@ test('the HTTP proxy must be an http or https URL', () => {
 	expect(settings.http_proxy).toBe('');
 });
 
-test('agent and queue delivery settings survive reopening', () => {
+test('steering and queue delivery settings survive reopening', () => {
 	const store = memory();
 	const settings = new Settings(store);
 	expect(settings.turn_options.queue_modes()).toEqual({
@@ -225,9 +208,9 @@ test('F2 saves choices and text fields', async () => {
 	keys.pressEnter();
 	await wait('› ▾ Approvals');
 	keys.pressArrow('down');
-	await wait('› Finished branch');
+	await wait('› Project trust');
 	keys.pressArrow('right');
-	await wait('Keep the branch');
+	await wait('‹ Always ›');
 	await keys.typeText('hidden');
 	await wait('› Hidden env vars');
 	keys.pressEnter();
@@ -240,7 +223,7 @@ test('F2 saves choices and text fields', async () => {
 	await ui.waitForFrame((s) => !s.includes('Settings'));
 	const saved = new Settings(store, '/w');
 	expect(saved.theme).toBe(themes[1].name);
-	expect(saved.branch_prompt).toBe('off');
+	expect(saved.project_trust).toBe('always');
 	expect(saved.shell_env).toBe('MY_KEY');
 });
 
@@ -380,63 +363,58 @@ test('Database file saves to config.json, not the database, and shows the active
 	);
 });
 
-test.each([66, 100])(
-	'F2 opens the Sandbox panel and returns to its row at %i columns',
-	async (width) => {
-		const settings = new Settings();
+test.each([
+	{ print: false, prompt: 'off', expected: false },
+	{ print: false, prompt: 'on', expected: true },
+	{ print: true, prompt: 'on', expected: false },
+])(
+	'legacy managers read saved choices without adding F2 controls (print: $print, prompt: $prompt)',
+	async ({ print, prompt, expected }) => {
+		const store = memory();
+		store.setSetting('sandbox_probe', 'off');
+		store.setSetting('sandbox_images', 'local=dev');
+		store.setSetting('sandbox_prompt', prompt);
+		const settings = new Settings(store);
+		const { cwd } = extension_workspace();
 
-		const { keys, ui, wait, frame } = await open_subpanel(
+		const { extensions } = open_live_model(
+			live,
+			cwd,
+			await create_workspace_tools(cwd),
 			settings,
-			'Sandbox',
-			width,
+			await test_models(),
+			{ print, extensions: [], approve: false },
 		);
 
-		expect(frame).toContain('› Sandbox providers');
-		expect(frame).toContain('Esc back to settings');
-		expect(frame).not.toContain('Theme');
+		const { found } = extensions.user;
+		onTestFinished(() => found.dispose());
+		await extensions.user.ready;
+		expect(settings_rows(settings, undefined, 'sandbox')).toEqual([]);
+		await found.register((api) => {
+			expect(api.interactive).toBe(!print);
+			api.register_sandbox_manager((host) => {
+				expect(host.settings()).toMatchObject({
+					probe: 'off',
+					images: 'local=dev',
+				});
+				expect(host.prompt()).toBe(expected);
 
-		for (let i = 0; i < 7; i++) keys.pressArrow('down');
-		await wait('› Sandbox probe');
-		keys.pressArrow('right');
-		await wait('Daily');
-		expect(settings.sandbox_probe).toBe('daily');
-		keys.pressEscape();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('› Sandbox') && !s.includes('Settings · Sandbox'),
-		);
-		keys.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('Settings'));
+				return {
+					workspaces: {
+						providers: () => ['local'],
+						text: () => 'Local',
+						async open() {
+							throw new Error('Unexpected sandbox');
+						},
+					},
+					time_of: () => undefined,
+				};
+			});
+		});
+		expect(found.sandbox?.workspaces.providers()).toEqual(['local']);
+		expect(settings_rows(settings, undefined, 'sandbox')).toEqual([]);
 	},
 );
-
-test('the Sandbox panel shows each image result and changing a choice requests a probe', async () => {
-	const settings = new Settings();
-	const soon = vi.fn();
-	settings.sandbox = () => ({
-		probe: soon,
-		validate_images: () => {},
-		report: () => [
-			'docker-cloud node:22 · passed · Debian. Tools: git, tar.',
-			'docker-cloud bare · not used · no git',
-		],
-	});
-
-	const { keys, wait, frame } = await open_subpanel(
-		settings,
-		'Sandbox',
-	);
-
-	expect(frame).toContain(
-		'docker-cloud node:22 · passed · Debian. Tools: git, tar.',
-	);
-	expect(frame).toContain('docker-cloud bare · not used · no git');
-
-	for (let i = 0; i < 3; i++) keys.pressArrow('down');
-	keys.pressArrow('right');
-	await wait('› Sandbox network');
-	expect(soon).toHaveBeenCalledTimes(1);
-});
 
 test('a live settings group shows updates and toggle failures, and cleans up', async () => {
 	const settings = new Settings();
@@ -471,11 +449,17 @@ test('a live settings group shows updates and toggle failures, and cleans up', a
 		'example',
 	);
 
-	const { keys, ui, frame, wait } = await open_subpanel(
-		settings,
-		'Connections',
-	);
-
+	const { keys, ui, wait, first } = await open_panel(settings);
+	expect(first).toContain('▸ Extension settings');
+	keys.pressKey(page_up);
+	keys.pressKey(page_up);
+	keys.pressEnter();
+	await wait('▾ Extension settings');
+	keys.pressArrow('down');
+	await wait('› Connections');
+	keys.pressEnter();
+	const frame = await wait('Settings · Connections');
+	expect(frame).toContain('Esc back to settings');
 	expect(frame).toContain('Nothing connected');
 	update([
 		{
@@ -501,15 +485,10 @@ test('a live settings group shows updates and toggle failures, and cleans up', a
 	expect(settings.extensions.groups.size).toBe(0);
 });
 
-test('search includes folded and sandbox fields; Esc clears the filter before closing', async () => {
-	const settings = new Settings();
-	const { keys, wait, ui } = await open_panel(settings);
-	await keys.typeText('network');
-	const frame = await wait('› Sandbox network');
-	expect(frame).not.toContain('Theme');
-	keys.pressArrow('right');
-	await wait('None');
-	expect(settings.sandbox_network).toBe('none');
+test('F2 search excludes unregistered controls and finds folded fields after Esc', async () => {
+	const { keys, wait, ui } = await open_panel();
+	await keys.typeText('sandbox');
+	await wait('No matches');
 	keys.pressEscape();
 	await wait('› ▸ Model');
 	await keys.typeText('theme');
@@ -528,16 +507,17 @@ test('each section starts folded and opens to just its own rows', () => {
 		model: () => ({ thinking: ['off', 'low'] }),
 	};
 	const rows = () => settings_rows(settings, undefined, '');
+	const sections = settings_sections.filter((s) => s.keys.length);
 	expect(rows()).toMatchObject(
-		settings_sections.map((s) => ({
+		sections.map((s) => ({
 			label: `▸ ${s.title}`,
 			count: s.keys.length,
 		})),
 	);
-	const keys = settings_sections.flatMap((s) => [...s.keys]);
+	const keys = sections.flatMap((s) => [...s.keys]);
 	expect(new Set(keys).size).toBe(keys.length);
 
-	for (const section of settings_sections) {
+	for (const section of sections) {
 		settings.folds.set(section.id, false);
 		expect(
 			rows()
@@ -552,29 +532,29 @@ test('opening a section closes the previous one and F2 remembers the open sectio
 	keys.pressKey(page_down);
 	await wait('› ▸ Approvals');
 	keys.pressKey(page_down);
-	expect(await wait('› ▸ Turns and agents')).not.toContain(
-		'Agents at once',
+	expect(await wait('› ▸ Turns and queue')).not.toContain(
+		'Steering delivery',
 	);
 	keys.pressEnter();
 	const open = await wait('Name sessions');
-	expect(open).toContain('› ▾ Turns and agents');
-	expect(open).toContain('Agents at once');
+	expect(open).toContain('› ▾ Turns and queue');
+	expect(open).toContain('Steering delivery');
 	keys.pressArrow('left');
 	await ui.waitForFrame(
 		(s) =>
-			s.includes('› ▸ Turns and agents') &&
-			!s.includes('Agents at once'),
+			s.includes('› ▸ Turns and queue') &&
+			!s.includes('Steering delivery'),
 	);
 	keys.pressArrow('right');
-	await wait('› ▾ Turns and agents');
+	await wait('› ▾ Turns and queue');
 	keys.pressKey(page_up);
 	await wait('› ▸ Approvals');
 	keys.pressEnter();
 	await ui.waitForFrame(
 		(s) =>
 			s.includes('› ▾ Approvals') &&
-			s.includes('▸ Turns and agents') &&
-			!s.includes('Agents at once'),
+			s.includes('▸ Turns and queue') &&
+			!s.includes('Steering delivery'),
 	);
 	keys.pressEscape();
 	await ui.waitForFrame((s) => !s.includes('Settings'));

@@ -31,23 +31,27 @@ export function create_sandbox_ports(
 }
 
 export function agent_sandboxes(
-	current: () => SandboxManager['workspaces'] | undefined,
-	settings: Pick<Settings, 'sandbox_user_files'>,
+	current: () => SandboxManager | undefined,
+	settings: Pick<Settings, 'legacy_setting'>,
 	context: () => AgentContext,
 ): SandboxPlaces {
 	return {
-		providers: () => current()?.providers() ?? [],
-		text: () => current()?.text() ?? '',
+		providers: () => current()?.workspaces.providers() ?? [],
+		text: () => current()?.workspaces.text() ?? '',
 		async open(provider, name) {
-			const workspaces = current();
+			const manager = current();
 
-			if (!workspaces)
+			if (!manager)
 				throw new Error(`No sandbox provider ${provider} is ready.`);
 
-			const workspace = await workspaces.open(
+			const user_files = manager.user_files
+				? manager.user_files() === true
+				: settings.legacy_setting('sandbox_user_files') === 'on';
+
+			const workspace = await manager.workspaces.open(
 				provider,
 				name,
-				settings.sandbox_user_files === 'on'
+				user_files
 					? (place) => box_context(context(), place).copies
 					: undefined,
 			);

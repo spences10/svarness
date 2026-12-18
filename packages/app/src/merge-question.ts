@@ -1,9 +1,8 @@
-import type { AskSpec, Questions } from './questions.ts';
+import type { Questions } from './questions.ts';
+import { extension_ui } from './extensions/forms.ts';
 import type { MergeQuestion } from '@svarness/domain/harness-api';
 
-const merge_label = 'Merge';
-const keep_label = 'Not now';
-
+// Only older providers ask the host to present a branch for review.
 const files_shown = 12;
 
 function diffstat_lines(diffstat: string): string[] {
@@ -24,35 +23,19 @@ function diffstat_lines(diffstat: string): string[] {
 	];
 }
 
-export function merge_question(branch: MergeQuestion): AskSpec {
-	const commits = `${branch.commits} ${branch.commits === 1 ? 'commit' : 'commits'}`;
+export function merge_asker(questions: Questions) {
+	const ui = extension_ui(
+		questions,
+		new AbortController().signal,
+		() => {},
+	);
 
-	return {
-		question: [
-			`Merge agent ${branch.agent}'s branch ${branch.branch} (${commits}) into this checkout?`,
-			...diffstat_lines(branch.diffstat),
-		].join('\n'),
-		options: [
-			{
-				label: merge_label,
-				description: "into the checkout's current branch",
-			},
-			{ label: keep_label, description: 'the branch is kept' },
-		],
-		multiple: false,
-		free_text: false,
-	};
+	return ({ branch, agent, commits, diffstat }: MergeQuestion) =>
+		ui.confirm(
+			`Merge ${branch} into the current checkout?`,
+			[
+				`Agent: ${agent} · Commits: ${commits}`,
+				...diffstat_lines(diffstat),
+			].join('\n'),
+		);
 }
-
-export const merge_asker =
-	(questions: Questions) =>
-	async (branch: MergeQuestion): Promise<boolean> => {
-		const answer = await questions.ask_in_turn(
-			merge_question(branch),
-			new AbortController().signal,
-		);
-
-		return (
-			answer.kind === 'answered' && answer.picked[0] === merge_label
-		);
-	};

@@ -11,7 +11,6 @@
 		type SettingsSection,
 		type TextRow,
 	} from '@svarness/app/settings/rows';
-	import { sandbox_fields } from '@svarness/app/settings/sandbox-fields';
 	import type {
 		Field,
 		Settings,
@@ -43,7 +42,7 @@
 	} = $props();
 
 	const focus = untrack(() => initial_section(settings, initial));
-	let section = $state<SettingsSection>(focus.section);
+	let section = $state<SettingsSection>();
 
 	let group = $derived(
 		section ? settings.extensions.groups.get(section) : undefined,
@@ -59,7 +58,7 @@
 	const start = () =>
 		Math.max(
 			0,
-			shown.findIndex((f) => f.key === focus.key),
+			shown.findIndex((f) => f.key === focus),
 		);
 
 	const { Box, Input } = set_primitives(terminal_primitives());
@@ -78,9 +77,6 @@
 	);
 
 	const report = $derived.by(() => {
-		if (section === 'sandbox')
-			return settings.sandbox?.()?.report() ?? [];
-
 		if (field && 'group' in field && field.group)
 			return (
 				settings.extensions.groups.get(field.group)?.report ?? []
@@ -166,12 +162,7 @@
 	}
 
 	function save(key: Field['key'], value: string) {
-		return apply(() => {
-			settings.set(key, value);
-
-			if (sandbox_fields.some((f) => f.key === key))
-				settings.sandbox?.()?.probe();
-		});
+		return apply(() => settings.set(key, value));
 	}
 
 	function submit(row: TextRow, value: string) {
@@ -328,9 +319,7 @@
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
 	<PickerFrame
-		title={section
-			? `Settings · ${group?.label ?? 'Sandbox'}`
-			: 'Settings'}
+		title={group ? `Settings · ${group.label}` : 'Settings'}
 		{theme}
 		{width}
 		footer={settings_key_hint(field, { editing, filter, section })}

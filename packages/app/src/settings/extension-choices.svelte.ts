@@ -135,11 +135,30 @@ function editable(
 	};
 }
 
+function selected_option(field: ExtensionSetting, saved?: string) {
+	const values = field.options.map((option) => option.value);
+
+	if (new SvelteSet(values).size !== values.length)
+		throw new Error(`Duplicate option value for ${field.key}.`);
+
+	const fallback = values.indexOf(field.default);
+
+	if (fallback < 0)
+		throw new Error(
+			`No option matches the default for ${field.key}.`,
+		);
+
+	const index = values.indexOf(saved ?? '');
+
+	return index < 0 ? fallback : index;
+}
+
 export function extension_choices(
 	id: string,
 	store: SettingsStore | undefined,
 	publish: (rows: readonly ExtensionRow[]) => () => void,
 	notify: (group: string, key: string) => void,
+	owns_legacy?: (key: string) => boolean,
 ) {
 	const rows: ExtensionRow[] = [];
 	let unpublish: (() => void) | undefined;
@@ -179,7 +198,11 @@ export function extension_choices(
 			hint: `${field.hint} (${id})`,
 		};
 
-		const saved = store?.getSetting(key);
+		const saved =
+			store?.getSetting(key) ??
+			(group && owns_legacy?.(field.key)
+				? store?.getSetting(field.key)
+				: undefined);
 
 		if ('kind' in field) {
 			const editor = editable(row, field, saved, save);
@@ -189,20 +212,7 @@ export function extension_choices(
 		}
 
 		const { options } = field;
-		const values = options.map((option) => option.value);
-
-		if (new SvelteSet(values).size !== values.length)
-			throw new Error(`Duplicate option value for ${field.key}.`);
-
-		const fallback = values.indexOf(field.default);
-
-		if (fallback < 0)
-			throw new Error(
-				`No option matches the default for ${field.key}.`,
-			);
-
-		const index = values.indexOf(saved ?? '');
-		let at = $state(index < 0 ? fallback : index);
+		let at = $state(selected_option(field, saved));
 
 		rows.push({
 			...row,
@@ -213,13 +223,13 @@ export function extension_choices(
 			cycle(step) {
 				const next = (at + step + options.length) % options.length;
 
-				save(values[next], values[at], () => {
+				save(options[next].value, options[at].value, () => {
 					at = next;
 				});
 			},
 		});
 
-		return () => values[at];
+		return () => options[at].value;
 	}
 
 	return {
