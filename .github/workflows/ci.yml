@@ -82,7 +82,7 @@ jobs:
           git sparse-checkout disable
           pnpm run check:boundaries
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packed-cli
           path: ${{ runner.temp }}/packed-cli/*.tgz
@@ -105,7 +105,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: packed-cli
           path: ${{ runner.temp }}/packed-cli
