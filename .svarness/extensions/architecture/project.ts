@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
+import ts from 'typescript6';
 import { top_level_names } from '../../../tools/checks/declarations.ts';
 import {
 	boundary_files,
@@ -9,7 +10,10 @@ import {
 } from '../../../tools/checks/files.ts';
 import { vendored_paths } from '../../../tools/checks/policy.ts';
 import { oversized } from '../../../tools/checks/size.ts';
-import { script_regions } from '../../../tools/checks/source.ts';
+import {
+	line_of,
+	script_regions,
+} from '../../../tools/checks/source.ts';
 import { test_windows } from '../../../tools/checks/test-copies.ts';
 
 export function project_path(root: string, path: string) {
@@ -143,6 +147,44 @@ export function siblings(files: Sources, path: string) {
 	return [...children].sort();
 }
 
+// Only direct literal registrations identify a command here. Do not infer
+// ownership from package names, tool prefixes or computed registrations.
+function command_locations({ file, text }: Source, words: string[]) {
+	if (test_file.test(file) || !text.includes('register_command'))
+		return [];
+	const locations: string[] = [];
+
+	for (const region of script_regions(file, text)) {
+		function visit(node: ts.Node) {
+			ts.forEachChild(node, visit);
+
+			if (
+				!ts.isPropertyAssignment(node) ||
+				node.name.getText() !== 'name'
+			)
+				return;
+			const call = node.parent.parent;
+			const name = node.initializer;
+
+			if (
+				ts.isStringLiteralLike(name) &&
+				words.includes(name.text) &&
+				ts.isCallExpression(call) &&
+				call.arguments[0] === node.parent &&
+				ts.isPropertyAccessExpression(call.expression) &&
+				call.expression.name.text === 'register_command'
+			)
+				locations.push(
+					`${file}:${line_of(text, region, call)} registers /${name.text}`,
+				);
+		}
+
+		visit(region.parsed);
+	}
+
+	return locations;
+}
+
 export function owners(
 	files: Sources,
 	topic: string,
@@ -153,8 +195,21 @@ export function owners(
 
 	if (exclude && terms.size < 2) return [];
 
+	const words = topic
+		.split(/\s+/)
+		.map((word) => word.replace(/^\//, ''));
+
 	for (const entry of files.values()) {
 		if (entry.file === exclude) continue;
+
+		if (!exclude && extension_package(entry.file)) {
+			const locations = parsed_items(entry.file, () =>
+				command_locations(entry, words),
+			);
+
+			for (const place of locations)
+				matches.push({ score: 1, place });
+		}
 
 		for (const { name, line, terms: tokens } of entry.names()) {
 			const hits = terms.intersection(tokens).size;

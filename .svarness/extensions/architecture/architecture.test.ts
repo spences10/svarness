@@ -184,6 +184,25 @@ await test('file and shell edits use the same extension policy and mixed changes
 	assert.equal(await report([entry]), undefined);
 });
 
+await test('owner lookup finds literal extension commands without guessing from names or examples', async (t) => {
+	const { seed, lookup } = await workspace(t);
+
+	const find = async () =>
+		(await lookup(path, '/find-note completion')).text;
+
+	assert.doesNotMatch(await find(), /registers/);
+	const entry = 'extensions/notes/src/index.ts';
+	const call = "api.register_command({ name: 'find-note', run });";
+	seed('extensions/notes/src/index.test.ts', call);
+	seed(
+		entry,
+		'// ' + call + '\napi.register_command({ ...metadata, run });',
+	);
+	assert.doesNotMatch(await find(), /registers/);
+	seed(entry, '\n' + call);
+	contains(await find(), entry + ':2 registers /find-note');
+});
+
 await test('finds a possible owner before writing and stops a duplicate even in a short file', async (t) => {
 	const { seed, write, lookup, before } = await workspace(t);
 	const owner = 'packages/rules/src/queue.ts';
