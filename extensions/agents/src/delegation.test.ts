@@ -6,6 +6,8 @@ import type {
 	ExtensionAgentSupport,
 	ExtensionContext,
 	ExtensionFeedRow,
+	ExtensionSetting,
+	ExtensionSettingsGroup,
 	ExtensionSlashCommand,
 	ExtensionTool,
 	ExtensionAgentHost as Host,
@@ -164,7 +166,7 @@ function setup_team(
 
 const signal = new AbortController().signal;
 
-function registered_provider() {
+function registered_provider(saved?: Record<string, string>) {
 	let provider!: ExtensionAgentProvider;
 	let command!: ExtensionSlashCommand;
 	let unload!: () => void;
@@ -173,7 +175,16 @@ function registered_provider() {
 	const select = vi.fn<ExtensionContext['ui']['select']>();
 	const ui = vi.fn((_signal: AbortSignal) => ({ select }));
 
+	const group = vi.fn<(group: ExtensionSettingsGroup) => void>();
+	const setting = vi.fn((field: ExtensionSetting) => {
+		expect(provider).toBeDefined();
+		return () => saved?.[field.key] ?? field.default;
+	});
+
 	register({
+		settings_groups: saved ? true : undefined,
+		register_settings_group: group,
+		register_setting: setting,
 		ui,
 		events: { emit, on: vi.fn() },
 		on: vi.fn((event, listener) => {
@@ -198,8 +209,75 @@ function registered_provider() {
 		unload();
 	});
 
-	return { provider, command, unload, emit, session, ui, select };
+	return {
+		provider,
+		command,
+		unload,
+		emit,
+		session,
+		ui,
+		select,
+		group,
+		setting,
+	};
 }
+
+test('older hosts keep their own controls and concurrency reader', () => {
+	const { provider, group, setting } = registered_provider();
+	const team = provider.create(scripted_host(vi.fn(), 2));
+	onTestFinished(() => team.dispose());
+	expect(group).not.toHaveBeenCalled();
+	expect(setting).not.toHaveBeenCalled();
+	expect(team.limit).toBe(2);
+});
+
+test('the Agents group keeps both defaults and all choices', () => {
+	const { provider, group, setting } = registered_provider({});
+	const team = provider.create(scripted_host(vi.fn(), 1));
+	onTestFinished(() => team.dispose());
+	expect(group).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ label: 'Agents' }),
+	);
+	const key = group.mock.calls[0][0].key;
+	expect(setting.mock.calls.map(([field]) => field)).toMatchObject([
+		{
+			group: key,
+			key: 'agent_limit',
+			label: 'Agents at once',
+			default: '4',
+			options: ['1', '2', '4', '8'].map((value) => ({ value })),
+		},
+		{
+			group: key,
+			key: 'branch_prompt',
+			label: 'Finished branch',
+			default: 'on',
+			options: [
+				{ value: 'on', label: 'Pull request, else ask' },
+				{ value: 'off', label: 'Keep the branch' },
+			],
+		},
+	]);
+	expect(team.limit).toBe(4);
+});
+
+test('saved concurrency queues work and later starts use the live limit', async () => {
+	const saved = { agent_limit: '1' };
+	const { provider } = registered_provider(saved);
+	const work = Promise.withResolvers<string>();
+	const team = provider.create(scripted_host(() => work.promise, 4));
+	onTestFinished(() => team.dispose());
+	team.spawn({ name: 'first', task: 'run' });
+	const second = team.spawn({ name: 'second', task: 'wait' });
+	expect(second.status).toBe('queued');
+	saved.agent_limit = '2';
+	const third = team.spawn({ name: 'third', task: 'wait' });
+	expect(second.status).toBe('running');
+	expect(third.status).toBe('queued');
+	work.resolve('done');
+	await team.wait(['third'], 1000, signal);
+	expect(third.status).toBe('idle');
+});
 
 test('session operations bind to the provider’s reserved tools', () => {
 	const { provider } = registered_provider();
@@ -857,8 +935,12 @@ test('an older host can ignore the binding and keep flat agent tools', async () 
 	expect(result.text).toBe('post,agent_read');
 });
 
-async function branch_team(diffstat = '') {
-	const { provider, select, session, ui } = registered_provider();
+async function branch_team(
+	diffstat = '',
+	saved?: Record<string, string>,
+) {
+	const { provider, select, session, ui } =
+		registered_provider(saved);
 	const branch = 'agents/docs';
 	const host = scripted_host(
 		async () => 'ready',
@@ -914,6 +996,16 @@ test('Keep the branch at hand-back skips publishing and asking', async () => {
 	expect(publish).not.toHaveBeenCalled();
 	expect(select).not.toHaveBeenCalled();
 	expect(merge).not.toHaveBeenCalled();
+});
+
+test('a saved Keep the branch overrides the host at hand-back', async () => {
+	const { host, publish, select, finish } = await branch_team('', {
+		branch_prompt: 'off',
+	});
+	host.branch_prompt = () => true;
+	expect(await finish()).toContain('agents/docs');
+	expect(publish).not.toHaveBeenCalled();
+	expect(select).not.toHaveBeenCalled();
 });
 
 test('a successful pull request skips the merge question', async () => {

@@ -16,6 +16,7 @@ import { FailureNotices } from './failure-notices.ts';
 import { finished_text } from './failure-text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { Mailbox, notify_coordinator } from './mailbox.ts';
+import type { AgentPreferences } from './preferences.ts';
 import { Scheduler, type TurnActivity } from './scheduler.ts';
 import {
 	agent_own_tools,
@@ -23,10 +24,13 @@ import {
 	mail_preview,
 } from './tools.ts';
 
-type MergePrompt = (
-	branch: MergeQuestion,
-	signal: AbortSignal,
-) => Promise<boolean>;
+type TeamConfig = {
+	preferences?: AgentPreferences;
+	prompt?(
+		branch: MergeQuestion,
+		signal: AbortSignal,
+	): Promise<boolean>;
+};
 type Manager = { team: Team; name: string };
 type Delegation = { send?: ExtensionTool; activity?: TurnActivity };
 
@@ -71,7 +75,7 @@ export class Team {
 	#inbox: CoordinatorInbox;
 	#branches: BranchDesk;
 	#failures: FailureNotices;
-	readonly #prompt?: MergePrompt;
+	readonly #config: TeamConfig;
 	readonly #lifetime = new AbortController();
 
 	get #disposed() {
@@ -81,10 +85,11 @@ export class Team {
 	constructor(
 		options: ExtensionAgentHost,
 		support: ExtensionAgentSupport,
-		prompt?: MergePrompt,
+		config: TeamConfig = {},
 		manager?: Manager,
 	) {
-		this.#prompt = prompt;
+		const { prompt } = config;
+		this.#config = config;
 		this.#manager = manager;
 		this.#scheduler = manager
 			? manager.team.#scheduler
@@ -113,8 +118,12 @@ export class Team {
 		return this.agents.filter((agent) => agent.active).length;
 	}
 
+	get #preferences() {
+		return this.#config.preferences ?? this.#options;
+	}
+
 	get limit() {
-		return this.#options.limit();
+		return this.#preferences.limit();
 	}
 
 	get listed() {
@@ -254,7 +263,7 @@ export class Team {
 			tools,
 			workspace,
 			(host) => {
-				const workers = new Team(host, this.support, this.#prompt, {
+				const workers = new Team(host, this.support, this.#config, {
 					team: this,
 					name,
 				});
@@ -270,7 +279,7 @@ export class Team {
 			void agent.closed.then(() => {
 				agent.prompt_branch =
 					!!this.#options.branches &&
-					(this.#options.branch_prompt?.() ?? true);
+					(this.#preferences.branch_prompt?.() ?? true);
 
 				const text =
 					!this.#failures.awaiting(agent) &&

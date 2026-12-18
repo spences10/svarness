@@ -23,6 +23,18 @@ svarness install npm:@svarness/agents
 
 In an open session, run `/reload`, then `/extensions` to check the installation.
 
+## Preferences
+
+In F2, open _Agents_ or search for a
+[setting](https://github.com/spences10/svarness/blob/main/extensions/agents/src/preferences.ts).
+Older hosts keep their built-in controls.
+
+- _Agents at once_ lets 1, 2, 4 (default) or 8 agents run across the
+  team. Other agents wait in the queue.
+- _Finished branch_ defaults to _Pull request, else ask_. If opening
+  a pull request fails, choose whether to merge into the current
+  branch. _Keep the branch_ skips both publishing and asking.
+
 ## Agents and messaging
 
 The [entry point](https://github.com/spences10/svarness/blob/main/extensions/agents/src/extension.ts) registers `/agents`, `/agent-tree` and a
