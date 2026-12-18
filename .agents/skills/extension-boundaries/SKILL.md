@@ -6,18 +6,18 @@ description: Use when adding, changing or locally linking an extension, changing
 
 # Decide who owns the change
 
-1. Start with the user-visible behaviour. Can a separately installed
-   package implement it with the
+1. Can the requested package implement the behaviour with the
    [public API](../../../docs/custom-extensions.md)? Keep the command,
-   defaults, policy, feature data and tests there. The host should
-   still work when the package is absent.
-2. For a missing capability, show the concrete caller and the smallest
-   reusable contract. Keep service access and rendering in the host;
-   pass data, not private services. Check whether another package
-   could use it without a host branch on a package name or command.
-3. Put a required host capability in a separate PR before changing its
-   consumer. Check what happens when a user installs, disables,
-   upgrades or removes the package.
+   defaults, policy, feature data, docs and tests in that package. The
+   host should still work without it.
+2. If the API falls short, propose a separate host change rather than
+   editing the host. Name the concrete caller and the smallest
+   contract another package could use without a branch on a package
+   name or command. Keep service access and rendering in the host;
+   pass data, not private services.
+3. Keep host fixes separate. Land a required host capability in its
+   own PR before changing its consumer. Check what happens when a user
+   installs, disables, upgrades or removes the package.
 4. Run `pnpm run check:boundaries` with both trees present. Verify the
    host builds, tests and packs without `extensions/`. Run
    `node tools/checks/extension-ci.ts extensions <tarball-directory>`

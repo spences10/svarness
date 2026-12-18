@@ -31,12 +31,14 @@ See `.agents/skills/one-source/SKILL.md`.
 ## Extension ownership
 
 The host owns the public API, loading, shared services and rendering.
-Each top-level `extensions/*` package owns its feature, commands,
-settings, policy, dependencies and tests. It consumes the published
+`apps/terminal/src/extensions` is host code. `.svarness/extensions`
+contains project tooling, not distributed features.
+
+Keep routine extension work in the requested `extensions/<folder>`
+package, including its docs and tests. It owns its feature, commands,
+settings, policy and dependencies. It consumes the published
 `svarness` API, not host source. The host never imports, depends on or
-bundles these packages. `apps/terminal/src/extensions` is host code.
-`.svarness/extensions` contains project tooling, not distributed
-features.
+bundles these packages.
 
 Use `extension-boundaries` for ownership decisions. Keep host and
 extension changes in separate PRs. `pnpm run check:boundaries` fails

@@ -54,11 +54,14 @@ with what you would do instead.
 - _Terminal first._ The terminal owns the session and its commands.
   `/observability` is a separate, read-only dashboard. Check the UI
   that changed (`.agents/skills/ui-check/SKILL.md`).
-- _Follow it to the edges._ Find what lists or describes the thing you
-  changed and update it: `docs/*.md` (`apps/terminal/src/docs.test.ts`
-  checks commands, settings and their defaults, and `/tools`), the
-  README, the demo tour (`packages/app/src/demo/`), the system
-  prompt's capability text, settings, tests and the changeset.
+- _Follow it to the edges._ For routine extension work, update docs
+  and tests in the requested package, not across the project. See
+  [extension-boundaries](../extension-boundaries/SKILL.md). For host
+  changes, update affected references: `docs/*.md`
+  (`apps/terminal/src/docs.test.ts` checks commands, settings and
+  their defaults, and `/tools`), the README, the demo tour
+  (`packages/app/src/demo/`), the system prompt's capability text,
+  settings, tests and the changeset.
 
 Caring about the whole is not a licence to widen the task: a problem
 outside the agreed scope is reported or logged as an issue, not fixed
