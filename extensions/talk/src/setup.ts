@@ -1,48 +1,40 @@
-import type { ExtensionContext } from 'svarness';
 import { destination, is_local } from './provider.ts';
-import type { Talk } from './talk.ts';
-
-type Provider = ReturnType<Talk['providers']>[number];
+import { provider_note, talk_status_text } from './settings.ts';
+import type { Talk, TalkContext, TalkStatus } from './talk.ts';
 
 const cancelled = 'Talk setup cancelled.';
 
-function key_note(p: Provider) {
-	if (p.key_source) return `key: ${p.key_source}`;
-
-	return p.key === 'optional' ? 'key optional' : 'needs a key';
-}
-
-function keep_note(p: Provider) {
+function keep_note(p: Extract<TalkStatus, { mode: 'dictation' }>) {
 	if (p.key_source)
 		return `Enter with nothing uses the ${p.key_source} key.`;
 
-	return p.key === 'optional'
+	return p.provider.key === 'optional'
 		? 'Leave it empty if the server needs no key.'
 		: 'This provider needs a key.';
 }
 
-export async function talk_setup(talk: Talk, ctx: ExtensionContext) {
+export async function talk_setup(talk: Talk, ctx: TalkContext) {
 	const providers = talk.providers();
 
 	const id = await ctx.ui.panel({
 		kind: 'pick',
-		title: 'Talk · choose a speech provider',
-		options: providers.map((p) => ({
-			id: p.id,
-			label: p.name,
-			description: [
-				p.streams
-					? 'words appear as you speak'
-					: 'text after you stop',
-				key_note(p),
-			].join(' · '),
+		title: 'Talk · choose a provider',
+		options: providers.map((s) => ({
+			id: s.provider.id,
+			label: s.provider.name + (s.enabled ? ' · on' : ''),
+			description: provider_note(s, ctx),
 		})),
 	});
 
-	const provider = providers.find((p) => p.id === id);
+	const selected = providers.find((s) => s.provider.id === id);
+	if (!selected || ctx.signal.aborted) return cancelled;
+	if (selected.mode === 'native')
+		return talk_status_text(
+			talk.setup({ provider: selected.provider.id }),
+			ctx,
+		);
 
-	if (!provider) return cancelled;
-
+	const { provider } = selected;
 	const frame = {
 		title: `Talk · ${provider.name}`,
 		footer: 'Enter next · Esc cancel',
@@ -59,7 +51,7 @@ export async function talk_setup(talk: Talk, ctx: ExtensionContext) {
 				field === 'endpoint'
 					? 'Endpoint · any server that speaks this protocol'
 					: 'Model',
-			value: provider.chosen[field] ?? provider.defaults[field],
+			value: selected[field],
 		});
 
 		if (value === undefined) return cancelled;
@@ -78,7 +70,7 @@ export async function talk_setup(talk: Talk, ctx: ExtensionContext) {
 			...frame,
 			kind: 'secret',
 			text: `Audio goes to ${where}.`,
-			detail: `The key is stored in ${talk.path} (0600), never in the conversation. ${keep_note(provider)}`,
+			detail: `The key is stored in ${talk.path} (0600), never in the conversation. ${keep_note(selected)}`,
 			placeholder: 'paste or type',
 			error,
 		});
@@ -87,7 +79,7 @@ export async function talk_setup(talk: Talk, ctx: ExtensionContext) {
 		error = `${provider.name} needs a key.`;
 	} while (
 		!key &&
-		!provider.key_source &&
+		!selected.key_source &&
 		provider.key === 'required'
 	);
 
@@ -97,5 +89,5 @@ export async function talk_setup(talk: Talk, ctx: ExtensionContext) {
 		key: key || undefined,
 	});
 
-	return `Talk is on · ${status.provider.name} (${status.model}) · audio goes to ${where}. Hold Space to dictate.`;
+	return talk_status_text(status, ctx);
 }

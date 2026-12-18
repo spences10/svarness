@@ -9,6 +9,7 @@ function transcriptions_url(endpoint: string) {
 }
 
 export const openai_compatible: SpeechProvider = {
+	mode: 'dictation',
 	id: 'openai-compatible',
 	name: 'OpenAI-compatible',
 	streams: false,

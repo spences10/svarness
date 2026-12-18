@@ -1,26 +1,29 @@
-import type { ExtensionPrivateFile } from 'svarness';
+import type {
+	ExtensionContext,
+	ExtensionPrivateFile,
+} from 'svarness';
 import { mic_level } from './level.ts';
 import {
 	destination,
 	is_local,
+	type Audio,
 	type SpeechHandlers,
-	type SpeechProvider,
 	type SpeechSession,
+	type TalkProvider,
 } from './provider.ts';
-import { speech_providers } from './providers/index.ts';
+import { talk_providers } from './providers/index.ts';
 import { pw_record, type Recorder } from './recorder.ts';
 import { parse_talk_file, type TalkFile } from './store.ts';
 
-export type TalkStatus = {
-	enabled: boolean;
-	provider: Pick<SpeechProvider, 'id' | 'name' | 'streams' | 'key'>;
-	endpoint: string;
-	model: string;
-	destination: string;
-	local: boolean;
-	key_source?: string;
-	ready: boolean;
+export type TalkContext = Pick<
+	ExtensionContext,
+	'audio' | 'composer' | 'set_status' | 'signal'
+> & {
+	ui: Pick<ExtensionContext['ui'], 'notify' | 'panel'>;
+	session?: Pick<NonNullable<ExtensionContext['session']>, 'model'>;
 };
+
+export type TalkStatus = ReturnType<Talk['status']>;
 
 type SetupChoice = {
 	provider: string;
@@ -29,7 +32,7 @@ type SetupChoice = {
 	key?: string;
 };
 
-export type Dictation = {
+export type Recording = {
 	stop(): Promise<void>;
 	cancel(): void;
 };
@@ -42,18 +45,19 @@ export class Talk {
 	#cached?: TalkFile;
 	#error?: string;
 	readonly #env: Record<string, string | undefined>;
-	readonly #providers: readonly SpeechProvider[];
+	readonly #providers: readonly TalkProvider[];
+	readonly #listeners = new Set<() => void>();
 	readonly #recorder: Recorder;
 
 	constructor({
 		file,
 		env = process.env,
-		providers = speech_providers,
+		providers = talk_providers,
 		recorder = pw_record,
 	}: {
 		file: ExtensionPrivateFile;
 		env?: Record<string, string | undefined>;
-		providers?: readonly SpeechProvider[];
+		providers?: readonly TalkProvider[];
 		recorder?: Recorder;
 	}) {
 		this.#file = file;
@@ -72,47 +76,33 @@ export class Talk {
 		return this.#error;
 	}
 
+	subscribe(update: () => void) {
+		this.#listeners.add(update);
+		return () => this.#listeners.delete(update);
+	}
+
 	providers() {
 		const file = this.#read();
 
-		return this.#providers.map((p) => ({
-			id: p.id,
-			name: p.name,
-			streams: p.streams,
-			key: p.key,
-			defaults: p.defaults,
-			chosen: file.providers[p.id] ?? {},
-			key_source: this.#resolve(file, p.id).key_source,
-		}));
+		return this.#providers.map((p) => this.#resolve(file, p));
 	}
 
-	status(): TalkStatus {
+	status() {
 		const file = this.#read();
-		const r = this.#resolve(file);
-		const { id, name, streams, key } = r.provider;
-
-		return {
-			enabled: file.enabled,
-			provider: { id, name, streams, key },
-			endpoint: r.endpoint,
-			model: r.model,
-			destination: destination(r.endpoint),
-			local: is_local(r.endpoint),
-			key_source: r.key_source,
-			ready: file.enabled && (!!r.key || key === 'optional'),
-		};
+		return this.#resolve(file);
 	}
 
 	setup(choice: SetupChoice) {
 		const file = this.#read();
 		const provider = this.#find(choice.provider);
-		const before = file.providers[provider.id] ?? {};
-
-		file.providers[provider.id] = {
-			endpoint: keep(choice.endpoint, before.endpoint),
-			model: keep(choice.model, before.model),
-			key: keep(choice.key, before.key),
-		};
+		if (provider.mode === 'dictation') {
+			const before = file.providers[provider.id] ?? {};
+			file.providers[provider.id] = {
+				endpoint: keep(choice.endpoint, before.endpoint),
+				model: keep(choice.model, before.model),
+				key: keep(choice.key, before.key),
+			};
+		}
 		file.provider = provider.id;
 		file.enabled = true;
 		this.#write(file);
@@ -139,28 +129,36 @@ export class Talk {
 		return had;
 	}
 
-	listen(on: SpeechHandlers): SpeechSession {
+	listen(on: SpeechHandlers, audio?: Audio): SpeechSession {
 		const file = this.#read();
-		const r = this.#resolve(file);
-
 		if (!file.enabled)
 			throw new Error('Talk is off. /talk setup or /talk on.');
 
-		if (!r.key && r.provider.key === 'required')
+		const r = this.#resolve(file);
+		if (r.mode === 'native') {
+			if (!audio) throw new Error(r.unavailable);
+			return r.provider.open(audio);
+		}
+
+		if (!r.ready)
 			throw new Error(
 				`Talk needs a ${r.provider.name} key. /talk setup stores one.`,
 			);
 
+		const key =
+			file.providers[r.provider.id]?.key ||
+			(r.key_source ? this.#env[r.key_source] : undefined);
 		return r.provider.open(
-			{ endpoint: r.endpoint, model: r.model, key: r.key },
+			{ endpoint: r.endpoint, model: r.model, key },
 			on,
 		);
 	}
 
 	record(
 		on: SpeechHandlers & { level?(level: number): void },
-	): Dictation {
-		const session = this.listen(on);
+		audio?: Audio,
+	): Recording {
+		const session = this.listen(on, audio);
 
 		const recording = this.#recorder({
 			data(pcm) {
@@ -204,6 +202,7 @@ export class Talk {
 		this.#cached = undefined;
 
 		this.#file.write(JSON.stringify(file, null, '\t') + '\n');
+		for (const update of this.#listeners) update();
 	}
 
 	#find(id: string | undefined) {
@@ -212,8 +211,19 @@ export class Talk {
 		);
 	}
 
-	#resolve(file: TalkFile, id = file.provider) {
-		const provider = this.#find(id);
+	#resolve(file: TalkFile, candidate?: TalkProvider) {
+		const selected = this.#find(file.provider);
+		const provider = candidate ?? selected;
+		const enabled = file.enabled && selected === provider;
+		if (provider.mode === 'native')
+			return {
+				mode: provider.mode,
+				provider,
+				enabled,
+				ready: enabled,
+				unavailable: `${provider.name} needs an idle main chat with a supported model, such as ${provider.example}.`,
+			} as const;
+
 		const chosen = file.providers[provider.id] ?? {};
 		const endpoint = chosen.endpoint ?? provider.defaults.endpoint;
 		const model = chosen.model ?? provider.defaults.model;
@@ -222,12 +232,20 @@ export class Talk {
 			.env_keys(endpoint)
 			.find((name) => this.#env[name]);
 
+		const key_source = chosen.key ? 'stored' : env_key;
+		const needs_key = provider.key === 'required' && !key_source;
+
 		return {
+			mode: provider.mode,
 			provider,
+			enabled,
+			needs_key,
+			ready: enabled && !needs_key,
 			endpoint,
 			model,
-			key: chosen.key ?? (env_key ? this.#env[env_key] : undefined),
-			key_source: chosen.key ? 'stored' : env_key,
-		};
+			destination: destination(endpoint),
+			local: is_local(endpoint),
+			key_source,
+		} as const;
 	}
 }

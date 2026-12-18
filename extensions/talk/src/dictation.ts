@@ -1,16 +1,12 @@
-import type {
-	ExtensionComposer,
-	ExtensionContext,
-	ExtensionKeyEvent,
-} from 'svarness';
+import type { ExtensionComposer, ExtensionKeyEvent } from 'svarness';
 import { HoldSpace } from './hold-space.ts';
 import { LiveTranscript } from './live-transcript.ts';
-import type { Dictation, Talk } from './talk.ts';
+import type { Recording, Talk, TalkContext } from './talk.ts';
 
 type Active = {
-	ctx: ExtensionContext;
-	live: LiveTranscript;
-	recording?: Dictation;
+	ctx: TalkContext;
+	live?: LiveTranscript;
+	recording?: Recording;
 	meter?: ReturnType<ExtensionComposer['meter']>;
 };
 
@@ -18,7 +14,7 @@ export class TalkInput {
 	readonly #talk: Talk;
 	#active?: Active;
 	readonly #abort = () => this.cancel();
-	readonly #hold = new HoldSpace<ExtensionContext>({
+	readonly #hold = new HoldSpace<TalkContext>({
 		start: (typed, ctx) => this.#start(ctx, typed),
 		stop: () => void this.#finish(),
 	});
@@ -27,7 +23,7 @@ export class TalkInput {
 		this.#talk = talk;
 	}
 
-	key(key: ExtensionKeyEvent, ctx: ExtensionContext): boolean {
+	key(key: ExtensionKeyEvent, ctx: TalkContext): boolean {
 		if (
 			key.name === 'space' &&
 			(key.kind === 'release' || (!key.ctrl && !key.meta))
@@ -57,7 +53,7 @@ export class TalkInput {
 		return true;
 	}
 
-	toggle(ctx: ExtensionContext) {
+	toggle(ctx: TalkContext) {
 		if (this.#active) {
 			this.#hold.reset();
 			void this.#finish();
@@ -73,29 +69,36 @@ export class TalkInput {
 		active.recording?.cancel();
 	}
 
-	#start(ctx: ExtensionContext, typed: number): boolean {
+	#start(ctx: TalkContext, typed: number): boolean {
 		const draft = ctx.composer;
 
 		if (!draft || ctx.signal.aborted || this.#active) return false;
 
 		if (typed) this.#untype(draft, typed);
 
-		const active: Active = { ctx, live: new LiveTranscript(draft) };
+		const native = this.#talk.status().mode === 'native';
+		const active: Active = {
+			ctx,
+			live: native ? undefined : new LiveTranscript(draft),
+		};
 		this.#active = active;
 
 		try {
-			active.recording = this.#talk.record({
-				transcript: (t) => {
-					if (this.#active === active)
-						active.live.update(t.text, t.final);
+			active.recording = this.#talk.record(
+				{
+					transcript: (t) => {
+						if (this.#active === active)
+							active.live?.update(t.text, t.final);
+					},
+					level: (level) => active.meter?.update(level),
+					error: (message) => {
+						if (this.#active !== active) return;
+						ctx.ui.notify('Talk · ' + message);
+						this.cancel();
+					},
 				},
-				level: (level) => active.meter?.update(level),
-				error: (message) => {
-					if (this.#active !== active) return;
-					ctx.ui.notify('Talk · ' + message);
-					this.cancel();
-				},
-			});
+				ctx.audio,
+			);
 		} catch (error) {
 			ctx.ui.notify(
 				error instanceof Error ? error.message : String(error),
@@ -112,7 +115,11 @@ export class TalkInput {
 		}
 
 		ctx.signal.addEventListener('abort', this.#abort, { once: true });
-		ctx.set_status('Listening · Esc cancels');
+		ctx.set_status(
+			native
+				? 'Recording · stop to send · Esc cancels'
+				: 'Listening · Esc cancels',
+		);
 		active.meter = draft.meter();
 
 		return true;
@@ -133,19 +140,32 @@ export class TalkInput {
 		const active = this.#active;
 
 		if (!active?.recording) return;
-		active.meter?.stop();
-		active.meter = undefined;
-		active.ctx.set_status('Transcribing…');
-		await active.recording.stop();
+		if (active.live) {
+			active.meter?.stop();
+			active.meter = undefined;
+			active.ctx.set_status('Transcribing…');
+		} else {
+			// A voice note starts a model turn. Release the composer first.
+			this.#end(active);
+		}
 
-		if (this.#active === active) this.#end(active);
+		try {
+			await active.recording.stop();
+		} catch (error) {
+			const message =
+				error instanceof Error ? error.message : String(error);
+			if (!active.ctx.signal.aborted)
+				active.ctx.ui.notify('Talk · ' + message);
+		} finally {
+			if (this.#active === active) this.#end(active);
+		}
 	}
 
 	#end(active: Active) {
 		this.#active = undefined;
 		active.ctx.signal.removeEventListener('abort', this.#abort);
 		active.meter?.stop();
-		active.live.clear();
+		active.live?.clear();
 		active.ctx.set_status('');
 	}
 }

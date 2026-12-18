@@ -1,3 +1,5 @@
+import type { ExtensionContext } from 'svarness';
+
 export const sample_rate = 16_000;
 
 export type Transcript = {
@@ -22,7 +24,20 @@ export type SpeechSession = {
 	cancel(): void;
 };
 
+export type Audio = NonNullable<ExtensionContext['audio']>;
+
+export type NativeProvider = {
+	id: string;
+	name: string;
+	mode: 'native';
+	example: string;
+	open(audio: Audio): SpeechSession;
+};
+
+export type TalkProvider = SpeechProvider | NativeProvider;
+
 export type SpeechProvider = {
+	mode: 'dictation';
 	id: string;
 	name: string;
 	streams: boolean;
