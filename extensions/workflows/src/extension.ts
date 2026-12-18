@@ -8,15 +8,23 @@ import {
 	recommendation,
 	workflow_advice,
 } from './advice.ts';
+import { preview_comparison } from './comparison.ts';
+
+export { compare_offline, preview_comparison } from './comparison.ts';
+
+const compare_help =
+	'/eval compare preview [attempts] · Preview offline solo and team checks without starting agents.';
 
 const eval_guide = [
 	'/eval save [name] · Save the latest turn that changed files as a case.',
 	'/eval turns · List file-changing turns in this session.',
 	'/eval recommend [case] · Compare models and check session history.',
+	compare_help,
 	'/eval help · Choose a turn and add a check.',
 ].join('\n');
 
 const save_help = [
+	compare_help,
 	'/eval save [name] [--turn N] [-- command args…]',
 	'/eval save fix --turn 2 -- node --test "login test.js"',
 	'Use /eval turns for numbers. Without a name, the session title or prompt supplies one.',
@@ -33,6 +41,11 @@ export async function eval_command(
 	const command = args.trim();
 
 	if (command === 'help') return save_help;
+	if (/^compare(?:\s|$)/.test(command)) {
+		const match = /^compare\s+preview(?:\s+(\d+))?$/.exec(command);
+		if (!match) return compare_help;
+		return preview_comparison(Number(match[1] ?? 1));
+	}
 	if (!host) return eval_guide;
 	if (command === 'turns') return replay?.turns() ?? eval_guide;
 
@@ -67,7 +80,7 @@ export default function workflows(
 	api.register_command({
 		name: 'eval',
 		description:
-			'Compare models and save eval cases · recommend, save, turns, help',
+			'Compare models and save eval cases · compare preview, recommend, save, turns, help',
 		changes: true,
 		takes_args: true,
 		run: (args, ctx) => eval_command(args, ctx, replay),

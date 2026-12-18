@@ -1,7 +1,8 @@
-import type { ExtensionApi } from 'svarness';
+import type { ExtensionAgentHost, ExtensionApi } from 'svarness';
+import { delegation_feed } from './delegation-feed.ts';
+import { PeerInbox } from './peer-inbox.ts';
 import { Team } from './team.ts';
 import { team_tool_names } from './tools.ts';
-import { PeerInbox } from './peer-inbox.ts';
 
 export function agent_argument(args: string) {
 	const name = args.trim();
@@ -12,8 +13,38 @@ export function agent_argument(args: string) {
 }
 
 export default function register(
-	api: Pick<ExtensionApi, 'register_agents' | 'register_command'>,
+	api: Pick<
+		ExtensionApi,
+		'register_agents' | 'register_command' | 'on_dispose'
+	> & {
+		helpers: Pick<ExtensionApi['helpers'], 'redact'>;
+	},
 ) {
+	const roots = new Map<ExtensionAgentHost, Team>();
+	const lifetime = new AbortController();
+
+	function current() {
+		for (const [host, team] of roots)
+			if (host.current?.()) return team;
+	}
+
+	api.on_dispose(() => {
+		lifetime.abort();
+		roots.clear();
+	});
+
+	api.register_command({
+		name: 'agent-tree',
+		description: 'Follow this team’s agents, workers and their tasks',
+		async run(_args, ctx) {
+			const signal = AbortSignal.any([ctx.signal, lifetime.signal]);
+			await ctx.ui.panel(
+				delegation_feed(current, api.helpers.redact, signal),
+				signal,
+			);
+		},
+	});
+
 	api.register_command({
 		name: 'agents',
 		description: 'Browse agents, or open one by name',
@@ -27,7 +58,13 @@ export default function register(
 			...Object.values(support.peer_names),
 			...Object.values(team_tool_names),
 		],
-		create: (host) => new Team(host, support),
+		create(host) {
+			const team = new Team(host, support);
+			roots.set(host, team);
+			team.on_dispose = () => roots.delete(host);
+
+			return team;
+		},
 		peers: (host) => new PeerInbox(host, support),
 	}));
 }

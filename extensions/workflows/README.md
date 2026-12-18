@@ -18,6 +18,66 @@ svarness install npm:@svarness/workflows
 
 In an open session, run `/reload`, then `/extensions` to check the installation.
 
+## Preview the offline comparison
+
+`/eval compare preview 2` lists 16 attempts: two repetitions of two
+cases with four setups. It starts no agents, rooms or model calls.
+These scripts check delivery and measurement, not whether one team
+performs better on real tasks. They do not change serial replays or
+save a skill.
+
+- Solo: one agent writes both files.
+- Flat: two agents each get a direct assignment.
+- Shared: the same split uses room assignments. A changed decision
+  affects the API task directly and the docs task through the API task.
+- Hierarchy: two leads each delegate to a private worker named `worker`.
+
+### Run with a scripted fixture
+
+The
+[entry point](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
+exports `preview_comparison(attempts)` and
+`compare_offline({ attempts, signal, open })`. Both default to one
+attempt per case and setup. The public replay API does not create
+isolated scripted teams. The caller provides them for integration
+tests. Passing a live session would start real agents.
+
+1. [The runner](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/comparison.ts)
+   calls `open` for each attempt with `pattern`, `case_name`,
+   one-based `attempt`, `expected` and the abort `signal`. Return a
+   fresh `session`, `check()` and `close()`. Start with empty
+   `api.txt` and `docs.txt`. Keep the scripted model, thinking and
+   slot budget the same. Close the session and discard its workspace
+   and room before the next attempt.
+2. [Dispatch](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/attempt.ts)
+   uses `session.agents` and `session.call_tool`. Agents start with
+   `ready`, or
+   `ready: delegate writes to a private worker named worker` for
+   leads. Handle `write both v1`, `write api.txt v1` and
+   `write docs.txt v1`. In the revision case, apply `revision v2`
+   after the first writes. Shared assignments and revisions arrive
+   through Collaboration notices, not direct fallback messages.
+3. Return `passed` from `check()` after comparing both files exactly
+   with `expected` (`v1` for split, `v2` for revision). Include `work`
+   rows with `actor`, `unit` (filename), `revision`, `start_ms` and
+   `end_ms` on the same clock. Actors are `solo`, `api` and `docs`, or
+   `api/worker` and `docs/worker`. Missing routing evidence cannot
+   verify a pass. Mark independent reviews with `review: true`.
+
+[Results](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/metrics.ts)
+include individual `runs`, per-case and setup `summaries`, and display
+`text`. Elapsed time includes setup, checks and teardown. Overlap
+requires intersecting work intervals from different actors. Repeated
+implementation of the same file at the same revision counts as
+duplication. Reviews and new revisions do not count.
+
+Report available slots as `concurrency` and user interventions as
+`interventions`. Coordinator calls count spawn, send, wait and room
+tool requests. Supply nested calls separately as `worker_requests`.
+Supply `cost_usd` once per attempt, including failures, only if the
+full cost is known. Cost per pass divides total cost by passes. Omit
+missing measurements instead of substituting zero.
+
 ## Replay tools
 
 [Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts) registers `/eval` with

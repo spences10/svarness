@@ -29,6 +29,7 @@ export class Team {
 	>();
 	readonly #prefix: string;
 	#closing?: Promise<void>;
+	on_dispose?: () => void;
 
 	get managed() {
 		return !!this.#manager;
@@ -424,6 +425,7 @@ export class Team {
 	dispose(): Promise<void> {
 		if (this.#closing) return this.#closing;
 		this.#disposed = true;
+		this.on_dispose?.();
 		for (const controller of this.#opening.keys()) controller.abort();
 		for (const agent of this.agents) agent.dispose();
 		this.detach();

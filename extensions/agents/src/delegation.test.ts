@@ -1,12 +1,17 @@
 import type {
 	ExtensionAgent as Agent,
+	ExtensionAgentProvider,
 	ExtensionAgentSupport,
+	ExtensionContext,
+	ExtensionFeedRow,
+	ExtensionSlashCommand,
 	ExtensionTool,
 	ExtensionAgentHost as Host,
 	Mail,
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { BranchDesk } from './branch-desk.ts';
+import register from './extension.ts';
 import { Team } from './team.ts';
 
 const support: ExtensionAgentSupport = {
@@ -148,6 +153,149 @@ function setup_team(
 }
 
 const signal = new AbortController().signal;
+
+function tree_command() {
+	vi.useFakeTimers();
+	let provider!: ExtensionAgentProvider;
+	let command!: ExtensionSlashCommand;
+	let unload!: () => void;
+
+	register({
+		helpers: {
+			redact: (text) => text.replaceAll('synthetic-secret', '***'),
+		},
+		register_agents: (create) => {
+			provider = create(support);
+		},
+		register_command: (item) => {
+			if (item.name === 'agent-tree') command = item;
+		},
+		on_dispose: (dispose) => {
+			unload = dispose;
+		},
+	});
+
+	onTestFinished(() => {
+		unload();
+		vi.useRealTimers();
+	});
+
+	function open() {
+		const controller = new AbortController();
+		const publish =
+			vi.fn<(rows?: readonly ExtensionFeedRow[]) => void>();
+		let close!: () => void;
+
+		const panel: ExtensionContext['ui']['panel'] = async (prompt) => {
+			if (prompt.kind !== 'feed')
+				throw new Error('Expected a live feed');
+			close = prompt.subscribe(publish);
+			return undefined;
+		};
+
+		void command.run('', {
+			signal: controller.signal,
+			ui: { panel },
+		} as ExtensionContext);
+
+		return {
+			close,
+			cancel: () => controller.abort(),
+			publish,
+			rows: () => publish.mock.calls.at(-1)?.[0],
+		};
+	}
+
+	return { provider, open, unload };
+}
+
+test('/agent-tree distinguishes same-named workers and follows state without reading mail', async () => {
+	const { provider, open } = tree_command();
+	const work = Promise.withResolvers<string>();
+	const host = scripted_host(
+		async ({ name }) =>
+			name === 'reviewer' ? work.promise : 'private answer',
+		4,
+	);
+	host.current = () => true;
+	const team = provider.create(host) as Team;
+	onTestFinished(() => team.dispose());
+	const feed = open();
+	expect(feed.rows()).toEqual([]);
+
+	for (const name of ['api', 'web']) {
+		team.spawn({ name, task: 'Lead ' + name });
+		team.workers(name)!.spawn({
+			name: 'reviewer',
+			task: 'Check ' + name + ' synthetic-secret',
+			call: 'same-call',
+		});
+	}
+
+	await vi.advanceTimersToNextTimerAsync();
+	const rows = feed.rows()!;
+	expect(rows.map((row) => row.label)).toEqual([
+		'idle · api',
+		'running · api › reviewer',
+		'idle · web',
+		'running · web › reviewer',
+	]);
+	expect(rows[0].detail).toContain('Spawn call unavailable');
+	expect(rows[1].detail).toContain('Spawn call: same-call');
+	expect(rows[1].detail).toContain('Check api ***');
+	expect(JSON.stringify(rows)).not.toMatch(
+		/private answer|synthetic-secret/,
+	);
+	expect(new Set(rows.map((row) => row.id)).size).toBe(4);
+	expect(host.coordinator.pending).toHaveLength(2);
+	await vi.advanceTimersToNextTimerAsync();
+	expect(feed.publish).toHaveBeenCalledTimes(2);
+	work.resolve('review complete');
+	await vi.advanceTimersToNextTimerAsync();
+	expect(feed.rows()?.[1]).toMatchObject({
+		id: rows[1].id,
+		label: 'idle · api › reviewer',
+	});
+	feed.close();
+	expect(vi.getTimerCount()).toBe(0);
+});
+
+test('/agent-tree never follows a different session and cleans up on cancellation, disposal or unload', async () => {
+	const { provider, open, unload } = tree_command();
+	let active = 'first';
+
+	function start(name: string) {
+		const host = scripted_host(async () => 'ok', 1);
+		host.current = () => active === name;
+		const team = provider.create(host);
+		team.spawn({ name: 'lead', task: name });
+		onTestFinished(() => team.dispose());
+		return team;
+	}
+
+	const first = start('first');
+	start('next');
+	const initial = open();
+	expect(initial.rows()?.[0].detail).toContain('Task: first');
+	active = 'next';
+	await vi.advanceTimersToNextTimerAsync();
+	expect(initial.rows()).toBeUndefined();
+	expect(vi.getTimerCount()).toBe(0);
+	const other = open();
+	expect(other.rows()?.[0].detail).toContain('Task: next');
+	other.cancel();
+	expect(vi.getTimerCount()).toBe(0);
+	active = 'first';
+	const resumed = open();
+	await first.dispose();
+	await vi.advanceTimersToNextTimerAsync();
+	expect(resumed.rows()).toBeUndefined();
+	active = 'next';
+	const last = open();
+	unload();
+	expect(last.rows()).toBeUndefined();
+	expect(vi.getTimerCount()).toBe(0);
+});
 
 test.each([1, 2])(
 	'two leads route same-named workers independently at concurrency %i',

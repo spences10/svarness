@@ -25,7 +25,7 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 
 ## Agents and messaging
 
-The [entry point](https://github.com/spences10/svarness/blob/main/extensions/agents/src/extension.ts) registers `/agents` and a
+The [entry point](https://github.com/spences10/svarness/blob/main/extensions/agents/src/extension.ts) registers `/agents`, `/agent-tree` and a
 provider with `api.register_agents`. The
 [team](https://github.com/spences10/svarness/blob/main/extensions/agents/src/team.ts) schedules turns, routes [mail](https://github.com/spences10/svarness/blob/main/extensions/agents/src/mailbox.ts) and
 handles worktree and sandbox results. The
@@ -35,7 +35,15 @@ through [local Unix sockets](https://github.com/spences10/svarness/blob/main/ext
 identity, validation, queue access and receipt recording through
 `peers(host)`.
 
-Run `/agents` to open the picker without starting a model turn. See
+Run `/agents` to open the picker or `/agents name` to open a direct agent.
+
+Run `/agent-tree` to follow the [live team](https://github.com/spences10/svarness/blob/main/extensions/agents/src/delegation-feed.ts).
+Each row shows status and a path such as `api › reviewer`. Press Enter
+or click a row to see its task and spawn call when available. Esc goes
+back. Reading the tree does not consume mail or start a model turn.
+The tree shows the current team, not saved history or usage totals.
+
+See
 [Agents](https://github.com/spences10/svarness/blob/main/docs/agents.md) for workspaces and messaging.
 
 [Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)
