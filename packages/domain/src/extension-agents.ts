@@ -8,7 +8,9 @@ import type {
 import type {
 	ExtensionJson,
 	ExtensionTool,
+	ExtensionToolCall,
 } from './extension-api.js';
+import type { ExtensionSession } from './extension-session.js';
 import type {
 	PeerLetter,
 	SessionPeer,
@@ -214,8 +216,26 @@ export type ExtensionPeerHost = {
 	): void;
 };
 
+type ToolBindings<Client> = {
+	readonly [K in keyof Client]: Client[K] extends (
+		...args: infer Args
+	) => Promise<string>
+		? (...args: Args) => ExtensionToolCall
+		: never;
+};
+
+export type ExtensionAgentBindings = {
+	readonly agents: ToolBindings<
+		Omit<NonNullable<ExtensionSession['agents']>, 'list'>
+	>;
+	readonly peers: ToolBindings<
+		NonNullable<ExtensionSession['peers']>
+	>;
+};
+
 export type ExtensionAgentProvider = {
 	readonly tool_names: readonly string[];
+	readonly bindings?: ExtensionAgentBindings;
 	create(host: ExtensionAgentHost): ExtensionAgentTeam;
 	peers(host: ExtensionPeerHost): {
 		readonly notice: string;

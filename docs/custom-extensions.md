@@ -614,7 +614,16 @@ the host's mail formatting helpers, tool choices and peer limits. It
 returns the [provider](../packages/domain/src/extension-agents.ts):
 
 - `tool_names` reserves names during setup. The host reads the team's
-  and peer inbox's tools for each turn.
+  and peer inbox's tools for each turn and session call.
+- Optional `bindings` maps the
+  [session methods](../packages/domain/src/extension-session.ts) in
+  both `agents` and `peers` to tools. Each function takes the method's
+  arguments and returns an `ExtensionToolCall` with a reserved `name`
+  and JSON `input`. For example, `bindings.agents.send(to, message)`
+  can return `{ name: 'crew', input: { target: to, body: message } }`.
+  The host reads `agents.list()` directly from the team. Omitting
+  `bindings` selects the
+  [legacy calls](../packages/app/src/agent/bindings.ts).
 - `create(host)` supplies a team for one coordinator session.
   `host.create(spec, tools, workspace?, bind?)` makes a child
   conversation. The team schedules its turns and sends messages

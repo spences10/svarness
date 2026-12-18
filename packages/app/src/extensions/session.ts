@@ -4,16 +4,15 @@ import {
 	type ConversationOptions,
 } from '@svarness/core';
 import {
-	peer_tool_names,
 	workflow_advice_name,
 	workflow_tool_name,
 	type ExtraTool,
-	type JsonObject,
 	type UsageTotals,
 } from '@svarness/domain';
 import type {
 	ExtensionContext,
 	ExtensionSession,
+	ExtensionToolCall,
 } from '@svarness/domain/extension-api';
 import {
 	supports_audio,
@@ -21,7 +20,8 @@ import {
 	type run_call,
 } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
-import type { ExtensionAgentTeam } from '@svarness/domain/extension-api';
+import { agent_clients } from '../agent/bindings.ts';
+import type { TeamSlot } from '../agent/slot.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 
 export type CommandSession = {
@@ -30,12 +30,7 @@ export type CommandSession = {
 	usage?(): UsageTotals;
 	access: Pick<ModelAccess, 'configured' | 'models'>;
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
-	team?: {
-		team?: ExtensionAgentTeam;
-		saves?: { session_of(name: string): string };
-		peers?: { tools(): readonly ExtraTool[] };
-		tools(): readonly ExtraTool[];
-	};
+	team?: TeamSlot;
 	workflows?: { bound: ExtraTool; tools: readonly ExtraTool[] };
 	tools?(name: string): readonly ExtraTool[];
 	hooks?: ConversationOptions['hooks'];
@@ -49,11 +44,11 @@ function command_calls(
 	full_text: boolean,
 ) {
 	const invoke = async (
-		name: string,
-		args: JsonObject = {},
-		tools = () => host.team?.tools(),
+		{ name, input: args }: ExtensionToolCall,
+		active: () => void,
+		tools: (name: string) => readonly ExtraTool[] | undefined,
 	) => {
-		const tool = tools()?.find(
+		const tool = tools(name)?.find(
 			(candidate) => candidate.name === name,
 		);
 
@@ -90,7 +85,7 @@ function command_calls(
 				extra_tools: [tool],
 				full_text,
 			},
-			check,
+			active,
 		);
 
 		const block = result.content[0];
@@ -101,16 +96,20 @@ function command_calls(
 		return text;
 	};
 
-	return async (...args: Parameters<typeof invoke>) => {
-		check();
+	return async (
+		resolve: () => ExtensionToolCall,
+		active = check,
+		tools = (name: string) => host.tools?.(name),
+	) => {
+		active();
 
 		try {
-			const text = await invoke(...args);
-			check();
+			const text = await invoke(resolve(), active, tools);
+			active();
 
 			return text;
 		} catch (error) {
-			check();
+			active();
 
 			const text =
 				error instanceof Error ? error.message : String(error);
@@ -210,7 +209,6 @@ export function extension_session(
 	output: 'text' | 'structured' = 'text',
 ): ExtensionSession {
 	const id = host.session();
-	const team = host.team?.team;
 
 	function check() {
 		signal.throwIfAborted();
@@ -228,8 +226,7 @@ export function extension_session(
 	const workflows = () => host.workflows?.tools;
 
 	return {
-		call_tool: (name, input) =>
-			call(name, input, () => host.tools?.(name)),
+		call_tool: (name, input = {}) => call(() => ({ name, input })),
 		id() {
 			check();
 
@@ -261,39 +258,23 @@ export function extension_session(
 				check();
 			}
 		},
-		agents: team && {
-			list() {
-				check();
-
-				return Object.freeze(
-					team.agents.map(({ name, status, latest_status }) =>
-						Object.freeze({ name, status, latest_status }),
-					),
-				);
-			},
-			spawn: (input) => call('agent_spawn', input),
-			send: (to, message) => call('agent_send', { to, message }),
-			wait: (names, timeout_seconds) =>
-				call('agent_wait', {
-					...(names !== undefined && { names }),
-					...(timeout_seconds !== undefined && { timeout_seconds }),
-				}),
-			stop: (name) => call('agent_stop', { name }),
-			read: (id) => call('agent_read', { id }),
-		},
-		peers: host.team?.peers && {
-			list: () => call(peer_tool_names.list),
-			send: (to, text) => call(peer_tool_names.send, { to, text }),
-			inbox: () => call(peer_tool_names.inbox),
-		},
+		...agent_clients(() => host.team, check, call),
 		workflow: host.workflows && {
 			advice: (case_name) =>
 				call(
-					workflow_advice_name,
-					case_name === undefined ? {} : { case_name },
+					(): ExtensionToolCall => ({
+						name: workflow_advice_name,
+						input: case_name === undefined ? {} : { case_name },
+					}),
+					check,
 					workflows,
 				),
-			replay: (input) => call(workflow_tool_name, input, workflows),
+			replay: (input) =>
+				call(
+					() => ({ name: workflow_tool_name, input }),
+					check,
+					workflows,
+				),
 		},
 	};
 }

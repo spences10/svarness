@@ -3,9 +3,9 @@ import type {
 	ExtensionContext,
 	ExtensionKeyHandler,
 	ExtensionMessagingProvider,
-	ExtensionSessionStart,
 	ExtensionSessionEnd,
 	ExtensionSessionHandler,
+	ExtensionSessionStart,
 	ExtensionSettingsGroup,
 	FilesChangedHandler,
 	ToolCallHandler,
@@ -21,11 +21,11 @@ import * as v from 'valibot';
 import { agent_support } from '../agent/host.svelte.ts';
 import { TeamSlot } from '../agent/slot.ts';
 import { registered_theme } from '../settings/registered-theme.ts';
+import { ExtensionRedactions } from './credentials.ts';
 import {
 	duplicate_command,
 	registered_command,
 } from './registered-command.ts';
-import { ExtensionRedactions } from './credentials.ts';
 import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
 import type { create_workflow } from './workflow.ts';
@@ -152,9 +152,8 @@ export class FileRegistrations {
 			},
 			register_agents: (create) => {
 				during_setup('agents');
-				const provider = create(agent_support());
-				const team = new TeamSlot(provider);
-				this.tools.reserve(provider.tool_names, () => team.tools());
+				const team = new TeamSlot(create(agent_support()));
+				this.tools.reserve(team.tool_names, () => team.tools());
 				this.team = team;
 				this.cleanup.push(() => team.dispose());
 			},
