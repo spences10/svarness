@@ -1,13 +1,42 @@
 import type { MailOutcome } from 'svarness';
 import { directory } from './participants.ts';
+import {
+	append_base,
+	plan_recipients,
+	type room_plan,
+} from './plan.ts';
 import { post_text } from './room-view.ts';
 import type {
+	PlanChange,
 	PlanEdit,
 	RoomHost,
 	RoomMember,
 	RoomPost,
 	RoomRecord,
 } from './types.ts';
+
+function room_notice(
+	host: RoomHost,
+	room: RoomRecord,
+	post: RoomPost,
+	recipient: RoomMember,
+) {
+	const change = post.metadata;
+	// Session members can fetch the original by ID; agents do not inherit room tools.
+	if (change?.report && recipient.kind === 'session')
+		return `Room report: ${change.report}. Read room_plan with room ${room.id} and item ${change.item}. Report ID: ${post.id}`;
+
+	const original =
+		change?.item && host.store.lookup(host.self().id, change.item);
+	return [
+		post_text(room, post),
+		change &&
+			`Room ID: ${room.id} · Plan item: ${change.item ?? post.id}`,
+		original && 'Original: ' + original.text,
+	]
+		.filter(Boolean)
+		.join('\n');
+}
 
 async function deliver_post(
 	host: RoomHost,
@@ -19,16 +48,7 @@ async function deliver_post(
 	const self = host.self();
 	const { id, alias } = recipient;
 
-	const original =
-		post.metadata?.item &&
-		host.store.lookup(self.id, post.metadata.item);
-
-	const body = [
-		post_text(room, post),
-		original && 'Original: ' + original.text,
-	]
-		.filter(Boolean)
-		.join('\n');
+	const body = room_notice(host, room, post, recipient);
 
 	const remote =
 		post.sender !== self.id &&
@@ -63,7 +83,52 @@ async function deliver_post(
 	return `@${alias}: sent`;
 }
 
+export function publish_plan(
+	host: RoomHost,
+	room: RoomRecord,
+	plan: ReturnType<typeof room_plan>,
+	{
+		change,
+		text,
+		reply_to,
+	}: { change: PlanChange; text: string; reply_to?: string },
+	signal: AbortSignal,
+) {
+	const recipients = plan_recipients(
+		plan.items,
+		change,
+		host.self().id,
+	);
+	return publish_room(
+		host,
+		room,
+		{ base: plan.base, change, recipients },
+		text,
+		signal,
+		reply_to,
+	);
+}
+
 export async function send_room(
+	host: RoomHost,
+	room: RoomRecord,
+	address: { alias: string },
+	body: string,
+	signal: AbortSignal,
+	reply_to?: string,
+) {
+	if (!body) return `Use /room @${address.alias} <message>.`;
+	if (
+		address.alias !== host.everyone &&
+		!room.members.some((member) => member.alias === address.alias)
+	)
+		return `No @${address.alias} in ${room.name}. Use /room members.`;
+	return (
+		await publish_room(host, room, address, body, signal, reply_to)
+	).delivery;
+}
+
+async function publish_room(
 	host: RoomHost,
 	room: RoomRecord,
 	address:
@@ -84,10 +149,6 @@ export async function send_room(
 			: alias === host.everyone || member.alias === alias,
 	);
 
-	if (!plan && !recipients.length)
-		return `No @${alias} in ${room.name}. Use /room members.`;
-
-	if (!body) return `Use /room @${alias} <message>.`;
 	const self = host.self();
 	const online = new Set([self.id]);
 
@@ -95,6 +156,12 @@ export async function send_room(
 		const live = await directory(host, signal);
 
 		for (const id of live.keys()) online.add(id);
+
+		if (
+			plan?.change.kind === 'task' &&
+			(!plan.change.item || plan.change.report)
+		)
+			plan.base = append_base(host.store.history(room.id), plan);
 	}
 
 	signal.throwIfAborted();
@@ -117,7 +184,7 @@ export async function send_room(
 		}),
 	);
 
-	return results.join('\n');
+	return { post, delivery: results.join('\n') };
 }
 
 export async function receive_pending(host: RoomHost) {

@@ -10,7 +10,9 @@ import type {
 export const compact_id = (id: string) => id.slice(0, 8);
 
 const post_target = (post: RoomPost) =>
-	post.metadata ? 'Plan · ' + post.metadata.kind : '@' + post.target;
+	post.metadata
+		? 'Plan · ' + (post.metadata.report ?? post.metadata.kind)
+		: '@' + post.target;
 
 export function post_text(room: RoomRecord, post: RoomPost) {
 	const prefix = `[Room ${room.name} · ${post_target(post)}]`;

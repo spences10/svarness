@@ -1,6 +1,7 @@
 import type { ExtensionApi, MentionProvider } from 'svarness';
 import { receive_pending } from './delivery.ts';
 import { participant_targets } from './participants.ts';
+import { plan_tool_names, plan_tools } from './plan-tools.ts';
 import { manage_rooms } from './room-manager.ts';
 import type { RoomHost, RoomRecord } from './types.ts';
 
@@ -75,6 +76,9 @@ export default function register_collaboration(api: ExtensionApi) {
 	};
 
 	api.register_messaging({ mentions, connect });
+	api.register_tool_source(plan_tool_names, () =>
+		host ? plan_tools(host) : [],
+	);
 	api.on_dispose(() => {
 		clearInterval(timer);
 		listeners.clear();

@@ -1,10 +1,17 @@
 import { compact_id, post_detail, post_text } from './room-view.ts';
-import type { PlanChange, RoomPost, RoomRecord } from './types.ts';
+import type {
+	PlanChange,
+	PlanEdit,
+	RoomPost,
+	RoomRecord,
+} from './types.ts';
 
 export type PlanItem = PlanChange & {
 	id: string;
 	latest: RoomPost;
 	versions: RoomPost[];
+	last_report?: RoomPost;
+	version: string;
 };
 
 export function affected_tasks(
@@ -49,17 +56,54 @@ export function room_plan(posts: RoomPost[]) {
 		if (!change) continue;
 		base = post.id;
 		const id = change.item ?? post.id;
-		const versions = items.get(id)?.versions ?? [];
+		const previous = items.get(id);
+		const versions = previous?.versions ?? [];
 		versions.push(post);
-		items.set(id, { ...change, id, latest: post, versions });
+
+		if (previous && change.report) {
+			previous.last_report = post;
+			previous.version = post.id;
+			if (change.report === 'verified') review.delete(id);
+			continue;
+		}
+
+		items.set(id, {
+			...change,
+			id,
+			latest: post,
+			versions,
+			version: post.id,
+		});
 		review.delete(id);
 
 		if (change.item || change.kind === 'goal')
-			for (const task of affected_tasks(items, change))
+			for (const task of affected_tasks(items, change)) {
 				review.set(task, post);
+				items.get(task)!.version = post.id;
+			}
 	}
 
 	return { items, review, base };
+}
+
+// During peer discovery another owner can append a task or report.
+// Keep the original compare-and-swap for revisions or competing reports.
+export function append_base(posts: RoomPost[], edit: PlanEdit) {
+	const { base, change } = edit;
+	let latest: string | undefined;
+	for (let i = posts.length - 1; i >= 0; i--) {
+		const { id, metadata } = posts[i];
+		if (!metadata) continue;
+		latest ??= id;
+		if (id === base) return latest;
+		if (metadata.kind !== 'task') return base;
+		if (
+			metadata.item &&
+			(!metadata.report || metadata.item === change.item)
+		)
+			return base;
+	}
+	return base ?? latest;
 }
 
 export function plan_recipients(
@@ -67,6 +111,9 @@ export function plan_recipients(
 	change: PlanChange,
 	sender: string,
 ) {
+	if (change.report)
+		return new Set(change.notify ? [change.notify] : []);
+
 	const recipients = new Set<string>();
 	const previous = change.item && items.get(change.item);
 
@@ -102,7 +149,10 @@ export function plan_rows(room: RoomRecord, posts: RoomPost[]) {
 
 	return [...items.values()].map((item) => {
 		const { id, latest, versions, kind } = item;
-		const state = kind === 'question' ? 'Open' : kind;
+		const state =
+			kind === 'question'
+				? 'Open'
+				: (item.last_report?.metadata?.report ?? kind);
 		const reason = review.get(id);
 		const status = reason ? 'Review' : state;
 
@@ -121,6 +171,8 @@ export function plan_rows(room: RoomRecord, posts: RoomPost[]) {
 			return [
 				post_detail(room, post, []),
 				change.owner && 'Owner: ' + owner(change.owner),
+				change.notify && 'Notified: ' + owner(change.notify),
+				change.based_on && 'Based on: ' + compact_id(change.based_on),
 				...change.depends.map(
 					(key) =>
 						'Depends on: ' +
