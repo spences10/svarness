@@ -20,8 +20,12 @@ const signal = new AbortController().signal;
 test('inspection follows the saved decision, not a proposal, without selecting the room or draining mail', async () => {
 	const { room, store, tools, posts, host, life } = plan_fixture();
 	const [read] = tools('client');
-	expect(read.inherit).toBe(false);
-	expect(tools('private-worker')).toEqual([]);
+	const outside = tools('outside');
+	expect(outside.map((tool) => tool.name)).toContain('room_create');
+	expect(outside.every((tool) => tool.inherit === false)).toBe(true);
+	expect(
+		(await outside[0].run({ room: room.id }, signal)).is_error,
+	).toBe(true);
 	const question = store.post(
 		room.id,
 		'lead',
@@ -98,9 +102,6 @@ test('assignment uses the saved member and plan delivery; reports stay quiet unl
 	const { tools, store, room, host, posts } = plan_fixture();
 	const [, assign] = tools('lead');
 	const [read, , report] = tools('api');
-	expect(tools('lead').every((tool) => tool.inherit === false)).toBe(
-		true,
-	);
 	const input = {
 		room: room.id,
 		owner: 'api',

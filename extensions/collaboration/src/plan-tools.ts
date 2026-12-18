@@ -1,25 +1,20 @@
 import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
 import { assignment_guidance, publish_plan } from './delivery.ts';
 import { room_plan } from './plan.ts';
+import { recruitment_definitions } from './recruitment.ts';
+import {
+	field,
+	member_room,
+	required_text,
+	room_parameter,
+	type RoomToolDefinition,
+} from './room-tool.ts';
 import {
 	report_kinds,
 	type PlanChange,
 	type RoomHost,
 	type RoomRecord,
 } from './types.ts';
-
-const field = (description: string) => ({
-	type: 'string',
-	description,
-});
-const room_parameter = field('Full room ID returned by room_plan.');
-
-function member_room(host: RoomHost, session: string, id: unknown) {
-	const room = host.store.list(session).find((r) => r.id === id);
-	if (!room)
-		throw new Error('Room unavailable. List your rooms again.');
-	return room;
-}
 
 function inspect_plan(
 	host: RoomHost,
@@ -112,12 +107,6 @@ function read_room_plan(
 	if (args.item !== undefined && typeof args.item !== 'string')
 		throw new Error('Use a plan item ID.');
 	return inspect_plan(host, room, args.item);
-}
-
-function required_text(value: unknown, field: string) {
-	if (typeof value !== 'string' || !value.trim())
-		throw new Error('Provide ' + field + '.');
-	return value.trim();
 }
 
 function member_id(room: RoomRecord, value: unknown) {
@@ -216,16 +205,7 @@ async function report_task(
 	};
 }
 
-type PlanOperation = (
-	host: RoomHost,
-	session: string,
-	args: ExtensionJsonObject,
-	signal: AbortSignal,
-) => unknown;
-
-const plan_definitions: (Omit<ExtensionTool, 'run'> & {
-	run: PlanOperation;
-})[] = [
+const plan_definitions: RoomToolDefinition[] = [
 	{
 		name: 'room_plan',
 		description:
@@ -284,6 +264,7 @@ const plan_definitions: (Omit<ExtensionTool, 'run'> & {
 		},
 		run: report_task,
 	},
+	...recruitment_definitions,
 ];
 
 export const plan_tool_names = plan_definitions.map(
@@ -293,9 +274,11 @@ export const plan_tool_names = plan_definitions.map(
 export function plan_tools(host: RoomHost): ExtensionTool[] {
 	const session = host.self().id;
 	const lifetime = host.lifetime();
-	if (lifetime.aborted || !host.store.list(session).length) return [];
+	if (lifetime.aborted) return [];
 
-	function bind(run: PlanOperation): ExtensionTool['run'] {
+	function bind(
+		run: RoomToolDefinition['run'],
+	): ExtensionTool['run'] {
 		return async (args, signal) => {
 			const active = AbortSignal.any([signal, lifetime]);
 			active.throwIfAborted();

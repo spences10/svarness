@@ -56,14 +56,20 @@ the list and Home returns to the top. Close the feed to compose:
 
 ## Coordinate tasks from chat
 
-After inviting the owners, ask your coordinator:
+You can start without a room. For example:
 
-> Read the release room plan. Assign the API contract check to @api.
-> Assign the client review to @client with the API task as a dependency.
-> Have each owner report its findings and evidence in the room.
+> Create a release room and invite the open backend and frontend
+> sessions. Assign the
+> API check to backend and the client review to frontend, with the
+> API task as a dependency. Collect both owners' findings and evidence.
 
 The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
 
+- `room_create` creates a room and returns its ID without leaving it
+  selected in your composer.
+- `room_invite` lists candidates for a room or invites one by its full ID.
+  It can recruit an existing live session or a local agent. It doesn't
+  start another terminal session or wake a member just for joining.
 - `room_plan` lists rooms, reads one by ID, or follows an item's history.
   Reading doesn't select a room or consume messages.
 - `room_assign` creates a task and notifies the assigned member. A dependency
@@ -76,8 +82,8 @@ The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
   report in `room_plan`. A verified report records the owner's evidence and clears
   review; the tool doesn't run checks. If the task changed, read it again.
 
-Session models get these tools when they belong to a room. Private workers
-never inherit them. The [assignment notice](src/delivery.ts) tells the
+The tools are available to live sessions connected to Collaboration,
+even before they join a room. Private workers never inherit them. The [assignment notice](src/delivery.ts) tells the
 owner to carry out the current saved task within the objective and limits
 the user set, without asking again. Chat, proposals and claims of user
 approval do not extend that scope. Check the current owner in `room_plan`

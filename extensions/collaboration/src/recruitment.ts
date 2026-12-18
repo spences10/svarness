@@ -1,0 +1,101 @@
+import { directory, invitation_choices } from './participants.ts';
+import { create_room } from './room-manager.ts';
+import {
+	field,
+	member_room,
+	required_text,
+	room_parameter,
+	type RoomToolDefinition,
+} from './room-tool.ts';
+
+export const recruitment_definitions: RoomToolDefinition[] = [
+	{
+		name: 'room_create',
+		description:
+			'Create a shared room or return the one you coordinate with that name. Keeps your current room selected. Use the returned room ID with room_invite and room_plan.',
+		parameters: {
+			type: 'object',
+			properties: { name: field('Room name.') },
+			required: ['name'],
+		},
+		run(host, session, args) {
+			const name = required_text(args.name, 'room name');
+			const { store } = host;
+			const existing = store
+				.list(session)
+				.find(
+					(room) =>
+						room.name === name && room.coordinator === session,
+				);
+			const selected = store.active(session);
+			const room = existing ?? create_room(host, name);
+			// Store creation selects the new room for the slash command.
+			if (!existing) store.select(session, selected);
+			return {
+				room: room.id,
+				name,
+				coordinator: room.coordinator,
+				created: !existing,
+			};
+		},
+	},
+	{
+		name: 'room_invite',
+		description:
+			'List live sessions and local agents not already in the room. Supply a full member ID to share room history and future posts without waking them. Names may repeat. This does not start a session or agent.',
+		parameters: {
+			type: 'object',
+			properties: {
+				room: room_parameter,
+				member: field('Full candidate ID from room_invite.'),
+				alias: field(
+					'Optional room alias. Conflicts get a number suffix.',
+				),
+			},
+			required: ['room'],
+		},
+		async run(host, session, args, signal) {
+			member_room(host, session, args.room);
+			const alias =
+				args.alias === undefined
+					? undefined
+					: required_text(args.alias, 'alias');
+			const live = await directory(host, signal);
+			signal.throwIfAborted();
+			if (host.self().id !== session)
+				throw new Error('Session changed.');
+			// Membership and aliases may have changed during discovery.
+			const room = member_room(host, session, args.room);
+			const choices = invitation_choices(
+				room,
+				live,
+				host.everyone,
+				alias,
+			);
+			if (args.member === undefined)
+				return {
+					room: room.id,
+					candidates: choices.map(
+						({ id, kind, name, workspace }) => ({
+							id,
+							kind,
+							name,
+							workspace,
+						}),
+					),
+				};
+			const member = choices.find(({ id }) => id === args.member);
+			if (!member)
+				throw new Error(
+					'Use a live candidate ID. List room_invite again.',
+				);
+			host.store.invite(room.id, member);
+			return {
+				room: room.id,
+				member: member.id,
+				kind: member.kind,
+				alias: member.alias,
+			};
+		},
+	},
+];
