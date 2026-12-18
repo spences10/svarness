@@ -1,68 +1,131 @@
-import { open_test_session } from '@svarness/app/test/session';
+import * as capture from '@svarness/app/commands/eval-capture';
 import type {
 	ExtensionContext,
+	ExtensionSlashCommand,
 	HarnessApi,
 } from '@svarness/domain/harness-api';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import {
-	extension_workspace,
-	live_extension_session,
-} from '../test/extensions.ts';
-import { start_extensions } from './index.ts';
+import { expect, test, vi } from 'vite-plus/test';
+import { live_extension_session } from '../test/extensions.ts';
 
-test('only the original /eval arguments can request a save', async () => {
-	const workspace = extension_workspace();
-	const file = join(workspace.cwd, 'commands.mjs');
-	writeFileSync(
-		file,
-		`
-		export default function setup(api) {
-			for (const name of ['other', 'eval'])
-				api.register_command({
-					name, description: 'Test cases',
-					async run(args, ctx) {
-						return await ctx.replay.save_requested_case('save rewritten') ?? 'save rewritten';
-					}
-				});
-		}
-	`,
-	);
+test('only the registered action can capture the original command arguments', async () => {
+	const { slot } = await live_extension_session();
 
-	const { user: slot } = start_extensions({
-		...workspace,
-		extension_files: [file],
-	});
-
-	onTestFinished(() => slot.found.dispose());
-	const { chat, session, close } = open_test_session();
-	onTestFinished(close);
+	using save = vi.spyOn(capture, 'save_requested_case');
 	const notify = vi.fn();
 	slot.notify = notify;
-	slot.host = {
-		conversation: () => ({ chat, services: session.services }),
+
+	const indices = { name_index: 0, turn_index: 2, argv_index: 4 };
+
+	const command: ExtensionSlashCommand = {
+		name: 'snapshot',
+		description: 'Record changes',
+		capture: {
+			action: 'keep',
+			parse(tokens) {
+				if (!tokens.length) return {};
+
+				if (tokens[0].raw === 'skip') return;
+				Reflect.set(tokens[0], 'raw', 'replaced');
+
+				return indices;
+			},
+		},
+		async run(_, { replay }) {
+			indices.name_index = 1;
+			await replay!.save_requested_case();
+
+			return 'keep rewritten';
+		},
 	};
-	await slot.ready;
-	expect(slot.found.failed).toEqual([]);
-	expect(slot.found.command('eval')?.file).toBe(file);
+
+	await slot.found.register((api) => {
+		api.register_command(command);
+		api.register_command({
+			...command,
+			name: 'other',
+			capture: undefined,
+		});
+	});
 
 	for (const [name, args] of [
-		['other', 'save unrelated'],
-		['eval', 'recommend'],
-	] as const)
+		['other', 'keep original'],
+		['snapshot', 'inspect'],
+		['snapshot', 'keep skip'],
+	])
 		expect(await slot.run(name, args)).toMatchObject({
-			text: 'save rewritten',
+			text: 'keep rewritten',
 		});
-	expect(notify).not.toHaveBeenCalled();
-	await slot.run('eval', 'save original');
-	expect(notify).toHaveBeenCalledWith(
+
+	expect(save).not.toHaveBeenCalled();
+	indices.name_index = 0;
+	await slot.run(
+		'snapshot',
+		`keep original at 2 check node --key="a b" '' 'a\\b'`,
+	);
+	await slot.run('snapshot', 'keep');
+	expect(notify).toHaveBeenLastCalledWith(
 		expect.stringContaining('No turn has changed files yet'),
 	);
+	expect(save.mock.calls.map(([request]) => request)).toEqual([
+		{
+			name: 'original',
+			turn: 2,
+			argv: ['node', '--key=a b', '', 'a\\b'],
+		},
+		{},
+	]);
+});
+
+test('invalid capture selections never fall back to the latest turn', async () => {
+	const { slot } = await live_extension_session();
+	using save = vi.spyOn(capture, 'save_requested_case');
+	const notify = vi.fn();
+	slot.notify = notify;
+	await slot.found.register((api) => {
+		api.register_command({
+			name: 'snapshot',
+			description: 'Record changes',
+			capture: {
+				action: 'keep',
+				parse(tokens) {
+					if (tokens[0].raw === 'empty') return {};
+
+					return { turn_index: 1 };
+				},
+			},
+			async run(_, { replay }) {
+				await replay!.save_requested_case();
+			},
+		});
+	});
+
+	for (const args of ['empty', 'at', 'at 2.0', 'at "2', 'at 2\\']) {
+		await slot.run('snapshot', 'keep ' + args);
+		expect(notify).toHaveBeenCalledOnce();
+		notify.mockClear();
+	}
+
+	expect(save).not.toHaveBeenCalled();
 });
 
 test('registered replay stays behind tool hooks, trust and the active session', async () => {
 	const { slot, services } = await live_extension_session();
+	using save = vi.spyOn(capture, 'save_requested_case');
+	const { chat } = slot.command_host!;
+	Object.assign(chat, {
+		redact: (text: string) => text.replace('secret', 'hidden'),
+	});
+	chat.restore([
+		{ role: 'user', text: 'Fix secret' },
+		{
+			role: 'assistant',
+			text: 'Done',
+			changes: [
+				{ path: 'a', before: 'old', after: 'new', status: 'applied' },
+			],
+		},
+	]);
+
 	let command!: ExtensionContext;
 	let owner!: HarnessApi;
 	await slot.found.register((api) => {
@@ -73,11 +136,14 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 		api.register_command({
 			name: 'check',
 			description: 'Check a case',
+			capture: { action: 'keep', parse: () => ({}) },
 			run(_, ctx) {
 				command = ctx;
 			},
 		});
-		api.on('tool_call', ({ input }) => {
+		api.on('tool_call', ({ input }, ctx) => {
+			expect(ctx.replay).toBeUndefined();
+
 			if (input.action === 'preview')
 				return { block: true, reason: 'Preview blocked' };
 		});
@@ -90,7 +156,10 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 			api.register_tool(owner.replay!.tool);
 		}),
 	).rejects.toThrow('Unknown tool descriptor');
-	await slot.run('check', '');
+	await slot.run('check', 'keep');
+	expect(command.replay!.turns()).toEqual([
+		{ turn: 1, preview: 'Fix hidden' },
+	]);
 	const workflow = command.session!.workflow!;
 	await expect(workflow.replay({ action: 'inspect' })).resolves.toBe(
 		'Inspected',
@@ -114,4 +183,5 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 	await expect(
 		command.replay!.save_requested_case(),
 	).rejects.toThrow();
+	expect(save).not.toHaveBeenCalled();
 });

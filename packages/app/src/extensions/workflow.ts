@@ -1,12 +1,17 @@
 import type { Conversation } from '@svarness/core';
 import type {
+	ExtensionCaptureIndices,
+	ExtensionCaptureOptions,
+	ExtensionCaptureToken,
 	ExtensionContext,
 	ExtensionReplay,
+	ExtensionSlashCommand,
 	ExtensionTool,
 } from '@svarness/domain/harness-api';
 import { case_name_pattern } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
 import { model_history_text } from '@svarness/observability';
+import * as v from 'valibot';
 import {
 	capture_turn,
 	eval_turns,
@@ -130,12 +135,105 @@ export function create_workflow(
 	return { replay, run: tool.run.bind(tool) };
 }
 
+function capture_tokens(text: string) {
+	const tokens: ExtensionCaptureToken[] = [];
+	let raw = '';
+	let value = '';
+	let quote = '';
+
+	for (const char of text) {
+		if (quote) {
+			if (char === quote) quote = '';
+			else value += char;
+		} else if (char === '"' || char === "'") quote = char;
+		else if (/\s/.test(char)) {
+			if (raw) tokens.push(Object.freeze({ raw, value }));
+			raw = value = '';
+			continue;
+		} else if (char === '\\') {
+			throw new Error('Quote literal backslashes.');
+		} else value += char;
+		raw += char;
+	}
+
+	if (quote) throw new Error('Unclosed quote in command arguments.');
+
+	if (raw) tokens.push(Object.freeze({ raw, value }));
+
+	return Object.freeze(tokens);
+}
+
+const index = v.optional(
+	v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+);
+
+const capture_indices = v.strictObject({
+	name_index: index,
+	turn_index: index,
+	argv_index: index,
+}) satisfies v.GenericSchema<unknown, ExtensionCaptureIndices>;
+
+function capture_request(
+	capture: ExtensionSlashCommand['capture'],
+	args: string,
+): ExtensionCaptureOptions | undefined {
+	if (!capture) return;
+	const input = args.trim();
+	const action = input.split(/\s/, 1)[0];
+
+	if (action !== capture.action) return;
+
+	const tokens = capture_tokens(input.slice(action.length));
+	const request = capture.parse(tokens);
+
+	if (request === undefined) return;
+
+	const result = v.safeParse(capture_indices, request);
+
+	// An array or promise with no enumerable keys is not a bare save request.
+	if (
+		!result.success ||
+		Object.prototype.toString.call(request) !== '[object Object]'
+	)
+		throw new Error('Invalid capture selection.');
+
+	const { name_index, turn_index, argv_index } = result.output;
+	const last = Math.max(name_index ?? -1, turn_index ?? -1);
+
+	if (
+		(argv_index === undefined
+			? last !== tokens.length - 1
+			: argv_index <= last || argv_index >= tokens.length) ||
+		(name_index !== undefined && name_index === turn_index)
+	)
+		throw new Error('Invalid capture selection.');
+
+	const options: ExtensionCaptureOptions = {};
+
+	if (name_index !== undefined) options.name = tokens[name_index].raw;
+
+	if (turn_index !== undefined) {
+		const turn = tokens[turn_index].raw;
+
+		if (!/^[1-9]\d*$/.test(turn))
+			throw new Error('Invalid turn number.');
+		options.turn = Number(turn);
+	}
+
+	if (argv_index !== undefined)
+		options.argv = tokens.slice(argv_index).map(({ value }) => value);
+
+	return options;
+}
+
 export function command_replay(
-	name: string,
+	capture: ExtensionSlashCommand['capture'],
 	args: string,
 	signal: AbortSignal,
 	{ chat, services }: { chat: Conversation; services?: AppServices },
 ): NonNullable<ExtensionContext['replay']> {
+	const request = capture_request(capture, args);
+
 	return {
 		turns() {
 			signal.throwIfAborted();
@@ -145,8 +243,8 @@ export function command_replay(
 		async save_requested_case() {
 			signal.throwIfAborted();
 
-			if (name === 'eval')
-				return save_requested_case(args, chat, services);
+			if (request)
+				return save_requested_case(request, chat, services, signal);
 		},
 	};
 }

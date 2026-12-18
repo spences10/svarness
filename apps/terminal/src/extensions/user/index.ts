@@ -416,7 +416,13 @@ export class UserSlot {
 			const text = await entry.command.run(args, {
 				...ctx,
 				replay:
-					session && command_replay(name, args, ctx.signal, session),
+					session &&
+					command_replay(
+						entry.command.capture,
+						args,
+						ctx.signal,
+						session,
+					),
 			});
 
 			if (ctx.signal.aborted) return { kind: 'done' };

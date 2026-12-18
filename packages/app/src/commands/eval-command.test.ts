@@ -22,7 +22,7 @@ import {
 	capture_turn,
 	case_name_of,
 	eval_turns,
-	save_requested_case as run,
+	save_requested_case,
 	replay_turns,
 } from './eval-capture.ts';
 
@@ -82,7 +82,14 @@ const at = (workspace: string, title?: string) => ({
 		title ? { title, source: 'manual' as const } : undefined,
 });
 
-test('it saves the latest turn that changed files and prompts for checks', async () => {
+const run = (
+	options: Parameters<typeof save_requested_case>[0],
+	chat: Conversation,
+	services: ReturnType<typeof at>,
+	signal = new AbortController().signal,
+) => save_requested_case(options, chat, services, signal);
+
+test('it saves the latest retained change under the session title without a check', async () => {
 	const root = await project();
 	await writeFile(join(root, 'a.txt'), 'two\n');
 
@@ -92,17 +99,23 @@ test('it saves the latest turn that changed files and prompts for checks', async
 		['just talk', []],
 	);
 
-	const text = await run('save', chat, at(root, 'My session'));
+	const saved = await run({}, chat, at(root, 'My session'));
 
-	expect(text).toContain('Add a check to "checks": [] in case.json');
-
-	expect(text).toStartWith(
-		'Saved eval case my-session · .svarness/evals/my-session/ · turn 2',
-	);
-
-	expect(text).toContain(
-		'svarness eval run --case my-session --model',
-	);
+	expect(saved).toEqual({
+		name: 'my-session',
+		dir: join('.svarness', 'evals', 'my-session'),
+		turn: 2,
+		commit: git(root, 'rev-parse', 'HEAD'),
+		patch: true,
+		files: 1,
+		check: false,
+		commands: 0,
+		compacted: false,
+		images: 0,
+		excluded: 0,
+		untracked: [],
+		outside: [],
+	});
 
 	const dir = join(root, '.svarness', 'evals', 'my-session');
 
@@ -141,13 +154,12 @@ test('turns lists only retained edits by user number, masking before clipping wi
 		).messages,
 	);
 
-	const text = eval_turns(chat.turns, chat.redact);
-	const lines = text.split('\n');
+	const turns = eval_turns(chat.turns, chat.redact);
 
-	expect(lines).toHaveLength(3);
-	expect(lines[1]).toBe('2 · Fix hidden now');
-	expect(lines[2]).toStartWith('4 · Next');
-	expect(lines[2]).toEndWith('…');
+	expect(turns).toEqual([
+		{ turn: 2, preview: 'Fix hidden now' },
+		{ turn: 4, preview: expect.stringMatching(/^Next.*…$/) },
+	]);
 	expect(chat.messages[2].text).toContain(secret);
 });
 
@@ -191,8 +203,8 @@ test('an earlier turn uses current HEAD but removes its edits and later writes, 
 	git(root, 'commit', '-qm', 'later');
 	await writeFile(join(root, 'shell.txt'), 'shell change\n');
 
-	const text = await run(
-		'save fix --turn 2 -- node --test',
+	const saved = await run(
+		{ name: 'fix', turn: 2, argv: ['node', '--test'] },
 		chat,
 		at(root),
 	);
@@ -214,36 +226,24 @@ test('an earlier turn uses current HEAD but removes its edits and later writes, 
 	expect(patch).toContain('-later');
 	expect(patch).toContain('+shell change');
 	expect(patch).not.toContain('private');
-	expect(text).toContain('svarness eval verify --case fix');
-	expect(text).toContain('1 shell command');
-	expect(text).toContain('current HEAD');
-	expect(text).toContain('compaction summaries');
-	expect(text).toContain('ignored');
-	expect(text).not.toContain('private');
-	expect(text).not.toContain('Add a check');
+	expect(saved).toMatchObject({
+		check: true,
+		commands: 1,
+		compacted: true,
+		excluded: 1,
+		untracked: ['shell.txt'],
+	});
+	expect(JSON.stringify(saved)).not.toContain('private');
 });
 
-test('a check is one argv, preserving quoted words and empty arguments without running it or printing it', async () => {
+test('a saved check keeps its exact argv without running it or returning it', async () => {
 	const root = await project();
 	const chat = session(['Fix it', [change('old\n', 'new\n')]]);
-	const script = 'require("node:fs").writeFileSync("ran", "private")';
 
-	const text = await run(
-		`save -- node -e '${script}' -- --turn 2 --flag="a  b" '' '$HOME; *' 'a\\b'`,
-		chat,
-		at(root),
-	);
-
-	const dir = join(root, '.svarness', 'evals', 'fix-it');
-
-	const body = JSON.parse(
-		await readFile(join(dir, 'case.json'), 'utf8'),
-	);
-
-	expect(body.checks[0].argv).toEqual([
+	const argv = [
 		'node',
 		'-e',
-		script,
+		'require("node:fs").writeFileSync("ran", "private")',
 		'--',
 		'--turn',
 		'2',
@@ -251,12 +251,21 @@ test('a check is one argv, preserving quoted words and empty arguments without r
 		'',
 		'$HOME; *',
 		'a\\b',
-	]);
-	expect(text).not.toContain('private');
+	];
+
+	const saved = await run({ argv }, chat, at(root));
+	const dir = join(root, '.svarness', 'evals', 'fix-it');
+
+	const body = JSON.parse(
+		await readFile(join(dir, 'case.json'), 'utf8'),
+	);
+
+	expect(body.checks).toEqual([{ name: 'test', argv }]);
+	expect(JSON.stringify(saved)).not.toContain('private');
 	expect(await readdir(root)).not.toContain('ran');
 });
 
-test('bad turn selectors and malformed argv never fall back to saving the latest change', async () => {
+test('an invalid request never falls back to saving the latest change', async () => {
 	const root = await project();
 
 	const chat = session(
@@ -264,23 +273,29 @@ test('bad turn selectors and malformed argv never fall back to saving the latest
 		['change', [change('a', 'b')]],
 	);
 
-	for (const args of [
-		'--turn',
-		'--turn 0',
-		'--turn 1',
-		'--turn 3',
-		'--turn 2.0',
-		'--turn 2 --turn 2',
-		'--',
-		'-- "" test',
-		'-- node "oops',
-		'-- node a\\ b',
-		'-- node a\0b',
+	for (const options of [
+		{ turn: 0 },
+		{ turn: 1 },
+		{ turn: 3 },
+		{ turn: 1.5 },
+		{ name: '../outside' },
+		{ argv: [] },
+		{ argv: ['', 'test'] },
+		{ argv: ['node', 'a\0b'] },
 	])
-		await expect(
-			run(`save ${args}`, chat, at(root)),
-		).rejects.toThrow();
+		await expect(run(options, chat, at(root))).rejects.toThrow();
 
+	expect(await readdir(root)).not.toContain('.svarness');
+});
+
+test('ending the session during reconstruction cancels the case before it is written', async () => {
+	const root = await project();
+	const chat = session(['Fix it', [change('old', 'new')]]);
+	const controller = new AbortController();
+	const pending = run({}, chat, at(root), controller.signal);
+	controller.abort();
+
+	await expect(pending).rejects.toBe(controller.signal.reason);
 	expect(await readdir(root)).not.toContain('.svarness');
 });
 
@@ -292,7 +307,7 @@ test('a reverted change still counts as written, and an undone turn is not saved
 		[change('old\n', 'new\n', 'reverted')],
 	]);
 
-	await expect(run('save', reverted, at(root))).rejects.toThrow(
+	await expect(run({}, reverted, at(root))).rejects.toThrow(
 		'No turn has changed files',
 	);
 
@@ -303,7 +318,7 @@ test('a reverted change still counts as written, and an undone turn is not saved
 
 	await writeFile(join(root, 'a.txt'), 'new\n');
 
-	expect(await run('save x', later, at(root))).toContain('turn 1');
+	expect((await run({ name: 'x' }, later, at(root))).turn).toBe(1);
 });
 
 test('it refuses outside a repository, with no turn that changed files, without the starting text, and for a name that exists', async () => {
@@ -311,18 +326,18 @@ test('it refuses outside a repository, with no turn that changed files, without 
 	await mkdir(plain);
 
 	await expect(
-		run('save', session(['x', [change('a', 'b')]]), at(plain)),
+		run({}, session(['x', [change('a', 'b')]]), at(plain)),
 	).rejects.toThrow('not in a git repository');
 
 	const root = await project();
 
 	await expect(
-		run('save', session(['talk', []]), at(root)),
+		run({}, session(['talk', []]), at(root)),
 	).rejects.toThrow('No turn has changed files yet.');
 
 	await expect(
 		run(
-			'save',
+			{},
 			session(['x', [{ ...change('', ''), omitted: true }]]),
 			at(root),
 		),
@@ -332,11 +347,18 @@ test('it refuses outside a repository, with no turn that changed files, without 
 		await readdir(join(root, '.svarness')).catch(() => []),
 	).toEqual([]);
 
-	const chat = session(['x', [change('old\n', 'new\n')]]);
-	await run('save once', chat, at(root));
+	const chat = new Conversation({
+		model,
+		redact: (text) => text.replaceAll('private', 'hidden'),
+	});
 
-	await expect(run('save once', chat, at(root))).rejects.toThrow(
-		'already exists',
+	chat.restore(session(['x', [change('old\n', 'new\n')]]).messages);
+	const options = { name: 'private' };
+	const saved = await run(options, chat, at(root));
+	expect(saved.name).toBe('hidden');
+	expect(saved.dir).toBe(join('.svarness', 'evals', 'hidden'));
+	await expect(run(options, chat, at(root))).rejects.toThrow(
+		'hidden already exists',
 	);
 });
 
@@ -344,13 +366,13 @@ test('it refuses a repository with no commits, and a turn still running', async 
 	const root = await project(false);
 
 	await expect(
-		run('save', session(['x', [change('old\n', 'new\n')]]), at(root)),
+		run({}, session(['x', [change('old\n', 'new\n')]]), at(root)),
 	).rejects.toThrow('no commits yet');
 
 	const busy = session(['x', [change('old\n', 'new\n')]]);
 	busy.phase = 'replying';
 
-	await expect(run('save', busy, at(root))).rejects.toThrow(
+	await expect(run({}, busy, at(root))).rejects.toThrow(
 		'Finish the current turn',
 	);
 });
@@ -377,9 +399,12 @@ test('a model can inspect and capture completed edits until it edits in the live
 				expect(saved).not.toContain('Fix ');
 				expect(saved).not.toContain('secret.txt');
 				expect(saved).not.toContain('private');
-				await expect(
-					capture_turn(chat, root, { name: 'latest' }),
-				).resolves.toContain('turn 3,');
+
+				const latest = await capture_turn(chat, root, {
+					name: 'latest',
+				});
+
+				expect(JSON.parse(latest).turn).toBe(3);
 				await expect(
 					capture_turn(chat, root, { name: 'current', turn: 4 }),
 				).rejects.toThrow('Turn 4');
@@ -445,18 +470,19 @@ test('a name is made from text', () => {
 	expect(case_name_of('a'.repeat(80)).length).toBeLessThanOrEqual(48);
 });
 
-test('it names the untracked files copied into start.patch, and prints no line when there are none', async () => {
+test('it reports only the untracked files copied into start.patch', async () => {
 	const root = await project();
 	await writeFile(join(root, 'a.txt'), 'new\n');
 	const chat = session(['Change it', [change('old\n', 'new\n')]]);
 
-	expect(await run('save plain', chat, at(root))).not.toContain(
-		'Untracked files',
-	);
+	expect(await run({ name: 'plain' }, chat, at(root))).toMatchObject({
+		untracked: [],
+		patch: false,
+	});
 
 	await writeFile(join(root, '.env'), 'SECRET=1\n');
 
-	expect(await run('save with-env', chat, at(root))).toContain(
-		'Untracked files copied into start.patch: .env.',
-	);
+	expect(
+		(await run({ name: 'with-env' }, chat, at(root))).untracked,
+	).toEqual(['.env']);
 });

@@ -8,6 +8,12 @@ const command_spec = v.object({
 	description: v.pipe(v.string(), v.trim(), v.nonEmpty()),
 	takes_args: v.optional(v.boolean()),
 	changes: v.optional(v.boolean()),
+	capture: v.optional(
+		v.object({
+			action: v.pipe(v.string(), v.regex(/^\S+$/)),
+			parse: v.function(),
+		}),
+	),
 	get_argument_completions: v.optional(v.function()),
 	run: v.function(),
 });
@@ -18,7 +24,7 @@ export const duplicate_command = (name: string) =>
 export function registered_command(command: ExtensionSlashCommand) {
 	if (!v.is(command_spec, command))
 		throw new Error('Invalid slash command.');
-	const { name, description, takes_args, changes } = command;
+	const { name, description, takes_args, changes, capture } = command;
 	const details = { name, description, takes_args, changes };
 	const metadata = listed_command(details);
 
@@ -29,6 +35,10 @@ export function registered_command(command: ExtensionSlashCommand) {
 		metadata,
 		command: {
 			...details,
+			capture: capture && {
+				action: capture.action,
+				parse: capture.parse.bind(capture),
+			},
 			get_argument_completions:
 				command.get_argument_completions?.bind(command),
 			run: command.run.bind(command),

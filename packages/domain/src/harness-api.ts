@@ -165,8 +165,10 @@ export type ExtensionContext = {
 	readonly secrets: ExtensionSecrets;
 	readonly session?: ExtensionSession;
 	readonly replay?: {
-		turns(): string;
-		save_requested_case(): Promise<string | undefined>;
+		turns(): { turn: number; preview: string }[];
+		save_requested_case(): Promise<
+			ExtensionCaptureResult | undefined
+		>;
 	};
 	readonly composer?: ExtensionComposer;
 	readonly audio?: {
@@ -230,11 +232,52 @@ export type ExtensionSlashCommand = {
 	description: string;
 	takes_args?: boolean;
 	changes?: boolean;
+	capture?: {
+		action: string;
+		/** Select original tokens after the action. Return undefined for no capture. */
+		parse(
+			tokens: readonly ExtensionCaptureToken[],
+		): ExtensionCaptureIndices | undefined;
+	};
 	/** Return matches for the full argument prefix. Each id replaces that prefix. */
 	get_argument_completions?(
 		prefix: string,
 	): Extract<ExtensionPrompt, { kind: 'pick' }>['options'];
 	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
+};
+
+export type ExtensionCaptureToken = {
+	readonly raw: string;
+	readonly value: string;
+};
+
+export type ExtensionCaptureIndices = {
+	name_index?: number;
+	turn_index?: number;
+	/** First check argument; includes all following tokens. */
+	argv_index?: number;
+};
+
+export type ExtensionCaptureOptions = {
+	name?: string;
+	turn?: number;
+	argv?: string[];
+};
+
+export type ExtensionCaptureResult = {
+	name: string;
+	dir: string;
+	turn: number;
+	commit: string;
+	files: number;
+	patch: boolean;
+	commands: number;
+	compacted: boolean;
+	images: number;
+	excluded: number;
+	untracked: string[];
+	outside: string[];
+	check: boolean;
 };
 
 export type ExtensionWorkflowAdvice = {

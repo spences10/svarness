@@ -705,11 +705,53 @@ Pass `api.replay.tool` directly to `api.register_tool` to offer the
 run method. Only the file that obtained it can register it. The host
 handles tool hooks, trust and model access.
 
-During a command, `ctx.replay?.turns()` lists masked previews of turns
-with retained edits. `await ctx.replay?.save_requested_case()` saves
-only when the user invoked `/eval save` with valid arguments. The
-[host](../packages/app/src/extensions/workflow.ts) uses the original
-command arguments, not extension output.
+During a command, `ctx.replay?.turns()` returns retained turns as
+`{ turn, preview }` records. Turn numbers start at one. Previews are
+masked before clipping. To let the user request a save, declare a
+`capture` action when registering the command:
+
+```ts
+api.register_command({
+	name: 'snapshot',
+	description: 'Save the last edited turn',
+	takes_args: true,
+	changes: true,
+	capture: {
+		action: 'keep',
+		parse(tokens) {
+			if (!tokens.length) return {};
+			if (tokens.length === 1) return { name_index: 0 };
+		},
+	},
+	async run(_, ctx) {
+		const saved = await ctx.replay?.save_requested_case();
+		return saved
+			? 'Saved ' + saved.name
+			: 'Use /snapshot keep [name]';
+	},
+});
+```
+
+The [host](../packages/app/src/extensions/workflow.ts) matches the
+first argument to `action` before calling `parse`. The remaining
+tokens are read-only and indexed from zero. `raw` keeps quotes;
+`value` joins adjacent quoted and unquoted parts. Quote literal
+backslashes. Select a case name and one-based turn by their
+`name_index` and `turn_index`. `argv_index` starts a check at that
+token and includes all remaining values, including empty arguments.
+The check is saved, not run.
+
+Return `{}` for the action alone, or `undefined` for no save. The
+command cannot supply replacement arguments to
+`save_requested_case()`. It returns
+[capture facts](../packages/domain/src/harness-api.ts) only after a
+save. Hooks do not receive this command context. Switching sessions
+cancels capture.
+
+Upgrade the host and any capture extension together. Clients expecting
+text from `turns()` or `save_requested_case()` must format the
+returned records. Without a registered `capture` action, no case is
+saved.
 
 ## Edit the composer and handle keys
 
