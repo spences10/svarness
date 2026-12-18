@@ -236,6 +236,13 @@ export type ExtensionSlashCommand = {
 	/** Return matches for the full argument prefix. Each id replaces that prefix. */
 	get_argument_completions?(
 		prefix: string,
+		context?: {
+			agent_rows(): readonly {
+				readonly name: string;
+				readonly status: string;
+				readonly detail: string;
+			}[];
+		},
 	): Extract<ExtensionPrompt, { kind: 'pick' }>['options'];
 	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
 };

@@ -1,10 +1,19 @@
 import { Conversation } from '@svarness/core';
-import type { AgentSource, AgentsPort } from '@svarness/presentation';
-import { expect, test } from 'vite-plus/test';
+import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
+import {
+	ended_agent,
+	with_ended,
+	type AgentSource,
+	type AgentsPort,
+} from '@svarness/presentation';
+import { expect, test, vi } from 'vite-plus/test';
+import {
+	registered_command,
+	registered_completion,
+} from '../extensions/registered-command.ts';
 import { string_width } from '../string-width.ts';
 import { agent_line, window_start } from './line.ts';
 import { AgentNav, type NavKey } from './nav.svelte.ts';
-import { agent_completion } from './slash.ts';
 
 const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
 	name,
@@ -180,15 +189,46 @@ test('the key line names the panel keys while it has them', () => {
 	expect(new AgentNav(() => undefined).keys('rest')).toBe('rest');
 });
 
-test('/agents completes names', () => {
-	const team = fake('fixer', 'docs');
-	team.agents[0]!.tool = 'read';
-	const nav = new AgentNav(() => team.port);
+test('a command sees only the ordered picker rows for the active session', () => {
+	const live = fake('fixer', 'docs');
+	live.agents[0].tool = 'read';
+	live.agents[1] = {
+		...live.agents[1],
+		branch_state: { phase: 'asking' },
+	};
+	let team: AgentsPort | undefined = live.port;
+	let saved = [ended_agent('fixer'), ended_agent('audit')];
+	const nav = new AgentNav(() => with_ended(team, () => saved));
 
-	const { options } = agent_completion('/agents f', nav.rows)!;
-	expect(options.map((o) => o.id)).toEqual(['fixer']);
-	expect(agent_completion('/agents fixer', nav.rows)).toBeUndefined();
-	expect(agent_completion('/watch f', nav.rows)).toBeUndefined();
+	const read = vi.fn<
+		NonNullable<ExtensionSlashCommand['get_argument_completions']>
+	>(() => []);
+
+	const entry = registered_command({
+		name: 'inspect',
+		description: 'Inspect a conversation',
+		get_argument_completions: read,
+		run() {},
+	});
+
+	const registry = { command: () => entry, notify() {} };
+
+	const complete = () =>
+		registered_completion('/inspect ', registry, () => nav.rows);
+
+	complete();
+	team = undefined;
+	saved = [];
+	complete();
+	const rows = read.mock.calls[0][1]?.agent_rows();
+	expect(Object.isFrozen(rows)).toBe(true);
+	expect(rows?.every(Object.isFrozen)).toBe(true);
+	expect(rows).toEqual([
+		{ name: 'docs', status: 'needs input', detail: '' },
+		{ name: 'fixer', status: 'running', detail: 'read' },
+		{ name: 'audit', status: 'ended', detail: '' },
+	]);
+	expect(read.mock.calls[1][1]?.agent_rows()).toEqual([]);
 });
 
 test('a panel row fits its width and the window follows the selection', () => {

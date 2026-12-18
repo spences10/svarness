@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { AgentNav } from '@svarness/app/agent/nav.svelte';
-	import { agent_completion } from '@svarness/app/agent/slash';
 	import { ctrl_enter_key } from '@svarness/app/composer';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
 	import {
@@ -188,8 +187,10 @@
 		panel: blocked,
 		watch: (text) =>
 			completion_at(text, chat.sources) ??
-			registered_completion(text, extensions.user.found, () =>
-				agent_completion(text, agents.rows),
+			registered_completion(
+				text,
+				extensions.user.found,
+				() => agents.rows,
 			),
 		files: () => !!services,
 		mentions: () => extensions.user.found.mentions,

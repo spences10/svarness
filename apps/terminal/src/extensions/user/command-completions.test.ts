@@ -95,7 +95,9 @@ test('only a published command completes the draft, until unload', async () => {
 		});
 	});
 	await frame('› Rose');
-	expect(complete).toHaveBeenCalledWith('r');
+	expect(complete).toHaveBeenCalledWith('r', {
+		agent_rows: expect.any(Function),
+	});
 	found.dispose();
 	expect(await gone('› Rose')).toContain('/paint r');
 	complete.mockClear();

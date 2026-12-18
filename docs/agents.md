@@ -330,10 +330,10 @@ it again. A queued delivery interrupted before confirmation appears as
 
 `/agents` opens a centered picker like rewind, over the conversation,
 which stays in view round it, until you choose or cancel. With the
-picker closed, only a status count and the command appear in the
-footer. The picker shows each agent's name, status, current tool or
-latest update, and branch. Agents waiting for user input appear first.
-The rows come from `Team.listed` through
+picker closed, the footer shows status counts. The picker shows each
+agent's name, status, current tool or latest update, and branch.
+Agents waiting for user input appear first. The rows come from
+`Team.listed` through
 [agent_row](../packages/presentation/src/agents.ts).
 
 - Rows of agents that are done, failed or stopped stay until the
@@ -361,8 +361,8 @@ without switching sessions.
 | Esc       | Returns to the agent's row; from the picker, returns to chat |
 
 Click a row or use `/agents <name>` to open an agent directly. Tab
-completes names
-([packages/app/src/agent/slash.ts](../packages/app/src/agent/slash.ts)).
+completes names using the
+[registered command](custom-extensions.md#add-a-command-and-an-f2-setting).
 
 ### An agent's view
 

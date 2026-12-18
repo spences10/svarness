@@ -54,11 +54,18 @@ for (const width of [48, 120])
 		]);
 		track_ended_agents(services, history, workspace);
 		services.resume_session('parent');
-		expect(services.ended_agents?.()[0].hide?.()).toBe(true);
-		expect(services.ended_agents?.()).toEqual([]);
 		const ui = await mount(chat, { width, services });
 
 		try {
+			const footer = await frame_with(ui, 'Agents: 1 ended');
+			expect(footer).not.toContain('/agents');
+			await ui.mockInput.typeText('/agents s');
+			expect(await frame_with(ui, '/agents s')).not.toContain(
+				'› scout',
+			);
+			ui.mockInput.pressKey('c', { ctrl: true });
+			expect(services.ended_agents?.()[0].hide?.()).toBe(true);
+			expect(services.ended_agents?.()).toEqual([]);
 			await ui.mockInput.typeText('/history');
 			ui.mockInput.pressEnter();
 			await ui.waitForFrame((s) => s.includes('↳ Agent scout'));
@@ -2060,6 +2067,14 @@ async function archive_commands() {
 		api.register_command({
 			name: 'archive',
 			description: 'Browse saved agents',
+			get_argument_completions(prefix, context) {
+				return (context?.agent_rows() ?? []).flatMap(
+					({ name, status }) =>
+						name.startsWith(prefix)
+							? [{ id: name, label: name, description: status }]
+							: [],
+				);
+			},
 			run(_, ctx) {
 				ctx.after_command(() => ctx.ui.open_agents());
 			},
@@ -2091,7 +2106,11 @@ for (const width of [40, 120]) {
 			);
 
 			expect(closed).not.toContain('reviewer · ended');
-			await ui.mockInput.typeText('/archive');
+			await ui.mockInput.typeText('/archive r');
+			await frame_with(ui, '› reviewer · ended');
+			ui.mockInput.pressEscape();
+			await ui.waitForFrame((s) => !s.includes('› reviewer'));
+			expect(resumed).toEqual([]);
 			ui.mockInput.pressEnter();
 
 			const chosen = await ui.waitForFrame((s) =>

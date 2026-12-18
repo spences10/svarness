@@ -309,10 +309,15 @@ export default function (api: HarnessApi) {
   [queues it](queue.md#commands-during-a-reply) until the current
   reply ends.
 - Type `/where sh` and press Tab to insert `short`. The optional
-  `get_argument_completions(prefix)` receives the full argument text
-  and returns matches synchronously. The picker shows `label` and an
-  optional `description`. Tab or Enter replaces the argument text with
-  `id`. Return `[]` for no matches or a finished argument. See
+  `get_argument_completions(prefix, context)` receives the full
+  argument text and returns matches synchronously. The picker shows
+  `label` and an optional `description`. Tab or Enter replaces the
+  argument text with `id`. Return `[]` for no matches or a finished
+  argument.
+- The optional second argument provides `context.agent_rows()`, a
+  read-only snapshot of the current picker’s live and saved agents in
+  display order. Each row contains only `name`, `status` and `detail`.
+  See
   [command registration](../packages/app/src/extensions/registered-command.ts).
 - `ctx.after_command(callback)` runs the callback after the command
   returns and the terminal clears the unchanged command text. For

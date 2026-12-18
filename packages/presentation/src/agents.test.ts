@@ -1,9 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import {
-	agent_completions,
-	agent_row,
-	agent_rows,
-} from './agents.ts';
+import { agent_row, agent_rows } from './agents.ts';
 
 const source = {
 	name: 'fixer',
@@ -52,16 +48,4 @@ test('agents waiting for an answer come first; idle agents are not labelled as b
 		['fixer', 'running'],
 		['idle', 'idle'],
 	]);
-});
-
-test('name completions follow the rows', () => {
-	const rows = [
-		agent_row({ ...source, branch: 'agents/fixer' }),
-		agent_row({ ...source, name: 'docs', status: 'idle' }),
-	];
-
-	expect(agent_completions(rows, 'DO').map((r) => r.name)).toEqual([
-		'docs',
-	]);
-	expect(agent_completions(rows, '')).toHaveLength(2);
 });

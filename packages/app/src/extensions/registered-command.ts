@@ -1,4 +1,5 @@
 import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
+import type { AgentRow } from '@svarness/presentation';
 import * as v from 'valibot';
 import { commands, listed_command } from '../commands/commands.ts';
 import type { WatchCompletion } from '../watch-completion.ts';
@@ -62,7 +63,7 @@ export function registered_completion(
 		): { command: ExtensionSlashCommand } | undefined;
 		notify(message: string): void;
 	},
-	fallback: () => WatchCompletion | undefined,
+	agent_rows: () => readonly AgentRow[],
 ): WatchCompletion | undefined {
 	const match = /^\/(\S+)\s+([\s\S]*)$/.exec(draft);
 
@@ -70,12 +71,20 @@ export function registered_completion(
 	const [, name, query] = match;
 	const command = registry.command(name)?.command;
 
-	if (!command?.get_argument_completions) return fallback();
+	if (!command?.get_argument_completions) return;
 
 	try {
+		const rows = Object.freeze(
+			agent_rows().map(({ name, status, detail }) =>
+				Object.freeze({ name, status, detail }),
+			),
+		);
+
 		const options = v.parse(
 			completion_options,
-			command.get_argument_completions(query),
+			command.get_argument_completions(query, {
+				agent_rows: () => rows,
+			}),
 		);
 
 		if (options.length) return { query, title: `/${name}`, options };

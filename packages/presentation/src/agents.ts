@@ -97,16 +97,8 @@ export function agents_status_text(rows: readonly AgentRow[]) {
 		([status, count]) => count + ' ' + status,
 	);
 
-	return 'Agents: ' + totals.join(' · ') + ' · /agents';
+	return 'Agents: ' + totals.join(' · ');
 }
-
-export const agent_completions = (
-	rows: readonly AgentRow[],
-	query: string,
-) =>
-	rows.filter((row) =>
-		row.name.toLowerCase().startsWith(query.trim().toLowerCase()),
-	);
 
 export type AgentArchive = {
 	list(
