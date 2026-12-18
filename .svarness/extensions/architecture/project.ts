@@ -78,8 +78,8 @@ export function review_source(
 	text: string,
 	stamp?: string,
 ) {
-	const separate =
-		extension_package(file) || /\.(?:json|yaml)$/.test(file);
+	const extension = extension_package(file);
+	const config = /\.(?:json|yaml)$/.test(file);
 
 	let names: ReturnType<typeof owner_names> | undefined;
 	let windows: ReturnType<typeof copies> | undefined;
@@ -90,13 +90,15 @@ export function review_source(
 		stamp,
 		sizes: () => parsed_items(file, () => oversized(file, text)),
 		names: () =>
-			(names ??= separate
-				? []
-				: parsed_items(file, () => owner_names(file, text))),
+			(names ??=
+				extension || config
+					? []
+					: parsed_items(file, () => owner_names(file, text))),
 		windows: () =>
-			(windows ??= separate
-				? []
-				: parsed_items(file, () => copies(file, text))),
+			(windows ??=
+				config || (extension && test_file.test(file))
+					? []
+					: parsed_items(file, () => copies(file, text))),
 	};
 }
 

@@ -343,6 +343,38 @@ await test('points out copied steps even under a different function name', async
 	contains(await after(call), `${path}:1`);
 });
 
+await test('only new host copies of extension behaviour get a review note', async (t) => {
+	const { seed, before, after, notices } = await workspace(t);
+	const entry = 'extensions/notes/src/filter.ts';
+	const body = 'accept(item, query, options);'.repeat(7);
+	const api = 'export type Filter = (query: string) => boolean;';
+	const copy = api + '\nfunction search() { ' + body + ' }';
+
+	async function change(file: string, text: string) {
+		const call = {
+			name: 'run_command',
+			input: { command: 'generate' },
+		};
+
+		await before(call);
+		seed(file, text);
+
+		return after(call);
+	}
+
+	assert.equal(await change(path, copy), undefined);
+	seed('extensions/notes/package.json', '{"name":"note-tools"}');
+	const feature = 'function filter() { ' + body + ' }';
+	assert.equal(await change(entry, feature), undefined);
+	seed(path, '');
+	assert.equal(await change(path, api), undefined);
+	const note = await change(path, copy);
+	contains(note, path + ':2');
+	contains(note, entry + ':1');
+	assert.deepEqual(notices, []);
+	assert.equal(await change(path, '\n' + copy), undefined);
+});
+
 await test('reports the component line for a copy in the second script', async (t) => {
 	const { seed, before, after } = await workspace(t);
 	const body = 'send(item, target, state);'.repeat(7);
