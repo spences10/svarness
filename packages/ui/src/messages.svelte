@@ -22,7 +22,7 @@
 		width,
 		max_lines,
 		welcome,
-		open,
+		folds_open,
 		compact = true,
 		onpin = () => {},
 		empty,
@@ -33,13 +33,15 @@
 		width: number;
 		max_lines: number;
 		welcome?: string;
-		open: boolean;
+		folds_open: boolean | undefined;
 		compact?: boolean;
 		onpin?: (id: number) => void;
 		empty?: Snippet;
 	} = $props();
 
 	const { Box, Text } = get_primitives();
+
+	const open = $derived(folds_open ?? false);
 
 	const active = $derived(
 		replying
@@ -77,7 +79,7 @@
 						message={team}
 						{commands}
 						{theme}
-						{open}
+						open={folds_open}
 						{body}
 					/>
 				{:else}

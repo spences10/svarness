@@ -278,14 +278,14 @@ time.
 - What is delivered names the sender, says it is not from the user and
   carries no more authority than the user's request, and is cut at
   1,500 characters with the id for `agent_read`.
-- Click a result to read it, then its command count to list commands
-  and outcomes such as `pnpm run test - exit 0`. This runs nothing.
-  Ctrl+T toggles the rows together
+- Agent questions and messages start open. Results start closed. Click
+  a heading to open or close one row. Ctrl+T toggles them together.
+  Click a result's command count to see commands and outcomes without
+  running them again
   ([packages/ui/src/team-message.svelte](../packages/ui/src/team-message.svelte)).
-- Even when the queue joins several messages for the model, each
-  report has its own row. Messages, questions and user text stay
-  outside those rows. The transcript keeps the queue boundaries
-  separately from the text
+- When the queue joins several messages for the model, each team
+  message has its own row. User text stays outside those rows. The
+  transcript keeps the queue boundaries separately from the text
   ([steering.ts](../packages/core/src/steering.ts)). If a saved report
   has multiple paragraphs but no boundaries, the transcript shows the
   text instead of folding it

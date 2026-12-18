@@ -10,13 +10,12 @@
 	import type { Snippet } from 'svelte';
 	import ClickRow from './click-row.svelte';
 	import CommandHistory from './command-history.svelte';
-	import { get_primitives } from './primitives.ts';
 
 	let {
 		message,
 		commands = [],
 		theme,
-		open = false,
+		open,
 		body,
 	}: {
 		message: TeamMessage;
@@ -26,7 +25,11 @@
 		body: Snippet<[string]>;
 	} = $props();
 
-	const { Box, Text } = get_primitives();
+	const initially_open = $derived(
+		message.kind === 'question' || message.kind === 'message',
+	);
+
+	let expanded = $derived(open ?? initially_open);
 
 	const summary = $derived(
 		[
@@ -39,20 +42,14 @@
 	);
 </script>
 
-{#snippet inside()}
+<ClickRow
+	{summary}
+	{theme}
+	open={expanded}
+	ontoggle={() => (expanded = !expanded)}
+>
 	{@render body(message.body)}
 	{#if commands.length}
 		<CommandHistory {commands} {theme} {open} />
 	{/if}
-{/snippet}
-
-{#if message.kind === 'question' || message.kind === 'message'}
-	<Box flexShrink={0}>
-		<Text fg={theme.accent} content={summary} />
-		{@render inside()}
-	</Box>
-{:else}
-	<ClickRow {summary} {theme} {open}>
-		{@render inside()}
-	</ClickRow>
-{/if}
+</ClickRow>

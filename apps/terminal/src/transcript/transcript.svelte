@@ -11,13 +11,13 @@
 		chat,
 		theme,
 		welcome,
-		thinking_open,
+		folds_open,
 		settings,
 	}: {
 		chat: Conversation;
 		theme: Theme;
 		welcome?: string;
-		thinking_open: boolean;
+		folds_open: boolean | undefined;
 		settings: Pick<
 			Settings,
 			'activity_display' | 'diff_lines' | 'splash' | 'project'
@@ -45,7 +45,7 @@
 	{max_lines}
 	{welcome}
 	compact={settings.activity_display === 'compact'}
-	open={thinking_open}
+	{folds_open}
 	onpin={(id) => chat.pin(id)}
 >
 	{#snippet empty()}

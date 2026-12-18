@@ -170,7 +170,7 @@
 		input?.focus();
 	}
 
-	let thinking_open = $state(false);
+	let folds_open = $state<boolean>();
 
 	const composer = new Composer({
 		...field.editor,
@@ -236,7 +236,7 @@
 		else if (action === 'settings') show('settings');
 		else if (action === 'ctrl_enter') void composer.submit(true);
 		else if (action === 'undo') void run('/undo', '');
-		else if (action === 'thinking') thinking_open = !thinking_open;
+		else if (action === 'thinking') folds_open = !folds_open;
 		else if (action === 'pin')
 			chat.pin(newest_in_reply(chat.widgets));
 		else if (action === 'unpin' && trace_pinned) trace_pinned = false;
@@ -287,7 +287,7 @@
 					chat={shown}
 					{theme}
 					{welcome}
-					{thinking_open}
+					{folds_open}
 					{settings}
 				/>
 				<NoticeBox

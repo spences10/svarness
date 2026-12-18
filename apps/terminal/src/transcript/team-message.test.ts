@@ -63,3 +63,49 @@ test('a team result is one collapsed row that a click opens; a question shows it
 	expect(open).not.toContain('::change');
 	expect(open).not.toContain('pnpm run lint');
 });
+
+test.each([44, 110])(
+	'agent questions and messages start open, fold separately and follow Ctrl+T at %i columns',
+	async (width) => {
+		const question =
+			team_header('m1', 'question', 'agent "workflows"') +
+			'\nWhich shape do you want?';
+
+		const note =
+			team_header('m2', 'message', 'agent "review"') +
+			'\nReady for review.';
+
+		await using ui = await render_transcript({
+			width,
+			messages: [
+				{
+					role: 'user',
+					text: [question, note, 'My prompt'].join('\n\n'),
+					delivery: [
+						{ length: question.length, commands: 0, team: true },
+						{ length: note.length, commands: 0, team: true },
+						{ length: 'My prompt'.length, commands: 0, team: false },
+					],
+				},
+			],
+		});
+
+		const frame = await ui.frame('Which shape do you want?');
+		expect(frame).toContain('▾ Question from agent workflows · m1');
+		await click_on(ui, frame, 'Question from');
+		const folded = await ui.gone('Which shape do you want?');
+		expect(folded).toContain('▸ Question from agent workflows · m1');
+		expect(folded).toContain('Ready for review.');
+		await click_on(ui, folded, 'Message from');
+		await ui.gone('Ready for review.');
+
+		ui.ctrl('t');
+		expect(await ui.frame('Which shape do you want?')).toContain(
+			'Ready for review.',
+		);
+		ui.ctrl('t');
+		const closed = await ui.gone('Ready for review.');
+		expect(closed).not.toContain('Which shape do you want?');
+		expect(closed).toContain('My prompt');
+	},
+);
