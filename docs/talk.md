@@ -1,19 +1,28 @@
 ---
 title: Talk
 description:
-  Voice input into the composer through a speech provider you choose.
+  Dictate an editable draft or send a voice note to the active chat
+  model.
 ---
 
 # Talk
 
-Dictate into the composer instead of typing. Install the Talk
-extension separately and run `/talk setup`. To disable both `/talk`
-and its shortcut, use [F2 → Extensions](settings.md#extensions) and
-run `/reload`. The offline demo does not load Talk.
+Install the Talk extension separately. Run `/talk setup` to choose
+where your recording goes. To disable both `/talk` and its shortcut,
+use [F2 → Extensions](settings.md#extensions) and run `/reload`. The
+offline demo does not load Talk.
 
-Talk transcribes speech into an editable draft. Sending
-[native audio](custom-extensions.md#send-native-audio) to the chat
-model is an extension API, not a `/talk` mode.
+- _Deepgram_ and _OpenAI-compatible_ transcribe speech into an
+  editable draft. Enter sends the text.
+- _Native audio_ sends the recording to the active chat model as soon
+  as you stop. It does not send or replace your draft. No
+  transcription service or separate Talk key is involved.
+
+Switch providers in F2 → Sandboxes and servers → Talk providers.
+Selecting one turns the others off without clearing their settings.
+Use `/talk status` to check the destination before recording.
+
+## Shortcuts
 
 - Hold Space for 300 ms to record; release to stop. A quick tap is
   still a space. Terminals with the kitty keyboard protocol report the
@@ -21,28 +30,38 @@ model is an extension API, not a `/talk` mode.
   repeating.
 - `/talk` starts recording without holding; Space or Enter stops it.
   Esc or losing composer focus cancels either way.
-- Words go in at the caret, spaced from the text around them. Text
-  that may still change is replaced in place; confirmed text stays.
-  Edits you make to the text being dictated are kept. Nothing is sent:
-  the draft waits for Enter.
+- In dictation, words go in at the caret, spaced from the text around
+  them. Text that may still change is replaced in place; confirmed
+  text stays. Edits you make to the text being dictated are kept.
+  Nothing is sent: the draft waits for Enter.
 - While recording, the cursor becomes a
   [volume bar](../apps/terminal/src/extensions/meter.ts): low and
   muted when quiet, taller and brighter as you speak.
 - Audio is not written to disk.
 
-| Command        | Does                                                     |
-| -------------- | -------------------------------------------------------- |
-| `/talk setup`  | Pick a provider, endpoint, model and key; turns Talk on  |
-| `/talk on`     | Turn Talk on with the stored or environment key          |
-| `/talk off`    | Turn Talk off; keys are kept                             |
-| `/talk forget` | Turn Talk off and remove every stored key                |
-| `/talk status` | State, provider, where audio goes, where the key is from |
+| Command        | Does                                              |
+| -------------- | ------------------------------------------------- |
+| `/talk setup`  | Select a provider and configure it; turns Talk on |
+| `/talk on`     | Turn Talk on with the saved provider              |
+| `/talk off`    | Turn Talk off; keys are kept                      |
+| `/talk forget` | Turn Talk off and remove every stored key         |
+| `/talk status` | Show the provider, destination and availability   |
 
-## Providers
+## Native audio
 
-Each provider is an adapter for one wire protocol. Any service that
-speaks a protocol is reached by changing the endpoint in
-`/talk setup`.
+Choose GPT-6.3 Astra on OpenAI or OpenAI Codex in the main chat, then
+select _Native audio_ in `/talk setup`. Talk uses the chat provider's
+sign-in. If the chat is busy or the model does not support audio, Talk
+does not record or fall back to dictation.
+
+The [native audio API](custom-extensions.md#send-native-audio) accepts
+up to 5 MiB per recording (about 2 minutes 44 seconds). Only the
+current turn receives the WAV. History shows `[Voice note]`.
+
+## Dictation providers
+
+Change the endpoint in `/talk setup` to use another server that speaks
+the same protocol.
 
 | Provider            | Protocol                                                 | Default endpoint, model                      | Environment key                           |
 | ------------------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------- |

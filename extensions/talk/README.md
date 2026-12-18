@@ -7,8 +7,8 @@
 
 [![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/spences10/svarness/main/assets/readme-hero.png)](https://svarness.com)
 
-Hold Space to dictate into the svarness composer. Edit the transcript
-before sending it. Talk does not send the recording to the chat model.
+Hold Space to dictate an editable draft or send a voice note directly
+to the active chat model.
 
 ## Install
 
@@ -18,9 +18,14 @@ svarness install npm:@svarness/talk
 
 In an open session, run `/reload`, then `/extensions` to check the installation.
 
-## Dictation
+## Choose a provider
 
-Run `/talk setup` to configure dictation. Use `/talk status` to check
+Run `/talk setup`. Deepgram and OpenAI-compatible transcribe into the
+composer. Native audio sends the recording on release using the chat
+sign-in, currently GPT-6.3 Astra on OpenAI or Codex. Esc cancels.
+
+Switch providers in F2 → Sandboxes and servers → Talk providers.
+Use `/talk status` to check
 your settings without recording. See [Talk](https://github.com/spences10/svarness/blob/main/docs/talk.md) for setup and shortcuts.
 
 The package builds [commands.ts](https://github.com/spences10/svarness/blob/main/extensions/talk/src/commands.ts) into the
@@ -29,9 +34,8 @@ and `api.helpers.private_file` for the existing `talk.json`. The host
 [redactor](https://github.com/spences10/svarness/blob/main/packages/app/src/extensions/credentials.ts) masks
 stored provider keys even if Talk is disabled or absent.
 
-[Dictation](https://github.com/spences10/svarness/blob/main/extensions/talk/src/dictation.ts) uses the composer, meter, key, blur and
-status APIs. It inserts text into the draft. It does not send a voice
-note to the chat model. Disposal cancels the recording.
+[Recording](https://github.com/spences10/svarness/blob/main/extensions/talk/src/dictation.ts) uses the composer, meter, key, blur and
+status APIs. Disposal cancels the recording.
 
 The provider tests use local servers.
 
