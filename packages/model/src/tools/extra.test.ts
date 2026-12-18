@@ -111,9 +111,9 @@ test('an extension tool image reaches the model, and an oversized one is left ou
 
 const scripted: ExtraTool = {
 	...echo,
-	name: 'mcp__docs__find',
+	name: 'demo_docs__find',
 	codemode: 'only',
-	group: { name: 'mcp__docs', summary: 'Search the docs.' },
+	group: { name: 'demo_docs', summary: 'Search the docs.' },
 };
 
 const running_scripts = (): WorkspaceTools => ({
@@ -156,26 +156,26 @@ test('codemode describes extension calls only when scripts can make them', async
 
 test('a codemode-only tool is not declared, cannot be called directly, and its group is in the system prompt', async () => {
 	const { requests, results } = await run(
-		[call('mcp__docs__find', { text: 'hi' })],
+		[call('demo_docs__find', { text: 'hi' })],
 		[echo, scripted],
 		running_scripts(),
 	);
 
 	expect(requests[0].tools?.map((t) => t.name)).not.toContain(
-		'mcp__docs__find',
+		'demo_docs__find',
 	);
 	expect(results[0][0]).toBe(true);
 	expect(requests[0].systemPrompt).toContain(
-		'- mcp__docs: Search the docs.',
+		'- demo_docs: Search the docs.',
 	);
 });
 
 test('a declared tool with a group summary has it in the system prompt once, and a codemode group is not listed twice', async () => {
 	const declared = (name: string, summary: string): ExtraTool => ({
 		...echo,
-		name: `mcp__mail__${name}`,
+		name: `demo_mail__${name}`,
 		codemode: 'also',
-		group: { name: 'mcp__mail', summary },
+		group: { name: 'demo_mail', summary },
 	});
 
 	const { requests } = await run(
@@ -186,7 +186,7 @@ test('a declared tool with a group summary has it in the system prompt once, and
 			declared('read', 'Sends mail.'),
 			{
 				...declared('quiet', ''),
-				group: { name: 'mcp__quiet', summary: '' },
+				group: { name: 'demo_quiet', summary: '' },
 			},
 			scripted,
 			{
@@ -199,9 +199,9 @@ test('a declared tool with a group summary has it in the system prompt once, and
 
 	const prompt = requests[0].systemPrompt ?? '';
 
-	expect(prompt.split('- mcp__mail: Sends mail.')).toHaveLength(2);
-	expect(prompt).not.toContain('- mcp__quiet');
-	expect(prompt.split('- mcp__docs: Search the docs.')).toHaveLength(
+	expect(prompt.split('- demo_mail: Sends mail.')).toHaveLength(2);
+	expect(prompt).not.toContain('- demo_quiet');
+	expect(prompt.split('- demo_docs: Search the docs.')).toHaveLength(
 		2,
 	);
 	expect(prompt).toContain(
@@ -234,7 +234,7 @@ test('codemode gets the tools scripts may call, with their results as they are',
 				['read', ''],
 				['list', ''],
 				['both', 'echo "x"'],
-				['mcp__docs__find', 'key secret'],
+				['demo_docs__find', 'key secret'],
 			]),
 		],
 	]);

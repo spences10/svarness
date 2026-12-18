@@ -11,16 +11,16 @@ import {
 const commands = [
 	{ id: 'help', label: '/help', description: 'Browse' },
 	{ id: 'model', label: '/model', description: 'Pick' },
-	{ id: 'mcp', label: '/mcp', description: 'Servers' },
+	{ id: 'map', label: '/map', description: 'Explore' },
 ];
 
 test('a typed / filters commands by the start of their name', () => {
 	const ids = (filter: string) =>
 		matching_options(commands, filter).map((c) => c.id);
 
-	expect(ids('/')).toEqual(['help', 'model', 'mcp']);
-	expect(ids('/m')).toEqual(['model', 'mcp']);
-	expect(ids('/M')).toEqual(['model', 'mcp']);
+	expect(ids('/')).toEqual(['help', 'model', 'map']);
+	expect(ids('/m')).toEqual(['model', 'map']);
+	expect(ids('/M')).toEqual(['model', 'map']);
 	expect(ids('/elp')).toEqual([]);
 	expect(ids('/zzz')).toEqual([]);
 });

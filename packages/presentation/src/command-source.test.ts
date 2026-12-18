@@ -53,10 +53,10 @@ test('anything that is not clearly one file stays plain', () => {
 test.each([
 	['codemode', '{"files":2}'],
 	[
-		'mcp__mcp_sqlite_tools__execute_read_query',
+		'sample_database_tools__execute_read_query',
 		'{\n  "rows": [{"count": 2}]\n}',
 	],
-	['mcp__mcp_omnisearch__search', '[{"name":"exa_search"}]'],
+	['example_doc_catalog__search', '[{"name":"doc_search"}]'],
 ])(
 	'%s highlights JSON but leaves mixed output and errors plain',
 	(tool, output) => {

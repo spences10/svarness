@@ -11,7 +11,7 @@ const files = {
 };
 
 const echo: ExtraTool = {
-	name: 'mcp__srv__echo',
+	name: 'demo_box__echo',
 	description: 'Echo the word.',
 	parameters: {
 		type: 'object',
@@ -27,8 +27,8 @@ const echo: ExtraTool = {
 test('a script calls extension tools by name and finds them in ALL_TOOLS', async () => {
 	const output = await run_codemode(
 		files,
-		`const said = await tools.mcp__srv__echo({word: 'hi'});
-		return {said, names: ALL_TOOLS.map((t) => t.name), declared: await describeTool('mcp__srv__echo')};`,
+		`const said = await tools.demo_box__echo({word: 'hi'});
+		return {said, names: ALL_TOOLS.map((t) => t.name), declared: await describeTool('demo_box__echo')};`,
 		signal,
 		[echo],
 	);
@@ -36,7 +36,7 @@ test('a script calls extension tools by name and finds them in ALL_TOOLS', async
 	const value = JSON.parse(output);
 
 	expect(value.said).toBe('said "hi"');
-	expect(value.names).toEqual(['read', 'list', 'mcp__srv__echo']);
+	expect(value.names).toEqual(['read', 'list', 'demo_box__echo']);
 	expect(value.declared).toContain('Echo the word.');
 	expect(value.declared).toContain('word?: string');
 });
@@ -44,14 +44,14 @@ test('a script calls extension tools by name and finds them in ALL_TOOLS', async
 test('a tool error rejects in the script with its text', async () => {
 	const output = await run_codemode(
 		files,
-		`try { await tools.mcp__srv__echo({word: 'fail'}) } catch (e) { return e.message }`,
+		`try { await tools.demo_box__echo({word: 'fail'}) } catch (e) { return e.message }`,
 		signal,
 		[echo],
 	);
 
 	expect(output).toBe('no such word');
 	await rejects(
-		run_codemode(files, 'await tools.mcp__srv__echo(1)', signal, [
+		run_codemode(files, 'await tools.demo_box__echo(1)', signal, [
 			echo,
 		]),
 		{ message: /Pass one object of arguments/ },
@@ -70,7 +70,7 @@ test('an image in a result reaches the script as a placeholder line', async () =
 	expect(
 		await run_codemode(
 			files,
-			'return await tools.mcp__srv__echo({})',
+			'return await tools.demo_box__echo({})',
 			signal,
 			[shot],
 		),

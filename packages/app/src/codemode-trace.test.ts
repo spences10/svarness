@@ -90,8 +90,8 @@ test('parallel script calls have one parent, no additional chat events and no pa
 
 	const source = script_model(`
 		await Promise.all([tools.read({path:'hidden'}), tools.list()]);
-		const found = await tools.mcp__example__search({query:'match'});
-		try { await tools.mcp__example__search({query:'hidden'}) }
+		const found = await tools.demo_catalog__search({query:'match'});
+		try { await tools.demo_catalog__search({query:'hidden'}) }
 		catch (e) { return found + ':' + e.message }
 	`);
 
@@ -104,19 +104,19 @@ test('parallel script calls have one parent, no additional chat events and no pa
 		on_event: (event) => events.push(event),
 		hooks: {
 			before: async ({ name, input }) => {
-				if (name === 'mcp__example__search')
+				if (name === 'demo_catalog__search')
 					queries.push(input.query);
 
 				return undefined;
 			},
 			after: async ({ name }, result) => {
-				if (name === 'mcp__example__search')
+				if (name === 'demo_catalog__search')
 					return result.is_error ? 'caught' : 'found';
 			},
 		},
 		extra_tools: [
 			{
-				name: 'mcp__example__search',
+				name: 'demo_catalog__search',
 				description: 'test',
 				parameters: {},
 				codemode: 'only',
@@ -148,8 +148,8 @@ test('parallel script calls have one parent, no additional chat events and no pa
 	expect(children.map((s) => [s.name, s.failed])).toEqual([
 		['read', false],
 		['list', false],
-		['mcp__example__search', false],
-		['mcp__example__search', true],
+		['demo_catalog__search', false],
+		['demo_catalog__search', true],
 	]);
 
 	for (const child of children) {

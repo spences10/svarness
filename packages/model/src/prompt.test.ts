@@ -7,11 +7,11 @@ const tool = (
 	codemode: 'also' | 'only',
 	summary: string,
 ): ExtraTool => ({
-	name: `mcp__x__${name}`,
+	name: `sample__${name}`,
 	description: '',
 	parameters: { type: 'object' },
 	codemode,
-	group: { name: 'mcp__x', summary },
+	group: { name: 'sample', summary },
 	run: async () => ({ text: '' }),
 });
 
@@ -56,14 +56,14 @@ test('workflow guidance needs the docs tool and a writable local session, not a 
 	expect(hint(true, false)).toBeUndefined();
 });
 
-test('a server with a declared and a codemode-only tool is listed once, without claiming all its tools are undeclared', () => {
+test('a group with a declared and a codemode-only tool is listed once, without claiming all its tools are undeclared', () => {
 	expect(
 		group_text([
 			tool('a', 'also', 'Mixed.'),
 			tool('b', 'only', 'Mixed.'),
 		]),
 	).toBe(
-		'These tool groups have tools not declared to you; call those from codemode as tools.<group>__<tool>(args), after finding them with ALL_TOOLS or await describeTool(name):\n- mcp__x: Mixed.\n',
+		'These tool groups have tools not declared to you; call those from codemode as tools.<group>__<tool>(args), after finding them with ALL_TOOLS or await describeTool(name):\n- sample: Mixed.\n',
 	);
 });
 

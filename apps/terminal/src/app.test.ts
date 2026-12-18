@@ -2058,7 +2058,7 @@ async function archive_commands() {
 	const extensions = offline_extensions();
 	await extensions.user.found.register((api) => {
 		api.register_command({
-			name: 'agents',
+			name: 'archive',
 			description: 'Browse saved agents',
 			run(_, ctx) {
 				ctx.after_command(() => ctx.ui.open_agents());
@@ -2091,7 +2091,7 @@ for (const width of [40, 120]) {
 			);
 
 			expect(closed).not.toContain('reviewer · ended');
-			await ui.mockInput.typeText('/agents');
+			await ui.mockInput.typeText('/archive');
 			ui.mockInput.pressEnter();
 
 			const chosen = await ui.waitForFrame((s) =>
@@ -2126,7 +2126,7 @@ test('a resumed agent shows its name on the composer and returns to its parent o
 
 	try {
 		const open = async () => {
-			await ui.mockInput.typeText('/agents');
+			await ui.mockInput.typeText('/archive');
 			ui.mockInput.pressEnter();
 			await frame_with(ui, '› Back to parent session');
 		};
