@@ -12,16 +12,13 @@ import {
 	type AgentLetter,
 } from './peer-channel.ts';
 import { peer_id } from './peer-sockets.ts';
+import { peer_tool_names } from './tools.ts';
 
 const no_peer_arguments = v.strictObject({});
 
-const peer_header =
-	'Peer message. To reply, use session_send to from.id.';
+const peer_header = `Peer message. To reply, use ${peer_tool_names.send} to from.id.`;
 
-type PeerSupport = Pick<
-	ExtensionAgentSupport,
-	'peer_names' | 'peer_text_limit'
->;
+type PeerSupport = Pick<ExtensionAgentSupport, 'peer_text_limit'>;
 
 const peer_text = (limit: number) =>
 	v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(limit));
@@ -110,10 +107,10 @@ export class PeerInbox {
 
 	delegate(agent: string, to: string) {
 		const owner = this.#id();
-		const { peer_names, peer_text_limit } = this.#support;
+		const { peer_text_limit } = this.#support;
 
 		return checked_tool(
-			peer_names.send,
+			peer_tool_names.send,
 			`Send a message directly to session ${to} as ${agent}. Replies go to your owning session. Receipt confirms acceptance, not an answer.`,
 			{
 				properties: {
@@ -136,7 +133,7 @@ export class PeerInbox {
 
 	tools() {
 		const channel = this.#channel;
-		const { list, send, inbox: read } = this.#support.peer_names;
+		const { list, send, inbox: read } = peer_tool_names;
 		const { peer_text_limit } = this.#support;
 
 		return [

@@ -1,4 +1,5 @@
 import type {
+	ExtensionAgentBindings,
 	ExtensionAgentSupport,
 	ExtensionTool as ExtraTool,
 	ExtensionJsonObject as JsonObject,
@@ -12,13 +13,51 @@ import {
 import { peer_id } from './peer-sockets.ts';
 import type { Team } from './team.ts';
 
-export const team_tool_names = {
+const team_tool_names = {
 	spawn: 'agent_spawn',
 	send: 'agent_send',
 	wait: 'agent_wait',
 	stop: 'agent_stop',
 	read: 'agent_read',
 } as const;
+
+export const peer_tool_names = {
+	list: 'session_list',
+	send: 'session_send',
+	inbox: 'session_inbox',
+} as const;
+
+export const tool_names = [
+	...Object.values(peer_tool_names),
+	...Object.values(team_tool_names),
+];
+
+export const bindings: ExtensionAgentBindings = {
+	agents: {
+		spawn: (input) => ({ name: team_tool_names.spawn, input }),
+		send: (to, message) => ({
+			name: team_tool_names.send,
+			input: { to, message },
+		}),
+		wait: (names, timeout_seconds) => ({
+			name: team_tool_names.wait,
+			input: {
+				...(names !== undefined && { names }),
+				...(timeout_seconds !== undefined && { timeout_seconds }),
+			},
+		}),
+		stop: (name) => ({ name: team_tool_names.stop, input: { name } }),
+		read: (id) => ({ name: team_tool_names.read, input: { id } }),
+	},
+	peers: {
+		list: () => ({ name: peer_tool_names.list, input: {} }),
+		send: (to, text) => ({
+			name: peer_tool_names.send,
+			input: { to, text },
+		}),
+		inbox: () => ({ name: peer_tool_names.inbox, input: {} }),
+	},
+};
 
 const default_wait_seconds = 300;
 const max_wait_seconds = 3600;
@@ -91,6 +130,28 @@ const roster = (team: Team, names?: readonly string[]) =>
 				`${agent.name}: ${agent.status}${agent.latest_status ? ` · ${agent.latest_status}` : ''}`,
 		)
 		.join('\n');
+
+const preview_chars = 1500;
+
+export function mail_preview(
+	team: Team,
+	mail: Mail,
+	scope: (typeof mailbox_scopes)[number] | undefined = team.managed
+		? 'workers'
+		: undefined,
+) {
+	const { delivered_text } = team.support;
+	if (mail.text.length <= preview_chars) return delivered_text(mail);
+
+	const preview = delivered_text({
+		...mail,
+		text: mail.text.slice(0, preview_chars),
+	});
+	const { name, input } = bindings.agents.read(mail.id);
+	const read = `${name}(${JSON.stringify({ ...input, scope })})`;
+
+	return `${preview}…\n[${preview_chars} of ${mail.text.length} characters. ${read} returns the rest.]`;
+}
 
 function full_text(
 	mail: Mail,
@@ -181,7 +242,7 @@ function workspace_parameter(team: Team): JsonObject {
 		team.worktrees &&
 			'worktree: a git worktree with its own branch, so its edits do not touch this checkout; its extension tools are left out.',
 		sandboxes.length &&
-			`A sandbox provider id: ${team.sandbox_text} Stop it with agent_stop when its work is done: that brings its changes back and deletes the sandbox.`,
+			`A sandbox provider id: ${team.sandbox_text} Stop it with ${team_tool_names.stop} when its work is done: that brings its changes back and deletes the sandbox.`,
 		'When an agent in a worktree or sandbox finishes with commits, svarness opens a pull request for its branch when it can, and otherwise asks the user whether to merge it; you are told which. Do not merge or push the branch yourself.',
 	];
 
@@ -197,7 +258,7 @@ function workspace_parameter(team: Team): JsonObject {
 const spawn_tool = (team: Team, choices: string | undefined) =>
 	checked_tool(
 		team_tool_names.spawn,
-		`Start an agent: a separate conversation that works on a task in the background, with this session's tools. Returns at once. Its final reply of each turn comes back to you as a result. You receive its messages, questions and results directly or with agent_wait. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
+		`Start an agent: a separate conversation that works on a task in the background, with this session's tools. Returns at once. Its final reply of each turn comes back to you as a result. You receive its messages, questions and results directly or with ${team_tool_names.wait}. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
 		{
 			properties: {
 				name: string('A short unique name, e.g. tests or docs.'),
@@ -224,7 +285,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 				}),
 				...(team.delegate && {
 					session_send_to: string(
-						'Full live session ID delegated to this agent for direct messages. Gives only this agent session_send for that destination.',
+						`Full live session ID delegated to this agent for direct messages. Gives only this agent ${peer_tool_names.send} for that destination.`,
 					),
 				}),
 				...workspace_parameter(team),
@@ -292,7 +353,7 @@ const wait_tool = (team: Team) =>
 			const now = roster(team, names);
 
 			return mail.length
-				? `${mail.map((m) => team.support.with_commands(team.support.delivered_text(m), m)).join('\n\n')}\n\nAgents:\n${now}`
+				? `${mail.map((m) => team.support.with_commands(mail_preview(team, m), m)).join('\n\n')}\n\nAgents:\n${now}`
 				: `No team message${signal.aborted ? '' : ` within ${timeout_seconds} s`}.\n\nAgents:\n${now || 'none'}`;
 		},
 	);
@@ -347,7 +408,7 @@ export function agent_own_tools(
 	return [
 		checked_tool(
 			'post',
-			`You are agent ${JSON.stringify(name)}. Your final reply goes to your immediate coordinator. Use post with that team, agent_send with your own workers. Summarise worker findings for your coordinator. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
+			`You are agent ${JSON.stringify(name)}. Your final reply goes to your immediate coordinator. Use post with that team, ${team_tool_names.send} with your own workers. Summarise worker findings for your coordinator. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
 			{
 				properties: {
 					kind: {

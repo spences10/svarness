@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
 	ExtensionAgent as Agent,
+	BranchPort,
 	ExtensionAgentProvider,
 	ExtensionAgentSupport,
 	ExtensionContext,
@@ -74,6 +75,7 @@ function scripted_host(
 			const controller = new AbortController();
 			const { promise: closed, resolve } =
 				Promise.withResolvers<void>();
+			let result: Agent['result'];
 			let status: Agent['status'] = 'queued';
 			let input = spec.task;
 			let text = '';
@@ -83,7 +85,10 @@ function scripted_host(
 				if (status !== 'failed') status = 'stopped';
 				void Promise.resolve(child?.dispose())
 					.then(() => workspace?.close())
-					.then(() => resolve());
+					.then((closed) => {
+						result = closed;
+						resolve();
+					});
 			};
 			const agent: Agent = {
 				...spec,
@@ -91,6 +96,9 @@ function scripted_host(
 				closed,
 				prompt_branch: false,
 				dismissed: false,
+				get result() {
+					return result;
+				},
 				get status() {
 					if (status === 'idle' && workers.coordinator.pending.length)
 						return 'queued';
@@ -162,8 +170,11 @@ function registered_provider() {
 	let unload!: () => void;
 	const emit = vi.fn();
 	const session = new AbortController();
+	const select = vi.fn<ExtensionContext['ui']['select']>();
+	const ui = vi.fn((_signal: AbortSignal) => ({ select }));
 
 	register({
+		ui,
 		events: { emit, on: vi.fn() },
 		on: vi.fn((event, listener) => {
 			if (event === 'session_start')
@@ -187,8 +198,115 @@ function registered_provider() {
 		unload();
 	});
 
-	return { provider, command, unload, emit, session };
+	return { provider, command, unload, emit, session, ui, select };
 }
+
+test('session operations bind to the provider’s reserved tools', () => {
+	const { provider } = registered_provider();
+	const { agents, peers } = provider.bindings!;
+	const spec = { name: 'ana', task: 'check', tools: ['shell'] };
+	const calls = [
+		agents.spawn(spec),
+		agents.send('ana', 'ready?'),
+		agents.wait(['ana'], 3),
+		agents.stop('ana'),
+		agents.read('m1'),
+		peers.list(),
+		peers.send('session', 'hi'),
+		peers.inbox(),
+	];
+	expect(calls).toStrictEqual([
+		{ name: 'agent_spawn', input: spec },
+		{ name: 'agent_send', input: { to: 'ana', message: 'ready?' } },
+		{
+			name: 'agent_wait',
+			input: { names: ['ana'], timeout_seconds: 3 },
+		},
+		{ name: 'agent_stop', input: { name: 'ana' } },
+		{ name: 'agent_read', input: { id: 'm1' } },
+		{ name: 'session_list', input: {} },
+		{ name: 'session_send', input: { to: 'session', text: 'hi' } },
+		{ name: 'session_inbox', input: {} },
+	]);
+	expect(agents.wait().input).toStrictEqual({});
+	expect(provider.tool_names.toSorted()).toEqual(
+		calls.map((call) => call.name).sort(),
+	);
+});
+
+test.each([
+	['', ''],
+	[
+		'tail',
+		'…\n[1500 of 1504 characters. agent_read({"id":"m1"}) returns the rest.]',
+	],
+])(
+	'queue and wait preview 1500 characters plus %j and keep the full message for read',
+	async (tail, hint) => {
+		const host = scripted_host(vi.fn(), 1);
+		const deliver = vi.spyOn(host.coordinator, 'deliver');
+		const team = new Team(host, {
+			...support,
+			with_commands: (text, mail) =>
+				text + ' commands:' + mail.commands?.length,
+		});
+		onTestFinished(() => team.dispose());
+		const prefix = 'x'.repeat(1500);
+		const mail = team.post('ana', {
+			kind: 'result',
+			text: prefix + tail,
+			commands: [
+				{
+					command: 'lint',
+					cwd: '.',
+					status: 'done',
+					output: 'private',
+				},
+			],
+		});
+		const preview = 'm1 ' + prefix + hint;
+		expect(deliver).toHaveBeenCalledExactlyOnceWith(
+			mail,
+			preview,
+			mail,
+			expect.any(Function),
+		);
+		const tools = team.tools();
+		const wait = tools.find((tool) => tool.name === 'agent_wait')!;
+		expect((await wait.run({}, signal)).text).toContain(
+			preview + ' commands:1',
+		);
+		expect(host.coordinator.pending).toEqual([]);
+		const read = tools.find((tool) => tool.name === 'agent_read')!;
+		expect((await read.run({ id: mail.id }, signal)).text).toContain(
+			prefix + tail + ' commands:1',
+		);
+		expect(await team.wait(undefined, 1000, signal)).toEqual([]);
+	},
+);
+
+test('a long reply steers its sender once with the parent mailbox address', async () => {
+	const inputs: string[] = [];
+	const team = setup_team(async (_, _tools, _signal, input) => {
+		inputs.push(input);
+		return 'ready';
+	});
+	team.spawn({ name: 'ana', task: 'check' });
+	const [result] = await team.wait(undefined, 1000, signal);
+	const reply = team.send(undefined, 'a'.repeat(1501), result.id);
+	await team.wait(undefined, 1000, signal);
+	expect(reply).toMatchObject({
+		to: 'ana',
+		reply_to: result.id,
+		deliveries: [{ recipient: 'ana', outcome: 'steer' }],
+	});
+	expect(inputs).toEqual([
+		'check',
+		expect.stringContaining(
+			'agent_read({"id":"m2","scope":"parent"})',
+		),
+	]);
+});
 
 function activity_team(script: Script) {
 	const { provider, emit, session } = registered_provider();
@@ -566,7 +684,7 @@ test.each([1, 2])(
 					if (input !== task) return `checked ${input}`;
 					await invoke('post', {
 						kind: 'question',
-						text: `question ${task}`,
+						text: `question ${task}`.padEnd(1501, '?'),
 					});
 					return 'waiting';
 				}
@@ -582,6 +700,9 @@ test.each([1, 2])(
 					});
 				const question = await wait();
 				expect(question).toContain(`question ${name}`);
+				expect(question).toContain(
+					'agent_read({"id":"m1","scope":"workers"})',
+				);
 				await invoke('agent_send', {
 					reply_to: 'm1',
 					message: `answer ${name}`,
@@ -734,6 +855,126 @@ test('an older host can ignore the binding and keep flat agent tools', async () 
 	team.spawn({ name: 'solo', task: 'one job' });
 	const [result] = await team.wait(undefined, 1000, signal);
 	expect(result.text).toBe('post,agent_read');
+});
+
+async function branch_team(diffstat = '') {
+	const { provider, select, session, ui } = registered_provider();
+	const branch = 'agents/docs';
+	const host = scripted_host(
+		async () => 'ready',
+		1,
+		async () => ({
+			branch,
+			close: async () => ({
+				branch,
+				kept: true,
+				commits: 1,
+				diffstat,
+			}),
+		}),
+	);
+	const publish = vi.fn<BranchPort['publish']>();
+	const merge = vi.fn<BranchPort['merge']>();
+	publish.mockResolvedValue({ ok: false, reason: 'No remote' });
+	merge.mockResolvedValue({ ok: true, text: 'Merged' });
+	host.branches = { publish, merge };
+	const notice = Promise.withResolvers<string>();
+	function record(mail: Mail) {
+		if (mail.from === support.system) notice.resolve(mail.text);
+	}
+	host.coordinator.deliver = record;
+	host.mail_history = { load: () => [], save: record };
+	const team = provider.create(host);
+	onTestFinished(() => team.dispose());
+	const agent = await team.open({
+		name: 'docs',
+		task: 'write',
+		workspace: 'worktree',
+	});
+	return {
+		agent,
+		host,
+		publish,
+		merge,
+		select,
+		session,
+		ui,
+		finish() {
+			team.finish(agent.name);
+			return notice.promise;
+		},
+	};
+}
+
+test('Keep the branch at hand-back skips publishing and asking', async () => {
+	const { host, publish, select, merge, finish } =
+		await branch_team();
+	host.branch_prompt = () => false;
+	expect(await finish()).toContain('agents/docs');
+	expect(publish).not.toHaveBeenCalled();
+	expect(select).not.toHaveBeenCalled();
+	expect(merge).not.toHaveBeenCalled();
+});
+
+test('a successful pull request skips the merge question', async () => {
+	const { publish, select, merge, finish } = await branch_team();
+	publish.mockResolvedValue({ ok: true, text: 'PR URL' });
+	expect(await finish()).toContain('PR URL');
+	expect(select).not.toHaveBeenCalled();
+	expect(merge).not.toHaveBeenCalled();
+});
+
+test('Merge after a failed PR includes a multiline diff and keeps the totals', async () => {
+	const files = Array.from(
+		{ length: 15 },
+		(_, i) => ` src/long/path/to/edited/file-number-${i}.ts | 3 ++-`,
+	);
+	const { agent, select, merge, finish } = await branch_team(
+		[...files, ' 15 files changed'].join('\n'),
+	);
+	select.mockResolvedValue('Merge');
+	expect(await finish()).toContain('Merged');
+	expect(select).toHaveBeenCalledExactlyOnceWith(
+		[
+			"Merge agents/docs (1 commit by agent docs) into the checkout's current branch?",
+			'Not now keeps the branch without merging.',
+			...files.slice(0, 12).map((file) => file.trim()),
+			'… 3 more files',
+			'15 files changed',
+		].join('\n'),
+		['Merge', 'Not now'],
+	);
+	expect(merge).toHaveBeenCalledExactlyOnceWith(agent.result);
+});
+
+test.each(['Not now', undefined])(
+	'answer %s keeps the branch',
+	async (answer) => {
+		const { select, merge, finish } = await branch_team();
+		select.mockResolvedValue(answer);
+		expect(await finish()).toContain('kept without merging');
+		expect(select).toHaveBeenCalledOnce();
+		expect(merge).not.toHaveBeenCalled();
+	},
+);
+
+test('a background session never shows its diff in the active session', async () => {
+	const { host, ui, merge, finish } = await branch_team();
+	host.current = () => false;
+	expect(await finish()).toContain('kept without merging');
+	expect(ui).not.toHaveBeenCalled();
+	expect(merge).not.toHaveBeenCalled();
+});
+
+test('switching sessions cancels the prompt and ignores a late Merge', async () => {
+	const { ui, session, select, merge, finish } = await branch_team();
+	select.mockImplementation(async () => {
+		session.abort();
+		return 'Merge';
+	});
+	expect(await finish()).toContain('kept without merging');
+	expect(ui.mock.calls[0][0].aborted).toBe(true);
+	expect(merge).not.toHaveBeenCalled();
 });
 
 test('branch operations drain before the parent workspace closes', async () => {

@@ -88,14 +88,7 @@ test.each([undefined, 'greeter'])(
 					take: () => pending.splice(0).map(({ mail }) => mail),
 				},
 			},
-			{
-				peer_names: {
-					list: 'session_list',
-					send: 'session_send',
-					inbox: 'session_inbox',
-				},
-				peer_text_limit: text.length,
-			},
+			{ peer_text_limit: text.length },
 		);
 		onTestFinished(() => inbox.close());
 		const signal = new AbortController().signal;
@@ -120,6 +113,7 @@ test.each([undefined, 'greeter'])(
 		expect(result.text).toBe(
 			header + '\n' + JSON.stringify([letter]),
 		);
+		expect((await read.run({}, signal)).text).toBe(header + '\n[]');
 	},
 );
 

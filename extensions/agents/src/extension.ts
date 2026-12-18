@@ -1,9 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { ExtensionAgentHost, HarnessApi } from 'svarness';
+import type {
+	ExtensionAgentHost,
+	ExtensionContext,
+	HarnessApi,
+} from 'svarness';
+import { ask_merge } from './branch-review.ts';
 import { delegation_feed } from './delegation-feed.ts';
 import { PeerInbox } from './peer-inbox.ts';
 import { Team } from './team.ts';
-import { team_tool_names } from './tools.ts';
+import { bindings, tool_names } from './tools.ts';
 
 export function agent_argument(args: string) {
 	const name = args.trim();
@@ -23,6 +28,7 @@ export default function register(
 		| 'events'
 	> & {
 		helpers: Pick<HarnessApi['helpers'], 'redact'>;
+		ui(signal: AbortSignal): Pick<ExtensionContext['ui'], 'select'>;
 	},
 ) {
 	const roots = new Map<ExtensionAgentHost, Team>();
@@ -65,12 +71,21 @@ export default function register(
 		},
 	});
 	api.register_agents((support) => ({
-		tool_names: [
-			...Object.values(support.peer_names),
-			...Object.values(team_tool_names),
-		],
+		tool_names,
+		bindings,
 		create(host) {
-			const team = new Team(host, support);
+			const team = new Team(host, support, async (branch, closed) => {
+				const signal = AbortSignal.any([
+					closed,
+					lifetime.signal,
+					...(session ? [session] : []),
+				]);
+				if (signal.aborted || host.current?.() === false)
+					return false;
+
+				const merge = await ask_merge(api.ui(signal), branch);
+				return merge && !signal.aborted;
+			});
 			roots.set(host, team);
 			team.on_dispose = () => roots.delete(host);
 			team.activity = (ref) => {

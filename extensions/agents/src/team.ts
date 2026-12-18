@@ -7,6 +7,7 @@ import type {
 	ExtensionAgentSupport,
 	ExtensionTool,
 	Mail,
+	MergeQuestion,
 	Post,
 } from 'svarness';
 import { BranchDesk } from './branch-desk.ts';
@@ -16,8 +17,16 @@ import { finished_text } from './failure-text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { Mailbox, notify_coordinator } from './mailbox.ts';
 import { Scheduler, type TurnActivity } from './scheduler.ts';
-import { agent_own_tools, coordinator_tools } from './tools.ts';
+import {
+	agent_own_tools,
+	coordinator_tools,
+	mail_preview,
+} from './tools.ts';
 
+type MergePrompt = (
+	branch: MergeQuestion,
+	signal: AbortSignal,
+) => Promise<boolean>;
 type Manager = { team: Team; name: string };
 type Delegation = { send?: ExtensionTool; activity?: TurnActivity };
 
@@ -62,13 +71,20 @@ export class Team {
 	#inbox: CoordinatorInbox;
 	#branches: BranchDesk;
 	#failures: FailureNotices;
-	#disposed = false;
+	readonly #prompt?: MergePrompt;
+	readonly #lifetime = new AbortController();
+
+	get #disposed() {
+		return this.#lifetime.signal.aborted;
+	}
 
 	constructor(
 		options: ExtensionAgentHost,
 		support: ExtensionAgentSupport,
+		prompt?: MergePrompt,
 		manager?: Manager,
 	) {
+		this.#prompt = prompt;
 		this.#manager = manager;
 		this.#scheduler = manager
 			? manager.team.#scheduler
@@ -82,15 +98,14 @@ export class Team {
 			() => !this.#disposed,
 			options.failure_wait_ms,
 		);
-		this.#inbox = new CoordinatorInbox(
-			options.coordinator,
-			support.delivered_text,
+		this.#inbox = new CoordinatorInbox(options.coordinator, (mail) =>
+			mail_preview(this, mail),
 		);
 		this.#branches = new BranchDesk(
 			options.branches,
 			(text) => void notify_coordinator(this, text),
 			() => !this.#disposed,
-			options.ask_merge,
+			prompt && ((branch) => prompt(branch, this.#lifetime.signal)),
 		);
 	}
 
@@ -239,7 +254,7 @@ export class Team {
 			tools,
 			workspace,
 			(host) => {
-				const workers = new Team(host, this.support, {
+				const workers = new Team(host, this.support, this.#prompt, {
 					team: this,
 					name,
 				});
@@ -365,7 +380,7 @@ export class Team {
 		const text =
 			mail.from === this.support.coordinator && !mail.reply_to
 				? mail.text
-				: this.support.delivered_text(mail);
+				: mail_preview(this, mail, 'parent');
 
 		if (agent?.deliver(text, mail, receipt)) return;
 		receipt('failed');
@@ -441,7 +456,7 @@ export class Team {
 
 	dispose(): Promise<void> {
 		if (this.#closing) return this.#closing;
-		this.#disposed = true;
+		this.#lifetime.abort();
 		this.on_dispose?.();
 		for (const controller of this.#opening.keys()) controller.abort();
 		for (const agent of this.agents) agent.dispose();
