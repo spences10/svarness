@@ -20,7 +20,13 @@ export type SandboxSettings = {
 	longest_life_ms?: number;
 };
 
-const sizes: readonly SandboxSize[] = ['default', '1', '2', '4', '8'];
+export const sizes: readonly SandboxSize[] = [
+	'default',
+	'1',
+	'2',
+	'4',
+	'8',
+];
 const hour_ms = 60 * 60 * 1000;
 
 const split_list = (text: string) =>
