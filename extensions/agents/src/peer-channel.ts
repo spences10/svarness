@@ -1,17 +1,19 @@
-import type {
-	ExtensionPeerHost,
-	MailOutcome,
-	PeerLetter,
-	SessionPeer,
-} from 'svarness';
 import { hash, randomUUID } from 'node:crypto';
 import {
 	createServer,
 	type IncomingMessage,
 	type ServerResponse,
 } from 'node:http';
+import type {
+	ExtensionJson,
+	ExtensionPeerHost,
+	MailOutcome,
+	PeerLetter,
+	SessionPeer,
+} from 'svarness';
 import * as v from 'valibot';
 import { peer_id, peer_sockets } from './peer-sockets.ts';
+import { name_schema } from './tools.ts';
 
 const offer = v.strictObject({
 	sender: peer_id,
@@ -87,12 +89,35 @@ async function peer_target(
 
 type PeerChannel = {
 	list(signal: AbortSignal): Promise<SessionPeer[]>;
-	send(to: string, text: string, signal: AbortSignal): Promise<void>;
+	send(
+		to: string,
+		text: string,
+		signal: AbortSignal,
+		agent?: string,
+	): Promise<void>;
 	close(): void;
 };
 
 type PeerHost = Omit<ExtensionPeerHost, 'queue'>;
-type Receive = (mail: PeerLetter, id: string) => void;
+export type AgentLetter = PeerLetter & { agent?: string };
+
+type Receive = (mail: AgentLetter, id: string) => void;
+
+// Keep the host's strict PeerLetter parser responsible for every original field.
+function parse_mail(
+	host: PeerHost,
+	value: ExtensionJson,
+): AgentLetter {
+	if (value && typeof value === 'object' && 'agent' in value) {
+		const { agent, ...letter } = value;
+		return {
+			...host.parse_letter(letter),
+			agent: v.parse(name_schema, agent),
+		};
+	}
+
+	return host.parse_letter(value);
+}
 
 export function open_peer_channel(
 	host: PeerHost,
@@ -114,7 +139,7 @@ export function open_peer_channel(
 function connect(host: PeerHost, receive: Receive): PeerChannel {
 	const sockets = peer_sockets(host);
 	const { instance, path, online, get, lifetime } = sockets;
-	const outbox = new Map<string, PeerLetter>();
+	const outbox = new Map<string, AgentLetter>();
 
 	async function handle(req: IncomingMessage, res: ServerResponse) {
 		const route = new URL(req.url ?? '/', 'http://localhost')
@@ -143,7 +168,7 @@ function connect(host: PeerHost, receive: Receive): PeerChannel {
 		const response = await get(sender, token);
 
 		if (response === undefined) return receipt_status(res, 410);
-		const mail = host.parse_letter(response);
+		const mail = parse_mail(host, response);
 
 		if (
 			lifetime.signal.aborted ||
@@ -165,7 +190,7 @@ function connect(host: PeerHost, receive: Receive): PeerChannel {
 			);
 			return peers.map(({ peer }) => peer);
 		},
-		async send(to, text, signal) {
+		async send(to, text, signal, agent) {
 			const mail = host.parse_letter({ from: host.self(), to, text });
 			const token = randomUUID();
 			const active = AbortSignal.any([lifetime.signal, signal]);
@@ -173,7 +198,7 @@ function connect(host: PeerHost, receive: Receive): PeerChannel {
 
 			try {
 				const target = await peer_target(sockets, mail, active);
-				outbox.set(token, mail);
+				outbox.set(token, agent ? { ...mail, agent } : mail);
 				outcome = 'unconfirmed';
 				const status = await sockets
 					.offer(target, token, to, active)

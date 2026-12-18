@@ -21,6 +21,7 @@ export default function register(
 	},
 ) {
 	const roots = new Map<ExtensionAgentHost, Team>();
+	let inbox: PeerInbox | undefined;
 	const lifetime = new AbortController();
 
 	function current() {
@@ -62,9 +63,18 @@ export default function register(
 			const team = new Team(host, support);
 			roots.set(host, team);
 			team.on_dispose = () => roots.delete(host);
+			team.delegate = (agent, to) => {
+				if (!inbox || !host.current?.())
+					throw new Error('No active session for peer messaging.');
+
+				return inbox.delegate(agent, to);
+			};
 
 			return team;
 		},
-		peers: (host) => new PeerInbox(host, support),
+		peers(host) {
+			inbox = new PeerInbox(host, support);
+			return inbox;
+		},
 	}));
 }

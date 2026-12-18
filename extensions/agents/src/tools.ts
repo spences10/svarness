@@ -9,6 +9,7 @@ import {
 	checked_tool,
 	string_parameter as string,
 } from './checked-tool.ts';
+import { peer_id } from './peer-sockets.ts';
 import type { Team } from './team.ts';
 
 export const team_tool_names = {
@@ -22,7 +23,7 @@ export const team_tool_names = {
 const default_wait_seconds = 300;
 const max_wait_seconds = 3600;
 
-const name_schema = v.pipe(
+export const name_schema = v.pipe(
 	v.string(),
 	v.trim(),
 	v.regex(
@@ -43,6 +44,7 @@ const spawn_schema = (
 		thinking: v.optional(text_schema),
 		tools: v.optional(v.array(v.picklist(agent_tools))),
 		workspace: v.optional(text_schema),
+		session_send_to: v.optional(peer_id),
 	});
 
 const reply_parameter = string(
@@ -214,17 +216,30 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 					description:
 						'Your tools it keeps beyond reading: write (file edits), shell, views, recall, extensions. Default: all.',
 				},
+				...(team.delegate && {
+					session_send_to: string(
+						'Full live session ID delegated to this agent for direct messages. Gives only this agent session_send for that destination.',
+					),
+				}),
 				...workspace_parameter(team),
 			},
 			required: ['name', 'task'],
 		},
 		spawn_schema(team.support.agent_tools),
-		async (spec, signal, call) => {
+		async ({ session_send_to, ...spec }, signal, call) => {
 			if (!choices && (spec.model || spec.thinking))
 				throw new Error(
 					'This session cannot choose a model for an agent.',
 				);
-			const agent = await team.open({ ...spec, call }, signal);
+			if (session_send_to && !team.delegate)
+				throw new Error(
+					'Session messaging is not available to this team.',
+				);
+
+			const send = session_send_to
+				? team.delegate?.(spec.name, session_send_to)
+				: undefined;
+			const agent = await team.open({ ...spec, call }, signal, send);
 
 			return [
 				`Agent ${agent.name} is ${agent.status}${place_text(agent, team.managed)}.`,

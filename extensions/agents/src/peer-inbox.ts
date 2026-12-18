@@ -7,7 +7,10 @@ import type {
 } from 'svarness';
 import * as v from 'valibot';
 import { checked_tool, string_parameter } from './checked-tool.ts';
-import { open_peer_channel } from './peer-channel.ts';
+import {
+	open_peer_channel,
+	type AgentLetter,
+} from './peer-channel.ts';
 import { peer_id } from './peer-sockets.ts';
 
 const no_peer_arguments = v.strictObject({});
@@ -20,7 +23,11 @@ type PeerSupport = Pick<
 	'peer_names' | 'peer_text_limit'
 >;
 
+const peer_text = (limit: number) =>
+	v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(limit));
+
 export class PeerInbox {
+	#session = new AbortController();
 	readonly #waiting = new Map<
 		string,
 		ReturnType<ExtensionInbox<PeerLetter>['detach']>
@@ -47,6 +54,7 @@ export class PeerInbox {
 	}
 
 	close() {
+		this.#session.abort();
 		this.#channel.close();
 	}
 
@@ -64,6 +72,8 @@ export class PeerInbox {
 	}
 
 	switch_session(active: boolean) {
+		this.#session.abort();
+		if (active) this.#session = new AbortController();
 		const pending = this.#queued.detach();
 
 		if (pending.length)
@@ -81,10 +91,47 @@ export class PeerInbox {
 	get notice() {
 		return this.#queued.pending
 			.map(
-				({ mail: { from, text } }) =>
-					`Peer message from ${JSON.stringify(from.name)} in ${JSON.stringify(from.workspace)} (${from.id}): ${JSON.stringify(text)}`,
+				({ mail: { from, text, agent } }: { mail: AgentLetter }) =>
+					`Peer message from ${agent ? 'agent ' + JSON.stringify(agent) + ' in ' : ''}${JSON.stringify(from.name)} in ${JSON.stringify(from.workspace)} (${from.id}): ${JSON.stringify(text)}`,
 			)
 			.join('\n');
+	}
+
+	async #send(
+		to: string,
+		text: string,
+		signal: AbortSignal,
+		agent?: string,
+	) {
+		await this.#channel.send(to, text, signal, agent);
+
+		return `Received by session ${to}.`;
+	}
+
+	delegate(agent: string, to: string) {
+		const owner = this.#id();
+		const { peer_names, peer_text_limit } = this.#support;
+
+		return checked_tool(
+			peer_names.send,
+			`Send a message directly to session ${to} as ${agent}. Replies go to your owning session. Receipt confirms acceptance, not an answer.`,
+			{
+				properties: {
+					text: string_parameter('Message to the delegated session.'),
+				},
+				required: ['text'],
+			},
+			v.strictObject({ text: peer_text(peer_text_limit) }),
+			({ text }, signal) => {
+				if (this.#id() !== owner) throw new Error('Session changed.');
+				const active = AbortSignal.any([
+					signal,
+					this.#session.signal,
+				]);
+
+				return this.#send(to, text, active, agent);
+			},
+		);
 	}
 
 	tools() {
@@ -113,18 +160,9 @@ export class PeerInbox {
 				},
 				v.strictObject({
 					to: peer_id,
-					text: v.pipe(
-						v.string(),
-						v.trim(),
-						v.minLength(1),
-						v.maxLength(peer_text_limit),
-					),
+					text: peer_text(peer_text_limit),
 				}),
-				async ({ to, text }, signal) => {
-					await channel.send(to, text, signal);
-
-					return `Received by session ${to}.`;
-				},
+				({ to, text }, signal) => this.#send(to, text, signal),
 			),
 			checked_tool(
 				read,

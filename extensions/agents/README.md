@@ -43,6 +43,22 @@ or click a row to see its task and spawn call when available. Esc goes
 back. Reading the tree does not consume mail or start a model turn.
 The tree shows the current team, not saved history or usage totals.
 
+## Delegate a direct message
+
+Ask “Have greeter say hi here and directly to session A.” The coordinator
+uses the full destination ID from `session_list` as `session_send_to` on
+[`agent_spawn`](https://github.com/spences10/svarness/blob/main/extensions/agents/src/tools.ts).
+The agent calls `session_send` with just `text`. The destination is fixed;
+the agent gets neither session discovery nor inbox access. Its workers
+do not inherit the destination. Without it, the agent reports to its
+parent as usual.
+
+Both sessions need the updated Agents extension. The message keeps the
+owning session in `from` and names the sender in `agent`. Older strict
+readers reject these messages. Replies to `from.id` reach the owner.
+A receipt means acceptance, not an answer. If the recipient is offline,
+the send fails. The agent’s final reply still goes to its parent.
+
 See
 [Agents](https://github.com/spences10/svarness/blob/main/docs/agents.md) for workspaces and messaging.
 
