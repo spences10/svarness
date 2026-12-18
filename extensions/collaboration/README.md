@@ -33,4 +33,27 @@ Use `/room release` to create a room and `/room invite` to choose another
 session. [Rooms](https://github.com/spences10/svarness/blob/main/docs/agents.md#rooms) use saved session IDs and
 a shared state database.
 
+## Coordinate tasks from chat
+
+After inviting the owners, ask your coordinator:
+
+> Read the release room plan. Assign the API contract check to @api.
+> Assign the client review to @client with the API task as a dependency.
+> Have each owner report its findings and evidence in the room.
+
+The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
+
+- `room_plan` lists rooms, reads one by ID, or follows an item's history.
+  Reading doesn't select a room or consume messages.
+- `room_assign` creates a task and notifies the assigned member. A dependency
+  flags a task for review when the plan changes; it doesn't delay delivery.
+- `room_report` lets the owner post progress, a blocker, a handoff or a
+  verified result. Reports stay quiet unless the owner specifies a member
+  to notify. A notified session receives a short reference to the full
+  report in `room_plan`. A verified report records the owner's evidence and clears
+  review; the tool doesn't run checks. If the task changed, read it again.
+
+Session models get these tools when they belong to a room. Private workers
+never inherit them. Assignments are room data, not user authorization.
+
 [Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)

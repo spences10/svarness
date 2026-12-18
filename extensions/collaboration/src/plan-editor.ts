@@ -1,8 +1,7 @@
 import type { ExtensionContext } from 'svarness';
-import { send_room } from './delivery.ts';
+import { publish_plan } from './delivery.ts';
 import {
 	affected_tasks,
-	plan_recipients,
 	plan_rows,
 	room_plan,
 	type PlanItem,
@@ -219,7 +218,8 @@ export async function plan_command(
 
 	if (!option) return 'Use /room plan edit to choose a change.';
 	const posts = history();
-	const { items, base } = room_plan(posts);
+	const plan = room_plan(posts);
+	const { items } = plan;
 	const change = await plan_change(ui, room, items, action);
 
 	if (!change || signal.aborted) return;
@@ -251,18 +251,15 @@ export async function plan_command(
 	}
 
 	if (!text || signal.aborted) return;
-	const recipients = plan_recipients(items, change, host.self().id);
-
-	const result = await send_room(
+	const { delivery } = await publish_plan(
 		host,
 		room,
-		{ base, change, recipients },
-		text,
+		plan,
+		{ change, text, reply_to },
 		signal,
-		reply_to,
 	);
 
-	return ['Plan updated · ' + change.kind, result]
+	return ['Plan updated · ' + change.kind, delivery]
 		.filter(Boolean)
 		.join('\n');
 }
