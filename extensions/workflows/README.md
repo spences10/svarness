@@ -84,11 +84,23 @@ missing measurements instead of substituting zero.
 `api.register_command`. With `api.replay`, it also registers
 [`workflow_advice`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/advice.ts) and the host's `workflow` tool
 with `api.register_tool`. Advice reads saved comparisons and workspace
-history without running trials.
+history without running trials. The host runs replays; the extension
+registers the tool descriptor without a `run` function.
 
-`ctx.replay.turns()` lists masked edit previews. `ctx.replay.save_requested_case()`
-uses the original `/eval` arguments. The host runs replays; the
-extension registers the tool descriptor without a `run` function.
+## Save a turn
+
+Run `/eval turns` to list masked previews of turns with retained edits.
+Save the latest eligible turn with `/eval save`, or choose one by number:
+
+```text
+/eval save fix --turn 2 -- node --test "login test.js"
+```
+
+[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts) selects the optional name, turn number and
+check from the original command tokens. After `--`, quotes group words
+and preserve empty arguments and literal backslashes. No shell runs.
+The host writes the case under `.svarness/evals/` without running the
+check. Review the files before sharing or running them.
 
 Run `/eval help` to check the command without running a trial. See
 [Workflows](https://github.com/spences10/svarness/blob/main/docs/workflows.md) for replay examples.

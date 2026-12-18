@@ -8,6 +8,12 @@ import {
 	recommendation,
 	workflow_advice,
 } from './advice.ts';
+import {
+	eval_capture,
+	save_action,
+	save_result,
+	turn_list,
+} from './capture.ts';
 import { preview_comparison } from './comparison.ts';
 
 export { compare_offline, preview_comparison } from './comparison.ts';
@@ -32,9 +38,21 @@ const save_help = [
 	'Saves the prompt and optional check in .svarness/evals/<name>/case.json without running the check. Keep secrets out.',
 ].join('\n');
 
+// Older hosts return the formatted turn list and receipt directly.
+type LegacyReplay = {
+	turns(): string;
+	save_requested_case(): Promise<string | undefined>;
+};
+
 export async function eval_command(
 	args: string,
-	{ signal, replay }: Pick<ExtensionContext, 'signal' | 'replay'>,
+	{
+		signal,
+		replay,
+	}: {
+		signal: AbortSignal;
+		replay?: ExtensionContext['replay'] | LegacyReplay;
+	},
 	host?: ExtensionWorkflowSources,
 ) {
 	signal.throwIfAborted();
@@ -47,7 +65,8 @@ export async function eval_command(
 		return preview_comparison(Number(match[1] ?? 1));
 	}
 	if (!host) return eval_guide;
-	if (command === 'turns') return replay?.turns() ?? eval_guide;
+	if (command === 'turns')
+		return replay ? turn_list(replay.turns()) : eval_guide;
 
 	if (!args)
 		return `${await project_text(host)}\n\n${eval_guide}\nAsk “Which model should I try for this project?”`;
@@ -64,10 +83,11 @@ export async function eval_command(
 		return recommendation(host, match[1]);
 	}
 
+	if (command.split(/\s/, 1)[0] !== save_action) return eval_guide;
 	const saved = await replay?.save_requested_case();
 	signal.throwIfAborted();
 
-	return saved ?? eval_guide;
+	return saved === undefined ? eval_guide : save_result(saved);
 }
 
 export default function workflows(
@@ -83,6 +103,7 @@ export default function workflows(
 			'Compare models and save eval cases · compare preview, recommend, save, turns, help',
 		changes: true,
 		takes_args: true,
+		capture: replay && eval_capture(replay.case_name_pattern),
 		run: (args, ctx) => eval_command(args, ctx, replay),
 	});
 
