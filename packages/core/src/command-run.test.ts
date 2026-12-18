@@ -192,13 +192,11 @@ test('codemode masks source and result, leaving only a note in transcript text a
 	expect(report_text(reply)).not.toContain('masked');
 });
 
-test.each([
-	{ name: 'mcp__docs__search', steered: false },
-	{ name: 'mcp__docs__search', steered: true },
-	{ name: 'catalog_lookup', steered: true, expandable: true },
-])(
-	'$name results stay on the original reply (steered: $steered)',
-	async ({ name, steered, expandable }) => {
+test.each([false, true])(
+	'expandable tool results stay on the original reply (steered: %s)',
+	async (steered) => {
+		const name = 'catalog_lookup';
+
 		const chat = new Conversation({
 			redact: (text) => text.replaceAll('secret', 'masked'),
 			model: {
@@ -218,7 +216,7 @@ test.each([
 							detail: {
 								arguments: '{"query":"private"}',
 								output,
-								expandable,
+								expandable: true,
 							},
 						});
 					}

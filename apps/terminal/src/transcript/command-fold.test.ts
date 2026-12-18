@@ -393,7 +393,7 @@ test.each([44, 110])(
 );
 
 test.each([
-	[44, 'mcp__docs__search', 'mcp__docs__search'],
+	[44, 'catalog__lookup', 'catalog__lookup'],
 	[44, 'catalog_lookup', 'Find'],
 	[110, 'catalog_lookup', 'Find'],
 ] as const)(

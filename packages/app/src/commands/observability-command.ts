@@ -127,7 +127,7 @@ const report_row = (
 ): NoticePart[] => [{ text, role }];
 
 export function table_name(name: string, short?: string | null) {
-	const label = short ?? name.replace(/^mcp__/, '');
+	const label = short ?? name;
 
 	if (label.length <= name_width) return label;
 	const tail = Math.floor((name_width - 1) / 2);

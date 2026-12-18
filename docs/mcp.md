@@ -96,11 +96,12 @@ Text results go back to the model as text; an image goes back as an
 image (`ExtraToolResult.images`). A tool error from the server is
 returned as an error result.
 
-Direct calls show the tool name and status in the transcript. Expand a
-call to read its masked text output. Successful results that contain
-one complete JSON value get syntax highlighting. Errors open
-automatically. Calls inside a codemode script share the script’s
-output row.
+For direct calls, the
+[MCP extension](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/session.ts)
+requests an expandable row and a label without the `mcp__` prefix.
+Expand the row to read masked output. Successful calls highlight a
+complete JSON result. Errors open automatically. Calls inside a
+codemode script share the script’s output row.
 
 Source:
 [packages/core/src/reply-telemetry.ts](../packages/core/src/reply-telemetry.ts),

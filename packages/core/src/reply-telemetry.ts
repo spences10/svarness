@@ -62,11 +62,7 @@ function record_telemetry(
 	const { type: _, detail, ...record } = event;
 	reply.telemetry.tools.push(record);
 
-	if (
-		detail &&
-		(record.name === 'codemode' ||
-			(detail.expandable ?? record.name.startsWith('mcp__')))
-	)
+	if (detail && (record.name === 'codemode' || detail.expandable))
 		append_command(reply, {
 			command: record.name,
 			tool: record.name,

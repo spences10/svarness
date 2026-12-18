@@ -38,7 +38,7 @@ export const shell: Step = async (ctx) => {
 			'- A command runs at once, even during a reply, as you and with your network access. Esc stops the newest composer command first.',
 			'- Local commands inherit your environment. A command can set its own timeout.',
 			'',
-			'Codemode runs JavaScript instead of a shell command. Open its row to see the highlighted script and result. Direct MCP calls also highlight JSON results.',
+			'Codemode runs JavaScript instead of a shell command. Open its row to see the highlighted script and JSON result.',
 			'',
 			next(),
 		].join('\n'),

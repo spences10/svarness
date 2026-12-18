@@ -270,7 +270,7 @@ function busy_week(log = store()) {
 			where,
 			0,
 			tool(
-				`mcp__example_workspace_tools__action_${i}`,
+				`example_workspace_tools__action_${i}`,
 				now + i,
 				200,
 				error,
@@ -575,16 +575,12 @@ test('/observability is a registered command that runs through run_command', asy
 	).toContain('All time');
 });
 
-test('table names drop mcp__ and keep the server start and action end', () => {
-	const a = table_name('mcp__mcp_omnisearch__search');
-	const b = table_name('mcp__mcp_omnisearch__execute');
-	const c = table_name('mcp__mcp_sqlite_tools__list_tables');
-
-	expect(a).not.toBe(b);
-	expect(c.length).toBeLessThanOrEqual(22);
-	expect(c).toStartWith('mcp_sqlite');
-	expect(c).toEndWith('_tables');
-	expect(table_name('read')).toBe('read');
+test('tool labels and fallback names keep both ends when shortened', () => {
+	const name = 'example_workspace__list_tables';
+	const label = 'example_workspace__list_views';
+	expect(table_name(name)).toBe('example_wor…ist_tables');
+	expect(table_name(name, label)).toBe('example_wor…list_views');
+	expect(table_name('docs__read')).toBe('docs__read');
 });
 
 test('the tools table lists failing tools before busier healthy ones', () => {
