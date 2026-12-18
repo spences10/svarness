@@ -1,4 +1,4 @@
-import type { ExtensionApi, ExtensionContext } from 'svarness';
+import type { HarnessApi, ExtensionContext } from 'svarness';
 import { TalkInput } from './dictation.ts';
 import { talk_settings, talk_status_text } from './settings.ts';
 import { talk_setup } from './setup.ts';
@@ -52,7 +52,7 @@ function talk_command(
 	}
 }
 
-export default function register_talk(api: ExtensionApi) {
+export default function register_talk(api: HarnessApi) {
 	const talk = new Talk({
 		file: api.helpers.private_file(talk_path(api.config_dir)),
 	});

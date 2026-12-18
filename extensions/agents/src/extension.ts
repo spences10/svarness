@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { ExtensionAgentHost, ExtensionApi } from 'svarness';
+import type { ExtensionAgentHost, HarnessApi } from 'svarness';
 import { delegation_feed } from './delegation-feed.ts';
 import { PeerInbox } from './peer-inbox.ts';
 import { Team } from './team.ts';
@@ -15,14 +15,14 @@ export function agent_argument(args: string) {
 
 export default function register(
 	api: Pick<
-		ExtensionApi,
+		HarnessApi,
 		| 'register_agents'
 		| 'register_command'
 		| 'on_dispose'
 		| 'on'
 		| 'events'
 	> & {
-		helpers: Pick<ExtensionApi['helpers'], 'redact'>;
+		helpers: Pick<HarnessApi['helpers'], 'redact'>;
 	},
 ) {
 	const roots = new Map<ExtensionAgentHost, Team>();

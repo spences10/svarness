@@ -1,4 +1,4 @@
-import type { ExtensionApi, ExtensionTool } from 'svarness';
+import type { HarnessApi, ExtensionTool } from 'svarness';
 import { expect, test } from 'vite-plus/test';
 import register_questions from './extension.ts';
 
@@ -14,7 +14,7 @@ function registered(interactive: boolean) {
 		register_tool(tool) {
 			if (tool.run) tools.push(tool);
 		},
-	} as ExtensionApi);
+	} as HarnessApi);
 
 	return tools;
 }

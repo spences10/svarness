@@ -1,5 +1,5 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionContext,
 	ExtensionWorkflowSources,
 } from 'svarness';
@@ -72,7 +72,7 @@ export async function eval_command(
 
 export default function workflows(
 	api: Pick<
-		ExtensionApi,
+		HarnessApi,
 		'replay' | 'register_command' | 'register_tool'
 	>,
 ) {

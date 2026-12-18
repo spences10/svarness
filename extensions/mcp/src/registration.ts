@@ -1,11 +1,11 @@
 import { join } from 'node:path';
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 import { mcp_command, mcp_command_info } from './commands.ts';
 import { server_settings } from './servers.ts';
 import { McpSession } from './session.ts';
 
 type McpApi = Pick<
-	ExtensionApi,
+	HarnessApi,
 	| 'cwd'
 	| 'config_dir'
 	| 'trusted'
@@ -17,7 +17,7 @@ type McpApi = Pick<
 	| 'register_tools'
 	| 'on_dispose'
 > & {
-	helpers: Pick<ExtensionApi['helpers'], 'private_file'>;
+	helpers: Pick<HarnessApi['helpers'], 'private_file'>;
 	on(event: 'project_trust', handler: (value: boolean) => void): void;
 };
 

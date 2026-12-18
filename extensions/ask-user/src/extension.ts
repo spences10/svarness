@@ -1,5 +1,5 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionForm,
 	ExtensionJsonObject,
 	ExtensionQuestion,
@@ -108,11 +108,11 @@ const question_fields = (max_options: number) => ({
 	},
 });
 
-export default function register_questions(api: ExtensionApi) {
+export default function register_questions(api: HarnessApi) {
 	if (api.interactive) api.register_tool(ask_user_tool(api));
 }
 
-function ask_user_tool(api: ExtensionApi): ExtensionTool {
+function ask_user_tool(api: HarnessApi): ExtensionTool {
 	const { form } = api.helpers;
 	const { max_options, max_questions } = form;
 	const fields = question_fields(max_options);

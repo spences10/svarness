@@ -2,10 +2,10 @@ import { spawn } from 'node:child_process';
 import { mkdtempDisposable } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ExtensionApi } from 'svarness';
+import type { HarnessApi } from 'svarness';
 
 export type GitHelpers = Pick<
-	ExtensionApi['helpers'],
+	HarnessApi['helpers'],
 	'git_identity' | 'inside'
 >;
 

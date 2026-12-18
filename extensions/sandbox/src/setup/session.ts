@@ -1,5 +1,5 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	ExtensionPrivateFile,
 	ProviderEntry,
 	SandboxUserFiles,
@@ -55,7 +55,7 @@ export class SandboxSetup {
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings | undefined;
-	registered_providers: ExtensionApi['sandbox_providers'] = () => [];
+	registered_providers: HarnessApi['sandbox_providers'] = () => [];
 
 	constructor(
 		live: {

@@ -1,4 +1,4 @@
-import type { ExtensionApi, MentionProvider } from 'svarness';
+import type { HarnessApi, MentionProvider } from 'svarness';
 import { receive_pending } from './delivery.ts';
 import { participant_targets } from './participants.ts';
 import { plan_tool_names, plan_tools } from './plan-tools.ts';
@@ -12,7 +12,7 @@ const room_command_info = {
 		'Open the channel · list to manage · post quietly · @name or @all to notify · plan for tasks',
 };
 
-export default function register_collaboration(api: ExtensionApi) {
+export default function register_collaboration(api: HarnessApi) {
 	const command = '/' + room_command_info.name;
 	let host: RoomHost | undefined;
 	let timer: ReturnType<typeof setInterval> | undefined;

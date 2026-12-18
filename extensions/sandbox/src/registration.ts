@@ -1,5 +1,5 @@
 import type {
-	ExtensionApi,
+	HarnessApi,
 	SandboxHost,
 	SandboxManager,
 } from 'svarness';
@@ -14,7 +14,7 @@ import {
 	parse_sandbox_settings,
 } from './setup/settings.ts';
 
-function create_manager(api: ExtensionApi, host: SandboxHost) {
+function create_manager(api: HarnessApi, host: SandboxHost) {
 	const setup = new SandboxSetup({
 		cwd: api.cwd,
 		file: api.helpers.private_file(sandbox_keys_path(api.config_dir)),
@@ -65,7 +65,7 @@ function create_manager(api: ExtensionApi, host: SandboxHost) {
 	return setup;
 }
 
-export default function sandbox_registration(api: ExtensionApi) {
+export default function sandbox_registration(api: HarnessApi) {
 	api.register_sandbox_manager((host): SandboxManager => {
 		const manager = create_manager(api, host);
 
