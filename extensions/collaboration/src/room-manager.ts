@@ -1,8 +1,9 @@
 import type { ExtensionContext } from 'svarness';
+import { post_update, room_channel } from './channel.ts';
 import { send_room } from './delivery.ts';
 import { directory, edit_members } from './participants.ts';
 import { plan_command } from './plan-editor.ts';
-import { room_feed, type RoomWatch } from './room-feed.ts';
+import type { RoomWatch } from './room-feed.ts';
 import {
 	message_option,
 	room_actions,
@@ -57,7 +58,7 @@ async function reply(
 		rest ||
 		(await ui.panel({
 			kind: 'input',
-			title: `Reply to @${author.alias}`,
+			title: `Reply in ${room.name} · notify @${author.alias}`,
 			text: post.text,
 		}));
 
@@ -153,6 +154,8 @@ export async function manage_rooms(
 	const { rooms, current } = store.selection(self.id);
 	let { action, rest } = room_request(args.trim());
 
+	if (!args.trim() && current) action = 'history';
+
 	const show = async (room: RoomRecord) =>
 		room_roster(
 			room,
@@ -212,8 +215,10 @@ export async function manage_rooms(
 	if (action === 'invite' || action === 'remove')
 		return edit_members(host, current, action, rest, ctx);
 
+	if (action === 'post') return post_update(host, current, rest, ctx);
+
 	if (action === 'history') {
-		await ui.panel(room_feed(store, current, watch));
+		await ui.panel(room_channel(host, current, watch, signal));
 
 		return;
 	}

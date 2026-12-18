@@ -33,6 +33,22 @@ Use `/room release` to create a room and `/room invite` to choose another
 session. [Rooms](https://github.com/spences10/svarness/blob/main/docs/agents.md#rooms) use saved session IDs and
 a shared state database.
 
+With a room selected, `/room` or `/room history` opens the channel.
+Use `/room list` to manage rooms. Expand the members row to see
+presence and the last reports shared in this room. Online means
+reachable, not working. Only the session running an agent can see its
+live status. A remote agent's status may be unknown.
+
+Posts appear newest first. Enter expands the thread; Esc returns to
+the list and Home returns to the top. Close the feed to compose:
+
+- `/room post Build passed` shares an update without notifying anyone.
+  Mentions inside this text are plain text.
+- `/room @api Check the contract` notifies one member. `/room @all`
+  with a message notifies everyone.
+- `/room reply` selects a post and notifies its author. Replies are
+  visible in the room. Use `/room plan decide` to record a decision.
+
 ## Coordinate tasks from chat
 
 After inviting the owners, ask your coordinator:
