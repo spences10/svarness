@@ -1,5 +1,4 @@
-import type { ExtensionContext } from 'svarness';
-import type { MentionTarget } from 'svarness';
+import type { ExtensionContext, MentionTarget } from 'svarness';
 import {
 	alias_base,
 	member_detail,
@@ -44,6 +43,27 @@ export async function directory(host: RoomHost, signal: AbortSignal) {
 	return live;
 }
 
+export function invitation_choices(
+	room: RoomRecord,
+	live: ReadonlyMap<string, RoomParticipant>,
+	everyone: string,
+	alias?: string,
+) {
+	const choices: RoomMember[] = [];
+	for (const { id, kind, name, workspace, owner } of live.values()) {
+		if (room.members.some((member) => member.id === id)) continue;
+		choices.push({
+			id,
+			kind,
+			name,
+			workspace,
+			...(owner && { owner }),
+			alias: member_alias(room, alias || name, everyone),
+		});
+	}
+	return choices;
+}
+
 export async function edit_members(
 	host: RoomHost,
 	room: RoomRecord,
@@ -53,24 +73,9 @@ export async function edit_members(
 ) {
 	const adding = action === 'invite';
 	const live = adding ? await directory(host, ctx.signal) : undefined;
-	const choices: RoomMember[] = [];
-
-	if (live) {
-		for (const member of live.values()) {
-			if (room.members.some((m) => m.id === member.id)) continue;
-			choices.push({
-				...member,
-				alias: member_alias(
-					room,
-					alias || member.name,
-					host.everyone,
-				),
-			});
-		}
-	} else
-		choices.push(
-			...room.members.filter((m) => m.id !== room.coordinator),
-		);
+	const choices = live
+		? invitation_choices(room, live, host.everyone, alias)
+		: room.members.filter((m) => m.id !== room.coordinator);
 
 	if (!choices.length)
 		return adding

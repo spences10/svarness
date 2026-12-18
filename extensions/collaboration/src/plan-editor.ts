@@ -1,6 +1,12 @@
 import type { ExtensionContext } from 'svarness';
 import { publish_plan } from './delivery.ts';
 import {
+	can_decide,
+	decision_change,
+	goal_change,
+	question_change,
+} from './plan-change.ts';
+import {
 	affected_tasks,
 	plan_rows,
 	room_plan,
@@ -111,25 +117,16 @@ async function plan_change(
 	items: Map<string, PlanItem>,
 	action: string,
 ): Promise<PlanChange | undefined> {
-	const all = [...items.values()];
-
-	if (action === 'goal')
-		return {
-			kind: 'goal',
-			item: all.find((item) => item.kind === 'goal')?.id,
-			depends: [],
-		};
+	if (action === 'goal') return goal_change(items);
 	let previous: PlanItem | undefined;
 
 	if (action === 'decide' || action === 'revise') {
 		const deciding = action === 'decide';
 
-		const options = all
+		const options = items
 			.values()
 			.filter((item) =>
-				deciding
-					? item.kind === 'question' || item.kind === 'decision'
-					: item.kind === 'task',
+				deciding ? can_decide(item) : item.kind === 'task',
 			)
 			.map(plan_option)
 			.toArray();
@@ -150,13 +147,7 @@ async function plan_change(
 		if (!id) return;
 		previous = items.get(id)!;
 
-		if (deciding)
-			return {
-				kind: 'decision',
-				item: id,
-				owner: previous.owner,
-				depends: [],
-			};
+		if (deciding) return decision_change(previous);
 	}
 
 	const owner = await ui.panel({
@@ -170,8 +161,7 @@ async function plan_change(
 
 	if (!owner) return;
 
-	if (action === 'question')
-		return { kind: 'question', owner, depends: [] };
+	if (action === 'question') return question_change(owner);
 	const depends = await task_dependencies(ui, items, previous);
 
 	if (depends)

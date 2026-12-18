@@ -73,6 +73,16 @@ async function reply(
 		);
 }
 
+export function create_room(host: RoomHost, name: string) {
+	const self = host.self();
+	host.retain(self);
+	return host.store.create(name, {
+		...self,
+		kind: 'session',
+		alias: host.coordinator,
+	});
+}
+
 async function select_room(
 	host: RoomHost,
 	rooms: RoomRecord[],
@@ -95,16 +105,8 @@ async function select_room(
 		if (!room || ctx.signal.aborted) return;
 	}
 
-	if (room) host.store.select(self.id, room.id);
-	else {
-		host.retain(self);
-		room = host.store.create(name, {
-			...self,
-			kind: 'session',
-			alias: host.coordinator,
-		});
-	}
-
+	if (!room) return create_room(host, name);
+	host.store.select(self.id, room.id);
 	return room;
 }
 
