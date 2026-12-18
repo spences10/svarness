@@ -1,0 +1,102 @@
+import type { ExtensionContext, ExtensionFeedRow } from 'svarness';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { room_channel } from './channel.ts';
+import { room_fixture } from './room-fixture.ts';
+import { manage_rooms } from './room-manager.ts';
+
+function channel_fixture() {
+	const fixture = room_fixture();
+	const { room, store, host, life } = fixture;
+	store.selection = () => ({ rooms: [room], current: room });
+	store.active = () => room.id;
+	const panel = vi.fn<ExtensionContext['ui']['panel']>(
+		async () => undefined,
+	);
+	const ctx: ExtensionContext = {
+		cwd: '/project',
+		signal: life.signal,
+		set_status: vi.fn(),
+		after_command: vi.fn(),
+		storage: { get: vi.fn(), set: vi.fn(), delete: vi.fn() },
+		secrets: { get: vi.fn(), set: vi.fn(), delete: vi.fn() },
+		ui: {
+			panel,
+			open_agents: vi.fn(),
+			form: vi.fn(),
+			confirm: vi.fn(),
+			select: vi.fn(),
+			input: vi.fn(),
+			secret: vi.fn(),
+			notify: vi.fn(),
+		},
+	};
+	const command = (args: string) =>
+		manage_rooms(host, args, ctx, vi.fn());
+	return { ...fixture, panel, command };
+}
+
+test('the selected room opens the channel, list still manages, and a post never wakes a member', async () => {
+	const { command, panel, store, host } = channel_fixture();
+	await command('');
+	expect(panel.mock.calls[0][0].kind).toBe('feed');
+	await command('list');
+	expect(panel.mock.calls[1][0].kind).toBe('pick');
+	await command('post @api ready');
+	expect(store.post).toHaveBeenCalledWith(
+		'one',
+		'lead',
+		'all',
+		'@api ready',
+		[],
+	);
+	expect(host.deliver).not.toHaveBeenCalled();
+	await command('@api ready');
+	expect(host.deliver).toHaveBeenCalledTimes(1);
+	expect(vi.mocked(host.deliver).mock.calls[0][0].id).toBe('api');
+});
+
+test('a post draft cannot be delivered after a room switch', async () => {
+	const { command, panel, store } = channel_fixture();
+	panel.mockImplementationOnce(async () => {
+		store.active = () => 'two';
+		return 'private draft';
+	});
+	await command('post');
+	expect(store.post).not.toHaveBeenCalled();
+});
+
+test('presence follows reconnects without new posts and stops on session switch', async () => {
+	vi.useFakeTimers();
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+	const { host, room, life, store } = channel_fixture();
+	const unsubscribe = vi.fn();
+	const feed = room_channel(
+		host,
+		room,
+		(show) => {
+			show(room);
+			return unsubscribe;
+		},
+		new AbortController().signal,
+	);
+	const show = vi.fn<(rows?: readonly ExtensionFeedRow[]) => void>();
+	const close = feed.subscribe(show);
+	const detail = () => show.mock.calls.at(-1)?.[0]?.[0].detail;
+	await vi.advanceTimersByTimeAsync(0);
+	expect(detail()).toContain('@api · session · online');
+	host.peers = async () => [];
+	await vi.advanceTimersToNextTimerAsync();
+	expect(detail()).toContain('@api · session · disconnected');
+	host.peers = async () => room.members;
+	await vi.advanceTimersToNextTimerAsync();
+	expect(detail()).toContain('@api · session · online');
+	life.abort();
+	expect(detail()).toBeUndefined();
+	close();
+	expect(unsubscribe).toHaveBeenCalledTimes(1);
+	expect(vi.getTimerCount()).toBe(0);
+	expect(store.pending).not.toHaveBeenCalled();
+	expect(host.deliver).not.toHaveBeenCalled();
+});

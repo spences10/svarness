@@ -1,98 +1,17 @@
 import { expect, test, vi } from 'vite-plus/test';
 import { plan_tools } from './plan-tools.ts';
 import { plan_rows } from './plan.ts';
-import type {
-	RoomHost,
-	RoomPost,
-	RoomRecord,
-	RoomStore,
-} from './types.ts';
+import { room_fixture } from './room-fixture.ts';
+import type { RoomPost } from './types.ts';
 
 function plan_fixture() {
-	const room: RoomRecord = {
-		id: 'one',
-		name: 'release',
-		coordinator: 'lead',
-		members: ['lead', 'api', 'client'].map((id) => ({
-			id,
-			alias: id,
-			name: 'Same',
-			kind: 'session',
-			workspace: '/project',
-		})),
-	};
-	const other = { ...room, id: 'two' };
-	const posts: RoomPost[] = [];
-	const list = (session: string) =>
-		[room, other].filter((r) =>
-			r.members.some((m) => m.id === session),
-		);
-	const post: RoomStore['post'] = (
-		id,
-		sender,
-		target,
-		text,
-		recipients,
-		options,
-	) => {
-		const metadata = options?.update?.change;
-		const latest = posts.findLast((p) => p.room === id && p.metadata);
-		if (metadata && latest?.id !== options?.update?.base)
-			throw new Error('Stale edit');
-		const saved = {
-			id: String(posts.length + 1),
-			room: id,
-			sender,
-			author: sender,
-			target,
-			text,
-			metadata,
-			reply_to: options?.reply_to,
-			time: posts.length,
-		};
-		posts.push(saved);
-		return saved;
-	};
-	const store: RoomStore = {
-		list,
-		selection: (id) => ({ rooms: list(id), current: other }),
-		history: (id) => posts.filter((p) => p.room === id),
-		lookup: (_, id) => posts.find((p) => p.id === id),
-		post: vi.fn(post),
-		active: vi.fn(),
-		select: vi.fn(),
-		create: vi.fn(),
-		rename: vi.fn(),
-		invite: vi.fn(),
-		remove: vi.fn(),
-		delete: vi.fn(),
-		revision: vi.fn(),
-		pending: vi.fn(),
-		claim: vi.fn(),
-		settle: vi.fn(),
-		outcomes: vi.fn(),
-		room_outcomes: vi.fn(),
-	};
-	const life = new AbortController();
-	const host: RoomHost = {
-		store,
-		self: () => room.members[0],
-		lifetime: () => life.signal,
-		coordinator: 'coordinator',
-		everyone: 'all',
-		retain: vi.fn(),
-		record: vi.fn(),
-		notify: vi.fn(),
-		peers: async () => room.members,
-		agents: () => [],
-		deliver: vi.fn(async () => 'Queued'),
-	};
+	const fixture = room_fixture();
 	const tools = (id: string) =>
 		plan_tools({
-			...host,
+			...fixture.host,
 			self: () => ({ id, name: 'Same', workspace: '/project' }),
 		});
-	return { room, posts, store, host, tools, life };
+	return { ...fixture, tools };
 }
 
 const signal = new AbortController().signal;

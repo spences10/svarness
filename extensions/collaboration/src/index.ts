@@ -8,7 +8,7 @@ import type { RoomHost, RoomRecord } from './types.ts';
 const room_command_info = {
 	name: 'room',
 	description:
-		'Manage rooms, follow live threads, share a plan or send to @name or @all',
+		'Open the channel · list to manage · post quietly · @name or @all to notify · plan for tasks',
 };
 
 export default function register_collaboration(api: ExtensionApi) {
@@ -81,6 +81,7 @@ export default function register_collaboration(api: ExtensionApi) {
 	);
 	api.on_dispose(() => {
 		clearInterval(timer);
+		for (const listener of listeners) listener(undefined);
 		listeners.clear();
 		host = undefined;
 	});

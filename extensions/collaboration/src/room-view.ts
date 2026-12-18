@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import type { ChannelOutcome } from 'svarness';
+import { room_activity } from './activity.ts';
 import type {
 	RoomMember,
 	RoomParticipant,
@@ -14,8 +15,12 @@ const post_target = (post: RoomPost) =>
 		? 'Plan · ' + (post.metadata.report ?? post.metadata.kind)
 		: '@' + post.target;
 
-export function post_text(room: RoomRecord, post: RoomPost) {
-	const prefix = `[Room ${room.name} · ${post_target(post)}]`;
+export function post_text(
+	room: RoomRecord,
+	post: RoomPost,
+	target = post_target(post),
+) {
+	const prefix = `[Room ${room.name} · ${target}]`;
 
 	const reply = post.reply_to
 		? ` reply to ${compact_id(post.reply_to)}`
@@ -52,30 +57,35 @@ export function member_detail(
 export const member_label = (member: RoomMember) =>
 	`@${member.alias} · ${member_detail(member, member.alias)}`;
 
+export const room_help =
+	'/room list to manage · /room post for silent updates · /room @name to notify';
+
 export function room_roster(
 	room: RoomRecord,
 	session: string,
 	online: ReadonlyMap<string, RoomParticipant>,
 	everyone: string,
 ) {
+	const activity = room_activity(room, [], session, online);
 	return [
 		`Room: ${room.name}`,
-		...room.members.map((member) => {
+		...room.members.map((member, i) => {
 			const label = member_label(member);
 
 			if (member.id === session) return `${label} · this session`;
 
-			return `${label} · ${online.has(member.id) ? 'online' : 'offline'}`;
+			return `${label} · ${activity[i].presence}`;
 		}),
 		`@${everyone} · everyone listed above`,
-		'/room to manage · /room @name message',
+		room_help,
 	].join('\n');
 }
 
 export const room_actions = [
 	{ id: 'create', label: 'Create room' },
 	{ id: 'members', label: 'Show members' },
-	{ id: 'history', label: 'Live messages' },
+	{ id: 'history', label: 'Channel history' },
+	{ id: 'post', label: 'Post update · no notification' },
 	{ id: 'reply', label: 'Reply to a message' },
 	{ id: 'plan', label: 'Shared plan' },
 	{ id: 'plan edit', label: 'Update plan' },
@@ -113,10 +123,34 @@ export function room_menu(rooms: RoomRecord[], active?: RoomRecord) {
 	};
 }
 
+export const preview = (post: RoomPost) =>
+	post.text.split(/\r?\n/, 1)[0];
+
+export function channel_label(
+	post: RoomPost,
+	results: readonly ChannelOutcome[],
+	open: boolean,
+) {
+	const time = new Date(post.time).toTimeString().slice(0, 5);
+	return [
+		`${time} @${post.author}`,
+		open && 'Open',
+		post.reply_to && !post.metadata && 'Reply',
+		post.metadata && post_target(post),
+		results.length ? 'Addressed' : 'Passive',
+		!post.metadata && results.length > 0 && post_target(post),
+		preview(post),
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
+
 export function message_option(post: RoomPost) {
+	// Pickers cannot distinguish a passive post from a broadcast without outcomes.
+	const kind = post.metadata ? ' · ' + post_target(post) : '';
 	return {
 		id: post.id,
-		label: `@${post.author} → ${post_target(post)} · ${post.text.split('\n')[0]}`,
+		label: `@${post.author}${kind} · ${preview(post)}`,
 		description: compact_id(post.id),
 	};
 }
@@ -132,8 +166,11 @@ export function post_detail(
 		return `@${member?.alias ?? compact_id(recipient)}: ${state}`;
 	});
 
+	const target =
+		post.metadata || results.length ? post_target(post) : 'Passive';
 	return [
-		compact_id(post.id) + ' · ' + post_text(room, post),
+		new Date(post.time).toLocaleString(),
+		compact_id(post.id) + ' · ' + post_text(room, post, target),
 		...outcomes,
 	]
 		.filter(Boolean)
