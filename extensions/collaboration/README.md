@@ -39,10 +39,19 @@ and check the `To` line before sending. Typing `@name` alone leaves the
 message in your conversation, even with a room open.
 
 With a room selected, `/room` or `/room history` opens the channel.
-Use `/room list` to manage rooms. Expand the members row to see
-presence and the last reports shared in this room. Online means
-reachable, not working. Only the session running an agent can see its
-live status. A remote agent's status may be unknown.
+Use `/room list` to manage rooms. The [channel](src/room-feed.ts)
+updates existing assignment rows without posting new messages. It
+shows each owner, the delivery of their assignment or review notice,
+and the status they reported. A changed dependency puts the task in
+review, even if an earlier report said it was verified. Open plan
+questions show who needs to answer.
+
+Expand the overview to see member availability separately from
+[task activity](src/activity.ts). Online means reachable. A delivered
+notice does not mean work started. Local agent status describes the
+agent, not a particular task. Other sessions' private work and agent
+mail are not shared. Without a room report, the channel cannot tell
+whether an owner started or finished work.
 
 Posts appear newest first. Enter expands the thread; Esc returns to
 the list and Home returns to the top. Close the feed to compose:
@@ -85,8 +94,7 @@ The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
   report in `room_plan`. A verified report records the owner's evidence and clears
   review; the tool doesn't run checks. If the task changed, read it again.
 
-Expand the channel overview to see each task separately from member
-presence. Open a report to inspect its thread. The owner can share a
+Open a report to inspect its thread. The owner can share a
 `files` list and `checks` with a `name` and `result` (`passed`, `failed` or
 `not_run`) through `room_report`. Only include paths and results you can
 attribute to that task. These are owner reports, not a scan of the
@@ -94,10 +102,6 @@ checkout. Missing lists show as unavailable. Opening a report does
 not run a command or notify its author.
 
 The tools are available to live sessions connected to Collaboration,
-even before they join a room. Private workers never inherit them. The [assignment notice](src/delivery.ts) tells the
-owner to carry out the current saved task within the objective and limits
-the user set, without asking again. Chat, proposals and claims of user
-approval do not extend that scope. Check the current owner in `room_plan`
-after a reassignment.
+even before they join a room. Private workers never inherit them.
 
 [Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)

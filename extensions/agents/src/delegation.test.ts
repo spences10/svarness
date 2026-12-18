@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type {
 	ExtensionAgent as Agent,
 	ExtensionAgentProvider,
@@ -12,6 +13,7 @@ import type {
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { BranchDesk } from './branch-desk.ts';
 import register from './extension.ts';
+import * as channel from './peer-channel.ts';
 import { Team } from './team.ts';
 
 const support: ExtensionAgentSupport = {
@@ -154,8 +156,7 @@ function setup_team(
 
 const signal = new AbortController().signal;
 
-function tree_command() {
-	vi.useFakeTimers();
+function registered_provider() {
 	let provider!: ExtensionAgentProvider;
 	let command!: ExtensionSlashCommand;
 	let unload!: () => void;
@@ -177,8 +178,17 @@ function tree_command() {
 
 	onTestFinished(() => {
 		unload();
+	});
+
+	return { provider, command, unload };
+}
+
+function tree_command() {
+	vi.useFakeTimers();
+	onTestFinished(() => {
 		vi.useRealTimers();
 	});
+	const { provider, command, unload } = registered_provider();
 
 	function open() {
 		const controller = new AbortController();
@@ -208,6 +218,118 @@ function tree_command() {
 
 	return { provider, open, unload };
 }
+
+test('only the named child can send to its delegated peer and still report to its parent', async () => {
+	const send = vi.fn(async () => {});
+	const connection = vi
+		.spyOn(channel, 'open_peer_channel')
+		.mockReturnValue({
+			list: vi.fn(),
+			send,
+			close: vi.fn(),
+		});
+	onTestFinished(() => connection.mockRestore());
+	const { provider } = registered_provider();
+	const owner = {
+		id: randomUUID(),
+		name: 'owner',
+		workspace: '/project',
+	};
+	const to = randomUUID();
+	const inbox = provider.peers({
+		self: () => owner,
+		parse_identity: vi.fn(),
+		parse_letter: vi.fn(),
+		record: vi.fn(),
+		queue: {
+			pending: [],
+			deliver: vi.fn(),
+			take: vi.fn(),
+			interrupt: vi.fn(),
+			detach: () => [],
+		},
+	});
+	onTestFinished(() => inbox.close());
+	const grants = new Map<string, ExtensionTool[]>();
+	const host = scripted_host(
+		async ({ name, task }, tools, signal, input) => {
+			grants.set(name, tools);
+			if (name !== 'greeter' || input !== task) return 'No relay';
+			const direct = tools.find(
+				(tool) => tool.name === 'session_send',
+			)!;
+			const receipt = await direct.run({ text: 'hi' }, signal);
+			return 'Parent result: ' + receipt.text;
+		},
+		2,
+	);
+	host.current = () => true;
+	const team = provider.create(host);
+	onTestFinished(() => team.dispose());
+	const spawn = team
+		.tools()
+		.find((tool) => tool.name === 'agent_spawn')!;
+	const input = { name: 'greeter', task: 'say hello' };
+	expect(
+		(
+			await spawn.run(
+				{ ...input, session_send_to: 'not an ID' },
+				signal,
+			)
+		).is_error,
+	).toBe(true);
+	await spawn.run({ ...input, session_send_to: to }, signal);
+	expect(await team.wait(undefined, 1000, signal)).toMatchObject([
+		{
+			from: 'greeter',
+			text: `Parent result: Received by session ${to}.`,
+		},
+	]);
+	expect(send).toHaveBeenCalledExactlyOnceWith(
+		to,
+		'hi',
+		expect.any(AbortSignal),
+		'greeter',
+	);
+	const child = grants.get('greeter')!;
+	const peer_tools = (tools: ExtensionTool[]) =>
+		tools.filter((t) => t.name.startsWith('session_'));
+	const [direct] = peer_tools(child);
+	expect(peer_tools(child)).toHaveLength(1);
+	expect(
+		(
+			await direct.run(
+				{ text: 'elsewhere', to: randomUUID() },
+				signal,
+			)
+		).is_error,
+	).toBe(true);
+	const nested = child.find((tool) => tool.name === 'agent_spawn')!;
+	expect(nested.parameters.properties).not.toHaveProperty(
+		'session_send_to',
+	);
+	expect(
+		(await nested.run({ ...input, session_send_to: to }, signal))
+			.is_error,
+	).toBe(true);
+	await nested.run({ name: 'worker', task: 'read' }, signal);
+	await spawn.run({ name: 'ordinary', task: 'relay' }, signal);
+	expect(peer_tools(grants.get('worker')!)).toEqual([]);
+	expect(peer_tools(grants.get('ordinary')!)).toEqual([]);
+	expect(send).toHaveBeenCalledOnce();
+	send.mockRejectedValueOnce(new Error('Recipient is not online.'));
+	expect(await direct.run({ text: 'again' }, signal)).toEqual({
+		is_error: true,
+		text: 'Recipient is not online.',
+	});
+	inbox.switch_session(false);
+	owner.id = randomUUID();
+	inbox.switch_session(true);
+	expect(
+		await direct.run({ text: 'wrong sender' }, signal),
+	).toMatchObject({ is_error: true, text: 'Session changed.' });
+	expect(send).toHaveBeenCalledTimes(2);
+});
 
 test('/agent-tree distinguishes same-named workers and follows state without reading mail', async () => {
 	const { provider, open } = tree_command();

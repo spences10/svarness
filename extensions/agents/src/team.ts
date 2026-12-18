@@ -5,6 +5,7 @@ import type {
 	AgentWorkspace,
 	ExtensionAgentHost,
 	ExtensionAgentSupport,
+	ExtensionTool,
 	Mail,
 	Post,
 } from 'svarness';
@@ -30,6 +31,7 @@ export class Team {
 	readonly #prefix: string;
 	#closing?: Promise<void>;
 	on_dispose?: () => void;
+	delegate?: (agent: string, to: string) => ExtensionTool;
 
 	get managed() {
 		return !!this.#manager;
@@ -146,11 +148,15 @@ export class Team {
 		return this.#add(spec);
 	}
 
-	async open(spec: AgentSpec, signal?: AbortSignal): Promise<Agent> {
+	async open(
+		spec: AgentSpec,
+		signal?: AbortSignal,
+		send?: ExtensionTool,
+	): Promise<Agent> {
 		signal?.throwIfAborted();
 		const place = spec.workspace ?? 'here';
 
-		if (place === 'here') return this.#add(spec);
+		if (place === 'here') return this.#add(spec, undefined, send);
 		const opener = this.#opener(place);
 		this.#check(spec);
 		const name = spec.name.trim();
@@ -163,7 +169,7 @@ export class Team {
 			workspace = await opener(this.#prefix + name);
 			controller.signal.throwIfAborted();
 			signal?.throwIfAborted();
-			return this.#add(spec, workspace);
+			return this.#add(spec, workspace, send);
 		} catch (error) {
 			await workspace?.close().catch(() => {});
 			throw error;
@@ -213,13 +219,21 @@ export class Team {
 			throw new Error(`There is already an agent named ${name}.`);
 	}
 
-	#add(spec: AgentSpec, workspace?: AgentWorkspace): Agent {
+	#add(
+		spec: AgentSpec,
+		workspace?: AgentWorkspace,
+		send?: ExtensionTool,
+	): Agent {
 		this.#check(spec);
 		const name = spec.name.trim();
 
+		const tools = this.child_tools(name);
+
+		if (send) tools.push(send);
+
 		const agent = this.#options.create(
 			{ ...spec, name },
-			this.child_tools(name),
+			tools,
 			workspace,
 			(host) => {
 				const workers = new Team(host, this.support, {

@@ -1,5 +1,5 @@
 import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
-import { assignment_guidance, publish_plan } from './delivery.ts';
+import { publish_plan } from './delivery.ts';
 import {
 	decision_change,
 	goal_change,
@@ -262,8 +262,7 @@ const plan_definitions: RoomToolDefinition[] = [
 	{
 		name: 'room_plan',
 		description:
-			'List your rooms, or supply a room ID for its shared plan, owners, dependencies and changes requiring review. Add an item ID for history and proposals. ' +
-			assignment_guidance,
+			'List your rooms, or supply a room ID for its shared plan, owners, dependencies and changes requiring review. Add an item ID for history and proposals.',
 		parameters: {
 			type: 'object',
 			properties: {

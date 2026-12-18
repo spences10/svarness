@@ -1,3 +1,4 @@
+import type { ChannelOutcome } from 'svarness';
 import type { PlanItem, room_plan } from './plan.ts';
 import type {
 	RoomMember,
@@ -17,6 +18,8 @@ export type MemberActivity = Pick<
 export type TaskActivity = {
 	task: PlanItem;
 	owner?: RoomMember;
+	status: 'assigned' | 'review' | NonNullable<PlanItem['report']>;
+	delivery?: ChannelOutcome['state'];
 	review?: RoomPost;
 	decisions: PlanItem[];
 };
@@ -47,6 +50,7 @@ function linked_decisions(
 export function task_activity(
 	room: RoomRecord,
 	{ items, review }: ReturnType<typeof room_plan>,
+	outcomes?: ReadonlyMap<string, readonly ChannelOutcome[]>,
 ) {
 	const members = new Map(
 		room.members.map((member) => [member.id, member]),
@@ -58,10 +62,21 @@ export function task_activity(
 		if (task.kind !== 'task' || task.latest.room !== room.id)
 			continue;
 
+		const reason = review.get(task.id);
+		const owner = task.owner ? members.get(task.owner) : undefined;
+		// A report's delivery is to its reader, not to the task owner.
+		const notice = reason ?? task.latest;
+		const delivery = outcomes
+			?.get(notice.id)
+			?.find((o) => o.recipient === owner?.id);
 		tasks.set(task.id, {
 			task,
-			owner: task.owner ? members.get(task.owner) : undefined,
-			review: review.get(task.id),
+			owner,
+			status: reason
+				? 'review'
+				: (task.last_report?.metadata?.report ?? 'assigned'),
+			delivery: delivery?.state,
+			review: reason,
 			decisions: linked_decisions(task, items),
 		});
 	}

@@ -8,8 +8,8 @@ import { room_plan } from './plan.ts';
 import {
 	channel_label,
 	compact_id,
-	message_option,
 	post_detail,
+	question_label,
 	room_help,
 	task_summary,
 } from './room-view.ts';
@@ -80,19 +80,34 @@ function overview(
 			.join(' · ');
 	});
 
-	if (tasks.size) {
-		detail.push('', 'Tasks · shared reports only');
-		for (const activity of tasks.values())
-			detail.push(task_summary(activity, 'overview'));
-	}
+	const summary: string[] = [];
+	detail.push(
+		'',
+		'Online means reachable. Only room posts and reports show work.',
+	);
 	if (open.length) {
 		detail.push('', 'Open questions');
-		for (const post of open) detail.push(message_option(post).label);
+		for (const post of open) detail.push(question_label(room, post));
 	}
+	if (tasks.size) {
+		detail.push('', 'Tasks · shared reports only');
+		const counts = new Map<string, number>();
+		for (const activity of tasks.values()) {
+			const { status } = activity;
+			counts.set(status, (counts.get(status) ?? 0) + 1);
+			detail.push(task_summary(activity, 'overview'));
+		}
+		for (const [state, count] of counts)
+			summary.push(count + ' ' + state);
+	}
+	summary.push(
+		online.length + '/' + members.length + ' online',
+		'Open questions: ' + open.length,
+	);
 	detail.push('', room_help, '/room reply to notify the author');
 	return {
 		id: 'members:' + room.id,
-		label: `${online.length}/${members.length} online · Open questions: ${open.length} · Tasks: ${tasks.size}`,
+		label: summary.join(' · '),
 		detail: detail.join('\n'),
 	};
 }
@@ -112,7 +127,7 @@ export function room_feed(
 			const posts = store.history(current.id);
 			const outcomes = store.room_outcomes(current.id);
 			const plan = room_plan(posts);
-			const tasks = task_activity(current, plan);
+			const tasks = task_activity(current, plan, outcomes);
 			const answered = new Set(posts.map((post) => post.reply_to));
 			const open = new Set(
 				posts.filter((post) =>
@@ -149,9 +164,11 @@ export function room_feed(
 			const rows = posts.toReversed().map((post) => ({
 				id: post.id,
 				label: channel_label(
+					current,
 					post,
 					outcomes.get(post.id) ?? [],
 					open.has(post),
+					tasks.get(post.metadata?.item ?? post.id),
 				),
 				detail: details.get(post.id)!,
 			}));

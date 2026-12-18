@@ -128,15 +128,41 @@ export function room_menu(rooms: RoomRecord[], active?: RoomRecord) {
 export const preview = (post: RoomPost) =>
 	post.text.split(/\r?\n/, 1)[0];
 
+function owner_label(owner: RoomMember | undefined, id?: string) {
+	if (owner) return '@' + owner.alias;
+	return id ? 'Former member ' + compact_id(id) : 'Unassigned';
+}
+
+export function question_label(room: RoomRecord, post: RoomPost) {
+	const id = post.metadata?.owner;
+	if (!id) return message_option(post).label;
+	const owner = room.members.find((member) => member.id === id);
+	return owner_label(owner, id) + ' · ' + preview(post);
+}
+
+function assignment_label({
+	task,
+	owner,
+	status,
+	delivery,
+}: TaskActivity) {
+	return [
+		owner_label(owner, task.owner),
+		status,
+		delivery &&
+			(status === 'assigned' || status === 'review') &&
+			'notice ' + delivery,
+		preview(task.latest),
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
+
 export function task_summary(
-	{ task, owner, review, decisions }: TaskActivity,
+	{ task, owner, review, decisions, delivery }: TaskActivity,
 	view: 'overview' | 'thread',
 ) {
-	const name = owner
-		? '@' + owner.alias
-		: task.owner
-			? 'Former member ' + compact_id(task.owner)
-			: 'Unassigned';
+	const name = owner_label(owner, task.owner);
 	const report = task.last_report;
 	const lines = [
 		`Task ${compact_id(task.id)} · Owner: ${name} · ` +
@@ -158,6 +184,10 @@ export function task_summary(
 					: compact_id(report.id)),
 		);
 	} else lines.push('No shared report for this assignment');
+	if (delivery)
+		lines.push(
+			(review ? 'Review' : 'Assignment') + ' delivery: ' + delivery,
+		);
 	if (view === 'thread')
 		for (const decision of decisions)
 			lines.push(
@@ -167,17 +197,33 @@ export function task_summary(
 }
 
 export function channel_label(
+	room: RoomRecord,
 	post: RoomPost,
 	results: readonly ChannelOutcome[],
 	open: boolean,
+	activity?: TaskActivity,
 ) {
 	const time = new Date(post.time).toTimeString().slice(0, 5);
+	// Refresh the current assignment in place, leaving older versions as posted.
+	if (activity?.task.latest.id === post.id)
+		return assignment_label(activity) + ' · ' + time;
+	if (open && post.metadata?.owner)
+		return 'Open · ' + question_label(room, post) + ' · ' + time;
+	const delivery = results.length ? 'Addressed' : 'Passive';
+	if (post.metadata?.report)
+		return [
+			'@' + post.author,
+			post.metadata.report,
+			delivery,
+			preview(post),
+			time,
+		].join(' · ');
 	return [
 		`${time} @${post.author}`,
 		open && 'Open',
 		post.reply_to && !post.metadata && 'Reply',
 		post.metadata && post_target(post),
-		results.length ? 'Addressed' : 'Passive',
+		delivery,
 		!post.metadata && results.length > 0 && post_target(post),
 		preview(post),
 	]
@@ -203,7 +249,7 @@ export function post_detail(
 	const outcomes = results.map(({ recipient, state }) => {
 		const member = room.members.find((item) => item.id === recipient);
 
-		return `Delivery · @${member?.alias ?? compact_id(recipient)}: ${state}`;
+		return `Delivery · ${owner_label(member, recipient)}: ${state}`;
 	});
 
 	const target =
