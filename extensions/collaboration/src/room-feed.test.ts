@@ -1,5 +1,6 @@
 import type { ChannelOutcome, ExtensionFeedRow } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
+import { plan_tools } from './plan-tools.ts';
 import { shared_report } from './report.ts';
 import { room_feed, type RoomWatch } from './room-feed.ts';
 import { room_fixture } from './room-fixture.ts';
@@ -77,6 +78,98 @@ test('presence refreshes without posts and closes on a room switch', () => {
 	expect(view.stop).toHaveBeenCalledOnce();
 });
 
+test('two assignments show delivery and reports without extra posts or inbox reads', async () => {
+	const { host, room, live, outcomes, posts, read } = channel();
+	const { store } = host;
+	const [, assign] = plan_tools(host);
+	const signal = host.lifetime();
+	const [, api, client] = room.members;
+	for (const owner of [api, client]) {
+		const saved = await assign.run(
+			{
+				room: room.id,
+				owner: owner.id,
+				task: 'Check ' + owner.alias,
+			},
+			signal,
+		);
+		expect(saved.is_error).toBeFalsy();
+	}
+	const [first, second] = posts;
+	outcomes.set(first.id, [
+		{ recipient: client.id, state: 'failed' },
+		{ recipient: api.id, state: 'pending' },
+	]);
+	outcomes.set(second.id, [
+		{ recipient: client.id, state: 'queued' },
+	]);
+	live.set(client.id, { ...client, name: 'Private title' });
+	const [summary, docs, backend] = read()!;
+	expect(summary.label).toContain('2 assigned · 2/3 online');
+	expect(docs.label).toContain('@client · assigned · notice queued');
+	expect(backend.label).toContain('@api · assigned · notice pending');
+	live.set(api.id, api);
+	outcomes.set(first.id, [{ recipient: api.id, state: 'delivered' }]);
+	expect(read()![2].label).toContain(
+		'@api · assigned · notice delivered',
+	);
+	const [, , report] = plan_tools({ ...host, self: () => api });
+	const result = await report.run(
+		{
+			room: room.id,
+			task: first.id,
+			version: first.id,
+			status: 'blocked',
+			summary: 'Need a decision',
+		},
+		signal,
+	);
+	expect(result.is_error).toBeFalsy();
+	posts.push({
+		...first,
+		room: 'two',
+		id: 'elsewhere',
+		text: 'Other room',
+	});
+	const updated = read()!;
+	expect(updated.map((row) => row.id)).toEqual([
+		summary.id,
+		posts[2].id,
+		docs.id,
+		backend.id,
+	]);
+	expect(updated[0].label).toContain('1 blocked');
+	expect(updated[3].label).toContain('@api · blocked · Check api');
+	expect(updated[2].label).toBe(docs.label);
+	expect(JSON.stringify(updated)).not.toMatch(
+		/Private title|Other room/,
+	);
+	expect(read()).toEqual(updated);
+	expect(store.post).toHaveBeenCalledTimes(3);
+	expect(store.pending).not.toHaveBeenCalled();
+	expect(store.claim).not.toHaveBeenCalled();
+	expect(host.deliver).toHaveBeenCalledTimes(2);
+});
+
+test('removal and a reused alias do not transfer work or delivery to the replacement', () => {
+	const { post, posts, room, read, outcomes } = channel();
+	posts.push({
+		...post('job', 'Review'),
+		metadata: { kind: 'task', owner: 'api', depends: [] },
+	});
+	outcomes.set('job', [{ recipient: 'api', state: 'queued' }]);
+	room.members[1] = { ...room.members[1], id: 'new' };
+	const [overview, task] = read()!;
+	expect(task.label).toContain('Former member api');
+	expect(task.label).not.toContain('@api');
+	expect(task.detail).toContain(
+		'Delivery · Former member api: queued',
+	);
+	expect(overview.detail).not.toContain(
+		'Assignment delivery: queued',
+	);
+});
+
 test('newest posts keep their IDs and linked threads grow across unrelated broadcasts', () => {
 	const { post, posts, outcomes, read } = channel();
 	posts.push(
@@ -113,14 +206,14 @@ test('a proposal leaves the shared question open until the saved decision', () =
 	posts.push(
 		{
 			...post('q', 'Choose a date'),
-			metadata: { kind: 'question', depends: [] },
+			metadata: { kind: 'question', owner: 'api', depends: [] },
 		},
 		post('proposal', 'Tuesday', 'q'),
 	);
 	const [members, proposal, question] = read()!;
-	expect(members.detail).toContain('Choose a date');
+	expect(members.detail).toContain('@api · Choose a date');
+	expect(question.label).toContain('Open · @api · Choose a date');
 	expect(proposal.label).toContain('Reply');
-	expect(question.label).toContain('Open');
 	posts.push({
 		...post('choice', 'Tuesday', 'proposal'),
 		metadata: { kind: 'decision', item: 'q', depends: [] },
@@ -173,7 +266,7 @@ test('only a directed report displays a recipient and the overview follows the l
 });
 
 test('a changed decision marks the prior verification for review without losing its evidence', () => {
-	const { post, posts, read } = channel();
+	const { post, posts, read, outcomes } = channel();
 	posts.push(
 		{
 			...post('format', 'Which format?'),
@@ -199,13 +292,22 @@ test('a changed decision marks the prior verification for review without losing 
 			},
 		},
 	);
-	const [, before] = read()!;
+	outcomes.set('task', [{ recipient: 'api', state: 'delivered' }]);
+	const [initial, before, original] = read()!;
+	expect(initial.label).toContain('1 verified');
+	expect(original.label).toMatch(/^@api · verified/);
+	expect(before.label).toMatch(/^@api · verified/);
 	posts.push({
 		...post('choice', 'Use JSON', 'format'),
 		metadata: { kind: 'decision', item: 'format', depends: [] },
 	});
+	outcomes.set('choice', [{ recipient: 'api', state: 'pending' }]);
 	const [overview, , report, task] = read()!;
 	expect(report.id).toBe(before.id);
+	expect(overview.label).toContain('1 review');
+	expect(overview.label).not.toContain('verified');
+	expect(task.label).toContain('@api · review · notice pending');
+	expect(overview.detail).toContain('Review delivery: pending');
 	expect(report.detail).toBe(task.detail);
 	expect(report.detail).toContain(
 		'Task task · Owner: @api · Version: choice',
