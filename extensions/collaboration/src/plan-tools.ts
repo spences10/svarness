@@ -21,11 +21,13 @@ import {
 	type RoomHost,
 	type RoomRecord,
 } from './types.ts';
+import type { ActivityReference } from './worker-activity.ts';
 
 function inspect_plan(
 	host: RoomHost,
 	room: RoomRecord,
 	item?: string,
+	reference?: ActivityReference,
 ) {
 	const posts = host.store.history(room.id);
 	const { items, review } = room_plan(posts);
@@ -61,6 +63,7 @@ function inspect_plan(
 			owner: found.owner,
 			current: found.latest.id,
 			version: found.version,
+			activity_ref: reference?.(host, found),
 			history,
 			review: review.get(item),
 		};
@@ -96,6 +99,8 @@ function read_room_plan(
 	host: RoomHost,
 	session: string,
 	args: ExtensionJsonObject,
+	_signal: AbortSignal,
+	reference?: ActivityReference,
 ) {
 	if (args.room === undefined && args.item === undefined) {
 		const { current, rooms } = host.store.selection(session);
@@ -112,7 +117,7 @@ function read_room_plan(
 	const room = member_room(host, session, args.room);
 	if (args.item !== undefined && typeof args.item !== 'string')
 		throw new Error('Use a plan item ID.');
-	return inspect_plan(host, room, args.item);
+	return inspect_plan(host, room, args.item, reference);
 }
 
 function member_id(room: RoomRecord, value: unknown) {
@@ -262,7 +267,7 @@ const plan_definitions: RoomToolDefinition[] = [
 	{
 		name: 'room_plan',
 		description:
-			'List your rooms, or supply a room ID for its shared plan, owners, dependencies and changes requiring review. Add an item ID for history and proposals.',
+			'List your rooms, or supply a room ID for its shared plan, owners, dependencies and changes requiring review. Add an item ID for history and proposals. On your own task, optionally pass the returned activity_ref to agent_spawn to share only worker start and outcome in this thread.',
 		parameters: {
 			type: 'object',
 			properties: {
@@ -351,7 +356,10 @@ export const plan_tool_names = plan_definitions.map(
 	(tool) => tool.name,
 );
 
-export function plan_tools(host: RoomHost): ExtensionTool[] {
+export function plan_tools(
+	host: RoomHost,
+	reference?: ActivityReference,
+): ExtensionTool[] {
 	const session = host.self().id;
 	const lifetime = host.lifetime();
 	if (lifetime.aborted) return [];
@@ -367,7 +375,7 @@ export function plan_tools(host: RoomHost): ExtensionTool[] {
 					throw new Error('Session changed.');
 				return {
 					text: JSON.stringify(
-						await run(host, session, args, active),
+						await run(host, session, args, active, reference),
 					),
 				};
 			} catch (error) {

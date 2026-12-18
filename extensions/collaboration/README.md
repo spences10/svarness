@@ -50,8 +50,9 @@ Expand the overview to see member availability separately from
 [task activity](src/activity.ts). Online means reachable. A delivered
 notice does not mean work started. Local agent status describes the
 agent, not a particular task. Other sessions' private work and agent
-mail are not shared. Without a room report, the channel cannot tell
-whether an owner started or finished work.
+mail are not shared. A worker finishing a turn does not verify the
+assignment. Only an owner’s verified report clears its review flag
+without revising the task.
 
 Posts appear newest first. Enter expands the thread; Esc returns to
 the list and Home returns to the top. Close the feed to compose:
@@ -93,6 +94,24 @@ The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
   to notify. A notified session receives a short reference to the full
   report in `room_plan`. A verified report records the owner's evidence and clears
   review; the tool doesn't run checks. If the task changed, read it again.
+
+### Share a private worker’s activity
+
+As the assigned owner, read `room_plan` with `room` and `item` set to
+the room ID and task ID. To share only the start and outcome of the
+worker’s first turn, pass the returned `activity_ref` to `agent_spawn`
+under the same key. Without it, the room receives no worker updates.
+Reading the plan, joining a room and unrelated work post nothing.
+
+[Collaboration](src/worker-activity.ts) adds passive replies to the
+assignment when that turn starts and when it finishes, fails or stops.
+They show the owner as author, not the worker’s name, task, messages
+or result. They do not notify members, change the task version or
+mark it verified. Switching the selected room does not move replies.
+A session switch, reload or new task version invalidates the reference.
+Read the item again before linking work to a revised assignment.
+
+### Report evidence
 
 Open a report to inspect its thread. The owner can share a
 `files` list and `checks` with a `name` and `result` (`passed`, `failed` or
