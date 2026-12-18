@@ -1,3 +1,4 @@
+import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { receive_pending, send_room } from './delivery.ts';
 import { plan_tools } from './plan-tools.ts';
@@ -16,6 +17,12 @@ function plan_fixture() {
 }
 
 const signal = new AbortController().signal;
+
+async function run(tool: ExtensionTool, args: ExtensionJsonObject) {
+	const result = await tool.run(args, signal);
+	expect(result.is_error, result.text).toBeFalsy();
+	return JSON.parse(result.text);
+}
 
 test('inspection follows the saved decision, not a proposal, without selecting the room or draining mail', async () => {
 	const { room, store, tools, posts, host, life } = plan_fixture();
@@ -285,39 +292,81 @@ test('a directed session notice points to the full report without repeating the 
 	});
 });
 
-test('another task can progress independently but a changed decision invalidates an old report', async () => {
-	const { tools, room, posts, store } = plan_fixture();
-	const [, assign] = tools('lead');
-	const [read, , report] = tools('client');
-	const decision = store.post(room.id, 'lead', 'decision', 'v1', [], {
-		update: { change: { kind: 'decision', depends: [] } },
+test('the shared goal is versioned, and questions require a room owner', async () => {
+	const { tools, room, posts } = plan_fixture();
+	const [read, assign, , update] = tools('lead');
+	const input = { room: room.id, kind: 'goal', text: 'Ship' };
+	const first = await run(update, input);
+	expect(first.item).toBe(first.version);
+	const task = await run(assign, {
+		room: room.id,
+		owner: 'api',
+		task: 'Review',
 	});
-	const api = JSON.parse(
-		(
-			await assign.run(
-				{
-					room: room.id,
-					owner: 'api',
-					task: 'API',
-					depends: [decision.id],
-				},
-				signal,
-			)
-		).text,
-	);
-	const client = JSON.parse(
-		(
-			await assign.run(
-				{
-					room: room.id,
-					owner: 'client',
-					task: 'Docs',
-					depends: [api.task],
-				},
-				signal,
-			)
-		).text,
-	);
+	const revision = {
+		...input,
+		item: first.item,
+		version: first.version,
+		text: 'Ship v2',
+	};
+	const changed = await run(update, revision);
+	expect(changed.item).toBe(first.item);
+	expect(changed.version).not.toBe(first.version);
+	const plan = await run(read, { room: room.id });
+	expect(plan.items).toMatchObject([
+		{ kind: 'goal', text: revision.text },
+		{ id: task.task, review: { id: changed.version } },
+	]);
+	for (const invalid of [
+		input,
+		revision,
+		{ ...input, kind: 'question', owner: 'stranger' },
+		{
+			...input,
+			kind: 'decision',
+			item: task.task,
+			version: changed.version,
+		},
+	])
+		expect((await update.run(invalid, signal)).is_error).toBe(true);
+	expect(posts).toHaveLength(3);
+});
+
+test('a revised decision flags direct and indirect dependents and invalidates old reports', async () => {
+	const { tools, room, posts, store, host } = plan_fixture();
+	const [, assign, , update] = tools('lead');
+	const [read, , report] = tools('client');
+	const question = await run(update, {
+		room: room.id,
+		kind: 'question',
+		text: 'Which API?',
+		owner: 'api',
+	});
+	const resolve = {
+		room: room.id,
+		kind: 'decision',
+		text: 'v1',
+		item: question.item,
+		version: question.version,
+	};
+	const decision = await run(update, resolve);
+	expect(decision).toMatchObject({
+		item: question.item,
+		owner: 'api',
+	});
+	expect(posts.at(-1)?.reply_to).toBe(question.version);
+	const api = await run(assign, {
+		room: room.id,
+		owner: 'api',
+		task: 'API',
+		depends: [decision.item],
+	});
+	const client = await run(assign, {
+		room: room.id,
+		owner: 'client',
+		task: 'Docs',
+		depends: [api.task],
+	});
 	const input = {
 		room: room.id,
 		status: 'verified',
@@ -334,22 +383,37 @@ test('another task can progress independently but a changed decision invalidates
 		task: client.task,
 		version: client.version,
 	};
-	expect((await report.run(checked, signal)).is_error).toBeFalsy();
-	const revised = store.post(room.id, 'lead', 'decision', 'v2', [], {
-		update: {
-			base: posts.at(-1)!.id,
-			change: { kind: 'decision', item: decision.id, depends: [] },
-		},
+	const verified = await report.run(checked, signal);
+	expect(verified.is_error).toBeFalsy();
+	const unrelated = await run(assign, {
+		room: room.id,
+		owner: 'client',
+		task: 'Independent',
 	});
-	const current = JSON.parse(
-		(await read.run({ room: room.id, item: client.task }, signal))
-			.text,
-	);
-	expect(current.review.id).toBe(revised.id);
+	vi.mocked(host.deliver).mockClear();
+	const revised = await run(update, {
+		...resolve,
+		version: decision.version,
+		text: 'v2',
+	});
+	expect(revised.item).toBe(question.item);
+	expect(posts.at(-1)?.reply_to).toBe(decision.version);
+	expect(
+		vi.mocked(host.deliver).mock.calls.map(([member]) => member.id),
+	).toEqual(['api', 'client']);
+	expect((await update.run(resolve, signal)).is_error).toBe(true);
+	const inspect = (item: string) =>
+		run(read, { room: room.id, item });
+	expect((await inspect(api.task)).review.id).toBe(revised.version);
+	const independent = await inspect(unrelated.task);
+	expect(independent.version).toBe(unrelated.version);
+	expect(independent.review).toBeUndefined();
+	const current = await inspect(client.task);
+	expect(current.review.id).toBe(revised.version);
 	expect(
 		(
 			await report.run(
-				{ ...checked, version: posts.at(-2)!.id },
+				{ ...checked, version: JSON.parse(verified.text).version },
 				signal,
 			)
 		).is_error,
@@ -363,8 +427,10 @@ test('another task can progress independently but a changed decision invalidates
 		signal,
 	);
 	expect(renewed.is_error).toBeFalsy();
+	expect((await inspect(client.task)).review).toBeUndefined();
+	expect((await inspect(api.task)).review.id).toBe(revised.version);
 	expect(plan_rows(room, posts)[2].label).toContain('verified');
-	expect(posts.at(-1)!.metadata?.based_on).toBe(revised.id);
+	expect(posts.at(-1)!.metadata?.based_on).toBe(revised.version);
 	store.post(room.id, 'lead', 'task', 'Reassigned', [], {
 		update: {
 			base: posts.at(-1)!.id,

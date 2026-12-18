@@ -59,7 +59,7 @@ the list and Home returns to the top. Close the feed to compose:
 You can start without a room. For example:
 
 > Create a release room and invite the open backend and frontend
-> sessions. Assign the
+> sessions. Set the goal to check the release contract. Assign the
 > API check to backend and the client review to frontend, with the
 > API task as a dependency. Collect both owners' findings and evidence.
 
@@ -70,6 +70,9 @@ The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
 - `room_invite` lists candidates for a room or invites one by its full ID.
   It can recruit an existing live session or a local agent. It doesn't
   start another terminal session or wake a member just for joining.
+- `room_update` sets a goal, opens a question with an owner, or records
+  a decision. To revise a goal or decision, use the item's current ID
+  and version from `room_plan`. Changes flag affected tasks for review.
 - `room_plan` lists rooms, reads one by ID, or follows an item's history.
   Reading doesn't select a room or consume messages.
 - `room_assign` creates a task and notifies the assigned member. A dependency

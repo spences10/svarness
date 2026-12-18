@@ -1,5 +1,10 @@
 import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
 import { assignment_guidance, publish_plan } from './delivery.ts';
+import {
+	decision_change,
+	goal_change,
+	question_change,
+} from './plan-change.ts';
 import { room_plan } from './plan.ts';
 import { recruitment_definitions } from './recruitment.ts';
 import {
@@ -113,6 +118,54 @@ function member_id(room: RoomRecord, value: unknown) {
 	if (!room.members.some((m) => m.id === value))
 		throw new Error('Use the current member ID from room_plan.');
 	return required_text(value, 'member ID');
+}
+
+async function update_plan(
+	host: RoomHost,
+	session: string,
+	args: ExtensionJsonObject,
+	signal: AbortSignal,
+) {
+	const room = member_room(host, session, args.room);
+	const plan = room_plan(host.store.history(room.id));
+	const text = required_text(args.text, 'plan text');
+	let change: PlanChange;
+	switch (args.kind) {
+		case 'goal':
+			change = goal_change(plan.items);
+			break;
+		case 'question':
+			change = question_change(member_id(room, args.owner));
+			break;
+		case 'decision':
+			change = decision_change(
+				plan.items.get(required_text(args.item, 'item ID')),
+			);
+			break;
+		default:
+			throw new Error('Choose goal, question or decision.');
+	}
+	const previous = change.item
+		? plan.items.get(change.item)
+		: undefined;
+	if (args.item !== change.item || args.version !== previous?.version)
+		throw new Error(
+			'Check the current item and version in room_plan.',
+		);
+
+	const { post, delivery } = await publish_plan(
+		host,
+		room,
+		plan,
+		{ change, text, reply_to: previous?.latest.id },
+		signal,
+	);
+	return {
+		item: change.item ?? post.id,
+		version: post.id,
+		owner: change.owner,
+		delivery: delivery || 'Saved without notification',
+	};
 }
 
 async function assign_task(
@@ -263,6 +316,33 @@ const plan_definitions: RoomToolDefinition[] = [
 			required: ['room', 'task', 'version', 'status', 'summary'],
 		},
 		run: report_task,
+	},
+	{
+		name: 'room_update',
+		description:
+			'Set the shared goal, open an owned question, or resolve a question or revise a decision. Read room_plan first. Changes notify affected members and flag dependent tasks for review.',
+		parameters: {
+			type: 'object',
+			properties: {
+				room: room_parameter,
+				kind: {
+					type: 'string',
+					enum: ['goal', 'question', 'decision'],
+				},
+				text: field(
+					'Goal, question or decision text shared with the room.',
+				),
+				owner: field('Member ID required when opening a question.'),
+				item: field(
+					'Existing goal, question or decision ID. Omit for new goals and questions.',
+				),
+				version: field(
+					'Current item version from room_plan, required with item.',
+				),
+			},
+			required: ['room', 'kind', 'text'],
+		},
+		run: update_plan,
 	},
 	...recruitment_definitions,
 ];
