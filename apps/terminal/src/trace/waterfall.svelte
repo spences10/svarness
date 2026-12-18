@@ -87,13 +87,15 @@
 	fg={theme.muted}
 	bg={active ? theme.background : undefined}
 >
-	<Span fg={theme.accent}>{active ? '›' : ' '}</Span><Span
-		>{last ? '╰─ ' : '├─ '}</Span
-	><Span fg={span.failed ? tone : theme.text} bold={active}
-		>{label}</Span
-	><Span>{' ' + '─'.repeat(left)}</Span><Span fg={tone}
-		>{(span.ended_at === null ? '▒' : '━').repeat(size)}</Span
-	><Span>{'─'.repeat(cells - left - size)}</Span><Span fg={tone}
-		>{clip_label(metric, 8).padStart(8)}</Span
+	<Span fg={theme.accent}>{active ? '›' : ' '}</Span><Span>
+		{last ? '╰─ ' : '├─ '}
+	</Span><Span fg={span.failed ? tone : theme.text} bold={active}>
+		{label}
+	</Span><Span>{' ' + '─'.repeat(left)}</Span><Span fg={tone}>
+		{(span.ended_at === null ? '▒' : '━').repeat(size)}
+	</Span><Span>{'─'.repeat(cells - left - size)}</Span><Span
+		fg={tone}
 	>
+		{clip_label(metric, 8).padStart(8)}
+	</Span>
 </Text>

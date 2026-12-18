@@ -88,8 +88,9 @@
 											<a
 												{...props}
 												href={trace_hash({ session: s.session_id })}
-												>{s.title ?? s.session_id.slice(0, 8)}</a
 											>
+												{s.title ?? s.session_id.slice(0, 8)}
+											</a>
 										{/snippet}
 									</Trigger>
 									<Trigger payload={s.workspace}>
@@ -102,31 +103,32 @@
 													range,
 													workspace: s.workspace,
 												})}
-												>{project_label(s.workspace)}{s.model
-													? ' · ' + s.model
-													: ''}</a
 											>
+												{project_label(s.workspace)}{s.model
+													? ' · ' + s.model
+													: ''}
+											</a>
 										{/snippet}
 									</Trigger>
 								</td>
 								<td class="num">{s.turns}</td>
-								<td class={['num', { danger: s.tool_errors > 0 }]}
-									>{s.tool_errors} / {s.tool_calls}</td
-								>
-								<td class="num"
-									>{compact(s.input_tokens + s.output_tokens)}</td
-								>
+								<td class={['num', { danger: s.tool_errors > 0 }]}>
+									{s.tool_errors} / {s.tool_calls}
+								</td>
+								<td class="num">
+									{compact(s.input_tokens + s.output_tokens)}
+								</td>
 								<td class="num">{money(s.cost_usd)}</td>
-								{#if !recent}<td class="num"
-										>{duration_text(s.last_at - s.first_at)}</td
-									>{/if}
+								{#if !recent}<td class="num">
+										{duration_text(s.last_at - s.first_at)}
+									</td>{/if}
 								<Trigger
 									payload={new Date(s.last_at).toLocaleString()}
 								>
 									{#snippet child({ props })}
-										<td {...props} class="num"
-											>{ago(s.last_at, Date.now())}</td
-										>
+										<td {...props} class="num">
+											{ago(s.last_at, Date.now())}
+										</td>
 									{/snippet}
 								</Trigger>
 							</tr>

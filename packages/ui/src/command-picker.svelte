@@ -49,17 +49,18 @@
 		pre
 		fg={i === selected ? theme.accent : theme.text}
 		onclick={() => onchoose(option)}
-		>{(i === selected ? '› ' : '  ') +
+	>
+		{(i === selected ? '› ' : '  ') +
 			(grouped ? '  ' : '') +
 			check_box(checked?.get(option.id)) +
 			option.label}{option.marker
 			? ' ' + option.marker
 			: ''}{option.description
 			? ' · ' + option.description
-			: ''}{#if option.hint}<Span fg={theme.muted}
-				>{' ' + option.hint}</Span
-			>{/if}</Text
-	>
+			: ''}{#if option.hint}<Span fg={theme.muted}>
+				{' ' + option.hint}
+			</Span>{/if}
+	</Text>
 {:else}
 	<Text fg={theme.warning} content={empty} />
 {/each}

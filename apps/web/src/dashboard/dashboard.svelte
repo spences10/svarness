@@ -76,27 +76,31 @@
 		<strong class="brand">svarness</strong>
 		<a
 			href="#/observability"
-			aria-current={!route ? 'page' : undefined}>Observability</a
+			aria-current={!route ? 'page' : undefined}
 		>
+			Observability
+		</a>
 		<a
 			href="#/session"
 			aria-current={route && !route.session ? 'page' : undefined}
-			>Current session</a
 		>
+			Current session
+		</a>
 		<span class="spacer"></span>
-		{#if !connected}<span class="warning" role="status"
-				>Reconnecting…</span
-			>
-		{:else}<span class={paused ? 'warning' : 'success'} role="status"
-				>● {paused ? trace_paused_text : trace_live_text}</span
-			>{/if}
+		{#if !connected}<span class="warning" role="status">
+				Reconnecting…
+			</span>
+		{:else}<span class={paused ? 'warning' : 'success'} role="status">
+				● {paused ? trace_paused_text : trace_live_text}
+			</span>{/if}
 		<button
 			type="button"
 			onclick={toggle}
 			aria-keyshortcuts="p"
 			aria-pressed={paused}
-			>{paused ? resume_text : pause_text} <kbd>p</kbd></button
 		>
+			{paused ? resume_text : pause_text} <kbd>p</kbd>
+		</button>
 	</header>
 	{#if route}
 		{#key route.session}<TracePage

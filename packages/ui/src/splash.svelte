@@ -68,8 +68,10 @@
 				<Text pre fg={theme.muted} content={fact.label} />
 				<Text pre>
 					{#each fact.value as char, column (column)}<Span
-							fg={value_colors[column]}>{char}</Span
-						>{/each}
+							fg={value_colors[column]}
+						>
+							{char}
+						</Span>{/each}
 				</Text>
 			</Box>
 		{/each}

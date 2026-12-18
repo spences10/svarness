@@ -19,8 +19,8 @@
 	flexShrink={0}
 	backgroundColor={theme.surface}
 >
-	<Text fg={theme.accent}
-		><Span bold>{skill_loaded_text}</Span>
-		<Span fg={theme.muted}>{String(args.name ?? '')}</Span></Text
-	>
+	<Text fg={theme.accent}>
+		<Span bold>{skill_loaded_text}</Span>
+		<Span fg={theme.muted}>{String(args.name ?? '')}</Span>
+	</Text>
 </Box>

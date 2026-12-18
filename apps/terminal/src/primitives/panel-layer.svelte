@@ -46,5 +46,7 @@
 	height="100%"
 	alignItems="center"
 	justifyContent="center"
-	onMouseDown={outside}>{@render children()}</box
+	onMouseDown={outside}
 >
+	{@render children()}
+</box>

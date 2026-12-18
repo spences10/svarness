@@ -144,14 +144,16 @@
 	>
 		{#each rows.slice(start, start + opening()) as entry, i (entry)}
 			{@const active = i + start === selected}
-			<Text pre onclick={() => pick(entry, false)} fg={theme.text}
-				><Span fg={theme.accent}>{active ? '› ' : '  '}</Span
-				>{#each line(entry) as run, j (j)}<Span
+			<Text pre onclick={() => pick(entry, false)} fg={theme.text}>
+				<Span fg={theme.accent}>
+					{active ? '› ' : '  '}
+				</Span>{#each line(entry) as run, j (j)}<Span
 						fg={run_color(run)}
 						bold={active || ('hit' in run && run.hit)}
-						>{run.text}</Span
-					>{/each}</Text
-			>
+					>
+						{run.text}
+					</Span>{/each}
+			</Text>
 		{:else}
 			<Text fg={theme.warning} content="No matches" />
 		{/each}
@@ -162,11 +164,13 @@
 				<Text fg={theme.muted} content="Loading…" />
 			{:then body}
 				{#each preview_lines(body).slice(0, visible()) as row, i (i)}
-					<Text pre fg={theme.text}
-						>{#each clip_segments(row, room - 1, text_width) as part, j (j)}<Span
-								{...token_style(part.token, theme)}>{part.text}</Span
-							>{/each}</Text
-					>
+					<Text pre fg={theme.text}>
+						{#each clip_segments(row, room - 1, text_width) as part, j (j)}<Span
+								{...token_style(part.token, theme)}
+							>
+								{part.text}
+							</Span>{/each}
+					</Text>
 				{/each}
 			{:catch}
 				<Text fg={theme.warning} content="Preview unavailable" />
@@ -174,10 +178,10 @@
 		</Box>
 	{/if}
 </Box>
-<Text fg={theme.muted} wrap
-	>{files.omitted ? 'Truncated · ' : ''}{#if current}{selected +
+<Text fg={theme.muted} wrap>
+	{files.omitted ? 'Truncated · ' : ''}{#if current}{selected +
 			1}/{rows.length} · ↑↓ move · {#if current.target}Enter address{:else}{current.folder
 				? 'Tab open'
 				: '^G preview'} · Enter insert{/if} ·
-	{/if}Esc close</Text
->
+	{/if}Esc close
+</Text>

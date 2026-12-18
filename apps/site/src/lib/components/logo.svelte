@@ -7,6 +7,7 @@
 	<img src={brand.icon} alt="" width="28" height="28" />
 	<span
 		class="font-mono text-base font-semibold tracking-[-0.01em] text-foreground max-[31rem]:hidden"
-		>{product.name}</span
 	>
+		{product.name}
+	</span>
 </span>

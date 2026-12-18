@@ -64,11 +64,11 @@
 {#if header}
 	{@render header(shown, onclick, marker)}
 {:else}
-	<Text fg={fg ?? theme.accent} {onclick} wrap={brief}
-		>{marker}{summary}{#if !brief}<Span fg={theme.muted}
-				>{shown ? ' (click to collapse)' : ' (click to expand)'}</Span
-			>{/if}</Text
-	>
+	<Text fg={fg ?? theme.accent} {onclick} wrap={brief}>
+		{marker}{summary}{#if !brief}<Span fg={theme.muted}>
+				{shown ? ' (click to collapse)' : ' (click to expand)'}
+			</Span>{/if}
+	</Text>
 {/if}
 {#if count}
 	<Box

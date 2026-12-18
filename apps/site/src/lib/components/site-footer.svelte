@@ -24,14 +24,14 @@
 			</li>
 			<li><a href={site.npm}>{chrome_copy.npm}</a></li>
 			<li>
-				<a href={`${site.repository}/releases`}
-					>{chrome_copy.footer.releases}</a
-				>
+				<a href={`${site.repository}/releases`}>
+					{chrome_copy.footer.releases}
+				</a>
 			</li>
 			<li>
-				<a href={`${site.repository}/blob/main/LICENSE`}
-					>{chrome_copy.footer.licence}</a
-				>
+				<a href={`${site.repository}/blob/main/LICENSE`}>
+					{chrome_copy.footer.licence}
+				</a>
 			</li>
 		</ul>
 	</div>

@@ -20,9 +20,10 @@
 	const label = $derived(args.label ? String(args.label) : '');
 </script>
 
-<Text fg={theme.text} pre
-	><Span fg={theme.muted}>{padded(label)}</Span><Span
+<Text fg={theme.text} pre>
+	<Span fg={theme.muted}>{padded(label)}</Span><Span
 		fg={fraction >= 1 ? theme.success : theme.accent}
-		>{bar(fraction, bar_cells)}</Span
-	>{' ' + Math.round(fraction * 100) + '%'}</Text
->
+	>
+		{bar(fraction, bar_cells)}
+	</Span>{' ' + Math.round(fraction * 100) + '%'}
+</Text>

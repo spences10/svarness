@@ -5,6 +5,6 @@
 		$props();
 </script>
 
-<span {fg} {bg} {bold} {italic} strikethrough={strike}
-	>{@render children?.()}</span
->
+<span {fg} {bg} {bold} {italic} strikethrough={strike}>
+	{@render children?.()}
+</span>

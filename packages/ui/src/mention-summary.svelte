@@ -35,7 +35,7 @@
 </script>
 
 {#if names.length && !draft.trimStart().startsWith('/')}
-	<Text fg={theme.muted} pre
-		><Span fg={theme.accent} bold>References ·</Span>{summary}</Text
-	>
+	<Text fg={theme.muted} pre>
+		<Span fg={theme.accent} bold>References ·</Span>{summary}
+	</Text>
 {/if}

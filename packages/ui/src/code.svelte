@@ -37,9 +37,11 @@
 	borderColor={theme.border}
 >
 	{#if label}<Text fg={theme.muted} content={label} />{/if}
-	<Text fg={theme.text} pre
-		>{#each segments as segment, i (i)}<Span
-				{...token_style(segment.token, theme)}>{segment.text}</Span
-			>{/each}</Text
-	>
+	<Text fg={theme.text} pre>
+		{#each segments as segment, i (i)}<Span
+				{...token_style(segment.token, theme)}
+			>
+				{segment.text}
+			</Span>{/each}
+	</Text>
 </Box>

@@ -105,31 +105,31 @@
 	{#if category}
 		<select aria-label={category} bind:value={selected}>
 			<option value="">All {category}</option>
-			{#each categories as name (name)}<option value={name}
-					>{name}</option
-				>{/each}
+			{#each categories as name (name)}<option value={name}>
+					{name}
+				</option>{/each}
 		</select>
 	{/if}
-	<label
-		>Sort <select bind:value={sort}>
-			{#each headings as heading, i (heading)}<option value={i}
-					>{heading}</option
-				>{/each}
-		</select></label
-	>
+	<label>
+		Sort <select bind:value={sort}>
+			{#each headings as heading, i (heading)}<option value={i}>
+					{heading}
+				</option>{/each}
+		</select>
+	</label>
 	<select aria-label="Order" bind:value={descending}>
-		<option value={true}>Descending</option><option value={false}
-			>Ascending</option
-		>
+		<option value={true}>Descending</option><option value={false}>
+			Ascending
+		</option>
 	</select>
-	<label
-		><input type="checkbox" bind:checked={failures} /> Failures only</label
-	>
-	{#if search}<span class="muted"
-			>Search JSON, e.g. <code
-				>tool:read type:tool_end json:arguments.path=src</code
-			></span
-		>{/if}
+	<label>
+		<input type="checkbox" bind:checked={failures} /> Failures only
+	</label>
+	{#if search}<span class="muted">
+			Search JSON, e.g. <code>
+				tool:read type:tool_end json:arguments.path=src
+			</code>
+		</span>{/if}
 </div>
 {#await matching}
 	<p class="muted">Searching…</p>
@@ -148,45 +148,46 @@
 		{#snippet children(Trigger)}
 			<div class="table-scroll">
 				<table class="data-table" aria-label={label}>
-					<thead
-						><tr>
+					<thead>
+						<tr>
 							{#each headings as heading, i (heading)}
 								{@const direction = descending
 									? 'descending'
 									: 'ascending'}
-								<th aria-sort={sort === i ? direction : undefined}
-									>{heading}{#if sort === i}{descending
+								<th aria-sort={sort === i ? direction : undefined}>
+									{heading}{#if sort === i}{descending
 											? ' ↓'
-											: ' ↑'}{/if}</th
-								>
+											: ' ↑'}{/if}
+								</th>
 							{/each}
-						</tr></thead
-					>
+						</tr>
+					</thead>
 					<tbody>
 						{#each filtered.slice(0, limit) as row (row.id)}
 							<tr>
 								{#each row.cells as cell, i (headings[i])}
 									<td class={{ danger: cell.danger }}>
-										{#if cell.href}<a href={cell.href}
-												>{cell.text ?? cell.value}</a
-											>
+										{#if cell.href}<a href={cell.href}>
+												{cell.text ?? cell.value}
+											</a>
 										{:else if cell.inspect}
 											<Trigger
 												payload="Open JSON (Enter)"
 												aria-keyshortcuts="Enter Space"
 												onclick={cell.inspect}
-												>{cell.text ?? cell.value}</Trigger
 											>
+												{cell.text ?? cell.value}
+											</Trigger>
 										{:else}{cell.text ?? cell.value}{/if}
 									</td>
 								{/each}
 							</tr>
 						{:else}
-							<tr
-								><td colspan={headings.length} class="muted"
-									>No matching {label}.</td
-								></tr
-							>
+							<tr>
+								<td colspan={headings.length} class="muted">
+									No matching {label}.
+								</td>
+							</tr>
 						{/each}
 					</tbody>
 				</table>
@@ -194,13 +195,13 @@
 		{/snippet}
 	</Tooltips>
 	{#if filtered.length > batch}
-		<label
-			>Rows <select bind:value={limit}>
-				{#each [batch, 500, 1000] as size (size)}<option value={size}
-						>{size}</option
-					>{/each}
+		<label>
+			Rows <select bind:value={limit}>
+				{#each [batch, 500, 1000] as size (size)}<option value={size}>
+						{size}
+					</option>{/each}
 				<option value={Infinity}>All</option>
-			</select></label
-		>
+			</select>
+		</label>
 	{/if}
 {/snippet}

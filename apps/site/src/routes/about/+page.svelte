@@ -62,9 +62,9 @@
 			editable <a href={doc_path('skills')}>project skill</a>.
 		</p>
 		<p>
-			<a href={`${resolve('/')}#reviewer`}
-				>See what a second agent cost on a TypeScript rename</a
-			> and compare the two runs.
+			<a href={`${resolve('/')}#reviewer`}>
+				See what a second agent cost on a TypeScript rename
+			</a> and compare the two runs.
 		</p>
 
 		<h2>Work across sessions and projects</h2>
@@ -74,13 +74,13 @@
 			on the same machine, even in a different repository.
 		</p>
 		<p>
-			Delegate work to <a href={doc_path('agents')}
-				>background agents</a
-			>
+			Delegate work to <a href={doc_path('agents')}>
+				background agents
+			</a>
 			locally or in a
-			<a href={doc_path('sandboxes')}
-				>Daytona or Docker Cloud sandbox</a
-			>. Sandbox changes come back on a separate Git branch. Follow
+			<a href={doc_path('sandboxes')}>
+				Daytona or Docker Cloud sandbox
+			</a>. Sandbox changes come back on a separate Git branch. Follow
 			the live trace in the terminal or inspect tool calls, timings
 			and costs in the read-only
 			<a href={doc_path('observability')}>observability dashboard</a>.
@@ -110,8 +110,10 @@
 		<p>
 			<a
 				href={doc_path('custom-extensions') +
-					'#write-a-custom-extension'}>Write an extension</a
+					'#write-a-custom-extension'}
 			>
+				Write an extension
+			</a>
 			or ask the agent to build one. It can look up the API for the version
 			you’re running. Keep personal extensions in your config or share one
 			with your team in <code>.svarness/extensions/</code>. Project
@@ -120,10 +122,10 @@
 		</p>
 		<p>
 			Turn installed extensions on or off in
-			<a href={doc_path('settings') + '#extensions'}
-				>F2 → Extensions</a
-			>. Run <code>/reload</code> to apply the changes without leaving your
-			session.
+			<a href={doc_path('settings') + '#extensions'}>
+				F2 → Extensions
+			</a>. Run <code>/reload</code> to apply the changes without leaving
+			your session.
 		</p>
 	</article>
 
@@ -135,9 +137,9 @@
 		<p class="max-w-measure">
 			Compare how five terminal harnesses handle common tasks. Follow
 			the links for setup details and examples.
-			<span class="max-[69rem]:block min-[69rem]:hidden"
-				>Scroll across to see all five.</span
-			>
+			<span class="max-[69rem]:block min-[69rem]:hidden">
+				Scroll across to see all five.
+			</span>
 		</p>
 		<div
 			class={[

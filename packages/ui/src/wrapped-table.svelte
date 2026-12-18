@@ -91,22 +91,28 @@
 			<Text fg={border} content={line.text} />
 		{:else}
 			{@const bold = line.bold}
-			<Text fg={text} pre
-				><Span fg={border}>│</Span
-				>{#each line.cells as cell, c (c)}{' '}{#each cell.pieces as piece, p (p)}<Span
+			<Text fg={text} pre>
+				<Span fg={border}>
+					│
+				</Span>{#each line.cells as cell, c (c)}{' '}{#each cell.pieces as piece, p (p)}<Span
 							fg={piece.style.href ? undefined : piece.style.fg}
 							bg={piece.style.bg}
 							bold={bold || piece.style.bold}
 							italic={piece.style.italic}
 							strike={piece.style.strike}
-							>{#if piece.style.href}<Link
+						>
+							{#if piece.style.href}<Link
 									href={piece.style.href}
-									fg={piece.style.fg}>{piece.text}</Link
-								>{:else}{piece.text}{/if}</Span
-						>{/each}{' '.repeat(widths[c] - cell.used + 1)}<Span
-						fg={border}>│</Span
-					>{/each}</Text
-			>
+									fg={piece.style.fg}
+								>
+									{piece.text}
+								</Link>{:else}{piece.text}{/if}
+						</Span>{/each}{' '.repeat(widths[c] - cell.used + 1)}<Span
+						fg={border}
+					>
+						│
+					</Span>{/each}
+			</Text>
 		{/if}
 	{/each}
 </Box>

@@ -29,14 +29,14 @@
 {#snippet prompt(label: string, text?: string, truncated = false)}
 	{#if text}
 		<details>
-			<summary style:cursor="pointer"
-				>{label}
-				<span class="muted"
-					>· {text.length.toLocaleString()} characters{truncated
+			<summary style:cursor="pointer">
+				{label}
+				<span class="muted">
+					· {text.length.toLocaleString()} characters{truncated
 						? ' · truncated'
-						: ''}</span
-				></summary
-			>
+						: ''}
+				</span>
+			</summary>
 			<pre class="trace-text"><HighlightedCode
 					code={text}
 					language="markdown"
@@ -46,9 +46,10 @@
 				aria-keyshortcuts="Enter"
 				onclick={() => copy_prompt(label, text)}
 				onblur={() => (feedback = '')}
-				>Copy {truncated ? 'preview' : 'prompt'}
-				<kbd>Enter</kbd></button
 			>
+				Copy {truncated ? 'preview' : 'prompt'}
+				<kbd>Enter</kbd>
+			</button>
 			<span role="status">{copying === label ? feedback : ''}</span>
 		</details>
 	{:else}

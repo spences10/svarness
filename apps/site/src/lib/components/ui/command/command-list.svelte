@@ -19,7 +19,7 @@
 	)}
 	{...rest}
 >
-	<CommandPrimitive.Viewport
-		>{@render children?.()}</CommandPrimitive.Viewport
-	>
+	<CommandPrimitive.Viewport>
+		{@render children?.()}
+	</CommandPrimitive.Viewport>
 </CommandPrimitive.List>

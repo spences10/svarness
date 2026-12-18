@@ -159,22 +159,22 @@
 	alignments: unknown[],
 	bold: boolean,
 )}
-	<Text fg={theme.text} pre
-		><Span fg={theme.border}>│</Span
-		>{#each widths as width, c (c)}{@const cell =
+	<Text fg={theme.text} pre>
+		<Span fg={theme.border}>
+			│
+		</Span>{#each widths as width, c (c)}{@const cell =
 				cells[c]}{@const pad = cell_padding(
 				used.get(cell) ?? 0,
 				width,
 				alignments[c],
-			)}{pad[0]}{#if cell}{#if bold}<Span bold
-						>{@render inline(cell.children, cell, true)}</Span
-					>{:else}{@render inline(
+			)}{pad[0]}{#if cell}{#if bold}<Span bold>
+						{@render inline(cell.children, cell, true)}
+					</Span>{:else}{@render inline(
 						cell.children,
 						cell,
 						true,
-					)}{/if}{/if}{pad[1]}<Span fg={theme.border}>│</Span
-			>{/each}</Text
-	>
+					)}{/if}{/if}{pad[1]}<Span fg={theme.border}>│</Span>{/each}
+	</Text>
 {/snippet}
 
 {#snippet table(n: MarkdownNode)}
@@ -253,9 +253,9 @@
 			marginTop={i > 0 && !tight ? 1 : 0}
 		>
 			<Box flexShrink={0} width={marker_width}>
-				<Text fg={colors.list}
-					>{marker_text(item.attrs.checked, ordered, start + i)}</Text
-				>
+				<Text fg={colors.list}>
+					{marker_text(item.attrs.checked, ordered, start + i)}
+				</Text>
 			</Box>
 			<Box flexGrow={1} flexShrink={1}>
 				<Markdown
@@ -273,14 +273,14 @@
 
 {#snippet block(n: MarkdownNode)}
 	{#if n.kind === 'paragraph'}
-		<Text fg={fg ?? theme.text} pre wrap
-			>{@render inline(n.children, n)}</Text
-		>
+		<Text fg={fg ?? theme.text} pre wrap>
+			{@render inline(n.children, n)}
+		</Text>
 	{:else if n.kind === 'heading'}
-		<Text fg={colors.heading} bold pre wrap
-			>{#if n.extra > 2}{'#'.repeat(n.extra) +
-					' '}{/if}{@render inline(n.children, n)}</Text
-		>
+		<Text fg={colors.heading} bold pre wrap>
+			{#if n.extra > 2}{'#'.repeat(n.extra) +
+					' '}{/if}{@render inline(n.children, n)}
+		</Text>
 	{:else if n.kind === 'code_fence'}
 		<Code
 			code={plain_text(n)}
@@ -351,9 +351,9 @@
 			{:else if 'node' in group}
 				{@render block(group.node)}
 			{:else}
-				<Text fg={fg ?? theme.text} pre wrap
-					>{@render inline(group.items, node)}</Text
-				>
+				<Text fg={fg ?? theme.text} pre wrap>
+					{@render inline(group.items, node)}
+				</Text>
 			{/if}
 		</Box>
 	{/each}

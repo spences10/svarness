@@ -43,6 +43,8 @@
 	<Icon name={said === 'done' ? 'check' : 'copy'} size={17} />
 	<span
 		class={said === 'failed' ? '' : 'max-[36rem]:sr-only'}
-		aria-live="polite">{caption}</span
+		aria-live="polite"
 	>
+		{caption}
+	</span>
 </Button>

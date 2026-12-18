@@ -38,5 +38,7 @@
 		? (e) => {
 				if (e.button === MouseButton.LEFT) onclick();
 			}
-		: undefined}>{@render children?.()}</box
+		: undefined}
 >
+	{@render children?.()}
+</box>

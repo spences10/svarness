@@ -25,9 +25,9 @@
 						{stat.value}
 						<Trigger payload={stat.detail}>
 							{#snippet child({ props })}
-								<small {...props} class={{ danger: stat.danger }}
-									>{stat.detail}</small
-								>
+								<small {...props} class={{ danger: stat.danger }}>
+									{stat.detail}
+								</small>
 							{/snippet}
 						</Trigger>
 					</dd>

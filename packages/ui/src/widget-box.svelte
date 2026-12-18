@@ -119,13 +119,13 @@
 >
 	<Box flexDirection="row" flexShrink={0}>
 		<Box flexGrow={1} flexShrink={1}>
-			<Text pre fg={theme.muted}
-				><Span fg={color}>●</Span>{' '}{live
+			<Text pre fg={theme.muted}>
+				<Span fg={color}>●</Span>{' '}{live
 					? 'live'
-					: 'ended'}{' · '}<Span bold fg={theme.text}
-					>{widget.source}</Span
-				>{head_args ? ' ' + head_args : ''}{' · '}{tail}</Text
-			>
+					: 'ended'}{' · '}<Span bold fg={theme.text}>
+					{widget.source}
+				</Span>{head_args ? ' ' + head_args : ''}{' · '}{tail}
+			</Text>
 		</Box>
 		{#if onpin && live}
 			<Box paddingLeft={1} flexShrink={0}>
@@ -156,13 +156,15 @@
 			<Box flexShrink={0}>
 				{#each file_lines.slice(0, widget_file_lines) as row, i (i)}
 					{@const lead = String(i + 1).padStart(gutter) + ' │ '}
-					<Text pre fg={theme.text}
-						><Span fg={theme.muted}>{lead}</Span
-						>{#each clipped(row, lead) as segment, j (j)}<Span
+					<Text pre fg={theme.text}>
+						<Span fg={theme.muted}>
+							{lead}
+						</Span>{#each clipped(row, lead) as segment, j (j)}<Span
 								{...token_style(segment.token, theme)}
-								>{segment.text}</Span
-							>{/each}</Text
-					>
+							>
+								{segment.text}
+							</Span>{/each}
+					</Text>
 				{/each}
 			</Box>
 			{#if (file.lines ?? 0) > widget_file_lines}
@@ -179,16 +181,16 @@
 		{/if}
 	{:else if widget.source === 'git_status'}
 		{#if git}
-			<Text fg={theme.text}
-				><Span fg={theme.muted}>branch</Span>
-				{git.branch}{git.entries.length ? '' : ' · clean'}</Text
-			>
+			<Text fg={theme.text}>
+				<Span fg={theme.muted}>branch</Span>
+				{git.branch}{git.entries.length ? '' : ' · clean'}
+			</Text>
 			{#each git.entries.slice(0, widget_git_entries) as entry, i (i)}
-				<Text pre fg={theme.text}
-					><Span fg={theme[git_tone(entry.status)]}
-						>{entry.status.padEnd(2)}</Span
-					>{' '}{entry.path}</Text
-				>
+				<Text pre fg={theme.text}>
+					<Span fg={theme[git_tone(entry.status)]}>
+						{entry.status.padEnd(2)}
+					</Span>{' '}{entry.path}
+				</Text>
 			{/each}
 			{#if git.entries.length > widget_git_entries}
 				<Text

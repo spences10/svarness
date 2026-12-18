@@ -74,8 +74,9 @@
 			<a
 				href={observability_hash({ ...where, view: v.id })}
 				aria-current={where.view === v.id ? 'page' : undefined}
-				>{v.label}</a
 			>
+				{v.label}
+			</a>
 		{/each}
 		<span class="spacer"></span>
 		<Tooltips>
@@ -87,8 +88,9 @@
 								{...props}
 								href={observability_hash({ ...where, range: r })}
 								aria-current={where.range === r ? 'true' : undefined}
-								>{r}</a
 							>
+								{r}
+							</a>
 						{/snippet}
 					</Trigger>
 				{/each}

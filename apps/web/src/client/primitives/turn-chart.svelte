@@ -93,8 +93,8 @@
 			</li>
 		{/each}
 	</ul>
-	<small class="muted"
-		>Parallel calls count once. Unattributed time falls outside
-		completed calls.</small
-	>
+	<small class="muted">
+		Parallel calls count once. Unattributed time falls outside
+		completed calls.
+	</small>
 </section>

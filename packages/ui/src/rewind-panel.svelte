@@ -72,16 +72,17 @@
 			pre
 			fg={active ? theme.accent : theme.text}
 			onclick={() => (selected = start + i)}
-			>{(active ? '› ' : '  ') +
+		>
+			{(active ? '› ' : '  ') +
 				pad(String(turn.index + 1), 3) +
 				pad(
 					clip_line(turn.user_text, text_width),
 					text_width + 1,
-				)}<Span fg={theme.muted}
-				>{files_of(turn) ||
-					(turn.changes_applied ? '' : 'no file changes')}</Span
-			></Text
-		>
+				)}<Span fg={theme.muted}>
+				{files_of(turn) ||
+					(turn.changes_applied ? '' : 'no file changes')}
+			</Span>
+		</Text>
 	{:else}
 		<Text fg={theme.warning} content="No turns to rewind to." />
 	{/each}
@@ -89,9 +90,9 @@
 		<Text fg={theme.muted} content="Rewind to the selected turn:" />
 	</Box>
 	{#each rewind_actions as { key, label, action } (action)}
-		<Text pre fg={theme.text} onclick={() => choose(action)}
-			><Span fg={theme.accent}>{pad(key, 6)}</Span>{label}</Text
-		>
+		<Text pre fg={theme.text} onclick={() => choose(action)}>
+			<Span fg={theme.accent}>{pad(key, 6)}</Span>{label}
+		</Text>
 	{/each}
 	<Text
 		fg={theme.muted}

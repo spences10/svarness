@@ -27,9 +27,9 @@
 </script>
 
 {#snippet warning(message: string)}
-	<text flexShrink={0} fg={theme.warning} wrapMode="word"
-		>{`⚠ view "${view?.name ?? ''}": ${message}`}</text
-	>
+	<text flexShrink={0} fg={theme.warning} wrapMode="word">
+		{`⚠ view "${view?.name ?? ''}": ${message}`}
+	</text>
 {/snippet}
 
 {#if view}

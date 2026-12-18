@@ -44,11 +44,11 @@
 >
 	<h2>
 		Prompt {prompt.ordinal + 1}
-		<span class="muted"
-			>{clock_text(prompt.from)} · {span_time_text(
+		<span class="muted">
+			{clock_text(prompt.from)} · {span_time_text(
 				prompt.to - prompt.from,
-			)}</span
-		>
+			)}
+		</span>
 	</h2>
 	{#each prompt.runs as run (run.turn_id)}
 		{@const open = view.open(run, selected)}
@@ -63,31 +63,31 @@
 				}}
 			>
 				<strong>{open ? '▾' : '▸'} Run {run.number}</strong>
-				{#if run.failures}<span class="trace-badge danger"
-						>{run.failures} failed</span
-					>{/if}
-				{#if run.interrupted}<span class="trace-badge warning"
-						>Interrupted</span
-					>{/if}
+				{#if run.failures}<span class="trace-badge danger">
+						{run.failures} failed
+					</span>{/if}
+				{#if run.interrupted}<span class="trace-badge warning">
+						Interrupted
+					</span>{/if}
 				{#if running || run.unfinished}
-					<span class={['trace-badge', running ? 'success' : 'muted']}
-						>{running ? 'Running' : 'No end event'}</span
+					<span
+						class={['trace-badge', running ? 'success' : 'muted']}
 					>
+						{running ? 'Running' : 'No end event'}
+					</span>
 				{/if}
 				{#if note}<span class="warning">{note}</span>{/if}
-				<span class="muted"
-					>{run.requests} requests · {run.tools} tool calls</span
-				>
-				<span class="muted"
-					>{compact(run.input_tokens)} in · {compact(
+				<span class="muted">
+					{run.requests} requests · {run.tools} tool calls
+				</span>
+				<span class="muted">
+					{compact(run.input_tokens)} in · {compact(
 						run.output_tokens,
-					)} out{run.cost_usd
-						? ` · ${money(run.cost_usd)}`
-						: ''}</span
-				>
-				<span class="trace-elapsed"
-					>{span_time_text(run.ended_at - run.started_at)} elapsed</span
-				>
+					)} out{run.cost_usd ? ` · ${money(run.cost_usd)}` : ''}
+				</span>
+				<span class="trace-elapsed">
+					{span_time_text(run.ended_at - run.started_at)} elapsed
+				</span>
 			</summary>
 			{#if open}
 				<TraceWaterfall

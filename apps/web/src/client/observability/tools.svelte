@@ -157,16 +157,16 @@
 											})}
 										>
 											<strong>{f.tool_name}</strong>
-											{#if f.exit_code !== null}<span class="danger"
-													>exit {f.exit_code}</span
-												>{/if}
+											{#if f.exit_code !== null}<span class="danger">
+													exit {f.exit_code}
+												</span>{/if}
 											<time>{ago(f.ts, Date.now())}</time>
-											<small class="muted"
-												>{project_label(f.workspace)} · session {f.session_id.slice(
+											<small class="muted">
+												{project_label(f.workspace)} · session {f.session_id.slice(
 													0,
 													8,
-												)} · turn {f.turn_id.slice(0, 8)} · call {f.call_id}</small
-											>
+												)} · turn {f.turn_id.slice(0, 8)} · call {f.call_id}
+											</small>
 											<pre><LogText
 													text={f.error_text ||
 														'No error output recorded.'}

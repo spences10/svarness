@@ -28,9 +28,9 @@
 			class="fixed top-1/2 left-1/2 z-50 w-[94vw] max-w-[40rem] -translate-1/2 overflow-hidden rounded-2xl border border-input bg-popover text-popover-foreground shadow-2xl outline-none duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
 		>
 			<Dialog.Title class="sr-only">{title}</Dialog.Title>
-			<Dialog.Description class="sr-only"
-				>{description}</Dialog.Description
-			>
+			<Dialog.Description class="sr-only">
+				{description}
+			</Dialog.Description>
 			<Command {...rest} {children} />
 		</Dialog.Content>
 	</Dialog.Portal>

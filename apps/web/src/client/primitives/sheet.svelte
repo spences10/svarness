@@ -19,12 +19,12 @@
 	<SheetPrimitive.Overlay data-slot="sheet-overlay" />
 	<SheetPrimitive.Content data-slot="sheet-content">
 		<header>
-			<SheetPrimitive.Title data-slot="sheet-title"
-				>{title}</SheetPrimitive.Title
-			>
-			<SheetPrimitive.Close aria-keyshortcuts="Escape"
-				>Close <kbd>Esc</kbd></SheetPrimitive.Close
-			>
+			<SheetPrimitive.Title data-slot="sheet-title">
+				{title}
+			</SheetPrimitive.Title>
+			<SheetPrimitive.Close aria-keyshortcuts="Escape">
+				Close <kbd>Esc</kbd>
+			</SheetPrimitive.Close>
 		</header>
 		{@render children()}
 	</SheetPrimitive.Content>

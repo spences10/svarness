@@ -39,8 +39,10 @@
 
 <a
 	class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-30 focus:border focus:border-primary focus:bg-card focus:px-3 focus:py-2 focus:text-foreground"
-	href="#content">{chrome_copy.skip}</a
+	href="#content"
 >
+	{chrome_copy.skip}
+</a>
 <SiteFrame themes={data.themes}>
 	{@render children()}
 </SiteFrame>

@@ -32,10 +32,10 @@
 </script>
 
 {#if usage}
-	<Text fg={theme.text}
-		><Span fg={theme.muted}>{scope_label(scope)} ·</Span>
-		{usage_totals_text(usage.totals)}</Text
-	>
+	<Text fg={theme.text}>
+		<Span fg={theme.muted}>{scope_label(scope)} ·</Span>
+		{usage_totals_text(usage.totals)}
+	</Text>
 {:else}
 	<Text fg={theme.muted} content={usage_unavailable} />
 {/if}

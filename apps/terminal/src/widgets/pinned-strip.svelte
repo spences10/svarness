@@ -37,12 +37,13 @@
 				flexGrow={1}
 				flexShrink={1}
 				wrapMode="none"
-				><span fg={theme[tone]}>●</span>
+			>
+				<span fg={theme[tone]}>●</span>
 				{widget.live ? 'live' : 'ended'} ·
 				<b fg={theme.text}>{widget.source}</b>
 				{widget_args_text(widget.args)} ·
-				{first_line(widget.value.text)}</text
-			>
+				{first_line(widget.value.text)}
+			</text>
 			<text
 				fg={theme.muted}
 				flexShrink={0}

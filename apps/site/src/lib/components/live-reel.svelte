@@ -322,10 +322,10 @@
 				</span>
 			{/key}
 		</div>
-		<small class="font-mono text-[0.8125rem] text-muted-foreground"
-			>{caption.name === 'workflows'
+		<small class="font-mono text-[0.8125rem] text-muted-foreground">
+			{caption.name === 'workflows'
 				? landing_copy.workflow_note
-				: landing_copy.reel_note}</small
-		>
+				: landing_copy.reel_note}
+		</small>
 	</figcaption>
 </figure>

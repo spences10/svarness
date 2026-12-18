@@ -80,9 +80,9 @@
 	fg={theme.muted}
 	bg={active ? theme.background : undefined}
 >
-	<Span fg={theme.accent} bold
-		>{active ? '› ' : '  '}{open ? '▾ ' : '▸ '}{name}</Span
-	><Span fg={theme.danger}>{badge}</Span><Span
-		>{notes}{' '.repeat(pad)}{duration}</Span
-	>
+	<Span fg={theme.accent} bold>
+		{active ? '› ' : '  '}{open ? '▾ ' : '▸ '}{name}
+	</Span><Span fg={theme.danger}>{badge}</Span><Span>
+		{notes}{' '.repeat(pad)}{duration}
+	</Span>
 </Text>

@@ -93,21 +93,25 @@
 			brief
 		>
 			{#snippet header(_, onclick, marker)}
-				<Text fg={color} {onclick}
-					>{marker}<Span bold
-						>{change_label(change.status, is_created(change))}</Span
-					>
+				<Text fg={color} {onclick}>
+					{marker}<Span bold>
+						{change_label(change.status, is_created(change))}
+					</Span>
 					<Span
 						fg={change.status === 'reverted'
 							? theme.muted
 							: theme.text}
-						strike={change.status === 'reverted'}>{change.path}</Span
+						strike={change.status === 'reverted'}
 					>
+						{change.path}
+					</Span>
 					{#if !change.omitted && change.status !== 'reverted'}<Span
-							fg={theme.success}>+{added}</Span
+							fg={theme.success}
 						>
-						<Span fg={theme.danger}>−{removed}</Span>{/if}</Text
-				>
+							+{added}
+						</Span>
+						<Span fg={theme.danger}>−{removed}</Span>{/if}
+				</Text>
 				{#if change.error}<Text
 						fg={theme.danger}
 						content={change.error}
@@ -117,14 +121,15 @@
 				<Text fg={theme.muted} content={diff_not_saved_text} />
 			{:else if change.status !== 'declined' && change.status !== 'reverted'}
 				{#each shown as row, i (i)}
-					<Text fg={theme.text} pre
-						><Span fg={line_color(row.marker || lines[i], theme)}
-							>{row.marker}</Span
-						>{#each row.segments as segment, j (j)}<Span
+					<Text fg={theme.text} pre>
+						<Span fg={line_color(row.marker || lines[i], theme)}>
+							{row.marker}
+						</Span>{#each row.segments as segment, j (j)}<Span
 								{...token_style(segment.token, theme)}
-								>{segment.text}</Span
-							>{/each}</Text
-					>
+							>
+								{segment.text}
+							</Span>{/each}
+					</Text>
 				{/each}
 				{#if lines.length > shown.length}<Text
 						fg={theme.muted}

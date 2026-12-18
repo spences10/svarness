@@ -84,10 +84,10 @@
 				content={`${marker}${heading} · ${shown ? command : brief}`}
 			/>
 		{:else}
-			<Text {fg} wrap
-				><Span bold>{heading}</Span>
-				<Span fg={theme.muted}>· {command}</Span></Text
-			>
+			<Text {fg} wrap>
+				<Span bold>{heading}</Span>
+				<Span fg={theme.muted}>· {command}</Span>
+			</Text>
 		{/if}
 	{/snippet}
 	{@render output_text(log.full)}

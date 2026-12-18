@@ -67,9 +67,9 @@
 				class="mt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-sm"
 				aria-label="Extension types"
 			>
-				<a href="#official">Official</a><a href="#community"
-					>Community</a
-				><a href="#custom">Custom</a>
+				<a href="#official">Official</a><a href="#community">
+					Community
+				</a><a href="#custom">Custom</a>
 			</nav>
 		</div>
 		<div class="border-l-2 border-primary pl-5">
@@ -78,9 +78,9 @@
 				Run <code>/reload</code> in your session, then
 				<code>/extensions</code>
 				to see what loaded. Turn packages on or off in
-				<a href={doc_path('settings') + '#extensions'}
-					>F2 → Extensions</a
-				>.
+				<a href={doc_path('settings') + '#extensions'}>
+					F2 → Extensions
+				</a>.
 			</p>
 		</div>
 	</header>
@@ -111,17 +111,20 @@
 			{#if terminal}<PackageManagerPicker />{/if}
 			<label
 				class="flex cursor-pointer items-center gap-2 font-mono text-sm"
-				><input
+			>
+				<input
 					class="size-4 accent-primary"
 					type="checkbox"
 					bind:checked={project}
-				/>This project only</label
-			>
+				/>This project only
+			</label>
 		</div>
 		<p class="mb-5 text-sm text-secondary-foreground">
 			{#if project}Project extensions load only in a <a
-					href={doc_path('trust')}>trusted workspace</a
-				>.{:else}Personal extensions load in every workspace.{/if}
+					href={doc_path('trust')}
+				>
+					trusted workspace
+				</a>.{:else}Personal extensions load in every workspace.{/if}
 		</p>
 		<div class="grid gap-5 md:grid-cols-2">
 			{#each data.extensions as item (item.name)}
@@ -139,34 +142,40 @@
 							class="font-mono text-sm"
 							href={item.href}
 							aria-label={`${item.name} guide`}
-							>Guide <Icon name="next" size={14} /></a
 						>
+							Guide <Icon name="next" size={14} />
+						</a>
 					</div>
 					<p
 						class="mt-2 flex flex-wrap gap-x-3 font-mono text-[0.8125rem]"
 					>
 						{#each item.packages as pkg, i (pkg)}
-							<span
-								>{i ? 'Also install ' : ''}<a
+							<span>
+								{i ? 'Also install ' : ''}<a
 									class="text-secondary-foreground hover:text-link"
 									href={`https://www.npmjs.com/package/${pkg}`}
-									>{pkg} <Icon name="external" size={13} /></a
-								></span
-							>
+								>
+									{pkg}
+									<Icon name="external" size={13} />
+								</a>
+							</span>
 						{/each}
 					</p>
 					<p class="my-5 flex-1">
 						{#each item.next.split('`') as part, i (i)}{#if i % 2}<code
-									class="text-code">{part}</code
-								>{:else}{part}{/if}{/each}
+									class="text-code"
+								>
+									{part}
+								</code>{:else}{part}{/if}{/each}
 					</p>
 					<div
 						class="flex items-center gap-1 rounded-lg border bg-background py-2 pr-1 pl-3 font-mono text-sm"
 					>
 						<span
 							class="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere"
-							>{value}</span
 						>
+							{value}
+						</span>
 						<CopyButton
 							{value}
 							label={`Copy ${item.name} ${terminal ? 'install command' : 'chat request'}`}
@@ -189,13 +198,16 @@
 			</p>
 			<a
 				href="https://www.npmjs.com/search?q=keywords%3Asvarness-extension"
-				>Search npm <Icon name="external" size={14} /></a
 			>
+				Search npm <Icon name="external" size={14} />
+			</a>
 			·
 			<a
 				href={doc_path('custom-extensions') +
-					'#install-an-npm-extension'}>Install a package</a
+					'#install-an-npm-extension'}
 			>
+				Install a package
+			</a>
 		</section>
 		<section id="custom">
 			<h2 class="font-mono text-xl font-bold text-heading">
@@ -208,8 +220,10 @@
 			</p>
 			<a
 				href={doc_path('custom-extensions') +
-					'#write-a-custom-extension'}>Write an extension</a
+					'#write-a-custom-extension'}
 			>
+				Write an extension
+			</a>
 			· <a href={doc_path('extension-examples')}>See examples</a>
 		</section>
 	</div>

@@ -14,6 +14,6 @@
 	);
 </script>
 
-<scrollbox {...rest} scrollX={false} scrollbarOptions={bar}
-	>{@render children?.()}</scrollbox
->
+<scrollbox {...rest} scrollX={false} scrollbarOptions={bar}>
+	{@render children?.()}
+</scrollbox>

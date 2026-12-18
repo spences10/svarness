@@ -85,18 +85,18 @@
 		<section class="card">
 			<header>
 				<h2>Top tools by time</h2>
-				<a href={observability_hash({ view: 'tools', range })}
-					>All tools →</a
-				>
+				<a href={observability_hash({ view: 'tools', range })}>
+					All tools →
+				</a>
 			</header>
 			<ToolChart tools={data.slowest_tools} field="total_ms" />
 		</section>
 		<section class="card">
 			<header>
 				<h2>Recent sessions</h2>
-				<a href={observability_hash({ view: 'sessions', range })}
-					>All sessions →</a
-				>
+				<a href={observability_hash({ view: 'sessions', range })}>
+					All sessions →
+				</a>
 			</header>
 			<SessionTable sessions={data.recent_sessions} {range} recent />
 		</section>

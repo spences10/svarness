@@ -236,24 +236,25 @@
 							expanded={any_open}
 							ontoggle={() => view.toggle_all(route.span)}
 						/>
-						<label
-							><input
+						<label>
+							<input
 								type="checkbox"
 								bind:checked={view.failures}
 								aria-keyshortcuts="f"
 							/>
-							{failures_only_text} <kbd>f</kbd></label
-						>
+							{failures_only_text} <kbd>f</kbd>
+						</label>
 						<button
 							type="button"
 							onclick={next}
 							disabled={!can_jump}
 							aria-keyshortcuts="n"
-							>{next_failure_text} <kbd>n</kbd></button
 						>
-						<span class={{ danger: snapshot.failures > 0 }}
-							>{snapshot.failures} failed</span
-						>
+							{next_failure_text} <kbd>n</kbd>
+						</button>
+						<span class={{ danger: snapshot.failures > 0 }}>
+							{snapshot.failures} failed
+						</span>
 					</div>
 					{#each view.prompts as prompt (prompt.ordinal)}
 						<TraceTimeline

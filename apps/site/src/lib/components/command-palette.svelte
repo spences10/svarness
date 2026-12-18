@@ -118,13 +118,14 @@
 				{:else}
 					<Icon name={icons[item.kind]} />
 				{/if}
-				<span class="font-medium wrap-anywhere text-foreground"
-					><Marked text={item.label} {query} /></span
-				>
+				<span class="font-medium wrap-anywhere text-foreground">
+					<Marked text={item.label} {query} />
+				</span>
 				<small
 					class="col-start-2 font-mono text-[0.8125rem] text-secondary-foreground sm:ml-auto sm:max-w-[46%] sm:text-right"
-					>{item.detail}</small
 				>
+					{item.detail}
+				</small>
 			</Command.Item>
 		{/each}
 	</Command.List>
@@ -138,15 +139,17 @@
 			{:else if sections.progress === 'failed'}{docs_copy.search
 					.failed}
 			{:else if !items.length}No matching pages or commands.
-			{:else}<span class="pointer-coarse:hidden"
-					>Use arrow keys to navigate and Enter to select.</span
-				><span class="hidden pointer-coarse:inline"
-					>Select a page or command.</span
-				>{/if}
+			{:else}<span class="pointer-coarse:hidden">
+					Use arrow keys to navigate and Enter to select.
+				</span><span class="hidden pointer-coarse:inline">
+					Select a page or command.
+				</span>{/if}
 		</p>
 		{#if query.trim()}<a
 				class="mt-2 inline-block"
-				href={search_href(query)}>View full search results</a
-			>{/if}
+				href={search_href(query)}
+			>
+				View full search results
+			</a>{/if}
 	</div>
 </Command.Dialog>

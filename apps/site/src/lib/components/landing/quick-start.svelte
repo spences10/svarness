@@ -12,8 +12,10 @@
 		<PackageManagerPicker />
 		<a
 			class="font-mono text-[0.8125rem] text-secondary-foreground no-underline hover:underline"
-			href={doc_path('getting-started')}>Node.js {node}+</a
+			href={doc_path('getting-started')}
 		>
+			Node.js {node}+
+		</a>
 	</div>
 	<InstallLine description={copy.demo} args="--demo" />
 	<InstallLine description={copy.run} />

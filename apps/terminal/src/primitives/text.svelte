@@ -27,7 +27,8 @@
 				if (e.button === MouseButton.LEFT) onclick();
 			}
 		: undefined}
-	>{#if bold || italic}<span {bold} {italic}
-			>{#if children}{@render children()}{:else}{content}{/if}</span
-		>{:else if children}{@render children()}{:else}{content}{/if}</text
 >
+	{#if bold || italic}<span {bold} {italic}>
+			{#if children}{@render children()}{:else}{content}{/if}
+		</span>{:else if children}{@render children()}{:else}{content}{/if}
+</text>

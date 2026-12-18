@@ -146,9 +146,9 @@
 					{panel === 'docs'
 						? docs_copy.open_menu
 						: docs_copy.on_this_page}
-					<span class="text-primary group-aria-expanded:rotate-180"
-						><Icon name="disclose" size={16} /></span
-					>
+					<span class="text-primary group-aria-expanded:rotate-180">
+						<Icon name="disclose" size={16} />
+					</span>
 				</Button>
 			{/if}
 		{/each}
@@ -185,8 +185,10 @@
 		>
 			<a
 				class="text-inherit hover:text-primary"
-				href={resolve('/docs')}>{docs_copy.index}</a
+				href={resolve('/docs')}
 			>
+				{docs_copy.index}
+			</a>
 			{#if group}<span aria-hidden="true">/</span>{group.title}{/if}
 		</p>
 		{#key data.doc.slug}
@@ -202,14 +204,16 @@
 		<p
 			class="mt-12 flex flex-wrap gap-6 border-t border-border pt-5 font-mono text-[0.8125rem]/[1.5] text-muted-foreground"
 		>
-			<a class="text-inherit hover:text-primary" href={source}
-				>{docs_copy.source}</a
-			>
+			<a class="text-inherit hover:text-primary" href={source}>
+				{docs_copy.source}
+			</a>
 			<a
 				class="text-inherit hover:text-primary"
 				href={markdown}
-				data-sveltekit-reload>{docs_copy.markdown}</a
+				data-sveltekit-reload
 			>
+				{docs_copy.markdown}
+			</a>
 		</p>
 		<DocPager groups={data.groups} current={data.doc.slug} />
 	</div>

@@ -59,8 +59,10 @@
 		<a
 			href={resolve('/')}
 			class="flex no-underline"
-			aria-label={chrome_copy.home}><Logo /></a
+			aria-label={chrome_copy.home}
 		>
+			<Logo />
+		</a>
 		<nav
 			class="ms-auto flex items-center gap-[clamp(1rem,2.5vw,2.25rem)] max-[42rem]:gap-3 max-[22rem]:gap-2 [&_a]:py-2.5 [&_a]:text-secondary-foreground [&_a]:no-underline [&_a:hover]:text-foreground [&_a[aria-current]]:text-foreground"
 			aria-label={chrome_copy.nav_label}
@@ -87,9 +89,10 @@
 					{/if}
 				</a>
 			{/each}
-			<a class="max-[47rem]:hidden" href={site.repository}
-				>{chrome_copy.github} <Icon name="external" size={14} /></a
-			>
+			<a class="max-[47rem]:hidden" href={site.repository}>
+				{chrome_copy.github}
+				<Icon name="external" size={14} />
+			</a>
 		</nav>
 		<Button
 			variant="outline"
@@ -105,8 +108,9 @@
 			<span class="max-[54rem]:hidden">Search or run</span>
 			<kbd
 				class="ms-4 rounded-md bg-card px-1.5 py-0.5 text-xs max-[54rem]:hidden"
-				>{modifier} K</kbd
 			>
+				{modifier} K
+			</kbd>
 		</Button>
 		<ThemePicker {themes} {chosen} {pick} />
 	</div>

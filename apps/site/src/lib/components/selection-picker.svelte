@@ -43,8 +43,9 @@
 			/>
 			<span
 				class="block rounded-(--pill) px-[clamp(0.3125rem,1.5vw,0.625rem)] py-1.5 text-muted-foreground transition-colors group-hover:text-foreground peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground"
-				>{option.label ?? option.id}</span
 			>
+				{option.label ?? option.id}
+			</span>
 		</label>
 	{/each}
 </fieldset>

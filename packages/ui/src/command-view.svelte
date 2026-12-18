@@ -94,13 +94,15 @@
 				<Box flexShrink={0}>
 					{#if highlighted}
 						{#each highlighted as row, i (i)}
-							<Text fg={theme.text} pre wrap={!!run.tool}
-								><Span fg={theme.muted}>{row.gutter}</Span
-								>{#each segments(row) as segment, j (j)}<Span
+							<Text fg={theme.text} pre wrap={!!run.tool}>
+								<Span fg={theme.muted}>
+									{row.gutter}
+								</Span>{#each segments(row) as segment, j (j)}<Span
 										{...token_style(segment.token, theme)}
-										>{segment.text}</Span
-									>{/each}</Text
-							>
+									>
+										{segment.text}
+									</Span>{/each}
+							</Text>
 						{/each}
 					{:else}
 						<LogText

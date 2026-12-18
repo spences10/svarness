@@ -58,13 +58,16 @@
 				>
 					<a
 						class="text-heading no-underline group-target:text-primary hover:text-primary"
-						href={`#v${release.version}`}>v{release.version}</a
+						href={`#v${release.version}`}
 					>
+						v{release.version}
+					</a>
 					{#if i === 0}
 						<span
 							class="rounded-[0.4rem] bg-card px-[0.6rem] py-1 text-[0.8125rem] text-primary"
-							>Latest</span
 						>
+							Latest
+						</span>
 					{/if}
 				</h2>
 				{#if release.date}

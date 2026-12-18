@@ -59,9 +59,9 @@
 	{#if read}
 		{@const href = read.failed ? '' : link_href(read.path, 'path')}
 		{@const label = read_label(read.path, read.failed)}
-		<Text fg={read.failed ? theme.danger : theme.muted} wrap
-			>{#if href}<Link {href}>{label}</Link>{:else}{label}{/if}</Text
-		>
+		<Text fg={read.failed ? theme.danger : theme.muted} wrap>
+			{#if href}<Link {href}>{label}</Link>{:else}{label}{/if}
+		</Text>
 	{/if}
 {:else if checked.ok && visible && Draw}
 	<Draw {node} args={checked.args} {theme} {streaming} />

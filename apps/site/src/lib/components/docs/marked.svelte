@@ -7,5 +7,7 @@
 </script>
 
 {#each parts as part, index (index)}{#if part.found}<mark
-			class="bg-(--warning)/35 text-inherit">{part.text}</mark
-		>{:else}{part.text}{/if}{/each}
+			class="bg-(--warning)/35 text-inherit"
+		>
+			{part.text}
+		</mark>{:else}{part.text}{/if}{/each}

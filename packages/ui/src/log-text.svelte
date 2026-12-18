@@ -20,11 +20,11 @@
 </script>
 
 {#if body.spans.length}
-	<Text pre {wrap} fg={fg ?? theme.text}
-		>{#each body.spans as span, i (i)}<Span {...span.style}
-				>{span.text}</Span
-			>{/each}</Text
-	>
+	<Text pre {wrap} fg={fg ?? theme.text}>
+		{#each body.spans as span, i (i)}<Span {...span.style}>
+				{span.text}
+			</Span>{/each}
+	</Text>
 {:else}
 	<Text
 		pre

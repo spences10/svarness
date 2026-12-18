@@ -10,7 +10,7 @@
 </script>
 
 <box flexGrow={1} paddingLeft={1} paddingTop={1}>
-	<text whiteSpace="pre"
-		>Building the app again in this terminal…</text
-	>
+	<text whiteSpace="pre">
+		Building the app again in this terminal…
+	</text>
 </box>

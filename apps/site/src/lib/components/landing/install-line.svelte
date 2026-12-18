@@ -23,15 +23,17 @@
 		class="flex min-h-12 items-center gap-3 border-b pb-1 text-[clamp(0.9375rem,1.35vw,1.125rem)]"
 	>
 		<span class="text-link" aria-hidden="true">$</span>
-		<code class="flex-1 text-[1em] wrap-anywhere"
-			>{#each command.split(' ') as word, index (index)}<span
+		<code class="flex-1 text-[1em] wrap-anywhere">
+			{#each command.split(' ') as word, index (index)}<span
 					class={[
 						'font-(--syntax-function-weight) text-(--syntax-function)',
 						'text-foreground',
 						'text-(--syntax-keyword)',
-					][index]}>{index ? ` ${word}` : word}</span
-				>{/each}</code
-		>
+					][index]}
+				>
+					{index ? ` ${word}` : word}
+				</span>{/each}
+		</code>
 		<CopyButton value={command} />
 	</div>
 </div>

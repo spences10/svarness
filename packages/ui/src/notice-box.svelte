@@ -44,13 +44,19 @@
 				<Text fg={theme.text} pre>
 					{#each parts as part, i (i)}{#if part.href}<Link
 								href={link_href(part.href)}
-								fg={theme.accent}>{part.text}</Link
-							>{:else if part.role === 'heading'}<Span
+								fg={theme.accent}
+							>
+								{part.text}
+							</Link>{:else if part.role === 'heading'}<Span
 								bold
-								fg={theme.accent}>{part.text}</Span
-							>{:else if part.role === 'failure'}<Span
-								fg={theme.danger}>{part.text}</Span
-							>{:else}{part.text}{/if}{/each}
+								fg={theme.accent}
+							>
+								{part.text}
+							</Span>{:else if part.role === 'failure'}<Span
+								fg={theme.danger}
+							>
+								{part.text}
+							</Span>{:else}{part.text}{/if}{/each}
 				</Text>
 			{:else}
 				{@const node = notice_node(parts)}

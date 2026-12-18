@@ -46,11 +46,9 @@
 						onclick={copy_id}
 						onblur={() => (copied = false)}
 					>
-						<small
-							>{copied
-								? 'Copied'
-								: session_id.slice(0, 8) + ' ⧉'}</small
-						>
+						<small>
+							{copied ? 'Copied' : session_id.slice(0, 8) + ' ⧉'}
+						</small>
 					</Trigger>
 				{/snippet}
 			</Tooltips>

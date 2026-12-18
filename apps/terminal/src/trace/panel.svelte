@@ -110,13 +110,15 @@
 				/>
 			{:else}
 				{#if !short && trace}
-					<Text pre fg={theme.muted}
-						><Span fg={theme.accent} bold>{phase}</Span><Span
-							>{` · ${trace.prompts.length} ${trace.prompts.length === 1 ? 'prompt' : 'prompts'} · `}</Span
-						><Span fg={trace.failures ? theme.danger : theme.success}
-							>{trace.failures} failed</Span
-						><Span>{trace.capped ? ' · capped' : ''}</Span></Text
-					>
+					<Text pre fg={theme.muted}>
+						<Span fg={theme.accent} bold>{phase}</Span><Span>
+							{` · ${trace.prompts.length} ${trace.prompts.length === 1 ? 'prompt' : 'prompts'} · `}
+						</Span><Span
+							fg={trace.failures ? theme.danger : theme.success}
+						>
+							{trace.failures} failed
+						</Span><Span>{trace.capped ? ' · capped' : ''}</Span>
+					</Text>
 				{/if}
 				<Box flexDirection="row" gap={2}>
 					<Text

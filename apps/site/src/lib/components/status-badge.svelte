@@ -19,5 +19,7 @@
 			warning: 'bg-(--warning)',
 			danger: 'bg-destructive',
 		}[kind],
-	]}>{@render children()}</span
+	]}
 >
+	{@render children()}
+</span>

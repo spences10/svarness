@@ -29,6 +29,7 @@
 	<Dialog.Close
 		aria-label="Close command palette"
 		class="rounded-md border bg-card px-2 py-1 font-mono text-[0.8125rem] hover:border-link"
-		>Esc</Dialog.Close
 	>
+		Esc
+	</Dialog.Close>
 </div>

@@ -43,8 +43,10 @@
 		{#each trace_ticks(prompt.to - prompt.from) as tick (tick.percent)}
 			<span
 				class={['trace-tick', { end: tick.percent === 100 }]}
-				style:left="{tick.percent}%">{tick.label}</span
+				style:left="{tick.percent}%"
 			>
+				{tick.label}
+			</span>
 		{/each}
 		<span
 			class="trace-bar"
@@ -52,9 +54,9 @@
 			style:width="{whole.width}%"
 		></span>
 	</span>
-	<span class="trace-time"
-		>{by_cost ? 'Cost / time' : 'Duration'}</span
-	>
+	<span class="trace-time">
+		{by_cost ? 'Cost / time' : 'Duration'}
+	</span>
 </section>
 <Tooltips>
 	{#snippet children(Trigger)}
@@ -84,15 +86,15 @@
 								aria-current={current ? 'true' : undefined}
 							>
 								<span class="trace-name">
-									<small
-										>{span.parent_id !== undefined
+									<small>
+										{span.parent_id !== undefined
 											? '└─ '
-											: ''}{span.kind}</small
-									>
+											: ''}{span.kind}
+									</small>
 									<span>{span.failed ? '✗ ' : ''}{span.name}</span>
-									{#if span.interrupted}<small class="warning"
-											>Interrupted</small
-										>{/if}
+									{#if span.interrupted}<small class="warning">
+											Interrupted
+										</small>{/if}
 								</span>
 								<span class="trace-track" aria-hidden="true">
 									<span
@@ -126,9 +128,9 @@
 						>
 							{#each span.child_sessions as child (child)}
 								<li>
-									<a href={trace_hash({ session: child })}
-										>Child session {child}</a
-									>
+									<a href={trace_hash({ session: child })}>
+										Child session {child}
+									</a>
 								</li>
 							{/each}
 						</ul>

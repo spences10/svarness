@@ -11,8 +11,9 @@
 	<a {...rest} {href} target="_blank" rel="noopener noreferrer">
 		{@render children?.()}<span
 			class="ms-[0.1em] inline-block no-underline"
-			><Icon name="external" size={13} /></span
-		><span class="sr-only">{docs_copy.new_tab}</span>
+		>
+			<Icon name="external" size={13} />
+		</span><span class="sr-only">{docs_copy.new_tab}</span>
 	</a>
 {:else}
 	<a {...rest} {href}>{@render children?.()}</a>

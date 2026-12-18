@@ -96,8 +96,9 @@
 				/>
 				<span
 					class="block rounded-lg px-1 py-2 text-balance group-hover:text-foreground peer-checked:text-link peer-focus-visible:outline-2 peer-focus-visible:outline-foreground"
-					>{item.label}</span
 				>
+					{item.label}
+				</span>
 			</label>
 		{/each}
 	</fieldset>
@@ -106,15 +107,15 @@
 		<table
 			class="my-5 w-full table-fixed text-right font-mono text-sm tabular-nums max-sm:text-xs"
 		>
-			<caption class="sr-only"
-				>{task.label} · Fireworks DeepSeek V4.1 Flash, three passing runs
-				each</caption
-			>
+			<caption class="sr-only">
+				{task.label} · Fireworks DeepSeek V4.1 Flash, three passing runs
+				each
+			</caption>
 			<thead>
 				<tr class="text-muted-foreground">
-					<th scope="col" class="w-[30%] text-left font-normal"
-						>Endpoint</th
-					>
+					<th scope="col" class="w-[30%] text-left font-normal">
+						Endpoint
+					</th>
 					<th scope="col" class="font-normal">Cost / pass</th>
 					<th scope="col" class="font-normal">Time / run</th>
 				</tr>
@@ -122,9 +123,9 @@
 			<tbody>
 				{#each rows as row (row.label)}
 					<tr class="text-foreground">
-						<th scope="row" class="pt-4 text-left font-medium"
-							>{row.label}</th
-						>
+						<th scope="row" class="pt-4 text-left font-medium">
+							{row.label}
+						</th>
 						{#each ['cost', 'time'] as metric (metric)}
 							{@const cost = metric === 'cost'}
 							{@const value = cost ? row.cost : row.time}
@@ -154,23 +155,24 @@
 			</tbody>
 		</table>
 		<p class="text-foreground">
-			Flash cost <strong
-				>{Math.round(100 * (1 - rows[0].cost / rows[1].cost))}% less</strong
-			>. Ultra-fast finished
-			<strong
-				>{(rows[0].time - rows[1].time).toFixed(1)}s sooner</strong
-			> on average.
+			Flash cost <strong>
+				{Math.round(100 * (1 - rows[0].cost / rows[1].cost))}% less
+			</strong>. Ultra-fast finished
+			<strong>
+				{(rows[0].time - rows[1].time).toFixed(1)}s sooner
+			</strong> on average.
 		</p>
 	</div>
 	<p class="mt-3 text-sm">
 		DeepSeek V4.1 Flash vs Flash 1017 Ultra-fast on Fireworks. Three
 		attempts each, all passed. <a
 			href={`${site.repository}/tree/main/packages/eval/cases/held-out/${task.id}`}
-			>See the task and checks</a
 		>
+			See the task and checks
+		</a>
 		or
-		<a href={doc_path('workflows') + '#compare-two-models'}
-			>compare your own models</a
-		>.
+		<a href={doc_path('workflows') + '#compare-two-models'}>
+			compare your own models
+		</a>.
 	</p>
 </div>

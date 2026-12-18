@@ -40,21 +40,21 @@
 <Box flexShrink={0}>
 	{#if title}<Text fg={theme.text} bold content={title} />{/if}
 	{#if spark}
-		<Text fg={theme.accent} pre
-			>{sparkline(values)}<Span fg={theme.muted}
-				>{values.length
+		<Text fg={theme.accent} pre>
+			{sparkline(values)}<Span fg={theme.muted}>
+				{values.length
 					? ` ${Math.min(...values)}–${Math.max(...values)}`
-					: ''}</Span
-			></Text
-		>
+					: ''}
+			</Span>
+		</Text>
 	{:else if bars.length || note}
-		<Text fg={theme.text} pre
-			>{#each bars as b, i (i)}<Span fg={theme.muted}
-					>{label(b.label, width + 1)}</Span
-				><Span fg={theme.accent}
-					>{bar(high > 0 ? b.value / high : 0, bar_cells)}</Span
-				>{' ' + b.value}{i + 1 < bars.length ? '\n' : ''}{/each}</Text
-		>
+		<Text fg={theme.text} pre>
+			{#each bars as b, i (i)}<Span fg={theme.muted}>
+					{label(b.label, width + 1)}
+				</Span><Span fg={theme.accent}>
+					{bar(high > 0 ? b.value / high : 0, bar_cells)}
+				</Span>{' ' + b.value}{i + 1 < bars.length ? '\n' : ''}{/each}
+		</Text>
 	{:else}
 		<Text fg={theme.muted} content="No data" />
 	{/if}
