@@ -167,10 +167,11 @@ Revise the JSON or the [checks](#add-a-case) to try other changes.
 Add `--save-best pagination-helper` to write an editable project skill
 for the sole passing setup or the cheapest clear winner. No winner
 means no file. Existing skill folders are not overwritten. Ask “Use
-pagination-helper on this bug.” The live model coordinates agents
-using the [saved instructions](../packages/eval/src/adopt.ts); this is
-not deterministic execution. No default changes. Test on another task
-before relying on a small difference.
+pagination-helper on this bug.” The
+[saved instructions](../packages/eval/src/adopt.ts) tell the model to
+delegate each role in order or, if delegation is unavailable, use the
+roles as a checklist. No default changes. Test on another task before
+relying on a small difference.
 
 ### Resume after a failed tool round
 

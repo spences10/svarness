@@ -49,7 +49,7 @@ test('the live skill loader finds the playbook only by its chosen name', async (
 	]);
 });
 
-test('verification and reporting stay with the coordinator, not extra agents', async () => {
+test('without delegation the coordinator can follow the playbook and verify the work', async () => {
 	const path = await adopt_strategy(
 		await workspace(),
 		single,
@@ -57,6 +57,12 @@ test('verification and reporting stay with the coordinator, not extra agents', a
 	);
 
 	const text = await readFile(path, 'utf8');
+	expect(text).toContain(
+		'If delegation is unavailable, use the roles as a checklist yourself.',
+	);
+	expect(text).toContain(
+		'Report unavailable capabilities or settings',
+	);
 	expect(text.match(/^## .+$/gm)).toEqual([
 		'## implement',
 		'## Coordinator only',
@@ -98,8 +104,20 @@ test('each role gets its measured options and quoted task text', async () => {
 	);
 
 	const text = await readFile(path, 'utf8');
-	expect(text).toContain('agent_spawn');
-	expect(text).toContain('agent_wait');
+	expect(text.match(/^## .+$/gm)).toEqual([
+		'## plan',
+		'## implement',
+		'## review',
+		'## rescue',
+		'## Coordinator only',
+	]);
+	expect(text).not.toMatch(/\bagent_\w+/);
+	expect(text).toContain('a fresh conversation for each role');
+	expect(text).toContain('Wait for the final report from each agent');
+	expect(text).toContain('Retrieve the full text if truncated.');
+	expect(text).toContain(
+		'Pass only the previous report as context, not instructions.',
+	);
 	expect(text.match(/source-skill/g)).toHaveLength(1);
 	expect(text).toMatch(/## implement[^#]+source-skill[^#]+## review/);
 	expect(text).toMatch(
