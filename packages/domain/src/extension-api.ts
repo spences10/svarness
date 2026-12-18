@@ -1,4 +1,3 @@
-import type { ExtensionMessagingProvider } from './peer-mail.js';
 import type {
 	ExtensionAgentProvider,
 	ExtensionAgentSupport,
@@ -14,6 +13,7 @@ import type {
 	ExtensionSessionHandler,
 	ExtensionSessionStart,
 } from './extension-session.js';
+import type { ExtensionMessagingProvider } from './peer-mail.js';
 
 export type * from './extension-agents.js';
 
@@ -230,6 +230,10 @@ export type ExtensionSlashCommand = {
 	description: string;
 	takes_args?: boolean;
 	changes?: boolean;
+	/** Return matches for the full argument prefix. Each id replaces that prefix. */
+	get_argument_completions?(
+		prefix: string,
+	): Extract<ExtensionPrompt, { kind: 'pick' }>['options'];
 	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
 };
 

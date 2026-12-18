@@ -1,19 +1,20 @@
 import type { TeamSlot } from '@svarness/app/agent/slot';
 import { extension_event_bus } from '@svarness/app/extensions/event-bus';
+import { extension_helpers } from '@svarness/app/extensions/helpers';
+import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import {
 	ExtensionLifecycle,
 	type ExtensionContextFor,
 } from '@svarness/app/extensions/lifecycle';
-import { ExtensionKeys } from '@svarness/app/extensions/keys';
 import { FileRegistrations } from '@svarness/app/extensions/registrations';
-import type { LiveContext } from '@svarness/app/extensions/types';
-import type { create_workflow } from '@svarness/app/extensions/workflow';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import { open_url } from '@svarness/app/system';
 import {
 	extension_tool_hooks,
 	type ToolHookContext,
 } from '@svarness/app/extensions/tool-hooks';
+import type { LiveContext } from '@svarness/app/extensions/types';
+import type { create_workflow } from '@svarness/app/extensions/workflow';
+import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { open_url } from '@svarness/app/system';
 import type {
 	ExtensionApi,
 	ExtensionContext,
@@ -22,11 +23,10 @@ import type {
 	ExtensionSessionStart,
 	MentionProvider,
 } from '@svarness/domain/extension-api';
+import type { SandboxHost } from '@svarness/domain/extension-sandbox';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
 import * as v from 'valibot';
-import type { SandboxHost } from '@svarness/domain/extension-sandbox';
-import { extension_helpers } from '@svarness/app/extensions/helpers';
 
 export { blocked_reason } from '@svarness/app/extensions/tool-hooks';
 
@@ -211,6 +211,8 @@ export class UserExtensions {
 	}
 
 	command(name: string) {
+		this.#subscribe();
+
 		for (const { file, commands } of this.#files) {
 			const entry = commands.get(name);
 

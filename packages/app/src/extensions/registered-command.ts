@@ -1,12 +1,14 @@
 import type { ExtensionSlashCommand } from '@svarness/domain/extension-api';
 import * as v from 'valibot';
 import { commands, listed_command } from '../commands/commands.ts';
+import type { WatchCompletion } from '../watch-completion.ts';
 
 const command_spec = v.object({
 	name: v.pipe(v.string(), v.regex(/^[\p{L}\p{N}_-]+$/u)),
 	description: v.pipe(v.string(), v.trim(), v.nonEmpty()),
 	takes_args: v.optional(v.boolean()),
 	changes: v.optional(v.boolean()),
+	get_argument_completions: v.optional(v.function()),
 	run: v.function(),
 });
 
@@ -25,6 +27,51 @@ export function registered_command(command: ExtensionSlashCommand) {
 
 	return {
 		metadata,
-		command: { ...details, run: command.run.bind(command) },
+		command: {
+			...details,
+			get_argument_completions:
+				command.get_argument_completions?.bind(command),
+			run: command.run.bind(command),
+		},
 	};
+}
+
+const completion_options = v.array(
+	v.object({
+		id: v.string(),
+		label: v.string(),
+		description: v.optional(v.string(), ''),
+	}),
+);
+
+export function registered_completion(
+	draft: string,
+	registry: {
+		command(
+			name: string,
+		): { command: ExtensionSlashCommand } | undefined;
+		notify(message: string): void;
+	},
+	fallback: () => WatchCompletion | undefined,
+): WatchCompletion | undefined {
+	const match = /^\/(\S+)\s+([\s\S]*)$/.exec(draft);
+
+	if (!match) return;
+	const [, name, query] = match;
+	const command = registry.command(name)?.command;
+
+	if (!command?.get_argument_completions) return fallback();
+
+	try {
+		const options = v.parse(
+			completion_options,
+			command.get_argument_completions(query),
+		);
+
+		if (options.length) return { query, title: `/${name}`, options };
+	} catch {
+		queueMicrotask(() =>
+			registry.notify(`/${name} argument completion failed.`),
+		);
+	}
 }

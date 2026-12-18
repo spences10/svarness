@@ -11,6 +11,7 @@
 		PromptHistory,
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
+	import { registered_completion } from '@svarness/app/extensions/registered-command';
 	import { header_label } from '@svarness/app/model-choices';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
@@ -187,7 +188,9 @@
 		panel: blocked,
 		watch: (text) =>
 			completion_at(text, chat.sources) ??
-			agent_completion(text, agents.rows),
+			registered_completion(text, extensions.user.found, () =>
+				agent_completion(text, agents.rows),
+			),
 		files: () => !!services,
 		mentions: () => extensions.user.found.mentions,
 		run,
@@ -306,7 +309,7 @@
 				<CommandPicker
 					title={args ? (args.title ?? '/watch') : 'Commands'}
 					options={args?.options ?? commands.listed}
-					query={args?.query ?? composer.draft}
+					query={args ? '' : composer.draft}
 					theme={framed}
 					onchoose={args
 						? composer.complete_command

@@ -269,21 +269,29 @@ the current value without a reload.
 import type { ExtensionApi } from 'svarness';
 
 export default function (api: ExtensionApi) {
+	const formats = [
+		{ value: 'full', label: 'Full path' },
+		{ value: 'short', label: 'Name only' },
+	];
 	const show = api.register_setting({
 		key: 'folder',
 		label: 'Show folder',
 		hint: 'How /where shows the workspace.',
-		options: [
-			{ value: 'full', label: 'Full path' },
-			{ value: 'short', label: 'Name only' },
-		],
+		options: formats,
 		default: 'full',
 	});
 	api.register_command({
 		name: 'where',
 		description: 'Show the workspace folder',
-		run() {
-			if (show() === 'full') return api.cwd;
+		get_argument_completions(prefix) {
+			return formats.flatMap(({ value, label }) =>
+				value.startsWith(prefix) && value !== prefix
+					? [{ id: value, label }]
+					: [],
+			);
+		},
+		run(args) {
+			if ((args || show()) === 'full') return api.cwd;
 			return api.cwd.split('/').pop() || api.cwd;
 		},
 	});
@@ -300,6 +308,12 @@ export default function (api: ExtensionApi) {
   to finish. `changes: true`
   [queues it](queue.md#commands-during-a-reply) until the current
   reply ends.
+- Type `/where sh` and press Tab to insert `short`. The optional
+  `get_argument_completions(prefix)` receives the full argument text
+  and returns matches synchronously. The picker shows `label` and an
+  optional `description`. Tab or Enter replaces the argument text with
+  `id`. Return `[]` for no matches or a finished argument. See
+  [command registration](../packages/app/src/extensions/registered-command.ts).
 - `ctx.after_command(callback)` runs the callback after the command
   returns and the terminal clears the unchanged command text. For
   example, defer `ctx.ui.open_agents(name)` to switch drafts. Omit
