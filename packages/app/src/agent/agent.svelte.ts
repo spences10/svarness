@@ -6,9 +6,9 @@ import {
 import type { AgentStatus, Mail } from '@svarness/domain';
 import type {
 	AgentWorkspace,
+	BranchState,
 	ExtensionAgent,
 	ExtensionDelivery as OnDelivery,
-	BranchState,
 	WorkspaceResult,
 } from '@svarness/domain/extension-api';
 import { enqueue_mail } from './queued-mail.svelte.ts';
@@ -46,6 +46,7 @@ export class Agent {
 	#workspace?: AgentWorkspace;
 	#turn?: Promise<void>;
 	#closing = false;
+	#drain?: () => Promise<void>;
 	#closed = Promise.withResolvers<void>();
 
 	constructor(
@@ -76,11 +77,23 @@ export class Agent {
 		this.notes = notes;
 	}
 
+	bind_children(drain: () => Promise<void>) {
+		this.#drain = drain;
+	}
+
 	get closed() {
-		return this.#workspace ? this.#closed.promise : Promise.resolve();
+		return this.#closed.promise;
 	}
 
 	get status(): AgentStatus {
+		// A child team's inbox also writes to this conversation. Only
+		// unconsumed mail should make an idle parent runnable again.
+		if (
+			this.#state === 'idle' &&
+			this.#conversation.queue.items.length
+		)
+			return 'queued';
+
 		return this.#state;
 	}
 
@@ -121,13 +134,11 @@ export class Agent {
 
 		enqueue_mail(this.#conversation, text, mail, on_delivery);
 
-		if (!this.active) this.#state = 'queued';
-
 		return true;
 	}
 
 	run() {
-		if (this.#state !== 'queued') return Promise.resolve();
+		if (this.status !== 'queued') return Promise.resolve();
 		this.#turn = this.#run();
 
 		return this.#turn.then(() => {
@@ -136,7 +147,6 @@ export class Agent {
 	}
 
 	async #run() {
-		if (this.#state !== 'queued') return;
 		this.#state = 'running';
 		this.error = undefined;
 
@@ -155,21 +165,17 @@ export class Agent {
 		else if (this.#conversation.error) {
 			this.error = this.#conversation.error;
 			this.#state = 'failed';
-		} else
-			this.#state = this.#conversation.queue.items.length
-				? 'queued'
-				: 'idle';
+		} else this.#state = 'idle';
 	}
 
 	stop() {
 		if (this.finished) return;
 		this.#stop_requested = true;
 
-		if (this.#state === 'running') this.#conversation.stop();
-		else {
-			this.#state = 'stopped';
-			this.#close();
-		}
+		if (this.active) this.#conversation.stop();
+		else this.#state = 'stopped';
+
+		this.#close();
 	}
 
 	finish() {
@@ -186,24 +192,29 @@ export class Agent {
 	}
 
 	#close() {
+		if (this.#closing) return;
+		this.#closing = true;
 		const { queue } = this.#conversation;
 		queue.settled(queue.items, false);
-		const workspace = this.#workspace;
+		void this.#release().finally(this.#closed.resolve);
+	}
 
-		if (!workspace || this.#closing) return;
-		this.#closing = true;
+	async #release() {
+		try {
+			await this.#drain?.();
+		} catch (error) {
+			this.error ??=
+				error instanceof Error ? error.message : String(error);
+		}
 
-		void (async () => {
-			await this.#turn;
+		await this.#turn;
 
-			try {
-				this.result = await workspace.close();
-			} catch (error) {
-				this.workspace_error =
-					error instanceof Error ? error.message : String(error);
-			}
-
-			this.#closed.resolve();
-		})();
+		try {
+			if (this.#workspace)
+				this.result = await this.#workspace.close();
+		} catch (error) {
+			this.workspace_error =
+				error instanceof Error ? error.message : String(error);
+		}
 	}
 }

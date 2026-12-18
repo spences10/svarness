@@ -1,30 +1,28 @@
-import {
-	create_agent_sessions,
-	type AgentRecording,
-} from './sessions.ts';
-import { team_models } from './team-models.ts';
-import { connect_session_peers } from './session-peers.ts';
-import { command_options } from '../local-ports.ts';
-import { merge_asker } from '../merge-question.ts';
-import type { AppServices } from '../services.ts';
-import type { Settings } from '../settings/settings.svelte.ts';
-import type { Questions } from '../questions.ts';
 import type { Conversation } from '@svarness/core';
+import type {
+	ExtensionAgentProvider,
+	ExtensionAgentTeam as Team,
+} from '@svarness/domain/extension-api';
 import {
 	create_branch_lander,
 	create_worktree_opener,
 } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
+import { command_options } from '../local-ports.ts';
+import { merge_asker } from '../merge-question.ts';
+import type { Questions } from '../questions.ts';
+import type { AppServices } from '../services.ts';
+import type { Settings } from '../settings/settings.svelte.ts';
 import { create_team } from './host.svelte.ts';
 import type { TeamOptions } from './ports.ts';
-import type {
-	ExtensionAgentProvider,
-	ExtensionAgentTeam as Team,
-} from '@svarness/domain/extension-api';
+import { recorded_host } from './recorded-host.ts';
+import { connect_session_peers } from './session-peers.ts';
+import type { AgentRecording } from './sessions.ts';
+import { team_models } from './team-models.ts';
 
 type RecordedTeam = {
 	team: Team;
-	saves: ReturnType<typeof create_agent_sessions>;
+	saves: ReturnType<typeof recorded_host>['saves'];
 };
 
 export class TeamSlot {
@@ -109,6 +107,14 @@ export class TeamSlot {
 		const { workspace } = record;
 		const models = team_models(open, settings, access);
 
+		const checkout = (root: string) => ({
+			open_workspace: create_worktree_opener(
+				root,
+				command_options(settings),
+			),
+			branches: create_branch_lander(root),
+		});
+
 		this.#reset_teams();
 		this.models = models.describe;
 		this.#current = () => {
@@ -121,27 +127,23 @@ export class TeamSlot {
 
 			const session = () => id;
 
-			const saves = create_agent_sessions(
+			const { saves, options } = recorded_host(
 				{ ...record, session },
 				(name) => team.agent(name),
+				models,
 			);
 
 			const team: Team = create_team(this.#provider, {
 				parent,
 				coordinator,
 				current: () => record.session() === id,
-				mail_history: saves.mail_history,
-				model_for: saves.model_for(models.model_for),
+				...options,
 				limit: () => Number(settings.agent_limit),
-				open_workspace: create_worktree_opener(
-					workspace,
-					command_options(settings),
-				),
-				branches: create_branch_lander(workspace),
+				checkout,
+				...checkout(workspace),
 				branch_prompt: () => settings.branch_prompt === 'on',
 				ask_merge: merge_asker(questions),
 				sandboxes,
-				on_turn_end: (agent) => saves.turn_ended(agent.name),
 			});
 
 			const selected = { team, saves };
@@ -189,7 +191,7 @@ export class TeamSlot {
 
 	bind(options: TeamOptions, models?: () => string) {
 		this.#reset_teams();
-		this.#bound = create_team(this.#provider, options);
+		this.#bound = create_team(this.#provider, { ...options, models });
 		this.models = models;
 	}
 

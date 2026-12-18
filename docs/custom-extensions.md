@@ -558,10 +558,18 @@ returns the [provider](../packages/domain/src/extension-agents.ts):
 - `tool_names` reserves names during setup. The host reads the team's
   and peer inbox's tools for each turn.
 - `create(host)` supplies a team for one coordinator session.
-  `host.create(spec, tools, workspace?)` makes a child conversation.
-  The team schedules its turns and sends messages through the host's
-  queue. Worktrees and optional sandbox providers return workspace
-  handles, not credentials or the underlying workspace tools.
+  `host.create(spec, tools, workspace?, bind?)` makes a child
+  conversation. The team schedules its turns and sends messages
+  through the host's queue. Worktrees and optional sandbox providers
+  return workspace handles, not credentials or the underlying
+  workspace tools.
+- The optional `bind(child)` callback runs before the first turn. It
+  receives a host rooted at the new conversation, with its own inbox,
+  workspace and model choices (`child.models?.()`). Return `tools` to
+  add to that conversation and an async `dispose()` to stop and drain
+  its workers before the
+  [host](../packages/app/src/agent/host.svelte.ts) returns its
+  workspace. Older hosts ignore the callback.
 - `peers(host)` supplies an inbox and its transport. Use `host.self()`
   for the current identity, `host.parse_identity` and
   `host.parse_letter` for received data, `host.queue` for delivery and

@@ -1,16 +1,16 @@
 import type { ChatMessage, ChatModel, Mail } from '@svarness/domain';
-import type { SavedModel } from '@svarness/history';
-import { observe_mail, observe_model } from '@svarness/observability';
 import { coordinator as coordinator_name } from '@svarness/domain';
 import type { ExtensionAgent } from '@svarness/domain/extension-api';
-import type { ModelFor } from './ports.ts';
-import { agent_chat } from './agent.svelte.ts';
+import type { SavedModel } from '@svarness/history';
+import { observe_mail, observe_model } from '@svarness/observability';
 import { randomUUID } from 'node:crypto';
 import {
 	save_telemetry,
 	snapshot_messages,
 	type SessionStores,
 } from '../session-services.svelte.ts';
+import { agent_chat } from './agent.svelte.ts';
+import type { ModelFor } from './ports.ts';
 
 export type AgentRecording = {
 	stores: SessionStores;
@@ -124,10 +124,8 @@ export function create_agent_sessions(
 				agent?.call,
 			);
 
-			if (found.selection) {
+			if (found.selection && !saved.has(name))
 				stores.history.selection.save(workspace, id, found.selection);
-				delete found.selection;
-			}
 
 			save_telemetry(
 				stores.telemetry,
@@ -178,5 +176,6 @@ export function create_agent_sessions(
 		saved_status: (id: string, name: string) =>
 			entries.get(name)?.id === id ? find(name)?.status : undefined,
 		session_of: (name: string) => entry(name).id,
+		selection_of: (name: string) => entry(name).selection,
 	};
 }

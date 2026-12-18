@@ -1,8 +1,8 @@
 import type { ChatModel } from '@svarness/domain';
 import type { ModelAccess, Selection } from '@svarness/model';
-import type { ModelFor, ReadTools, SandboxPlace } from './ports.ts';
 import { thinking_levels } from '../model-catalog.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
+import type { ModelFor, ReadTools, SandboxPlace } from './ports.ts';
 
 type Open = (
 	selection: () => Selection,
@@ -29,13 +29,13 @@ export function team_models(
 
 	refresh();
 
-	const resolve = (choice: string) => {
+	const resolve = (choice: string, inherited: string) => {
 		const at = choice.indexOf('/');
 		const provider = choice.slice(0, at);
 
 		if (at > 0 && access.model(provider, choice.slice(at + 1)))
 			return { provider, model: choice.slice(at + 1) };
-		const current = settings.provider || signed_in[0] || '';
+		const current = inherited || signed_in[0] || '';
 
 		if (access.model(current, choice))
 			return { provider: current, model: choice };
@@ -47,8 +47,11 @@ export function team_models(
 	const model_for = (
 		{ model, thinking, tools, place }: Parameters<ModelFor>[0],
 		session?: () => string | undefined,
+		defaults = settings,
 	) => {
-		const chosen = model ? resolve(model) : undefined;
+		const chosen = model
+			? resolve(model, defaults.provider)
+			: undefined;
 
 		if (chosen && !signed_in.includes(chosen.provider))
 			throw new Error(
@@ -61,9 +64,9 @@ export function team_models(
 			);
 
 		const selection = {
-			provider: chosen?.provider ?? settings.provider,
-			model: chosen?.model ?? settings.model,
-			thinking: thinking ?? settings.thinking,
+			provider: chosen?.provider ?? defaults.provider,
+			model: chosen?.model ?? defaults.model,
+			thinking: thinking ?? defaults.thinking,
 		};
 
 		const chat_model = open(
@@ -77,10 +80,10 @@ export function team_models(
 		return { model: chat_model, selection };
 	};
 
-	const describe = () => {
+	const describe = (defaults = settings) => {
 		refresh();
 
-		return `model: provider/model of a provider the user is signed in to (${signed_in.join(', ') || 'none found yet'}); default ${settings.provider || 'the first signed in'}/${settings.model || 'unset'}. thinking: ${levels.join(', ')}; a model clamps it to a level it accepts. Default: yours.`;
+		return `model: provider/model of a provider the user is signed in to (${signed_in.join(', ') || 'none found yet'}); default ${defaults.provider || 'the first signed in'}/${defaults.model || 'unset'}. thinking: ${levels.join(', ')}; a model clamps it to a level it accepts. Default: yours.`;
 	};
 
 	return { model_for, describe };
