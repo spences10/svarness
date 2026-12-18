@@ -6,7 +6,11 @@ import type {
 } from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import { expect, test, vi } from 'vite-plus/test';
-import { Conversation, transcript_text } from './index.ts';
+import {
+	change_report,
+	Conversation,
+	transcript_text,
+} from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
 function scripted(
@@ -370,7 +374,7 @@ test('while an extension reports, the reply is complete and stopping discards a 
 	expect(reply.text).toContain('Done.');
 	expect(reply.changes?.[0].status).toBe('applied');
 	chat.stop();
-	report.resolve('Late report');
+	report.resolve(change_report({ summary: 'Late report' }));
 	await sent;
 	expect(chat.phase).toBe('idle');
 	expect(reply.text).not.toContain('Late report');

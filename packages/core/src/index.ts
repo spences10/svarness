@@ -1,5 +1,7 @@
 export type { ChangeReporter } from './turn-checks.ts';
 
+export { change_report, report_container } from './change-report.ts';
+
 export {
 	command_failed,
 	command_marker,

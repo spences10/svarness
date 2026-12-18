@@ -874,6 +874,12 @@ the reader. This masks logs, not what the model receives.
   edits. Its first argument is `{ files }`, the changed paths. Return
   Markdown to append to the reply, or nothing. Shell commands don't
   report changed paths.
+- Return `api.helpers.change_report({ summary, details, warnings })`
+  for a [foldable report](../packages/core/src/change-report.ts).
+  Compact activity shows the summary. Expand it to see optional detail
+  text and a warning box for each string in `warnings`. All three
+  fields are literal text, not Markdown. The helper returns a string
+  that stays in history and model replay.
 - `api.helpers.diagnostics_report(counts, sections)` formats a
   language server report for `files_changed`. Pass `files`, `found`,
   `clean`, `failed` and `incomplete` counts, plus a `warnings` array

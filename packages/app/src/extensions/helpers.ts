@@ -1,6 +1,6 @@
 import { private_file } from './credentials.ts';
 import { form_helpers } from './forms.ts';
-import { diagnostics_report } from '@svarness/core';
+import { change_report, diagnostics_report } from '@svarness/core';
 import type { HarnessApi } from '@svarness/domain/harness-api';
 import {
 	destructive_reason,
@@ -15,6 +15,7 @@ import * as v from 'valibot';
 
 export function extension_helpers(): HarnessApi['helpers'] {
 	return {
+		change_report,
 		diagnostics_report,
 		private_file,
 		inside,

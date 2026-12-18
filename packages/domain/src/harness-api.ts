@@ -1,4 +1,9 @@
 import type {
+	ChangeReport,
+	DiagnosticCounts,
+	DiagnosticSections,
+} from './change-report.js';
+import type {
 	ExtensionAgentProvider,
 	ExtensionAgentSupport,
 } from './extension-agents.js';
@@ -14,6 +19,8 @@ import type {
 	ExtensionSessionStart,
 } from './extension-session.js';
 import type { ExtensionMessagingProvider } from './peer-mail.js';
+
+export type * from './change-report.js';
 
 export type * from './extension-agents.js';
 
@@ -208,19 +215,6 @@ export type ToolResultHandler = (
 	result: ExtensionToolCall & { text: string; is_error: boolean },
 	ctx: ExtensionContext,
 ) => ExtensionAnswer<{ text: string }>;
-
-export type DiagnosticCounts = {
-	files: number;
-	found: number;
-	clean: number;
-	failed: number;
-	incomplete: number;
-};
-
-export type DiagnosticSections = {
-	details?: string;
-	warnings: readonly string[];
-};
 
 export type FilesChangedHandler = (
 	changes: { files: readonly string[] },
@@ -482,6 +476,7 @@ export type HarnessApi = {
 			args: readonly string[];
 			note?: string;
 		}>;
+		change_report(report: ChangeReport): string;
 		diagnostics_report(
 			counts: DiagnosticCounts,
 			sections: DiagnosticSections,

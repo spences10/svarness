@@ -343,7 +343,13 @@
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{@const fold = 'fold' in group && group.fold}
 			{#if fold && fold.summary}
-				<ClickRow summary={fold.summary} {theme} {open} brief>
+				<ClickRow
+					summary={fold.summary}
+					foldable={fold.foldable}
+					{theme}
+					{open}
+					brief
+				>
 					{@render blocks(fold.parts)}
 				</ClickRow>
 			{:else if fold}

@@ -2,6 +2,7 @@ import type {
 	DiagnosticCounts,
 	DiagnosticSections,
 } from '@svarness/domain/harness-api';
+import { report_fence } from './change-report.ts';
 
 const report_title =
 	'Language server diagnostics for the changed files';
@@ -28,24 +29,15 @@ function count_labels({
 
 export const diagnostics_warning = 'lsp-warning';
 
-function diagnostic_fence(label: string, text: string) {
-	let fence = '```';
-
-	for (const [run] of text.matchAll(/`{3,}/g))
-		if (run.length >= fence.length) fence = run + '`';
-
-	return [fence + label, text, fence].join('\n');
-}
-
 export function diagnostics_report(
 	counts: DiagnosticCounts,
 	{ details, warnings }: DiagnosticSections,
 ) {
 	return [
 		report_prefix + count_labels(counts),
-		details && diagnostic_fence('text', details),
+		details && report_fence('text', details),
 		...warnings.map((warning) =>
-			diagnostic_fence(diagnostics_warning, warning),
+			report_fence(diagnostics_warning, warning),
 		),
 	]
 		.filter(Boolean)

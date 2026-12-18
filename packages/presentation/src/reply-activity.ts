@@ -1,13 +1,15 @@
 import {
 	diagnostics_warning,
 	read_diagnostics_summary,
+	report_container,
 } from '@svarness/core';
 import type { WidgetRecord } from '@svarness/domain';
-import { plain_text, type MarkdownNode } from '@svarness/markdown';
+import { MarkdownNode, plain_text } from '@svarness/markdown';
 import { read_directive } from './directive-data.ts';
 
 export type ActivityFold = {
 	summary?: string;
+	foldable?: boolean;
 	parts: MarkdownNode[];
 };
 
@@ -75,6 +77,24 @@ export function reply_activity(
 	for (const [i, block] of blocks.entries()) {
 		if (block.kind === 'paragraph')
 			display_report(blocks, i, display, compact);
+
+		if (
+			block.kind === 'directive_container' &&
+			block.attrs.name === report_container
+		) {
+			const [heading, ...parts] = block.children.filter(
+				(child): child is MarkdownNode =>
+					child instanceof MarkdownNode &&
+					child.kind !== 'line_break',
+			);
+
+			if (heading?.kind === 'code_fence')
+				display.set(block.id, {
+					summary: plain_text(heading),
+					foldable: compact && parts.length > 0,
+					parts,
+				});
+		}
 
 		if (block.kind !== 'directive_leaf') continue;
 		const { name, checked, record } = read_directive(block);
