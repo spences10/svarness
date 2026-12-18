@@ -666,18 +666,16 @@ Agents. Register its slash command separately. See the
   delivery and receipts. `set_title` updates the current session's
   composer. Use `messaging.lifetime()` for session cancellation and
   `api.on_dispose` to stop listeners on reload.
-- Older packages still use `messaging.store` until handoff. The
-  [channel store](../packages/history/src/channels.ts) opens on first
-  use. Reading history does not consume mail. Use a stable post ID to
-  claim pending deliveries.
-- `messaging.redact?(text: string): string` applies the store's live
+- The provider owns storage, aliases and addressing. The host no
+  longer supplies `messaging.store`, `coordinator` or `everyone`. If
+  an older provider requests the store, update the extension and run
+  `/reload`. Saved records remain available for migration.
+- `messaging.redact?(text: string): string` applies the host's live
   known-value masking to text. Metadata is not masked automatically.
 
 [Channel history handoff](../packages/history/src/channel-handoff.ts)
-is opt-in. Check for both methods before migrating. Read them
-directly: spreading the messaging object also opens the legacy store.
-The host provides data, not database access, and does not import it
-for you.
+is opt-in. Check for both methods before migrating. The host provides
+ordered records, not database access. The provider imports them.
 
 1. Save a stable, opaque destination ID in package storage before
    calling `messaging.handoff?(destination: string): ChannelSnapshot`.

@@ -176,7 +176,7 @@ async function messaging() {
 	const fixture = await provider();
 	const { slot, services } = fixture;
 
-	const { db, open_channels } = test_stores({
+	const { db, messaging } = test_stores({
 		redact: log_redactor(
 			undefined,
 			undefined,
@@ -201,19 +201,20 @@ async function messaging() {
 	connect_messaging(
 		{ user: slot, questions: new Questions() },
 		services,
-		open_channels,
+		messaging,
 	);
 	await slot.ready;
 
 	const rooms = db.prepare(
-		"SELECT 1 FROM sqlite_schema WHERE name = 'rooms'",
+		"SELECT name FROM sqlite_schema WHERE type = 'table' AND (name LIKE 'room%' OR name = 'active_rooms')",
 	);
 
 	return { ...fixture, port, rooms };
 }
 
 test('messaging discovers peers and sends through the same bindings and hooks', async () => {
-	const { port, peer, calls, api } = await messaging();
+	const { port, peer, calls, api, rooms } = await messaging();
+	expect(rooms.get()).toBeUndefined();
 
 	const signal = port.lifetime();
 	api.on('tool_call', ({ name, input }) => {
@@ -257,20 +258,37 @@ test('messaging masks current secrets and hands off data without opening legacy 
 	expect(rooms.get()).toBeUndefined();
 });
 
-test('a provider can hand off its existing store but not after unload', async () => {
-	const { port, rooms, slot, peer } = await messaging();
+test('old providers report an actionable upgrade once without opening a store', async () => {
+	const { port, rooms, slot } = await messaging();
+	expect({ ...port }).not.toHaveProperty('store');
+	const read_store = () => 'store' in port && port.store;
+
+	function poll() {
+		try {
+			read_store();
+		} catch (error) {
+			port.notify(String(error));
+		}
+
+		port.notify('another message');
+	}
+
+	// An early poll must not suppress the first visible notice.
+	poll();
+	const notices: string[] = [];
+	slot.found.notify = (message) => notices.push(message);
+	poll();
+	poll();
+	expect(notices).toEqual([
+		expect.stringMatching(/update your messaging extension.*reload/i),
+		'another message',
+		'another message',
+	]);
 	expect(rooms.get()).toBeUndefined();
-	const store = port.store;
-	expect(rooms.get()).toBeDefined();
+});
 
-	const room = store.create('chat', {
-		...peer,
-		kind: 'session',
-		alias: 'lin',
-	});
-
-	expect(port.handoff!('target').rooms).toEqual([room]);
-	expect(() => store.delete(room.id)).toThrow(/migrated/);
+test('an unloaded provider cannot hand off data or read the redactor', async () => {
+	const { port, slot } = await messaging();
 	slot.found.dispose();
 	expect(() => port.handoff!('target')).toThrow();
 	expect(() => port.redact!('text')).toThrow();

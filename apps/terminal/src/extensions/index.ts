@@ -78,22 +78,16 @@ export const connect_peers = (
 export function connect_messaging(
 	{ user }: ExtensionRuntime,
 	services: AppServices,
-	open?: SessionStores['open_channels'],
+	messaging?: SessionStores['messaging'],
 ) {
 	const { found } = user;
 	user.ready = user.ready
 		.then(() => {
 			const command = user.command_host;
 
-			if (command?.team && open)
+			if (command?.team && messaging)
 				found.connect_messaging(() =>
-					messaging_port(
-						open(),
-						command,
-						services,
-						(text) => found.notify(text),
-						found.signal,
-					),
+					messaging_port(messaging, command, services, found),
 				);
 		})
 		.catch((error) => found.notify(String(error)));

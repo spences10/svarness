@@ -2,7 +2,6 @@ import type {
 	ExtensionMessaging,
 	ExtensionParticipant,
 } from '@svarness/domain/harness-api';
-import { coordinator, everyone } from '@svarness/domain';
 import { peer_identity } from '@svarness/local';
 import { observe_mail } from '@svarness/observability';
 import { QueuedMail } from '../agent/queued-mail.svelte.ts';
@@ -37,36 +36,41 @@ function live_participants(
 }
 
 export function messaging_port(
-	channels: ReturnType<NonNullable<SessionStores['open_channels']>>,
+	history: NonNullable<SessionStores['messaging']>,
 	command: CommandSession,
 	services: AppServices,
-	notify: (message: string) => void,
-	provider: AbortSignal,
+	provider: { signal: AbortSignal; notify: (text: string) => void },
 ): ExtensionMessaging {
 	const { team } = command;
 	const lifetime = () => services.session_signal!();
 	const agents = () => live_participants(team, services);
 	const local = new QueuedMail<string>(command.chat);
 
-	return {
-		get store() {
-			return channels.store;
-		},
-		handoff(destination) {
-			provider.throwIfAborted();
+	let retired: Error | undefined;
+	let reported: typeof provider.notify | undefined;
 
-			return channels.handoff(v.parse(v.string(), destination));
+	const port: ExtensionMessaging = {
+		handoff(destination) {
+			provider.signal.throwIfAborted();
+
+			return history.handoff(v.parse(v.string(), destination));
 		},
 		redact(text) {
-			provider.throwIfAborted();
+			provider.signal.throwIfAborted();
 
-			return channels.redact(v.parse(v.string(), text));
+			return history.redact(v.parse(v.string(), text));
 		},
-		coordinator,
-		everyone,
 		lifetime,
 		agents,
-		notify,
+		notify(message) {
+			// Old clients poll even before the UI replaces the startup reporter.
+			if (retired && message === String(retired)) {
+				if (reported === provider.notify) return;
+				reported = provider.notify;
+			}
+
+			provider.notify(message);
+		},
 		self: () => session_peer(services),
 		record: observe_mail(services, 'room'),
 		retain(peer) {
@@ -112,4 +116,13 @@ export function messaging_port(
 			throw new Error('Recipient unavailable.');
 		},
 	};
+
+	return Object.defineProperty(port, 'store', {
+		get() {
+			retired ??= new Error(
+				'The host channel store has retired. Update your messaging extension and run /reload. Saved history is retained.',
+			);
+			throw retired;
+		},
+	});
 }

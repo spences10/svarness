@@ -101,8 +101,12 @@ message. Only confirmed consumption by the local queue is marked
 interrupted dispatch with an unknown outcome is not replayed. Separate
 database files and in-memory sessions do not share room storage.
 
-Sources: [storage](../packages/history/src/channels.ts) and
-[session connection](../packages/app/src/extensions/messaging.ts).
+The
+[Collaboration store](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/store.ts)
+imports saved rooms using the
+[host handoff](custom-extensions.md#provide-messaging-and-mentions).
+Back up the collaboration directory under the configuration folder
+with the session database.
 
 ## Tools for the coordinator
 

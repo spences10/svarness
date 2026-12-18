@@ -26,8 +26,6 @@ import { open_titles, type Title } from './titles.ts';
 
 export { handoff_channels } from './channel-handoff.ts';
 
-export { open_channels } from './channels.ts';
-
 export type { AgentSummary } from './agents.ts';
 
 export type { SavedModel } from './model-selection.ts';

@@ -34,8 +34,8 @@ export type SessionStores = {
 		mode?: Parameters<Database['transaction']>[1],
 	) => T;
 	session_model?: SessionModel;
-	open_channels?: () => Required<
-		Pick<ExtensionMessaging, 'store' | 'handoff' | 'redact'>
+	messaging?: Required<
+		Pick<ExtensionMessaging, 'handoff' | 'redact'>
 	>;
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;

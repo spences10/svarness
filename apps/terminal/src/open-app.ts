@@ -267,7 +267,7 @@ function start_app(built: Built) {
 		: connect_peers(slots, conversation, services);
 
 	if (!input.flags?.print)
-		connect_messaging(slots, services, stores.open_channels);
+		connect_messaging(slots, services, stores.messaging);
 
 	return {
 		props,

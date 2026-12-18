@@ -119,13 +119,10 @@ export type ChannelSnapshot<Data = unknown> = {
 };
 
 export type ExtensionMessaging<Data = unknown> = {
-	readonly store: ExtensionChannels<Data>;
 	/** Retire legacy writers and return their history. Retry with the same durable destination ID. */
 	handoff?(destination: string): ChannelSnapshot<Data>;
 	/** Mask message text with the host's current log redactor before saving it. */
 	redact?(text: string): string;
-	readonly coordinator: string;
-	readonly everyone: string;
 	self(): SessionPeer;
 	retain(peer: SessionPeer): void;
 	agents(): ExtensionParticipant[];

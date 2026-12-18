@@ -1,448 +1,251 @@
-import { open_database } from '@svarness/sqlite';
-import {
-	coordinator,
-	everyone,
-	type ChannelMember,
-} from '@svarness/domain';
+import { apply_schema, open_database } from '@svarness/sqlite';
 import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { handoff_channels } from './channel-handoff.ts';
-import { open_channels } from './channels.ts';
 
-const lead: ChannelMember = {
-	id: 'lead-session',
-	kind: 'session',
-	name: 'Release',
-	workspace: '/release',
-	alias: coordinator,
-};
+// Frozen legacy rows: two disconnected rooms, a renamed author and a clock change.
+const legacy = `
+	CREATE TABLE rooms (id TEXT PRIMARY KEY, name TEXT, coordinator TEXT);
+	CREATE TABLE room_members (
+		room TEXT REFERENCES rooms(id) ON DELETE CASCADE, id TEXT, kind TEXT,
+		name TEXT, workspace TEXT, alias TEXT, owner TEXT, PRIMARY KEY (room, id)
+	);
+	CREATE TABLE active_rooms (
+		session TEXT PRIMARY KEY, room TEXT,
+		FOREIGN KEY (room, session) REFERENCES room_members(room, id) ON DELETE CASCADE
+	);
+	CREATE TABLE room_posts (
+		id TEXT PRIMARY KEY, room TEXT REFERENCES rooms(id) ON DELETE CASCADE,
+		sender TEXT, author TEXT, target TEXT, text TEXT, time INTEGER, reply_to TEXT
+	);
+	CREATE TABLE room_deliveries (
+		post TEXT REFERENCES room_posts(id) ON DELETE CASCADE,
+		recipient TEXT, state TEXT, PRIMARY KEY (post, recipient)
+	);
+	INSERT INTO rooms VALUES ('r', 'release', 'lead'), ('other', 'release', 'remote');
+	INSERT INTO room_members VALUES
+		('r', 'lead', 'session', 'Lead', '/p', 'coordinator', NULL),
+		('other', 'remote', 'session', 'Remote', '/q', 'coordinator', NULL),
+		('r', 'agent', 'agent', 'api', '/p', 'qa', 'lead');
+	INSERT INTO active_rooms VALUES ('remote', 'other'), ('agent', 'r');
+	INSERT INTO room_posts VALUES
+		('post', 'r', 'agent', 'api', 'coordinator', 'Ship?', 2, NULL),
+		('unrelated', 'other', 'remote', 'coordinator', 'all', 'Elsewhere', 1, NULL),
+		('reply', 'r', 'lead', 'coordinator', 'all', 'Yes', 3, 'post');
+	INSERT INTO room_deliveries VALUES ('post', 'lead', 'pending');
+`;
 
-const peer: ChannelMember = {
-	id: 'peer-session',
-	kind: 'session',
-	name: 'Reviewer',
-	workspace: '/review',
-	alias: 'review',
-};
+const plans = `
+	ALTER TABLE room_posts ADD COLUMN plan_json TEXT;
+	INSERT INTO room_posts VALUES
+		('goal', 'r', 'lead', 'coordinator', 'goal', 'Ship', 4, NULL, '{"kind":"goal","depends":[]}'),
+		('revision', 'r', 'lead', 'coordinator', 'goal', 'Ship Friday', 5, NULL, '{"kind":"revision","previous":"goal"}');
+`;
 
-const agent: ChannelMember = {
-	id: 'agent-session',
-	kind: 'agent',
-	name: 'api',
-	workspace: lead.workspace,
-	alias: 'api',
-	owner: lead.id,
-};
+function prior_database(version = 2) {
+	const dir = mkdtempDisposableSync(
+		join(tmpdir(), 'channel-handoff-'),
+	);
 
-function shared_room() {
-	const dir = mkdtempDisposableSync(join(tmpdir(), 'svarness-room-'));
 	onTestFinished(() => dir.remove());
+	const db = open_database(join(dir.path, 'state.db'));
+	onTestFinished(() => db[Symbol.dispose]());
+	apply_schema(
+		db,
+		'collaboration',
+		version,
+		version === 1 ? legacy : legacy + plans,
+	);
 
-	function connect() {
-		const db = open_database(join(dir.path, 'state.db'));
-		onTestFinished(() => db[Symbol.dispose]());
-
-		return {
-			...open_channels(db, (text) => text.replace('secret', '***')),
-			db,
-			close: () => db.close(),
-		};
-	}
-
-	const first = connect();
-	const room = first.create('release', lead);
-
-	return { first, room, connect };
+	return db;
 }
 
-test('independent connections edit one roster without replacing stale snapshots', () => {
-	const { first, room, connect } = shared_room();
-	const second = connect();
-	const before = second.revision();
-	expect(second.list(peer.id)).toEqual([]);
-	first.invite(room.id, peer);
-	expect(second.revision()).not.toBe(before);
-	const [snapshot] = second.list(peer.id);
-	first.rename(room.id, 'ship');
-	second.invite(snapshot.id, agent);
-	expect(() =>
-		first.invite(room.id, { ...peer, id: 'other' }),
-	).toThrow();
-	expect(() =>
-		second.invite(room.id, { ...agent, alias: 'new' }),
-	).toThrow();
-	expect(first.list(agent.id)).toEqual([
-		{ ...room, name: 'ship', members: [lead, peer, agent] },
-	]);
-	expect(second.list(lead.id)).toEqual(first.list(agent.id));
-});
-
-test('same-name rooms and saved selections are scoped by stable session IDs', () => {
-	const { first, room, connect } = shared_room();
-
-	const other = first.create(room.name, {
-		...peer,
-		alias: coordinator,
-	});
-
-	expect(other.id).not.toBe(room.id);
-	expect(first.list(peer.id)).toEqual([other]);
-	expect(() => first.select(peer.id, room.id)).toThrow();
-	first.invite(room.id, peer);
-	first.close();
-
-	const reopened = connect();
-	expect(reopened.active(peer.id)).toBe(other.id);
-	expect(reopened.list(peer.id).map((item) => item.id)).toEqual([
-		room.id,
-		other.id,
-	]);
-	reopened.select(peer.id, room.id);
-	reopened.select(lead.id, undefined);
-	expect(reopened.active(lead.id)).toBeUndefined();
-	expect(reopened.list(lead.id)).toHaveLength(1);
-	expect(reopened.active(peer.id)).toBe(room.id);
-});
-
-test('current membership and reply room are checked before queuing a post', () => {
-	const { first, room, connect } = shared_room();
-	const second = connect();
-	first.invite(room.id, agent);
-	first.invite(room.id, peer);
-	const other = first.create('private', lead);
-
-	const parent = first.post(other.id, lead.id, coordinator, 'plan', [
-		lead.id,
-	]);
-
-	second.remove(room.id, agent.id);
-	expect(() =>
-		first.post(room.id, agent.id, peer.alias, 'hello', [peer.id]),
-	).toThrow();
-	expect(() =>
-		first.post(room.id, lead.id, everyone, 'hello', [
-			peer.id,
-			agent.id,
-		]),
-	).toThrow();
-	expect(() =>
-		first.post(room.id, lead.id, agent.alias, 'hello', [peer.id]),
-	).toThrow();
-	expect(() =>
-		first.post(room.id, lead.id, peer.alias, 'reply', [peer.id], {
-			reply_to: parent.id,
-		}),
-	).toThrow();
-	expect(second.history(room.id)).toEqual([]);
-	expect(second.pending(peer.id)).toEqual([]);
-});
-
-test('a returning recipient can claim each offline post once across connections', () => {
-	const { first, room, connect } = shared_room();
-	first.invite(room.id, peer);
-	first.invite(room.id, agent);
-
-	const post = first.post(room.id, lead.id, '@all', 'secret', [
-		peer.id,
-		agent.id,
-	]);
-
-	first.close();
-
-	const reopened = connect();
-	const simultaneous = connect();
-	expect(post).toMatchObject({
-		author: coordinator,
-		target: everyone,
-		text: '***',
-	});
-	expect(reopened.pending(peer.id)).toEqual([post]);
-	expect(simultaneous.pending(peer.id)).toEqual([post]);
-	expect(reopened.claim(peer.id, post.id)).toBe(true);
-	expect(simultaneous.claim(peer.id, post.id)).toBe(false);
-	expect(simultaneous.pending(peer.id)).toEqual([]);
-	reopened.settle(peer.id, post.id, 'pending');
-	expect(simultaneous.claim(peer.id, post.id)).toBe(true);
-	simultaneous.settle(peer.id, post.id, 'delivered');
-	expect(reopened.claim(agent.id, post.id)).toBe(true);
-	reopened.settle(agent.id, post.id, 'failed');
-	reopened.close();
-	simultaneous.close();
-
-	const last = connect();
-	expect(last.pending(peer.id)).toEqual([]);
-	expect(last.pending(agent.id)).toEqual([]);
-	expect(last.history(room.id)).toEqual([post]);
-	last.remove(room.id, peer.id);
-	last.remove(room.id, agent.id);
-	expect(last.outcomes(post.id)).toEqual([
-		{ recipient: peer.id, state: 'delivered' },
-		{ recipient: agent.id, state: 'failed' },
-	]);
-});
-
-test('removal clears only that inbox and selection, not authored replies', () => {
-	const { first, room, connect } = shared_room();
-	first.invite(room.id, agent);
-	first.select(agent.id, room.id);
-
-	const post = first.post(room.id, lead.id, agent.alias, 'ready?', [
-		agent.id,
-	]);
-
-	const second = connect();
-	expect(second.lookup(peer.id, post.id)).toBeUndefined();
-	expect(
-		second.lookup(agent.id, post.id.slice(0, 8)),
-	).toBeUndefined();
-	expect(second.lookup(agent.id, post.id)).toEqual(post);
-
-	const reply = second.post(
-		room.id,
-		agent.id,
-		coordinator,
-		'yes',
-		[lead.id],
-		{ reply_to: post.id },
-	);
-
-	first.remove(room.id, agent.id);
-	expect(second.lookup(agent.id, post.id)).toBeUndefined();
-	expect(second.active(agent.id)).toBeUndefined();
-	expect(second.list(agent.id)).toEqual([]);
-	expect(second.pending(agent.id)).toEqual([]);
-	expect(second.claim(agent.id, post.id)).toBe(false);
-	expect(second.active(lead.id)).toBe(room.id);
-	expect(second.pending(lead.id)).toEqual([reply]);
-	expect(reply).toMatchObject({
-		sender: agent.id,
-		author: agent.alias,
-		reply_to: post.id,
-	});
-	expect(second.history(room.id)).toEqual([post, reply]);
-	first.delete(room.id);
-	expect(second.active(lead.id)).toBeUndefined();
-	expect(second.pending(lead.id)).toEqual([]);
-	expect(second.history(room.id)).toEqual([]);
-});
-
-test('concurrent edits cannot overwrite a newer decision or enqueue stale work', () => {
-	const { first, room, connect } = shared_room();
-	first.invite(room.id, peer);
-	const second = connect();
-	const other = second.create('release', peer);
-	const plan = { change: { kind: 'goal' as const, depends: [] } };
-
-	const original = first.post(
-		room.id,
-		lead.id,
-		'goal',
-		'secret',
-		[],
-		{ update: plan },
-	);
-
-	expect(() =>
-		second.post(room.id, peer.id, 'goal', 'stale', [lead.id], {
-			update: plan,
-		}),
-	).toThrow('shared data changed');
-	expect(first.pending(lead.id)).toEqual([]);
-	expect(second.history(room.id)).toEqual([original]);
-	expect(original.text).toBe('***');
-	expect(second.history(other.id)).toEqual([]);
-	second.post(other.id, peer.id, 'goal', 'independent', [], {
-		update: plan,
-	});
-	expect(first.history(room.id)).toEqual([original]);
-});
-
-test('dispatch reserves online delivery before another connection polls', () => {
-	const { first, room, connect } = shared_room();
-	first.invite(room.id, peer);
-	first.invite(room.id, agent);
-	const second = connect();
-
-	const recipients = [peer.id, agent.id];
-
-	const post = first.post(
-		room.id,
-		lead.id,
-		everyone,
-		'news',
-		recipients,
-		{ online: new Set(recipients) },
-	);
-
-	expect(second.pending(peer.id)).toEqual([]);
-	expect(second.claim(peer.id, post.id)).toBe(false);
-	first.settle(peer.id, post.id, 'pending');
-	expect(second.pending(peer.id)).toEqual([post]);
-	second.remove(room.id, agent.id);
-	first.settle(agent.id, post.id, 'pending');
-	expect(second.outcomes(post.id)).toEqual([
-		{ recipient: peer.id, state: 'pending' },
-	]);
-});
-
 test('handoff stops already-open writers from changing rooms, selection or posts', () => {
-	const { first, room, connect } = shared_room();
-	const legacy = connect();
-	legacy.invite(room.id, peer);
-	const snapshot = handoff_channels(first.db, 'destination');
+	const db = prior_database();
+	using other = open_database(db.filename);
 
-	expect(() => legacy.create('another', lead)).toThrow(/migrated/i);
-	expect(() => legacy.rename(room.id, 'new')).toThrow(/migrated/i);
-	expect(() => legacy.invite(room.id, agent)).toThrow(/migrated/i);
-	expect(() => legacy.remove(room.id, peer.id)).toThrow(/migrated/i);
-	expect(() => legacy.select(peer.id, room.id)).toThrow(/migrated/i);
-	expect(() => first.select(lead.id, undefined)).toThrow(/migrated/i);
-	expect(() =>
-		legacy.post(room.id, peer.id, coordinator, 'late', [lead.id]),
-	).toThrow(/migrated/i);
-	expect(() => legacy.delete(room.id)).toThrow(/migrated/i);
-	expect(handoff_channels(legacy.db, 'destination')).toEqual(
-		snapshot,
-	);
+	const writes = [
+		"INSERT INTO rooms VALUES ('new', 'another', 'lead')",
+		"UPDATE rooms SET name = 'new' WHERE id = 'r'",
+		"INSERT INTO room_members VALUES ('r', 'x', 'session', 'X', '/x', 'x', NULL)",
+		"DELETE FROM room_members WHERE id = 'agent'",
+		"INSERT INTO active_rooms VALUES ('lead', 'r')",
+		"DELETE FROM active_rooms WHERE session = 'remote'",
+		"INSERT INTO room_posts VALUES ('late', 'r', 'lead', 'coordinator', 'all', 'late', 6, NULL, NULL)",
+		"DELETE FROM rooms WHERE id = 'r'",
+	].map((sql) => other.prepare(sql));
+
+	const snapshot = handoff_channels(db, 'target');
+
+	for (const write of writes)
+		expect(() => write.run()).toThrow(/migrated/i);
+
+	expect(handoff_channels(other, 'target')).toEqual(snapshot);
 });
 
 test('handoff preserves outstanding claims and accepts late receipts once without replay', () => {
-	const { first, room, connect } = shared_room();
-	const legacy = connect();
-	first.invite(room.id, peer);
-	first.invite(room.id, agent);
-	const recipients = [lead.id, peer.id, agent.id];
+	const db = prior_database();
+	using other = open_database(db.filename);
+	db.exec(`INSERT INTO room_deliveries VALUES
+		('reply', 'lead', 'claimed'), ('reply', 'agent', 'claimed'),
+		('goal', 'lead', 'claimed'), ('goal', 'agent', 'claimed'),
+		('revision', 'agent', 'claimed')`);
 
-	const broadcast = (text: string, online?: Set<string>) =>
-		first.post(room.id, lead.id, everyone, text, recipients, {
-			online,
-		});
+	const claim =
+		other.prepare(`UPDATE room_deliveries SET state = 'claimed'
+		WHERE post = ? AND recipient = ? AND state = 'pending'`);
 
-	const sent = broadcast('news', new Set(recipients));
-	const next = broadcast('update');
-	expect(legacy.claim(lead.id, next.id)).toBe(true);
-	expect(legacy.claim(agent.id, next.id)).toBe(true);
-	expect(legacy.pending(peer.id)).toEqual([next]);
+	const settle = other.prepare(`UPDATE room_deliveries SET state = ?
+		WHERE post = ? AND recipient = ? AND state = 'claimed'`);
 
-	const snapshot = handoff_channels(first.db, 'destination');
-	expect(snapshot.posts).toEqual([sent, next]);
+	const snapshot = handoff_channels(db, 'target');
 	expect(snapshot.deliveries).toEqual([
-		{ post: sent.id, recipient: lead.id, state: 'claimed' },
-		{ post: sent.id, recipient: peer.id, state: 'claimed' },
-		{ post: sent.id, recipient: agent.id, state: 'claimed' },
-		{ post: next.id, recipient: lead.id, state: 'claimed' },
-		{ post: next.id, recipient: peer.id, state: 'pending' },
-		{ post: next.id, recipient: agent.id, state: 'claimed' },
+		{ post: 'post', recipient: 'lead', state: 'pending' },
+		{ post: 'reply', recipient: 'lead', state: 'claimed' },
+		{ post: 'reply', recipient: 'agent', state: 'claimed' },
+		{ post: 'goal', recipient: 'lead', state: 'claimed' },
+		{ post: 'goal', recipient: 'agent', state: 'claimed' },
+		{ post: 'revision', recipient: 'agent', state: 'claimed' },
 	]);
-	expect(() => legacy.claim(peer.id, next.id)).toThrow(/migrated/i);
+	expect(() => claim.run('post', 'lead')).toThrow(/migrated/i);
+	settle.run('delivered', 'reply', 'lead');
+	settle.run('queued', 'reply', 'agent');
+	settle.run('failed', 'goal', 'lead');
+	settle.run('pending', 'goal', 'agent');
+	settle.run('failed', 'reply', 'lead');
+	settle.run('delivered', 'goal', 'agent');
+	expect(() => claim.run('goal', 'agent')).toThrow(/migrated/i);
 
-	first.settle(lead.id, sent.id, 'delivered');
-	first.settle(peer.id, sent.id, 'queued');
-	first.settle(agent.id, sent.id, 'failed');
-	legacy.settle(agent.id, next.id, 'pending');
-
-	// A second receipt cannot overwrite the first or restart dispatch.
-	legacy.settle(lead.id, sent.id, 'failed');
-	first.settle(agent.id, next.id, 'delivered');
-	expect(() => legacy.claim(agent.id, next.id)).toThrow(/migrated/i);
-
-	const final = handoff_channels(legacy.db, 'destination');
+	const final = handoff_channels(db, 'target');
 	expect(final.deliveries).toEqual([
-		{ post: sent.id, recipient: lead.id, state: 'delivered' },
-		{ post: sent.id, recipient: peer.id, state: 'queued' },
-		{ post: sent.id, recipient: agent.id, state: 'failed' },
-		{ post: next.id, recipient: lead.id, state: 'claimed' },
-		{ post: next.id, recipient: peer.id, state: 'pending' },
-		{ post: next.id, recipient: agent.id, state: 'pending' },
+		{ post: 'post', recipient: 'lead', state: 'pending' },
+		{ post: 'reply', recipient: 'lead', state: 'delivered' },
+		{ post: 'reply', recipient: 'agent', state: 'queued' },
+		{ post: 'goal', recipient: 'lead', state: 'failed' },
+		{ post: 'goal', recipient: 'agent', state: 'pending' },
+		{ post: 'revision', recipient: 'agent', state: 'claimed' },
 	]);
-	first.close();
-	legacy.close();
-	using reopened = open_database(first.db.filename);
-	expect(handoff_channels(reopened, 'destination')).toEqual(final);
+	db.close();
+	other.close();
+	using reopened = open_database(db.filename);
+	expect(handoff_channels(reopened, 'target')).toEqual(final);
 });
 
 test.each([1, 2])(
 	'v%i hands off all rooms in insertion order and survives restart',
 	(version) => {
-		const { first: store, room } = shared_room();
-		const { db } = store;
-		store.invite(room.id, agent);
-
-		const post = store.post(room.id, agent.id, coordinator, 'Ship?', [
-			lead.id,
-		]);
-
-		const other = store.create(room.name, { ...lead, id: 'remote' });
-
-		const unrelated = store.post(
-			other.id,
-			other.coordinator,
-			everyone,
-			'Elsewhere',
-			[],
-		);
-
-		// A clock change must not reorder the two rooms' posts.
-		unrelated.time = 1;
-		db.prepare('UPDATE room_posts SET time = ? WHERE id = ?').run(
-			unrelated.time,
-			unrelated.id,
-		);
-
-		const reply = store.post(room.id, lead.id, everyone, 'Yes', [], {
-			reply_to: post.id,
-		});
-
-		const posts = [post, unrelated, reply];
-		const renamed = { ...agent, alias: 'qa' };
-		store.remove(room.id, agent.id);
-		store.invite(room.id, renamed);
-		store.select(lead.id, undefined);
-		store.select(renamed.id, room.id);
-
-		if (version === 1) {
-			db.exec(`ALTER TABLE room_posts DROP COLUMN plan_json;
-			UPDATE schema_versions SET version = 1 WHERE module = 'collaboration'`);
-		} else {
-			const goal = store.post(room.id, lead.id, 'goal', 'Ship', [], {
-				update: { change: { kind: 'goal', depends: [] } },
-			});
-
-			const update = {
-				base: goal.id,
-				change: { kind: 'revision', previous: goal.id },
-			};
-
-			posts.push(
-				goal,
-				store.post(room.id, lead.id, 'goal', 'Ship Friday', [], {
-					update,
-				}),
-			);
-		}
-
+		const db = prior_database(version);
 		const snapshot = handoff_channels(db, 'target');
+
+		const lead = {
+			id: 'lead',
+			kind: 'session',
+			name: 'Lead',
+			workspace: '/p',
+			alias: 'coordinator',
+		};
+
+		const agent = {
+			id: 'agent',
+			kind: 'agent',
+			name: 'api',
+			workspace: '/p',
+			alias: 'qa',
+			owner: lead.id,
+		};
+
+		const remote = {
+			...lead,
+			id: 'remote',
+			name: 'Remote',
+			workspace: '/q',
+		};
+
+		const author = { room: 'r', sender: lead.id, author: lead.alias };
+
+		const posts = [
+			{
+				id: 'post',
+				room: 'r',
+				sender: agent.id,
+				author: 'api',
+				target: lead.alias,
+				text: 'Ship?',
+				time: 2,
+			},
+			{
+				id: 'unrelated',
+				room: 'other',
+				sender: remote.id,
+				author: remote.alias,
+				target: 'all',
+				text: 'Elsewhere',
+				time: 1,
+			},
+			{
+				id: 'reply',
+				...author,
+				target: 'all',
+				text: 'Yes',
+				time: 3,
+				reply_to: 'post',
+			},
+			...(version === 1
+				? []
+				: [
+						{
+							id: 'goal',
+							...author,
+							target: 'goal',
+							text: 'Ship',
+							time: 4,
+							metadata: { kind: 'goal', depends: [] },
+						},
+						{
+							id: 'revision',
+							...author,
+							target: 'goal',
+							text: 'Ship Friday',
+							time: 5,
+							metadata: { kind: 'revision', previous: 'goal' },
+						},
+					]),
+		];
+
 		expect(snapshot).toEqual({
 			format: 1,
 			source: expect.stringMatching(/\S/),
-			rooms: [{ ...room, members: [lead, renamed] }, other],
+			rooms: [
+				{
+					id: 'r',
+					name: 'release',
+					coordinator: lead.id,
+					members: [lead, agent],
+				},
+				{
+					id: 'other',
+					name: 'release',
+					coordinator: remote.id,
+					members: [remote],
+				},
+			],
 			selections: [
-				{ session: other.coordinator, room: other.id },
-				{ session: renamed.id, room: room.id },
+				{ session: remote.id, room: 'other' },
+				{ session: agent.id, room: 'r' },
 			],
 			posts,
 			deliveries: [
-				{ post: post.id, recipient: lead.id, state: 'pending' },
+				{ post: 'post', recipient: lead.id, state: 'pending' },
 			],
 		});
 		db.close();
 
 		using reopened = open_database(db.filename);
-		expect(() => open_channels(reopened, (text) => text)).toThrow(
-			'version 3',
-		);
+		expect(() =>
+			apply_schema(reopened, 'collaboration', 2, ''),
+		).toThrow('version 3');
 		expect(() => handoff_channels(reopened, 'other')).toThrow(
 			/destination/i,
 		);
@@ -456,12 +259,12 @@ test.each([1, 2])(
 );
 
 test('malformed plan data leaves the legacy store writable and the destination unbound', () => {
-	const { first, room } = shared_room();
-	const { db } = first;
-	const post = first.post(room.id, lead.id, everyone, 'Ship?', []);
-	db.exec("UPDATE room_posts SET plan_json = ''");
+	const db = prior_database();
+	db.exec("UPDATE room_posts SET plan_json = '' WHERE id = 'post'");
 	expect(() => handoff_channels(db, 'interrupted')).toThrow();
-	first.rename(room.id, 'still writable');
-	db.exec('UPDATE room_posts SET plan_json = NULL');
-	expect(handoff_channels(db, 'retry').posts).toEqual([post]);
+	db.exec("UPDATE rooms SET name = 'still writable' WHERE id = 'r'");
+	db.exec("UPDATE room_posts SET plan_json = NULL WHERE id = 'post'");
+	expect(handoff_channels(db, 'retry').rooms[0].name).toBe(
+		'still writable',
+	);
 });
