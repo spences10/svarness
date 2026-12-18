@@ -3,7 +3,7 @@ import type {
 	SQLOutputValue,
 	SQLTagStore,
 } from 'node:sqlite';
-import type { ChannelOutcome } from 'svarness';
+import type { ChannelOutcome, ChannelPost } from 'svarness';
 import { everyone, write } from './store-db.ts';
 import type { RoomPost, RoomStore } from './types.ts';
 
@@ -25,9 +25,11 @@ export function init_posts(db: DatabaseSync) {
 			post TEXT NOT NULL REFERENCES room_posts(id) ON DELETE CASCADE,
 			recipient TEXT NOT NULL,
 			state TEXT NOT NULL,
+			legacy_claim INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (post, recipient)
 		);
 		CREATE INDEX IF NOT EXISTS room_inbox ON room_deliveries(recipient, state);
+		CREATE INDEX IF NOT EXISTS legacy_claims ON room_deliveries(legacy_claim) WHERE legacy_claim = 1;
 		CREATE TRIGGER IF NOT EXISTS cancel_room_deliveries AFTER DELETE ON room_members
 		BEGIN
 			DELETE FROM room_deliveries
@@ -49,6 +51,30 @@ function read_post(row: Record<string, SQLOutputValue>): RoomPost {
 		...(reply_to && { reply_to }),
 		...(plan_json && { metadata: JSON.parse(plan_json) }),
 	};
+}
+
+export function insert_post(
+	sql: SQLTagStore,
+	post: ChannelPost,
+	mask: (text: string) => string,
+) {
+	const {
+		id,
+		room,
+		sender,
+		author,
+		target,
+		time,
+		reply_to,
+		metadata,
+	} = post;
+	const plan =
+		metadata === undefined ? null : JSON.stringify(metadata);
+	const row = sql.get`INSERT INTO room_posts
+		(id, room, sender, author, target, text, time, reply_to, plan_json)
+		VALUES (${id}, ${room}, ${sender}, ${author}, ${target},
+			${mask(post.text)}, ${time}, ${reply_to ?? null}, ${plan}) RETURNING *`!;
+	return read_post(row);
 }
 
 function post_writer(
@@ -90,17 +116,27 @@ function post_writer(
 					);
 			}
 
-			const plan = update ? JSON.stringify(update.change) : null;
-			const row = sql.get`INSERT INTO room_posts
-				(id, room, sender, author, target, text, time, reply_to, plan_json)
-				VALUES (${crypto.randomUUID()}, ${room}, ${sender}, ${author}, ${target},
-					${mask(text)}, ${Date.now()}, ${reply_to ?? null}, ${plan}) RETURNING *`!;
+			const row = insert_post(
+				sql,
+				{
+					id: crypto.randomUUID(),
+					room,
+					sender,
+					author: author as string,
+					target,
+					text,
+					time: Date.now(),
+					reply_to,
+					metadata: update?.change,
+				},
+				mask,
+			);
 			for (const id of ids) {
 				const state = online?.has(id) ? 'claimed' : 'pending';
 				sql.run`INSERT INTO room_deliveries (post, recipient, state)
 					VALUES (${row.id}, ${id}, ${state})`;
 			}
-			return read_post(row);
+			return row;
 		});
 }
 
@@ -119,6 +155,7 @@ type Posts = Pick<
 export function open_posts(
 	sql: SQLTagStore,
 	mask: (text: string) => string,
+	reopen: () => DatabaseSync,
 ): Posts {
 	return {
 		post: post_writer(sql, mask),
@@ -138,11 +175,12 @@ export function open_posts(
 				WHERE post = ${post} ORDER BY rowid` as ChannelOutcome[];
 		},
 		room_outcomes(room) {
-			const rows = sql.all`SELECT d.* FROM room_deliveries d
+			const rows =
+				sql.all`SELECT d.post, d.recipient, d.state FROM room_deliveries d
 				JOIN room_posts p ON p.id = d.post
 				WHERE p.room = ${room} ORDER BY d.rowid` as (ChannelOutcome & {
-				post: string;
-			})[];
+					post: string;
+				})[];
 			return Map.groupBy(rows, (row) => row.post);
 		},
 		pending(recipient) {
@@ -157,8 +195,11 @@ export function open_posts(
 			return result.changes === 1;
 		},
 		settle(recipient, post, outcome) {
-			sql.run`UPDATE room_deliveries SET state = ${outcome}
-				WHERE recipient = ${recipient} AND post = ${post} AND state = 'claimed'`;
+			// A local queue can confirm consumption after /reload closed our connection.
+			using late = sql.db.isOpen ? undefined : reopen();
+			const current = late?.createTagStore() ?? sql;
+			current.run`UPDATE room_deliveries SET state = ${outcome}
+				WHERE recipient = ${recipient} AND post = ${post} AND state = 'claimed' AND legacy_claim = 0`;
 		},
 	};
 }

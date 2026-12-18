@@ -23,8 +23,8 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 ## Rooms
 
 The [entry](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/index.ts) registers `/room` and a messaging provider.
-It uses the public `svarness` types, the host's channel store and an
-Agents provider. The package owns
+It uses the public `svarness` messaging API and an Agents provider.
+The package owns [room storage](src/store.ts),
 [recipient discovery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/participants.ts),
 [delivery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/delivery.ts), [threads](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/room-feed.ts) and the
 [plan format](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/types.ts).
@@ -63,6 +63,29 @@ the list and Home returns to the top. Close the feed to compose:
   with a message notifies everyone.
 - `/room reply` selects a post and notifies its author. Replies are
   visible in the room. Use `/room plan decide` to record a decision.
+
+## Upgrade and recovery
+
+[Collaboration](src/handoff.ts) uses snapshot format 1 on hosts that
+provide both `messaging.handoff` and `messaging.redact`. Older hosts
+with a channel store continue to use that store until migration.
+Update all sessions before switching. Once a host hands off its
+history, older versions cannot post or claim new deliveries there.
+
+On first connection the package saves its destination ID in
+`collaboration/destination.db` under the svarness configuration
+folder. Each host database has a separate `rooms-<source hash>.db`
+in that directory. The [import](src/store.ts) commits the complete
+snapshot and its completion marker together before checking mail.
+The host masks both imported and new post text. Legacy claims stay
+claimed until the old session reports an outcome.
+
+If import stops, correct the reported error and run `/reload` with
+the same configuration folder. Disabling or removing Collaboration
+does not erase these files. Back up and restore the whole
+`collaboration/` directory, including the destination ID. If the host
+reports a different destination, use the original directory or its
+backup. The host's retained snapshot does not include later posts.
 
 ## Coordinate tasks from chat
 

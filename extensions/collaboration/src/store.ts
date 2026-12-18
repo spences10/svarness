@@ -1,7 +1,13 @@
+import { hash } from 'node:crypto';
 import type { SQLTagStore } from 'node:sqlite';
-import { init_posts, open_posts } from './posts.ts';
+import { init_posts, insert_post, open_posts } from './posts.ts';
 import { everyone, open_db, write } from './store-db.ts';
-import type { RoomMember, RoomRecord, RoomStore } from './types.ts';
+import type {
+	RoomMember,
+	RoomRecord,
+	RoomSnapshot,
+	RoomStore,
+} from './types.ts';
 
 const schema = `
 	CREATE TABLE IF NOT EXISTS rooms (
@@ -84,17 +90,55 @@ export function insert_room(sql: SQLTagStore, room: RoomRecord) {
 	for (const member of room.members) add_member(sql, room.id, member);
 }
 
+function reconcile(sql: SQLTagStore, snapshot: RoomSnapshot) {
+	for (const { post, recipient, state } of snapshot.deliveries) {
+		if (state === 'claimed') continue;
+		// A late unconfirmed dispatch can become pending once. A later
+		// package claim must never be reset by the same host snapshot.
+		sql.run`UPDATE room_deliveries SET state = ${state}, legacy_claim = 0
+			WHERE post = ${post} AND recipient = ${recipient} AND legacy_claim = 1`;
+	}
+}
+
+function import_snapshot(
+	sql: SQLTagStore,
+	snapshot: RoomSnapshot,
+	mask: (text: string) => string,
+) {
+	sql.db.exec(
+		'CREATE TABLE IF NOT EXISTS imported (source TEXT PRIMARY KEY)',
+	);
+	const result = sql.run`INSERT INTO imported VALUES (${snapshot.source}) ON CONFLICT DO NOTHING`;
+	if (!result.changes) return reconcile(sql, snapshot);
+
+	for (const room of snapshot.rooms) insert_room(sql, room);
+	for (const { session, room } of snapshot.selections)
+		sql.run`INSERT INTO active_rooms (session, room) VALUES (${session}, ${room})`;
+	for (const post of snapshot.posts) insert_post(sql, post, mask);
+	for (const { post, recipient, state } of snapshot.deliveries)
+		sql.run`INSERT INTO room_deliveries (post, recipient, state, legacy_claim)
+			VALUES (${post}, ${recipient}, ${state}, ${Number(state === 'claimed')})`;
+}
+
 export function open_store(
 	config_dir: string,
 	mask: (text: string) => string,
+	handoff: () => RoomSnapshot,
 ): RoomStore & { close(): void } {
-	const db = open_db(config_dir);
+	const snapshot = handoff();
+	if (snapshot.format !== 1)
+		throw new Error('Unsupported channel snapshot format.');
+	const { source } = snapshot;
+	const file = `rooms-${hash('sha256', source)}.db`;
+	const connect = () => open_db(config_dir, file);
+	const db = connect();
 	try {
+		const sql = db.createTagStore();
 		write(db, () => {
 			db.exec(schema);
 			init_posts(db);
+			import_snapshot(sql, snapshot, mask);
 		});
-		const sql = db.createTagStore();
 		const select: RoomStore['select'] = (session, room) => {
 			if (room === undefined)
 				sql.run`DELETE FROM active_rooms WHERE session = ${session}`;
@@ -103,9 +147,19 @@ export function open_store(
 					ON CONFLICT (session) DO UPDATE SET room = excluded.room`;
 		};
 		return {
-			...open_posts(sql, mask),
+			...open_posts(sql, mask, connect),
 			close: () => db[Symbol.dispose](),
 			revision() {
+				if (
+					sql.get`SELECT 1 FROM room_deliveries WHERE legacy_claim = 1 LIMIT 1`
+				) {
+					const next = handoff();
+					if (next.source !== source || next.format !== 1)
+						throw new Error(
+							'Channel snapshot changed source or format.',
+						);
+					write(db, () => reconcile(sql, next));
+				}
 				// data_version sees other connections; total_changes sees ours.
 				const row = sql.get`SELECT data_version + total_changes() AS revision
 					FROM pragma_data_version`;

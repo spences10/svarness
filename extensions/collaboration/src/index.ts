@@ -1,9 +1,10 @@
 import type { HarnessApi, MentionProvider } from 'svarness';
 import { receive_pending } from './delivery.ts';
+import { connect_rooms } from './handoff.ts';
 import { participant_targets } from './participants.ts';
 import { plan_tool_names, plan_tools } from './plan-tools.ts';
 import { manage_rooms } from './room-manager.ts';
-import type { RoomHost, RoomRecord } from './types.ts';
+import type { RoomHost, RoomMessaging, RoomRecord } from './types.ts';
 import { worker_activity } from './worker-activity.ts';
 
 const room_command_info = {
@@ -15,6 +16,7 @@ const room_command_info = {
 export default function register_collaboration(api: HarnessApi) {
 	const command = '/' + room_command_info.name;
 	let host: RoomHost | undefined;
+	let close: (() => void) | undefined;
 	let timer: ReturnType<typeof setInterval> | undefined;
 	let title: (text?: string) => void;
 	const listeners = new Set<(current?: RoomRecord) => void>();
@@ -39,9 +41,17 @@ export default function register_collaboration(api: HarnessApi) {
 		for (const listener of listeners) listener(current);
 	}
 
-	function connect(connection: RoomHost, set_title: typeof title) {
+	function connect(
+		messaging: RoomMessaging,
+		set_title: typeof title,
+	) {
 		title = set_title;
 		clearInterval(timer);
+		close?.();
+		host = undefined;
+		const rooms = connect_rooms(api.config_dir, messaging);
+		const connection = rooms.host;
+		close = rooms.close;
 		host = connection;
 		let revision: number | undefined;
 		let previous: string | undefined;
@@ -88,6 +98,7 @@ export default function register_collaboration(api: HarnessApi) {
 		clearInterval(timer);
 		for (const listener of listeners) listener(undefined);
 		listeners.clear();
+		close?.();
 		host = undefined;
 	});
 	api.register_command({

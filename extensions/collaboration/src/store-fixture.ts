@@ -10,7 +10,14 @@ export function store_fixture(mask = (text: string) => text) {
 	const dir = mkdtempDisposableSync(join(tmpdir(), 'collaboration-'));
 	onTestFinished(() => dir.remove());
 	function open() {
-		const store = open_store(dir.path, mask);
+		const store = open_store(dir.path, mask, () => ({
+			format: 1,
+			source: 'fresh',
+			rooms: [],
+			selections: [],
+			posts: [],
+			deliveries: [],
+		}));
 		onTestFinished(store.close);
 		return store;
 	}

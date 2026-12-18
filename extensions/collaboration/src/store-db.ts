@@ -5,10 +5,10 @@ import { DatabaseSync } from 'node:sqlite';
 export const everyone = 'all';
 export const coordinator = 'coordinator';
 
-export function open_db(config_dir: string) {
+export function open_db(config_dir: string, file: string) {
 	const dir = join(config_dir, 'collaboration');
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
-	const path = join(dir, 'rooms.db');
+	const path = join(dir, file);
 	closeSync(openSync(path, 'a', 0o600));
 	return new DatabaseSync(path, { timeout: 5000 });
 }
