@@ -24,170 +24,142 @@ export function listed_command({
 }
 
 export const commands: readonly Choice[] = [
-	{
-		id: 'help',
-		label: '/help',
+	listed_command({
+		name: 'help',
 		description: 'Browse commands',
-	},
-	{
-		id: 'settings',
-		label: '/settings',
+	}),
+	listed_command({
+		name: 'settings',
 		description: 'Theme, provider, model, approvals… (F2)',
-	},
-	{
-		id: 'theme',
-		label: '/theme',
+	}),
+	listed_command({
+		name: 'theme',
 		description: 'Choose a color theme',
-	},
-	{
-		id: 'suggest',
-		label: '/suggest',
+	}),
+	listed_command({
+		name: 'suggest',
 		description:
 			'Next-prompt suggestion: on, off, or empty to show it',
-	},
-	{
-		id: 'tools',
-		label: '/tools',
+	}),
+	listed_command({
+		name: 'tools',
 		description: 'Show workspace tools and limits',
-	},
-	{
-		id: 'history',
-		label: '/history',
+	}),
+	listed_command({
+		name: 'history',
 		description:
 			'Resume a workspace session or read an agent transcript',
 		changes: true,
-	},
-	{
-		id: 'resume',
-		label: '/resume',
+	}),
+	listed_command({
+		name: 'resume',
 		description: 'Same as /history',
 		changes: true,
-	},
-	{
-		id: 'new',
-		label: '/new',
+	}),
+	listed_command({
+		name: 'new',
 		description: 'Start a fresh workspace session',
 		changes: true,
-	},
-	{
-		id: 'fork',
-		label: '/fork',
+	}),
+	listed_command({
+		name: 'fork',
 		description:
 			'Copy this chat and switch to it. Optional: /fork name',
 		changes: true,
-	},
-	{
-		id: 'session',
-		label: '/session',
+	}),
+	listed_command({
+		name: 'session',
 		description: 'Show this session’s ID, name and workspace',
-	},
-	{
-		id: 'name',
-		label: '/name',
+	}),
+	listed_command({
+		name: 'name',
 		takes_args: true,
 		description: 'Name this session; empty shows the current name',
-	},
-	{
-		id: 'reload',
-		label: '/reload',
+	}),
+	listed_command({
+		name: 'reload',
 		description:
 			'Build the app again in place, reopening this session',
 		changes: true,
-	},
-	{
-		id: 'undo',
-		label: '/undo',
+	}),
+	listed_command({
+		name: 'undo',
 		description: "Revert the last turn's file changes (^Z)",
 		changes: true,
-	},
-	{
-		id: 'rewind',
-		label: '/rewind',
+	}),
+	listed_command({
+		name: 'rewind',
 		description: 'Go back to an earlier turn, or branch (Esc Esc)',
 		changes: true,
-	},
-	{
-		id: 'compact',
-		label: '/compact',
+	}),
+	listed_command({
+		name: 'compact',
 		description:
 			'Summarise older turns to free context; text after it is the focus',
 		changes: true,
-	},
-	{
-		id: 'usage',
-		label: '/usage',
+	}),
+	listed_command({
+		name: 'usage',
 		description: 'Show model and tool usage',
-	},
-	{
-		id: 'observability',
-		label: '/observability',
+	}),
+	listed_command({
+		name: 'observability',
 		description:
 			'Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports',
-	},
-	{
-		id: 'storage',
-		label: '/storage',
+	}),
+	listed_command({
+		name: 'storage',
 		description:
 			'Show the database file, its size and row counts; compact shrinks it',
-	},
-	{
-		id: 'skills',
-		label: '/skills',
+	}),
+	listed_command({
+		name: 'skills',
 		description:
 			'Browse reusable workflows and see which skills loaded',
-	},
-	{
-		id: 'context',
-		label: '/context',
+	}),
+	listed_command({
+		name: 'context',
 		description:
 			'Show what fills the context, and its AGENTS.md files',
-	},
-	{
-		id: 'trust',
-		label: '/trust',
+	}),
+	listed_command({
+		name: 'trust',
 		description: 'Decide whether to load this folder’s extensions',
-	},
-	{
-		id: 'watch',
-		label: '/watch',
+	}),
+	listed_command({
+		name: 'watch',
 		takes_args: true,
 		description: 'Pin a live widget; Tab lists the sources',
-	},
-	{
-		id: 'widgets',
-		label: '/widgets',
+	}),
+	listed_command({
+		name: 'widgets',
 		description: 'List live widgets',
-	},
-	{
-		id: 'pin',
-		label: '/pin',
+	}),
+	listed_command({
+		name: 'pin',
 		takes_args: true,
 		description: 'Move a live widget from a reply to the pinned area',
-	},
-	{
-		id: 'unwatch',
-		label: '/unwatch',
+	}),
+	listed_command({
+		name: 'unwatch',
 		takes_args: true,
 		description: 'Stop and unpin a widget by id (^X: the newest pin)',
-	},
-	{
-		id: 'model',
-		label: '/model',
+	}),
+	listed_command({
+		name: 'model',
 		description:
 			'Choose a session model; /model default saves it for new sessions',
-	},
-	{
-		id: 'login',
-		label: '/login',
+	}),
+	listed_command({
+		name: 'login',
 		description: 'Add an API key or sign in to a provider',
 		changes: true,
-	},
-	{
-		id: 'logout',
-		label: '/logout',
+	}),
+	listed_command({
+		name: 'logout',
 		description: 'Remove stored provider credentials',
 		changes: true,
-	},
+	}),
 	listed_command({
 		name: 'extensions',
 		description: 'Show extension switches, loaded files and failures',
