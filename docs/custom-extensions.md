@@ -621,9 +621,13 @@ returns the [provider](../packages/domain/src/extension-agents.ts):
   arguments and returns an `ExtensionToolCall` with a reserved `name`
   and JSON `input`. For example, `bindings.agents.send(to, message)`
   can return `{ name: 'crew', input: { target: to, body: message } }`.
-  The host reads `agents.list()` directly from the team. Omitting
-  `bindings` selects the
-  [legacy calls](../packages/app/src/agent/bindings.ts).
+  The host reads `agents.list()` directly from the team.
+- With `bindings`, `support.delivered_text(mail)` adds the
+  [transcript header](../packages/app/src/agent/mail-text.ts) to the
+  supplied text. The provider chooses whether to shorten it and how to
+  retrieve the full message. Providers without `bindings` keep the
+  [legacy calls and preview](../packages/app/src/agent/bindings.ts).
+  The factory still receives `support.peer_names` for those providers.
 - `create(host)` supplies a team for one coordinator session.
   `host.create(spec, tools, workspace?, bind?)` makes a child
   conversation. The team schedules its turns and sends messages

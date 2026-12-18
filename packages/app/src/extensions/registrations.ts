@@ -18,7 +18,6 @@ import type {
 import { themes, type Theme } from '@svarness/presentation';
 import { dirname, resolve } from 'node:path';
 import * as v from 'valibot';
-import { agent_support } from '../agent/host.svelte.ts';
 import { TeamSlot } from '../agent/slot.ts';
 import { registered_theme } from '../settings/registered-theme.ts';
 import { ExtensionRedactions } from './credentials.ts';
@@ -152,7 +151,7 @@ export class FileRegistrations {
 			},
 			register_agents: (create) => {
 				during_setup('agents');
-				const team = new TeamSlot(create(agent_support()));
+				const team = new TeamSlot(create);
 				this.tools.reserve(team.tool_names, () => team.tools());
 				this.team = team;
 				this.cleanup.push(() => team.dispose());

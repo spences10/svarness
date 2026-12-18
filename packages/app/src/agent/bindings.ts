@@ -1,13 +1,32 @@
-import { peer_tool_names } from '@svarness/domain';
+import {
+	agent_post_kinds,
+	agent_tools,
+	coordinator,
+	everyone,
+	peer_text_limit,
+	type Mail,
+} from '@svarness/domain';
 import type {
 	ExtensionAgentBindings,
 	ExtensionSession,
 	ExtensionToolCall,
+	HarnessApi,
 } from '@svarness/domain/harness-api';
+import {
+	delivered_text,
+	system,
+	with_commands,
+} from './mail-text.ts';
 import type { TeamSlot } from './slot.ts';
 
+const legacy_peer_names = {
+	list: 'session_list',
+	send: 'session_send',
+	inbox: 'session_inbox',
+} as const;
+
 // Providers published before operation bindings used these calls.
-export const legacy_bindings: ExtensionAgentBindings = {
+const legacy_bindings: ExtensionAgentBindings = {
 	agents: {
 		spawn: (input) => ({ name: 'agent_spawn', input }),
 		send: (to, message) => ({
@@ -25,14 +44,53 @@ export const legacy_bindings: ExtensionAgentBindings = {
 		read: (id) => ({ name: 'agent_read', input: { id } }),
 	},
 	peers: {
-		list: () => ({ name: peer_tool_names.list, input: {} }),
+		list: () => ({ name: legacy_peer_names.list, input: {} }),
 		send: (to, text) => ({
-			name: peer_tool_names.send,
+			name: legacy_peer_names.send,
 			input: { to, text },
 		}),
-		inbox: () => ({ name: peer_tool_names.inbox, input: {} }),
+		inbox: () => ({ name: legacy_peer_names.inbox, input: {} }),
 	},
 };
+
+const preview_chars = 1500;
+
+function legacy_preview(mail: Mail) {
+	if (mail.text.length <= preview_chars) return delivered_text(mail);
+	const { name } = legacy_bindings.agents.read(mail.id);
+
+	const preview = delivered_text({
+		...mail,
+		text: mail.text.slice(0, preview_chars),
+	});
+
+	return `${preview}…\n[${preview_chars} of ${mail.text.length} characters. ${name}({ "id": "${mail.id}" }) returns the rest.]`;
+}
+
+export function bind_provider(
+	create: Parameters<HarnessApi['register_agents']>[0],
+) {
+	// The factory can capture the formatter before it returns its bindings.
+	let format = delivered_text;
+
+	const provider = create({
+		coordinator,
+		everyone,
+		system,
+		delivered_text: (mail) => format(mail),
+		with_commands,
+		agent_tools: [...agent_tools],
+		post_kinds: [...agent_post_kinds],
+		peer_names: { ...legacy_peer_names },
+		peer_text_limit,
+	});
+
+	const bindings = provider.bindings ?? legacy_bindings;
+
+	if (bindings === legacy_bindings) format = legacy_preview;
+
+	return { provider, bindings };
+}
 
 export function agent_clients(
 	current: () => TeamSlot | undefined,

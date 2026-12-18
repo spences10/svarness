@@ -8,6 +8,7 @@ import type {
 	ExtensionTool,
 	ExtensionToolCall,
 	ExtensionJsonObject as Input,
+	Mail,
 } from '@svarness/domain/harness-api';
 import { expect, test } from 'vite-plus/test';
 import { live_extension_session } from '../test/extensions.ts';
@@ -36,10 +37,12 @@ function unexpected(): never {
 	throw new Error('Unexpected direct team operation.');
 }
 
-async function provider(mode: 'bound' | 'legacy' = 'bound') {
+async function provider(
+	mode: 'bound' | 'legacy' = 'bound',
+	report?: Mail,
+) {
 	const legacy = mode === 'legacy';
 	const team = legacy ? 'agent_wait' : 'crew';
-	const inbox = legacy ? 'session_send' : 'relay';
 	const { slot, services } = await live_extension_session();
 	const host = slot.command_host!;
 
@@ -52,22 +55,22 @@ async function provider(mode: 'bound' | 'legacy' = 'bound') {
 	const directory = JSON.stringify([peer]);
 	const calls: ExtensionToolCall[] = [];
 
-	const tool = (name: string): ExtensionTool => ({
+	const tool = (name: string, result = 'ok'): ExtensionTool => ({
 		name,
 		description: name,
 		parameters: { type: 'object' },
 		async run(input) {
 			calls.push({ name, input });
 
-			return { text: input.op === 'directory' ? directory : 'ok' };
+			return { text: input.op === 'directory' ? directory : result };
 		},
 	});
 
 	let api!: HarnessApi;
 	await slot.found.register((entry) => {
 		api = entry;
-		entry.register_agents(() => ({
-			tool_names: [team, inbox],
+		entry.register_agents(({ delivered_text, peer_names }) => ({
+			tool_names: [team, legacy ? peer_names.send : 'relay'],
 			bindings: legacy ? undefined : bindings,
 			create: (host) => ({
 				agents: host.agents,
@@ -76,7 +79,7 @@ async function provider(mode: 'bound' | 'legacy' = 'bound') {
 				limit: host.limit(),
 				sandbox_providers: [],
 				mailbox: { messages: [], get: unexpected },
-				tools: () => [tool(team)],
+				tools: () => [tool(team, report && delivered_text(report))],
 				child_tools: unexpected,
 				agent: unexpected,
 				spawn: unexpected,
@@ -95,7 +98,7 @@ async function provider(mode: 'bound' | 'legacy' = 'bound') {
 			peers: () => ({
 				notice: '',
 				switch_session() {},
-				tools: () => [tool(inbox)],
+				tools: () => [tool(legacy ? peer_names.send : 'relay')],
 				close() {},
 			}),
 		}));
@@ -145,6 +148,28 @@ test('typed operations bind to the active provider’s tools and arguments', asy
 		{ name: 'relay', input: { address: 'B', body: 'hey' } },
 		{ name: 'relay', input: { op: 'unread' } },
 	]);
+});
+
+test('only providers without bindings get legacy mail previews', async () => {
+	const report: Mail = {
+		id: 'm12',
+		from: 'A',
+		to: 'coordinator',
+		kind: 'result',
+		reply_to: 'm9',
+		text: 'x'.repeat(1500) + 'tail',
+		time: 1,
+		deliveries: [],
+	};
+
+	const bound = await provider('bound', report);
+	const legacy = await provider('legacy', report);
+	const full = await bound.agents.wait();
+	expect(full).toContain('in reply to m9');
+	expect(full.endsWith('\n' + report.text)).toBe(true);
+	const preview = await legacy.agents.wait();
+	expect(preview).not.toContain('tail');
+	expect(preview).toContain('agent_read({ "id": "m12" })');
 });
 
 async function messaging() {

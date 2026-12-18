@@ -11,11 +11,7 @@ import type {
 	ExtensionToolCall,
 } from './harness-api.js';
 import type { ExtensionSession } from './extension-session.js';
-import type {
-	PeerLetter,
-	SessionPeer,
-	peer_tool_names,
-} from './peer-mail.js';
+import type { PeerLetter, SessionPeer } from './peer-mail.js';
 
 export type AgentTool = (typeof agent_tools)[number];
 
@@ -197,7 +193,10 @@ export type ExtensionAgentSupport = {
 	readonly system: string;
 	readonly agent_tools: typeof agent_tools;
 	readonly post_kinds: typeof agent_post_kinds;
-	readonly peer_names: typeof peer_tool_names;
+	/** @deprecated Providers with bindings choose their own tool names. */
+	readonly peer_names: {
+		[K in keyof ExtensionAgentBindings['peers']]: `session_${K}`;
+	};
 	readonly peer_text_limit: number;
 	delivered_text: (mail: Mail) => string;
 	with_commands: (text: string, mail: Mail) => string;

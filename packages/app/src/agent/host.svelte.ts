@@ -1,45 +1,17 @@
-import {
-	agent_post_kinds,
-	agent_tools,
-	coordinator,
-	default_agent_limit,
-	everyone,
-	peer_text_limit,
-	peer_tool_names,
-} from '@svarness/domain';
+import { default_agent_limit } from '@svarness/domain';
 import type {
 	AgentWorkspace,
 	ExtensionAgent,
 	ExtensionAgentHost,
 	ExtensionAgentProvider,
-	ExtensionAgentSupport,
 } from '@svarness/domain/harness-api';
 import { Agent, agent_chat } from './agent.svelte.ts';
-import {
-	delivered_text,
-	system,
-	with_commands,
-} from './mail-text.ts';
 import {
 	agent_options,
 	type OpenedWorkspace,
 	type TeamOptions,
 } from './ports.ts';
 import { QueuedMail } from './queued-mail.svelte.ts';
-
-export function agent_support(): ExtensionAgentSupport {
-	return {
-		coordinator,
-		everyone,
-		system,
-		delivered_text,
-		with_commands,
-		agent_tools: [...agent_tools],
-		post_kinds: [...agent_post_kinds],
-		peer_names: { ...peer_tool_names },
-		peer_text_limit,
-	};
-}
 
 export function create_team(
 	provider: ExtensionAgentProvider,

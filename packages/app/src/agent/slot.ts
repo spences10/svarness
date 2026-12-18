@@ -13,7 +13,7 @@ import { merge_asker } from '../merge-question.ts';
 import type { Questions } from '../questions.ts';
 import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
-import { legacy_bindings } from './bindings.ts';
+import { bind_provider } from './bindings.ts';
 import { create_team } from './host.svelte.ts';
 import type { TeamOptions } from './ports.ts';
 import { recorded_host } from './recorded-host.ts';
@@ -31,10 +31,11 @@ export class TeamSlot {
 	readonly tool_names: readonly string[];
 	readonly bindings;
 
-	constructor(provider: ExtensionAgentProvider) {
+	constructor(create: Parameters<typeof bind_provider>[0]) {
+		const { provider, bindings } = bind_provider(create);
 		this.#provider = provider;
 		this.tool_names = [...provider.tool_names];
-		this.bindings = provider.bindings ?? legacy_bindings;
+		this.bindings = bindings;
 	}
 	#stop_listening?: () => void;
 	#bound?: Team;
