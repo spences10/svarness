@@ -8,6 +8,7 @@ import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
+import { handoff_channels } from './channel-handoff.ts';
 import { open_channels } from './channels.ts';
 
 const lead: ChannelMember = {
@@ -45,6 +46,7 @@ function shared_room() {
 
 		return {
 			...open_channels(db, (text) => text.replace('secret', '***')),
+			db,
 			close: () => db.close(),
 		};
 	}
@@ -283,4 +285,183 @@ test('dispatch reserves online delivery before another connection polls', () => 
 	expect(second.outcomes(post.id)).toEqual([
 		{ recipient: peer.id, state: 'pending' },
 	]);
+});
+
+test('handoff stops already-open writers from changing rooms, selection or posts', () => {
+	const { first, room, connect } = shared_room();
+	const legacy = connect();
+	legacy.invite(room.id, peer);
+	const snapshot = handoff_channels(first.db, 'destination');
+
+	expect(() => legacy.create('another', lead)).toThrow(/migrated/i);
+	expect(() => legacy.rename(room.id, 'new')).toThrow(/migrated/i);
+	expect(() => legacy.invite(room.id, agent)).toThrow(/migrated/i);
+	expect(() => legacy.remove(room.id, peer.id)).toThrow(/migrated/i);
+	expect(() => legacy.select(peer.id, room.id)).toThrow(/migrated/i);
+	expect(() => first.select(lead.id, undefined)).toThrow(/migrated/i);
+	expect(() =>
+		legacy.post(room.id, peer.id, coordinator, 'late', [lead.id]),
+	).toThrow(/migrated/i);
+	expect(() => legacy.delete(room.id)).toThrow(/migrated/i);
+	expect(handoff_channels(legacy.db, 'destination')).toEqual(
+		snapshot,
+	);
+});
+
+test('handoff preserves outstanding claims and accepts late receipts once without replay', () => {
+	const { first, room, connect } = shared_room();
+	const legacy = connect();
+	first.invite(room.id, peer);
+	first.invite(room.id, agent);
+	const recipients = [lead.id, peer.id, agent.id];
+
+	const broadcast = (text: string, online?: Set<string>) =>
+		first.post(room.id, lead.id, everyone, text, recipients, {
+			online,
+		});
+
+	const sent = broadcast('news', new Set(recipients));
+	const next = broadcast('update');
+	expect(legacy.claim(lead.id, next.id)).toBe(true);
+	expect(legacy.claim(agent.id, next.id)).toBe(true);
+	expect(legacy.pending(peer.id)).toEqual([next]);
+
+	const snapshot = handoff_channels(first.db, 'destination');
+	expect(snapshot.posts).toEqual([sent, next]);
+	expect(snapshot.deliveries).toEqual([
+		{ post: sent.id, recipient: lead.id, state: 'claimed' },
+		{ post: sent.id, recipient: peer.id, state: 'claimed' },
+		{ post: sent.id, recipient: agent.id, state: 'claimed' },
+		{ post: next.id, recipient: lead.id, state: 'claimed' },
+		{ post: next.id, recipient: peer.id, state: 'pending' },
+		{ post: next.id, recipient: agent.id, state: 'claimed' },
+	]);
+	expect(() => legacy.claim(peer.id, next.id)).toThrow(/migrated/i);
+
+	first.settle(lead.id, sent.id, 'delivered');
+	first.settle(peer.id, sent.id, 'queued');
+	first.settle(agent.id, sent.id, 'failed');
+	legacy.settle(agent.id, next.id, 'pending');
+
+	// A second receipt cannot overwrite the first or restart dispatch.
+	legacy.settle(lead.id, sent.id, 'failed');
+	first.settle(agent.id, next.id, 'delivered');
+	expect(() => legacy.claim(agent.id, next.id)).toThrow(/migrated/i);
+
+	const final = handoff_channels(legacy.db, 'destination');
+	expect(final.deliveries).toEqual([
+		{ post: sent.id, recipient: lead.id, state: 'delivered' },
+		{ post: sent.id, recipient: peer.id, state: 'queued' },
+		{ post: sent.id, recipient: agent.id, state: 'failed' },
+		{ post: next.id, recipient: lead.id, state: 'claimed' },
+		{ post: next.id, recipient: peer.id, state: 'pending' },
+		{ post: next.id, recipient: agent.id, state: 'pending' },
+	]);
+	first.close();
+	legacy.close();
+	using reopened = open_database(first.db.filename);
+	expect(handoff_channels(reopened, 'destination')).toEqual(final);
+});
+
+test.each([1, 2])(
+	'v%i hands off all rooms in insertion order and survives restart',
+	(version) => {
+		const { first: store, room } = shared_room();
+		const { db } = store;
+		store.invite(room.id, agent);
+
+		const post = store.post(room.id, agent.id, coordinator, 'Ship?', [
+			lead.id,
+		]);
+
+		const other = store.create(room.name, { ...lead, id: 'remote' });
+
+		const unrelated = store.post(
+			other.id,
+			other.coordinator,
+			everyone,
+			'Elsewhere',
+			[],
+		);
+
+		// A clock change must not reorder the two rooms' posts.
+		unrelated.time = 1;
+		db.prepare('UPDATE room_posts SET time = ? WHERE id = ?').run(
+			unrelated.time,
+			unrelated.id,
+		);
+
+		const reply = store.post(room.id, lead.id, everyone, 'Yes', [], {
+			reply_to: post.id,
+		});
+
+		const posts = [post, unrelated, reply];
+		const renamed = { ...agent, alias: 'qa' };
+		store.remove(room.id, agent.id);
+		store.invite(room.id, renamed);
+		store.select(lead.id, undefined);
+		store.select(renamed.id, room.id);
+
+		if (version === 1) {
+			db.exec(`ALTER TABLE room_posts DROP COLUMN plan_json;
+			UPDATE schema_versions SET version = 1 WHERE module = 'collaboration'`);
+		} else {
+			const goal = store.post(room.id, lead.id, 'goal', 'Ship', [], {
+				update: { change: { kind: 'goal', depends: [] } },
+			});
+
+			const update = {
+				base: goal.id,
+				change: { kind: 'revision', previous: goal.id },
+			};
+
+			posts.push(
+				goal,
+				store.post(room.id, lead.id, 'goal', 'Ship Friday', [], {
+					update,
+				}),
+			);
+		}
+
+		const snapshot = handoff_channels(db, 'target');
+		expect(snapshot).toEqual({
+			format: 1,
+			source: expect.stringMatching(/\S/),
+			rooms: [{ ...room, members: [lead, renamed] }, other],
+			selections: [
+				{ session: other.coordinator, room: other.id },
+				{ session: renamed.id, room: room.id },
+			],
+			posts,
+			deliveries: [
+				{ post: post.id, recipient: lead.id, state: 'pending' },
+			],
+		});
+		db.close();
+
+		using reopened = open_database(db.filename);
+		expect(() => open_channels(reopened, (text) => text)).toThrow(
+			'version 3',
+		);
+		expect(() => handoff_channels(reopened, 'other')).toThrow(
+			/destination/i,
+		);
+		expect(handoff_channels(reopened, 'target')).toEqual(snapshot);
+		expect(
+			reopened
+				.prepare('SELECT id FROM room_posts ORDER BY rowid')
+				.values(),
+		).toEqual(posts.map(({ id }) => [id]));
+	},
+);
+
+test('malformed plan data leaves the legacy store writable and the destination unbound', () => {
+	const { first, room } = shared_room();
+	const { db } = first;
+	const post = first.post(room.id, lead.id, everyone, 'Ship?', []);
+	db.exec("UPDATE room_posts SET plan_json = ''");
+	expect(() => handoff_channels(db, 'interrupted')).toThrow();
+	first.rename(room.id, 'still writable');
+	db.exec('UPDATE room_posts SET plan_json = NULL');
+	expect(handoff_channels(db, 'retry').posts).toEqual([post]);
 });

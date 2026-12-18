@@ -662,11 +662,33 @@ Agents. Register its slash command separately. See the
   delivery and receipts. `set_title` updates the current session's
   composer. Use `messaging.lifetime()` for session cancellation and
   `api.on_dispose` to stop listeners on reload.
-- `messaging.store` provides
-  [channel operations](../packages/history/src/channels.ts), not a
-  database handle. It stores membership, posts, reply links, JSON
-  metadata and delivery states. Reading history does not consume mail.
-  Use a stable post ID to claim pending deliveries.
+- Older packages still use `messaging.store` until handoff. The
+  [channel store](../packages/history/src/channels.ts) opens on first
+  use. Reading history does not consume mail. Use a stable post ID to
+  claim pending deliveries.
+- `messaging.redact?(text: string): string` applies the store's live
+  known-value masking to text. Metadata is not masked automatically.
+
+[Channel history handoff](../packages/history/src/channel-handoff.ts)
+is opt-in. Check for both methods before migrating. Read them
+directly: spreading the messaging object also opens the legacy store.
+The host provides data, not database access, and does not import it
+for you.
+
+1. Save a stable, opaque destination ID in package storage before
+   calling `messaging.handoff?(destination: string): ChannelSnapshot`.
+   The first call binds the source to one destination and seals the
+   legacy store. All legacy writes stop, even in open sessions, except
+   for settling outstanding claims. Retry with the same ID.
+2. The snapshot contains `format: 1`, `source: string`, `rooms` with
+   members, `selections: { session, room }[]`, chronological `posts`
+   with authors, reply links and metadata, and
+   `deliveries: { post, recipient, state }[]`. Preserve IDs and order.
+3. Before polling or writing, import the records and a completion
+   marker keyed by `source` in one package transaction. Skip completed
+   imports. Keep `pending` and `claimed` distinct. Check later
+   snapshots only for unsettled legacy claims and apply each
+   settlement once. Never replay a claim with an unknown outcome.
 
 ## Provide Workflows
 

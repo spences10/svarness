@@ -1,5 +1,5 @@
 import type {
-	ExtensionChannels,
+	ExtensionMessaging,
 	ExtensionSessionStart,
 } from '@svarness/domain/harness-api';
 import type { open_context } from '@svarness/context';
@@ -34,7 +34,9 @@ export type SessionStores = {
 		mode?: Parameters<Database['transaction']>[1],
 	) => T;
 	session_model?: SessionModel;
-	open_channels?: () => ExtensionChannels;
+	open_channels?: () => Required<
+		Pick<ExtensionMessaging, 'store' | 'handoff' | 'redact'>
+	>;
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;

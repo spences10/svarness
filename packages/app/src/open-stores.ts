@@ -1,5 +1,9 @@
 import { open_context } from '@svarness/context';
-import { open_channels, open_history } from '@svarness/history';
+import {
+	handoff_channels,
+	open_channels,
+	open_history,
+} from '@svarness/history';
 import {
 	open_observability,
 	type ObservabilityOptions,
@@ -18,7 +22,17 @@ export function open_session_stores(
 	return {
 		transaction: (run, mode) => db.transaction(run, mode)(),
 		history: open_history(db),
-		open_channels: () => open_channels(db, redact),
+		open_channels() {
+			let store: ReturnType<typeof open_channels> | undefined;
+
+			return {
+				get store() {
+					return (store ??= open_channels(db, redact));
+				},
+				handoff: (destination) => handoff_channels(db, destination),
+				redact: (text) => redact(text),
+			};
+		},
 		telemetry: open_telemetry(db),
 		context: open_context(db),
 		observability: open_observability(db, { redact, ...retention }),

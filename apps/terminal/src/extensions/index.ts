@@ -87,8 +87,12 @@ export function connect_messaging(
 
 			if (command?.team && open)
 				found.connect_messaging(() =>
-					messaging_port(open(), command, services, (text) =>
-						found.notify(text),
+					messaging_port(
+						open(),
+						command,
+						services,
+						(text) => found.notify(text),
+						found.signal,
 					),
 				);
 		})

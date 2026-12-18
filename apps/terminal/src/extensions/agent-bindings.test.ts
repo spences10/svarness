@@ -1,14 +1,17 @@
-import { messaging_port } from '@svarness/app/extensions/messaging';
+import { log_redactor } from '@svarness/app/observe';
+import { Questions } from '@svarness/app/questions';
 import { test_stores } from '@svarness/app/test/stores';
 import type {
 	ExtensionAgentBindings,
+	ExtensionMessaging,
 	HarnessApi,
 	ExtensionTool,
 	ExtensionToolCall,
 	ExtensionJsonObject as Input,
 } from '@svarness/domain/harness-api';
-import { expect, test, vi } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { live_extension_session } from '../test/extensions.ts';
+import { connect_messaging } from './index.ts';
 
 const crew = (input: Input) => ({ name: 'crew', input });
 const relay = (input: Input) => ({ name: 'relay', input });
@@ -111,7 +114,6 @@ async function provider(mode: 'bound' | 'legacy' = 'bound') {
 		peers: session.peers!,
 		api,
 		slot,
-		host,
 		services,
 		calls,
 		peer,
@@ -145,15 +147,48 @@ test('typed operations bind to the active provider’s tools and arguments', asy
 	]);
 });
 
-test('messaging discovers peers and sends through the same bindings and hooks', async () => {
-	const { host, services, peer, calls, api } = await provider();
+async function messaging() {
+	const fixture = await provider();
+	const { slot, services } = fixture;
 
-	const port = messaging_port(
-		test_stores().open_channels!(),
-		host,
+	const { db, open_channels } = test_stores({
+		redact: log_redactor(
+			undefined,
+			undefined,
+			() => slot.found.redactions,
+		),
+	});
+
+	let port!: ExtensionMessaging;
+	await slot.found.register((api) => {
+		api.register_messaging({
+			mentions: {
+				command: 'chat',
+				title: 'Chat',
+				scoped_title: 'Members',
+				targets: async () => [],
+			},
+			connect(messaging) {
+				port = messaging;
+			},
+		});
+	});
+	connect_messaging(
+		{ user: slot, questions: new Questions() },
 		services,
-		vi.fn(),
+		open_channels,
 	);
+	await slot.ready;
+
+	const rooms = db.prepare(
+		"SELECT 1 FROM sqlite_schema WHERE name = 'rooms'",
+	);
+
+	return { ...fixture, port, rooms };
+}
+
+test('messaging discovers peers and sends through the same bindings and hooks', async () => {
+	const { port, peer, calls, api } = await messaging();
 
 	const signal = port.lifetime();
 	api.on('tool_call', ({ name, input }) => {
@@ -170,6 +205,50 @@ test('messaging discovers peers and sends through the same bindings and hooks', 
 		{ name: 'relay', input: { op: 'directory' } },
 		{ name: 'relay', input: { address: peer.id, body: 'public' } },
 	]);
+});
+
+test('messaging masks current secrets and hands off data without opening legacy rooms', async () => {
+	const { api, port, rooms } = await messaging();
+	expect(port).not.toHaveProperty('db');
+	expect(() => port.handoff!('  ')).toThrow(/destination/);
+	let secret = 'opaque-first-value';
+	api.register_redactions(() => [secret]);
+	const text = 'opaque-first-value opaque-second-value';
+	expect(port.redact!(text)).toBe(
+		'[REDACTED:Known Secret] opaque-second-value',
+	);
+	secret = 'opaque-second-value';
+	expect(port.redact!(text)).toBe(
+		'opaque-first-value [REDACTED:Known Secret]',
+	);
+	expect(port.handoff!('destination')).toStrictEqual({
+		format: 1,
+		source: expect.stringMatching(/.+/),
+		rooms: [],
+		selections: [],
+		posts: [],
+		deliveries: [],
+	});
+	expect(rooms.get()).toBeUndefined();
+});
+
+test('a provider can hand off its existing store but not after unload', async () => {
+	const { port, rooms, slot, peer } = await messaging();
+	expect(rooms.get()).toBeUndefined();
+	const store = port.store;
+	expect(rooms.get()).toBeDefined();
+
+	const room = store.create('chat', {
+		...peer,
+		kind: 'session',
+		alias: 'lin',
+	});
+
+	expect(port.handoff!('target').rooms).toEqual([room]);
+	expect(() => store.delete(room.id)).toThrow(/migrated/);
+	slot.found.dispose();
+	expect(() => port.handoff!('target')).toThrow();
+	expect(() => port.redact!('text')).toThrow();
 });
 
 test('switching sessions during a hook invalidates both clients before execution', async () => {

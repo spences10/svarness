@@ -24,6 +24,8 @@ import { open_pins } from './pins.ts';
 import { open_search, type SessionSummary } from './search.ts';
 import { open_titles, type Title } from './titles.ts';
 
+export { handoff_channels } from './channel-handoff.ts';
+
 export { open_channels } from './channels.ts';
 
 export type { AgentSummary } from './agents.ts';

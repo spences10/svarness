@@ -1,5 +1,4 @@
 import type {
-	ExtensionChannels,
 	ExtensionMessaging,
 	ExtensionParticipant,
 } from '@svarness/domain/harness-api';
@@ -9,6 +8,7 @@ import { observe_mail } from '@svarness/observability';
 import { QueuedMail } from '../agent/queued-mail.svelte.ts';
 import * as v from 'valibot';
 import type { AppServices } from '../services.ts';
+import type { SessionStores } from '../session-services.svelte.ts';
 import { session_peer } from '../agent/session-peers.ts';
 import { extension_session, type CommandSession } from './session.ts';
 
@@ -37,10 +37,11 @@ function live_participants(
 }
 
 export function messaging_port(
-	store: ExtensionChannels,
+	channels: ReturnType<NonNullable<SessionStores['open_channels']>>,
 	command: CommandSession,
 	services: AppServices,
 	notify: (message: string) => void,
+	provider: AbortSignal,
 ): ExtensionMessaging {
 	const { team } = command;
 	const lifetime = () => services.session_signal!();
@@ -48,7 +49,19 @@ export function messaging_port(
 	const local = new QueuedMail<string>(command.chat);
 
 	return {
-		store,
+		get store() {
+			return channels.store;
+		},
+		handoff(destination) {
+			provider.throwIfAborted();
+
+			return channels.handoff(v.parse(v.string(), destination));
+		},
+		redact(text) {
+			provider.throwIfAborted();
+
+			return channels.redact(v.parse(v.string(), text));
+		},
 		coordinator,
 		everyone,
 		lifetime,
