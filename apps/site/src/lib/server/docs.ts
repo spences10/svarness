@@ -1,4 +1,4 @@
-import { doc_groups } from '#lib/docs/groups.ts';
+import { doc_groups, group_docs } from '#lib/docs/groups.ts';
 import { docs_linked_from } from '#lib/docs/links.ts';
 import type { DocSection } from '#lib/docs/search.ts';
 import type {
@@ -70,16 +70,17 @@ export const doc_slugs: readonly string[] = [...doc_meta.keys()];
 
 export const published_slugs = new Set(doc_slugs);
 
-export const docs: readonly DocLink[] = doc_groups.flatMap(
-	({ slugs }) => slugs.flatMap((slug) => find_doc(slug) ?? []),
-);
-
 export const doc_menu: readonly DocGroup[] = doc_groups.map(
-	({ title, slugs }) => ({
-		title,
-		docs: slugs.flatMap((slug) => find_doc(slug) ?? []),
+	({ topics, ...group }) => ({
+		...group,
+		topics: topics.map(({ title, docs: slugs }) => ({
+			title,
+			docs: slugs.flatMap((slug) => find_doc(slug) ?? []),
+		})),
 	}),
 );
+
+export const docs: readonly DocLink[] = doc_menu.flatMap(group_docs);
 
 const sections_of = (slug: string) => texts.get(slug)?.sections ?? [];
 

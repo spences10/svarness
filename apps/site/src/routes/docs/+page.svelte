@@ -10,7 +10,6 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const [intro, ...topics] = $derived(data.groups);
 </script>
 
 <Seo
@@ -39,60 +38,63 @@
 	<SearchField />
 </div>
 
-{#if intro}
-	<nav
-		class="grid grid-cols-1 gap-[clamp(1rem,3vw,2.5rem)] sm:grid-cols-2"
-		aria-label={intro.title}
-	>
-		{#each intro.docs as doc (doc.slug)}
-			<a
-				class="rounded-lg border border-border bg-card p-[clamp(1.125rem,2.5vw,1.75rem)] text-secondary-foreground no-underline hover:border-primary"
-				href={doc_path(doc.slug)}
-			>
-				<strong
-					class="mb-2 flex items-center gap-3 text-[1.375rem] leading-[1.3] text-heading"
-				>
-					<span class="flex text-link">
-						<Icon
-							size={25}
-							name={doc.slug === 'examples' ? 'code' : 'terminal'}
-						/>
-					</span>
-					{doc.title}
-				</strong>
-				{doc.description}
-			</a>
+<nav aria-label={docs_copy.nav_label} class="divide-y">
+	<div class="flex flex-wrap gap-x-5 gap-y-3 pb-5 font-mono text-sm">
+		{#each data.groups as group (group.id)}
+			<a href={'#' + group.id}>{group.title} ↓</a>
 		{/each}
-	</nav>
-{/if}
-
-<nav
-	class="mt-[clamp(2rem,4vw,3rem)] grid grid-cols-1 gap-[clamp(1rem,3vw,2.5rem)] sm:grid-cols-2 min-[56rem]:grid-cols-3"
-	aria-label={docs_copy.nav_label}
->
-	{#each topics as group (group.title)}
-		<section class="border-t border-border pt-5">
-			<h2 class="font-mono text-base font-semibold text-heading">
-				{group.title}
-			</h2>
-			<ul class="mt-2">
-				{#each group.docs as doc (doc.slug)}
-					<li>
-						<a
-							class="block py-2.5 text-foreground no-underline hover:text-link hover:underline sm:py-1.5"
-							href={doc_path(doc.slug)}
+	</div>
+	{#each data.groups as group (group.title)}
+		<section
+			id={group.id}
+			class="grid gap-6 py-8 min-[64rem]:grid-cols-[1fr_3fr] min-[64rem]:gap-10"
+		>
+			<div>
+				<h2 class="font-mono text-xl font-semibold text-heading">
+					{group.title}
+				</h2>
+				<p class="mt-2 max-w-[46ch] text-secondary-foreground">
+					{group.description}
+				</p>
+				<a
+					class="mt-3 inline-flex items-center gap-1 font-mono text-sm"
+					href={group.action.href}
+				>
+					{group.action.label}
+					<Icon name="next" size={15} />
+				</a>
+			</div>
+			<div
+				class="grid gap-x-6 gap-y-5 sm:grid-cols-2 min-[52rem]:grid-cols-3"
+			>
+				{#each group.topics as topic (topic.title)}
+					<div>
+						<h3
+							class="font-mono text-base font-semibold text-foreground"
 						>
-							{doc.title}
-						</a>
-					</li>
+							{topic.title}
+						</h3>
+						<ul class="mt-2">
+							{#each topic.docs as doc (doc.slug)}
+								<li>
+									<a
+										class="block py-2.5 text-foreground no-underline hover:text-link hover:underline sm:py-1.5"
+										href={doc_path(doc.slug)}
+									>
+										{doc.title}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</div>
 				{/each}
-			</ul>
+			</div>
 		</section>
 	{/each}
 </nav>
 
 <section
-	class="mt-12 grid gap-5 border-t pt-8 md:grid-cols-[1fr_2fr]"
+	class="grid gap-5 border-t pt-8 md:grid-cols-[1fr_2fr]"
 	aria-labelledby="questions"
 >
 	<h2 id="questions" class="text-2xl font-semibold">

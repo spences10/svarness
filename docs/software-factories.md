@@ -12,6 +12,9 @@ A software factory in svarness is a way to organise a team of
 what, what each agent hands to the next and how to check the result.
 There’s no separate factory command or background service.
 
+Install [Agents](agents.md) to run a team in chat. Add
+[Workflows](workflows.md) to replay a task and compare teams.
+
 For example, suppose your team often fixes pagination bugs. You can
 save the team's instructions straight away, or run an experiment to
 find out whether a second model reviewing each fix is worth the cost.
@@ -109,6 +112,5 @@ pagination bugs in this project.” That changes the
 your default model.
 
 If the tools are missing, check
-[F2 → Extensions](settings.md#extensions): Agents provides the live
-team and Workflows provides replay and comparison tools. Project
-skills need [Project context](skills.md) turned on.
+[F2 → Extensions](settings.md#extensions). Project skills need
+[Project context](skills.md) turned on.

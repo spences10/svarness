@@ -1,5 +1,5 @@
 ---
-title: Ask the user (ask_user)
+title: Ask User (ask_user)
 description:
   Answer a single choice or review several independent questions
   together in the terminal.
@@ -7,10 +7,11 @@ description:
 
 # ask_user
 
-With the question extension installed, the model calls `ask_user` when
-it needs a choice only you can make, such as which package to change.
-It is not an approval step. You can dismiss the question and the model
-carries on.
+With the
+[Ask User extension](custom-extensions.md#official-extensions)
+installed, the model calls `ask_user` when it needs a choice only you
+can make, such as which package to change. It is not an approval step.
+You can dismiss the question and the model carries on.
 
 ## What the model sends
 

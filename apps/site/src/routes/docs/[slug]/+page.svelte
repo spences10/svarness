@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
+	import { group_docs } from '#lib/docs/groups.ts';
 	import { highlight_search } from '#lib/docs/highlight.ts';
 	import {
 		doc_file,
@@ -28,8 +29,8 @@
 	const has_outline = $derived(data.headings.length > 1);
 
 	const group = $derived(
-		data.groups.find(({ docs }) =>
-			docs.some((doc) => doc.slug === data.doc.slug),
+		data.groups.find((area) =>
+			group_docs(area).some((doc) => doc.slug === data.doc.slug),
 		),
 	);
 
@@ -161,7 +162,9 @@
 			open !== 'docs' && 'max-[52rem]:hidden',
 		]}
 	>
-		<DocSidebar groups={data.groups} current={data.doc.slug} />
+		{#key data.doc.slug}
+			<DocSidebar groups={data.groups} current={data.doc.slug} />
+		{/key}
 	</aside>
 	{#if has_outline}
 		<aside
@@ -189,7 +192,15 @@
 			>
 				{docs_copy.index}
 			</a>
-			{#if group}<span aria-hidden="true">/</span>{group.title}{/if}
+			{#if group}
+				<span aria-hidden="true">/</span>
+				<a
+					class="text-inherit hover:text-primary"
+					href={resolve('/docs') + '#' + group.id}
+				>
+					{group.title}
+				</a>
+			{/if}
 		</p>
 		{#key data.doc.slug}
 			<article

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { group_docs } from '#lib/docs/groups.ts';
 	import { doc_path } from '#lib/docs/links.ts';
 	import type { DocGroup } from '#lib/docs/types.ts';
 	import { docs_copy } from '#lib/messaging.ts';
@@ -9,7 +10,7 @@
 		current,
 	}: { groups: readonly DocGroup[]; current: string } = $props();
 
-	const docs = $derived(groups.flatMap((group) => group.docs));
+	const docs = $derived(groups.flatMap(group_docs));
 
 	const position = $derived(
 		docs.findIndex((doc) => doc.slug === current),

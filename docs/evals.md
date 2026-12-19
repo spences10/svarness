@@ -1,5 +1,5 @@
 ---
-title: Evals
+title: Evals from the command line
 description:
   Measure a harness change over repeated runs, per check and per
   model.
@@ -7,10 +7,13 @@ description:
 
 # Evals
 
-To save a task or compare models in chat, start with
-[Workflows and replays](workflows.md). For terminal commands, type
-`/eval` in chat or use [`svarness eval`](#run-on-your-own-project) in
-your shell. The `improve` command is only for this repository.
+Run [`svarness eval`](#run-on-your-own-project) in your shell with the
+core CLI. You don’t need an extension to run a saved case.
+
+The `/eval` command in chat comes from the optional
+[Workflows extension](workflows.md). Use it to save a task from a
+session or compare models. The `improve` command is only for this
+repository.
 
 _Real runs call your model providers and bill your account._ Each run
 is a full tool loop with several model requests, and there is one run

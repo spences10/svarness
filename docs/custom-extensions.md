@@ -10,6 +10,27 @@ description:
 Extensions run with your user account’s access. Review the code before
 loading an extension.
 
+## Ask svarness to build an extension
+
+In a live session, describe what the command should do and where you
+want to use it. For example:
+
+> Build a /review command for this project. List the files staged for
+> the next commit. Show me the code before I load it.
+
+1. Review the file in
+   [your project’s extensions folder](#load-an-extension-automatically).
+   Project extensions load in a [trusted workspace](trust.md).
+2. Run `/reload`, then `/extensions` to check for errors.
+3. Try `/review`. Ask for changes in the same chat and reload after
+   each edit.
+
+To write the code yourself, start with
+[a working example](#write-a-custom-extension) or
+[add a command and a setting](#add-a-command-and-an-f2-setting). For
+ready-made tools,
+[browse the official extensions](#official-extensions).
+
 ## Official extensions
 
 The svarness team maintains the packages below. Install them

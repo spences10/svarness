@@ -7,6 +7,11 @@ description:
 
 # Getting started
 
+The core harness can [edit files](file-edits.md),
+[run commands](shell.md), show [charts and file trees](components.md)
+and use [project skills](skills.md). You don’t need an extension for
+your first session.
+
 ## Installation with npx and Node.js
 
 The [svarness launcher](../apps/terminal/cli.ts) needs
@@ -76,16 +81,6 @@ workspace is a starting folder, not a sandbox.
 3. To use this selection for new sessions, run `/model default`. See
    [providers and login](providers.md) for other options.
 
-### Add an optional extension
-
-For example, to dictate into the composer, ask in chat:
-
-> Install Talk for this project only so I can dictate messages.
-
-Run `/reload`, check `/extensions`, then run [`/talk setup`](talk.md).
-See [Browse extensions](https://svarness.com/extensions) for more
-requests and the commands to run yourself.
-
 ### Make your first edit and run a test
 
 Start with a question. For example:
@@ -112,6 +107,21 @@ back work already done.
 - To come back later, use `/name` followed by a name, then quit with
   Ctrl+C twice. Start in the same workspace and pick the saved
   [session](sessions.md) from `/history`.
+
+## Add an optional extension
+
+[Official extensions](custom-extensions.md#official-extensions) are
+separate packages. Install them in a live session, not the offline
+tour. For example, to dictate into the composer, ask in chat:
+
+> Install Talk for this project only so I can dictate messages.
+
+Run `/reload`, check `/extensions`, then run [`/talk setup`](talk.md).
+See [Browse extensions](https://svarness.com/extensions) for more
+requests and the commands to run yourself.
+
+For a command specific to your project, you can also
+[ask svarness to build an extension](custom-extensions.md#ask-svarness-to-build-an-extension).
 
 ## Command-line prompts
 

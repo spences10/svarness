@@ -1,5 +1,6 @@
 import { load_doc } from '#lib/docs/documents.ts';
-import { doc_groups } from '#lib/docs/groups.ts';
+import { doc_groups, group_docs } from '#lib/docs/groups.ts';
+import { doc_path } from '#lib/docs/links.ts';
 import { search_docs } from '#lib/docs/search.ts';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vite-plus/test';
@@ -11,6 +12,7 @@ import {
 	docs,
 	published_slugs,
 } from './docs.ts';
+import { official_extensions } from './extensions.ts';
 
 async function rendered(slug: string) {
 	const document = await load_doc(slug);
@@ -30,11 +32,21 @@ const ids = (html: string) =>
 
 describe('docs', () => {
 	it('are each in one group, and every grouped doc exists', () => {
-		const grouped = doc_groups.flatMap((group) => group.slugs);
+		const grouped = doc_groups.flatMap(group_docs);
 
 		expect(grouped.length).toBe(new Set(grouped).size);
 		expect([...grouped].sort()).toEqual([...doc_slugs].sort());
 		expect(docs.map((doc) => doc.slug)).toEqual(grouped);
+	});
+
+	it('lists each official package guide under Official extensions', () => {
+		const guides = doc_groups
+			.filter((group) => group.id === 'official-extensions')
+			.flatMap(group_docs)
+			.map(doc_path);
+
+		for (const { name, href } of official_extensions())
+			expect(guides, name).toContain(href.split('#')[0]);
 	});
 
 	it('leave out pages without a description, as the docs tool does', () => {

@@ -1,7 +1,7 @@
 export const docs_copy = {
 	title: 'Docs',
 	description:
-		'Run svarness in your project, try a first task and learn how to review changes.',
+		'Start with the core harness, install official extensions or build your own.',
 	nav_label: 'Docs',
 	index: 'All docs',
 	open_menu: 'Browse docs',

@@ -10,9 +10,10 @@ description:
 A _replay_ saves a task to try again. A
 [skill](skills.md#save-a-workflow) saves an approach for new tasks.
 Ask in the main conversation of a live session. The
-[workflow extension](settings.md#extensions) provides the replay tools
-and `/eval`. To compare a team with a single model and keep the
-winning approach, see [Software factories](software-factories.md).
+[Workflows extension](custom-extensions.md#official-extensions)
+provides the replay tools and `/eval`. To compare a team with a single
+model and keep the winning approach, see
+[Software factories](software-factories.md).
 
 Workflows 0.1.0 expects the host to define its replay tool. Upgrade
 Workflows before upgrading to a host that uses

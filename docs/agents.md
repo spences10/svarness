@@ -1,8 +1,8 @@
 ---
-title: Agents and the team mailbox
+title: Agents and Collaboration
 description:
-  The model starts agents that work in the background, and hears back
-  from them through the team's mailbox.
+  Run background agents with Agents. Add Collaboration to join shared
+  rooms and follow the discussion.
 ---
 
 # Agents

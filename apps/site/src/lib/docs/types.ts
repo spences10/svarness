@@ -4,9 +4,15 @@ export type DocLink = {
 	readonly description: string;
 };
 
-export type DocGroup = {
+export type DocGroup<T = DocLink> = {
+	readonly id: string;
 	readonly title: string;
-	readonly docs: readonly DocLink[];
+	readonly description: string;
+	readonly action: { readonly label: string; readonly href: string };
+	readonly topics: readonly {
+		readonly title: string;
+		readonly docs: readonly T[];
+	}[];
 };
 
 export type DocHeading = {
