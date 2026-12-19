@@ -504,7 +504,7 @@ test('an unclaimed tap reaches only press listeners, and blur clears the press e
 			throw new Error('blur failed');
 		});
 		api.on('blur', () => seen.push('blur'));
-		api.on_dispose(() => seen.push('cleanup'));
+		api.on('dispose', () => seen.push('cleanup'));
 	});
 	expect(key('release')).toBe(false);
 	expect(key('press')).toBe(false);

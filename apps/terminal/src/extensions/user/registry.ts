@@ -335,6 +335,27 @@ export class UserExtensions {
 		};
 
 		const resources = file.resources(starting, manage);
+
+		const on: HarnessApi['on'] = (event, handler) => {
+			if (event === 'dispose') {
+				file.on(event, handler);
+
+				if (!active()) this.#release(file);
+
+				return;
+			}
+
+			if (!active()) return;
+
+			file.on(event, handler);
+
+			if (!published()) return;
+
+			if (event === 'ready') this.#lifecycle.run_ready(file);
+			else if (event === 'session_start')
+				this.#lifecycle.start(file, file.session_start.slice(-1));
+		};
+
 		const open_replay = this.replays;
 		const published = () => this.#files.includes(file);
 
@@ -375,22 +396,8 @@ export class UserExtensions {
 			notify: (text) => {
 				if (active()) this.notify(text);
 			},
-			on: (event: string, handler: never) => {
-				if (!active()) return;
-
-				file.on(event, handler);
-
-				if (!published()) return;
-
-				if (event === 'ready') this.#lifecycle.run_ready(file);
-				else if (event === 'session_start')
-					this.#lifecycle.start(file, [handler]);
-			},
-			on_dispose: (handler) => {
-				file.cleanup.push(handler);
-
-				if (!active()) this.#release(file);
-			},
+			on,
+			on_dispose: (handler) => on('dispose', handler),
 			register_redactions: (read) =>
 				active() ? file.redactions.register(read) : () => {},
 			...resources,

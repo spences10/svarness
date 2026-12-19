@@ -348,6 +348,20 @@ export type ExtensionTool = {
 	): Promise<ExtensionToolResult>;
 };
 
+/** Host events and the handler each one takes. `dispose` runs on unload. */
+export type ExtensionEvents = {
+	ready: (ctx: ExtensionContext) => void | Promise<void>;
+	session_start: ExtensionSessionHandler<ExtensionSessionStart>;
+	session_end: ExtensionSessionHandler<ExtensionSessionEnd>;
+	blur: () => void;
+	project_trust: (trusted: boolean) => void;
+	key: ExtensionKeyHandler;
+	tool_call: ToolCallHandler;
+	tool_result: ToolResultHandler;
+	files_changed: FilesChangedHandler;
+	dispose: () => void;
+};
+
 /** Keys the host consumes. Any other key is read only by other extensions. */
 export type ExtensionProvisions = {
 	agents: (support: ExtensionAgentSupport) => ExtensionAgentProvider;
@@ -375,30 +389,13 @@ export type HarnessApi = {
 		emit(topic: string, data: ExtensionJson): void;
 	};
 	ui(signal: AbortSignal): ExtensionContext['ui'];
-	on(
-		event: 'ready',
-		handler: (ctx: ExtensionContext) => void | Promise<void>,
+	on<E extends keyof ExtensionEvents>(
+		event: E,
+		handler: ExtensionEvents[E],
 	): void;
-	on(
-		event: 'session_start',
-		handler: ExtensionSessionHandler<ExtensionSessionStart>,
-	): void;
-	on(
-		event: 'session_end',
-		handler: ExtensionSessionHandler<ExtensionSessionEnd>,
-	): void;
-	on(event: 'blur', handler: () => void): void;
 	trusted(): boolean;
 	request_trust(why: string): void;
 	notify(text: string): void;
-	on(
-		event: 'project_trust',
-		handler: (trusted: boolean) => void,
-	): void;
-	on(event: 'key', handler: ExtensionKeyHandler): void;
-	on(event: 'tool_call', handler: ToolCallHandler): void;
-	on(event: 'tool_result', handler: ToolResultHandler): void;
-	on(event: 'files_changed', handler: FilesChangedHandler): void;
 	on_dispose(handler: () => void): void;
 	/** Offer a value under a key during setup. */
 	provide<K extends string>(

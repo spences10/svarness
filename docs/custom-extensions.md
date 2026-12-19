@@ -235,9 +235,9 @@ files are not imported. A renamed file gets its own switch.
 - Use `api.on('ready', handler)` for work that needs the terminal. The
   handler receives `ctx` once after setup and mounting, not during
   edit checks.
-- Use `api.on_dispose(cleanup)` to release resources on unload, after
-  an edit check or if setup fails. Cleanup runs even when another
-  cleanup throws. Unload does not wait for promises.
+- Use `api.on('dispose', cleanup)` to release resources on unload,
+  after an edit check or if setup fails. Cleanup runs even when
+  another cleanup throws. Unload does not wait for promises.
 - Tool, command and theme names must each be unique, including
   built-ins. If setup fails, the file registers nothing. Other files
   still load. Check `/extensions` for the error.
@@ -709,7 +709,7 @@ Agents. Register its slash command separately. See the
 - `connect(messaging, set_title)` receives agent and peer discovery,
   delivery and receipts. `set_title` updates the current session's
   composer. Use `messaging.lifetime()` for session cancellation and
-  `api.on_dispose` to stop listeners on reload.
+  `api.on('dispose', handler)` to stop listeners on reload.
 - The provider owns storage, aliases and addressing. The host no
   longer supplies `messaging.store`, `coordinator` or `everyone`. If
   an older provider requests the store, update the extension and run
