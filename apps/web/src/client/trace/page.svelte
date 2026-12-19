@@ -22,6 +22,7 @@
 	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
 	import type { TraceReport } from '../../routes/trace.ts';
+	import { typing_in_field } from '../browser.ts';
 	import ListControls from '../primitives/list-controls.svelte';
 	import SessionContext from '../primitives/session-context.svelte';
 	import SessionHeading from '../primitives/session-heading.svelte';
@@ -166,15 +167,7 @@
 	}
 
 	function key(event: KeyboardEvent) {
-		if (event.ctrlKey || event.metaKey || event.altKey) return;
-
-		if (
-			event.target instanceof HTMLInputElement ||
-			event.target instanceof HTMLSelectElement
-		)
-			return;
-
-		if (tab !== 'trace') return;
+		if (typing_in_field(event) || tab !== 'trace') return;
 
 		if (event.key === 'n') next();
 

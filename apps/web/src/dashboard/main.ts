@@ -1,5 +1,6 @@
 import type { ThemeData } from '@svarness/presentation';
 import { mount } from 'svelte';
+import { fetch_json } from '../client/browser.ts';
 import { apply_theme } from '../client/theme.ts';
 import Dashboard from './dashboard.svelte';
 
@@ -11,14 +12,12 @@ async function boot(target: HTMLElement) {
 	if (launch)
 		history.replaceState(null, '', launch[2] || '#/observability');
 
-	const response = await fetch('/api/bootstrap', {
+	const { theme, reduced } = await fetch_json<{
+		theme: ThemeData;
+		reduced: boolean;
+	}>('/api/bootstrap', 'Dashboard unavailable', {
 		headers: launch ? { 'x-svarness-token': launch[1] } : {},
 	});
-
-	if (!response.ok) throw new Error('Dashboard unavailable');
-
-	const { theme, reduced }: { theme: ThemeData; reduced: boolean } =
-		await response.json();
 
 	apply_theme(theme, document.documentElement);
 	document.documentElement.toggleAttribute(

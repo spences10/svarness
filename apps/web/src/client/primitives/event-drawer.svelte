@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { TraceRawEvent } from '@svarness/domain';
 	import { getAbortSignal } from 'svelte';
+	import { fetch_json } from '../browser.ts';
 	import EventJson from './event-json.svelte';
 	import Sheet from './sheet.svelte';
 
@@ -13,13 +14,9 @@
 	async function load(): Promise<TraceRawEvent> {
 		const params = new URLSearchParams({ session, id: String(id) });
 
-		const response = await fetch(`/api/event?${params}`, {
+		return fetch_json(`/api/event?${params}`, 'Event unavailable.', {
 			signal: getAbortSignal(),
 		});
-
-		if (!response.ok) throw new Error('Event unavailable.');
-
-		return response.json();
 	}
 
 	const event = $derived(load());
