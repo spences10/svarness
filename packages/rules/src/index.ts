@@ -6,6 +6,8 @@ export {
 	warn_percent,
 } from './context-meter.ts';
 
+export { parse_doc, published_description } from './docs.ts';
+
 export { apply_edits } from './file-edits.ts';
 
 export { image_mime } from './images.ts';

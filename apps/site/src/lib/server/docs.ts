@@ -1,14 +1,12 @@
 import { doc_groups } from '#lib/docs/groups.ts';
-import {
-	docs_linked_from,
-	has_description,
-} from '#lib/docs/links.ts';
+import { docs_linked_from } from '#lib/docs/links.ts';
 import type { DocSection } from '#lib/docs/search.ts';
 import type {
 	DocGroup,
 	DocHeading,
 	DocLink,
 } from '#lib/docs/types.ts';
+import { published_description } from '@svarness/rules';
 import type { DocumentText } from 'mdsvex';
 import * as v from 'valibot';
 
@@ -59,11 +57,10 @@ const doc_meta = new Map(
 			throw new Error(
 				`docs/${slug}.md: front matter ${v.summarize(result.issues)}`,
 			);
-		const { title, description } = result.output;
+		const { title, description: raw } = result.output;
+		const description = published_description(raw);
 
-		return description?.trim()
-			? [[slug, { slug, title, description: description.trim() }]]
-			: [];
+		return description ? [[slug, { slug, title, description }]] : [];
 	}),
 );
 
@@ -71,11 +68,7 @@ export const find_doc = (slug: string) => doc_meta.get(slug);
 
 export const doc_slugs: readonly string[] = [...doc_meta.keys()];
 
-export const published_slugs = new Set(
-	[...sources].flatMap(([slug, source]) =>
-		has_description(source) ? [slug] : [],
-	),
-);
+export const published_slugs = new Set(doc_slugs);
 
 export const docs: readonly DocLink[] = doc_groups.flatMap(
 	({ slugs }) => slugs.flatMap((slug) => find_doc(slug) ?? []),

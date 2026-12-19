@@ -1,4 +1,5 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
+import { parse_doc } from '@svarness/rules';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { define_tool } from './definition.ts';
@@ -62,27 +63,6 @@ export const docs_tools = [
 	),
 ];
 
-function front_matter(text: string) {
-	const match = /^---\n([\s\S]*?)\n---\n?/.exec(text);
-	const fields: Record<string, string> = {};
-	let key = '';
-
-	for (const line of match?.[1].split('\n') ?? []) {
-		const at = line.indexOf(':');
-
-		if (/^\s/.test(line) && key) fields[key] += ' ' + line.trim();
-		else if (at > 0) {
-			key = line.slice(0, at).trim();
-			fields[key] = line.slice(at + 1).trim();
-		}
-	}
-
-	for (const k of Object.keys(fields))
-		fields[k] = fields[k].replace(/^(['"])(.*)\1$/, '$2').trim();
-
-	return { fields, body: match ? text.slice(match[0].length) : text };
-}
-
 function doc_files(dir: string) {
 	return readdirSync(dir, { withFileTypes: true })
 		.filter((item) => item.isFile() && item.name.endsWith('.md'))
@@ -99,16 +79,12 @@ export function list_docs(dir: string) {
 	for (const file of doc_files(dir).sort()) {
 		const page = file.slice(0, -3);
 
-		const { fields } = front_matter(
+		const { title, description } = parse_doc(
 			readFileSync(join(dir, file), 'utf8'),
 		);
 
-		if (fields.description)
-			pages.push({
-				page,
-				title: fields.title ?? page,
-				description: fields.description,
-			});
+		if (description)
+			pages.push({ page, title: title ?? page, description });
 	}
 
 	if (dir === bundled_docs_dir()) pages.push(extension_reference);
@@ -123,7 +99,7 @@ export function read_doc(dir: string, page: string) {
 	const file = `${page}.md`;
 
 	if (doc_files(dir).includes(file))
-		return front_matter(readFileSync(join(dir, file), 'utf8')).body;
+		return parse_doc(readFileSync(join(dir, file), 'utf8')).body;
 }
 
 export function run_docs(

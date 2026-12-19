@@ -133,7 +133,11 @@ export const package_policy = {
 		],
 	},
 	'@svarness/site': {
-		packages: ['@svarness/reels', '@svarness/presentation'],
+		packages: [
+			'@svarness/reels',
+			'@svarness/presentation',
+			'@svarness/rules',
+		],
 		apps: ['@svarness/reels'],
 	},
 	'@svarness/reels': { packages: ['@svarness/presentation'] },
