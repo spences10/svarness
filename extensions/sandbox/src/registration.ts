@@ -1,5 +1,7 @@
 import type {
 	ExtensionContext,
+	ExtensionProvisions,
+	ExtensionSandboxProvider,
 	HarnessApi,
 	SandboxHost,
 	SandboxManager,
@@ -15,10 +17,7 @@ import {
 	type PreferenceApi,
 } from './setup/preferences.ts';
 import { SandboxSetup } from './setup/session.ts';
-import {
-	parse_sandbox_images,
-	parse_sandbox_settings,
-} from './setup/settings.ts';
+import { parse_sandbox_settings } from './setup/settings.ts';
 
 export type Ready = (context: {
 	signal: AbortSignal;
@@ -30,10 +29,7 @@ type SandboxApi = Pick<
 	| 'cwd'
 	| 'config_dir'
 	| 'interactive'
-	| 'settings_groups'
 	| 'register_command'
-	| 'register_sandbox_manager'
-	| 'sandbox_providers'
 > &
 	PreferenceApi & {
 		helpers: GitHelpers &
@@ -42,6 +38,13 @@ type SandboxApi = Pick<
 				'private_file' | 'fetch_no_idle_timeout'
 			>;
 		on(event: 'ready', handler: Ready): void;
+		provide(
+			key: 'sandbox',
+			create: ExtensionProvisions['sandbox'],
+		): void;
+		provided(
+			key: 'sandbox.provider',
+		): readonly ExtensionSandboxProvider[];
 	};
 
 type Preferences = ReturnType<typeof register_preferences>;
@@ -49,7 +52,7 @@ type Preferences = ReturnType<typeof register_preferences>;
 function create_manager(
 	api: SandboxApi,
 	host: SandboxHost,
-	preferences: () => Preferences | undefined,
+	preferences: () => Preferences,
 ) {
 	const setup = new SandboxSetup({
 		cwd: api.cwd,
@@ -65,18 +68,17 @@ function create_manager(
 		),
 		session: () => host.session(),
 		sandbox: () => {
-			const text = preferences()?.settings() ?? host.settings();
-
-			return text && parse_sandbox_settings(text);
+			return parse_sandbox_settings(preferences().settings());
 		},
 		changed: () => {
 			host.changed();
-			preferences()?.changed();
+			preferences().changed();
 		},
 	});
 
 	setup.live = () => host.live();
-	setup.registered_providers = () => api.sandbox_providers();
+	setup.registered_providers = () =>
+		api.provided('sandbox.provider');
 
 	api.on('ready', async ({ ui, signal }) => {
 		const session = setup.session();
@@ -84,15 +86,11 @@ function create_manager(
 		if (signal.aborted) return;
 
 		const current = preferences();
-		if (current?.settings().probe !== 'off') setup.probes.soon();
+		if (current.settings().probe !== 'off') setup.probes.soon();
 
 		if (!session) return;
 
-		const prompt = current
-			? api.interactive && current.prompt()
-			: host.prompt();
-
-		if (!prompt) return;
+		if (!api.interactive || !current.prompt()) return;
 
 		const found = await setup
 			.left_over(session)
@@ -131,8 +129,13 @@ export default function sandbox_registration(api: SandboxApi) {
 	let preferences: Preferences | undefined;
 	let setup: SandboxSetup | undefined;
 
-	api.register_sandbox_manager((host): SandboxManager => {
-		const manager = create_manager(api, host, () => preferences);
+	api.provide('sandbox', (host): SandboxManager => {
+		const manager = create_manager(api, host, () => {
+			if (!preferences)
+				throw new Error('Sandbox preferences are not registered');
+
+			return preferences;
+		});
 		setup = manager;
 
 		api.register_command({
@@ -146,24 +149,16 @@ export default function sandbox_registration(api: SandboxApi) {
 			time_of: (agent: string) => manager.time_of(agent),
 		};
 
-		if (api.settings_groups)
-			return {
-				...workspace,
-				user_files: () => preferences?.user_files() ?? false,
-			};
-
 		return {
 			...workspace,
-			validate_images: parse_sandbox_images,
-			probe: () => manager.probes.soon(),
-			report: () => report(manager),
+			user_files: () => preferences?.user_files() ?? false,
 		};
 	});
 
 	// The host can identify the owner of saved fields only after registration.
 	const manager = setup;
 
-	if (manager && api.settings_groups)
+	if (manager)
 		preferences = register_preferences(
 			api,
 			() => report(manager),

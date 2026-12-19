@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import type {
 	ExtensionPrivateFile,
-	HarnessApi,
+	ExtensionSandboxProvider,
 	ProviderEntry,
 	SandboxUserFiles,
 } from 'svarness';
@@ -56,7 +56,8 @@ export class SandboxSetup {
 	readonly #cwd: string;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings | undefined;
-	registered_providers: HarnessApi['sandbox_providers'] = () => [];
+	registered_providers: () => readonly ExtensionSandboxProvider[] =
+		() => [];
 
 	constructor(live: {
 		session?: () => string | undefined;

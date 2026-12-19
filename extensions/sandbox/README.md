@@ -34,17 +34,15 @@ The panel shows each image's result. Left-over sandbox prompt controls
 recovery at startup in interactive sessions.
 
 The extension registers
-[these fields](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/setup/preferences.ts)
-when the host advertises `settings_groups`. Existing choices carry
-over. On older hosts the built-in Sandbox panel and recovery choice
-apply.
+[these fields](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/setup/preferences.ts).
+Existing choices carry over.
 
 ## Providers
 
 The [entry](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/registration.ts) registers `/sandbox` and a workspace
-manager through `api.register_sandbox_manager`. The manager combines
+manager through `api.provide('sandbox', …)`. The manager combines
 [Docker Cloud and Daytona](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/providers/index.ts) with providers from
-`api.sandbox_providers()`.
+`api.provided('sandbox.provider')`.
 
 ## Provider keys
 
