@@ -38,7 +38,7 @@ Older hosts keep their built-in controls.
 ## Agents and messaging
 
 The [entry point](https://github.com/spences10/svarness/blob/main/extensions/agents/src/extension.ts) registers `/agents`, `/agent-tree` and a
-provider with `api.register_agents`. The
+provider with `api.provide('agents', ...)`. The
 [team](https://github.com/spences10/svarness/blob/main/extensions/agents/src/team.ts) schedules turns, routes [mail](https://github.com/spences10/svarness/blob/main/extensions/agents/src/mailbox.ts) and
 handles worktree and sandbox results. The
 [peer inbox](https://github.com/spences10/svarness/blob/main/extensions/agents/src/peer-inbox.ts) keeps pending letters with their

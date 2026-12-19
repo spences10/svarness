@@ -11,16 +11,14 @@ export type AgentPreferences = Pick<
 
 export type PreferenceApi = Pick<
 	HarnessApi,
-	'settings_groups' | 'register_settings_group'
+	'register_settings_group'
 > & {
 	register_setting(setting: ExtensionSetting): () => string;
 };
 
 export function register_preferences(
 	api: PreferenceApi,
-): AgentPreferences | undefined {
-	if (!api.settings_groups) return;
-
+): AgentPreferences {
 	const group = 'agents';
 	api.register_settings_group({
 		key: group,
