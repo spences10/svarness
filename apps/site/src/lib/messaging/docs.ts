@@ -61,7 +61,7 @@ export const docs_copy = {
 		suggestions: [
 			'install',
 			'--demo',
-			'approvals',
+			'trust and permissions',
 			'keyboard shortcuts',
 		],
 		found: (count: number, more: boolean) => {

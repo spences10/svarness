@@ -87,7 +87,7 @@ describe('docs search', () => {
 		['npx', 'getting-started', install],
 		['--demo', 'getting-started', 'try-the-offline-demo'],
 		['node 26.4', 'getting-started', install],
-		['approvals', 'settings', 'approvals'],
+		['trust and permissions', 'settings', 'trust-and-permissions'],
 	])('ranks the relevant section first for %s', (query, slug, id) => {
 		const [first] = search_docs(doc_sections, query, 1);
 

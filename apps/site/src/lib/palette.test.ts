@@ -45,9 +45,13 @@ it('links the matching section with search highlights instead of duplicating the
 		detail: 'Getting started',
 	});
 	expect(
-		palette_results(actions, doc_sections, 'approvals')[0],
+		palette_results(
+			actions,
+			doc_sections,
+			'trust and permissions',
+		)[0],
 	).toMatchObject({
 		kind: 'doc',
-		href: '/docs/settings?find=approvals#approvals',
+		href: '/docs/settings?find=trust%20and%20permissions#trust-and-permissions',
 	});
 });
