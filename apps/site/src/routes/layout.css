@@ -99,8 +99,20 @@
 	}
 }
 
+@media (prefers-reduced-motion: no-preference) {
+	.sidebar-entry {
+		animation: article-fade 300ms ease-out;
+	}
+}
+
+@keyframes article-fade {
+	from {
+		opacity: 0.15;
+	}
+}
+
 html:active-view-transition {
-	--page-duration: 300ms;
+	--page-duration: 200ms;
 	scroll-behavior: auto;
 }
 
@@ -164,7 +176,7 @@ html:active-view-transition-type(page)::view-transition-old(root) {
 		opacity: 1;
 	}
 	to {
-		filter: blur(4px) saturate(2.5) brightness(1.6);
+		filter: blur(5px) saturate(2.5) brightness(1.6);
 		opacity: 0;
 		transform: translateY(-3px);
 	}

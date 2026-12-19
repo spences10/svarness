@@ -12,8 +12,22 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	onNavigate(({ from, to, complete }) => {
+	onNavigate((navigation) => {
+		const { from, to, complete } = navigation;
+
 		if (from?.url.pathname === to?.url.pathname) return;
+
+		if (
+			navigation.type === 'link' &&
+			navigation.event.target instanceof Element &&
+			navigation.event.target.closest('#docs a')
+		) {
+			return () => {
+				document
+					.querySelector('main article.prose')
+					?.classList.add('sidebar-entry');
+			};
+		}
 
 		return new Promise<void>((resume) => {
 			swipe('page', () => {
