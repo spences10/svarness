@@ -17,7 +17,11 @@ function setup() {
 	workflows({
 		register_command: vi.fn(),
 		register_tool,
-		replay: { case_name_pattern, bind },
+		replay: {
+			case_name_pattern,
+			actions: ['inspect', 'capture', 'verify', 'preview', 'run'],
+			bind,
+		},
 	});
 	return {
 		binding: bind.mock.calls[0][0],

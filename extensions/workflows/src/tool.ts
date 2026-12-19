@@ -1,18 +1,16 @@
-import type { ExtensionReplay } from 'svarness';
+import type {
+	ExtensionJsonObject,
+	ExtensionReplayRequest,
+	HarnessApi,
+} from 'svarness';
 import * as v from 'valibot';
 
-const actions = [
-	'inspect',
-	'capture',
-	'verify',
-	'preview',
-	'run',
-] as const;
+type Replay = NonNullable<HarnessApi['replay']>;
 
 const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const strings = v.pipe(v.array(v.string()), v.minLength(1));
 
-function properties(pattern: string) {
+function properties({ case_name_pattern: pattern, actions }: Replay) {
 	const named = (description: string) => ({
 		type: 'string',
 		pattern,
@@ -76,19 +74,16 @@ function properties(pattern: string) {
 		record_checkpoints: named(
 			'Only if requested: new set for first failed tool rounds.',
 		),
-	};
+	} satisfies Record<keyof ExtensionReplayRequest, ExtensionJsonObject>;
 }
 
-export function workflow_tool(
-	replay: ExtensionReplay,
-	advice: string,
-) {
+export function workflow_tool(replay: Replay, advice: string) {
 	const identifier = v.pipe(
 		v.string(),
 		v.regex(new RegExp(replay.case_name_pattern)),
 	);
 	const input = v.strictObject({
-		action: v.picklist(actions),
+		action: v.picklist(replay.actions),
 		case_name: v.nullish(identifier),
 		turn: v.nullish(positive),
 		check: v.nullish(strings),
@@ -102,7 +97,7 @@ export function workflow_tool(
 		save_best: v.nullish(identifier),
 		checkpoint: v.nullish(identifier),
 		record_checkpoints: v.nullish(identifier),
-	});
+	} satisfies Record<keyof ExtensionReplayRequest, v.GenericSchema>);
 
 	return replay.bind({
 		advice,
@@ -113,7 +108,7 @@ export function workflow_tool(
 				'Inspect session failures, earlier turns and project cases. Capture an earlier edit as a replay. Verify runs checks only. Preview compares plans without execution. Only run makes paid model calls; use it only when the user requests a run.',
 			parameters: {
 				type: 'object',
-				properties: properties(replay.case_name_pattern),
+				properties: properties(replay),
 				required: ['action'],
 				additionalProperties: false,
 			},

@@ -1,7 +1,6 @@
 import type {
 	HarnessApi,
 	ExtensionContext,
-	ExtensionReplay,
 	ExtensionToolDescriptor,
 	ExtensionWorkflowSources,
 } from 'svarness';
@@ -100,7 +99,7 @@ type LegacyTool = ExtensionWorkflowSources & {
 
 export default function workflows(
 	api: Pick<HarnessApi, 'register_command' | 'register_tool'> & {
-		readonly replay?: ExtensionReplay | LegacyTool;
+		readonly replay?: HarnessApi['replay'] | LegacyTool;
 	},
 ) {
 	const { replay } = api;
