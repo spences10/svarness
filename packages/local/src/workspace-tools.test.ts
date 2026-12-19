@@ -32,6 +32,18 @@ let root: string,
 
 const signal = new AbortController().signal;
 
+const read_disk = (path: string) =>
+	readFile(join(root, path), 'utf8');
+
+const snapshot = (path: string) =>
+	tools.writer.snapshot(path, signal);
+
+const write = (path: string, before: string | null, after: string) =>
+	tools.writer.write(path, before, after, signal);
+
+const remove = (path: string, expected: string) =>
+	tools.writer.remove(path, expected, signal);
+
 beforeEach(async () => {
 	parent = await mkdtemp(join(tmpdir(), 'svarness-tools-test-'));
 	root = join(parent, 'workspace');
@@ -89,15 +101,12 @@ test('direct tools read and list every name, following symlinks', async () => {
 	);
 	expect(await tools.list('src', signal)).toBe('hello.txt');
 	expect(await tools.list('linked', signal)).toBe('hello.txt');
-	expect(await tools.read('./src/hello.txt', signal)).toBe(
-		'hello, 🌍!\n',
-	);
-	expect(await tools.read('alias', signal)).toBe('hello, 🌍!\n');
-	expect(await tools.read('linked/hello.txt', signal)).toBe(
-		'hello, 🌍!\n',
-	);
-	expect(await tools.read('.env', signal)).toBe('fixture');
-	expect(await tools.read('twice', signal)).toBe('fixture');
+
+	for (const path of ['./src/hello.txt', 'alias', 'linked/hello.txt'])
+		expect(await tools.read(path, signal)).toBe('hello, 🌍!\n');
+
+	for (const path of ['.env', 'twice'])
+		expect(await tools.read(path, signal)).toBe('fixture');
 	expect(await tools.read('.git/config', signal)).toBe('git fixture');
 
 	for (const path of ['pipe', 'src'])
@@ -105,7 +114,7 @@ test('direct tools read and list every name, following symlinks', async () => {
 	await rejects(tools.list('alias', signal));
 });
 
-test('read and list reach outside the workspace, by absolute path and under ~/', async () => {
+test('outside reads and listings preserve absolute and home-relative paths', async () => {
 	const home = join(parent, 'home');
 
 	await mkdir(join(home, 'docs'), { recursive: true });
@@ -119,53 +128,47 @@ test('read and list reach outside the workspace, by absolute path and under ~/',
 	expect(await mine.read(join(parent, 'beside.txt'), signal)).toBe(
 		'beside',
 	);
+
+	for (const given of [
+		'~/docs/none.txt',
+		join(home, 'docs/none.txt'),
+	])
+		expect((await failure(mine.read(given, signal))).message).toBe(
+			not_found(given),
+		);
+
+	expect((await failure(mine.read('~/docs', signal))).message).toBe(
+		'~/docs is a directory, not a file. Use list to see its entries.',
+	);
 });
 
 test('writer creates files and missing folders but never overwrites a file that appeared', async () => {
-	const { writer } = tools;
-	expect(await writer.snapshot('./notes.txt', signal)).toBeNull();
-	expect(await writer.snapshot('new/dir/a.txt', signal)).toBeNull();
-	expect(await writer.write('notes.txt', null, 'first', signal)).toBe(
+	expect(await snapshot('./notes.txt')).toBeNull();
+	expect(await snapshot('new/dir/a.txt')).toBeNull();
+	expect(await write('notes.txt', null, 'first')).toBe('applied');
+	expect(await read_disk('notes.txt')).toBe('first');
+	expect(await write('notes.txt', null, 'again')).toBe('stale');
+	expect(await read_disk('notes.txt')).toBe('first');
+	expect(await write('new/dir/a.txt', null, 'nested')).toBe(
 		'applied',
 	);
-	expect(await readFile(join(root, 'notes.txt'), 'utf8')).toBe(
-		'first',
-	);
-	expect(await writer.write('notes.txt', null, 'again', signal)).toBe(
-		'stale',
-	);
-	expect(await readFile(join(root, 'notes.txt'), 'utf8')).toBe(
-		'first',
-	);
-	expect(
-		await writer.write('new/dir/a.txt', null, 'nested', signal),
-	).toBe('applied');
-	expect(await readFile(join(root, 'new/dir/a.txt'), 'utf8')).toBe(
-		'nested',
-	);
+	expect(await read_disk('new/dir/a.txt')).toBe('nested');
 	expect(
 		(await readdir(root)).filter((n) => n.startsWith('.svarness-')),
 	).toEqual([]);
 });
 
 test('writer replaces only when the file still matches, preserving its mode', async () => {
-	const { writer } = tools;
 	const path = 'src/hello.txt';
 	await chmod(join(root, path), 0o750);
-	const before = await writer.snapshot(path, signal);
+	const before = await snapshot(path);
 	expect(before).toBe('hello, 🌍!\n');
-	expect(await writer.write(path, 'not the text', 'x', signal)).toBe(
-		'stale',
-	);
-	expect(await writer.write(path, before, 'updated\n', signal)).toBe(
-		'applied',
-	);
-	expect(await readFile(join(root, path), 'utf8')).toBe('updated\n');
+	expect(await write(path, 'not the text', 'x')).toBe('stale');
+	expect(await write(path, before, 'updated\n')).toBe('applied');
+	expect(await read_disk(path)).toBe('updated\n');
 	expect((await stat(join(root, path))).mode & 0o777).toBe(0o750);
 	await rm(join(root, path));
-	expect(await writer.write(path, 'updated\n', 'x', signal)).toBe(
-		'stale',
-	);
+	expect(await write(path, 'updated\n', 'x')).toBe('stale');
 	expect(await path_exists(join(root, path))).toBe(false);
 	expect(await readdir(join(root, 'src'))).toEqual([]);
 });
@@ -175,89 +178,64 @@ test('writer resolves any file path, through symlinks, and says where the write 
 
 	await symlink(parent, join(root, 'outside'));
 	await symlink('src/hello.txt', join(root, 'alias'));
-	expect(await writer.resolve('new/dir/a.txt', signal)).toEqual({
-		path: 'new/dir/a.txt',
-	});
-	expect(await writer.resolve('.env', signal)).toEqual({
-		path: '.env',
-	});
-	expect(await writer.resolve('..notes', signal)).toEqual({
-		path: '..notes',
-	});
-	expect(await writer.resolve('alias', signal)).toEqual({
-		path: 'src/hello.txt',
-	});
-	expect(await writer.resolve('outside/escaped', signal)).toEqual({
-		path: join(parent, 'escaped'),
-	});
-	expect(await writer.resolve('../beside.txt', signal)).toEqual({
-		path: join(parent, 'beside.txt'),
-	});
+
+	for (const [given, path] of [
+		['new/dir/a.txt', 'new/dir/a.txt'],
+		['.env', '.env'],
+		['..notes', '..notes'],
+		['alias', 'src/hello.txt'],
+		['outside/escaped', join(parent, 'escaped')],
+		['../beside.txt', join(parent, 'beside.txt')],
+	])
+		expect(await writer.resolve(given, signal)).toEqual({ path });
 
 	for (const path of ['src', 'src/', 'src/..', '.', ''])
 		await rejects(writer.resolve(path, signal));
 });
 
 test('writer writes dotfiles, hard-linked files and files outside the workspace', async () => {
-	const { writer } = tools;
-
-	expect(await writer.write('.env', null, 'S=1', signal)).toBe(
-		'applied',
-	);
+	expect(await write('.env', null, 'S=1')).toBe('applied');
 	await link(join(root, '.env'), join(root, 'twice'));
-	expect(await writer.snapshot('twice', signal)).toBe('S=1');
-	expect(await writer.write('twice', 'S=1', 'S=2', signal)).toBe(
-		'applied',
-	);
-	expect(await readFile(join(root, 'twice'), 'utf8')).toBe('S=2');
+	expect(await snapshot('twice')).toBe('S=1');
+	expect(await write('twice', 'S=1', 'S=2')).toBe('applied');
+	expect(await read_disk('twice')).toBe('S=2');
 
 	const outside = join(parent, 'escaped');
 
-	expect(await writer.write(outside, null, 'out', signal)).toBe(
-		'applied',
-	);
+	expect(await write(outside, null, 'out')).toBe('applied');
 	expect(await readFile(outside, 'utf8')).toBe('out');
-	expect(await writer.remove(outside, 'out', signal)).toBe('applied');
+	expect(await remove(outside, 'out')).toBe('applied');
 	expect(await path_exists(outside)).toBe(false);
 });
 
 test('a full UTF-8 snapshot can be edited and restored, but invalid edits leave it intact', async () => {
-	const { writer } = tools;
 	const path = 'src/hello.txt';
-	const before = await writer.snapshot(path, signal);
+	const before = await snapshot(path);
 	const text = '\ufeffa\0b\t\r\f\x1b\x7f\n' + 'é'.repeat(600_000);
-	expect(await writer.write(path, before, text, signal)).toBe(
-		'applied',
-	);
-	expect(await writer.snapshot(path, signal)).toBe(text);
+	expect(await write(path, before, text)).toBe('applied');
+	expect(await snapshot(path)).toBe(text);
 
 	expect(await tools.read_text(path, signal)).toBe(text);
 	expect(await tools.read(path, signal)).toContain(
 		'\ufeffa\0b\t\r\f\x1b\x7f\n',
 	);
-	expect(await writer.write(path, text + 'x', 'stale', signal)).toBe(
-		'stale',
-	);
-	await rejects(writer.write(path, text, '\ud800', signal), /UTF-8/);
-	expect(await writer.snapshot(path, signal)).toBe(text);
+	expect(await write(path, text + 'x', 'stale')).toBe('stale');
+	await rejects(write(path, text, '\ud800'), /UTF-8/);
+	expect(await snapshot(path)).toBe(text);
 
-	expect(await writer.write(path, text, before!, signal)).toBe(
-		'applied',
-	);
-	expect(await writer.snapshot(path, signal)).toBe(before);
+	expect(await write(path, text, before!)).toBe('applied');
+	expect(await snapshot(path)).toBe(before);
 });
 
 test('writer refuses folders and a cancelled write', async () => {
-	const { writer } = tools;
-
 	for (const path of ['src/', 'src/..']) {
-		await rejects(writer.snapshot(path, signal));
-		await rejects(writer.write(path, null, 'x', signal));
+		await rejects(snapshot(path));
+		await rejects(write(path, null, 'x'));
 	}
 
-	await rejects(writer.snapshot('src', signal));
+	await rejects(snapshot('src'));
 	await rejects(
-		writer.write('a.txt', null, 'x', AbortSignal.abort()),
+		tools.writer.write('a.txt', null, 'x', AbortSignal.abort()),
 	);
 	expect(await path_exists(join(root, 'a.txt'))).toBe(false);
 });
@@ -466,41 +444,24 @@ test('bound concurrent executions across workspaces and cancel a running script'
 });
 
 test('writer removes a file only while it still holds the expected text', async () => {
-	const { writer } = tools;
-	await writer.write('made/a.txt', null, 'one', signal);
-	expect(await writer.remove('made/a.txt', 'other', signal)).toBe(
-		'stale',
-	);
-	expect(await readFile(join(root, 'made/a.txt'), 'utf8')).toBe(
-		'one',
-	);
-	expect(await writer.remove('made/a.txt', 'one', signal)).toBe(
-		'applied',
-	);
+	await write('made/a.txt', null, 'one');
+	expect(await remove('made/a.txt', 'other')).toBe('stale');
+	expect(await read_disk('made/a.txt')).toBe('one');
+	expect(await remove('made/a.txt', 'one')).toBe('applied');
 	expect(await path_exists(join(root, 'made/a.txt'))).toBe(false);
-	expect(await writer.remove('made/a.txt', 'one', signal)).toBe(
-		'stale',
-	);
-	expect(await writer.remove('nowhere/a.txt', 'one', signal)).toBe(
-		'stale',
-	);
+	expect(await remove('made/a.txt', 'one')).toBe('stale');
+	expect(await remove('nowhere/a.txt', 'one')).toBe('stale');
 	expect(await path_exists(join(root, 'nowhere'))).toBe(false);
 	await rejects(
-		writer.remove('made/a.txt', 'one', AbortSignal.abort()),
+		tools.writer.remove('made/a.txt', 'one', AbortSignal.abort()),
 	);
 });
 
 test('writer does not remove a folder or a file whose text differs', async () => {
-	const { writer } = tools;
-
-	await rejects(writer.remove('src/', 'x', signal));
-	await rejects(writer.remove('src', 'x', signal));
-	expect(await writer.remove('src/hello.txt', 'x', signal)).toBe(
-		'stale',
-	);
-	expect(await readFile(join(root, 'src/hello.txt'), 'utf8')).toBe(
-		'hello, 🌍!\n',
-	);
+	await rejects(remove('src/', 'x'));
+	await rejects(remove('src', 'x'));
+	expect(await remove('src/hello.txt', 'x')).toBe('stale');
+	expect(await read_disk('src/hello.txt')).toBe('hello, 🌍!\n');
 });
 
 async function failure(run: Promise<unknown>) {
@@ -547,25 +508,6 @@ test('read and list fail with ToolFailure messages written for the model', async
 		expect(error).toBeInstanceOf(ToolFailure);
 		expect(error.message).toBe(message);
 	}
-});
-
-test('outside paths are echoed as given', async () => {
-	const home = join(parent, 'home');
-
-	await mkdir(join(home, 'docs'), { recursive: true });
-	const custom = await create_workspace_tools(root, { home });
-
-	for (const given of [
-		'~/docs/none.txt',
-		join(home, 'docs/none.txt'),
-	])
-		expect((await failure(custom.read(given, signal))).message).toBe(
-			not_found(given),
-		);
-
-	expect((await failure(custom.read('~/docs', signal))).message).toBe(
-		'~/docs is a directory, not a file. Use list to see its entries.',
-	);
 });
 
 test('read and list messages carry no stack and no host path the model did not give', async () => {

@@ -39,6 +39,7 @@ export {
 
 export {
 	file_error,
+	file_locator,
 	has_control,
 	inside,
 	invalid_path_chars,

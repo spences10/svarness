@@ -1,6 +1,15 @@
 import { posix, win32 } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { starts_with_parent_segment } from './paths.ts';
+import { expand_home, starts_with_parent_segment } from './paths.ts';
+
+test.each([
+	['~', '/home/me'],
+	['~/docs/../note', '/home/me/docs/../note'],
+	['~other/note', '~other/note'],
+	['docs/~/note', 'docs/~/note'],
+])('expands only a leading home segment in %s', (path, expected) => {
+	expect(expand_home(path, '/home/me')).toBe(expected);
+});
 
 test.each([
 	['/work/app', false],

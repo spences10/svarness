@@ -9,7 +9,7 @@ import {
 	max_images,
 	type ImageAttachment,
 } from '@svarness/domain';
-import { image_mime } from '@svarness/rules';
+import { expand_home, image_mime } from '@svarness/rules';
 import { open, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
@@ -39,18 +39,15 @@ const candidate_pattern =
 	/'([^'\n]+)'|"([^"\n]+)"|((?:\\.|[^\s'"\\])+)/gu;
 
 function expand(raw: string, cwd: string) {
-	let path = raw;
-
-	if (/^file:\/\//i.test(path)) {
+	if (/^file:\/\//i.test(raw)) {
 		try {
-			return fileURLToPath(path);
+			return fileURLToPath(raw);
 		} catch {
 			return undefined;
 		}
 	}
 
-	if (path === '~' || path.startsWith('~/'))
-		path = homedir() + path.slice(1);
+	const path = expand_home(raw, homedir());
 
 	return isAbsolute(path) ? path : resolve(cwd, path);
 }

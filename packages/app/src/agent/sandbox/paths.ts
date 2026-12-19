@@ -1,5 +1,6 @@
 import type { SandboxRemote } from '@svarness/domain/extension-sandbox';
-import { file_error, resolve_path } from '@svarness/local';
+import { file_locator, resolve_path } from '@svarness/local';
+import { is_home_path } from '@svarness/rules';
 
 export type SandboxPaths = ReturnType<typeof sandbox_paths>;
 
@@ -7,25 +8,14 @@ export function sandbox_paths(sandbox: SandboxRemote) {
 	const { root } = sandbox;
 
 	async function locate(path: string, signal: AbortSignal) {
-		const home =
-			path === '~' || path.startsWith('~/')
-				? await sandbox.file_script('printf %s "$HOME"', [], signal)
-				: root;
+		const home = is_home_path(path)
+			? await sandbox.file_script('printf %s "$HOME"', [], signal)
+			: root;
 
 		return resolve_path(path, root, home);
 	}
 
-	async function file_path(path: string, signal: AbortSignal) {
-		const last = path.split('/').at(-1);
-
-		if (!last || last === '.' || last === '..')
-			throw new Error(file_error);
-		const file = await locate(path, signal);
-
-		if (file === root || file === '/') throw new Error(file_error);
-
-		return file;
-	}
+	const file_path = file_locator(root, locate);
 
 	async function content(file: string, signal: AbortSignal) {
 		const result = await sandbox.read_file(

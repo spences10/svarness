@@ -17,6 +17,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { run_codemode, run_view_script } from './codemode.ts';
 import {
 	file_error,
+	file_locator,
 	inside,
 	resolve_path,
 	writable_bytes,
@@ -94,6 +95,40 @@ function local_readers(
 	};
 }
 
+async function write_destination(named: string) {
+	let head = dirname(named);
+	const tail: string[] = [basename(named)];
+
+	for (;;) {
+		try {
+			head = await realpath(head);
+			break;
+		} catch (error) {
+			if (
+				(error as NodeJS.ErrnoException).code !== 'ENOENT' ||
+				head === '/'
+			)
+				throw fs_error(error);
+			tail.unshift(basename(head));
+			head = dirname(head);
+		}
+	}
+
+	let file = join(head, ...tail);
+
+	if (tail.length === 1)
+		file = await realpath(file).catch(() => file);
+
+	const folder = await stat(file).then(
+		(info) => info.isDirectory(),
+		() => false,
+	);
+
+	if (folder) throw new Error(file_error);
+
+	return file;
+}
+
 export type WorkspaceToolsOptions = {
 	home?: string;
 };
@@ -111,61 +146,24 @@ export async function create_workspace_tools(
 		resolve_path(path, root, options.home);
 
 	const files = local_readers(locate);
-
-	function file_path(path: string) {
-		const last = path.split('/').at(-1);
-
-		if (!last || last === '.' || last === '..')
-			throw new Error(file_error);
-		const file = locate(path);
-
-		if (file === root || file === '/') throw new Error(file_error);
-
-		return file;
-	}
+	const file_path = file_locator(root, locate);
 
 	const writer: WorkspaceWriter = {
 		async resolve(path, signal) {
 			signal.throwIfAborted();
-			const named = file_path(path);
-			let head = dirname(named);
-			const tail: string[] = [basename(named)];
-
-			for (;;) {
-				try {
-					head = await realpath(head);
-					break;
-				} catch (error) {
-					if (
-						(error as NodeJS.ErrnoException).code !== 'ENOENT' ||
-						head === '/'
-					)
-						throw fs_error(error);
-					tail.unshift(basename(head));
-					head = dirname(head);
-				}
-			}
-
-			let file = join(head, ...tail);
-
-			if (tail.length === 1)
-				file = await realpath(file).catch(() => file);
-
-			const folder = await stat(file).then(
-				(info) => info.isDirectory(),
-				() => false,
-			);
-
-			if (folder) throw new Error(file_error);
+			const named = await file_path(path, signal);
+			const file = await write_destination(named);
 
 			return {
 				path: inside(file, root) ? relative(root, file) : file,
 			};
 		},
 		snapshot: (path, signal) =>
-			plain(() => file_text(file_path(path), signal)),
+			plain(async () =>
+				file_text(await file_path(path, signal), signal),
+			),
 		async write(path, before, after, signal) {
-			const target = file_path(path);
+			const target = await file_path(path, signal);
 			const bytes = writable_bytes(after);
 
 			return plain(async () => {
@@ -223,7 +221,7 @@ export async function create_workspace_tools(
 			});
 		},
 		async remove(path, expected, signal) {
-			const target = file_path(path);
+			const target = await file_path(path, signal);
 
 			return plain(async () => {
 				signal.throwIfAborted();

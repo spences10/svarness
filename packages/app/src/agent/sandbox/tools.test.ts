@@ -6,19 +6,38 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, expect, test } from 'vite-plus/test';
 import { create_sandbox_ports } from '../../box-agent.ts';
+import { create_sandbox_tools } from './tools.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-sandbox-tools-'));
 const signal = new AbortController().signal;
 
 afterAll(() => rm(base, { recursive: true, force: true }));
 
+function unexpected(): never {
+	throw new Error('Unexpected sandbox operation');
+}
+
+test('sandbox snapshots use the guest home and require a file path', async () => {
+	const { writer } = create_sandbox_tools({
+		root: '/work',
+		file_script: async () => '/guest',
+		read_file: async (path) => ({ path, content: Buffer.from(path) }),
+		shell: unexpected,
+		script: unexpected,
+		write_file: unexpected,
+	});
+
+	expect(await writer.snapshot('~/note', signal)).toBe('/guest/note');
+
+	for (const path of ['~/', 'src/..', '/work'])
+		await expect(writer.snapshot(path, signal)).rejects.toThrow(
+			'Expected a file path.',
+		);
+});
+
 test('a view reads the file a non-streaming sandbox command wrote', async () => {
 	const root = join(base, 'guest');
 	await mkdir(root);
-
-	const unexpected = () => {
-		throw new Error('Unexpected sandbox operation');
-	};
 
 	const remote: SandboxRemote = {
 		root,

@@ -18,4 +18,8 @@ export {
 	observability_range,
 } from './observability-range.ts';
 
-export { starts_with_parent_segment } from './paths.ts';
+export {
+	expand_home,
+	is_home_path,
+	starts_with_parent_segment,
+} from './paths.ts';
