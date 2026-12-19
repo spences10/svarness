@@ -20,7 +20,7 @@ import {
 	type AgentContext,
 } from './context/agent-context.ts';
 import { create_context_view } from './context/breakdown.ts';
-import { without_images } from './images.ts';
+import { without_images } from './images/index.ts';
 import { reply_prompt_parts, system_prompt } from './prompt/index.ts';
 import {
 	failed_request,

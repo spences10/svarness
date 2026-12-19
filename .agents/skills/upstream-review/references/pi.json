@@ -86,10 +86,10 @@
 				"packages/coding-agent/src/utils/image-resize-worker.ts"
 			],
 			"local": [
-				"packages/model/src/images.ts",
-				"packages/model/src/resize-image.ts",
-				"packages/model/src/image-orientation.ts",
-				"packages/model/src/resize-worker.ts",
+				"packages/model/src/images/index.ts",
+				"packages/model/src/images/resize.ts",
+				"packages/model/src/images/orientation.ts",
+				"packages/model/src/images/resize-worker.ts",
 				"apps/terminal/build.ts"
 			],
 			"check": "Compare orientation, dimensions, encoded size, invalid input and worker fallback in the packed CLI."

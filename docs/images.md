@@ -32,8 +32,8 @@ spaces, `file://` URL.
   dimensions as needed to fit both
   [limits](../packages/domain/src/limits.ts). If resizing fails, the
   model gets a note instead. The result is reused on later requests
-  ([images.ts](../packages/model/src/images.ts),
-  [resize-image.ts](../packages/model/src/resize-image.ts)).
+  ([images/index.ts](../packages/model/src/images/index.ts),
+  [images/resize.ts](../packages/model/src/images/resize.ts)).
 - Rewinding to a message puts its images back as chips (images kept
   without data are left out): `restore_attachments` in
   [packages/app/src/composer/attachments.ts](../packages/app/src/composer/attachments.ts).

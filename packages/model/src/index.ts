@@ -7,7 +7,10 @@ import {
 import type { AgentContext } from './context/agent-context.ts';
 import { audio_options, prepare_audio } from './audio.ts';
 import { compaction_plan } from './compaction.ts';
-import { with_resized_images, type ResizeCache } from './images.ts';
+import {
+	with_resized_images,
+	type ResizeCache,
+} from './images/index.ts';
 import {
 	bind_model,
 	consume_stream,

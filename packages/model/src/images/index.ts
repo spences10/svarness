@@ -5,7 +5,7 @@ import type {
 	TextContent,
 } from '@earendil-works/pi-ai';
 import { Worker } from 'node:worker_threads';
-import { fit_image } from './resize-image.ts';
+import { fit_image } from './resize.ts';
 
 export const blocked_note = '[Image not sent: images are blocked.]';
 

@@ -7,7 +7,7 @@ import {
 	too_big_note,
 	with_resized_images,
 	without_images,
-} from './images.ts';
+} from './index.ts';
 
 function solid(width: number, height: number, format = 'png') {
 	const image = new PhotonImage(
