@@ -2,6 +2,7 @@
 	import { brand } from '#lib/brand.ts';
 	import HarnessHeadline from '#lib/components/harness-headline.svelte';
 	import Icon from '#lib/components/icon.svelte';
+	import MadeWithSvarness from '#lib/components/landing/made-with-svarness.svelte';
 	import ModelComparison from '#lib/components/landing/model-comparison.svelte';
 	import QuickStart from '#lib/components/landing/quick-start.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
@@ -79,6 +80,7 @@
 			>
 				<a href={doc_path('getting-started')}>Getting started</a>
 				<a href="#reviewer">Compare real runs ↓</a>
+				<a href="#made-with-svarness">Made with svarness ↓</a>
 			</div>
 		</div>
 		<QuickStart node={data.minimum_node} />
@@ -201,6 +203,30 @@
 					your code. Ask for it by name next time.
 				</p>
 			</div>
+		</section>
+		<section id="made-with-svarness">
+			<div>
+				{@render entry('Made with svarness')}
+				<p class="mt-4">
+					One prompt, four <a href={doc_path('views')}>
+						terminal views
+					</a>:
+				</p>
+			</div>
+			<div>
+				<blockquote
+					class="border-l-2 border-primary pl-5 font-mono text-base text-foreground"
+				>
+					“no, you add a load of stuff on the screen for me to look at
+					please”
+				</blockquote>
+				<p class="mt-4">
+					The model drew the first four in one reply. We tried two
+					more: a koi pond and a satellite tracker. Open any view to
+					see it up close and copy a prompt to try yourself.
+				</p>
+			</div>
+			<MadeWithSvarness />
 		</section>
 		<section>
 			{@render entry('Try the cart fix yourself')}
