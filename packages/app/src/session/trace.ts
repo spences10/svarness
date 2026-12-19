@@ -2,14 +2,23 @@ import { createSubscriber } from 'svelte/reactivity';
 import type { AppServices } from '../services.ts';
 import type { SessionStores } from './services.svelte.ts';
 
-export function observability_services(
-	observability: SessionStores['observability'],
+export function session_reports(
+	{ history, telemetry, observability }: SessionStores,
+	workspace: string,
 	current: () => string,
-): Pick<
-	AppServices,
-	'observability' | 'trace' | 'trace_span' | 'record_delivery'
-> {
-	if (!observability) return {};
+	flush: () => void,
+) {
+	const usage: AppServices['usage'] = (scope, detail) => {
+		flush();
+		const id = scope === 'session' ? current() : undefined;
+
+		const agents =
+			id === undefined ? [] : history.agents(workspace, id);
+
+		return telemetry.usage(workspace, id, agents, detail);
+	};
+
+	if (!observability) return { usage };
 
 	const follow = createSubscriber((update) =>
 		observability.on_trace_change((id) => {
@@ -20,6 +29,7 @@ export function observability_services(
 	const { summary, tools } = observability;
 
 	return {
+		usage,
 		observability: { summary, tools },
 		record_delivery: observability.record_delivery,
 		trace() {
@@ -27,6 +37,6 @@ export function observability_services(
 
 			return observability.trace(current());
 		},
-		trace_span: (id) => observability.span(current(), id),
+		trace_span: (id: number) => observability.span(current(), id),
 	};
 }

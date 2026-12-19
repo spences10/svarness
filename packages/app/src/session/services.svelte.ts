@@ -22,11 +22,10 @@ import type { Database } from '@svarness/sqlite';
 import type { open_telemetry } from '@svarness/telemetry';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
-import { usage_services } from '../agent/usage.ts';
 import { bind_side_requests } from '../naming.ts';
 import type { AppServices } from '../services.ts';
 import { session_context } from './context.ts';
-import { observability_services } from './trace.ts';
+import { session_reports } from './trace.ts';
 import type { SessionModel } from '../settings/session-model.svelte.ts';
 import { open_url } from '../system.ts';
 
@@ -476,8 +475,7 @@ export function bind_session_services(
 			return draft;
 		},
 		...tool_services(tools, controller.signal),
-		...observability_services(stores.observability, current),
-		...usage_services(stores, workspace, current, flush),
+		...session_reports(stores, workspace, current, flush),
 	};
 
 	return {

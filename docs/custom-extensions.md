@@ -622,7 +622,7 @@ const text = await ctx.session?.call_tool('lookup', {
 session’s [totals](../packages/domain/src/usage.ts): turns, model
 requests, tool calls and errors, input, output and cache-read tokens,
 `cost_usd` and `duration_ms`. It uses the same
-[summary as /usage](../packages/app/src/agent/usage.ts), including
+[summary as /usage](../packages/app/src/session/trace.ts), including
 agent totals. Side requests contribute tokens and cost. Reading usage
 makes no model request. Switching sessions invalidates the handle.
 

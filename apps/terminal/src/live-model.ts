@@ -199,25 +199,22 @@ export function bind_live_services(
 	const usage = services.usage.bind(services);
 
 	if (registry.command_host)
-		registry.command_host.usage = () => usage('session').totals;
+		registry.command_host.usage = () =>
+			usage('session', 'totals').totals;
 
 	services.usage = (...args) => {
 		const summary = usage(...args);
 
 		const sandbox = registry.found.sandbox;
 
-		if (!sandbox || !summary.agents) return summary;
+		if (sandbox && summary.agents)
+			for (const agent of summary.agents) {
+				const ms = sandbox.time_of(agent.name);
 
-		return {
-			...summary,
-			agents: summary.agents.map((agent) => {
-				const sandbox_ms = sandbox.time_of(agent.name);
+				if (ms !== undefined) agent.sandbox_ms = ms;
+			}
 
-				return sandbox_ms === undefined
-					? agent
-					: { ...agent, sandbox_ms };
-			}),
-		};
+		return summary;
 	};
 }
 

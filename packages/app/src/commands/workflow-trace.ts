@@ -2,10 +2,10 @@ import type { SessionTrace, TraceSpan } from '@svarness/domain';
 import { redact_text } from '@svarness/local';
 import {
 	duration_text,
-	trace_activity,
 	trace_capped_text,
 	trace_empty_text,
 	trace_rewound_text,
+	trace_turns,
 	trace_undone_text,
 	type TraceActivity,
 } from '@svarness/presentation';
@@ -62,20 +62,22 @@ function follow_up(completed: TraceSpan[], failure: TraceSpan) {
 function trace_run_evidence({
 	label,
 	run,
-	unfinished,
 	running,
-}: TraceActivity['turns'][number]) {
+}: Pick<
+	TraceActivity['turns'][number],
+	'run' | 'label' | 'running'
+>) {
+	const completed = run.spans
+		.filter((span) => span.ended_at !== null)
+		.sort((a, b) => a.ended_at! - b.ended_at! || a.id - b.id);
+
 	const heading = [
 		`Turn ${label}`,
 		run.reverted === 'rewind' && trace_rewound_text,
 		run.reverted === 'undo' && trace_undone_text,
 		running && 'in progress',
-		unfinished && 'unfinished calls',
+		completed.length < run.spans.length && 'unfinished calls',
 	].filter(Boolean);
-
-	const completed = run.spans
-		.filter((span) => span.ended_at !== null)
-		.sort((a, b) => a.ended_at! - b.ended_at! || a.id - b.id);
 
 	const failures = completed.filter((span) => span.failed);
 	const omitted = failures.length - failures_per_run;
@@ -117,11 +119,7 @@ export function workflow_trace(
 
 	if (trace.capped) lines.push(trace_capped_text);
 
-	const prompts = trace.prompts.filter(
-		({ ordinal }) => turn === undefined || ordinal + 1 === turn,
-	);
-
-	const { turns } = trace_activity({ ...trace, prompts });
+	const turns = [...trace_turns(trace, turn)];
 
 	const runs = turns
 		.filter(({ run }) => turn !== undefined || run.failures)

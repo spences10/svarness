@@ -89,7 +89,12 @@ test('model costs and cache writes group main and side requests only in the sele
 	});
 	store.record_side('w', 'unrelated', side('suggestion'));
 	store.record_side('elsewhere', 's', side('naming'));
-	expect(store.by_model('w', ['s', 'agent'])).toEqual([
+	const agents = [{ id: 'agent', name: 'worker' }];
+	const report = store.usage('w', 's', agents, 'by_model');
+	expect(report.agents).toMatchObject([
+		{ name: 'worker', turns: 0, cost_usd: 0.01 },
+	]);
+	expect(report.models).toEqual([
 		{
 			provider: 'openai',
 			model: 'm',

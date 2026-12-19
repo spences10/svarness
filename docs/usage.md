@@ -21,9 +21,9 @@ Recorded as numbers only, in the local database:
   provider error text. Tool arguments and results are in the separate
   [observability log](observability.md).
 
-The [session report](../packages/app/src/agent/usage.ts) includes the
-current session and its [direct agents](agents.md) in the totals, cost
-by model, top tools and side requests by kind.
+The [session report](../packages/app/src/session/trace.ts) includes
+the current session and its [direct agents](agents.md) in the totals,
+cost by model, top tools and side requests by kind.
 [Telemetry](../packages/telemetry/src/usage.ts) ranks tools by total
 calls and averages the duration of all calls to each tool. Each agent
 also has its own line, including [sandbox time](sandboxes.md#cost)

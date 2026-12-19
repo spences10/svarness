@@ -31,7 +31,7 @@ export function create_usage_source(
 
 			const read = () => {
 				try {
-					const { totals } = services.usage(scope);
+					const { totals } = services.usage(scope, 'totals');
 					emit({
 						status: 'ok',
 						text: `${scope_label(scope)} · ${usage_totals_text(totals)}`,
