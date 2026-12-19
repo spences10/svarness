@@ -29,9 +29,13 @@ for (const scene of reel_names) {
 			);
 			expect(poster.mouse).toBeNull();
 
-			const text = poster.rows
-				.map((row) => row.map(([, value]) => value).join(''))
-				.join('\n');
+			const screens = timeline.map(({ rows }) =>
+				rows
+					.map((row) => row.map(([, value]) => value).join(''))
+					.join('\n'),
+			);
+
+			const text = screens.at(-1)!;
 
 			expect(text).not.toMatch(
 				/File preview|Review answers|Working…/,
@@ -39,12 +43,46 @@ for (const scene of reel_names) {
 			expect(text).toContain(
 				{
 					showreel: '2 passed',
+					extensions: 'api.register_command',
+					art: 'Orbit 07',
 					components: 'Release blocked',
-					views: '28s → 88s',
+					views: 'Payment retry',
 					agents: 'rerun both tests',
 					workflows: '88% less',
 				}[scene],
 			);
+
+			const steps = {
+				showreel: ['Why does it only fail', 'Show me the file'],
+				extensions: ['Just the staged files', 'How do I try it?'],
+				art: [
+					'Midnight Pass',
+					'Night Train',
+					'Radio Aurora',
+					'Working Tree',
+					'Still Water',
+					'Orbit 07',
+				],
+				components: [
+					'Show me the failing test',
+					'What should I tell',
+				],
+				views: ['28s → 88s', 'Break down the checkout suite'],
+				agents: [
+					'Which part did each agent verify',
+					'Give me the patch',
+				],
+				workflows: ['Compare what we spent', 'So should I drop'],
+			}[scene];
+
+			let index = 0;
+
+			for (const step of steps) {
+				index = screens.findIndex(
+					(screen, i) => i > index && screen.includes(step),
+				);
+				expect(index, step).toBeGreaterThan(0);
+			}
 
 			const full_rows = Array(tape.rows).fill(tape.cols);
 

@@ -216,7 +216,7 @@
 		>
 			<Tabs.List
 				aria-label={landing_copy.reel_label}
-				class="grid auto-cols-fr grid-flow-col gap-(--gap) [--gap:0.25rem] max-sm:w-full max-sm:[--gap:0.125rem]"
+				class="grid auto-cols-fr grid-flow-col gap-(--gap) [--gap:0.25rem] max-md:w-full max-md:[--gap:0.125rem]"
 			>
 				<SelectionPill
 					{selected}
@@ -225,11 +225,12 @@
 				{#each demos as demo, index (demo.name)}
 					<Tabs.Trigger
 						value={demo.name}
+						aria-label={demo.label}
 						style={`grid-column: ${index + 1}`}
-						class="relative row-start-1 hover:bg-transparent aria-selected:border-transparent aria-selected:bg-transparent max-sm:px-0 max-sm:text-[clamp(0.625rem,3.3vw,0.875rem)]"
+						class="relative row-start-1 hover:bg-transparent aria-selected:border-transparent aria-selected:bg-transparent max-lg:px-1 max-md:px-0 max-md:text-[clamp(0.625rem,2.8vw,0.875rem)]"
 					>
-						<span class="max-sm:hidden">{demo.label}</span>
-						<span class="sm:hidden">{demo.compact}</span>
+						<span class="max-md:hidden">{demo.label}</span>
+						<span class="md:hidden">{demo.compact}</span>
 					</Tabs.Trigger>
 				{/each}
 			</Tabs.List>

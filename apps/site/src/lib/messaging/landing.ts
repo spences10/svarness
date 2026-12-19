@@ -25,18 +25,19 @@ export const landing_copy = {
 	workflow_note: 'Scripted recording · Measured results',
 	home_demos: [
 		{
-			name: 'workflows',
-			label: 'Workflows',
-			compact: 'Evals',
-			caption: 'One cross-file rename, with and without a reviewer.',
-			doc: 'workflows',
-		},
-		{
 			name: 'showreel',
 			label: 'File edits',
 			compact: 'Edits',
 			caption: 'Watch the empty cart fix and inspect the diff.',
 			doc: 'file-edits',
+		},
+		{
+			name: 'extensions',
+			label: 'Extensions',
+			compact: 'Exts',
+			caption:
+				'Build a /review command, then ask it to show only staged files.',
+			doc: 'custom-extensions',
 		},
 		{
 			name: 'components',
@@ -49,7 +50,16 @@ export const landing_copy = {
 			name: 'views',
 			label: 'Views',
 			compact: 'Views',
-			caption: 'Find the test suite that doubled CI time.',
+			caption:
+				'Trace a slower CI run from the suite down to a single test.',
+			doc: 'views',
+		},
+		{
+			name: 'art',
+			label: 'Pixel art',
+			compact: 'Art',
+			caption:
+				'One prompt, four terminal views. Two follow-ups add a koi pond and a satellite tracker.',
 			doc: 'views',
 		},
 		{
@@ -58,6 +68,13 @@ export const landing_copy = {
 			compact: 'Agents',
 			caption: 'Have two agents investigate a checkout failure.',
 			doc: 'agents',
+		},
+		{
+			name: 'workflows',
+			label: 'Workflows',
+			compact: 'Evals',
+			caption: 'One cross-file rename, with and without a reviewer.',
+			doc: 'workflows',
 		},
 	] as const satisfies readonly SiteDemo[],
 } as const;

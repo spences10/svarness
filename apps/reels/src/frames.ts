@@ -11,8 +11,10 @@ export const shapes = Object.values(frames).map(({ shape }) => shape);
 
 export const reel_names = [
 	'showreel',
+	'extensions',
 	'components',
 	'views',
+	'art',
 	'agents',
 	'workflows',
 ] as const;

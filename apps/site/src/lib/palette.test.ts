@@ -15,11 +15,13 @@ it('offers the current launcher, demo scenes and each theme as commands', () => 
 	expect(
 		matches('demo').filter((item) => item.kind === 'demo'),
 	).toMatchObject([
-		{ label: 'Workflows demo', href: '/?demo=workflows#showcase' },
 		{ label: 'File edits demo', href: '/?demo=showreel#showcase' },
+		{ label: 'Extensions demo', href: '/?demo=extensions#showcase' },
 		{ label: 'Components demo', href: '/?demo=components#showcase' },
 		{ label: 'Views demo', href: '/?demo=views#showcase' },
+		{ label: 'Pixel art demo', href: '/?demo=art#showcase' },
 		{ label: 'Agents demo', href: '/?demo=agents#showcase' },
+		{ label: 'Workflows demo', href: '/?demo=workflows#showcase' },
 	]);
 	expect(matches('theme').map((item) => item.label)).toEqual(
 		site_themes.map((theme) => theme.name),
