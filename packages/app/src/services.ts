@@ -5,7 +5,7 @@ import type {
 	AgentArchive,
 	EndedAgent,
 } from '@svarness/presentation';
-import type { ModelUsage } from '@svarness/telemetry';
+import type { UsageReport } from '@svarness/telemetry';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 
@@ -29,8 +29,8 @@ import type {
 	ImageAttachment,
 	SessionTrace,
 	TraceSpanDetail,
+	UsageDetail,
 	UsageScope,
-	UsageSummary,
 } from '@svarness/domain';
 
 export type AppServices = {
@@ -69,10 +69,7 @@ export type AppServices = {
 	dashboard?(): Promise<string>;
 	dashboard_url?(): string | undefined;
 	open_url(url: string): Promise<boolean>;
-	usage(
-		scope: UsageScope,
-		detail?: 'by_model',
-	): UsageSummary & { models?: ModelUsage[] };
+	usage(scope: UsageScope, detail?: UsageDetail): UsageReport;
 	storage?: StorageServices;
 	observability?: Pick<ObservabilityStore, 'summary' | 'tools'>;
 	trace?(): SessionTrace;

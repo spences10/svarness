@@ -85,7 +85,15 @@ test('ranks all selected calls before the cutoff and averages by call', () => {
 	store.record('w', 'other', 0, first_turn());
 	store.record('elsewhere', 'agent', 0, first_turn());
 
-	const { tools, totals } = store.usage('w', ['parent', 'agent']);
+	const { tools, totals, agents } = store.usage('w', 'parent', [
+		{ id: 'empty', name: 'idle' },
+		{ id: 'agent', name: 'worker' },
+	]);
+
+	expect(agents).toMatchObject([
+		{ name: 'idle', turns: 0, tools: 0 },
+		{ name: 'worker', turns: 1, tools: 23 },
+	]);
 	expect(tools).toHaveLength(5);
 	expect(tools[0]).toEqual({
 		name: 'read',

@@ -1,5 +1,7 @@
 export type UsageScope = 'session' | 'workspace';
 
+export type UsageDetail = 'totals' | 'by_model';
+
 export const empty_request_usage = () => ({
 	input_tokens: 0,
 	output_tokens: 0,

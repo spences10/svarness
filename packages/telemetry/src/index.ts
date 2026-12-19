@@ -4,7 +4,7 @@ import { side_store } from './side.ts';
 import { turn_store } from './turns.ts';
 import { usage_reader } from './usage.ts';
 
-export type { ModelUsage } from './usage.ts';
+export type { UsageReport } from './usage.ts';
 
 const telemetry_schema = read_sql(
 	new URL('./schema.sql', import.meta.url),
@@ -43,7 +43,7 @@ export function open_telemetry(db: Database) {
 	const turns = turn_store(db);
 
 	return {
-		...usage_reader(db),
+		usage: usage_reader(db),
 		record: turns.record,
 		forget: turns.forget,
 		only_request: single_request_reader(db),
