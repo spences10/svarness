@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vite-plus/test';
-import { AgentPicker } from './agent-picker.svelte.ts';
-import { agent_row } from './agents.ts';
+import { AgentPicker } from './picker.svelte.ts';
+import { agent_row } from './rows.ts';
 
 const actions = () => ({
 	parent: vi.fn(),

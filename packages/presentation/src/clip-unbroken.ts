@@ -1,6 +1,6 @@
 import type { AnsiSpan } from './ansi-spans.ts';
 import { clip_segments } from './code-lines.ts';
-import type { TextWidth } from './markdown-text.ts';
+import type { TextWidth } from './markdown/text.ts';
 
 export function clip_unbroken(
 	line: AnsiSpan[],

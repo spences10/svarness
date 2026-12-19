@@ -4,11 +4,11 @@ import type {
 	CommandRun,
 	FileChange,
 } from '@svarness/domain';
-import { ansi_spans, log_tail } from './ansi-spans.ts';
-import { clip_unbroken } from './clip-unbroken.ts';
-import { duration_text, line_noun, seconds } from './format.ts';
-import type { TextWidth } from './markdown-text.ts';
-import type { ThemeColors } from './theme.ts';
+import { ansi_spans, log_tail } from '../ansi-spans.ts';
+import { clip_unbroken } from '../clip-unbroken.ts';
+import { duration_text, line_noun, seconds } from '../format.ts';
+import type { TextWidth } from '../markdown/text.ts';
+import type { ThemeColors } from '../theme/palettes.ts';
 
 const review_labels = {
 	pending: 'Awaiting review',

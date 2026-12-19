@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import { check_log } from './check-log.ts';
-import { themes } from './theme.ts';
+import { themes } from './theme/palettes.ts';
 
 const theme = themes[0];
 const log = (output: string) => check_log(output, theme).full;

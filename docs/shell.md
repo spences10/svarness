@@ -79,7 +79,7 @@ trigger these hooks.
   code units of output. A `cat -n` line-number gutter is kept muted
   and is not coloured. A pipe, a redirect, a glob, a variable, several
   files or any other command skips source highlighting
-  (`packages/presentation/src/command-source.ts`).
+  (`packages/presentation/src/commands/source.ts`).
 - Other command output displays ANSI colours and styles, including
   colours set on earlier lines hidden by the fold
   (`packages/presentation/src/ansi-spans.ts`).

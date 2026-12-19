@@ -1,8 +1,8 @@
 import { MarkdownDocument, MarkdownNode } from '@svarness/markdown';
 import { expect, test } from 'vite-plus/test';
-import { cell_pieces } from './markdown-cells.ts';
-import { fit_widths, link_target } from './markdown-text.ts';
-import { markup_colors, themes } from './theme.ts';
+import { cell_pieces } from './cells.ts';
+import { fit_widths, link_target } from './text.ts';
+import { markup_colors, themes } from '../theme/palettes.ts';
 
 function link(source: string): MarkdownNode {
 	const [paragraph] = MarkdownDocument.parse(source).blocks;

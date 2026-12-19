@@ -1,4 +1,4 @@
-import type { Theme } from './theme.ts';
+import type { Theme } from './theme/palettes.ts';
 
 const max_cells = 4_000_000;
 

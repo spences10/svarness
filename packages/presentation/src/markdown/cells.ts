@@ -4,7 +4,7 @@ import {
 	plain_text,
 	type MarkdownChild,
 } from '@svarness/markdown';
-import { read_directive } from './directive-data.ts';
+import { read_directive } from '../directive-data.ts';
 import {
 	fit_widths,
 	has_scheme,
@@ -13,9 +13,9 @@ import {
 	nodes_of,
 	type LinkResolver,
 	type TextWidth,
-} from './markdown-text.ts';
-import { status_badge } from './status-badge.ts';
-import type { ThemeColors } from './theme.ts';
+} from './text.ts';
+import { status_badge } from '../status-badge.ts';
+import type { ThemeColors } from '../theme/palettes.ts';
 
 export type CellStyle = {
 	fg?: string;

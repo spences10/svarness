@@ -8,7 +8,7 @@ import {
 	opens_failed,
 	output_line_count,
 	output_summary,
-} from './command.ts';
+} from './format.ts';
 
 const run = (over: Partial<CommandRun>): CommandRun => ({
 	command: 'ls',

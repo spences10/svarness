@@ -1,39 +1,39 @@
-import type { Theme } from './theme.ts';
+import type { Theme } from './palettes.ts';
 
-const pink = '#ff00cc';
-const cyan = '#00eaff';
-const lime = '#ccff00';
+const accent = '#ff00cc';
+const link = '#00eaff';
+const success = '#ccff00';
 const white = '#fff7ff';
 const muted = '#8a7fb5';
-const glow = '#ff5efc';
+const operator = '#ff5efc';
 
-export const neon_afterglow: Theme = {
+export const afterglow_palette: Theme = {
 	name: 'Neon Afterglow',
 	background: '#06040f',
 	surface: '#19103a',
 	text: white,
 	muted,
-	accent: pink,
+	accent,
 	border: '#9d4dff',
-	success: lime,
+	success,
 	warning: '#ffb000',
 	danger: '#ff174f',
 	user: white,
 	syntax: {
-		keyword: pink,
-		string: lime,
+		keyword: accent,
+		string: success,
 		number: '#ffb000',
 		comment: muted,
-		function: cyan,
+		function: link,
 		type: '#7df9ff',
 		punctuation: muted,
-		operator: glow,
+		operator,
 		variable: white,
 	},
 	markup: {
-		link: cyan,
-		list: cyan,
-		quote: glow,
-		code: lime,
+		link,
+		list: link,
+		quote: operator,
+		code: success,
 	},
 };

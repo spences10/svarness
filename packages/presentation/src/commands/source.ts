@@ -1,7 +1,7 @@
 import { command_failed } from '@svarness/core';
 import { max_output_chars, type CommandRun } from '@svarness/domain';
-import { code_lines, path_language } from './code-lines.ts';
-import type { Segment } from './highlight.ts';
+import { code_lines, path_language } from '../code-lines.ts';
+import type { Segment } from '../highlight.ts';
 
 export type SourceOutput = {
 	language: string;

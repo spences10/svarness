@@ -1,5 +1,5 @@
 import { inline_plain } from '@svarness/markdown';
-import { cut_to } from './command.ts';
+import { cut_to } from './commands/format.ts';
 import { disclosure_marker, format_elapsed } from './format.ts';
 
 export const thinking_label = (active: boolean, ms: number) =>

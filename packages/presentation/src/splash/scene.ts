@@ -1,4 +1,4 @@
-import { is_light, type ThemeData } from '../theme.ts';
+import { is_light, type ThemeData } from '../theme/palettes.ts';
 import { rgb, type Rgb } from './color.ts';
 import {
 	icon_colors,

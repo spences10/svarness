@@ -1,4 +1,4 @@
-import { neon_afterglow } from './neon-afterglow.ts';
+import { afterglow_palette } from './neon-afterglow.ts';
 
 export type Theme = {
 	name: string;
@@ -150,7 +150,7 @@ const palettes: readonly Theme[] = [
 			variable: '#ecf6e9',
 		},
 	},
-	neon_afterglow,
+	afterglow_palette,
 ];
 
 export const themes: readonly Theme[] = palettes.map((palette) => ({

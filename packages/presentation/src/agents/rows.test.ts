@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { agent_row, agent_rows } from './agents.ts';
+import { agent_row, agent_rows } from './rows.ts';
 
 const source = {
 	name: 'fixer',

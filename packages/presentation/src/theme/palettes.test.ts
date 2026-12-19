@@ -5,7 +5,7 @@ import {
 	syntax_tokens,
 	theme_vars,
 	themes,
-} from './theme.ts';
+} from './palettes.ts';
 
 function luminance(hex: string) {
 	const n = parseInt(hex.slice(1), 16);

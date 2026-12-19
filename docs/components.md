@@ -29,7 +29,7 @@ stay the same.
 
 Unknown names, invalid arguments and URLs in `path` leave just the
 label. See
-[inline styles](../packages/presentation/src/markdown-cells.ts) and
+[inline styles](../packages/presentation/src/markdown/cells.ts) and
 [file previews](keys.md).
 
 ## Block directives

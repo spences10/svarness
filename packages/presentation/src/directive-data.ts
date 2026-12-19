@@ -6,7 +6,7 @@ import {
 	type Validation,
 } from '@svarness/directives';
 import { plain_text, type MarkdownNode } from '@svarness/markdown';
-import { nodes_of as nodes } from './markdown-text.ts';
+import { nodes_of as nodes } from './markdown/text.ts';
 
 export const skill_loaded_text = 'Skill loaded';
 

@@ -1,4 +1,4 @@
-import type { AgentRow } from './agents.ts';
+import type { AgentRow } from './rows.ts';
 
 const identity = (row: AgentRow) => row.saved_id ?? row.name;
 

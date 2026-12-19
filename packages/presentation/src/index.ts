@@ -4,16 +4,13 @@ export * from './mentions.ts';
 
 export * from './mention-search.ts';
 
-export {
-	reply_activity,
-	type ActivityFold,
-} from './reply-activity.ts';
+export * from './reply-activity.ts';
 
-export { AgentPicker } from './agent-picker.svelte.ts';
+export { AgentPicker } from './agents/picker.svelte.ts';
 
-export * from './agents.ts';
+export * from './agents/rows.ts';
 
-export * from './command.ts';
+export * from './commands/format.ts';
 
 export { check_heading, check_log } from './check-log.ts';
 
@@ -25,30 +22,15 @@ export {
 	type LogBody,
 } from './ansi-spans.ts';
 
-export {
-	flip,
-	is_open,
-	output_key,
-	output_toggle,
-	track_messages,
-} from './command-fold.svelte.ts';
+export * from './commands/fold.svelte.ts';
 
-export {
-	source_output,
-	source_rows,
-	type SourceOutput,
-	type SourceRow,
-} from './command-source.ts';
+export * from './commands/source.ts';
 
-export {
-	clip_line,
-	rewind_actions,
-	type RewindChoice,
-} from './rewind.ts';
+export * from './rewind.ts';
 
 export { quit_again_text, type Keystroke } from './keys.ts';
 
-export * from './command-picker.ts';
+export * from './commands/picker.ts';
 
 export * from './directive-data.ts';
 
@@ -74,27 +56,9 @@ export {
 	type ShownTotals,
 } from './format.ts';
 
-export {
-	highlight,
-	language_of,
-	token_style,
-	type Segment,
-} from './highlight.ts';
+export * from './highlight.ts';
 
-export {
-	is_light,
-	markup_colors,
-	panel_theme,
-	syntax_tokens,
-	theme_named,
-	theme_vars,
-	themes,
-	type CodeColors,
-	type SyntaxToken,
-	type Theme,
-	type ThemeColors,
-	type ThemeData,
-} from './theme.ts';
+export * from './theme/palettes.ts';
 
 export * from './queue.ts';
 
@@ -121,14 +85,7 @@ export {
 
 export * from './widget.ts';
 
-export {
-	clip_segments,
-	code_lines,
-	diff_rows,
-	path_language,
-	type DiffKind,
-	type DiffRow,
-} from './code-lines.ts';
+export * from './code-lines.ts';
 
 export * from './status-badge.ts';
 
@@ -136,16 +93,7 @@ export * from './tab-title.ts';
 
 export * from './splash/index.ts';
 
-export {
-	notice_box_id,
-	notice_parts,
-	notice_text,
-	type NoticeContent,
-	type NoticeDirective,
-	type NoticeLine,
-	type NoticePart,
-	type StartupNotice,
-} from './notice.ts';
+export * from './notice.ts';
 
 export * from './trace/format.ts';
 
@@ -155,26 +103,6 @@ export * from './trace/explorer.svelte.ts';
 
 export * from './trace/hash.ts';
 
-export {
-	cell_padding,
-	cell_pieces,
-	inline_directive,
-	table_layout,
-	table_rule,
-	wrap_pieces,
-	type CellColors,
-	type CellStyle,
-	type Piece,
-	type TableLayout,
-} from './markdown-cells.ts';
+export * from './markdown/cells.ts';
 
-export {
-	fit_widths,
-	has_scheme,
-	href_of,
-	link_target,
-	linked_path,
-	nodes_of,
-	type LinkResolver,
-	type TextWidth,
-} from './markdown-text.ts';
+export * from './markdown/text.ts';

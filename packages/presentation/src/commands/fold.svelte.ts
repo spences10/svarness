@@ -7,8 +7,8 @@ import {
 	command_line,
 	fit_command,
 	opens_failed,
-} from './command.ts';
-import { disclosure_marker } from './format.ts';
+} from './format.ts';
+import { disclosure_marker } from '../format.ts';
 
 type WithCommands = Pick<ChatMessage, 'commands' | 'role'>;
 

@@ -518,7 +518,7 @@ abort signal to close just this panel, even while queued.
   not stop the work itself.
 
 In a `pick` panel, type to
-[filter labels](../packages/presentation/src/command-picker.ts), move
+[filter labels](../packages/presentation/src/commands/picker.ts), move
 with ↑ and ↓, and press Enter to select. Each
 [panel](../apps/terminal/src/extensions/prompt.svelte) starts with a
 fresh filter. For example, inside an async command handler:

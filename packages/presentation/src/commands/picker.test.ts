@@ -6,7 +6,7 @@ import {
 	picker_footer,
 	picker_start,
 	step_picker,
-} from './command-picker.ts';
+} from './picker.ts';
 
 const commands = [
 	{ id: 'help', label: '/help', description: 'Browse' },

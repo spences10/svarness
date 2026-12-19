@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { source_output, source_rows } from './command-source.ts';
+import { source_output, source_rows } from './source.ts';
 
 const ran = (command: string, output = 'const a = 1;\n') => ({
 	command,
