@@ -61,13 +61,13 @@ itself runs on your machine.
 | `/sandbox clean`             | List this workspace's sandboxes and delete them (below)                                              |
 | `/sandbox probe`             | Probe every listed image now, in the background (image probe)                                        |
 
-- Sandboxes stores keys in `sandboxes.json` beside `auth.json`.
-  Checking status does not create the file. The
-  [private file helper](../packages/app/src/extensions/credentials.ts)
-  checks ownership and rejects symlinks. On POSIX the folder is 0700
-  and the file is 0600. The
-  [log redactor](../packages/app/src/observe.ts) reads stored keys
-  even with Sandboxes disabled. `/login` stays for model providers.
+- Sandboxes stores keys in the host's
+  [extension secrets](custom-extensions.md#store-a-secret), in
+  `extension-secrets.json` beside `auth.json`. Checking status does
+  not create the file. On POSIX the folder is 0700 and the file
+  is 0600. The [log redactor](../packages/app/src/observe.ts) reads
+  stored keys even with Sandboxes disabled. `/login` stays for model
+  providers.
 - A key is typed or pasted as dots and is not shown again. It goes
   only into the provider's own API requests, never into a sandbox, the
   conversation or an error message.
@@ -154,10 +154,10 @@ languages with versions, package managers, tools and Python modules,
 and deletes the sandbox. The provider bills the sandbox for the
 seconds it runs.
 
-- Results are kept in `sandbox-probes.json` beside `sandboxes.json`,
-  by provider and image, with the time, the contents line, the
-  required tools missing and any error. The provider's key is recorded
-  only as a short hash, to see it changed.
+- Results are kept in `sandbox-probes.json` beside `auth.json`, by
+  provider and image, with the time, the contents line, the required
+  tools missing and any error. The provider's key is recorded only as
+  a short hash, to see it changed.
 - Which image is used: the first listed image that passed; if none
   has, the first one not probed yet; never one that failed. A provider
   whose listed images all failed is skipped, with each image's reason
