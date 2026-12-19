@@ -31,8 +31,13 @@ have expandable results. Their labels omit the `mcp__` prefix; the
 model still uses the full tool name.
 
 [OAuth](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/oauth-store.ts) keeps sign-ins in `mcp-auth.json` by
-server name and URL. The host must provide `api.helpers.private_file`,
-`api.open_url` and `api.register_settings_group`.
+server name and URL. On hosts that support private file redaction,
+[registration](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/registration.ts) declares which fields to mask in logs, even after
+MCP is disabled or removed. No sign-in data is copied. Logout waits
+for an active token refresh before deleting the sign-in.
+
+The host must provide `api.helpers.private_file`, `api.open_url` and
+`api.register_settings_group`.
 
 The tests use local stdio processes and a loopback OAuth server.
 Run `/mcp` with an empty configuration to check registration without

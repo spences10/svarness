@@ -9,44 +9,57 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import * as v from 'valibot';
 import { oauth_state_schema } from './oauth-state.ts';
 
-const sign_in_schema = v.looseObject({
-	serverUrl: v.string(),
-	tokens: v.optional(
-		v.looseObject({
-			access_token: v.string(),
-			refresh_token: v.optional(v.string()),
-		}),
-	),
-});
-
-const sign_ins_schema = v.object({
-	servers: v.fallback(v.record(v.string(), sign_in_schema), {}),
-});
-
-type Entries = Record<
-	string,
-	McpOAuthState | v.InferOutput<typeof sign_in_schema>
->;
-
 const key_of = (server: string, url: string) => `${server} ${url}`;
 
-function stored_sign_ins(file: ExtensionPrivateFile): Entries {
-	if (!existsSync(file.path)) return {};
-	const json = file.read();
-
-	const parsed = v.safeParse(
-		v.pipe(v.string(), v.parseJson(), sign_ins_schema),
-		json,
+function is_object(value: unknown): value is Record<string, unknown> {
+	return (
+		value !== null &&
+		typeof value === 'object' &&
+		!Array.isArray(value)
 	);
-
-	return parsed.success ? parsed.output.servers : {};
 }
 
-function write_sign_ins(
+// A broken sign-in must not hide or erase other entries.
+function stored_sign_ins(text: string) {
+	const parsed = v.safeParse(v.pipe(v.string(), v.parseJson()), text);
+
+	if (!parsed.success || !is_object(parsed.output)) return;
+	const { servers = {}, ...metadata } = parsed.output;
+
+	if (is_object(servers)) return { ...metadata, servers };
+}
+
+function update_sign_in(
 	file: ExtensionPrivateFile,
-	servers: Entries,
+	key: string,
+	state?: McpOAuthState,
 ) {
-	file.write(JSON.stringify({ servers }, null, '\t') + '\n');
+	let changed = false;
+
+	function change(text: string) {
+		const data = stored_sign_ins(text);
+
+		if (!data) throw new Error('Invalid MCP sign-in file.');
+		if (state) data.servers[key] = state;
+		else {
+			if (!Object.hasOwn(data.servers, key)) return text;
+			delete data.servers[key];
+		}
+
+		changed = true;
+
+		return JSON.stringify(data, null, '\t') + '\n';
+	}
+
+	if (file.update) file.update(change);
+	else {
+		const before = file.read();
+		const after = change(before);
+
+		if (after !== before) file.write(after);
+	}
+
+	return changed;
 }
 
 const lock_wait_ms = 10_000;
@@ -107,7 +120,8 @@ export function mcp_oauth_store(
 
 	return {
 		load() {
-			const state = stored_sign_ins(file)[key];
+			if (!existsSync(file.path)) return;
+			const state = stored_sign_ins(file.read())?.servers[key];
 
 			if (
 				v.is(oauth_state_schema, state) &&
@@ -115,26 +129,22 @@ export function mcp_oauth_store(
 			)
 				return state;
 		},
-		save: (state) =>
-			write_sign_ins(file, {
-				...stored_sign_ins(file),
-				[key]: state,
-			}),
+		save(state) {
+			update_sign_in(file, key, state);
+		},
 		withRefreshLock: (fn) => with_lock(file, fn),
 	};
 }
 
-export function forget_mcp_sign_in(
+export async function forget_mcp_sign_in(
 	file: ExtensionPrivateFile,
 	server: string,
 	url: string,
 ) {
-	const all = { ...stored_sign_ins(file) };
-	const key = key_of(server, url);
+	if (!existsSync(file.path)) return false;
 
-	if (!(key in all)) return false;
-	delete all[key];
-	write_sign_ins(file, all);
-
-	return true;
+	// Wait for any in-flight rotation before deleting its result.
+	return with_lock(file, async () =>
+		update_sign_in(file, key_of(server, url)),
+	);
 }

@@ -10,6 +10,7 @@ import type {
 	ExtensionSlashCommand,
 	ExtensionToggle,
 	ExtensionTool,
+	HarnessApi,
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import register_mcp from './registration.ts';
@@ -48,6 +49,9 @@ function load(cwd: string) {
 	let unsubscribe!: () => void;
 	const open_url = vi.fn(async (_url: string) => false);
 	const request_trust = vi.fn();
+	const private_file = vi.fn<HarnessApi['helpers']['private_file']>(
+		() => oauth_file(cwd),
+	);
 	register_mcp({
 		cwd,
 		config_dir: cwd,
@@ -57,14 +61,7 @@ function load(cwd: string) {
 		notify: (message) => {
 			throw new Error(message);
 		},
-		helpers: {
-			private_file: (path: string) => {
-				const file = oauth_file(cwd);
-				expect(path).toBe(file.path);
-
-				return file;
-			},
-		},
+		helpers: { private_file },
 		register_command(entry: ExtensionSlashCommand) {
 			command = entry;
 		},
@@ -98,6 +95,7 @@ function load(cwd: string) {
 
 	return {
 		open_url,
+		private_file,
 		request_trust,
 		close,
 		tools: () => tools,
@@ -120,6 +118,24 @@ function load(cwd: string) {
 		},
 	};
 }
+
+test('registration declares the OAuth secrets even without active servers', () => {
+	const dir = oauth_dir();
+	const { private_file } = load(dir);
+	const [path, options] = private_file.mock.calls[0];
+	expect(path).toBe(oauth_file(dir).path);
+	expect(options?.redact.map((field) => field.join('.'))).toEqual(
+		expect.arrayContaining([
+			'servers.*.tokens.access_token',
+			'servers.*.tokens.refresh_token',
+			'servers.*.tokens.id_token',
+			'servers.*.clientInformation.client_secret',
+			'servers.*.clientInformation.registration_access_token',
+			'servers.*.codeVerifier',
+			'servers.*.oauthState',
+		]),
+	);
+});
 
 test('project tools and settings follow trust, commands, saved toggles and unload', async () => {
 	const cwd = oauth_dir();

@@ -150,10 +150,11 @@ test('invalid sign-ins are not used or rewritten', async () => {
 	}
 });
 
-test('forget_mcp_sign_in on a missing file is false', () => {
-	expect(
-		forget_mcp_sign_in(oauth_file(oauth_dir()), 'x', 'https://x'),
-	).toBe(false);
+test('forget_mcp_sign_in on a missing file is false', async () => {
+	const file = oauth_file(oauth_dir());
+	expect(await forget_mcp_sign_in(file, 'x', 'https://x')).toBe(
+		false,
+	);
 });
 
 test('a refresh lock left by a dead process is taken over', async () => {

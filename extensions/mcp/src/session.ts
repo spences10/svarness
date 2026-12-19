@@ -350,7 +350,7 @@ export class McpSession {
 
 	async sign_out(name: string) {
 		const { live, file, server } = this.#oauth(name);
-		const removed = forget_mcp_sign_in(file, name, server.url);
+		const removed = await forget_mcp_sign_in(file, name, server.url);
 
 		if (live.server.enabled) await this.reconnect(name);
 

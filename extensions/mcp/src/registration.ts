@@ -30,6 +30,22 @@ export default function register_mcp(api: McpApi) {
 		},
 		oauth_file: api.helpers.private_file(
 			join(api.config_dir, 'mcp-auth.json'),
+			{
+				redact: [
+					['servers', '*', 'tokens', 'access_token'],
+					['servers', '*', 'tokens', 'refresh_token'],
+					['servers', '*', 'tokens', 'id_token'],
+					['servers', '*', 'clientInformation', 'client_secret'],
+					[
+						'servers',
+						'*',
+						'clientInformation',
+						'registration_access_token',
+					],
+					['servers', '*', 'codeVerifier'],
+					['servers', '*', 'oauthState'],
+				],
+			},
 		),
 	});
 
