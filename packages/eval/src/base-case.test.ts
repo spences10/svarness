@@ -3,13 +3,14 @@ import {
 	fixture_git as git,
 	write_files,
 } from '@svarness/eval-case/testing';
-import { expect, test } from 'vite-plus/test';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import { load_cases } from './cases.ts';
-import { run_attempt, repo_tokens } from './run.ts';
+import { repo_tokens, run_attempt } from './run.ts';
 import { scripted_source } from './scripted.ts';
 import { done, writes } from './solutions.ts';
+import { says as says_in } from './test/cases.ts';
 
 const { scratch, repo: create_repo } = await eval_workspace();
 
@@ -24,16 +25,8 @@ await writeFile(join(project, 'answer.txt'), 'later\n');
 
 git(project, 'commit', '-qam', 'second');
 
-const says = (text: string) => ({
-	name: `says ${text}`,
-	argv: [
-		process.execPath,
-		'{checks}/file-text.js',
-		'answer.txt',
-		'--has',
-		text,
-	],
-});
+const says = (text: string) =>
+	says_in(`says ${text}`, 'answer.txt', text);
 
 type CaseBody = {
 	prompt: string;

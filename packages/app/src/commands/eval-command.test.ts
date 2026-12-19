@@ -5,39 +5,28 @@ import type {
 	ChatModel,
 	FileChange,
 } from '@svarness/domain';
-import { execFileSync } from 'node:child_process';
+import {
+	eval_workspace,
+	fixture_git as git,
+} from '@svarness/eval-case/testing';
 import {
 	mkdir,
 	mkdtemp,
 	readdir,
 	readFile,
-	realpath,
-	rm,
 	writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import {
 	capture_turn,
 	case_name_of,
 	eval_turns,
-	save_requested_case,
 	replay_turns,
+	save_requested_case,
 } from './eval-capture.ts';
 
-const scratch = await realpath(
-	await mkdtemp(join(tmpdir(), 'svarness-eval-command-')),
-);
-
-afterAll(() => rm(scratch, { recursive: true, force: true }));
-
-const git = (cwd: string, ...args: string[]) =>
-	execFileSync(
-		'git',
-		['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
-		{ cwd, encoding: 'utf8' },
-	).trim();
+const { scratch, repo } = await eval_workspace();
 
 const model: ChatModel = { async reply() {} };
 
@@ -60,18 +49,12 @@ function session(...turns: [string, FileChange[]][]) {
 	return chat;
 }
 
-let count = 0;
-
 async function project(commit = true) {
-	const root = join(scratch, `project-${count++}`);
-	await mkdir(root);
+	if (commit) return repo({ 'a.txt': 'old\n' });
+
+	const root = await mkdtemp(join(scratch, 'project-'));
 	git(root, 'init', '-q');
 	await writeFile(join(root, 'a.txt'), 'old\n');
-
-	if (commit) {
-		git(root, 'add', '-A');
-		git(root, 'commit', '-qm', 'first');
-	}
 
 	return root;
 }

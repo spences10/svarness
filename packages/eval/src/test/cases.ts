@@ -8,6 +8,17 @@ const cases = [
 	...(await load_cases(join(cases_dir, 'held-out'))),
 ];
 
+export const says = (name: string, file: string, text: string) => ({
+	name,
+	argv: [
+		process.execPath,
+		'{checks}/file-text.js',
+		file,
+		'--has',
+		text,
+	],
+});
+
 export const shipped_cases = () => structuredClone(cases);
 
 export function named(name: string): EvalCase {
