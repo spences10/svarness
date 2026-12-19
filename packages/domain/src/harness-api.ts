@@ -348,6 +348,33 @@ export type ExtensionTool = {
 	): Promise<ExtensionToolResult>;
 };
 
+/** Host events and the handler each one takes. `dispose` runs on unload. */
+export type ExtensionEvents = {
+	ready: (ctx: ExtensionContext) => void | Promise<void>;
+	session_start: ExtensionSessionHandler<ExtensionSessionStart>;
+	session_end: ExtensionSessionHandler<ExtensionSessionEnd>;
+	blur: () => void;
+	project_trust: (trusted: boolean) => void;
+	key: ExtensionKeyHandler;
+	tool_call: ToolCallHandler;
+	tool_result: ToolResultHandler;
+	files_changed: FilesChangedHandler;
+	dispose: () => void;
+};
+
+/** Keys the host consumes. Any other key is read only by other extensions. */
+export type ExtensionProvisions = {
+	agents: (support: ExtensionAgentSupport) => ExtensionAgentProvider;
+	messaging: ExtensionMessagingProvider;
+	sandbox: (host: SandboxHost) => SandboxManager;
+	'sandbox.provider': ExtensionSandboxProvider;
+};
+
+export type ExtensionProvision<K extends string> =
+	K extends keyof ExtensionProvisions
+		? ExtensionProvisions[K]
+		: unknown;
+
 export type HarnessApi = {
 	/** Providers supply their own grouped preferences instead of built-in controls. */
 	readonly settings_groups?: true;
@@ -362,42 +389,30 @@ export type HarnessApi = {
 		emit(topic: string, data: ExtensionJson): void;
 	};
 	ui(signal: AbortSignal): ExtensionContext['ui'];
-	on(
-		event: 'ready',
-		handler: (ctx: ExtensionContext) => void | Promise<void>,
+	on<E extends keyof ExtensionEvents>(
+		event: E,
+		handler: ExtensionEvents[E],
 	): void;
-	on(
-		event: 'session_start',
-		handler: ExtensionSessionHandler<ExtensionSessionStart>,
-	): void;
-	on(
-		event: 'session_end',
-		handler: ExtensionSessionHandler<ExtensionSessionEnd>,
-	): void;
-	on(event: 'blur', handler: () => void): void;
 	trusted(): boolean;
 	request_trust(why: string): void;
 	notify(text: string): void;
-	on(
-		event: 'project_trust',
-		handler: (trusted: boolean) => void,
-	): void;
-	on(event: 'key', handler: ExtensionKeyHandler): void;
-	on(event: 'tool_call', handler: ToolCallHandler): void;
-	on(event: 'tool_result', handler: ToolResultHandler): void;
-	on(event: 'files_changed', handler: FilesChangedHandler): void;
 	on_dispose(handler: () => void): void;
+	/** Offer a value under a key during setup. */
+	provide<K extends string>(
+		key: K,
+		value: ExtensionProvision<K>,
+	): void;
+	/** Values that loaded extensions offered under a key. */
+	provided<K extends string>(
+		key: K,
+	): readonly ExtensionProvision<K>[];
 	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
 	readonly replay?: ExtensionReplay & {
 		readonly actions: typeof replay_actions;
 	};
-	register_agents(
-		create: (
-			support: ExtensionAgentSupport,
-		) => ExtensionAgentProvider,
-	): void;
+	register_agents(create: ExtensionProvisions['agents']): void;
 	register_setting(setting: ExtensionInput<number>): () => number;
 	register_setting(
 		setting: ExtensionSetting | ExtensionInput<string>,
@@ -413,7 +428,7 @@ export type HarnessApi = {
 	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
 	sandbox_providers(): readonly ExtensionSandboxProvider[];
 	register_sandbox_manager(
-		create: (host: SandboxHost) => SandboxManager,
+		create: ExtensionProvisions['sandbox'],
 	): void;
 	register_theme(theme: ExtensionTheme): void;
 	register_skills(path: string): void;
@@ -440,6 +455,10 @@ export type HarnessApi = {
 			sections: DiagnosticSections,
 		): string;
 		text(value: ExtensionJson | undefined): string;
+		/** The message of a thrown value. */
+		error_text(cause: unknown): string;
+		/** Whether a thrown value is an Error with this `code`, such as ENOENT. */
+		has_code(cause: unknown, code: string): boolean;
 		redact(text: string): string;
 		destructive(
 			command: string,

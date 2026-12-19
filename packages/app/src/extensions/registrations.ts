@@ -1,15 +1,10 @@
 import type {
 	HarnessApi,
-	ExtensionContext,
-	ExtensionKeyHandler,
+	ExtensionEvents,
 	ExtensionMessagingProvider,
-	ExtensionSessionEnd,
-	ExtensionSessionHandler,
-	ExtensionSessionStart,
+	ExtensionProvision,
+	ExtensionProvisions,
 	ExtensionSettingsGroup,
-	FilesChangedHandler,
-	ToolCallHandler,
-	ToolResultHandler,
 } from '@svarness/domain/harness-api';
 import type {
 	ExtensionSandboxProvider,
@@ -29,8 +24,21 @@ import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
 import type { create_workflow } from './workflow.ts';
 
+type Handlers = {
+	[E in keyof ExtensionEvents]: ExtensionEvents[E][];
+};
+
+type Consumers = {
+	[K in keyof ExtensionProvisions]: (
+		value: ExtensionProvisions[K],
+	) => void;
+};
+
+const provision_key = v.pipe(v.string(), v.nonEmpty());
+
 type ResourceApi = Pick<
 	HarnessApi,
+	| 'provide'
 	| 'register_agents'
 	| 'register_command'
 	| 'register_messaging'
@@ -58,20 +66,17 @@ export class FileRegistrations {
 	providers: ExtensionSandboxProvider[] = [];
 	sandbox?: SandboxManager;
 	readonly palettes: Theme[] = [];
-	readonly ready: ((
-		ctx: ExtensionContext,
-	) => void | Promise<void>)[] = [];
-	readonly session_start: ExtensionSessionHandler<ExtensionSessionStart>[] =
-		[];
-	readonly session_end: ExtensionSessionHandler<ExtensionSessionEnd>[] =
-		[];
-	readonly blur: (() => void)[] = [];
-	readonly keys: ExtensionKeyHandler[] = [];
-	readonly trust: ((trusted: boolean) => void)[] = [];
-	readonly calls: ToolCallHandler[] = [];
-	readonly results: ToolResultHandler[] = [];
-	readonly reports: FilesChangedHandler[] = [];
-	readonly cleanup: (() => void)[] = [];
+	readonly ready: Handlers['ready'] = [];
+	readonly session_start: Handlers['session_start'] = [];
+	readonly session_end: Handlers['session_end'] = [];
+	readonly blur: Handlers['blur'] = [];
+	readonly keys: Handlers['key'] = [];
+	readonly trust: Handlers['project_trust'] = [];
+	readonly calls: Handlers['tool_call'] = [];
+	readonly results: Handlers['tool_result'] = [];
+	readonly reports: Handlers['files_changed'] = [];
+	readonly cleanup: Handlers['dispose'] = [];
+	readonly #offers = new Map<string, ExtensionProvision<string>[]>();
 	request?: string;
 	decision?: boolean;
 
@@ -81,18 +86,36 @@ export class FileRegistrations {
 		this.tools = new RegisteredTools(published);
 	}
 
-	on(event: string, handler: never) {
-		if (event === 'tool_call') this.calls.push(handler);
-		else if (event === 'tool_result') this.results.push(handler);
-		else if (event === 'files_changed') this.reports.push(handler);
-		else if (event === 'key') this.keys.push(handler);
-		else if (event === 'blur') this.blur.push(handler);
-		else if (event === 'ready') this.ready.push(handler);
-		else if (event === 'session_end') this.session_end.push(handler);
-		else if (event === 'session_start')
-			this.session_start.push(handler);
-		else if (event === 'project_trust') this.trust.push(handler);
-		else throw new Error(`No event named ${event}.`);
+	readonly #handlers: Handlers = {
+		tool_call: this.calls,
+		tool_result: this.results,
+		files_changed: this.reports,
+		key: this.keys,
+		blur: this.blur,
+		ready: this.ready,
+		session_end: this.session_end,
+		session_start: this.session_start,
+		project_trust: this.trust,
+		dispose: this.cleanup,
+	};
+
+	on<E extends keyof ExtensionEvents>(
+		event: E,
+		handler: ExtensionEvents[E],
+	) {
+		if (!Object.hasOwn(this.#handlers, event))
+			throw new Error(`No event named ${event}.`);
+		this.#handlers[event].push(handler);
+	}
+
+	provided<K extends string>(key: K) {
+		const offers =
+			key === 'sandbox.provider'
+				? this.providers
+				: (this.#offers.get(key) ?? []);
+
+		// SAFETY: a host key stores only values its consumer accepted; any other key is typed unknown.
+		return offers as readonly ExtensionProvision<K>[];
 	}
 
 	get workflows() {
@@ -106,6 +129,13 @@ export class FileRegistrations {
 		if (create) this.#replay = Object.freeze(create(this.tools));
 
 		return this.#replay;
+	}
+
+	#offer(key: string, value: ExtensionProvision<string>) {
+		const offers = this.#offers.get(key);
+
+		if (offers) offers.push(value);
+		else this.#offers.set(key, [value]);
 	}
 
 	// Only a provider can inherit its former built-in fields, never arbitrary host keys.
@@ -151,24 +181,57 @@ export class FileRegistrations {
 			);
 	}
 
-	resources(starting: () => boolean): ResourceApi {
+	resources(
+		starting: () => boolean,
+		manage: Consumers['sandbox'],
+	): ResourceApi {
 		function during_setup(what: string) {
 			if (!starting())
 				throw new Error(`Register ${what} during setup.`);
 		}
 
-		return {
-			register_messaging: (provider) => {
-				during_setup('messaging');
-				this.messaging = provider;
-			},
-			register_agents: (create) => {
-				during_setup('agents');
+		const consumers: Consumers = {
+			agents: (create) => {
 				const team = new TeamSlot(create);
 				this.tools.reserve(team.tool_names, () => team.tools());
 				this.team = team;
 				this.cleanup.push(() => team.dispose());
 			},
+			messaging: (provider) => {
+				this.messaging = provider;
+			},
+			sandbox: manage,
+			'sandbox.provider': (entry) => {
+				this.providers.push(entry);
+			},
+		};
+
+		const offer = <K extends keyof ExtensionProvisions>(
+			key: K,
+			what: string,
+			value: ExtensionProvisions[K],
+		) => {
+			during_setup(what);
+			consumers[key](value);
+			this.#offer(key, value);
+		};
+
+		return {
+			provide: (key, value) => {
+				if (!v.is(provision_key, key))
+					throw new Error('Invalid provision key.');
+
+				if (Object.hasOwn(consumers, key))
+					// SAFETY: the key selects the consumer whose input type ExtensionProvision gives this value.
+					offer(key as never, `"${key}"`, value as never);
+				else {
+					during_setup(`"${key}"`);
+					this.#offer(key, value);
+				}
+			},
+			register_messaging: (provider) =>
+				offer('messaging', 'messaging', provider),
+			register_agents: (create) => offer('agents', 'agents', create),
 			register_command: (command) => {
 				during_setup('commands');
 				const entry = registered_command(command);
@@ -197,10 +260,8 @@ export class FileRegistrations {
 				during_setup('tool sources');
 				this.tools.reserve(names, read);
 			},
-			register_sandbox_provider: (entry) => {
-				during_setup('sandbox providers');
-				this.providers.push(entry);
-			},
+			register_sandbox_provider: (entry) =>
+				offer('sandbox.provider', 'sandbox providers', entry),
 			register_theme: (input) => {
 				const theme = registered_theme(input);
 				const taken = (other: Theme) => other.name === theme.name;
