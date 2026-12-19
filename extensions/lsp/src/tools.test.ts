@@ -271,11 +271,6 @@ test('the report names changed files that have a server and checks them', async 
 		new AbortController().signal,
 	);
 
-	expect(report?.counts).toMatchObject({
-		files: 2,
-		found: 1,
-		clean: 1,
-	});
 	expect(report?.sections.details).toContain('/w/a.ts');
 	expect(report?.sections.details).not.toContain('notes.md');
 });
@@ -351,11 +346,6 @@ test('an unavailable server counts each path and has one explanation in both rep
 	expect(report?.summary).toBe(
 		'Diagnostics · 4 files · 1 clean · 3 failed',
 	);
-	expect(report?.counts).toMatchObject({
-		files: 4,
-		clean: 1,
-		failed: 3,
-	});
 	expect(tool).toContain(
 		'Checked 4 file(s): 0 with diagnostics, 1 clean, 3 failed',
 	);
@@ -392,13 +382,6 @@ test('quiet failures still count alongside ordered results and other unavailable
 	expect(report?.summary).toBe(
 		'Diagnostics · 7 files · 1 with diagnostics · 1 clean · 4 failed · 1 incomplete',
 	);
-	expect(report?.counts).toEqual({
-		files: 7,
-		found: 1,
-		clean: 1,
-		failed: 4,
-		incomplete: 1,
-	});
 	const text = report!.sections.warnings.join('\n');
 	expect(report!.sections.details).toMatch(
 		/3:5 error \[ts\]: bad[\s\S]+App.svelte: no diagnostics[\s\S]+SILENT.svelte: validation incomplete/,

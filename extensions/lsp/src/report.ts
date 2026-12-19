@@ -33,5 +33,5 @@ export async function report_changes(
 		.filter(Boolean)
 		.join(' · ');
 
-	return { summary, counts, sections: diagnostic_sections(checks) };
+	return { summary, sections: diagnostic_sections(checks) };
 }
