@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { diagnostics_warning } from '@svarness/core';
 	import {
 		inline_role,
 		plain_text,
@@ -18,7 +17,6 @@
 		table_rule,
 		type CodeColors,
 	} from '@svarness/presentation';
-	import CalloutBox from './callout-box.svelte';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
 	import { directive_data } from './data.ts';
@@ -323,18 +321,7 @@
 
 {#snippet blocks(parts: MarkdownNode[])}
 	{#each parts as part (part.id)}
-		{#if part.attrs.info === diagnostics_warning}
-			<CalloutBox kind="warning" {theme}>
-				<Text
-					fg={theme.text}
-					pre
-					wrap
-					content={plain_text(part).trimEnd()}
-				/>
-			</CalloutBox>
-		{:else}
-			{@render block(part)}
-		{/if}
+		{@render block(part)}
 	{/each}
 {/snippet}
 

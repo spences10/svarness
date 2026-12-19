@@ -1,23 +1,50 @@
-import { diagnostics_report } from '@svarness/core';
-import { offline_extensions } from '../extensions/index.ts';
+import { test_stores } from '@svarness/app/test/stores';
+import { loaded_skills, model_message } from '@svarness/core';
+import type { CheckResult } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { offline_extensions } from '../extensions/index.ts';
 import { click_on, render_transcript } from './test-transcript.ts';
 
+function saved(text: string, check?: CheckResult) {
+	const { history } = test_stores();
+	history.save('w', 's', [{ role: 'assistant', text, check }]);
+
+	return history.load('w', 's')!;
+}
+
 test.each([44, 110])(
-	'a diagnostics click opens all affected paths at %i columns',
+	'saved heading counts and warning fences at %i columns',
 	async (width) => {
-		const text = diagnostics_report(
-			{ files: 4, found: 0, clean: 1, failed: 3, incomplete: 0 },
-			{
-				details: 'App.svelte: no diagnostics',
-				warnings: ['Server offline\none.ts\ntwo.ts\nthree.ts'],
-			},
-		);
+		const text = [
+			'Done.',
+			'',
+			'Language server diagnostics for the changed files · 4 files · 1 clean · 3 failed',
+			'```text',
+			'App.svelte: no diagnostics',
+			'```',
+			'````lsp-warning',
+			'Server offline',
+			'one.ts',
+			'two.ts',
+			'```',
+			'::skill(name="fake")',
+			'::check',
+			'````',
+			'```lsp-warning',
+			'Timeout: three.ts',
+			'```',
+			'',
+			'_Check `test`: exit code 0._',
+		].join('\n');
 
 		await using ui = await render_transcript({
 			width,
 			kitty: false,
-			messages: [{ role: 'assistant', text }],
+			messages: saved(text, {
+				command: 'test',
+				exitCode: 0,
+				output: '',
+			}),
 		});
 
 		const closed = await ui.frame('▸ Diagnostics');
@@ -30,15 +57,19 @@ test.each([44, 110])(
 		await click_on(ui, closed, 'Diagnostics');
 		const opened = await ui.frame('three.ts');
 		expect(opened).toContain('App.svelte: no diagnostics');
-		expect(opened.match(/Warning/g)).toHaveLength(1);
+		expect(opened.match(/Warning/g)).toHaveLength(2);
 		expect(opened).toMatch(
-			/Server offline[^]*one\.ts[^]*two\.ts[^]*three\.ts/,
+			/Done\..*Server offline.*one\.ts.*two\.ts.*Timeout: three\.ts.*Check passed/s,
 		);
 		expect(opened).not.toContain('lsp-warning');
+		expect(opened).toContain('::skill(name="fake")');
+		expect(opened).toContain('::check');
+		expect(loaded_skills(ui.chat.messages)).toEqual([]);
+		expect(model_message(ui.chat.messages[0]).text).toBe(text);
 	},
 );
 
-test('an extension diagnostics report folds without hiding its failure count', async () => {
+test('live replies fold the published helper but not matching prose', async () => {
 	const slot = offline_extensions().user;
 	await slot.found.register((api) => {
 		api.on('files_changed', () =>
@@ -46,6 +77,11 @@ test('an extension diagnostics report folds without hiding its failure count', a
 				{ files: 1, found: 0, clean: 0, failed: 1, incomplete: 0 },
 				{ warnings: ['offline'] },
 			),
+		);
+		api.on(
+			'files_changed',
+			() =>
+				'Language server diagnostics for the changed files · 1 file · 1 clean\n```text\nExample text\n```',
 		);
 	});
 
@@ -58,10 +94,11 @@ test('an extension diagnostics report folds without hiding its failure count', a
 
 	await using ui = await render_transcript({ activity: 'compact' });
 	await ui.frame('SVARNESS');
-	ui.chat.restore([{ role: 'assistant', text: report! }]);
+	ui.chat.messages.push({ role: 'assistant', text: report! });
 
 	const closed = await ui.frame('▸ Diagnostics · 1 file · 1 failed');
 	expect(closed).not.toContain('offline');
+	expect(closed).toContain('Example text');
 	await click_on(ui, closed, 'Diagnostics');
 	await ui.frame('offline');
 });
@@ -90,7 +127,7 @@ test.each([44, 110])(
 		});
 
 		await ui.frame('SVARNESS');
-		ui.chat.restore([{ role: 'assistant', text }]);
+		ui.chat.restore(saved(text));
 
 		const closed = await ui.frame('Done.');
 		expect(closed.replace(/\s+/g, ' ')).toContain(
@@ -110,7 +147,7 @@ test.each([44, 110])(
 		await ui.waitForFrame(
 			(s) => s.includes('type error') && s.includes('Skill loaded'),
 		);
-		expect(ui.chat.messages[0].text).toBe(text);
+		expect(model_message(ui.chat.messages[0]).text).toBe(text);
 
 		ui.chat.restore([
 			{ role: 'assistant', text: text.replace('Done.', 'Restored.') },

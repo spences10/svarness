@@ -15,6 +15,7 @@ import {
 	composer_command,
 	shared_command,
 } from './composer-shell.svelte.ts';
+import { restored_report_display } from './diagnostics-report.ts';
 import {
 	change_marker,
 	check_marker,
@@ -217,10 +218,12 @@ export function anchored(message: ChatMessage): ChatMessage {
 		};
 
 	const { tool_context, saved_request } = message;
+	const restored = tool_context?.marker_text ?? marker_text(message);
 
 	return {
 		role,
-		text: tool_context?.marker_text ?? marker_text(message),
+		text: restored,
+		display_text: restored_report_display(restored),
 		saved_request,
 		tool_context: tool_context && {
 			messages: tool_context.messages,

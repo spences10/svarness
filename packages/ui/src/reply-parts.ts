@@ -13,7 +13,7 @@ export function display_reply(message: ChatMessage) {
 	if (composer_command(message)) return command_marker(0);
 	const { text, reads } = message;
 
-	if (!reads?.length) return text;
+	if (!reads?.length) return message.display_text ?? text;
 	let result = '';
 	let start = 0;
 

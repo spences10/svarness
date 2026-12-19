@@ -1,15 +1,12 @@
-import type {
-	DiagnosticCounts,
-	DiagnosticSections,
-} from '@svarness/domain/harness-api';
-import { report_fence } from './change-report.ts';
+import type { DiagnosticCounts } from '@svarness/domain/harness-api';
+import { change_report } from './change-report.ts';
+import { transcript_lines } from './markers.ts';
 
-const report_title =
-	'Language server diagnostics for the changed files';
+const title = 'Language server diagnostics for the changed files';
+const detail_fence = /^`{3,}text\n(.*)\n`{3,}$/s;
+const warning_fence = /^`{3,}lsp-warning\n(.*)\n`{3,}$/s;
 
-const report_prefix = `${report_title} · `;
-
-function count_labels({
+export function legacy_diagnostics_summary({
 	files,
 	found,
 	clean,
@@ -17,6 +14,7 @@ function count_labels({
 	incomplete,
 }: DiagnosticCounts) {
 	return [
+		'Diagnostics',
 		`${files} ${files === 1 ? 'file' : 'files'}`,
 		found && `${found} with diagnostics`,
 		clean && `${clean} clean`,
@@ -27,37 +25,15 @@ function count_labels({
 		.join(' · ');
 }
 
-export const diagnostics_warning = 'lsp-warning';
+function saved_summary(heading: string, details?: string) {
+	const checked = heading === `${title}:`;
 
-export function diagnostics_report(
-	counts: DiagnosticCounts,
-	{ details, warnings }: DiagnosticSections,
-) {
-	return [
-		report_prefix + count_labels(counts),
-		details && report_fence('text', details),
-		...warnings.map((warning) =>
-			report_fence(diagnostics_warning, warning),
-		),
-	]
-		.filter(Boolean)
-		.join('\n');
-}
-
-export function read_diagnostics_summary(
-	heading: string,
-	legacy_body: () => string,
-) {
-	const legacy = heading === `${report_title}:`;
-
-	if (!legacy && !heading.startsWith(report_prefix)) return;
-
-	const match = legacy
+	const match = checked
 		? /^Checked (\d+) file\(s\): (\d+) with diagnostics, (\d+) clean(?:, (\d+) failed)?(?:, (\d+) incomplete \(not validated\))?\n\n/.exec(
-				legacy_body(),
+				details ?? '',
 			)
-		: /^(\d+) files?(?: · (\d+) with diagnostics)?(?: · (\d+) clean)?(?: · (\d+) failed)?(?: · (\d+) incomplete)?$/.exec(
-				heading.slice(report_prefix.length),
+		: /^ · (\d+) files?(?: · (\d+) with diagnostics)?(?: · (\d+) clean)?(?: · (\d+) failed)?(?: · (\d+) incomplete)?$/.exec(
+				heading.slice(title.length),
 			);
 
 	if (!match) return;
@@ -66,7 +42,7 @@ export function read_diagnostics_summary(
 		.slice(1)
 		.map((n) => Number(n ?? 0));
 
-	const labels = count_labels({
+	const summary = legacy_diagnostics_summary({
 		files,
 		found,
 		clean,
@@ -75,11 +51,39 @@ export function read_diagnostics_summary(
 	});
 
 	if (
-		!legacy &&
-		(files !== found + clean + failed + incomplete ||
-			heading !== report_prefix + labels)
+		checked ||
+		(files === found + clean + failed + incomplete &&
+			heading === summary.replace('Diagnostics', title))
 	)
-		return;
+		return summary;
+}
 
-	return `Diagnostics · ${labels}`;
+export function restored_report_display(text: string) {
+	if (!text.includes(title)) return;
+	const lines = transcript_lines(text);
+	let changed = false;
+
+	for (let i = 0; i < lines.length; i++) {
+		if (!lines[i].startsWith(title) || lines[i - 1]?.trim()) continue;
+		const details = detail_fence.exec(lines[i + 1])?.[1];
+		const summary = saved_summary(lines[i], details);
+
+		if (!summary) continue;
+		const warnings: string[] = [];
+		let end = i + (details === undefined ? 1 : 2);
+
+		for (; end < lines.length; end++) {
+			const warning = warning_fence.exec(lines[end]);
+
+			if (!warning) break;
+			warnings.push(warning[1]);
+		}
+
+		if (!details && !warnings.length) continue;
+		const report = change_report({ summary, details, warnings });
+		lines.splice(i, end - i, report);
+		changed = true;
+	}
+
+	if (changed) return lines.join('\n');
 }

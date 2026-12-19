@@ -1,7 +1,7 @@
 import type { ChatMessage } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { change_report } from './change-report.ts';
 import { model_message } from './compaction.ts';
-import { diagnostics_report } from './diagnostics-report.ts';
 import { loaded_skills } from './markers.ts';
 import {
 	anchored,
@@ -19,13 +19,11 @@ const markers = [
 	'```',
 ].join('\n');
 
-const report = diagnostics_report(
-	{ files: 2, found: 1, failed: 1, clean: 0, incomplete: 0 },
-	{
-		details: `App.svelte: 1 diagnostic(s)\n${markers}`,
-		warnings: [`server unavailable:\n${markers}\n\n\nfile.ts`],
-	},
-);
+const report = change_report({
+	summary: 'Review complete',
+	details: `Findings:\n${markers}`,
+	warnings: [`Review failed:\n${markers}\n\n\nfile.ts`],
+});
 
 const activity: ChatMessage = {
 	role: 'assistant',
@@ -45,7 +43,7 @@ const activity: ChatMessage = {
 	check: { command: 'test', exitCode: 0, output: '' },
 };
 
-test('model replay and teammate reports keep literal diagnostic lines', () => {
+test('model replay and teammate reports keep literal change report lines', () => {
 	const message: ChatMessage = { role: 'assistant', text: report };
 	expect(model_message(message).text).toBe(report);
 	expect(report_text(message)).toBe(report);

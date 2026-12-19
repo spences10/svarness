@@ -173,6 +173,7 @@ export type DeliverySource = { team: boolean } | { peer: true };
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
+	display_text?: string;
 	skill?: { name: string; prompt: string };
 	images?: ImageAttachment[];
 	delivery?: (DeliverySource & {

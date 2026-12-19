@@ -2,7 +2,7 @@ import type { ChangeReport } from '@svarness/domain/harness-api';
 
 export const report_container = 'report';
 
-export function report_fence(label: string, text: string) {
+function report_fence(label: string, text: string) {
 	let fence = '```';
 
 	for (const [run] of text.matchAll(/`{3,}/g))

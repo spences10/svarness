@@ -9,11 +9,7 @@ export {
 	commands_summary,
 } from './command-run.ts';
 
-export {
-	diagnostics_report,
-	diagnostics_warning,
-	read_diagnostics_summary,
-} from './diagnostics-report.ts';
+export { legacy_diagnostics_summary } from './diagnostics-report.ts';
 
 export {
 	loaded_skills,

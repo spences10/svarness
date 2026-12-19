@@ -1,6 +1,9 @@
 import { private_file } from './credentials.ts';
 import { form_helpers } from './forms.ts';
-import { change_report, diagnostics_report } from '@svarness/core';
+import {
+	change_report,
+	legacy_diagnostics_summary,
+} from '@svarness/core';
 import type { HarnessApi } from '@svarness/domain/harness-api';
 import {
 	destructive_reason,
@@ -16,7 +19,11 @@ import * as v from 'valibot';
 export function extension_helpers(): HarnessApi['helpers'] {
 	return {
 		change_report,
-		diagnostics_report,
+		diagnostics_report: (counts, sections) =>
+			change_report({
+				...sections,
+				summary: legacy_diagnostics_summary(counts),
+			}),
 		private_file,
 		inside,
 		fetch_no_idle_timeout: (input, init) => node_fetch(input, init),

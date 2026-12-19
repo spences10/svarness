@@ -895,11 +895,11 @@ the reader. This masks logs, not what the model receives.
   text and a warning box for each string in `warnings`. All three
   fields are literal text, not Markdown. The helper returns a string
   that stays in history and model replay.
-- `api.helpers.diagnostics_report(counts, sections)` formats a
-  language server report for `files_changed`. Pass `files`, `found`,
-  `clean`, `failed` and `incomplete` counts, plus a `warnings` array
-  and optional `details` text. Compact activity folds the report under
-  Diagnostics.
+- For compatibility,
+  [`api.helpers.diagnostics_report(counts, sections)`](../packages/app/src/extensions/helpers.ts)
+  calls `change_report` with a Diagnostics summary built from `files`,
+  `found`, `clean`, `failed` and `incomplete`. Pass `warnings` and
+  optional `details` in `sections`.
 - `api.helpers.text(value)` returns a string or `''` for a non-string.
   `api.helpers.redact(text)` masks likely secrets.
   `await api.helpers.destructive(command, cwd)` gives a reason the
