@@ -40,6 +40,7 @@ export {
 	ago_short,
 	compact,
 	compaction_label,
+	cut_to,
 	disclosure_marker,
 	duration_text,
 	format_elapsed,

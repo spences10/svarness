@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import { format_elapsed } from '@svarness/presentation';
+import { clip_text, format_elapsed } from '@svarness/presentation';
 import { now } from './clock.svelte.ts';
 import { string_width } from './string-width.ts';
 
@@ -33,20 +33,8 @@ export function status_text(
 	return `${progress[phase]}${time}${time && ' ·'} Esc to stop`;
 }
 
-export function clip_label(label: string, width: number): string {
-	if (string_width(label) <= width) return label;
-
-	if (width < 1) return '';
-
-	let out = '';
-
-	for (const ch of label) {
-		if (string_width(out + ch) > width - 1) break;
-		out += ch;
-	}
-
-	return out + '…';
-}
+export const clip_label = (label: string, width: number) =>
+	clip_text(label, width, string_width);
 
 export function key_hints({
 	idle,

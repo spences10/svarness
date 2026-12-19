@@ -1,6 +1,10 @@
 import type { Conversation } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { key_hints, status_text } from './status.ts';
+import { clip_label, key_hints, status_text } from './status.ts';
+
+test('clipping a title keeps joined emoji together and reserves the ellipsis cell', () => {
+	expect(clip_label('👨‍👩‍👧 family', 3)).toBe('👨‍👩‍👧…');
+});
 
 test('the composer hints follow the current turn', () => {
 	expect(key_hints({ idle: true })).toBe(

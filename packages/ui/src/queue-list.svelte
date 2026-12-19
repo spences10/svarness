@@ -1,6 +1,6 @@
 <script lang="ts">
 	import {
-		clip_segments,
+		clip_text,
 		type queue_rows,
 		type ThemeColors,
 	} from '@svarness/presentation';
@@ -23,12 +23,6 @@
 	} = $props();
 
 	const { Box, Text, text_width } = get_primitives();
-
-	function preview(text: string, room: number) {
-		return clip_segments([{ text }], room, text_width)
-			.map((part) => part.text)
-			.join('');
-	}
 </script>
 
 {#if items.length}
@@ -59,9 +53,10 @@
 				<Text
 					fg={theme.text}
 					onclick={() => onedit(item.id)}
-					content={preview(
+					content={clip_text(
 						item.text,
-						width - prefix.length - images.length - 7,
+						Math.max(1, width - prefix.length - images.length - 7),
+						text_width,
 					) + images}
 				/>
 				<Text

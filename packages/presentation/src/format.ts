@@ -34,6 +34,9 @@ export function ago(from: number, at: number) {
 export const ago_short = (from: number, at: number) =>
 	ago(from, at).replace(' ago', '');
 
+export const cut_to = (text: string, room: number) =>
+	text.length <= room ? text : `${text.slice(0, room - 1)}…`;
+
 export function size_text(bytes: number) {
 	if (bytes < 1024) return `${bytes} B`;
 
