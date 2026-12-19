@@ -1,7 +1,8 @@
 import { expect, test } from 'vite-plus/test';
 import { command_of } from './commands.ts';
 import { completion_at } from './completion.ts';
-import { size_text, storage_notice } from './storage-command.ts';
+import { size_text } from '@svarness/presentation';
+import { storage_notice } from './storage-command.ts';
 import type { StorageServices } from '../storage.ts';
 
 const storage: StorageServices = {

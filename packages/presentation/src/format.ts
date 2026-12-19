@@ -34,6 +34,17 @@ export function ago(from: number, at: number) {
 export const ago_short = (from: number, at: number) =>
 	ago(from, at).replace(' ago', '');
 
+export function size_text(bytes: number) {
+	if (bytes < 1024) return `${bytes} B`;
+
+	if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
+
+	if (bytes < 1024 ** 3)
+		return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+
+	return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+}
+
 export function compact(n: number) {
 	if (n < 1000) return String(n);
 

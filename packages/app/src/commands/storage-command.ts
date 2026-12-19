@@ -1,3 +1,4 @@
+import { size_text } from '@svarness/presentation';
 import type { DatabaseSource } from '@svarness/sqlite';
 import type { AppServices } from '../services.ts';
 import type { StorageReport } from '../storage.ts';
@@ -10,17 +11,6 @@ const source_text: Record<DatabaseSource, string> = {
 	saved: 'saved setting',
 	default: 'default',
 };
-
-export function size_text(bytes: number) {
-	if (bytes < 1024) return `${bytes} B`;
-
-	if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
-
-	if (bytes < 1024 ** 3)
-		return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-
-	return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-}
 
 export function storage_text({
 	location,

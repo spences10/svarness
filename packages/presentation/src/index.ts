@@ -49,6 +49,7 @@ export {
 	scope_label,
 	seconds,
 	side_usage_text,
+	size_text,
 	tokens_text,
 	usage_line,
 	usage_totals_text,
