@@ -4,18 +4,16 @@ import type {
 	CredentialStore,
 } from '@earendil-works/pi-ai';
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import {
-	readFileSync,
-	renameSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import lockfile from 'proper-lockfile';
 import * as v from 'valibot';
-import { AuthFileError, secure_auth_file } from './auth-file.ts';
+import {
+	AuthFileError,
+	secure_auth_file,
+	replace_private_file,
+} from './auth-file.ts';
 
 const auth_entries = v.record(
 	v.string(),
@@ -46,25 +44,6 @@ function load_credentials(path: string): Map<string, Credential> {
 		throw new AuthFileError(
 			`Cannot read credentials from ${path}. Check the file format.`,
 		);
-	}
-}
-
-function save_credentials(
-	path: string,
-	values: Map<string, Credential>,
-) {
-	const temp = `${path}.${randomUUID()}.tmp`;
-	const json = JSON.stringify(Object.fromEntries(values), null, 2);
-
-	try {
-		writeFileSync(temp, json, {
-			flag: 'wx',
-			mode: 0o600,
-			flush: true,
-		});
-		renameSync(temp, path);
-	} finally {
-		rmSync(temp, { force: true });
 	}
 }
 
@@ -159,7 +138,10 @@ export function file_credentials(path: string) {
 			if (next) values.set(id, next);
 			else values.delete(id);
 			lock.check();
-			save_credentials(path, values);
+			replace_private_file(
+				path,
+				JSON.stringify(Object.fromEntries(values), null, 2),
+			);
 			helpers.clear();
 
 			return next;

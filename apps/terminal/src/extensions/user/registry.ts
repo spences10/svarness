@@ -398,7 +398,7 @@ export class UserExtensions {
 			register_setting,
 			register_tool: (tool) => update([tool], true),
 			register_tools: (tools) => update(tools),
-			helpers: extension_helpers(),
+			helpers: extension_helpers(this.#config_dir),
 		};
 	}
 

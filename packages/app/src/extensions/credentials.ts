@@ -6,15 +6,14 @@ import type {
 import { min_known_length } from '@svarness/local';
 import {
 	AuthFileError,
+	read_private_text,
 	secure_auth_file,
+	update_private_file,
 } from '@svarness/model/auth-file';
 import {
 	closeSync,
-	constants,
 	fsyncSync,
-	lstatSync,
 	openSync,
-	readFileSync,
 	renameSync,
 	unlinkSync,
 	writeFileSync,
@@ -22,12 +21,11 @@ import {
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as v from 'valibot';
+import { secrets_exist } from './private-file-check.ts';
 
 export function private_file(path: string): ExtensionPrivateFile {
 	function access<T>(action: 'read' | 'write', run: () => T) {
 		try {
-			secure_auth_file(path);
-
 			return run();
 		} catch (error) {
 			if (error instanceof AuthFileError) throw error;
@@ -35,13 +33,19 @@ export function private_file(path: string): ExtensionPrivateFile {
 		}
 	}
 
+	const update = (change: (text: string) => string) =>
+		access('write', () => update_private_file(path, change));
+
 	return {
 		path,
-		read: () => access('read', () => readFileSync(path, 'utf8')),
-		write: (text) =>
-			access('write', () =>
-				writeFileSync(path, text, { mode: 0o600 }),
-			),
+		read: () =>
+			access('read', () => {
+				secure_auth_file(path);
+
+				return read_private_text(path);
+			}),
+		write: (text) => update(() => text),
+		update,
 	};
 }
 
@@ -133,37 +137,8 @@ function extension_secret_path(auth_path: string) {
 	return path;
 }
 
-function secrets_exist(path: string) {
-	const dir = lstatSync(dirname(path), { throwIfNoEntry: false });
-	const uid = process.getuid?.();
-
-	if (!dir) return false;
-
-	if (!dir.isDirectory() || (uid !== undefined && dir.uid !== uid))
-		throw new AuthFileError('Unsafe extension secrets directory.');
-	const file = lstatSync(path, { throwIfNoEntry: false });
-
-	if (!file) return false;
-
-	if (
-		!file.isFile() ||
-		file.nlink !== 1 ||
-		(uid !== undefined && file.uid !== uid)
-	)
-		throw new AuthFileError('Unsafe extension secrets file.');
-
-	return true;
-}
-
 function read_extension_entries(path: string) {
-	const bytes = readFileSync(path, {
-		flag: constants.O_RDONLY | constants.O_NOFOLLOW,
-	});
-
-	const json = new TextDecoder('utf-8', { fatal: true }).decode(
-		bytes,
-	);
-
+	const json = read_private_text(path);
 	const parsed = v.safeParse(secret_entries, json);
 
 	if (!parsed.success)
@@ -269,101 +244,6 @@ export function extension_secrets(
 		},
 		delete: (name) => change(name),
 	};
-}
-
-// Existing keys must stay masked even when the extension is not installed.
-const legacy_provider_keys = v.pipe(
-	v.string(),
-	v.parseJson(),
-	v.object({
-		providers: v.record(
-			v.string(),
-			v.fallback(v.object({ key: v.optional(v.string()) }), {}),
-		),
-	}),
-);
-
-export function stored_speech_keys(auth_path: string): string[] {
-	const path = join(dirname(auth_path), 'talk.json');
-
-	try {
-		const parsed = v.safeParse(
-			legacy_provider_keys,
-			readFileSync(path, 'utf8'),
-		);
-
-		if (!parsed.success) return [];
-
-		return Object.values(parsed.output.providers).flatMap(({ key }) =>
-			key ? [key] : [],
-		);
-	} catch {
-		return [];
-	}
-}
-
-const legacy_sandbox_keys = v.pipe(
-	v.string(),
-	v.parseJson(),
-	v.object({ keys: v.record(v.string(), v.string()) }),
-);
-
-export function stored_sandbox_keys(auth_path: string): string[] {
-	const path = join(dirname(auth_path), 'sandboxes.json');
-
-	try {
-		const parsed = v.safeParse(
-			legacy_sandbox_keys,
-			readFileSync(path, 'utf8'),
-		);
-
-		return parsed.success ? Object.values(parsed.output.keys) : [];
-	} catch {
-		return [];
-	}
-}
-
-const legacy_oauth_tokens = v.pipe(
-	v.string(),
-	v.parseJson(),
-	v.object({
-		servers: v.record(
-			v.string(),
-			v.fallback(
-				v.object({
-					tokens: v.optional(
-						v.object({
-							access_token: v.optional(v.string()),
-							refresh_token: v.optional(v.string()),
-						}),
-					),
-				}),
-				{},
-			),
-		),
-	}),
-);
-
-export function stored_mcp_tokens(auth_path: string): string[] {
-	try {
-		const json = readFileSync(
-			join(dirname(auth_path), 'mcp-auth.json'),
-			'utf8',
-		);
-
-		const parsed = v.safeParse(legacy_oauth_tokens, json);
-
-		if (!parsed.success) return [];
-
-		return Object.values(parsed.output.servers).flatMap(
-			({ tokens }) =>
-				[tokens?.access_token, tokens?.refresh_token].filter(
-					(token) => token !== undefined,
-				),
-		);
-	} catch {
-		return [];
-	}
 }
 
 export function stored_extension_secrets(

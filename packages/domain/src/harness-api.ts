@@ -88,10 +88,14 @@ export type ExtensionForm = {
 	};
 };
 
+export type PrivateRedactions = readonly (readonly string[])[];
+
 export type ExtensionPrivateFile = {
 	readonly path: string;
 	read(): string;
 	write(text: string): void;
+	/** Read and atomically replace the current document under one writer lock. */
+	update?(change: (text: string) => string): void;
 };
 
 export type ExtensionStorage = {
@@ -461,7 +465,10 @@ export type HarnessApi = {
 	register_skills(path: string): void;
 	helpers: {
 		form: ExtensionForm;
-		private_file(path: string): ExtensionPrivateFile;
+		private_file(
+			path: string,
+			options?: { redact: PrivateRedactions },
+		): ExtensionPrivateFile;
 		fetch_no_idle_timeout(
 			input: string | URL | Request,
 			init?: RequestInit,

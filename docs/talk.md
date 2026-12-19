@@ -80,8 +80,8 @@ beside `auth.json` (`$XDG_CONFIG_HOME/svarness`, default `~/.config`),
 with the same rules: directory 0700, file 0600, not a symlink, owned
 by you. A stored key is used before an environment key. `/talk status`
 names where the key comes from and never shows it. The
-[log redactor](../packages/app/src/extensions/credentials.ts) reads
-stored provider keys even when Talk is disabled or absent.
+[log redactor](../packages/app/src/extensions/private-redactions.ts)
+reads stored provider keys even when Talk is disabled or absent.
 
 ## Recording
 

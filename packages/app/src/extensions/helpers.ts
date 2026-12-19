@@ -1,4 +1,6 @@
+import { resolve } from 'node:path';
 import { private_file } from './credentials.ts';
+import { declare_private_redactions } from './private-redactions.ts';
 import { form_helpers } from './forms.ts';
 import {
 	change_report,
@@ -16,7 +18,9 @@ import {
 } from '@svarness/local';
 import * as v from 'valibot';
 
-export function extension_helpers(): HarnessApi['helpers'] {
+export function extension_helpers(
+	config_dir = process.cwd(),
+): HarnessApi['helpers'] {
 	return {
 		change_report,
 		diagnostics_report: (counts, sections) =>
@@ -24,7 +28,13 @@ export function extension_helpers(): HarnessApi['helpers'] {
 				...sections,
 				summary: legacy_diagnostics_summary(counts),
 			}),
-		private_file,
+		private_file(path, options) {
+			if (!options) return private_file(path);
+			const file = resolve(path);
+			declare_private_redactions(config_dir, file, options.redact);
+
+			return private_file(file);
+		},
 		inside,
 		fetch_no_idle_timeout: (input, init) => node_fetch(input, init),
 		git_identity: async (cwd) => {

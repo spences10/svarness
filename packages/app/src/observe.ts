@@ -1,12 +1,8 @@
 import { redact_text } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
-import {
-	stored_extension_secrets,
-	stored_mcp_tokens,
-	stored_sandbox_keys,
-	stored_speech_keys,
-} from './extensions/credentials.ts';
+import { stored_extension_secrets } from './extensions/credentials.ts';
+import { stored_private_redactions } from './extensions/private-redactions.ts';
 import type { SessionStores } from './session-services.svelte.ts';
 
 export const known_secrets = (
@@ -14,9 +10,7 @@ export const known_secrets = (
 	access: Pick<ModelAccess, 'auth_path'>,
 ) => [
 	...live.stored_secrets(access.auth_path),
-	...stored_speech_keys(access.auth_path),
-	...stored_sandbox_keys(access.auth_path),
-	...stored_mcp_tokens(access.auth_path),
+	...stored_private_redactions(access.auth_path),
 	...stored_extension_secrets(access.auth_path),
 ];
 

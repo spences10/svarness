@@ -1,5 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import {
 	chmodSync,
+	closeSync,
+	constants,
+	fsyncSync,
+	openSync,
+	renameSync,
+	rmSync,
 	lstatSync,
 	mkdirSync,
 	readFileSync,
@@ -9,6 +16,7 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as v from 'valibot';
+import { lock_config } from './file-lock.ts';
 
 export class AuthFileError extends Error {}
 
@@ -73,6 +81,58 @@ export function secure_auth_file(path: string) {
 	if (!file.isFile())
 		throw new AuthFileError(`Refusing to use ${path}: not a file.`);
 	fix_mode(path, file, 0o600);
+}
+
+// The caller owns the lock. Never expose a partially written credential set.
+export function replace_private_file(path: string, text: string) {
+	const temp = path + '.' + randomUUID() + '.tmp';
+
+	try {
+		writeFileSync(temp, text, {
+			flag: 'wx',
+			mode: 0o600,
+			flush: true,
+		});
+		renameSync(temp, path);
+	} finally {
+		rmSync(temp, { force: true });
+	}
+
+	if (process.platform === 'win32') return;
+	const dir = openSync(dirname(path), 'r');
+
+	try {
+		fsyncSync(dir);
+	} finally {
+		closeSync(dir);
+	}
+}
+
+export function read_private_text(path: string) {
+	const bytes = readFileSync(path, {
+		flag: constants.O_RDONLY | constants.O_NOFOLLOW,
+	});
+
+	return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}
+
+export function update_private_file(
+	path: string,
+	change: (text: string) => string,
+) {
+	// Refresh protocols can already own path.lock while persisting tokens.
+	const release = lock_config(path + '.update');
+
+	try {
+		secure_auth_file(path);
+		const current = read_private_text(path);
+		const next = change(current);
+
+		if (next !== current)
+			replace_private_file(path, v.parse(v.string(), next));
+	} finally {
+		release();
+	}
 }
 
 const secret_fields = v.fallback(

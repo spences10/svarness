@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import lockfile from 'proper-lockfile';
+import { lock_config } from './file-lock.ts';
 import * as v from 'valibot';
 import {
 	canonical_path,
@@ -62,35 +62,11 @@ function trust_entries(file: string): TrustEntries {
 	return entries;
 }
 
-function lock_trust(file: string) {
-	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-
-	for (let attempt = 1; ; attempt++) {
-		try {
-			return lockfile.lockSync(file, { realpath: false });
-		} catch (error) {
-			if (
-				!(error instanceof Error) ||
-				!('code' in error) ||
-				error.code !== 'ELOCKED' ||
-				attempt === 10
-			)
-				throw error;
-			Atomics.wait(
-				new Int32Array(new SharedArrayBuffer(4)),
-				0,
-				0,
-				20,
-			);
-		}
-	}
-}
-
 export function open_trust_store(auth_path: string): TrustStore {
 	const file = join(dirname(resolve(auth_path)), 'trust.json');
 
 	function locked<T>(run: (entries: TrustEntries) => T): T {
-		const release = lock_trust(file);
+		const release = lock_config(file);
 
 		try {
 			return run(trust_entries(file));

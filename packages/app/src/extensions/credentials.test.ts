@@ -61,6 +61,27 @@ test('private files keep credential protections on both read and write', () => {
 	expect(readFileSync(file.path, 'utf8')).toBe('synthetic value');
 });
 
+test('private updates preserve committed text on failure and release the writer lock', () => {
+	const { dir } = secret_fixture();
+	const path = join(dir, 'values.json');
+	const first = private_file(path);
+	const second = private_file(path);
+	first.write('old');
+	const before = statSync(path);
+	expect(() =>
+		first.update!((text) => {
+			expect(second.read()).toBe(text);
+			throw new Error('synthetic private data');
+		}),
+	).toThrow(`Cannot write ${path}.`);
+	second.update!((text) => text);
+	expect(statSync(path).ino).toBe(before.ino);
+	first.update!((text) => text + '-new');
+	expect(second.read()).toBe('old-new');
+	expect(statSync(path).mode & 0o777).toBe(0o600);
+	expect(readdirSync(dir)).toEqual(['values.json']);
+});
+
 test('stored speech keys stay masked without loading any extension', () => {
 	const { dir, mask } = secret_fixture();
 	mkdirSync(dir);

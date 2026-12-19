@@ -198,11 +198,23 @@ for credentials, not `auth.json`.
 
 For an existing private configuration format,
 `api.helpers.private_file(path)` returns a handle with `path`,
-`read()` and `write(text)`. Both operations apply the
-[credential file checks](../packages/model/src/auth-file.ts) to the
-file and its parent directory. On POSIX this sets the file to 0600 and
-the directory to 0700. Reading a missing file creates it with an empty
-JSON object. This helper does not register values for log masking.
+`read()`, `write(text)` and `update(change)`. The
+[credential file checks](../packages/model/src/auth-file.ts) set the
+file to 0600 and directory to 0700 on POSIX. Reading a missing file
+creates an empty JSON object. Writes replace the file atomically. For
+a read-modify-write, `update` holds the writer lock while the
+synchronous callback reads the current text and returns its
+replacement. Throw to leave the previous text in place.
+
+For a JSON file directly under `api.config_dir`, declare string fields
+to mask in logs. For example,
+`api.helpers.private_file(path, { redact: [['accounts', '*', 'token']] })`
+selects each account’s token. The
+[host](../packages/app/src/extensions/private-redactions.ts) stores
+field paths, not secret values, in `.extension-redactions.json`. It
+reads the current values even when the extension is disabled or
+removed. Keep the declarations with the file when backing up
+configuration.
 
 ## Turn extensions on or off
 
