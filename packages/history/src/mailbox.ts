@@ -1,10 +1,8 @@
-import type { CommandRun, Mail } from '@svarness/domain';
+import type { Mail } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
+import { stored_user_command } from './transcript.ts';
 
-export function open_mailbox(
-	db: Database,
-	stored_command: (run: CommandRun) => CommandRun,
-) {
+export function open_mailbox(db: Database) {
 	const read = db.prepare<
 		{ id: string; message_json: string; deliveries_json: string },
 		[string, string]
@@ -33,7 +31,7 @@ export function open_mailbox(
 		) {
 			const payload = {
 				...message,
-				commands: commands?.map(stored_command),
+				commands: commands?.map(stored_user_command),
 			};
 
 			return (

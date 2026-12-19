@@ -102,7 +102,18 @@ export function open_search(db: Database) {
 		) ORDER BY updated DESC, rowid DESC LIMIT 100`);
 
 	return {
-		recent: (workspace: string) => latest.all(workspace),
+		list: (workspace: string, query = ''): SessionSummary[] => {
+			const needle = query.trim();
+
+			if (!needle) return latest.all(workspace);
+
+			return titled.all(
+				workspace,
+				needle,
+				workspace,
+				match_expression(needle),
+			);
+		},
 		...prompt_reader(db),
 		assistant_text: (
 			workspace: string,
@@ -118,13 +129,6 @@ export function open_search(db: Database) {
 
 			return rows.length === 1 ? rows[0].text : undefined;
 		},
-		sessions: (workspace: string, needle: string) =>
-			titled.all(
-				workspace,
-				needle,
-				workspace,
-				match_expression(needle),
-			),
 		search_messages: (
 			workspace: string,
 			except_session: string,

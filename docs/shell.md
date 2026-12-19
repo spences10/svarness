@@ -70,8 +70,8 @@ trigger these hooks.
 - Ctrl+O toggles the running command or the newest output. The
   [terminal](../packages/ui/src/command-view.svelte) shows the last
   Inline diff lines.
-  [Saved commands](../packages/history/src/index.ts) keep the last
-  16,384 UTF-16 code units.
+  [Saved commands](../packages/history/src/transcript.ts) keep the
+  last 16,384 UTF-16 code units.
 - Output that is one source file is coloured by the file's language:
   `cat`, `head` or `tail` of one file (options `-n`, `-b`, `-s` for
   `cat`; a line count for `head` and `tail`) and `sed -n 'N,Mp' file`,
