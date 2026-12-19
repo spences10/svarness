@@ -95,7 +95,6 @@ tells the model to run trials only when you ask.
 The package supplies the tool schema, parser and trial receipt to
 `api.replay.bind`. The tool schema and argument parser use the actions
 from `api.replay.actions`. The host handles trust, cancellation and execution.
-On older hosts the package registers `api.replay.tool` directly.
 
 ## Save a turn
 

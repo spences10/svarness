@@ -54,10 +54,7 @@ export function eval_capture(
 
 type Replay = NonNullable<ExtensionContext['replay']>;
 
-export function turn_list(
-	turns: ReturnType<Replay['turns']> | string,
-) {
-	if (typeof turns === 'string') return turns;
+export function turn_list(turns: ReturnType<Replay['turns']>) {
 	if (!turns.length)
 		return 'No turn has changed files yet. Only recorded edits still applied count, not shell writes.';
 	return [
@@ -68,8 +65,7 @@ export function turn_list(
 
 const untracked_shown = 8;
 
-export function save_result(saved: ExtensionCaptureResult | string) {
-	if (typeof saved === 'string') return saved;
+export function save_result(saved: ExtensionCaptureResult) {
 	const {
 		name,
 		dir,

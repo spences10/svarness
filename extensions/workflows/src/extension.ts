@@ -1,7 +1,6 @@
 import type {
 	HarnessApi,
 	ExtensionContext,
-	ExtensionToolDescriptor,
 	ExtensionWorkflowSources,
 } from 'svarness';
 import {
@@ -40,12 +39,6 @@ const save_help = [
 	'Saves the prompt and optional check in .svarness/evals/<name>/case.json without running the check. Keep secrets out.',
 ].join('\n');
 
-// Older hosts return the formatted turn list and receipt directly.
-type LegacyReplay = {
-	turns(): string;
-	save_requested_case(): Promise<string | undefined>;
-};
-
 export async function eval_command(
 	args: string,
 	{
@@ -53,7 +46,7 @@ export async function eval_command(
 		replay,
 	}: {
 		signal: AbortSignal;
-		replay?: ExtensionContext['replay'] | LegacyReplay;
+		replay?: ExtensionContext['replay'];
 	},
 	host?: ExtensionWorkflowSources,
 ) {
@@ -92,15 +85,11 @@ export async function eval_command(
 	return saved === undefined ? eval_guide : save_result(saved);
 }
 
-// Older hosts supply their own bound descriptor instead of bind().
-type LegacyTool = ExtensionWorkflowSources & {
-	readonly tool: ExtensionToolDescriptor;
-};
-
 export default function workflows(
-	api: Pick<HarnessApi, 'register_command' | 'register_tool'> & {
-		readonly replay?: HarnessApi['replay'] | LegacyTool;
-	},
+	api: Pick<
+		HarnessApi,
+		'register_command' | 'register_tool' | 'replay'
+	>,
 ) {
 	const { replay } = api;
 	api.register_command({
@@ -116,10 +105,6 @@ export default function workflows(
 	if (replay) {
 		const advice = workflow_advice(replay);
 		api.register_tool(advice);
-		api.register_tool(
-			'bind' in replay
-				? workflow_tool(replay, advice.name)
-				: replay.tool,
-		);
+		api.register_tool(workflow_tool(replay, advice.name));
 	}
 }
