@@ -15,11 +15,21 @@ import { McpSession } from '../session.ts';
 export function oauth_file(dir: string): ExtensionPrivateFile {
 	const path = join(dir, 'mcp-auth.json');
 
+	const read = () =>
+		existsSync(path) ? readFileSync(path, 'utf8') : '{}';
+	const write = (text: string) =>
+		writeFileSync(path, text, { mode: 0o600 });
+
 	return {
 		path,
-		read: () =>
-			existsSync(path) ? readFileSync(path, 'utf8') : '{}',
-		write: (text) => writeFileSync(path, text, { mode: 0o600 }),
+		read,
+		write,
+		update(change) {
+			const before = read();
+			const after = change(before);
+
+			if (after !== before) write(after);
+		},
 	};
 }
 
