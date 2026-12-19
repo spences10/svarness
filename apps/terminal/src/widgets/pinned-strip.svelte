@@ -3,12 +3,8 @@
 		first_line,
 		pin_strip_rows,
 	} from '@svarness/app/widgets/pins';
-	import type { Widget } from '@svarness/core';
-	import {
-		widget_args_text,
-		widget_tone,
-		type Theme,
-	} from '@svarness/presentation';
+	import { widget_args_text, type Widget } from '@svarness/core';
+	import { widget_tone, type Theme } from '@svarness/presentation';
 	import { MouseButton } from 'opentui-svelte/core';
 
 	let {
@@ -41,7 +37,7 @@
 				<span fg={theme[tone]}>●</span>
 				{widget.live ? 'live' : 'ended'} ·
 				<b fg={theme.text}>{widget.source}</b>
-				{widget_args_text(widget.args)} ·
+				{widget_args_text(widget.args, true)} ·
 				{first_line(widget.value.text)}
 			</text>
 			<text

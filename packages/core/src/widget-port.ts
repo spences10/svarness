@@ -7,8 +7,11 @@ import type {
 } from '@svarness/domain';
 import type { Conversation } from './conversation.svelte.ts';
 import { widget_marker } from './markers.ts';
-import { args_text } from './transcript.ts';
+import { widget_label as label } from './transcript.ts';
 import type { Widget } from './widget.svelte.ts';
+
+export const no_live_widget_text = (id: number) =>
+	`No live widget ${id}.`;
 
 export function widget_port(
 	chat: Pick<
@@ -20,13 +23,10 @@ export function widget_port(
 	const find = (id: number) => {
 		const widget = chat.widgets.find((w) => w.id === id);
 
-		if (!widget) throw new Error(`No live widget ${id}.`);
+		if (!widget) throw new Error(no_live_widget_text(id));
 
 		return widget;
 	};
-
-	const label = (w: Widget) =>
-		[w.source, args_text({ ...w.args })].filter(Boolean).join(' ');
 
 	return {
 		sources: chat.sources.map(({ name, description, args }) => ({

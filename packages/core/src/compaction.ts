@@ -8,7 +8,7 @@ import type {
 import { context_meter, last_request } from '@svarness/rules';
 import { loaded_skills } from './markers.ts';
 import type { SideRequests } from './side-requests.ts';
-import { args_text, transcript_text } from './transcript.ts';
+import { transcript_text, widget_label } from './transcript.ts';
 import { build_turns } from './turns.ts';
 
 export const last_compaction = (messages: readonly ChatMessage[]) =>
@@ -144,11 +144,7 @@ export async function write_compaction({
 		created_at: Date.now(),
 		files: [...new Set(turns.flatMap((t) => t.files))],
 		skills: loaded_skills(before),
-		widgets: pinned.map((w) =>
-			[`#${w.id} ${w.source}`, args_text(w.args)]
-				.filter(Boolean)
-				.join(' '),
-		),
+		widgets: pinned.map((w) => `#${w.id} ${widget_label(w)}`),
 		...(focus && { focus }),
 	};
 }

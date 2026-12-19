@@ -41,6 +41,8 @@ export {
 	anchored,
 	report_text,
 	transcript_text,
+	widget_args_text,
+	widget_label,
 } from './transcript.ts';
 
 export { run_change, type RevertSummary } from './change-run.ts';
@@ -56,6 +58,8 @@ export {
 	Widget,
 	widget_text_bytes,
 } from './widget.svelte.ts';
+
+export { no_live_widget_text } from './widget-port.ts';
 
 export { error_text, ToolFailure } from './tool-failure.ts';
 

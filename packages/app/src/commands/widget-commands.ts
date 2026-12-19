@@ -1,8 +1,9 @@
-import type { Conversation } from '@svarness/core';
 import {
 	no_live_widget_text,
-	no_live_widgets_text,
-} from '@svarness/presentation';
+	widget_label,
+	type Conversation,
+} from '@svarness/core';
+import { no_live_widgets_text } from '@svarness/presentation';
 import { parse_watch } from '../widgets/watch-completion.ts';
 
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
@@ -10,18 +11,6 @@ const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
 
 	return w.in_reply ? ' · in a reply' : '';
 };
-
-export const widget_label = (w: {
-	source: string;
-	args: Readonly<Record<string, string>>;
-}) =>
-	[
-		w.source,
-		...Object.entries(w.args).map(
-			([k, v]) =>
-				`${k}=${/^[\w./:@-]+$/.test(v) ? v : JSON.stringify(v)}`,
-		),
-	].join(' ');
 
 export function widgets_command(chat: Conversation) {
 	return {

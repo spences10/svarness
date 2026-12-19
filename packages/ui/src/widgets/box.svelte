@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { widget_args_text } from '@svarness/core';
 	import type { WidgetRecord } from '@svarness/domain';
 	import {
 		ago_short,
@@ -9,7 +10,6 @@
 		git_tone,
 		git_widget_data,
 		path_language,
-		widget_args_text,
 		widget_file_lines,
 		widget_git_entries,
 		widget_text_lines,
@@ -57,7 +57,7 @@
 		theme[widget_tone(live, widget.value.status, check?.exit_code)],
 	);
 
-	const args = $derived(widget_args_text(widget.args));
+	const args = $derived(widget_args_text(widget.args, true));
 
 	const updated = $derived(
 		live
