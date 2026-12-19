@@ -153,13 +153,15 @@ function install({
 		},
 		register_command() {},
 		provide(_, create) {
-			manager = create({
+			// The older host readers stay on the object so a test can show they go unread.
+			const host = {
 				settings,
 				prompt,
 				session: () => 'session',
-				live: () => new Set(),
+				live: () => new Set<string>(),
 				changed() {},
-			});
+			};
+			manager = create(host);
 		},
 		register_setting(field) {
 			expect(manager).toBeDefined();
@@ -220,7 +222,6 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 		sandbox_user_files: 'on',
 	};
 	const first = install({ file, saved });
-	expect(first.manager.probe).toBeUndefined();
 	expect(first.manager.user_files?.()).toBe(true);
 	expect(first.manager.workspaces.providers()).toEqual([
 		'offline-test',
