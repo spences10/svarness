@@ -455,6 +455,9 @@ importers:
       '@svarness/reels':
         specifier: workspace:*
         version: link:../reels
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'

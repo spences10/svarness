@@ -1,87 +1,28 @@
-import type {
-	AssistantMessage,
-	Context,
-	ToolCall,
-	ToolResultMessage,
-} from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import type {
 	CommandRequest,
 	ContextStore,
 	ReplyInput,
 } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import { bind_model } from '../protocol.ts';
+import { tool_call, tool_reply } from '../test/tool-reply.ts';
 
-const model_info = {
-	api: 'openai-responses',
-	provider: 'openai',
-	id: 'test',
-} as const;
-
-const usage: AssistantMessage['usage'] = {
-	input: 0,
-	output: 0,
-	cacheRead: 0,
-	cacheWrite: 0,
-	totalTokens: 0,
-	cost: {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		total: 0,
-	},
-};
-
-const answer: AssistantMessage = {
-	role: 'assistant',
-	api: model_info.api,
-	provider: model_info.provider,
-	model: model_info.id,
-	content: [{ type: 'text', text: 'Done.' }],
-	stopReason: 'stop',
-	timestamp: 0,
-	usage,
-};
-
-const call = (id: string, args: ToolCall['arguments']): ToolCall => ({
-	type: 'toolCall',
-	id,
-	name: 'run_command',
-	arguments: args,
-});
+const call = (id: string, args: ToolCall['arguments']) =>
+	tool_call(id, 'run_command', args);
 
 async function run(
 	calls: ToolCall[],
-	overrides: Partial<ReplyInput> = {},
+	ports: Pick<ReplyInput, 'on_command' | 'context' | 'hooks'> = {},
 ) {
-	const requests: Context[] = [];
-
-	const model = bind_model(async (build) => {
-		requests.push(build(model_info));
-
-		return requests.length === 1 && calls.length
-			? { ...answer, stopReason: 'toolUse', content: calls }
-			: answer;
+	const { requests, events, results } = await tool_reply('Done.', {
+		calls,
+		...ports,
 	});
-
-	await model.reply({
-		messages: [],
-		signal: new AbortController().signal,
-		on_event: () => {},
-		...overrides,
-	});
-
-	const results = (requests[1]?.messages ?? []).filter(
-		(m): m is ToolResultMessage => m.role === 'toolResult',
-	);
 
 	return {
 		requests,
-		results: results.map((m) => ({
-			error: m.isError,
-			text: m.content[0].type === 'text' ? m.content[0].text : '',
-		})),
+		events,
+		results: results.map(([error, text]) => ({ error, text })),
 	};
 }
 
@@ -134,6 +75,27 @@ test('long commands have no default timeout and explicit timeouts can exceed ten
 		{ error: false, text: 'Exit code 0.\n\nok' },
 		{ error: true, text: 'Exit code 1.' },
 	]);
+});
+
+test('the tool event keeps the executed exit code when a hook replaces output', async () => {
+	const { results, events } = await run(
+		[call('1', { command: 'exit 7' })],
+		{
+			on_command: async () => ({
+				text: 'Exit code 7.',
+				is_error: true,
+				exit_code: 7,
+			}),
+			hooks: { after: async () => 'masked' },
+		},
+	);
+
+	const codes = events
+		.filter((e) => e.type === 'tool_end')
+		.map((e) => e.detail?.exit_code);
+
+	expect(results).toEqual([{ error: true, text: 'masked' }]);
+	expect(codes).toEqual([7]);
 });
 
 test('empty command strings reach the shell unchanged', async () => {

@@ -3,6 +3,7 @@ import type {
 	TraceSpan,
 	TraceSpanDetail,
 } from '@svarness/domain';
+import { trace_span as span } from '@svarness/domain/testing';
 import {
 	trace_activity,
 	TraceExplorer,
@@ -22,30 +23,6 @@ const html = <Props extends object>(
 		.body.replace(/<!--[\s\S]*?-->/g, '')
 		.replace(/\s+/g, ' ');
 
-const span = (
-	id: number,
-	extra: Partial<TraceSpan> = {},
-): TraceSpan => ({
-	id,
-	kind: 'tool',
-	name: `tool${id}`,
-	started_at: 1000 + id * 100,
-	ended_at: 1000 + id * 100 + 50,
-	duration_ms: 50,
-	failed: false,
-	error_text: null,
-	exit_code: null,
-	provider: null,
-	model: null,
-	input_tokens: null,
-	output_tokens: null,
-	cache_read_tokens: null,
-	cache_write_tokens: null,
-	cost_usd: null,
-	child_sessions: [],
-	...extra,
-});
-
 const run = (
 	turn_id: string,
 	spans: TraceSpan[],
@@ -53,7 +30,11 @@ const run = (
 ) => ({
 	turn_id,
 	started_at: Math.min(...spans.map((s) => s.started_at)),
-	ended_at: Math.max(...spans.map((s) => s.ended_at ?? s.started_at)),
+	ended_at: Math.max(
+		...spans.flatMap((s) =>
+			s.kind === 'check' ? [] : [s.ended_at ?? s.started_at],
+		),
+	),
 	spans,
 	requests: spans.filter((s) => s.kind === 'request').length,
 	tools: spans.filter((s) => s.kind === 'tool').length,
@@ -230,6 +211,7 @@ test('filtering preserves the full time axis and interruption of a hidden span',
 				run('a', [
 					span(1, { failed: true }),
 					span(2, { kind: 'request', interrupted: true }),
+					span(3, { kind: 'check' }),
 				]),
 			],
 		},
@@ -238,7 +220,7 @@ test('filtering preserves the full time axis and interruption of a hidden span',
 
 	expect(out).toContain('Interrupted');
 	expect(out).toContain('150ms elapsed');
-	expect(out).toContain('75ms');
+	expect(out).toContain('125ms');
 	expect(out).not.toContain('tool2');
 });
 

@@ -53,17 +53,6 @@ export const no_values: Omit<
 	duration_ms: null,
 };
 
-const exit_line = /(?:^|\n)Exit code (-?\d+)\./;
-
-const exit_code_tool = 'run_command';
-
-function exit_code(name: string, output: string) {
-	if (name !== exit_code_tool) return null;
-	const found = exit_line.exec(output);
-
-	return found ? Number(found[1]) : null;
-}
-
 export function event_columns(
 	event: ReplyEvent,
 	mask: Redact,
@@ -113,9 +102,7 @@ export function event_columns(
 				record.is_error && detail
 					? clip(redact(detail.output), max_error_chars)
 					: null,
-			exit_code: detail
-				? exit_code(record.name, detail.output)
-				: null,
+			exit_code: detail?.exit_code ?? null,
 			duration_ms: record.ended_at - record.started_at,
 		};
 	}

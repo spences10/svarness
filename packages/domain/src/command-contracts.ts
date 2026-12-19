@@ -27,6 +27,11 @@ export type CommandRequest = {
 	timeout_seconds?: number;
 };
 
+export type CommandOutcome = Pick<CommandRun, 'exit_code'> & {
+	text: string;
+	is_error: boolean;
+};
+
 export type CommandResult = {
 	exit_code: number | null;
 	timed_out: boolean;

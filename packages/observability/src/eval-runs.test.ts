@@ -75,53 +75,30 @@ test('a new database and an upgraded one have the same eval_runs columns', () =>
 	]);
 });
 
-test('eval labels stay when the age limit is 0 days', () => {
-	let time = 1_000_000_000_000;
-	const db = open_database(':memory:');
+test.each([0, 1])(
+	'eval label retention with a %i-day age limit',
+	(days) => {
+		let time = 1_000_000_000_000;
+		const db = open_database(':memory:');
 
-	const store = open_observability(db, {
-		redact,
-		now: () => time,
-		days: 0,
-	});
+		const store = open_observability(db, {
+			redact,
+			now: () => time,
+			days,
+		});
 
-	store.label_eval_run({
-		...label,
-		session_id: 'a',
-		eval_run_id: 'r',
-	});
-	time += 400 * 24 * 60 * 60 * 1000;
-	store.prune();
+		const run = { ...label, eval_run_id: 'r' };
+		store.label_eval_run({ ...run, session_id: 'a' });
+		time += 400 * 86_400_000;
+		store.label_eval_run({ ...run, session_id: 'b' });
+		store.prune();
 
-	expect(
-		db.prepare('SELECT session_id FROM eval_runs').values(),
-	).toEqual([['a']]);
-});
-
-test('eval labels are pruned with the age limit', () => {
-	let time = 1_000_000_000_000;
-	const db = open_database(':memory:');
-
-	const store = open_observability(db, {
-		redact,
-		now: () => time,
-		days: 1,
-	});
-
-	store.label_eval_run({
-		...label,
-		session_id: 'a',
-		eval_run_id: 'r',
-	});
-	time += 2 * 24 * 60 * 60 * 1000;
-	store.label_eval_run({
-		...label,
-		session_id: 'b',
-		eval_run_id: 'r',
-	});
-	store.prune();
-
-	expect(
-		db.prepare('SELECT session_id FROM eval_runs').values(),
-	).toEqual([['b']]);
-});
+		expect(
+			db
+				.prepare(
+					'SELECT session_id FROM eval_runs ORDER BY session_id',
+				)
+				.values(),
+		).toEqual(days ? [['b']] : [['a'], ['b']]);
+	},
+);

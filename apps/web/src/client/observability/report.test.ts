@@ -1,30 +1,9 @@
-import { observability_hash } from '@svarness/presentation';
+import { parse_observability_route } from '@svarness/presentation';
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
-import { parse_hash, report_days } from './report.ts';
+import { report_days } from './report.ts';
 import Sessions from './sessions.svelte';
 import Tools from './tools.svelte';
-
-test('parse_hash reads back what observability_hash builds', () => {
-	for (const where of [
-		{ view: 'overview', range: '7d', search: '', workspace: '' },
-		{ view: 'tools', range: '30d', search: '', workspace: '' },
-		{
-			view: 'sessions',
-			range: 'all',
-			search: 'a b',
-			workspace: '/r',
-		},
-		{ view: 'sessions', range: '24h', search: '', workspace: '' },
-	] as const)
-		expect(parse_hash(observability_hash(where))).toEqual(where);
-});
-
-test('a terminal trace option is not a dashboard range', () => {
-	expect(parse_hash('#/observability/tools?range=trace').range).toBe(
-		'7d',
-	);
-});
 
 test('the daily charts include quiet days between events and at the edges of the window', () => {
 	const rows = [
@@ -54,7 +33,9 @@ test('project links use the full workspace and keep the range; shown cost covers
 
 	const { body } = render(Sessions, {
 		props: {
-			where: parse_hash('#/observability/sessions?range=30d'),
+			where: parse_observability_route(
+				'#/observability/sessions?range=30d',
+			),
 			onfilter: () => {},
 			data: {
 				workspaces: [workspace, '/two/repo'],

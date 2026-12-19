@@ -1,5 +1,6 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
 import type { AgentInfo, ReplyEvent } from '@svarness/domain';
+import { expand_home } from '@svarness/rules';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -187,9 +188,10 @@ export function read_receipt(
 	if (!path) return;
 
 	if (!failed && context) {
-		const full = path.startsWith('~/')
-			? join(context.home, path.slice(2))
-			: resolve(context.cwd, path);
+		const full = resolve(
+			context.cwd,
+			expand_home(path, context.home),
+		);
 
 		const skill = skills_for_model(context).find(
 			(s) => s.filePath === full,

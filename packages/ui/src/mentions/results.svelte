@@ -9,7 +9,6 @@
 		picker_start,
 		recent_mentions,
 		step_picker,
-		token_style,
 		type CodeColors,
 		type Mention,
 		type MentionListing,
@@ -18,6 +17,7 @@
 		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
+	import CodeText from '../code-text.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import {
 		opening_rows,
@@ -167,13 +167,7 @@
 				<Text fg={theme.muted} content="Loading…" />
 			{:then body}
 				{#each preview_lines(body).slice(0, visible()) as row, i (i)}
-					<Text pre fg={theme.text}>
-						{#each clip_segments(row, room - 1, text_width) as part, j (j)}<Span
-								{...token_style(part.token, theme)}
-							>
-								{part.text}
-							</Span>{/each}
-					</Text>
+					<CodeText {theme} segments={row} width={room - 1} />
 				{/each}
 			{:catch}
 				<Text fg={theme.warning} content="Preview unavailable" />

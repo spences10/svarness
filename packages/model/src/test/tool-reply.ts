@@ -1,6 +1,7 @@
 import {
 	fauxAssistantMessage,
 	fauxToolCall,
+	type AssistantMessage,
 	type Context,
 	type ToolCall,
 } from '@earendil-works/pi-ai';
@@ -10,7 +11,29 @@ import type {
 	WorkspaceTools,
 } from '@svarness/domain';
 import type { AgentContext } from '../context/agent-context.ts';
-import { bind_model } from '../protocol.ts';
+import { bind_model, type ContextFor } from '../protocol.ts';
+
+export const model_info = {
+	api: 'openai-responses',
+	provider: 'openai',
+	id: 'test',
+} as const;
+
+export function assistant_message(
+	content: string | ToolCall[],
+	timestamp = 0,
+): AssistantMessage {
+	return {
+		...fauxAssistantMessage(content, {
+			timestamp,
+			stopReason:
+				Array.isArray(content) && content.length ? 'toolUse' : 'stop',
+		}),
+		api: model_info.api,
+		provider: model_info.provider,
+		model: model_info.id,
+	};
+}
 
 export function tool_call(
 	id: string,
@@ -20,43 +43,42 @@ export function tool_call(
 	return fauxToolCall(name, args, { id });
 }
 
-type ToolReplyOptions = Pick<
-	ReplyInput,
-	'views' | 'widgets' | 'extra_tools' | 'recall'
-> & {
+type ToolReplyOptions = Partial<Omit<ReplyInput, 'on_event'>> & {
 	calls?: ToolCall[];
 	tools?: WorkspaceTools;
 	capabilities?: string;
 	agent?: () => AgentContext;
+	model?: Parameters<ContextFor>[0];
+	usage?: AssistantMessage['usage'];
 };
 
 export async function tool_reply(
 	text: string,
-	{ calls, tools, capabilities, agent, ...ports }: ToolReplyOptions,
+	{
+		calls,
+		tools,
+		capabilities,
+		agent,
+		model = model_info,
+		usage,
+		...input
+	}: ToolReplyOptions,
 ) {
-	const info = {
-		api: 'openai-responses',
-		provider: 'openai',
-		id: 'test',
-	} as const;
-
 	const requests: Context[] = [];
 	const events: ReplyEvent[] = [];
 
-	const model = bind_model(
+	const chat = bind_model(
 		async (build) => {
-			requests.push(build(info));
-			const round = requests.length === 1 ? calls : undefined;
+			requests.push(build(model));
 
-			return {
-				...fauxAssistantMessage(round ?? text, {
-					timestamp: 0,
-					stopReason: round ? 'toolUse' : 'stop',
-				}),
-				api: info.api,
-				provider: info.provider,
-				model: info.id,
-			};
+			const round =
+				requests.length === 1 && calls?.length ? calls : text;
+
+			const reply = assistant_message(round);
+
+			if (usage) reply.usage = usage;
+
+			return reply;
 		},
 		tools,
 		capabilities,
@@ -64,19 +86,24 @@ export async function tool_reply(
 		agent,
 	);
 
-	await model.reply({
+	await chat.reply({
 		messages: [],
 		signal: new AbortController().signal,
 		on_event: (event) => events.push(event),
-		...ports,
+		...input,
 	});
 
-	const results = (requests[1]?.messages ?? [])
-		.filter((m) => m.role === 'toolResult')
-		.map((m) => [
-			m.isError,
-			m.content[0].type === 'text' ? m.content[0].text : '',
-		]);
+	const tool_results = (requests[1]?.messages ?? []).filter(
+		(m) => m.role === 'toolResult',
+	);
 
-	return { requests, events, results };
+	const results = tool_results.map(
+		(m) =>
+			[
+				m.isError,
+				m.content[0].type === 'text' ? m.content[0].text : '',
+			] as const,
+	);
+
+	return { requests, events, results, tool_results };
 }

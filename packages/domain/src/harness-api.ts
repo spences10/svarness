@@ -23,7 +23,14 @@ import type {
 	ExtensionSetting,
 	ExtensionSettingsGroup,
 } from './extension-settings.js';
+import type {
+	ExtensionReplayRequest,
+	replay_actions,
+} from './replay.js';
+import type { ExtensionTheme } from './theme.js';
 import type { ExtensionMessagingProvider } from './peer-mail.js';
+
+export type { ExtensionReplayRequest, ExtensionTheme };
 
 export type * from './change-report.js';
 
@@ -307,23 +314,6 @@ export type ExtensionToolDescriptor = Readonly<
 	readonly run?: never;
 };
 
-export type ExtensionReplayRequest = {
-	action: 'inspect' | 'capture' | 'verify' | 'preview' | 'run';
-	case_name?: string | null;
-	turn?: number | null;
-	check?: string[] | null;
-	model_query?: string | null;
-	models?: string[] | null;
-	strategy?: string | null;
-	skill?: string | null;
-	attempts?: number | null;
-	optimize?: boolean | null;
-	cheaper?: string | null;
-	save_best?: string | null;
-	checkpoint?: string | null;
-	record_checkpoints?: string | null;
-};
-
 export type ExtensionReplay = ExtensionWorkflowSources & {
 	bind(binding: {
 		tool: ExtensionToolDescriptor;
@@ -356,44 +346,6 @@ export type ExtensionTool = {
 		signal: AbortSignal,
 		call_id?: string,
 	): Promise<ExtensionToolResult>;
-};
-
-type ExtensionSyntaxToken =
-	| 'keyword'
-	| 'string'
-	| 'number'
-	| 'comment'
-	| 'function'
-	| 'type'
-	| 'punctuation'
-	| 'operator'
-	| 'variable';
-
-export type ExtensionTheme = {
-	name: string;
-	base?: string;
-	background?: string;
-	surface?: string;
-	text?: string;
-	muted?: string;
-	accent?: string;
-	border?: string;
-	success?: string;
-	warning?: string;
-	danger?: string;
-	user?: string;
-	syntax?: Partial<Record<ExtensionSyntaxToken, string>>;
-	styles?: Partial<
-		Record<ExtensionSyntaxToken, { bold?: boolean; italic?: boolean }>
-	>;
-	typography?: {
-		family?: string;
-		ligatures?: boolean;
-		weight?: number;
-	};
-	markup?: Partial<
-		Record<'link' | 'list' | 'quote' | 'code', string>
-	>;
 };
 
 export type HarnessApi = {
@@ -438,7 +390,9 @@ export type HarnessApi = {
 	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
-	readonly replay?: ExtensionReplay;
+	readonly replay?: ExtensionReplay & {
+		readonly actions: typeof replay_actions;
+	};
 	register_agents(
 		create: (
 			support: ExtensionAgentSupport,

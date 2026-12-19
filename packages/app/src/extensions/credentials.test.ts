@@ -82,69 +82,49 @@ test('private updates preserve committed text on failure and release the writer 
 	expect(readdirSync(dir)).toEqual(['values.json']);
 });
 
-test('stored speech keys stay masked without loading any extension', () => {
-	const { dir, mask } = secret_fixture();
-	mkdirSync(dir);
-	const path = join(dir, 'talk.json');
+const providers = {
+	one: { key: 'synthetic-speech-key' },
+	two: { model: 'model-label' },
+};
 
-	const providers = {
-		one: { key: 'synthetic-speech-key' },
-		two: { model: 'model-label' },
-	};
+const keys = {
+	'docker-cloud': 'person:synthetic-docker-token',
+	daytona: 'synthetic-daytona-key',
+	retired: 'synthetic-retired-key',
+};
 
-	const json = JSON.stringify({ enabled: false, providers });
-	writeFileSync(path, json);
-	expect(mask('synthetic-speech-key')).not.toContain(
-		'synthetic-speech-key',
-	);
-	expect(mask('model-label')).toBe('model-label');
-	expect(readFileSync(path, 'utf8')).toBe(json);
-});
+const tokens = {
+	access_token: 'synthetic-access-value',
+	refresh_token: 'synthetic-refresh-value',
+};
 
-test('sandbox keys stay masked without the manager or its providers', () => {
-	const { dir, mask } = secret_fixture();
-	mkdirSync(dir);
-	const path = join(dir, 'sandboxes.json');
+const servers = {
+	local: { tokens, tokensExpireAt: 'invalid' },
+	other: {},
+};
 
-	const keys = {
-		'docker-cloud': 'person:synthetic-docker-token',
-		daytona: 'synthetic-daytona-key',
-		retired: 'synthetic-retired-key',
-	};
+test.each([
+	['talk.json', { enabled: false, providers }, [providers.one.key]],
+	['sandboxes.json', { keys }, Object.values(keys)],
+	['mcp-auth.json', { servers }, Object.values(tokens)],
+] as const)(
+	'stored secrets in %s stay masked without loaded extensions',
+	(name, config, secrets) => {
+		const { dir, mask } = secret_fixture();
+		mkdirSync(dir);
+		const path = join(dir, name);
+		const saved = JSON.stringify(config);
+		writeFileSync(path, saved);
 
-	const json = JSON.stringify({ keys });
-	writeFileSync(path, json);
+		for (const value of secrets)
+			expect(mask(value)).not.toContain(value);
+		expect(mask('model-label')).toBe('model-label');
+		expect(readFileSync(path, 'utf8')).toBe(saved);
+		writeFileSync(path, 'not json');
 
-	for (const value of Object.values(keys))
-		expect(mask(value)).not.toContain(value);
-	expect(readFileSync(path, 'utf8')).toBe(json);
-	writeFileSync(path, 'not json');
-	expect(mask(keys.retired)).toBe(keys.retired);
-});
-
-test('stored OAuth tokens stay masked with no extension, even in an expired or invalid sign-in', () => {
-	const { dir, mask } = secret_fixture();
-	mkdirSync(dir);
-	const path = join(dir, 'mcp-auth.json');
-
-	const tokens = {
-		access_token: 'synthetic-access-value',
-		refresh_token: 'synthetic-refresh-value',
-	};
-
-	const saved = JSON.stringify({
-		servers: {
-			local: { tokens, tokensExpireAt: 'invalid' },
-			other: {},
-		},
-	});
-
-	writeFileSync(path, saved);
-
-	for (const value of Object.values(tokens))
-		expect(mask(value)).not.toContain(value);
-	expect(readFileSync(path, 'utf8')).toBe(saved);
-});
+		for (const value of secrets) expect(mask(value)).toBe(value);
+	},
+);
 
 test('oversized runtime credentials and stored keys stay masked together', async () => {
 	const { store, auth } = secret_fixture();

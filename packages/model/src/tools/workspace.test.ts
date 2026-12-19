@@ -2,15 +2,12 @@ import type { ToolCall } from '@earendil-works/pi-ai';
 import { ToolFailure } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { tool_call } from '../test/tool-reply.ts';
 import { run_change_call } from './change.ts';
 import { run_tool, workspace_tools } from './workspace.ts';
 
-const codemode = (code: string): ToolCall => ({
-	type: 'toolCall',
-	id: 'c1',
-	name: 'codemode',
-	arguments: { code },
-});
+const codemode = (code: string) =>
+	tool_call('c1', 'codemode', { code });
 
 const tools = (
 	run: (code: string) => Promise<string>,
@@ -58,12 +55,8 @@ test('the codemode description says what list returns and notes side effects', (
 	expect(tool?.description).toContain('side effects');
 });
 
-const file_call = (name: string, path: string): ToolCall => ({
-	type: 'toolCall',
-	id: 'f1',
-	name,
-	arguments: { path },
-});
+const file_call = (name: string, path: string) =>
+	tool_call('f1', name, { path });
 
 const failing = (error: Error): WorkspaceTools => ({
 	read: async () => {
@@ -92,15 +85,8 @@ test('file tools pass paging parameters and return the whole page', async () => 
 		},
 	};
 
-	const read = {
-		...file_call('read', path),
-		arguments: { path, offset: 4, limit: 2 },
-	};
-
-	const list = {
-		...file_call('list', '.'),
-		arguments: { limit: 50 },
-	};
+	const read = tool_call('f1', 'read', { path, offset: 4, limit: 2 });
+	const list = tool_call('f1', 'list', { limit: 50 });
 
 	expect(text_of(await run_tool(files, read, signal))).toBe(page);
 	expect(text_of(await run_tool(files, list, signal))).toBe('.: 50');
@@ -144,10 +130,7 @@ test('write_file passes complete paths and UTF-8 contents to the writer', async 
 	const contents = 'é\0'.repeat(100_000);
 
 	const result = await run_change_call(
-		{
-			...file_call('write_file', path),
-			arguments: { path, contents },
-		},
+		tool_call('f1', 'write_file', { path, contents }),
 		async (request) => {
 			expect(request).toEqual({ path, contents });
 

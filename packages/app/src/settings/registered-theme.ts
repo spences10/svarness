@@ -1,8 +1,9 @@
 import {
+	markup_tokens,
+	palette_colors,
 	syntax_tokens,
-	themes,
-	type Theme,
-} from '@svarness/presentation';
+} from '@svarness/domain';
+import { themes, type Theme } from '@svarness/presentation';
 import * as v from 'valibot';
 
 const color = v.exactOptional(
@@ -20,21 +21,7 @@ const palette_schema = v.strictObject({
 		),
 	),
 	base: v.optional(v.string(), themes[0].name),
-	...v.entriesFromList(
-		[
-			'background',
-			'surface',
-			'text',
-			'muted',
-			'accent',
-			'border',
-			'success',
-			'warning',
-			'danger',
-			'user',
-		],
-		color,
-	),
+	...v.entriesFromList(palette_colors, color),
 	syntax: v.optional(
 		v.strictObject(v.entriesFromList(syntax_tokens, color)),
 	),
@@ -71,9 +58,7 @@ const palette_schema = v.strictObject({
 		}),
 	),
 	markup: v.optional(
-		v.strictObject(
-			v.entriesFromList(['link', 'list', 'quote', 'code'], color),
-		),
+		v.strictObject(v.entriesFromList(markup_tokens, color)),
 	),
 });
 

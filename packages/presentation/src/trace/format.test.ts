@@ -1,4 +1,5 @@
 import type { SessionTrace, TraceSpan } from '@svarness/domain';
+import { trace_span } from '@svarness/domain/testing';
 import { live_trace, trace_activity } from './activity.ts';
 import {
 	failure_after,
@@ -8,25 +9,14 @@ import {
 } from './format.ts';
 import { expect, test } from 'vite-plus/test';
 
-const span = (id: number, failed = false): TraceSpan => ({
-	id,
-	kind: 'tool',
-	name: 'read',
-	started_at: id * 10,
-	ended_at: id * 10 + 5,
-	duration_ms: 5,
-	failed,
-	error_text: null,
-	exit_code: null,
-	provider: null,
-	model: null,
-	input_tokens: null,
-	output_tokens: null,
-	cache_read_tokens: null,
-	cache_write_tokens: null,
-	cost_usd: null,
-	child_sessions: [],
-});
+const span = (id: number, failed = false) =>
+	trace_span(id, {
+		name: 'read',
+		started_at: id * 10,
+		ended_at: id * 10 + 5,
+		duration_ms: 5,
+		failed,
+	});
 
 const trace = (...prompts: TraceSpan[][]): SessionTrace => ({
 	session_id: 's',

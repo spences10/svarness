@@ -23,6 +23,7 @@ import type {
 } from '@svarness/domain';
 import type { ExtensionContext } from '@svarness/domain/harness-api';
 import type { ExtensionsInfo } from '@svarness/model';
+import { expand_home } from '@svarness/rules';
 import { homedir } from 'node:os';
 import {
 	basename,
@@ -196,12 +197,7 @@ export class UserSlot {
 	}
 
 	#entry(path: string) {
-		const file = resolve(
-			this.#cwd,
-			path === '~' || path.startsWith('~/')
-				? homedir() + path.slice(1)
-				: path,
-		);
+		const file = resolve(this.#cwd, expand_home(path, homedir()));
 
 		if (this.#named.includes(file))
 			return { file, scope: '-e' as const };

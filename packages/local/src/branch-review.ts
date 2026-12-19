@@ -4,7 +4,12 @@ import {
 	identity_args,
 	placeholder_note,
 } from './git-identity.ts';
-import { git_in, type Git } from './worktree.ts';
+import {
+	git_in,
+	is_agent_branch,
+	ref_exists,
+	type Git,
+} from './worktree.ts';
 
 export type ReviewedBranch = {
 	branch: string;
@@ -15,27 +20,19 @@ export type BranchDone =
 	| { ok: true; text: string }
 	| { ok: false; reason: string };
 
-const agent_branch = /^agents\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-
-async function exists(here: Git, ref: string) {
-	return here('rev-parse', '--verify', '--quiet', ref).then(
-		() => true,
-		() => false,
-	);
-}
-
 async function refusal(here: Git, { branch }: ReviewedBranch) {
-	if (!agent_branch.test(branch))
+	if (!is_agent_branch(branch))
 		return `${branch} is not a branch an agent made.`;
 
-	if (!(await exists(here, `refs/heads/${branch}`)))
+	if (!(await ref_exists(here, `refs/heads/${branch}`)))
 		return `The branch ${branch} is gone.`;
 
 	return undefined;
 }
 
 async function base_of(here: Git, { branch, base }: ReviewedBranch) {
-	if (base && (await exists(here, `${base}^{commit}`))) return base;
+	if (base && (await ref_exists(here, `${base}^{commit}`)))
+		return base;
 
 	return (await here('merge-base', 'HEAD', branch)).trim();
 }
@@ -48,7 +45,7 @@ const some_paths = (paths: string[]) =>
 const split_z = (text: string) => text.split('\0').filter(Boolean);
 
 async function merge_refusal(here: Git, reviewed: ReviewedBranch) {
-	if (await exists(here, 'MERGE_HEAD'))
+	if (await ref_exists(here, 'MERGE_HEAD'))
 		return 'The checkout is in the middle of a merge. Finish or abort it first.';
 
 	const staged = split_z(

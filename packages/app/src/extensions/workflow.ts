@@ -4,11 +4,12 @@ import type {
 	ExtensionCaptureOptions,
 	ExtensionCaptureToken,
 	ExtensionContext,
-	ExtensionReplay,
+	HarnessApi,
 	ExtensionReplayRequest,
 	ExtensionSlashCommand,
 	ExtensionTool,
 } from '@svarness/domain/harness-api';
+import { replay_actions } from '@svarness/domain';
 import { case_name_pattern } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
 import { model_history_text } from '@svarness/observability';
@@ -107,7 +108,9 @@ export function create_workflow(
 	const host = workflow_host(live, session);
 	const perform = evals.session_workflow(host, session.access);
 
-	return (tools: RegisteredTools): ExtensionReplay => ({
+	return (
+		tools: RegisteredTools,
+	): NonNullable<HarnessApi['replay']> => ({
 		bind({ tool, advice, parse, shown }) {
 			const run: ExtensionTool['run'] = async (input, signal) => {
 				signal.throwIfAborted();
@@ -143,6 +146,7 @@ export function create_workflow(
 
 			return tools.bind_replay(tool, advice, run);
 		},
+		actions: replay_actions,
 		case_name_pattern: case_name_pattern.source,
 		get model_history() {
 			const { log } = session;

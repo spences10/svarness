@@ -1,5 +1,8 @@
 import { ToolFailure } from '@svarness/core';
-import { starts_with_parent_segment } from '@svarness/rules';
+import {
+	expand_home,
+	starts_with_parent_segment,
+} from '@svarness/rules';
 import { homedir } from 'node:os';
 import { relative, resolve } from 'node:path';
 
@@ -15,12 +18,7 @@ export function resolve_path(
 			'Expected a path relative to the workspace, absolute, or starting with ~/.',
 		);
 
-	const expanded =
-		path === '~' || path.startsWith('~/')
-			? home + path.slice(1)
-			: path;
-
-	return resolve(root, expanded);
+	return resolve(root, expand_home(path, home));
 }
 
 export function has_control(
@@ -61,6 +59,26 @@ export const missing_error =
 	'Path missing, inaccessible, or not a real file/directory.';
 
 export const file_error = 'Expected a file path.';
+
+export function file_locator(
+	root: string,
+	locate: (
+		path: string,
+		signal: AbortSignal,
+	) => string | Promise<string>,
+) {
+	return async (path: string, signal: AbortSignal) => {
+		const last = path.split('/').at(-1);
+
+		if (!last || last === '.' || last === '..')
+			throw new Error(file_error);
+		const file = await locate(path, signal);
+
+		if (file === root || file === '/') throw new Error(file_error);
+
+		return file;
+	};
+}
 
 export function inside(path: string, root: string) {
 	const rel = relative(root, path);

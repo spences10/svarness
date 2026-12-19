@@ -1,11 +1,10 @@
 import { doc_path, with_absolute_links } from '#lib/docs/links.ts';
 import { absolute_url } from '#lib/site.ts';
+import { parse_doc } from '@svarness/rules';
 import { doc_source, find_doc, published_slugs } from './docs.ts';
 
 export function strip_front_matter(source: string) {
-	const match = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(source);
-
-	return (match ? source.slice(match[0].length) : source).trim();
+	return parse_doc(source).body.trim();
 }
 
 export function doc_markdown(slug: string) {
@@ -25,7 +24,7 @@ export function doc_markdown(slug: string) {
 			strip_front_matter(source),
 			slug,
 			published_slugs,
-		).replace(/^# .*\n+/, ''),
+		).replace(/^# .*(?:\r?\n)+/, ''),
 		'',
 	].join('\n');
 }

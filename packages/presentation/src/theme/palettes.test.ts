@@ -1,8 +1,8 @@
+import { syntax_tokens } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
 	is_light,
 	markup_colors,
-	syntax_tokens,
 	theme_vars,
 	themes,
 } from './palettes.ts';

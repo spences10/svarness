@@ -1,3 +1,4 @@
+import { replay_actions } from '@svarness/domain';
 import type {
 	ExtensionCaptureOptions,
 	ExtensionReplayRequest,
@@ -26,14 +27,6 @@ export type WorkflowHost = {
 	redact(text: string): string;
 };
 
-const actions = [
-	'inspect',
-	'capture',
-	'verify',
-	'preview',
-	'run',
-] as const;
-
 const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const identifier = v.pipe(v.string(), v.regex(case_name_pattern));
 
@@ -43,7 +36,7 @@ const model_id = v.pipe(
 );
 
 const replay_request = v.strictObject({
-	action: v.picklist(actions),
+	action: v.picklist(replay_actions),
 	case_name: v.nullish(identifier),
 	turn: v.nullish(positive),
 	check: v.nullish(argv_schema),
@@ -57,7 +50,10 @@ const replay_request = v.strictObject({
 	save_best: v.nullish(identifier),
 	checkpoint: v.nullish(identifier),
 	record_checkpoints: v.nullish(identifier),
-}) satisfies v.GenericSchema<unknown, ExtensionReplayRequest>;
+} satisfies Record<
+	keyof ExtensionReplayRequest,
+	v.GenericSchema
+>) satisfies v.GenericSchema<unknown, ExtensionReplayRequest>;
 
 async function inventory(dir: string, kind: 'directory' | 'json') {
 	const entries = await readdir(dir, { withFileTypes: true }).catch(

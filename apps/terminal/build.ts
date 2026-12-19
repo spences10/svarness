@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parse_doc } from '@svarness/rules';
 import { build_dashboard, stylesheet } from '@svarness/web/build';
 import {
 	chmod,
@@ -189,22 +190,19 @@ for (const [name, source] of sql.found) {
 	await copyFile(source, join(dist, name));
 }
 
-const unbundled_pages = [
-	'releases.md',
-	'extensions.md',
-	'extension-examples.md',
-];
-
+const docs_source = join(here, '../..', 'docs');
 const docs = join(dist, 'docs');
 
 await mkdir(docs, { recursive: true });
 
-for (const file of await readdir(join(here, '../..', 'docs')))
-	if (file.endsWith('.md') && !unbundled_pages.includes(file))
-		await copyFile(
-			join(here, '../..', 'docs', file),
-			join(docs, file),
-		);
+for (const file of await readdir(docs_source)) {
+	if (!file.endsWith('.md') || file === 'extension-examples.md')
+		continue;
+	const source = join(docs_source, file);
+
+	if (parse_doc(await readFile(source, 'utf8')).description)
+		await copyFile(source, join(docs, file));
+}
 
 const raw_base =
 	'https://raw.githubusercontent.com/spences10/svarness/main/';

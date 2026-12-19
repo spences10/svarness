@@ -1,6 +1,7 @@
 import {
 	max_output_chars,
 	type ChatMessage,
+	type CommandOutcome,
 	type CommandRequest,
 	type CommandResult,
 	type CommandRun,
@@ -103,7 +104,7 @@ export async function run_command({
 	request,
 	bang,
 	signal,
-}: CommandFlow): Promise<{ text: string; is_error: boolean }> {
+}: CommandFlow): Promise<CommandOutcome> {
 	const run = append_command(reply, {
 		...(bang && { bang }),
 		command: request.command,
@@ -144,6 +145,7 @@ export async function run_command({
 		if (signal.aborted) run.status = 'stopped';
 
 		return {
+			exit_code: result.exit_code,
 			text: result_text(run, result),
 			is_error: command_failed(run),
 		};

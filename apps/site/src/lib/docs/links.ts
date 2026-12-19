@@ -1,4 +1,5 @@
 import { site } from '#lib/site.ts';
+import { parse_doc } from '@svarness/rules';
 
 export const docs_folder = 'docs';
 
@@ -16,9 +17,7 @@ export const search_href = (query: string) =>
 export const find_parameter = 'find';
 
 export const has_description = (source: string) =>
-	/^description:\s*\S|^description:\s*\n[ \t]+\S/m.test(
-		/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '',
-	);
+	parse_doc(source).description !== undefined;
 
 function linked_file(url: string, from: string) {
 	if (url.startsWith('#') || URL.canParse(url)) return undefined;

@@ -83,25 +83,18 @@ test('an extension tool image reaches the model, and an oversized one is left ou
 		},
 	};
 
-	const { requests } = await run(
-		[call('shot', { text: 'hi' })],
-		[shot],
-	);
-
-	const [result] = (requests[1]?.messages ?? []).filter(
-		(m) => m.role === 'toolResult',
-	);
+	const {
+		tool_results: [result],
+	} = await run([call('shot', { text: 'hi' })], [shot]);
 
 	expect(result?.content).toEqual([
 		{ type: 'text', text: 'a picture\n[1 image too large to send]' },
 		{ type: 'image', data: 'abc', mimeType: 'image/png' },
 	]);
 
-	const only = await run([call('shot', { text: 'only' })], [shot]);
-
-	const [bare] = (only.requests[1]?.messages ?? []).filter(
-		(m) => m.role === 'toolResult',
-	);
+	const {
+		tool_results: [bare],
+	} = await run([call('shot', { text: 'only' })], [shot]);
 
 	expect(bare?.content[0]).toEqual({
 		type: 'text',

@@ -390,6 +390,13 @@ test('SVARNESS_MODEL=provider/model overrides the saved choice', () => {
 		provider: 'openai',
 		model: 'gpt-x',
 	});
+	expect(env_selection('  openrouter/vendor/model  ')).toEqual({
+		provider: 'openrouter',
+		model: 'vendor/model',
+	});
+	expect(env_selection('openai/gpt x')).toBeUndefined();
+	expect(env_selection('openai/')).toBeUndefined();
+	expect(env_selection('/gpt-x')).toBeUndefined();
 	expect(env_selection('gpt-x')).toBeUndefined();
 	expect(env_selection(undefined)).toBeUndefined();
 });

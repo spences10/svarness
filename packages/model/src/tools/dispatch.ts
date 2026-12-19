@@ -212,9 +212,10 @@ function dispatch(
 	if (on_command && call.name === command_tool_name)
 		return run_command_call(
 			call,
-			(request) => on_command(request, signal),
+			on_command,
+			input,
+			display,
 			on_tool,
-			context,
 		);
 
 	if (context && context_tools.some((t) => t.name === call.name))

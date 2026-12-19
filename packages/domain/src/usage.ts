@@ -19,16 +19,8 @@ export type ToolUsage = {
 	avg_ms: number;
 };
 
-export type AgentUsage = {
+export type AgentUsage = Omit<UsageTotals, 'tool_errors'> & {
 	name: string;
-	turns: number;
-	requests: number;
-	tools: number;
-	input_tokens: number;
-	output_tokens: number;
-	cache_read_tokens: number;
-	cost_usd: number;
-	duration_ms: number;
 	sandbox_ms?: number;
 };
 
@@ -39,11 +31,11 @@ export type UsageSummary = {
 	agents?: AgentUsage[];
 };
 
-export type SideUsage = {
-	kind: string;
-	requests: number;
-	input_tokens: number;
-	output_tokens: number;
-	cache_read_tokens: number;
-	cost_usd: number;
-};
+export type SideUsage = Pick<
+	UsageTotals,
+	| 'requests'
+	| 'input_tokens'
+	| 'output_tokens'
+	| 'cache_read_tokens'
+	| 'cost_usd'
+> & { kind: string };

@@ -1,6 +1,7 @@
 import {
 	max_output_chars,
 	type ChatModel,
+	type CommandOutcome,
 	type CommandRunner,
 	type ReplyInput,
 } from '@svarness/domain';
@@ -45,7 +46,7 @@ function fake_runner() {
 }
 
 function commanding(...commands: string[]) {
-	const results: { text: string; is_error: boolean }[] = [];
+	const results: CommandOutcome[] = [];
 	const inputs: ReplyInput[] = [];
 
 	const model: ChatModel = {
@@ -271,8 +272,16 @@ test('commands run at once and show in the reply', async () => {
 	expect(ran).toEqual(['ls', 'false']);
 	expect(timeouts).toEqual([5000, 5000]);
 	expect(results).toEqual([
-		{ text: 'Exit code 0.\n\nline 1\nline 2\n', is_error: false },
-		{ text: 'Exit code 1.\n\nline 1\nline 2\n', is_error: true },
+		{
+			text: 'Exit code 0.\n\nline 1\nline 2\n',
+			is_error: false,
+			exit_code: 0,
+		},
+		{
+			text: 'Exit code 1.\n\nline 1\nline 2\n',
+			is_error: true,
+			exit_code: 1,
+		},
 	]);
 
 	const reply = chat.messages[1];

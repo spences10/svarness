@@ -1,6 +1,8 @@
 import type {
 	ChatMessage,
+	Compaction,
 	ContextMeter,
+	RequestRecord,
 	TraceSpan,
 } from '@svarness/domain';
 
@@ -33,22 +35,35 @@ export function last_request(
 	return undefined;
 }
 
+export function context_consumption(
+	request: RequestRecord | TraceSpan | undefined,
+	compaction?: Pick<Compaction, 'created_at' | 'tokens_after'>,
+) {
+	const window = request?.context_window;
+	const timestamp = request?.ended_at ?? undefined;
+
+	const estimated =
+		compaction && compaction.created_at >= (timestamp ?? 0);
+
+	return {
+		used: estimated
+			? compaction.tokens_after
+			: request && request_context(request),
+		window: window && window > 0 ? window : undefined,
+		timestamp: estimated ? compaction.created_at : timestamp,
+		estimated,
+	};
+}
+
 export function context_meter(
 	messages: readonly ChatMessage[],
 ): ContextMeter | undefined {
-	const request = last_request(messages);
-	const window = request?.context_window;
+	const { used, window } = context_consumption(
+		last_request(messages),
+		messages.findLast((m) => m.compaction)?.compaction,
+	);
 
-	if (!request || !window || window <= 0) return undefined;
-
-	const compacted = messages.findLast(
-		(m) => m.compaction,
-	)?.compaction;
-
-	const used =
-		compacted && compacted.created_at >= request.ended_at
-			? compacted.tokens_after
-			: request_context(request);
+	if (!window || used === undefined) return undefined;
 
 	return {
 		used,

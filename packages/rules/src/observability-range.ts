@@ -2,12 +2,19 @@ import {
 	observability_ranges,
 	type ObservabilityRange,
 	type ObservabilityRangeName,
+	type ObservabilityTotals,
 } from '@svarness/domain';
 
 export const is_observability_range = (
 	value: string,
 ): value is ObservabilityRangeName =>
 	observability_ranges.some((range) => range === value);
+
+export const is_overview_empty = ({
+	turns,
+	requests,
+	tool_calls,
+}: ObservabilityTotals) => !turns && !requests && !tool_calls;
 
 const range_ms = {
 	'24h': 86_400_000,

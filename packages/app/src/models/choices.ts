@@ -1,3 +1,4 @@
+import { split_model_id } from '@svarness/model';
 import type { Choice } from '../commands/commands.ts';
 import type { ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -102,11 +103,7 @@ export async function provider_options(
 }
 
 export function choose_model(settings: Settings, id: string) {
-	const at = id.indexOf('/');
-	settings.session_model.select({
-		provider: id.slice(0, at),
-		model: id.slice(at + 1),
-	});
+	settings.session_model.select(split_model_id(id) ?? { model: id });
 
 	return `Model · ${id}`;
 }

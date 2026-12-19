@@ -3,6 +3,9 @@ import type { EventColumns } from './columns.ts';
 
 export type Where = { workspace: string; session_id: string };
 
+export const session_key = ({ workspace, session_id }: Where) =>
+	`${workspace}\0${session_id}`;
+
 export type LoggedEvent = Where &
 	EventColumns & {
 		turn_id: string;

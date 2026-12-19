@@ -1,11 +1,8 @@
-import type { Database } from '@svarness/sqlite';
+import { count_rows, type Database } from '@svarness/sqlite';
 
 const day_ms = 24 * 60 * 60 * 1000;
 
-export const event_count = (db: Database) =>
-	db
-		.prepare<{ n: number }, []>('SELECT count(*) AS n FROM events')
-		.get()!.n;
+export const event_count = (db: Database) => count_rows(db, 'events');
 
 export function pruner(
 	db: Database,

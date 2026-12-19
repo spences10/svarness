@@ -28,15 +28,8 @@ export function default_auth_path(
 	return join(base, 'svarness', 'auth.json');
 }
 
-function stat(path: string): Stats | undefined {
-	try {
-		return lstatSync(path);
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-			return undefined;
-		throw error;
-	}
-}
+const stat = (path: string) =>
+	lstatSync(path, { throwIfNoEntry: false });
 
 function check_owner(path: string, stats: Stats, what: string) {
 	if (stats.isSymbolicLink())
@@ -83,20 +76,33 @@ export function secure_auth_file(path: string) {
 	fix_mode(path, file, 0o600);
 }
 
+// A fixed temporary path also locks the read-modify-write operation.
+export function replace_with_temp_lock(
+	path: string,
+	temp: string,
+	contents: () => string,
+) {
+	const fd = openSync(temp, 'wx', 0o600);
+
+	try {
+		try {
+			writeFileSync(fd, contents());
+			fsyncSync(fd);
+		} finally {
+			closeSync(fd);
+		}
+
+		renameSync(temp, path);
+	} catch (error) {
+		rmSync(temp, { force: true });
+		throw error;
+	}
+}
+
 // The caller owns the lock. Never expose a partially written credential set.
 export function replace_private_file(path: string, text: string) {
 	const temp = path + '.' + randomUUID() + '.tmp';
-
-	try {
-		writeFileSync(temp, text, {
-			flag: 'wx',
-			mode: 0o600,
-			flush: true,
-		});
-		renameSync(temp, path);
-	} finally {
-		rmSync(temp, { force: true });
-	}
+	replace_with_temp_lock(path, temp, () => text);
 
 	if (process.platform === 'win32') return;
 	const dir = openSync(dirname(path), 'r');

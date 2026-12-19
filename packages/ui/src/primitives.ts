@@ -1,5 +1,9 @@
 import type { MarkdownNode } from '@svarness/markdown';
-import type { CodeColors, Keystroke } from '@svarness/presentation';
+import type {
+	CodeColors,
+	Keystroke,
+	ThemeColors,
+} from '@svarness/presentation';
 import {
 	getContext,
 	setContext,
@@ -46,6 +50,17 @@ export type BoxProps = {
 	ontextclick?: () => void;
 	children?: Snippet;
 };
+
+export const bordered_frame = (
+	color: string,
+	theme?: ThemeColors,
+): BoxProps => ({
+	border: ['left'],
+	borderColor: color,
+	backgroundColor: theme?.surface,
+	paddingX: 1,
+	flexShrink: 0,
+});
 
 export type TextProps = {
 	fg?: string;

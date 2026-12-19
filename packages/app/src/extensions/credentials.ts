@@ -7,17 +7,10 @@ import { min_known_length } from '@svarness/local';
 import {
 	AuthFileError,
 	read_private_text,
+	replace_with_temp_lock,
 	secure_auth_file,
 	update_private_file,
 } from '@svarness/model/auth-file';
-import {
-	closeSync,
-	fsyncSync,
-	openSync,
-	renameSync,
-	unlinkSync,
-	writeFileSync,
-} from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as v from 'valibot';
@@ -50,13 +43,8 @@ export function private_file(path: string): ExtensionPrivateFile {
 }
 
 const secret_owner = v.pipe(v.string(), v.check(isAbsolute));
-const secret_name = v.pipe(v.string(), v.regex(/\S/));
-
-const secret_value = v.pipe(
-	v.string(),
-	v.regex(/\S/),
-	v.minLength(min_known_length),
-);
+const nonblank = v.pipe(v.string(), v.regex(/\S/));
+const secret_value = v.pipe(nonblank, v.minLength(min_known_length));
 
 type ReadSecrets = Parameters<HarnessApi['register_redactions']>[0];
 
@@ -112,7 +100,7 @@ const secret_entries = v.pipe(
 			v.array(
 				v.strictObject({
 					file: secret_owner,
-					name: secret_name,
+					name: nonblank,
 					value: secret_value,
 				}),
 			),
@@ -121,12 +109,14 @@ const secret_entries = v.pipe(
 	}),
 );
 
+const secret_lock = (path: string) => `${path}.tmp`;
+
 function extension_secret_path(auth_path: string) {
 	const auth = resolve(auth_path);
 	const path = join(dirname(auth), 'extension-secrets.json');
 
 	if (
-		[path, `${path}.tmp`].some(
+		[path, secret_lock(path)].some(
 			(p) => auth.toLowerCase() === p.toLowerCase(),
 		)
 	)
@@ -163,27 +153,15 @@ function replace_secret(
 ) {
 	if (!secrets_exist(path) && value === undefined) return;
 	secure_auth_file(path);
-	const temp = `${path}.tmp`;
-	const fd = openSync(temp, 'wx', 0o600);
+	replace_with_temp_lock(path, secret_lock(path), () => {
+		const entries = read_extension_entries(path).filter(
+			(entry) => entry.file !== file || entry.name !== name,
+		);
 
-	try {
-		try {
-			const entries = read_extension_entries(path).filter(
-				(entry) => entry.file !== file || entry.name !== name,
-			);
+		if (value !== undefined) entries.push({ file, name, value });
 
-			if (value !== undefined) entries.push({ file, name, value });
-			writeFileSync(fd, JSON.stringify({ entries }, null, 2) + '\n');
-			fsyncSync(fd);
-		} finally {
-			closeSync(fd);
-		}
-
-		renameSync(temp, path);
-	} catch (error) {
-		unlinkSync(temp);
-		throw error;
-	}
+		return JSON.stringify({ entries }, null, 2) + '\n';
+	});
 }
 
 export function extension_secrets(
@@ -194,7 +172,7 @@ export function extension_secrets(
 	function checked_path(name: string) {
 		signal.throwIfAborted();
 
-		if (!v.is(secret_owner, file) || !v.is(secret_name, name))
+		if (!v.is(secret_owner, file) || !v.is(nonblank, name))
 			throw new Error(
 				'Expected an extension file and a nonblank secret name.',
 			);
@@ -207,9 +185,7 @@ export function extension_secrets(
 
 		for (let attempt = 0; ; attempt++) {
 			try {
-				replace_secret(path, file, name, value);
-
-				return;
+				return replace_secret(path, file, name, value);
 			} catch (error) {
 				if (
 					!(error instanceof Error) ||

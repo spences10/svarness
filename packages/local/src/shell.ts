@@ -1,5 +1,4 @@
 import type { CommandResult, CommandRunner } from '@svarness/domain';
-import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
@@ -8,18 +7,18 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import which from 'which';
+import { spawn_child } from './child-process.ts';
 
 export const max_command_output = 1_048_576;
 
-const glob = (entry: string) =>
-	new RegExp(
-		'^' +
-			entry
-				.replace(/[\\^$.|+()[\]{}?]/g, '\\$&')
-				.replaceAll('*', '.*') +
-			'$',
-		'i',
-	);
+const glob = (entry: string) => {
+	const pattern = entry
+		.split('*')
+		.map((part) => RegExp.escape(part))
+		.join('.*');
+
+	return new RegExp(`^${pattern}$`, 'i');
+};
 
 export type CommandEnv = Record<string, string>;
 
@@ -107,8 +106,7 @@ function collect_output(
 		on_output?.(chunk);
 	};
 
-	for (const stream of streams)
-		stream.setEncoding('utf8').on('data', append);
+	for (const stream of streams) stream.on('data', append);
 
 	return {
 		exited: () => {
@@ -144,21 +142,12 @@ export async function run_shell(
 ): Promise<CommandResult> {
 	const { signal, timeout_ms, env, on_output } = options;
 	signal.throwIfAborted();
-	const group = process.platform !== 'win32';
 
-	const child = spawn(shell(), ['-c', command], {
-		cwd,
-		env,
-		stdio: ['ignore', 'pipe', 'pipe'],
-		detached: group,
-	});
-
-	const stop = () => {
-		try {
-			if (group && child.pid) process.kill(-child.pid, 'SIGKILL');
-			else child.kill('SIGKILL');
-		} catch {}
-	};
+	const { child, streams, stop, closed } = spawn_child(
+		shell(),
+		['-c', command],
+		{ cwd, env, signal, stop_errors: 'ignore' },
+	);
 
 	let timed_out = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -169,25 +158,10 @@ export async function run_shell(
 			stop();
 		}, timeout_ms);
 
-	signal.addEventListener('abort', stop, { once: true });
+	const output = collect_output(streams, on_output);
+	child.once('exit', output.exited);
 
-	const output = collect_output(
-		[child.stdout, child.stderr],
-		on_output,
-	);
-
-	let exit_code: number | null;
-
-	try {
-		exit_code = await new Promise((resolve, reject) => {
-			child.once('exit', output.exited);
-			child.once('error', reject);
-			child.once('close', resolve);
-		});
-	} finally {
-		clearTimeout(timer);
-		signal.removeEventListener('abort', stop);
-	}
+	const [exit_code] = await closed.finally(() => clearTimeout(timer));
 
 	return { exit_code, timed_out, ...(await output.finish()) };
 }

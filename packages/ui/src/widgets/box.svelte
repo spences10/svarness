@@ -9,18 +9,17 @@
 		git_tone,
 		git_widget_data,
 		path_language,
-		token_style,
 		widget_args_text,
 		widget_file_lines,
 		widget_git_entries,
 		widget_text_lines,
 		widget_tone,
 		type CodeColors,
-		type Segment,
 	} from '@svarness/presentation';
 	import CheckOutput from '../check-output.svelte';
+	import CodeText from '../code-text.svelte';
 	import { directive_data } from '../directives/data.ts';
-	import { get_primitives } from '../primitives.ts';
+	import { bordered_frame, get_primitives } from '../primitives.ts';
 	import { ticker } from '../ticker.ts';
 
 	let {
@@ -101,30 +100,16 @@
 	const file_title = $derived(
 		`${file?.path} · ${file?.lines} ${file?.lines === 1 ? 'line' : 'lines'}`,
 	);
-
-	const clipped = (segments: readonly Segment[], lead: string) =>
-		clip_segments(
-			segments,
-			Math.max(4, room - text_width(lead)),
-			text_width,
-		);
 </script>
 
-<Box
-	border={['left']}
-	borderColor={color}
-	paddingX={1}
-	flexShrink={0}
-	backgroundColor={theme.surface}
->
+<Box {...bordered_frame(color, theme)}>
 	<Box flexDirection="row" flexShrink={0}>
 		<Box flexGrow={1} flexShrink={1}>
 			<Text pre fg={theme.muted}>
-				<Span fg={color}>●</Span>{' '}{live
-					? 'live'
-					: 'ended'}{' · '}<Span bold fg={theme.text}>
+				<Span fg={color}>●</Span>
+				{live ? 'live' : 'ended'} · <Span bold fg={theme.text}>
 					{widget.source}
-				</Span>{head_args ? ' ' + head_args : ''}{' · '}{tail}
+				</Span>{head_args ? ' ' + head_args : ''} · {tail}
 			</Text>
 		</Box>
 		{#if onpin && live}
@@ -155,16 +140,12 @@
 			<Text pre fg={theme.muted} content={file_title} />
 			<Box flexShrink={0}>
 				{#each file_lines.slice(0, widget_file_lines) as row, i (i)}
-					{@const lead = String(i + 1).padStart(gutter) + ' │ '}
-					<Text pre fg={theme.text}>
-						<Span fg={theme.muted}>
-							{lead}
-						</Span>{#each clipped(row, lead) as segment, j (j)}<Span
-								{...token_style(segment.token, theme)}
-							>
-								{segment.text}
-							</Span>{/each}
-					</Text>
+					<CodeText
+						{theme}
+						gutter={String(i + 1).padStart(gutter) + ' │ '}
+						segments={row}
+						width={room}
+					/>
 				{/each}
 			</Box>
 			{#if (file.lines ?? 0) > widget_file_lines}
@@ -189,7 +170,8 @@
 				<Text pre fg={theme.text}>
 					<Span fg={theme[git_tone(entry.status)]}>
 						{entry.status.padEnd(2)}
-					</Span>{' '}{entry.path}
+					</Span>
+					{entry.path}
 				</Text>
 			{/each}
 			{#if git.entries.length > widget_git_entries}

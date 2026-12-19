@@ -1,5 +1,5 @@
 import type { CommandRecord, Telemetry } from '@svarness/domain';
-import type { Database } from '@svarness/sqlite';
+import { count_rows, type Database } from '@svarness/sqlite';
 import { request_values } from './request-values.ts';
 
 function command_store(db: Database) {
@@ -95,20 +95,13 @@ export function turn_store(db: Database) {
 		},
 	);
 
-	const count = (table: string) =>
-		db
-			.prepare<{ n: number }, []>(
-				`SELECT count(*) AS n FROM ${table}`,
-			)
-			.get()!.n;
-
 	return {
 		record: write,
 		forget: drop,
 		counts: () => ({
-			requests: count('model_requests'),
-			tools: count('tool_calls'),
-			commands: count('command_runs'),
+			requests: count_rows(db, 'model_requests'),
+			tools: count_rows(db, 'tool_calls'),
+			commands: count_rows(db, 'command_runs'),
 		}),
 	};
 }

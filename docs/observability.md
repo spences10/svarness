@@ -20,8 +20,9 @@ One row per event:
 
 - `tool_start`: the tool's name and call ID, when it began.
 - `tool_end`: the tool's arguments and result text, its error flag,
-  start and end time. For `run_command` the exit code is read from the
-  `Exit code N.` line the result starts with.
+  start and end time. For `run_command`, the
+  [command runner](../packages/core/src/command-run.ts) supplies the
+  exit code separately from the output.
 - `request`: provider, requested model, responding model when
   reported, stop reason, tokens, context capacity when available, cost
   and error. For visible response text the log can also hold a
@@ -210,9 +211,11 @@ answers 503 when the log cannot be read. The queries are in
 `open_observability` beside `record`, and typed in
 [observability-report.ts](../packages/domain/src/observability-report.ts).
 The terminal and dashboard share the
-[time range calculation](../packages/rules/src/observability-range.ts).
-Events still held in memory (see Writes) are not counted until they
-are written.
+[range and empty overview rules](../packages/rules/src/observability-range.ts).
+A range with only checks or reverts has an empty overview. Overview,
+sessions and daily counts place a turn at `turn_spans.ended_at`. Each
+request and completed tool call counts at its own end time. Events
+still held in memory (see Writes) are not counted until written.
 
 ## Redaction and size
 
@@ -268,6 +271,10 @@ span.
 the chart include the retained runs, even when the timeline is
 filtered. Totals sum completed calls. The chart counts parallel work
 once and shows elapsed time outside recorded calls as unattributed.
+The [timeline](../packages/presentation/src/trace/activity.ts) and
+chart include checks. A check does not extend the
+[run duration](../packages/observability/src/trace.ts). If only a
+check remains in the trace, its row uses the check's own times.
 
 The [session tabs](../apps/web/src/client/trace/records.svelte) keep
 their selection in the URL, for example `#/session?tab=tools`. Turns

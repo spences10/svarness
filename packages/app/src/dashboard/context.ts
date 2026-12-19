@@ -3,7 +3,11 @@ import type {
 	DashboardContext,
 	SessionTrace,
 } from '@svarness/domain';
-import { last_request, request_context } from '@svarness/rules';
+import {
+	context_consumption,
+	last_request,
+	request_context,
+} from '@svarness/rules';
 import { clean_title } from '@svarness/history';
 import {
 	max_error_chars,
@@ -22,29 +26,7 @@ function retained_request(trace: SessionTrace) {
 				s.kind === 'request' && !s.failed && request_context(s) > 0,
 		);
 
-	if (!span || span.ended_at === null) return;
-
-	return {
-		provider: span.provider,
-		model: span.model,
-		used: request_context(span),
-		window: span.context_window,
-		timestamp: span.ended_at,
-	};
-}
-
-function live_request(chat: Pick<Conversation, 'messages'>) {
-	const request = last_request(chat.messages);
-
-	if (!request) return;
-
-	return {
-		provider: request.provider,
-		model: request.model,
-		used: request_context(request),
-		window: request.context_window,
-		timestamp: request.ended_at,
-	};
+	return span?.ended_at === null ? undefined : span;
 }
 
 export function dashboard_context(
@@ -56,7 +38,7 @@ export function dashboard_context(
 ): DashboardContext | undefined {
 	if (!observability) return;
 	const current = selected === id;
-	const live = current ? live_request(chat) : undefined;
+	const live = current ? last_request(chat.messages) : undefined;
 	const trace = live ? undefined : observability.trace(selected);
 	const root = current ? workspace : trace?.workspace;
 
@@ -76,19 +58,10 @@ export function dashboard_context(
 			}
 		: history.prompt_context(root, selected);
 
-	const estimated =
-		compaction && compaction.created_at >= (request?.timestamp ?? 0);
-
-	const used = estimated ? compaction.tokens_after : request?.used;
-
-	const timestamp = estimated
-		? compaction.created_at
-		: request?.timestamp;
-
-	const window =
-		request?.window && request.window > 0
-			? request.window
-			: undefined;
+	const { used, window, timestamp, estimated } = context_consumption(
+		request,
+		compaction,
+	);
 
 	try {
 		const redact =

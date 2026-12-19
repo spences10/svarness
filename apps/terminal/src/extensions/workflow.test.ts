@@ -176,6 +176,7 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 	let descriptor!: ExtensionToolDescriptor;
 	await slot.found.register((api) => {
 		owner = api;
+		expect(api.replay!.actions).toContain('preview');
 		descriptor = api.replay!.bind(replay_binding);
 		expect(descriptor).not.toHaveProperty('run');
 		expect(api.replay).not.toHaveProperty('save_requested_case');

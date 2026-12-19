@@ -1,5 +1,9 @@
 import type { ChatModel } from '@svarness/domain';
-import type { ModelAccess, Selection } from '@svarness/model';
+import {
+	split_model_id,
+	type ModelAccess,
+	type Selection,
+} from '@svarness/model';
 import { thinking_levels } from '../models/catalog.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import type { ModelFor, ReadTools, SandboxPlace } from './ports.ts';
@@ -30,11 +34,13 @@ export function team_models(
 	refresh();
 
 	const resolve = (choice: string, inherited: string) => {
-		const at = choice.indexOf('/');
-		const provider = choice.slice(0, at);
+		const explicit = split_model_id(choice);
 
-		if (at > 0 && access.model(provider, choice.slice(at + 1)))
-			return { provider, model: choice.slice(at + 1) };
+		if (
+			explicit?.provider &&
+			access.model(explicit.provider, explicit.model)
+		)
+			return explicit;
 		const current = inherited || signed_in[0] || '';
 
 		if (access.model(current, choice))

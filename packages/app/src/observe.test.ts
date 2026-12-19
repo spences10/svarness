@@ -1,5 +1,10 @@
 import { Conversation } from '@svarness/core';
-import type { ChatModel, ReplyEvent } from '@svarness/domain';
+import type { ChatModel } from '@svarness/domain';
+import {
+	rows,
+	tool_end,
+	tool_start,
+} from '@svarness/observability/testing';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -8,56 +13,54 @@ import { log_redactor, observe_model } from './observe.ts';
 
 const failing: ChatModel = {
 	async reply({ on_event }) {
-		on_event({
-			type: 'tool_start',
-			call_id: 'c1',
-			name: 'run_command',
-		});
-
-		on_event({
-			type: 'tool_end',
-			call_id: 'c1',
-			name: 'run_command',
-			started_at: 1000,
-			ended_at: 1400,
-			is_error: true,
-			result_bytes: 60,
-			detail: {
-				arguments: JSON.stringify({
-					command: 'pnpm test',
-					token: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
-				}),
-				output: 'Exit code 1.\n\nerror: cannot find module "x"',
-			},
-		});
+		on_event(tool_start('c1', 'run_command'));
+		on_event(
+			tool_end({
+				name: 'run_command',
+				ended_at: 1400,
+				is_error: true,
+				result_bytes: 60,
+				detail: {
+					arguments: JSON.stringify({
+						command: 'pnpm test',
+						token: 'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
+					}),
+					exit_code: 1,
+					output: 'Exit code 1.\n\nerror: cannot find module "x"',
+				},
+			}),
+		);
 		on_event({ type: 'text', delta: 'it failed' });
 	},
 };
 
-test('a failing tool call reaches the events table with its arguments and error text', async () => {
+function observed(model: ChatModel) {
 	const db = open_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: log_redactor(undefined, undefined),
 	});
 
-	const stores = { observability };
-
 	const chat: Conversation = new Conversation({
-		model: observe_model(failing, stores, {
-			workspace: '/w',
-			session: () => 'session-1',
-			messages: () => chat.messages,
-		}),
+		model: observe_model(
+			model,
+			{ observability },
+			{
+				workspace: '/w',
+				session: () => 'session-1',
+				messages: () => chat.messages,
+			},
+		),
 	});
 
+	return { db, chat };
+}
+
+test('a failing tool call reaches the events table with its arguments and error text', async () => {
+	const { db, chat } = observed(failing);
 	await chat.send('run the tests');
 
-	const [row] = db
-		.prepare<Record<string, string | number | null>, []>(
-			'SELECT * FROM tool_spans',
-		)
-		.all();
+	const [row] = rows(db, 'SELECT * FROM tool_spans');
 
 	expect(row).toMatchObject({
 		session_id: 'session-1',
@@ -79,82 +82,36 @@ test('a failing tool call reaches the events table with its arguments and error 
 });
 
 test('turn ordinals follow the user messages', async () => {
-	const db = open_database(':memory:');
-
-	const observability = open_observability(db, {
-		redact: (text) => text,
-	});
-
-	const stores = { observability };
-
-	const chat: Conversation = new Conversation({
-		model: observe_model(failing, stores, {
-			workspace: '/w',
-			session: () => 's',
-			messages: () => chat.messages,
-		}),
-	});
-
+	const { db, chat } = observed(failing);
 	await chat.send('one');
 	await chat.send('two');
 
-	expect(
-		db
-			.prepare<{ turn_ordinal: number }, []>(
-				'SELECT turn_ordinal FROM turn_spans ORDER BY started_at, turn_ordinal',
-			)
-			.all()
-			.map((r) => r.turn_ordinal),
-	).toEqual([0, 1]);
+	const turns = rows(
+		db,
+		'SELECT turn_ordinal FROM turn_spans ORDER BY started_at, turn_ordinal',
+	);
+
+	expect(turns.map((r) => r.turn_ordinal)).toEqual([0, 1]);
 });
 
 test('events after a steering message land under the ordinal telemetry uses', async () => {
-	const db = open_database(':memory:');
-
-	const observability = open_observability(db, {
-		redact: (text) => text,
-	});
-
-	const end = (call_id: string): ReplyEvent => ({
-		type: 'tool_end',
-		call_id,
-		name: 'read',
-		started_at: 1000,
-		ended_at: 1100,
-		is_error: false,
-		result_bytes: 1,
-	});
-
-	const steered: ChatModel = {
+	const { db, chat } = observed({
 		async reply({ on_event, steer }) {
 			await sleep(1);
-			on_event(end('before'));
+			on_event(tool_end({ call_id: 'before' }));
 			steer?.();
-			on_event(end('after'));
+			on_event(tool_end({ call_id: 'after' }));
 		},
-	};
-
-	const chat: Conversation = new Conversation({
-		model: observe_model(
-			steered,
-			{ observability },
-			{
-				workspace: '/w',
-				session: () => 's',
-				messages: () => chat.messages,
-			},
-		),
 	});
 
 	const sending = chat.send('first');
 	chat.enqueue('and this', undefined, 'steer');
 	await sending;
 
-	const events = db
-		.prepare<{ call_id: string; turn_ordinal: number }, []>(
-			'SELECT call_id, turn_ordinal FROM tool_spans ORDER BY sequence',
-		)
-		.all();
+	const events = rows(
+		db,
+		'SELECT call_id, turn_ordinal FROM tool_spans ORDER BY sequence',
+	);
 
 	const filed = (call_id: string) => {
 		const index = chat.messages.findIndex((m) =>

@@ -16,9 +16,32 @@ export const trace_run_status = (run: TraceRun) => ({
 	unfinished: run.spans.some((span) => span.ended_at === null),
 });
 
+// Checks sit outside the turn duration but share its display axis.
+export function trace_extent(runs: readonly TraceRun[]) {
+	let from = Infinity;
+	let to = -Infinity;
+
+	for (const run of runs) {
+		from = Math.min(from, run.started_at);
+		to = Math.max(to, run.ended_at);
+
+		for (const span of run.spans) {
+			if (span.kind !== 'check') continue;
+			from = Math.min(from, span.started_at);
+			to = Math.max(to, span.ended_at ?? span.started_at);
+		}
+	}
+
+	return { from, to };
+}
+
 function trace_coverage(run: TraceRun) {
+	const duration = { request: 0, tool: 0, check: 0 };
+
 	const boundaries = run.spans.flatMap(
-		({ started_at, ended_at, kind }) => {
+		({ started_at, ended_at, kind, duration_ms }) => {
+			duration[kind] += duration_ms ?? 0;
+
 			if (ended_at === null || ended_at <= started_at) return [];
 
 			return [
@@ -28,11 +51,12 @@ function trace_coverage(run: TraceRun) {
 		},
 	);
 
-	const elapsed_ms = Math.max(0, run.ended_at - run.started_at);
+	const { from, to } = trace_extent([run]);
+	const elapsed_ms = Math.max(0, to - from);
 	const active = { request: 0, tool: 0, check: 0 };
 	const covered = { request: 0, tool: 0, check: 0, overlap: 0 };
 	let unattributed_ms = elapsed_ms;
-	let previous = run.started_at;
+	let previous = from;
 
 	for (const { at, kind, delta } of boundaries.sort(
 		(a, b) => a.at - b.at,
@@ -54,6 +78,10 @@ function trace_coverage(run: TraceRun) {
 
 	return {
 		elapsed_ms,
+		model_ms: duration.request,
+		tool_ms: duration.tool,
+		check_ms: duration.check,
+		total: duration.request + duration.tool + duration.check,
 		model_elapsed_ms: covered.request,
 		tool_elapsed_ms: covered.tool,
 		check_elapsed_ms: covered.check,
@@ -90,18 +118,6 @@ export function live_trace(
 export function trace_activity(trace: SessionTrace) {
 	const turns = trace.prompts.flatMap(({ ordinal, runs }) =>
 		runs.map((run, index) => {
-			let model_ms = 0;
-			let tool_ms = 0;
-			let check_ms = 0;
-
-			for (const span of run.spans) {
-				const ms = span.duration_ms ?? 0;
-
-				if (span.kind === 'request') model_ms += ms;
-				else if (span.kind === 'tool') tool_ms += ms;
-				else check_ms += ms;
-			}
-
 			const label =
 				String(ordinal + 1) +
 				(runs.length > 1 ? `.${index + 1}` : '');
@@ -110,10 +126,6 @@ export function trace_activity(trace: SessionTrace) {
 				run,
 				running: run.turn_id === trace.active_turn,
 				label,
-				model_ms,
-				tool_ms,
-				check_ms,
-				total: model_ms + tool_ms + check_ms,
 				...trace_run_status(run),
 				...trace_coverage(run),
 			};
@@ -124,10 +136,9 @@ export function trace_activity(trace: SessionTrace) {
 		run.spans.map((span) => ({ label, span })),
 	);
 
-	const tools = calls.filter(({ span }) => span.kind === 'tool');
-
-	const requests = calls.filter(
-		({ span }) => span.kind === 'request',
+	const { tool: tools = [], request: requests = [] } = Object.groupBy(
+		calls,
+		({ span }) => span.kind,
 	);
 
 	const input = turns.reduce((sum, t) => sum + t.run.input_tokens, 0);

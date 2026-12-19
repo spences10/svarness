@@ -1,5 +1,4 @@
 import {
-	default_observability_range,
 	type ObservabilityDay,
 	type ObservabilityOverview,
 	type ObservabilityRangeName,
@@ -7,40 +6,10 @@ import {
 	type ObservabilityTools,
 } from '@svarness/domain';
 import {
-	observability_views,
-	type ObservabilityViewId,
+	observability_params,
+	type ObservabilityLocation,
 } from '@svarness/presentation';
-import {
-	is_observability_range,
-	observability_range,
-} from '@svarness/rules';
-
-export type ObservabilityLocation = {
-	view: ObservabilityViewId;
-	range: ObservabilityRangeName;
-	search: string;
-	workspace: string;
-};
-
-const prefix = '#/observability';
-
-export function parse_hash(hash: string): ObservabilityLocation {
-	const [path, query = ''] = hash.slice(prefix.length).split('?');
-	const params = new URLSearchParams(query);
-	const view = path.replace(/^\//, '');
-	const range = params.get('range') ?? '';
-
-	return {
-		view:
-			observability_views.find((v) => v.id === view)?.id ??
-			'overview',
-		range: is_observability_range(range)
-			? range
-			: default_observability_range,
-		search: params.get('q') ?? '',
-		workspace: params.get('workspace') ?? '',
-	};
-}
+import { observability_range } from '@svarness/rules';
 
 export type ObservabilityData =
 	| { view: 'overview'; data: ObservabilityOverview }
@@ -51,13 +20,7 @@ export async function load_report(
 	where: ObservabilityLocation,
 	signal: AbortSignal,
 ): Promise<ObservabilityData> {
-	const params = new URLSearchParams({ range: where.range });
-
-	if (where.view === 'sessions') {
-		if (where.search) params.set('q', where.search);
-
-		if (where.workspace) params.set('workspace', where.workspace);
-	}
+	const params = observability_params(where);
 
 	const response = await fetch(
 		`/api/observability/${where.view}?${params}`,

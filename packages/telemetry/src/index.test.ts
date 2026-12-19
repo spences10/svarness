@@ -1,14 +1,24 @@
 import type { Telemetry } from '@svarness/domain';
-import { open_database, type Database } from '@svarness/sqlite';
+import { request_record } from '@svarness/domain/testing';
+import {
+	count_rows,
+	open_database,
+	type Database,
+} from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_telemetry } from './index.ts';
 import { request } from './test/request.ts';
 
-const tool = (n: number, name: string, is_error = false) => ({
+const tool = (
+	n: number,
+	name: string,
+	is_error = false,
+	duration = 100,
+) => ({
 	call_id: `c${n}`,
 	name,
 	started_at: 1000 * n,
-	ended_at: 1000 * n + 100,
+	ended_at: 1000 * n + duration,
 	is_error,
 	result_bytes: 42,
 });
@@ -17,11 +27,6 @@ const first_turn = (): Telemetry => ({
 	requests: [request(1), request(2)],
 	tools: [tool(1, 'read'), tool(2, 'read', true), tool(3, 'list')],
 });
-
-const count = (db: Database, table: string) =>
-	db
-		.prepare<{ n: number }, []>(`SELECT count(*) AS n FROM ${table}`)
-		.get()!.n;
 
 test('record stores rows once per turn and usage() sums them', () => {
 	using db = open_database(':memory:');
@@ -55,6 +60,46 @@ test('record stores rows once per turn and usage() sums them', () => {
 	expect(store.usage('elsewhere').totals.turns).toBe(0);
 });
 
+test('ranks all selected calls before the cutoff and averages by call', () => {
+	using db = open_database(':memory:');
+	const store = open_telemetry(db);
+
+	for (const session of ['parent', 'agent']) {
+		const names = ['a', 'b', 'c', 'd', 'e'];
+
+		const calls = names.flatMap((name) =>
+			[1, 2, 3, 4].map((n) => tool(n, session + name)),
+		);
+
+		const shared =
+			session === 'parent'
+				? [tool(1, 'read'), tool(2, 'read', true)]
+				: [1, 2, 3].map((n) => tool(n, 'read', false, 201));
+
+		store.record('w', session, 0, {
+			requests: [],
+			tools: [...calls, ...shared],
+		});
+	}
+
+	store.record('w', 'other', 0, first_turn());
+	store.record('elsewhere', 'agent', 0, first_turn());
+
+	const { tools, totals } = store.usage('w', ['parent', 'agent']);
+	expect(tools).toHaveLength(5);
+	expect(tools[0]).toEqual({
+		name: 'read',
+		calls: 5,
+		errors: 1,
+		avg_ms: 161,
+	});
+	expect(totals).toMatchObject({
+		turns: 2,
+		tools: 45,
+		tool_errors: 1,
+	});
+});
+
 test('forget drops the telemetry of the given turn and later ones only', () => {
 	using db = open_database(':memory:');
 	const store = open_telemetry(db);
@@ -73,25 +118,14 @@ test('forget drops the telemetry of the given turn and later ones only', () => {
 	expect(store.usage('w', 'other').totals.requests).toBe(1);
 	store.forget('w', 's', 0);
 	expect(store.usage('w', 's').totals.turns).toBe(0);
-	expect(count(db, 'tool_calls')).toBe(0);
+	expect(count_rows(db, 'tool_calls')).toBe(0);
 });
 
 test('a failed request is stored with its generic error', () => {
 	using db = open_database(':memory:');
 	const store = open_telemetry(db);
 	store.record('w', 's', 0, {
-		requests: [
-			{
-				started_at: 1,
-				ended_at: 2,
-				input_tokens: 0,
-				output_tokens: 0,
-				cache_read_tokens: 0,
-				cache_write_tokens: 0,
-				cost_usd: 0,
-				error: 'Request failed.',
-			},
-		],
+		requests: [request_record({ error: 'Request failed.' })],
 		tools: [],
 	});
 	expect(store.usage('w').totals.requests).toBe(1);
@@ -159,7 +193,7 @@ test('commands are stored with status, exit code and timing, and forgotten with 
 		[1, 0, 'make', 'done', null, 10, 20],
 	]);
 	store.forget('w', 's', 1);
-	expect(count(db, 'command_runs')).toBe(2);
+	expect(count_rows(db, 'command_runs')).toBe(2);
 });
 
 test('a version 1 database upgrades to keep commands and matches a fresh one', () => {
@@ -178,7 +212,7 @@ test('a version 1 database upgrades to keep commands and matches a fresh one', (
 		tools: [],
 		commands: [run('ls', 0)],
 	});
-	expect(count(old, 'command_runs')).toBe(1);
+	expect(count_rows(old, 'command_runs')).toBe(1);
 
 	const tables = (db: Database) =>
 		db

@@ -4,7 +4,11 @@ import {
 	create_workspace_ports,
 	run_codemode,
 } from '@svarness/local';
-import { bind_model, type ModelReply } from '@svarness/model';
+import { bind_model } from '@svarness/model';
+import {
+	assistant_message,
+	tool_call,
+} from '@svarness/model/testing';
 import {
 	observe_model,
 	open_observability,
@@ -19,30 +23,6 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
-
-const reply: ModelReply = {
-	role: 'assistant',
-	api: 'openai-responses',
-	provider: 'openai',
-	model: 'test',
-	timestamp: 1,
-	content: [],
-	stopReason: 'stop',
-	usage: {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		totalTokens: 0,
-		cost: {
-			input: 0,
-			output: 0,
-			cacheRead: 0,
-			cacheWrite: 0,
-			total: 0,
-		},
-	},
-};
 
 const session = () => 'script';
 const scope = { workspace: '/w', session, messages: () => [] };
@@ -63,21 +43,13 @@ function script_model(
 	let first = true;
 
 	return bind_model(async () => {
-		if (!first) return reply;
+		if (!first) return assistant_message([], 1);
 		first = false;
 
-		return {
-			...reply,
-			stopReason: 'toolUse',
-			content: [
-				{
-					type: 'toolCall',
-					id: 'outer',
-					name: 'codemode',
-					arguments: { code },
-				},
-			],
-		};
+		return assistant_message(
+			[tool_call('outer', 'codemode', { code })],
+			1,
+		);
 	}, tools);
 }
 

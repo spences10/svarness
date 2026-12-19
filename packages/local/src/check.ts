@@ -1,5 +1,5 @@
 import type { CheckResult } from '@svarness/domain';
-import { spawn } from 'node:child_process';
+import { spawn_child } from './child-process.ts';
 
 export function describe_command(argv: readonly string[]) {
 	return argv
@@ -9,64 +9,43 @@ export function describe_command(argv: readonly string[]) {
 		.join(' ');
 }
 
-export function run_check(
+export async function run_check(
 	cwd: string,
 	argv: readonly string[],
 	signal?: AbortSignal,
 	env?: Readonly<Record<string, string>>,
 ): Promise<CheckResult> {
-	return new Promise((resolve, reject) => {
-		signal?.throwIfAborted();
+	signal?.throwIfAborted();
 
-		if (!argv[0]) throw new Error('No check command supplied.');
-		const group = process.platform !== 'win32';
+	if (!argv[0]) throw new Error('No check command supplied.');
 
-		const child = spawn(argv[0], argv.slice(1), {
-			cwd,
-			...(env && { env: { ...process.env, ...env } }),
-			stdio: ['ignore', 'pipe', 'pipe'],
-			detached: group,
-		});
-
-		const stop = () => {
-			if (!child.pid) return;
-
-			try {
-				if (group) process.kill(-child.pid, 'SIGKILL');
-				else child.kill('SIGKILL');
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code !== 'ESRCH')
-					throw error;
-			}
-		};
-
-		signal?.addEventListener('abort', stop, { once: true });
-
-		let output = '',
-			truncated = false;
-
-		const append = (chunk: string) => {
-			output += chunk;
-
-			if (output.length > 32_768) {
-				output = output.slice(-32_768);
-				truncated = true;
-			}
-		};
-
-		for (const stream of [child.stdout, child.stderr])
-			stream.setEncoding('utf8').on('data', append);
-		child.once('error', reject);
-		child.once('close', (code, killed_by) => {
-			signal?.removeEventListener('abort', stop);
-
-			if (killed_by) append(`\nTerminated by ${killed_by}.`);
-			resolve({
-				command: describe_command(argv),
-				exitCode: code,
-				output:
-					(truncated ? '[earlier output omitted]\n' : '') + output,
-			});
-		});
+	const { streams, closed } = spawn_child(argv[0], argv.slice(1), {
+		cwd,
+		env: env && { ...process.env, ...env },
+		signal,
+		stop_errors: 'report',
 	});
+
+	let output = '',
+		truncated = false;
+
+	const append = (chunk: string) => {
+		output += chunk;
+
+		if (output.length > 32_768) {
+			output = output.slice(-32_768);
+			truncated = true;
+		}
+	};
+
+	for (const stream of streams) stream.on('data', append);
+	const [code, killed_by] = await closed;
+
+	if (killed_by) append(`\nTerminated by ${killed_by}.`);
+
+	return {
+		command: describe_command(argv),
+		exitCode: code,
+		output: (truncated ? '[earlier output omitted]\n' : '') + output,
+	};
 }

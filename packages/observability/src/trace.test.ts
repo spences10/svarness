@@ -4,7 +4,12 @@ import { expect, test } from 'vite-plus/test';
 import { open_observability } from './index.ts';
 import { session_trace, span_detail } from './trace.ts';
 
-const where = { workspace: '/w', session_id: 's1' };
+import {
+	request_event,
+	tool_start as start,
+	tool_end,
+	test_session as where,
+} from './test/tool.ts';
 
 const redact = (text: string) => text;
 
@@ -23,20 +28,17 @@ const request = (
 	started_at: number,
 	ended_at: number,
 	extra: Partial<Extract<ReplyEvent, { type: 'request' }>> = {},
-): ReplyEvent => ({
-	type: 'request',
-	provider: 'openai',
-	model: 'gpt',
-	started_at,
-	ended_at,
-	stop_reason: 'toolUse',
-	input_tokens: 100,
-	output_tokens: 20,
-	cache_read_tokens: 5,
-	cache_write_tokens: 0,
-	cost_usd: 0.01,
-	...extra,
-});
+): ReplyEvent =>
+	request_event(started_at, ended_at, {
+		provider: 'openai',
+		model: 'gpt',
+		stop_reason: 'toolUse',
+		input_tokens: 100,
+		output_tokens: 20,
+		cache_read_tokens: 5,
+		cost_usd: 0.01,
+		...extra,
+	});
 
 const tool = (
 	call_id: string,
@@ -44,23 +46,15 @@ const tool = (
 	started_at: number,
 	ended_at: number,
 	extra: Partial<Extract<ReplyEvent, { type: 'tool_end' }>> = {},
-): ReplyEvent => ({
-	type: 'tool_end',
-	call_id,
-	name,
-	started_at,
-	ended_at,
-	is_error: false,
-	result_bytes: 2,
-	detail: { arguments: `{"call":"${call_id}"}`, output: 'ok' },
-	...extra,
-});
-
-const start = (call_id: string, name: string): ReplyEvent => ({
-	type: 'tool_start',
-	call_id,
-	name,
-});
+): ReplyEvent =>
+	tool_end({
+		call_id,
+		name,
+		started_at,
+		ended_at,
+		detail: { arguments: `{"call":"${call_id}"}`, output: 'ok' },
+		...extra,
+	});
 
 function record_run(
 	store: ReturnType<typeof open>['store'],
@@ -163,6 +157,7 @@ test('marks failed tool calls and requests, with error text and exit code', () =
 				is_error: true,
 				detail: {
 					arguments: '{"command":"false"}',
+					exit_code: 2,
 					output: 'Exit code 2.\nboom',
 				},
 			}),
@@ -314,6 +309,7 @@ test('span_detail returns the arguments, output and record of a span', () => {
 				is_error: true,
 				detail: {
 					arguments: '{"command":"ls"}',
+					exit_code: 1,
 					output: 'Exit code 1.\nnope',
 				},
 			}),

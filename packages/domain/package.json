@@ -5,6 +5,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./harness-api": "./src/harness-api.ts",
-		"./extension-sandbox": "./src/extension-sandbox.ts"
+		"./extension-sandbox": "./src/extension-sandbox.ts",
+		"./testing": "./src/test/observability.ts"
 	}
 }

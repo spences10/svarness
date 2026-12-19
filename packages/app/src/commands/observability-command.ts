@@ -31,6 +31,7 @@ import {
 } from '@svarness/presentation';
 import {
 	is_observability_range,
+	is_overview_empty,
 	observability_range,
 } from '@svarness/rules';
 import type { AppServices } from '../services.ts';
@@ -303,7 +304,6 @@ export function observability_notice(
 	);
 
 	const overview = reports.overview(range);
-	const { totals: t } = overview;
 	const base = services.dashboard_url?.();
 
 	const tools_url =
@@ -315,7 +315,7 @@ export function observability_notice(
 		'heading',
 	);
 
-	if (!t.turns && !t.requests && !t.tool_calls)
+	if (is_overview_empty(overview.totals))
 		return [
 			header,
 			report_row(observability_empty),

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ThemeColors } from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
-	import { get_primitives } from './primitives.ts';
+	import { bordered_frame, get_primitives } from './primitives.ts';
 
 	let {
 		kind,
@@ -30,13 +30,7 @@
 	});
 </script>
 
-<Box
-	flexShrink={0}
-	border={['left']}
-	borderColor={color}
-	paddingX={1}
-	backgroundColor={theme.surface}
->
+<Box {...bordered_frame(color, theme)}>
 	<Text fg={color} bold content={title || label} />
 	{@render children()}
 </Box>

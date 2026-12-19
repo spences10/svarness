@@ -1,9 +1,12 @@
 export {
+	context_consumption,
 	context_meter,
 	last_request,
 	request_context,
 	warn_percent,
 } from './context-meter.ts';
+
+export { parse_doc, published_description } from './docs.ts';
 
 export { apply_edits } from './file-edits.ts';
 
@@ -11,7 +14,12 @@ export { image_mime } from './images.ts';
 
 export {
 	is_observability_range,
+	is_overview_empty,
 	observability_range,
 } from './observability-range.ts';
 
-export { starts_with_parent_segment } from './paths.ts';
+export {
+	expand_home,
+	is_home_path,
+	starts_with_parent_segment,
+} from './paths.ts';

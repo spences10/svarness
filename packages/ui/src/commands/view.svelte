@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import {
-		clip_segments,
 		command_tone,
 		flip,
 		is_open,
@@ -10,20 +9,19 @@
 		output_toggle,
 		source_output,
 		source_rows,
-		token_style,
 		type CodeColors,
-		type SourceRow,
 	} from '@svarness/presentation';
 	import ClickRow from '../click-row.svelte';
+	import CodeText from '../code-text.svelte';
 	import Code from '../code.svelte';
 	import LogText from '../log-text.svelte';
-	import { get_primitives } from '../primitives.ts';
+	import { bordered_frame, get_primitives } from '../primitives.ts';
 	import { reply_parts } from '../reply/parts.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();
 
-	const { Box, Text, Span, text_room, text_width } = get_primitives();
+	const { Box, Text, text_room, text_width } = get_primitives();
 	const parts = reply_parts();
 	const room = text_room();
 	const run = $derived(parts?.command(Number(args.index)));
@@ -40,24 +38,11 @@
 		if (source)
 			return source_rows(run.output, source).slice(tail.hidden);
 	});
-
-	function segments(row: SourceRow) {
-		if (run?.tool) return row.segments;
-		const width = Math.max(4, room() - text_width(row.gutter));
-
-		return clip_segments(row.segments, width, text_width);
-	}
 </script>
 
 {#if run}
 	{@const color = theme[command_tone(run)]}
-	<Box
-		border={['left']}
-		borderColor={color}
-		paddingX={1}
-		flexShrink={0}
-		backgroundColor={theme.surface}
-	>
+	<Box {...bordered_frame(color, theme)}>
 		<ClickRow
 			{theme}
 			{open}
@@ -94,15 +79,12 @@
 				<Box flexShrink={0}>
 					{#if highlighted}
 						{#each highlighted as row, i (i)}
-							<Text fg={theme.text} pre wrap={!!run.tool}>
-								<Span fg={theme.muted}>
-									{row.gutter}
-								</Span>{#each segments(row) as segment, j (j)}<Span
-										{...token_style(segment.token, theme)}
-									>
-										{segment.text}
-									</Span>{/each}
-							</Text>
+							<CodeText
+								{theme}
+								{...row}
+								width={room()}
+								wrap={!!run.tool}
+							/>
 						{/each}
 					{:else}
 						<LogText

@@ -1,38 +1,24 @@
 import { Conversation } from '@svarness/core';
-import type {
-	ChatModel,
-	ReplyEvent,
-	TurnOutcome,
-	WorkspaceWriter,
-} from '@svarness/domain';
+import { memory_writer } from '@svarness/core/testing';
+import type { ChatModel, TurnOutcome } from '@svarness/domain';
 import { open_database, type Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { max_payload_chars, open_observability } from './index.ts';
 import { observe_model } from './observe.ts';
 import { session_trace, span_detail } from './trace.ts';
-
-const where = { workspace: '/w', session_id: 's1' };
+import {
+	request_event,
+	rows,
+	test_session as where,
+} from './test/tool.ts';
 
 const redact = (text: string) => text.replaceAll('sk-live-1', '[x]');
 
-type Row = Record<string, string | number | null>;
-
-const rows = (db: Database, sql: string) =>
-	db.prepare<Row, []>(sql).all();
-
-const request: ReplyEvent = {
-	type: 'request',
-	provider: 'p',
-	model: 'm',
-	started_at: 100,
-	ended_at: 200,
-	stop_reason: 'stop',
+const request = request_event(100, 200, {
 	input_tokens: 1,
 	output_tokens: 1,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
 	cost_usd: 0.1,
-};
+});
 
 const check = (
 	extra: Partial<Extract<TurnOutcome, { type: 'check' }>> = {},
@@ -90,10 +76,7 @@ test('a check is written on the turn it ran after, redacted and capped', () => {
 		}),
 	);
 
-	const [request_row, row] = rows(
-		db,
-		'SELECT * FROM events ORDER BY id',
-	);
+	const [request_row, row] = rows(db);
 
 	expect(row).toMatchObject({
 		type: 'check',
@@ -270,6 +253,8 @@ test('the trace draws a check as a span, red when it failed, and marks a reverte
 		ended_at: 1300,
 	});
 
+	expect(first).toMatchObject({ started_at: 100, ended_at: 200 });
+	expect(trace.ended_at).toBe(1300);
 	expect(first.failures).toBe(1);
 	expect(first.reverted).toBe('undo');
 	expect(trace.failures).toBe(1);
@@ -291,30 +276,6 @@ test('the trace draws a check as a span, red when it failed, and marks a reverte
 
 	expect(span_detail(db, 's1', revert_id)).toBeUndefined();
 });
-
-const files = (): WorkspaceWriter => {
-	const held = new Map([['a.ts', 'zero']]);
-
-	return {
-		async resolve(path) {
-			return { path };
-		},
-		async snapshot(path) {
-			return held.get(path) ?? null;
-		},
-		async write(path, before, after) {
-			if ((held.get(path) ?? null) !== before) return 'stale';
-			held.set(path, after);
-
-			return 'applied';
-		},
-		async remove(path) {
-			held.delete(path);
-
-			return 'applied';
-		},
-	};
-};
 
 test('a conversation records undo and rewind through the observed model', async () => {
 	const db = open_database(':memory:');
@@ -342,7 +303,7 @@ test('a conversation records undo and rewind through the observed model', async 
 				messages: () => chat.messages,
 			},
 		),
-		writer: files(),
+		writer: memory_writer({ 'a.ts': 'zero' }).writer,
 	});
 
 	await chat.send('one');
@@ -350,12 +311,7 @@ test('a conversation records undo and rewind through the observed model', async 
 	await chat.undo();
 	await chat.rewind(0, { files: false });
 
-	expect(
-		rows(
-			db,
-			'SELECT turn_ordinal, check_outcome, reverted FROM turn_spans ORDER BY turn_ordinal',
-		),
-	).toEqual([
+	expect(turns(db)).toEqual([
 		{ turn_ordinal: 0, check_outcome: 'none', reverted: 1 },
 		{ turn_ordinal: 1, check_outcome: 'none', reverted: 1 },
 	]);
@@ -384,17 +340,9 @@ function monday_turn() {
 	const store = open_observability(db, { redact, now: () => clock });
 
 	store.record(where, 0, {
-		type: 'request',
-		provider: 'p',
-		model: 'm',
+		...request,
 		started_at: monday - 4000,
 		ended_at: monday,
-		stop_reason: 'stop',
-		input_tokens: 1,
-		output_tokens: 1,
-		cache_read_tokens: 0,
-		cache_write_tokens: 0,
-		cost_usd: 0.1,
 	});
 	store.end_turn();
 
@@ -465,6 +413,20 @@ test('a check that ends after the last request does not move ended_at', () => {
 			check_outcome: 'failed',
 		},
 	]);
+});
+
+test('a capped trace still shows a check when the request falls outside the cap', () => {
+	const { db, store, run } = open();
+	run(0);
+	store.record_outcome(where, 0, check());
+
+	const trace = session_trace(db, where.session_id, 1);
+	expect(trace.capped).toBe(true);
+	expect(trace.prompts[0].runs[0]).toMatchObject({
+		started_at: 300,
+		ended_at: 1300,
+		spans: [{ kind: 'check' }],
+	});
 });
 
 test('a turn with only a revert left is not in turn_spans, the totals or the trace', () => {

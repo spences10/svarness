@@ -1,10 +1,12 @@
-import type {
-	AssistantMessage,
-	Context,
-} from '@earendil-works/pi-ai';
+import type { Context } from '@earendil-works/pi-ai';
 import { Conversation } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
 import { bind_model, create_agent_source } from '@svarness/model';
+import {
+	assistant_message,
+	model_info,
+	tool_call,
+} from '@svarness/model/testing';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -53,45 +55,12 @@ type Step =
 	| { text: string }
 	| { name: string; args: Record<string, string> };
 
-const model_info = {
-	api: 'openai-responses',
-	provider: 'openai',
-	id: 'test',
-} as const;
-
-const assistant = (step: Step): AssistantMessage => ({
-	role: 'assistant',
-	api: 'openai-responses',
-	provider: 'openai',
-	model: 'test',
-	content:
+const assistant = (step: Step) =>
+	assistant_message(
 		'text' in step
-			? [{ type: 'text', text: step.text }]
-			: [
-					{
-						type: 'toolCall',
-						id: 'call-1',
-						name: step.name,
-						arguments: step.args,
-					},
-				],
-	stopReason: 'text' in step ? 'stop' : 'toolUse',
-	timestamp: 0,
-	usage: {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		totalTokens: 0,
-		cost: {
-			input: 0,
-			output: 0,
-			cacheRead: 0,
-			cacheWrite: 0,
-			total: 0,
-		},
-	},
-});
+			? step.text
+			: [tool_call('call-1', step.name, step.args)],
+	);
 
 async function turn(prompt: string, steps: Step[]) {
 	const slot = load_user_extensions({ auth_path: auth_path(), cwd });

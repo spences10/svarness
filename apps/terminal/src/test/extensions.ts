@@ -1,6 +1,7 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { Conversation } from '@svarness/core';
+import type { ChatModel } from '@svarness/domain';
 import type { ExtensionReplay } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
@@ -50,7 +51,9 @@ export const replay_binding = {
 			: { problem: 'Unknown test action.' },
 } satisfies Parameters<ExtensionReplay['bind']>[0];
 
-export async function live_extension_session() {
+export async function live_extension_session(
+	model: ChatModel = { async reply() {} },
+) {
 	const { cwd } = extension_workspace();
 
 	const opened = open_live_model(
@@ -63,7 +66,6 @@ export async function live_extension_session() {
 	);
 
 	const slot = opened.extensions.user;
-	const model = { async reply() {} };
 	const { chat, stores, session, close } = open_test_session(model);
 	onTestFinished(() => {
 		slot.found.dispose();
@@ -84,7 +86,7 @@ export async function live_extension_session() {
 	};
 	await slot.ready;
 
-	return { slot, services: session.services };
+	return { slot, chat, stores, services: session.services };
 }
 
 export function documented_extension(cwd: string, file: string) {

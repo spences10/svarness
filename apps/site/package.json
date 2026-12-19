@@ -16,7 +16,8 @@
 	},
 	"dependencies": {
 		"@svarness/presentation": "workspace:*",
-		"@svarness/reels": "workspace:*"
+		"@svarness/reels": "workspace:*",
+		"@svarness/rules": "workspace:*"
 	},
 	"devDependencies": {
 		"@fontsource-variable/space-grotesk": "catalog:",

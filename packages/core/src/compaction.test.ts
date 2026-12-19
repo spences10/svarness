@@ -6,8 +6,10 @@ import type {
 	SideRequest,
 	SummarizeInput,
 } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import { context_meter } from '@svarness/rules';
 import { expect, test } from 'vite-plus/test';
+import { last_compaction } from './compaction.ts';
 import { Conversation, sent_messages } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
@@ -36,14 +38,13 @@ function model_with(used: number[]) {
 				await input.on_change?.({ path: 'notes.md', contents: 'hi' });
 			input.on_event({
 				type: 'request',
-				started_at: Date.now(),
-				ended_at: Date.now(),
-				input_tokens: used[turn++] ?? 100,
-				output_tokens: 10,
-				cache_read_tokens: 0,
-				cache_write_tokens: 0,
-				cost_usd: 0,
-				context_window: 1000,
+				...request_record({
+					started_at: Date.now(),
+					ended_at: Date.now(),
+					input_tokens: used[turn++] ?? 100,
+					output_tokens: 10,
+					context_window: 1000,
+				}),
 			});
 		},
 		plan_compaction(input) {
@@ -53,10 +54,7 @@ function model_with(used: number[]) {
 				(m) => m.role === 'user',
 			);
 
-			const from = Math.max(
-				0,
-				input.messages.findLastIndex((m) => m.compaction),
-			);
+			const from = Math.max(0, last_compaction(input.messages));
 
 			if (!input.force && !((input.used ?? 0) > 900))
 				return undefined;
@@ -72,16 +70,7 @@ function model_with(used: number[]) {
 		},
 		async summarize(input) {
 			summaries.push(input);
-			input.record?.({
-				provider: 'fake',
-				started_at: 1,
-				ended_at: 2,
-				input_tokens: 700,
-				output_tokens: 50,
-				cache_read_tokens: 0,
-				cache_write_tokens: 0,
-				cost_usd: 0.01,
-			});
+			input.record?.(request_record({ input_tokens: 700 }));
 
 			return { summary: 'They talked about notes.', tokens: 20 };
 		},
@@ -90,8 +79,8 @@ function model_with(used: number[]) {
 	return { model, inputs, summaries, plans };
 }
 
-async function three_turns(used: number[], enabled = true) {
-	const fake = model_with(used);
+async function three_turns(last = 950, enabled = true) {
+	const fake = model_with([100, 200, last]);
 
 	const chat = new Conversation({
 		model: fake.model,
@@ -111,9 +100,7 @@ async function three_turns(used: number[], enabled = true) {
 }
 
 test('compacts after a turn once the context is nearly full, recorded as a side request', async () => {
-	const { chat, side, summaries } = await three_turns([
-		100, 200, 950,
-	]);
+	const { chat, side, summaries } = await three_turns();
 
 	const at = chat.messages.findIndex((m) => m.compaction);
 
@@ -141,19 +128,19 @@ test('compacts after a turn once the context is nearly full, recorded as a side 
 });
 
 test('not due, or turned off: nothing is compacted and nothing is asked', async () => {
-	const below = await three_turns([100, 200, 300]);
+	const below = await three_turns(300);
 
 	expect(below.chat.messages.some((m) => m.compaction)).toBe(false);
 	expect(below.summaries).toHaveLength(0);
 
-	const off = await three_turns([100, 200, 950], false);
+	const off = await three_turns(950, false);
 
 	expect(off.chat.messages.some((m) => m.compaction)).toBe(false);
 	expect(off.plans).toHaveLength(0);
 });
 
 test('after compaction the model gets the summary, then the turns from the cut', async () => {
-	const { chat, inputs } = await three_turns([100, 200, 950]);
+	const { chat, inputs } = await three_turns();
 
 	await chat.send('four');
 	await idle(chat);
@@ -177,7 +164,7 @@ test('after compaction the model gets the summary, then the turns from the cut',
 });
 
 test('/undo across a compaction tells the model beside the summary', async () => {
-	const { chat } = await three_turns([100, 200, 950]);
+	const { chat } = await three_turns();
 
 	expect((await chat.undo()).reverted).toBe(1);
 	expect(sent_messages(chat.messages)[0].text).toContain(
@@ -186,7 +173,7 @@ test('/undo across a compaction tells the model beside the summary', async () =>
 });
 
 test('rewinding to the turn that carries the compaction drops it', async () => {
-	const { chat } = await three_turns([100, 200, 950]);
+	const { chat } = await three_turns();
 
 	await chat.rewind(2, { files: false });
 
@@ -195,7 +182,7 @@ test('rewinding to the turn that carries the compaction drops it', async () => {
 });
 
 test('a resumed session sends the same summary', async () => {
-	const { chat } = await three_turns([100, 200, 950]);
+	const { chat } = await three_turns();
 	const saved: ChatMessage[] = plain(chat.messages);
 	const fresh = model_with([]);
 	const resumed = new Conversation({ model: fresh.model });
@@ -210,7 +197,7 @@ test('a resumed session sends the same summary', async () => {
 });
 
 test('/compact asks even when the context is not full, and says when there is nothing', async () => {
-	const { chat, summaries } = await three_turns([100, 200, 300]);
+	const { chat, summaries } = await three_turns(300);
 
 	expect(await chat.compact('notes')).toBeDefined();
 	expect(summaries[0].focus).toBe('notes');

@@ -62,7 +62,22 @@ export function git_env() {
 	};
 }
 
+export function ref_exists(here: Git, ref: string) {
+	return here('rev-parse', '--verify', '--quiet', ref).then(
+		() => true,
+		() => false,
+	);
+}
+
+const agent_prefix = 'agents/';
 const name_pattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+export function is_agent_branch(branch: string) {
+	return (
+		branch.startsWith(agent_prefix) &&
+		name_pattern.test(branch.slice(agent_prefix.length))
+	);
+}
 
 export type WorktreeOptions = {
 	folder?: string;
@@ -155,25 +170,16 @@ export async function open_worktree(
 	name: string,
 	options: WorktreeOptions = {},
 ): Promise<Worktree> {
-	if (!name_pattern.test(name))
+	const branch = agent_prefix + name;
+
+	if (!is_agent_branch(branch))
 		throw new Error(
 			`${JSON.stringify(name)} is not a usable agent name for a worktree: start with a letter or digit, then letters, digits, . _ -.`,
 		);
 	const here = git_in(cwd);
 	const { top, head } = await repository_of(here);
-	const branch = `agents/${name}`;
 
-	const exists = await here(
-		'rev-parse',
-		'--verify',
-		'--quiet',
-		`refs/heads/${branch}`,
-	).then(
-		() => true,
-		() => false,
-	);
-
-	if (exists)
+	if (await ref_exists(here, `refs/heads/${branch}`))
 		throw new Error(
 			`The branch ${branch} already exists, kept from an earlier agent.`,
 		);

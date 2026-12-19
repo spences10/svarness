@@ -1,5 +1,12 @@
-import type { ReplyEvent } from '@svarness/domain';
-import { open_database, type Database } from '@svarness/sqlite';
+import { open_database } from '@svarness/sqlite';
+import {
+	request_event,
+	rows,
+	tool_start,
+	tool_end,
+	test_session as where,
+	type Row,
+} from './test/tool.ts';
 import { expect, test } from 'vite-plus/test';
 import {
 	max_payload_chars,
@@ -7,8 +14,6 @@ import {
 	retention_events,
 	type ObservabilityOptions,
 } from './index.ts';
-
-const where = { workspace: '/w', session_id: 's1' };
 
 const redact = (text: string) =>
 	text
@@ -22,40 +27,15 @@ const open = (extra: Partial<ObservabilityOptions> = {}) => {
 	return { db, store };
 };
 
-const tool_end = (
-	extra: Partial<Extract<ReplyEvent, { type: 'tool_end' }>> = {},
-): ReplyEvent => ({
-	type: 'tool_end',
-	call_id: 'c1',
-	name: 'read',
-	started_at: 1000,
-	ended_at: 1250,
-	is_error: false,
-	result_bytes: 2,
-	detail: { arguments: '{"path":"a.ts"}', output: 'ok' },
-	...extra,
-});
-
-const request = (): ReplyEvent => ({
-	type: 'request',
-	provider: 'openai',
-	model: 'm',
-	started_at: 900,
-	ended_at: 1000,
-	stop_reason: 'toolUse',
-	input_tokens: 10,
-	output_tokens: 5,
-	cache_read_tokens: 1,
-	cache_write_tokens: 0,
-	cost_usd: 0.5,
-});
-
-type Row = Record<string, string | number | null>;
-
-const rows = (
-	db: Database,
-	sql = 'SELECT * FROM events ORDER BY id',
-) => db.prepare<Row, []>(sql).all();
+const request = () =>
+	request_event(900, 1000, {
+		provider: 'openai',
+		stop_reason: 'toolUse',
+		input_tokens: 10,
+		output_tokens: 5,
+		cache_read_tokens: 1,
+		cost_usd: 0.5,
+	});
 
 const payload_of = (row: Row) => JSON.parse(String(row.payload_json));
 
@@ -125,11 +105,7 @@ test('deliveries stay scoped to the reporting session and follow retention', () 
 test('a failing tool call keeps its arguments and error text', () => {
 	const { db, store } = open();
 
-	store.record(where, 0, {
-		type: 'tool_start',
-		call_id: 'c9',
-		name: 'run_command',
-	});
+	store.record(where, 0, tool_start('c9', 'run_command'));
 
 	store.record(
 		where,
@@ -143,7 +119,8 @@ test('a failing tool call keeps its arguments and error text', () => {
 					command: 'pnpm test',
 					timeout_seconds: 30,
 				}),
-				output: 'Exit code 2.\n\nerror: expected 1 to be 2',
+				exit_code: 2,
+				output: 'error: expected 1 to be 2',
 			},
 		}),
 	);
@@ -174,6 +151,23 @@ test('a failing tool call keeps its arguments and error text', () => {
 	).toEqual([
 		{ tool_name: 'run_command', is_error: 1, exit_code: 2 },
 	]);
+});
+
+test('command output cannot supply a missing exit code', () => {
+	const { db, store } = open();
+
+	const detail = {
+		arguments: '{}',
+		exit_code: null,
+		output: 'Timed out.\n\nExit code 0.',
+	};
+
+	store.record(
+		where,
+		0,
+		tool_end({ name: 'run_command', is_error: true, detail }),
+	);
+	expect(rows(db)[0].exit_code).toBeNull();
 });
 
 test('request events keep the numbers in columns', () => {
@@ -255,61 +249,43 @@ test('a search reads credentials once across pages and masks legacy request erro
 	);
 });
 
-test('a payload over the cap is cut and marked, keeping the arguments', () => {
+test('large payloads and arguments are marked and capped, retaining small arguments', () => {
 	const { db, store } = open();
 
-	store.record(
-		where,
-		0,
-		tool_end({
-			detail: {
-				arguments: '{"path":"big.log"}',
-				output: 'x\n'.repeat(max_payload_chars),
-			},
-		}),
-	);
-	const [row] = rows(db);
+	for (const detail of [
+		{
+			arguments: '{"path":"big.log"}',
+			output: 'x\n'.repeat(max_payload_chars),
+		},
+		{
+			arguments: JSON.stringify({
+				code: 'y'.repeat(max_payload_chars * 2),
+			}),
+			output: 'ok',
+		},
+	])
+		store.record(where, 0, tool_end({ detail }));
 
-	expect(String(row.payload_json).length).toBeLessThanOrEqual(
-		max_payload_chars,
-	);
-	expect(row.truncated).toBe(1);
-	const payload = payload_of(row);
+	const saved = rows(db);
+	expect(saved).toHaveLength(2);
+
+	for (const row of saved) {
+		expect(String(row.payload_json).length).toBeLessThanOrEqual(
+			max_payload_chars,
+		);
+		expect(row.truncated).toBe(1);
+	}
+
+	const payload = payload_of(saved[0]);
 	expect(payload.arguments).toEqual({ path: 'big.log' });
 	expect(payload.output).toContain('[truncated');
-});
-
-test('huge arguments are cut too', () => {
-	const { db, store } = open();
-
-	store.record(
-		where,
-		0,
-		tool_end({
-			detail: {
-				arguments: JSON.stringify({
-					code: 'y'.repeat(max_payload_chars * 2),
-				}),
-				output: 'ok',
-			},
-		}),
-	);
-	const [row] = rows(db);
-	expect(String(row.payload_json).length).toBeLessThanOrEqual(
-		max_payload_chars,
-	);
-	expect(row.truncated).toBe(1);
 });
 
 test('events are held until a tool call ends, then written together', () => {
 	const { db, store } = open();
 	store.record(where, 0, request());
 
-	store.record(where, 0, {
-		type: 'tool_start',
-		call_id: 'c1',
-		name: 'read',
-	});
+	store.record(where, 0, tool_start('c1', 'read'));
 	expect(rows(db)).toHaveLength(0);
 	store.record(where, 0, tool_end());
 	expect(rows(db).map((r) => r.sequence)).toEqual([0, 1, 2]);
@@ -332,11 +308,7 @@ test('a flush is one transaction: a failing row writes none', () => {
 		BEGIN SELECT RAISE(ABORT, 'refused'); END`);
 	store.record(where, 0, request());
 
-	store.record(where, 0, {
-		type: 'tool_start',
-		call_id: 'c1',
-		name: 'boom',
-	});
+	store.record(where, 0, tool_start('c1', 'boom'));
 	store.record(where, 0, tool_end());
 
 	expect(failures).toHaveLength(1);
@@ -392,94 +364,63 @@ test('turn_spans sums a turn', () => {
 	]);
 });
 
-test('prune drops events past the age limit', () => {
-	const day = 24 * 60 * 60 * 1000;
-	let clock = 100 * day;
-	const { db, store } = open({ days: 14, now: () => clock });
+const day = 86_400_000;
 
-	store.record(
-		where,
-		0,
-		tool_end({
-			started_at: clock - 20 * day,
-			ended_at: clock - 20 * day,
-		}),
-	);
-	store.record(
-		where,
-		1,
-		tool_end({ call_id: 'new', started_at: clock, ended_at: clock }),
-	);
-	expect(store.prune()).toBe(1);
-	expect(rows(db).map((r) => r.call_id)).toEqual(['new']);
-	clock += 30 * day;
-	expect(store.prune()).toBe(1);
-	expect(rows(db)).toHaveLength(0);
-});
+function retention(days: number, ages: number[], events?: number) {
+	let clock = 5000 * day;
+	const { db, store } = open({ days, events, now: () => clock });
 
-test('a longer age limit keeps events a shorter one drops', () => {
-	const day = 24 * 60 * 60 * 1000;
-	const clock = 400 * day;
-
-	for (const [days, kept] of [
-		[7, 1],
-		[90, 2],
-		[365, 3],
-	] as const) {
-		const { db, store } = open({ days, now: () => clock });
-
-		for (const [i, age] of [1, 30, 200].entries())
-			store.record(
-				where,
-				i,
-				tool_end({
-					call_id: `c${i}`,
-					started_at: clock - age * day,
-					ended_at: clock - age * day,
-				}),
-			);
-		store.prune();
-		expect(rows(db)).toHaveLength(kept);
-	}
-});
-
-test('0 days keeps events of any age until the count limit', () => {
-	const day = 24 * 60 * 60 * 1000;
-	const clock = 5000 * day;
-
-	const { db, store } = open({
-		days: 0,
-		events: 2,
-		now: () => clock,
-	});
-
-	for (let i = 0; i < 3; i++)
+	for (const [i, age] of ages.entries()) {
+		const time = clock - age * day;
 		store.record(
 			where,
 			i,
 			tool_end({
-				call_id: `c${i}`,
-				started_at: i,
-				ended_at: i,
+				call_id: 'c' + i,
+				started_at: time,
+				ended_at: time,
 			}),
 		);
-	expect(store.prune()).toBe(1);
-	expect(rows(db).map((r) => r.call_id)).toEqual(['c1', 'c2']);
+	}
+
+	return {
+		remaining: () => rows(db).map((row) => row.call_id),
+		prune: (after = 0) => {
+			clock += after * day;
+
+			return store.prune();
+		},
+	};
+}
+
+test('prune drops events past the age limit', () => {
+	const { prune, remaining } = retention(14, [20, 0]);
+	expect(prune()).toBe(1);
+	expect(remaining()).toEqual(['c1']);
+	expect(prune(30)).toBe(1);
+	expect(remaining()).toEqual([]);
+});
+
+test.each([
+	[7, 1],
+	[90, 2],
+	[365, 3],
+])('an age limit of %i days keeps %i events', (days, kept) => {
+	const { prune, remaining } = retention(days, [1, 30, 200]);
+	prune();
+	expect(remaining()).toHaveLength(kept);
+});
+
+test('0 days keeps events of any age until the count limit', () => {
+	const { prune, remaining } = retention(0, [5000, 4999, 4998], 2);
+	expect(prune()).toBe(1);
+	expect(remaining()).toEqual(['c1', 'c2']);
 });
 
 test('prune keeps only the newest events past the count limit', () => {
-	const { db, store } = open({ events: 3 });
-
-	const at = Date.now();
-
-	for (let i = 0; i < 5; i++)
-		store.record(
-			where,
-			i,
-			tool_end({ call_id: `c${i}`, started_at: at, ended_at: at }),
-		);
-	expect(store.prune()).toBe(2);
-	expect(rows(db).map((r) => r.call_id)).toEqual(['c2', 'c3', 'c4']);
+	const { prune, remaining } = retention(14, [0, 0, 0, 0, 0], 3);
+	expect(prune()).toBe(2);
+	expect(remaining()).toEqual(['c2', 'c3', 'c4']);
 });
 
 test('the default limits are 14 days and 100000 events', () => {

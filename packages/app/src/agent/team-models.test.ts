@@ -27,7 +27,7 @@ function make() {
 				{ provider: 'openai', source: 'stored', type: 'api_key' },
 			],
 			model: (provider, id) =>
-				(provider === 'openai' && id === 'big') ||
+				(provider === 'openai' && ['big', 'org/big'].includes(id)) ||
 				(provider === 'other' && id === 'x')
 					? { provider, id, name: id, thinking: [] }
 					: undefined,
@@ -60,6 +60,16 @@ test('agents keep their inherited or explicit model and thinking after a coordin
 	]);
 });
 
+test('a slash can belong to the model ID on the first signed-in provider', async () => {
+	const { models, settings } = make();
+	settings.provider = '';
+	await until(() => models.describe().includes('(openai)'));
+
+	expect(
+		models.model_for({ name: 'a', model: 'org/big' }).selection,
+	).toMatchObject({ provider: 'openai', model: 'org/big' });
+});
+
 test('only signed-in providers, known models and levels are accepted', async () => {
 	const { models } = make();
 
@@ -70,6 +80,9 @@ test('only signed-in providers, known models and levels are accepted', async () 
 	expect(() =>
 		models.model_for({ name: 'a', model: 'nope' }),
 	).toThrow('No model nope');
+	expect(() =>
+		models.model_for({ name: 'a', model: ' openai/big ' }),
+	).toThrow('No model');
 	expect(() =>
 		models.model_for({ name: 'a', thinking: 'lots' }),
 	).toThrow('No thinking level lots');

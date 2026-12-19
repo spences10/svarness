@@ -34,6 +34,7 @@ function fixture() {
 			result_bytes: 20,
 			detail: {
 				arguments: '{"command":"private shell command"}',
+				exit_code: name === 'run_command' ? code : null,
 				output: `Exit code ${code}.\nprivate output`,
 			},
 		}),

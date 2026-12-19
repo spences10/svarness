@@ -5,7 +5,12 @@ import {
 	writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, expect, test } from 'vite-plus/test';
+import {
+	beforeEach,
+	expect,
+	onTestFinished,
+	test,
+} from 'vite-plus/test';
 import {
 	merge_branch,
 	open_worktree,
@@ -23,18 +28,20 @@ beforeEach(() => {
 	}));
 });
 
-async function agent_branch(name = 'x') {
-	const tree = await open_worktree(repo, name, { folder: data });
+async function agent_branch() {
+	const tree = await open_worktree(repo, 'x', { folder: data });
 
 	writeFileSync(join(tree.root, 'a.txt'), 'one\nTWO\nthree\n');
 	writeFileSync(join(tree.root, 'c.txt'), 'new\n');
-	const result = await tree.close();
 
-	return { branch: result.branch, base: result.base };
+	return tree.close();
 }
 
 const read = (name: string) => readFileSync(join(repo, name), 'utf8');
 const head = () => git(repo, 'rev-parse', 'HEAD').trim();
+
+const branch_tip = (branch: string) =>
+	git(repo, 'rev-parse', '--verify', `refs/heads/${branch}^{commit}`);
 
 test('a clean merge brings the branch in and keeps it', async () => {
 	const reviewed = await agent_branch();
@@ -68,7 +75,7 @@ test('a conflict leaves the checkout and the branch as they were', async () => {
 	git(repo, 'commit', '-qam', 'conflicting');
 	writeFileSync(join(repo, 'b.txt'), 'unrelated edit\n');
 	const before = head();
-	const tip = git(repo, 'rev-parse', reviewed.branch);
+	const tip = branch_tip(reviewed.branch);
 	const outcome = await merge_branch(repo, reviewed);
 
 	expect(outcome.ok).toBe(false);
@@ -81,44 +88,27 @@ test('a conflict leaves the checkout and the branch as they were', async () => {
 	expect(head()).toBe(before);
 	expect(read('a.txt')).toBe('one\nOTHER\nthree\n');
 	expect(read('b.txt')).toBe('unrelated edit\n');
-	expect(git(repo, 'rev-parse', reviewed.branch)).toBe(tip);
+	expect(branch_tip(reviewed.branch)).toBe(tip);
 	expect(git(repo, 'status', '--porcelain')).toBe(' M b.txt\n');
 	expect(() =>
 		git(repo, 'rev-parse', '-q', '--verify', 'MERGE_HEAD'),
 	).toThrow();
 });
 
-test('uncommitted changes to a file the branch changes refuse the merge', async () => {
+test.each([
+	['modified', 'a.txt'],
+	['untracked', 'c.txt'],
+])('merge refuses to overwrite the %s file %s', async (_, file) => {
 	const reviewed = await agent_branch();
+	const tip = branch_tip(reviewed.branch);
+	writeFileSync(join(repo, file), 'mine\n');
 
-	writeFileSync(join(repo, 'a.txt'), 'mine\n');
-	const outcome = await merge_branch(repo, reviewed);
-
-	expect(outcome.ok).toBe(false);
-
-	if (!outcome.ok) expect(outcome.reason).toContain('a.txt');
-	expect(read('a.txt')).toBe('mine\n');
-	expect(() =>
-		git(
-			repo,
-			'rev-parse',
-			'--verify',
-			'--quiet',
-			'refs/heads/agents/x^{commit}',
-		),
-	).not.toThrow();
-});
-
-test('an untracked file the branch would create refuses the merge', async () => {
-	const reviewed = await agent_branch();
-
-	writeFileSync(join(repo, 'c.txt'), 'mine\n');
-	const outcome = await merge_branch(repo, reviewed);
-
-	expect(outcome.ok).toBe(false);
-
-	if (!outcome.ok) expect(outcome.reason).toContain('c.txt');
-	expect(read('c.txt')).toBe('mine\n');
+	expect(await merge_branch(repo, reviewed)).toEqual({
+		ok: false,
+		reason: expect.stringContaining(file),
+	});
+	expect(read(file)).toBe('mine\n');
+	expect(branch_tip(reviewed.branch)).toBe(tip);
 });
 
 test('uncommitted changes elsewhere do not stop the merge', async () => {
@@ -144,13 +134,17 @@ test('staged changes refuse the merge', async () => {
 	if (!outcome.ok) expect(outcome.reason).toContain('staged');
 });
 
-test('only an agent branch is merged or published', async () => {
-	for (const act of [merge_branch, publish_branch]) {
-		const outcome = await act(repo, { branch: 'main' });
-
-		expect(outcome.ok).toBe(false);
-	}
-});
+test.each(['main', 'agents/nested/name'])(
+	'neither merges nor publishes %s as an agent branch',
+	async (branch) => {
+		for (const act of [merge_branch, publish_branch]) {
+			expect(await act(repo, { branch })).toEqual({
+				ok: false,
+				reason: `${branch} is not a branch an agent made.`,
+			});
+		}
+	},
+);
 
 function with_remote(answer: string) {
 	const remote = join(data, 'remote.git');
@@ -167,26 +161,23 @@ function with_remote(answer: string) {
 
 	process.env.PATH = `${bin}:${path}`;
 
-	return {
-		pushed: () => git(remote, 'branch', '--list', 'agents/*').trim(),
-		done: () => (process.env.PATH = path),
-	};
+	onTestFinished(() => {
+		process.env.PATH = path;
+	});
+
+	return () => git(remote, 'branch', '--list', 'agents/*').trim();
 }
 
 test('publishing pushes the branch and opens a pull request', async () => {
 	const reviewed = await agent_branch();
-	const remote = with_remote('echo https://example.test/pr/1');
+	const pushed = with_remote('echo https://example.test/pr/1');
 
-	try {
-		expect(await publish_branch(repo, reviewed)).toEqual({
-			ok: true,
-			text: 'https://example.test/pr/1',
-		});
-		expect(remote.pushed()).toBe('agents/x');
-		expect(read('a.txt')).toBe('one\ntwo\nthree\n');
-	} finally {
-		remote.done();
-	}
+	expect(await publish_branch(repo, reviewed)).toEqual({
+		ok: true,
+		text: 'https://example.test/pr/1',
+	});
+	expect(pushed()).toBe('agents/x');
+	expect(read('a.txt')).toBe('one\ntwo\nthree\n');
 });
 
 test('nothing is pushed when gh cannot reach the repository, or no remote is followed', async () => {
@@ -197,17 +188,13 @@ test('nothing is pushed when gh cannot reach the repository, or no remote is fol
 		reason: 'The current branch follows no remote.',
 	});
 
-	const remote = with_remote('echo not signed in >&2; exit 1');
+	const pushed = with_remote('echo not signed in >&2; exit 1');
 
-	try {
-		expect(await publish_branch(repo, reviewed)).toEqual({
-			ok: false,
-			reason: 'not signed in',
-		});
-		expect(remote.pushed()).toBe('');
-	} finally {
-		remote.done();
-	}
+	expect(await publish_branch(repo, reviewed)).toEqual({
+		ok: false,
+		reason: 'not signed in',
+	});
+	expect(pushed()).toBe('');
 });
 
 test('a branch that is gone is refused', async () => {
