@@ -1,3 +1,4 @@
+import { tick } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import { Questions, type Answer } from './questions.ts';
 
@@ -9,9 +10,6 @@ const spec = (question: string) => ({
 	multiple: false,
 	free_text: false,
 });
-
-const settled = () =>
-	new Promise((resolve) => setTimeout(resolve, 0));
 
 test('masked answers cannot be sent to a review screen', () => {
 	const questions = new Questions();
@@ -35,7 +33,7 @@ test('ask_in_turn waits behind the question that is waiting, in the order asked'
 	const second = questions.ask_in_turn(spec('two'), live().signal);
 	const third = questions.ask_in_turn(spec('three'), live().signal);
 
-	await settled();
+	await tick();
 	expect(questions.pending?.items[0].question).toBe('one');
 	expect(() => questions.ask(spec('four'), live().signal)).toThrow(
 		'Another question',
@@ -45,11 +43,11 @@ test('ask_in_turn waits behind the question that is waiting, in the order asked'
 
 	questions.answer(questions.pending!.id, yes);
 	expect(await first).toEqual(yes);
-	await settled();
+	await tick();
 	expect(questions.pending?.items[0].question).toBe('two');
 	questions.answer(questions.pending!.id, { kind: 'dismissed' });
 	expect(await second).toEqual({ kind: 'dismissed' });
-	await settled();
+	await tick();
 	expect(questions.pending?.items[0].question).toBe('three');
 	questions.answer(questions.pending!.id, yes);
 	expect(await third).toEqual(yes);
@@ -62,7 +60,7 @@ test('ask_in_turn stopped while it waits its turn is never put', async () => {
 	const first = questions.ask(spec('one'), live().signal);
 	const second = questions.ask_in_turn(spec('two'), turn.signal);
 
-	await settled();
+	await tick();
 	turn.abort();
 	expect(await second).toEqual({ kind: 'stopped' });
 	expect(questions.pending?.items[0].question).toBe('one');

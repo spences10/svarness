@@ -1,12 +1,7 @@
 import { loaded_skills } from '@svarness/core';
 import { create_agent_source } from '@svarness/model';
-import {
-	mkdirSync,
-	mkdtempSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { Settings } from '../settings/settings.svelte.ts';
@@ -14,10 +9,7 @@ import { open_test_session } from '../test/session.ts';
 import { run_command } from './run.ts';
 
 function project() {
-	const home = mkdtempSync(join(tmpdir(), 'skill-invocation-'));
-	onTestFinished(() =>
-		rmSync(home, { recursive: true, force: true }),
-	);
+	const home = temp_folder('skill-invocation-');
 	const cwd = join(home, 'a&b');
 	const dir = join(cwd, '.agents', 'skills', 'review');
 	mkdirSync(dir, { recursive: true });

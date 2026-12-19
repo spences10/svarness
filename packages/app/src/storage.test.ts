@@ -1,8 +1,8 @@
-import { request_record } from '@svarness/domain/testing';
 import type { ChatMessage, Telemetry } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import { open_database, type Database } from '@svarness/sqlite';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_session_stores } from './open-stores.ts';
@@ -231,8 +231,7 @@ test('failed deletion rolls back telemetry too, and only startup swallows the er
 });
 
 test('the report counts each kind and compacting makes the file smaller', () => {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-storage-'));
-	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+	const dir = temp_folder('svarness-storage-');
 	const file = join(dir, 'state.db');
 	using db = open_database(file);
 	const stores = stores_for(db);

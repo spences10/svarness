@@ -8,14 +8,13 @@ import type {
 } from '@svarness/domain';
 import { request_record } from '@svarness/domain/testing';
 import { context_meter } from '@svarness/rules';
+import { tick } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import { last_compaction } from './compaction.ts';
 import { Conversation, sent_messages } from './index.ts';
 import { memory_writer } from './test/memory-writer.ts';
 
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function idle(chat: Conversation) {
 	for (let i = 0; i < 10; i++) await tick();

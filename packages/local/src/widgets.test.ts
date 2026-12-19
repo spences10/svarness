@@ -1,16 +1,9 @@
 import { Widget } from '@svarness/core';
 import type { WidgetSource, WidgetValue } from '@svarness/domain';
-import { until } from '@svarness/test-support';
+import { temp_folder, until } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
-import {
-	mkdir,
-	mkdtemp,
-	rm,
-	symlink,
-	unlink,
-	writeFile,
-} from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { mkdir, symlink, unlink, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
@@ -26,7 +19,7 @@ let tools: Awaited<ReturnType<typeof create_workspace_tools>>;
 let running: Widget[] = [];
 
 beforeEach(async () => {
-	folder = await mkdtemp(join(tmpdir(), 'svarness-widgets-'));
+	folder = temp_folder('svarness-widgets-');
 	root = join(folder, 'workspace');
 	await mkdir(root);
 	tools = await create_workspace_tools(root);
@@ -35,7 +28,6 @@ beforeEach(async () => {
 afterEach(async () => {
 	for (const widget of running) widget.stop();
 	running = [];
-	await rm(folder, { recursive: true, force: true });
 });
 
 function source(name: string): WidgetSource {

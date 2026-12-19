@@ -1,6 +1,7 @@
-import { Questions } from './questions.ts';
 import type { SavedTrust, TrustStore } from '@svarness/model';
+import { tick } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
+import { Questions } from './questions.ts';
 import { ProjectTrust, trust_command } from './trust.ts';
 
 function memory_store(saved: Record<string, boolean> = {}) {
@@ -68,8 +69,6 @@ function other_question(questions: Questions) {
 	);
 }
 
-const settled = () => new Promise((r) => setTimeout(r, 0));
-
 test('the setting decides when nothing is saved; a saved decision wins', () => {
 	expect(trust_with().trust.trusted()).toBeUndefined();
 	expect(trust_with({ setting: 'always' }).trust.trusted()).toBe(
@@ -112,7 +111,7 @@ test('asks once when undecided; the answer is saved and announced', async () => 
 
 	trust.ask('x adds servers.');
 	answer(questions, 'Trust the parent');
-	await settled();
+	await tick();
 
 	expect(trust.trusted()).toBe(true);
 	expect(store.data).toEqual({ '/code': true });
@@ -127,7 +126,7 @@ test('a dismissed question is not trusted for this session and not saved', async
 
 	trust.ask();
 	questions.answer(questions.pending!.id, { kind: 'dismissed' });
-	await settled();
+	await tick();
 
 	expect(trust.trusted()).toBe(false);
 	expect(store.data).toEqual({});
@@ -216,7 +215,7 @@ test('/trust asks again even when decided, and waits for another question', asyn
 		'This folder is trusted (saved for /code/app). Choose in the question below.',
 	);
 	answer(questions, 'Do not trust');
-	await settled();
+	await tick();
 	expect(store.data).toEqual({ '/code/app': false });
 	expect(trust.trusted()).toBe(false);
 

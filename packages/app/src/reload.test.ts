@@ -1,3 +1,4 @@
+import { tick } from '@svarness/test-support';
 import { describe, expect, test } from 'vite-plus/test';
 import {
 	capture_reload,
@@ -29,8 +30,6 @@ function fake_renderer() {
 	};
 }
 
-const flush = () => new Promise<void>((end) => setTimeout(end, 0));
-
 function reload_asked() {
 	const result = reload_command({
 		current_session: () => 'session-1',
@@ -56,7 +55,7 @@ describe('/reload stops the app it is in', () => {
 		const stopping = until_stopped(renderer);
 
 		reload_asked();
-		await flush();
+		await tick();
 
 		expect(await stopping).toBe('reload');
 		expect(renderer.isDestroyed).toBe(false);
