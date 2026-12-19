@@ -1,4 +1,5 @@
 import type { Settings } from '../settings/settings.svelte.ts';
+import { message } from './commands.ts';
 
 export function suggest_command(args: string, settings: Settings) {
 	const wanted = args.trim().toLowerCase();
@@ -8,11 +9,9 @@ export function suggest_command(args: string, settings: Settings) {
 
 	if (wanted) settings.set('suggest', wanted);
 
-	return {
-		kind: 'message' as const,
-		text:
-			settings.suggest === 'on'
-				? 'Next-prompt suggestion on · one extra request per turn. /suggest off stops it.'
-				: 'Next-prompt suggestion off.',
-	};
+	return message(
+		settings.suggest === 'on'
+			? 'Next-prompt suggestion on · one extra request per turn. /suggest off stops it.'
+			: 'Next-prompt suggestion off.',
+	);
 }

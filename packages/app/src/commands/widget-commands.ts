@@ -5,6 +5,7 @@ import {
 } from '@svarness/core';
 import { no_live_widgets_text } from '@svarness/presentation';
 import { parse_watch } from '../widgets/watch-completion.ts';
+import { message } from './commands.ts';
 
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
 	if (w.pinned) return ' · pinned';
@@ -13,9 +14,8 @@ const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
 };
 
 export function widgets_command(chat: Conversation) {
-	return {
-		kind: 'message' as const,
-		text: chat.widgets.length
+	return message(
+		chat.widgets.length
 			? chat.widgets
 					.map(
 						(w) =>
@@ -23,7 +23,7 @@ export function widgets_command(chat: Conversation) {
 					)
 					.join('\n')
 			: no_live_widgets_text,
-	};
+	);
 }
 
 function widget_id(args: string, usage: string) {
@@ -42,17 +42,16 @@ export function pin_command(args: string, chat: Conversation) {
 
 	if (!chat.pin(id)) throw new Error(no_live_widget_text(id));
 
-	return { kind: 'message' as const, text: `Pinned widget ${id}.` };
+	return message(`Pinned widget ${id}.`);
 }
 
 export function watch_command(args: string, chat: Conversation) {
 	const { source, args: values } = parse_watch(args, chat.sources);
 	const widget = chat.watch(source, values);
 
-	return {
-		kind: 'message' as const,
-		text: `Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
-	};
+	return message(
+		`Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
+	);
 }
 
 export function unwatch_command(args: string, chat: Conversation) {
@@ -65,5 +64,5 @@ export function unwatch_command(args: string, chat: Conversation) {
 
 	if (!chat.unwatch(id)) throw new Error(no_live_widget_text(id));
 
-	return { kind: 'message' as const, text: `Stopped widget ${id}.` };
+	return message(`Stopped widget ${id}.`);
 }

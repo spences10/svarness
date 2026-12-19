@@ -1,7 +1,8 @@
 import { model_options } from '../models/choices.ts';
 import { pick_titles } from '../pick-panel/pick-titles.ts';
-import type { Settings } from '../settings/settings.svelte.ts';
 import type { ModelServices } from '../services.ts';
+import type { Settings } from '../settings/settings.svelte.ts';
+import { message } from './commands.ts';
 
 const no_provider =
 	'No provider is set up. /login adds an API key or sign-in, or set the provider’s API key environment variable, e.g. OPENAI_API_KEY.';
@@ -21,10 +22,7 @@ export async function model_command(
 	const access = need(models);
 
 	if (args === 'default')
-		return {
-			kind: 'message' as const,
-			text: settings.session_model.save_default(),
-		};
+		return message(settings.session_model.save_default());
 
 	if (args)
 		throw new Error(
@@ -39,7 +37,7 @@ export async function model_command(
 				title: pick_titles.model,
 				options,
 			}
-		: { kind: 'message' as const, text: no_provider };
+		: message(no_provider);
 }
 
 export function login_command(models?: ModelServices) {
@@ -72,18 +70,16 @@ export async function logout_command(
 					title: pick_titles.logout,
 					options,
 				}
-			: {
-					kind: 'message' as const,
-					text: 'No stored credentials. Environment keys are not stored here; unset them in your shell.',
-				};
+			: message(
+					'No stored credentials. Environment keys are not stored here; unset them in your shell.',
+				);
 	}
 
 	if (!stored.includes(id))
 		throw new Error(`No stored credentials for ${id}.`);
 	await m.logout(id);
 
-	return {
-		kind: 'message' as const,
-		text: `Removed the stored ${m.provider_name(id)} credentials from ${m.auth_path}.`,
-	};
+	return message(
+		`Removed the stored ${m.provider_name(id)} credentials from ${m.auth_path}.`,
+	);
 }

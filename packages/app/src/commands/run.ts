@@ -7,7 +7,12 @@ import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { trust_command } from '../trust.ts';
 import { usage_notice } from '../usage-text.ts';
-import { command_of, tools_help, type Choice } from './commands.ts';
+import {
+	command_of,
+	message,
+	tools_help,
+	type Choice,
+} from './commands.ts';
 import { observability_command } from './observability-command.ts';
 import {
 	login_command,
@@ -53,9 +58,6 @@ export type SlashResult =
 			title: string;
 			options: Choice[];
 	  };
-
-const message = (text: NoticeContent) =>
-	({ kind: 'message', text }) as const;
 
 type CommandExtensions = {
 	readonly commands: readonly Choice[];
