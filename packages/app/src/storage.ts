@@ -1,21 +1,22 @@
 import {
-	compact_database,
-	database_bytes,
-	type Database,
-	type DatabaseLocation,
-} from '@svarness/sqlite';
-import {
 	expired_sessions,
 	history_counts,
 	trim_undo_data,
 	type SessionRef,
 } from '@svarness/history';
+import {
+	compact_database,
+	database_bytes,
+	type Database,
+	type DatabaseLocation,
+} from '@svarness/sqlite';
 import type { SessionStores } from './session/services.svelte.ts';
 
 export type StorageReport = {
 	location: DatabaseLocation;
 	bytes: number;
-	rows: { label: string; count: number }[];
+	history: { label: string; value: number }[];
+	activity: { label: string; value: number }[];
 };
 
 export type StorageServices = {
@@ -36,20 +37,22 @@ export function storage_services(
 			return {
 				location,
 				bytes: database_bytes(db),
-				rows: [
-					{ label: 'Sessions', count: history.sessions },
-					{ label: 'Turns', count: history.turns },
-					{ label: 'Messages', count: history.messages },
+				history: [
+					{ label: 'Sessions', value: history.sessions },
+					{ label: 'Turns', value: history.turns },
+					{ label: 'Messages', value: history.messages },
+				],
+				activity: [
 					{
 						label: 'Observability events',
-						count: stores.observability?.event_total() ?? 0,
+						value: stores.observability?.event_total() ?? 0,
 					},
-					{ label: 'Model requests', count: telemetry.requests },
-					{ label: 'Tool calls', count: telemetry.tools },
-					{ label: 'Commands run', count: telemetry.commands },
+					{ label: 'Model requests', value: telemetry.requests },
+					{ label: 'Tool calls', value: telemetry.tools },
+					{ label: 'Commands run', value: telemetry.commands },
 					{
 						label: 'Side requests',
-						count: telemetry.side_requests,
+						value: telemetry.side_requests,
 					},
 				],
 			};

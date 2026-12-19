@@ -60,16 +60,32 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 		run_command(text, chat, new Settings());
 
 	expect(await run('/widgets')).toMatchObject({
-		text: expect.stringContaining('No live widgets'),
+		text: {
+			sections: [
+				{ text: expect.stringContaining('No live widgets') },
+			],
+		},
 	});
 	expect(await run('/watch thing abc')).toMatchObject({
 		text: expect.stringContaining(
 			'Watching thing key=abc · widget 1',
 		),
 	});
-	expect(await run('/widgets')).toEqual({
+	expect(await run('/widgets')).toMatchObject({
 		kind: 'message',
-		text: '1 · thing key=abc · ok · pinned',
+		text: {
+			sections: [
+				{
+					rows: [
+						{
+							label: '1 · thing key=abc',
+							value: 'ok · pinned',
+							tone: 'success',
+						},
+					],
+				},
+			],
+		},
 	});
 	await rejects(run('/watch thing'), /needs key/);
 	await rejects(run('/unwatch nope'), /Usage: \/unwatch/);

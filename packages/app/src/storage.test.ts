@@ -248,17 +248,17 @@ test('the report counts each kind and compacting makes the file smaller', () => 
 	const storage = storage_services(db, location, stores);
 	const report = storage.report();
 	expect(report.location).toEqual(location);
-	expect(report.rows).toContainEqual({
+	expect(report.history).toContainEqual({
 		label: 'Sessions',
-		count: 40,
+		value: 40,
 	});
-	expect(report.rows).toContainEqual({
+	expect(report.history).toContainEqual({
 		label: 'Messages',
-		count: 80,
+		value: 80,
 	});
-	expect(report.rows).toContainEqual({
+	expect(report.activity).toContainEqual({
 		label: 'Model requests',
-		count: 40,
+		value: 40,
 	});
 	expect(report.bytes).toBeGreaterThan(1_000_000);
 

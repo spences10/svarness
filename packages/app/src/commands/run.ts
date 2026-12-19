@@ -1,7 +1,7 @@
 import type { Conversation } from '@svarness/core';
 import type { ExtensionResult } from '@svarness/domain';
 import type { NoticeContent } from '@svarness/presentation';
-import { context_text, skills_text } from '../agent/commands.ts';
+import { context_report, skills_report } from '../agent/commands.ts';
 import { reload_command } from '../reload.ts';
 import type { AppServices, ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -161,11 +161,11 @@ function run_core_command(
 			return message(storage_notice(services, args));
 		case 'skills':
 			return message(
-				skills_text(services?.agent_info?.(), chat.messages),
+				skills_report(services?.agent_info?.(), chat.messages),
 			);
 		case 'context':
 			return message(
-				context_text(services, settings.project_context === 'on'),
+				context_report(services, settings.project_context === 'on'),
 			);
 		case 'trust':
 			return message(trust_command(services?.trust));

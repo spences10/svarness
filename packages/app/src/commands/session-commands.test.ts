@@ -37,10 +37,11 @@ test('/session puts the current messaging ID on its own line, even before the fi
 	expect(identity()).toContain(id);
 	services.rename_session('Review');
 	expect(identity()).toEqual([
+		'Session · Review',
 		'Session ID',
 		id,
-		'Name · Review',
-		'Workspace · /project',
+		'Workspace',
+		'/project',
 	]);
 	services.new_session();
 	expect(identity()).not.toContain(id);
