@@ -1034,6 +1034,8 @@ for a commit name, email, Git arguments and optional fallback note.
 `fetch_no_idle_timeout(url, init)` sends HTTP or HTTPS with no idle
 limit. It returns the response without following redirects. Pass
 `init.signal` to cancel the request or response body.
+`error_text(error)` returns the message of a thrown value and
+`has_code(error, 'ENOENT')` tests an error's `code`.
 
 ## Register a theme
 

@@ -458,6 +458,10 @@ export type HarnessApi = {
 			sections: DiagnosticSections,
 		): string;
 		text(value: ExtensionJson | undefined): string;
+		/** The message of a thrown value. */
+		error_text(cause: unknown): string;
+		/** Whether a thrown value is an Error with this `code`, such as ENOENT. */
+		has_code(cause: unknown, code: string): boolean;
 		redact(text: string): string;
 		destructive(
 			command: string,

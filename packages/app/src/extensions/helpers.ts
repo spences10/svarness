@@ -4,6 +4,8 @@ import { declare_private_redactions } from './private-redactions.ts';
 import { form_helpers } from './forms.ts';
 import {
 	change_report,
+	error_text,
+	has_code,
 	legacy_diagnostics_summary,
 } from '@svarness/core';
 import type { HarnessApi } from '@svarness/domain/harness-api';
@@ -49,6 +51,8 @@ export function extension_helpers(
 		},
 		form: { ...form_helpers },
 		text: (value) => (v.is(v.string(), value) ? value : ''),
+		error_text,
+		has_code,
 		redact: (text) => redact_text(text).text,
 		destructive: (command, cwd) => destructive_reason(command, cwd),
 	};

@@ -45,3 +45,21 @@ test('an extension can cancel a long request while reading the response', async 
 	controller.abort(new Error('command cancelled'));
 	await expect(pending).rejects.toBe(controller.signal.reason);
 });
+
+test('an extension reads the message and code of a thrown value', () => {
+	const helpers = extension_helpers();
+
+	const missing = Object.assign(new Error('gone'), {
+		code: 'ENOENT',
+	});
+
+	expect([
+		helpers.error_text(missing),
+		helpers.error_text('plain'),
+	]).toEqual(['gone', 'plain']);
+	expect([
+		helpers.has_code(missing, 'ENOENT'),
+		helpers.has_code(missing, 'EPERM'),
+		helpers.has_code({ code: 'ENOENT' }, 'ENOENT'),
+	]).toEqual([true, false, false]);
+});
