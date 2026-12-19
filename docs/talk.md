@@ -75,13 +75,15 @@ machine.
 
 ## Keys
 
-Keys typed in `/talk setup` are masked and stored in `talk.json`
-beside `auth.json` (`$XDG_CONFIG_HOME/svarness`, default `~/.config`),
-with the same rules: directory 0700, file 0600, not a symlink, owned
-by you. A stored key is used before an environment key. `/talk status`
-names where the key comes from and never shows it. The
-[log redactor](../packages/app/src/extensions/private-redactions.ts)
-reads stored provider keys even when Talk is disabled or absent.
+Keys typed in `/talk setup` are masked and stored in the host's
+[extension secrets](custom-extensions.md#store-a-secret), in
+`extension-secrets.json` beside `auth.json`
+(`$XDG_CONFIG_HOME/svarness`, default `~/.config`), with the same
+rules: directory 0700, file 0600, not a symlink, owned by you. A
+stored key is used before an environment key. `/talk status` names
+where the key comes from and never shows it. The
+[log redactor](../packages/app/src/observe.ts) reads stored keys even
+when Talk is disabled or absent.
 
 ## Recording
 

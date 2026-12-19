@@ -21,6 +21,7 @@ import type {
 	ExtensionKeyEvent,
 	ExtensionMessaging,
 	ExtensionProvisions,
+	ExtensionSecrets,
 	ExtensionSessionStart,
 	MentionProvider,
 } from '@svarness/domain/harness-api';
@@ -71,6 +72,7 @@ export class UserExtensions {
 		source: string,
 		signal: AbortSignal,
 	) => ExtensionContext['ui'];
+	secrets?: (source: string) => ExtensionSecrets;
 	notify: (text: string) => void = () => {};
 
 	readonly loaded: string[] = [];
@@ -316,23 +318,35 @@ export class UserExtensions {
 		this.#lifecycle.publish(file);
 	}
 
+	#manage(
+		file: FileRegistrations,
+		create: ExtensionProvisions['sandbox'],
+	) {
+		if (!this.#starting.has(file) || !this.sandbox_host) return;
+		file.sandbox = create({
+			...this.sandbox_host,
+			changed: () => {
+				if (this.#files.includes(file)) this.#update?.();
+			},
+		});
+	}
+
+	#secrets({ file }: FileRegistrations) {
+		if (!this.secrets)
+			throw new Error('Extension secrets are unavailable.');
+
+		return this.secrets(file);
+	}
+
 	#api(
 		file: FileRegistrations,
 		register_setting: HarnessApi['register_setting'],
 	): HarnessApi {
 		const starting = () => this.#starting.has(file);
 
-		const manage = (create: ExtensionProvisions['sandbox']) => {
-			if (!starting() || !this.sandbox_host) return;
-			file.sandbox = create({
-				...this.sandbox_host,
-				changed: () => {
-					if (published()) this.#update?.();
-				},
-			});
-		};
-
-		const resources = file.resources(starting, manage);
+		const resources = file.resources(starting, (create) =>
+			this.#manage(file, create),
+		);
 
 		const on: HarnessApi['on'] = (event, handler) => {
 			if (event === 'dispose') {
@@ -356,6 +370,8 @@ export class UserExtensions {
 
 		const open_replay = this.replays;
 		const published = () => this.#files.includes(file);
+
+		const secrets = () => this.#secrets(file);
 
 		const active = () =>
 			!this.signal.aborted && (starting() || published());
@@ -397,6 +413,9 @@ export class UserExtensions {
 			register_redactions: (read) =>
 				active() ? file.redactions.register(read) : () => {},
 			...resources,
+			get secrets() {
+				return secrets();
+			},
 			get replay() {
 				return active() ? file.replay(open_replay) : undefined;
 			},
