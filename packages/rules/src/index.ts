@@ -1,4 +1,5 @@
 export {
+	context_consumption,
 	context_meter,
 	last_request,
 	request_context,

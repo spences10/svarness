@@ -24,10 +24,21 @@ import {
 } from './request-options.ts';
 import { side_methods } from './side-request.ts';
 
-export function env_selection(value = process.env.SVARNESS_MODEL) {
-	const match = value && /^([^/\s]+)\/(\S+)$/.exec(value.trim());
+export function split_model_id(id: string) {
+	const at = id.indexOf('/');
 
-	return match ? { provider: match[1], model: match[2] } : undefined;
+	if (at < 0) return;
+
+	return { provider: id.slice(0, at), model: id.slice(at + 1) };
+}
+
+export function env_selection(value = process.env.SVARNESS_MODEL) {
+	const id = value?.trim();
+
+	if (!id || /\s/.test(id)) return;
+	const selection = split_model_id(id);
+
+	if (selection?.provider && selection.model) return selection;
 }
 
 type LiveModelSettings = {

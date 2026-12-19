@@ -1,6 +1,8 @@
 import type { ChatMessage, RequestRecord } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
 import {
+	context_consumption,
 	context_meter,
 	last_request,
 	request_context,
@@ -16,18 +18,11 @@ test('a saved span can have missing cache counts', () => {
 	).toBe(15);
 });
 
-const request = (
-	over: Partial<RequestRecord> = {},
-): RequestRecord => ({
-	started_at: 0,
+const request = request_record({
 	ended_at: 1,
 	input_tokens: 1000,
 	output_tokens: 50,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd: 0,
 	context_window: 10_000,
-	...over,
 });
 
 const reply = (...requests: RequestRecord[]): ChatMessage => ({
@@ -43,19 +38,37 @@ test('no request, or an unknown window, shows no meter', () => {
 	).toBeUndefined();
 
 	expect(
-		context_meter([reply(request({ context_window: undefined }))]),
+		context_meter([reply(request_record({ input_tokens: 1000 }))]),
 	).toBeUndefined();
+});
+
+test('the compaction estimate lasts until a later request', () => {
+	const compaction = { created_at: 1, tokens_after: 125 };
+
+	expect(context_consumption(undefined, compaction)).toEqual({
+		used: 125,
+		timestamp: 1,
+		estimated: true,
+		window: undefined,
+	});
+	expect(context_consumption(request, compaction)).toMatchObject({
+		used: 125,
+		estimated: true,
+		window: 10_000,
+	});
+	expect(
+		context_consumption({ ...request, ended_at: 2 }, compaction),
+	).toMatchObject({ used: 1000, timestamp: 2, estimated: false });
 });
 
 test('the meter adds input, cache read and cache write', () => {
 	const meter = context_meter([
-		reply(
-			request({
-				input_tokens: 100,
-				cache_read_tokens: 3000,
-				cache_write_tokens: 900,
-			}),
-		),
+		reply({
+			...request,
+			input_tokens: 100,
+			cache_read_tokens: 3000,
+			cache_write_tokens: 900,
+		}),
 	]);
 
 	expect(meter).toEqual({
@@ -68,7 +81,7 @@ test('the meter adds input, cache read and cache write', () => {
 
 test('it warns from 80 percent, before the rounded figure shows it', () => {
 	const at = (input_tokens: number) =>
-		context_meter([reply(request({ input_tokens }))]);
+		context_meter([reply({ ...request, input_tokens })]);
 
 	expect(at(7999)?.warn).toBe(false);
 	expect(at(8000)?.warn).toBe(true);
@@ -76,13 +89,12 @@ test('it warns from 80 percent, before the rounded figure shows it', () => {
 });
 
 test('the meter skips failed requests and requests with no input', () => {
-	const failed = request({ error: 'Request failed.' });
-	const empty = request({ input_tokens: 0 });
+	const failed = { ...request, error: 'Request failed.' };
 
 	const messages = [
-		reply(request({ input_tokens: 2000 })),
-		reply(request({ input_tokens: 3000 }), failed),
-		reply(empty),
+		reply({ ...request, input_tokens: 2000 }),
+		reply({ ...request, input_tokens: 3000 }, failed),
+		reply({ ...request, input_tokens: 0 }),
 	];
 
 	expect(last_request(messages)?.input_tokens).toBe(3000);
