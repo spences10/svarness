@@ -62,6 +62,21 @@ export function line_of(
 	return source.slice(0, position).split('\n').length;
 }
 
+export function each_node(
+	file: string,
+	source: string,
+	visit: (node: ts.Node, region: ScriptRegion) => void,
+) {
+	for (const region of script_regions(file, source)) {
+		const walk = (node: ts.Node) => {
+			visit(node, region);
+			ts.forEachChild(node, walk);
+		};
+
+		walk(region.parsed);
+	}
+}
+
 export function collect_imports(file: string, source: string) {
 	const imports: SourceImport[] = [];
 

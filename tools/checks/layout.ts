@@ -1,17 +1,12 @@
 import { basename, dirname } from 'node:path';
+import type { BoundaryIssue } from './files.ts';
 import { prefix_group_exempt, prefix_group_limit } from './policy.ts';
-
-export type LayoutIssue = {
-	file: string;
-	line: number;
-	message: string;
-};
 
 const stem_of = (path: string) => basename(path).split('.')[0] ?? '';
 
 export function prefix_group_issues(
 	paths: readonly string[],
-): LayoutIssue[] {
+): BoundaryIssue[] {
 	const groups = new Map<string, Map<string, string>>();
 
 	for (const path of [...paths].sort()) {
@@ -30,7 +25,7 @@ export function prefix_group_issues(
 		groups.set(key, stems);
 	}
 
-	const issues: LayoutIssue[] = [];
+	const issues: BoundaryIssue[] = [];
 
 	for (const [key, stems] of groups) {
 		const first = stems.values().next().value;

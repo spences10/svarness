@@ -15,6 +15,7 @@ import {
 	raw_tag_exempt,
 	renderer_only_exempt,
 } from './drift-policy.ts';
+import type { BoundaryIssue } from './files.ts';
 import { vendored_paths } from './policy.ts';
 import {
 	in_raw_tag_scope,
@@ -45,12 +46,6 @@ export type DriftFinding = {
 	check: DriftCheck;
 	key: string;
 	span?: { start: number; end: number };
-	file: string;
-	line: number;
-	message: string;
-};
-
-export type DriftIssue = {
 	file: string;
 	line: number;
 	message: string;
@@ -96,8 +91,8 @@ function counted(found: readonly DriftFinding[]) {
 export function drift_issues(
 	found: readonly DriftFinding[],
 	baseline: DriftBaseline,
-): DriftIssue[] {
-	const issues: DriftIssue[] = [];
+): BoundaryIssue[] {
+	const issues: BoundaryIssue[] = [];
 	const counts = counted(found);
 	const reported_end = new Map<string, number>();
 

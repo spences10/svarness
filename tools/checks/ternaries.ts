@@ -1,7 +1,7 @@
 import { parse } from 'svelte/compiler';
 import ts from 'typescript6';
 import * as v from 'valibot';
-import { line_of, script_regions } from './source.ts';
+import { each_node, line_of } from './source.ts';
 
 export const nested_ternary_message =
 	'A ternary is one either/or. For more branches use if/return in a function or $derived.by, {#if} blocks in markup, or a lookup object keyed by one value.';
@@ -37,21 +37,16 @@ function in_ternary(node: ts.Node) {
 function script_lines(file: string, source: string) {
 	const lines: number[] = [];
 
-	for (const region of script_regions(file, source)) {
-		const visit = (node: ts.Node) => {
-			if (
-				ts.isConditionalExpression(node) &&
-				!in_ternary(node) &&
-				[node.condition, node.whenTrue, node.whenFalse].some((part) =>
-					ts.isConditionalExpression(unwrap(part)),
-				)
+	each_node(file, source, (node, region) => {
+		if (
+			ts.isConditionalExpression(node) &&
+			!in_ternary(node) &&
+			[node.condition, node.whenTrue, node.whenFalse].some((part) =>
+				ts.isConditionalExpression(unwrap(part)),
 			)
-				lines.push(line_of(source, region, node));
-			ts.forEachChild(node, visit);
-		};
-
-		visit(region.parsed);
-	}
+		)
+			lines.push(line_of(source, region, node));
+	});
 
 	return lines;
 }

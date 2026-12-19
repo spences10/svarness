@@ -1,6 +1,12 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, extname, relative, resolve } from 'node:path';
 
+export type BoundaryIssue = {
+	file: string;
+	line: number;
+	message: string;
+};
+
 export const test_file = /\.(test|spec)\.[jt]sx?$/;
 
 export const eval_fixture = /^packages\/eval\/cases\/.+\/fixture\//;

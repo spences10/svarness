@@ -8,12 +8,12 @@ import {
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as v from 'valibot';
-import type { BoundaryIssue } from './boundaries.ts';
 import { package_of } from './externals.ts';
 import {
 	boundary_files,
 	extension_directories,
 	extension_package,
+	type BoundaryIssue,
 } from './files.ts';
 import {
 	config_references,
