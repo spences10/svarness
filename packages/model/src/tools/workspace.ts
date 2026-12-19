@@ -2,7 +2,6 @@ import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import { ToolFailure } from '@svarness/core';
 import {
 	list_entries,
-	max_output_chars,
 	read_page_bytes,
 	read_page_lines,
 	type ContextStore,
@@ -12,16 +11,7 @@ import {
 	type WorkspaceTools,
 } from '@svarness/domain';
 import { image_mime } from '@svarness/rules';
-import {
-	bounded_result,
-	invalid_args,
-	tool_error,
-	tool_result,
-} from './result.ts';
-
-const id_limit = 128;
-const query_limit = 1024;
-const search_results = 8;
+import { bounded_result, tool_error, tool_result } from './result.ts';
 
 export function define_tool(
 	name: 'read' | 'list' | 'codemode' | 'edit_file' | 'write_file',
@@ -214,168 +204,4 @@ export async function run_tool(
 			true,
 		);
 	}
-}
-
-export const context_tools: Tool[] = [
-	{
-		name: 'context_search',
-		description:
-			'Search tool output stored as context sources in this session. Returns matching chunks with source id, chunk number, title and a snippet.',
-		parameters: string_fields({
-			query: `Words to search for, at most ${query_limit} characters.`,
-		}),
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-	{
-		name: 'context_get',
-		description:
-			'Read chunks of a stored context source by id. Chunks are numbered from 0; from and to are inclusive and optional.',
-		parameters: {
-			type: 'object',
-			properties: {
-				id: { type: 'string', description: 'Context source id.' },
-				from: {
-					type: 'integer',
-					description: 'First chunk, from 0.',
-				},
-				to: {
-					type: 'integer',
-					description: 'Last chunk, inclusive.',
-				},
-			},
-			required: ['id'],
-			additionalProperties: false,
-		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-];
-
-export function run_context(
-	call: ToolCall,
-	context: ContextStore,
-	on_tool?: (name: string) => void,
-) {
-	const args = call.arguments;
-
-	if (call.argumentsError !== undefined || !args)
-		return invalid_args(call);
-	const keys = Object.keys(args);
-
-	try {
-		if (call.name === 'context_search') {
-			const query = args.query;
-
-			if (
-				keys.length !== 1 ||
-				typeof query !== 'string' ||
-				!query.trim() ||
-				query.length > query_limit ||
-				query.includes('\0')
-			)
-				return invalid_args(
-					call,
-					'expected one non-empty, bounded query string',
-				);
-			on_tool?.(call.name);
-			const hits = context.search(query, search_results);
-
-			if (!hits.length) return tool_result(call, 'No matches.');
-
-			return tool_result(
-				call,
-				bounded(
-					hits.map(
-						(h) =>
-							`${h.id} chunk ${h.ordinal} (${h.title}): ${h.snippet.replace(/\s+/g, ' ')}`,
-					),
-				),
-			);
-		}
-
-		const { id, from, to } = args;
-
-		const int = (v: unknown) =>
-			v === undefined ||
-			(Number.isSafeInteger(v) && (v as number) >= 0);
-
-		if (
-			!keys.every((k) => k === 'id' || k === 'from' || k === 'to') ||
-			typeof id !== 'string' ||
-			!id.trim() ||
-			id.length > id_limit ||
-			id.includes('\0') ||
-			!int(from) ||
-			!int(to)
-		)
-			return invalid_args(
-				call,
-				'expected id string and optional non-negative integers from and to',
-			);
-		on_tool?.(call.name);
-
-		const chunks = context.get(
-			id,
-			from as number | undefined,
-			to as number | undefined,
-		);
-
-		if (!chunks.length)
-			return tool_result(call, 'No such source or chunks.');
-		let used = 0;
-		const shown: string[] = [];
-
-		for (const chunk of chunks) {
-			const block = `--- chunk ${chunk.ordinal}: ${chunk.title}\n${chunk.content}\n`;
-
-			if (used + block.length > max_output_chars - 200) {
-				if (shown.length) break;
-				shown.push(block.slice(0, max_output_chars - 200));
-				used = max_output_chars;
-				break;
-			}
-
-			shown.push(block);
-			used += block.length;
-		}
-
-		const remaining = chunks.length - shown.length;
-
-		if (remaining > 0)
-			shown.push(
-				`[${remaining} more chunks remain; continue with from=${chunks[shown.length].ordinal}]`,
-			);
-
-		return tool_result(call, shown.join(''));
-	} catch {
-		return tool_result(call, `${call.name} failed.`, true);
-	}
-}
-
-function bounded(lines: string[]) {
-	const out: string[] = [];
-	let used = 0;
-
-	for (const line of lines) {
-		if (used + line.length + 1 > max_output_chars) break;
-		out.push(line);
-		used += line.length + 1;
-	}
-
-	return out.join('\n');
-}
-
-function string_fields(
-	fields: Record<string, string>,
-): Tool['parameters'] {
-	return {
-		type: 'object',
-		properties: Object.fromEntries(
-			Object.entries(fields).map(([name, description]) => [
-				name,
-				{ type: 'string', description },
-			]),
-		),
-		required: Object.keys(fields),
-		additionalProperties: false,
-	};
 }

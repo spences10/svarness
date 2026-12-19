@@ -15,6 +15,7 @@ import {
 	command_tool_name,
 	run_command_call,
 } from './command.ts';
+import { context_tools, run_context } from './context.ts';
 import { docs_tool_name, docs_tools, run_docs } from './docs.ts';
 import {
 	declared,
@@ -34,12 +35,7 @@ import {
 	widget_tool_names,
 	widget_tools,
 } from './widget.ts';
-import {
-	context_tools,
-	run_context,
-	run_tool,
-	workspace_tools,
-} from './workspace.ts';
+import { run_tool, workspace_tools } from './workspace.ts';
 
 type ToolGroup = {
 	on: (
