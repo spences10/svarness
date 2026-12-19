@@ -123,6 +123,34 @@ test.each([48, 120])(
 	},
 );
 
+test.each([48, 120])(
+	'F2 changes Codex speed for current and future requests at %i columns',
+	async (width) => {
+		const store = settings_store();
+		const settings = new Settings(store);
+		const ui = await render_settings(settings, width, 40);
+		const keys = ui.mockInput;
+		keys.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Codex speed'));
+		keys.pressArrow('down');
+
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('› Codex speed'),
+		);
+
+		expect(frame).toContain('‹ Standard ›');
+		keys.pressArrow('right');
+		await ui.waitForFrame((s) => s.includes('‹ Fast ›'));
+		expect(settings.requests().codex_fast).toBe(true);
+		expect(new Settings(store).requests().codex_fast).toBe(true);
+		keys.pressArrow('left');
+		await ui.waitForFrame((s) => s.includes('‹ Standard ›'));
+		expect(settings.requests().codex_fast).toBe(false);
+	},
+);
+
 test.each([60, 100])(
 	'the header shows the effective model at %i columns',
 	async (width) => {

@@ -221,6 +221,7 @@ export class Settings {
 	}
 	compaction = $state('pi');
 	compaction_keep = $state('pi');
+	codex_speed = $state('standard');
 	prompt_cache = $state('short');
 	request_timeout = $state('pi');
 	request_retries = $state('pi');

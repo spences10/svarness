@@ -116,6 +116,7 @@ async function offline(provider: string, fail = false) {
 		});
 	};
 
+	const requests = { codex_fast: false };
 	const target = { ...openai, provider };
 	const list = vi.fn(async () => 'files');
 
@@ -127,6 +128,7 @@ async function offline(provider: string, fail = false) {
 		undefined,
 		{
 			env_override: false,
+			requests: () => requests,
 			suggesting: () => false,
 			caching: () => ({ session: 'shared', retention: 'long' }),
 		},
@@ -139,7 +141,16 @@ async function offline(provider: string, fail = false) {
 
 	onTestFinished(() => chat.dispose());
 
-	return { chat, target, bodies, contexts, model, list, access };
+	return {
+		chat,
+		target,
+		bodies,
+		contexts,
+		model,
+		list,
+		access,
+		requests,
+	};
 }
 
 test('a malformed user item cannot redirect audio to the next message', async () => {
@@ -209,6 +220,29 @@ test.each([openai.provider, codex.provider])(
 		expect(bodies[2]).toContain('shared');
 		expect(bodies.slice(2).join()).not.toContain(data);
 		expect(contexts.join()).not.toContain(data);
+	},
+);
+
+test.each([codex.provider, openai.provider])(
+	'Fast requests priority only for Codex and preserves %s audio across speed changes',
+	async (provider) => {
+		const { chat, target, bodies, requests, list } =
+			await offline(provider);
+
+		requests.codex_fast = true;
+		list.mockImplementation(async () => {
+			requests.codex_fast = false;
+
+			return 'files';
+		});
+		await chat.send_audio(wav, target);
+		expect(chat.error).toBeUndefined();
+		expect(bodies).toHaveLength(2);
+		expect(bodies[0]).toContain(data);
+		expect(JSON.parse(bodies[0]).service_tier).toBe(
+			provider === codex.provider ? 'priority' : undefined,
+		);
+		expect(JSON.parse(bodies[1])).not.toHaveProperty('service_tier');
 	},
 );
 

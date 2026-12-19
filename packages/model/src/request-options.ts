@@ -4,9 +4,11 @@ import type {
 	SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import { proxied_fetch } from '@svarness/http';
+import * as v from 'valibot';
 import type { ModelAccess } from './access.ts';
 
 export type RequestSettings = {
+	codex_fast?: boolean;
 	timeout_ms?: number;
 	max_retries?: number;
 	max_tokens?: number;
@@ -50,13 +52,29 @@ export function with_request_settings(
 		stream: (model, context, options) => {
 			const { session, retention } = read.caching?.() ?? {};
 
-			return models.stream(model, context, {
-				...request_options(read.requests?.() ?? {}, model),
+			const settings = read.requests?.() ?? {};
+
+			const stream: SimpleStreamOptions = {
+				...request_options(settings, model),
 				...options,
 				...(session &&
 					retention !== 'none' && { sessionId: session }),
 				...(retention && { cacheRetention: retention }),
-			});
+			};
+
+			// Pi's streamSimple forwards onPayload but not the Codex serviceTier option.
+			if (settings.codex_fast && model.provider === 'openai-codex') {
+				stream.onPayload = async (payload, chosen) => {
+					const body =
+						(await options.onPayload?.(payload, chosen)) ?? payload;
+
+					return v.is(v.object({ model: v.string() }), body)
+						? { ...body, service_tier: 'priority' }
+						: body;
+				};
+			}
+
+			return models.stream(model, context, stream);
 		},
 	};
 }

@@ -1,6 +1,7 @@
 import type { Field } from './settings.svelte.ts';
 
 export type RequestChoice =
+	| 'codex_speed'
 	| 'request_timeout'
 	| 'request_retries'
 	| 'max_reply';
@@ -8,6 +9,16 @@ export type RequestChoice =
 export type RequestText = 'http_proxy';
 
 export const request_fields: readonly Field[] = [
+	{
+		key: 'codex_speed',
+		label: 'Codex speed',
+		hint: 'Fast requests priority processing for all OpenAI Codex requests. It uses more of your allowance. Availability depends on your plan and model.',
+		kind: 'choice',
+		options: [
+			{ value: 'standard', label: 'Standard' },
+			{ value: 'fast', label: 'Fast' },
+		],
+	},
 	{
 		key: 'request_timeout',
 		label: 'Request timeout',

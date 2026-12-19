@@ -37,13 +37,21 @@ Provider, Model and Thinking apply to the current session. Select
 _Save as default_ and press Enter to use all three for new sessions.
 This runs the same save as [`/model default`](providers.md) in
 [session-model.svelte.ts](../packages/app/src/settings/session-model.svelte.ts).
-Personal role is shared.
+Personal role and Codex speed are shared across sessions and projects.
+Codex speed saves immediately. Fast
+[requests priority processing](../packages/model/src/request-options.ts)
+for all `openai-codex` requests, including agent replies, suggestions,
+session names and summaries.
+[Fast uses more of your allowance](https://developers.openai.com/codex/speed)
+and depends on your plan and model. Standard leaves the service tier
+unset.
 
-| Setting  | Values                                           | Default      | Notes                                                                                  |
-| -------- | ------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
-| Provider | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers)                                  |
-| Model    | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
-| Thinking | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
+| Setting     | Values                                           | Default      | Notes                                                                                  |
+| ----------- | ------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
+| Provider    | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers)                                  |
+| Model       | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
+| Thinking    | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
+| Codex speed | Standard, Fast                                   | Standard     | OpenAI Codex only                                                                      |
 
 ### Approvals
 

@@ -5,8 +5,15 @@ export const settings_sections = [
 	{
 		id: 'model',
 		title: 'Model',
-		hint: 'Provider, model, thinking level and your role.',
-		keys: ['provider', 'model', 'thinking', 'model_default', 'role'],
+		hint: 'Provider, model, thinking level, Codex speed and your role.',
+		keys: [
+			'provider',
+			'model',
+			'thinking',
+			'model_default',
+			'codex_speed',
+			'role',
+		],
 	},
 	{
 		id: 'approvals',

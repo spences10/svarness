@@ -133,6 +133,7 @@ test('requests use provider defaults until saved choices override them', () => {
 	const store = memory();
 	const settings = new Settings(store);
 	expect(settings.requests()).toEqual({
+		codex_fast: false,
 		timeout_ms: undefined,
 		max_retries: undefined,
 		max_tokens: undefined,
@@ -143,6 +144,7 @@ test('requests use provider defaults until saved choices override them', () => {
 	settings.set('max_reply', '8192');
 	settings.set('http_proxy', ' http://localhost:3128 ');
 	expect(new Settings(store).requests()).toEqual({
+		codex_fast: false,
 		timeout_ms: 120000,
 		max_retries: 0,
 		max_tokens: 8192,
