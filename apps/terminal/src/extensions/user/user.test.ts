@@ -10,21 +10,16 @@ import {
 } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	rmSync,
-	utimesSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, utimesSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { flushSync } from 'svelte';
 import { toStore } from 'svelte/store';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { documented_extension } from '../../test/extensions.ts';
+import { beforeEach, expect, test } from 'vite-plus/test';
+import {
+	documented_extension,
+	user_extension_workspace,
+	write_fixture as write,
+} from '../../test/extensions.ts';
 import {
 	load_user_extensions,
 	project_extensions_folder,
@@ -33,25 +28,12 @@ import {
 import { extension_files } from './load.ts';
 import { blocked_reason } from './registry.ts';
 
-let home: string;
 let cwd: string;
+let auth_path: string;
 
 beforeEach(() => {
-	home = mkdtempSync(join(tmpdir(), 'svarness-user-ext-home-'));
-	cwd = mkdtempSync(join(tmpdir(), 'svarness-user-ext-cwd-'));
+	({ cwd, auth_path } = user_extension_workspace());
 });
-
-afterEach(() => {
-	rmSync(home, { recursive: true, force: true });
-	rmSync(cwd, { recursive: true, force: true });
-});
-
-const auth_path = () => join(home, 'svarness', 'auth.json');
-
-function write(path: string, text: string) {
-	mkdirSync(dirname(path), { recursive: true });
-	writeFileSync(path, text);
-}
 
 const guard = `
 export default function (svarness) {
@@ -79,13 +61,13 @@ const signal = () => new AbortController().signal;
 
 test('a missing tool descriptor reports how to upgrade without partial registration', async () => {
 	write(
-		join(user_extensions_folder(auth_path()), 'old.mjs'),
+		join(user_extensions_folder(auth_path), 'old.mjs'),
 		`export default api => {
 			api.register_command({name:'old', description:'Old', run(){}});
 			api.register_tool(api.removed_tool);
 		}`,
 	);
-	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
+	const slot = load_user_extensions({ auth_path, cwd });
 	await slot.ready;
 	expect(slot.found.failed[0]?.error).toContain(
 		'Update the extension and run /reload',
@@ -98,14 +80,14 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 	const questions = new Questions();
 
 	const guard_file = join(
-		user_extensions_folder(auth_path()),
+		user_extensions_folder(auth_path),
 		'guard.ts',
 	);
 
 	write(guard_file, guard);
 
 	const slot = load_user_extensions({
-		auth_path: auth_path(),
+		auth_path,
 		cwd,
 		questions,
 	});
@@ -151,7 +133,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 });
 
 test('a folder package uses its declared entry for loading and its switch', async () => {
-	const root = join(user_extensions_folder(auth_path()), 'hello');
+	const root = join(user_extensions_folder(auth_path), 'hello');
 	const file = join(root, 'dist', 'main.mjs');
 	write(
 		join(root, 'package.json'),
@@ -171,7 +153,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 	const extensions = new ExtensionSettings(store);
 
 	const open = (extensions: ExtensionSettings) =>
-		load_user_extensions({ auth_path: auth_path(), cwd, extensions });
+		load_user_extensions({ auth_path, cwd, extensions });
 
 	const disabled = open(extensions);
 	await disabled.ready;
@@ -189,7 +171,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 });
 
 test('a file that fails is named with the reason, and the others still load', async () => {
-	const folder = user_extensions_folder(auth_path());
+	const folder = user_extensions_folder(auth_path);
 
 	write(join(folder, 'a-broken.ts'), 'export default 1;');
 	write(
@@ -202,7 +184,7 @@ test('a file that fails is named with the reason, and the others still load', as
 	);
 	write(join(folder, 'notes.md'), 'not an extension');
 
-	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
+	const slot = load_user_extensions({ auth_path, cwd });
 
 	await slot.ready;
 	expect(slot.found.loaded).toEqual([
@@ -219,7 +201,7 @@ test('a file that fails is named with the reason, and the others still load', as
 });
 
 test('only successful files contribute skill directories, resolved beside each entry or absolute', async () => {
-	const folder = user_extensions_folder(auth_path());
+	const folder = user_extensions_folder(auth_path);
 	write(
 		join(folder, 'bad.mjs'),
 		`export default api => {
@@ -235,7 +217,7 @@ test('only successful files contribute skill directories, resolved beside each e
 			api.register_skills(api.cwd);
 		}`,
 	);
-	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
+	const slot = load_user_extensions({ auth_path, cwd });
 	await slot.ready;
 	expect(slot.info().failed[0]?.error).toContain('skills directory');
 	expect(slot.info().skill_dirs).toEqual([
@@ -254,7 +236,7 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 	const trust = new ProjectTrust({
 		cwd,
 		questions,
-		store: open_trust_store(auth_path()),
+		store: open_trust_store(auth_path),
 		setting: () => 'ask',
 	});
 
@@ -267,7 +249,7 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 	write(named, 'export default () => {};');
 
 	const slot = load_user_extensions({
-		auth_path: auth_path(),
+		auth_path,
 		cwd,
 		extension_files: ['named.ts'],
 		trust,
@@ -304,7 +286,7 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 	using db = open_database(':memory:');
 	const store = open_settings(db);
 	const saved = new ExtensionSettings(store);
-	const folder = user_extensions_folder(auth_path());
+	const folder = user_extensions_folder(auth_path);
 	const named = join(cwd, 'named.mjs');
 	const personal = join(folder, 'personal.mjs');
 	const fresh = join(folder, 'new', 'index.js');
@@ -326,7 +308,7 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 	const extensions = new ExtensionSettings(store);
 
 	const slot = load_user_extensions({
-		auth_path: auth_path(),
+		auth_path,
 		cwd,
 		extensions,
 		extension_files: [named],
@@ -362,8 +344,8 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 });
 
 test('an edit check uses the same workspace and releases its temporary resources', async () => {
-	const path = join(user_extensions_folder(auth_path()), 'probe.mjs');
-	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
+	const path = join(user_extensions_folder(auth_path), 'probe.mjs');
+	const slot = load_user_extensions({ auth_path, cwd });
 	await slot.ready;
 	write(
 		path,
@@ -376,7 +358,7 @@ test('an edit check uses the same workspace and releases its temporary resources
 		signal(),
 	);
 	expect(readFileSync(join(cwd, 'probe'), 'utf8')).toBe(
-		dirname(auth_path()),
+		dirname(auth_path),
 	);
 });
 
@@ -386,7 +368,7 @@ test('the documented examples confirm destructive commands and redact results', 
 	const questions = new Questions();
 
 	const slot = load_user_extensions({
-		auth_path: auth_path(),
+		auth_path,
 		cwd,
 		questions,
 		extension_files: [
@@ -458,7 +440,7 @@ test('the documented examples confirm destructive commands and redact results', 
 
 test('the coding-preferences example blocks what its rules name and lets the rest through', async () => {
 	const slot = load_user_extensions({
-		auth_path: auth_path(),
+		auth_path,
 		cwd,
 		extension_files: [
 			documented_extension(cwd, 'coding-preferences.ts'),
@@ -550,11 +532,11 @@ test('the published declarations only refer to types shipped beside them', () =>
 });
 
 test('an edited file loads as edited the next time, in the same process (/reload)', async () => {
-	const file = join(user_extensions_folder(auth_path()), 'say.ts');
+	const file = join(user_extensions_folder(auth_path), 'say.ts');
 
 	const reason = async () => {
 		const slot = load_user_extensions({
-			auth_path: auth_path(),
+			auth_path,
 			cwd,
 		});
 
