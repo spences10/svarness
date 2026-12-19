@@ -1,41 +1,86 @@
 import { pinned_widgets_text } from '@svarness/presentation';
+import { edit, undo } from './edits.ts';
+import { images } from './images.ts';
+import { providers } from './providers.ts';
+import { shell } from './shell.ts';
+import { sidecar } from './sidecar.ts';
+import { components, usage } from './talk.ts';
+import { thinking } from './thinking.ts';
+import { view } from './view.ts';
+import { pins, widget } from './widgets.ts';
 
 export const tour = [
 	{
 		key: 'components',
 		title: 'Markdown and components',
 		phrase: 'show me components',
+		play: components,
 	},
 	{
 		key: 'widget',
 		title: 'Live widget',
 		phrase: 'watch the greeting',
+		play: widget,
 	},
 	{
 		key: 'pins',
 		title: pinned_widgets_text,
 		phrase: 'pin the widgets',
+		play: pins,
 	},
 	{
 		key: 'thinking',
 		title: 'Thinking',
 		phrase: 'show your thinking',
+		play: thinking,
 	},
-	{ key: 'edit', title: 'Edit a file', phrase: 'fix the greeting' },
-	{ key: 'undo', title: 'Undo, rewind and branch', phrase: 'undo' },
-	{ key: 'images', title: 'Images', phrase: 'attach an image' },
+	{
+		key: 'edit',
+		title: 'Edit a file',
+		phrase: 'fix the greeting',
+		play: edit,
+	},
+	{
+		key: 'undo',
+		title: 'Undo, rewind and branch',
+		phrase: 'undo',
+		play: undo,
+	},
+	{
+		key: 'images',
+		title: 'Images',
+		phrase: 'attach an image',
+		play: images,
+	},
 	{
 		key: 'context',
 		title: 'Context sidecar',
 		phrase: 'context sidecar',
+		play: sidecar,
 	},
-	{ key: 'view', title: 'Model-written view', phrase: 'make a view' },
-	{ key: 'shell', title: 'Shell commands', phrase: 'run a command' },
-	{ key: 'usage', title: 'Usage', phrase: 'usage' },
+	{
+		key: 'view',
+		title: 'Model-written view',
+		phrase: 'make a view',
+		play: view,
+	},
+	{
+		key: 'shell',
+		title: 'Shell commands',
+		phrase: 'run a command',
+		play: shell,
+	},
+	{
+		key: 'usage',
+		title: 'Usage',
+		phrase: 'usage',
+		play: usage,
+	},
 	{
 		key: 'providers',
 		title: 'Real models',
 		phrase: 'use a real model',
+		play: providers,
 	},
 ] as const;
 

@@ -1,142 +1,20 @@
-import { chip_label } from '@svarness/core';
-import type { ChatModel, ReplyInput } from '@svarness/domain';
-import { create_workspace_tools } from '@svarness/local';
-import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { promisify } from 'node:util';
-import which from 'which';
+import type { ChatModel } from '@svarness/domain';
+import { describe_images } from './demo/images.ts';
+import { create_turns, type Tools } from './demo/step.ts';
 import {
-	format_size,
-	image_dimensions,
-} from './composer/attachments.ts';
-import { make_changelog } from './demo/changelog.ts';
-import { edit, undo } from './demo/edits.ts';
-import { images, sample_image } from './demo/images.ts';
-import { providers } from './demo/providers.ts';
-import { shell } from './demo/shell.ts';
-import { sidecar } from './demo/sidecar.ts';
-import type { Say, Step, StepContext, Tools } from './demo/step.ts';
-import { components, usage } from './demo/talk.ts';
-import { thinking } from './demo/thinking.ts';
-import {
-	next_line,
 	numbered_step,
-	step_number,
 	tour,
 	tour_list,
 	welcome,
 	worded_step,
 } from './demo/tour.ts';
-import { tour_view, view } from './demo/view.ts';
-import { pins, widget } from './demo/widgets.ts';
+import { create_demo_workspace } from './demo/workspace.ts';
 
-export { make_changelog, tour, tour_view, welcome };
+export { make_changelog } from './demo/changelog.ts';
 
-const steps: readonly Step[] = [
-	components,
-	widget,
-	pins,
-	thinking,
-	edit,
-	undo,
-	images,
-	sidecar,
-	view,
-	shell,
-	usage,
-	providers,
-];
+export { tour, welcome };
 
-const greet_source =
-	'export function greet(name: string) {\n\treturn "Hello";\n}\n';
-
-const greet_test = `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { greet } from './greet.ts';\ntest('greets by name', () => assert.equal(greet('Ada'), 'Hello, Ada!'));\n`;
-
-const exec_file = promisify(execFile);
-
-async function git(cwd: string, ...args: string[]) {
-	try {
-		await exec_file(
-			'git',
-			[
-				'-c',
-				'user.name=Tour',
-				'-c',
-				'user.email=tour@example.invalid',
-				'-c',
-				'commit.gpgsign=false',
-				...args,
-			],
-			{
-				cwd,
-				env: {
-					...process.env,
-					GIT_CONFIG_GLOBAL: '/dev/null',
-					GIT_CONFIG_NOSYSTEM: '1',
-				},
-			},
-		);
-	} catch {
-		throw new Error(`git ${args[0]}`);
-	}
-}
-
-async function make_workspace(cwd: string) {
-	const files: [string, string | Buffer][] = [
-		[
-			'README.md',
-			'# Greeting demo\n\nAn offline workspace with a greeting function and a test.\n',
-		],
-		['greet.ts', greet_source],
-		['greet.test.ts', greet_test],
-		['CHANGELOG.md', make_changelog()],
-		[sample_image.path, sample_image.data],
-	];
-
-	for (const [name, contents] of files) {
-		await mkdir(dirname(join(cwd, name)), { recursive: true });
-		await writeFile(join(cwd, name), contents);
-	}
-
-	if (!which.sync('git', { nothrow: true })) return false;
-
-	try {
-		await git(cwd, 'init', '-q', '-b', 'main');
-		await git(cwd, 'add', '-A');
-		await git(cwd, 'commit', '-q', '-m', 'Initial commit');
-
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function describe_images(
-	images: NonNullable<ReplyInput['messages'][number]['images']>,
-) {
-	return (
-		images
-			.map((image, i) => {
-				const label = chip_label(i, `\`${image.name}\``);
-
-				if (image.omitted) return `${label} was not kept.`;
-
-				const size = image_dimensions(
-					Buffer.from(image.data, 'base64'),
-				);
-
-				return (
-					`${label}: ${image.mime}, ${format_size(image.bytes)}` +
-					(size ? `, ${size.width} x ${size.height} pixels.` : '.')
-				);
-			})
-			.join('\n\n') +
-		'\n\nThe scripted model cannot see pictures, only read their headers.'
-	);
-}
+export { tour_view } from './demo/view.ts';
 
 function scripted_model(
 	respond: ChatModel['reply'],
@@ -178,121 +56,20 @@ function scripted_model(
 	};
 }
 
-function demo_detail(args: Record<string, string>, output: string) {
-	return {
-		arguments: JSON.stringify(args),
-		script: args.code,
-		output,
-	};
-}
-
-async function stream_demo(
-	kind: 'text' | 'thinking',
-	text: string,
-	on_event: ReplyInput['on_event'],
-	signal: AbortSignal,
-) {
-	for (const word of text.match(/\S+\s*/g) ?? []) {
-		signal.throwIfAborted();
-		on_event({ type: kind, delta: word });
-		await sleep(8);
-	}
-}
-
-export async function create_demo() {
-	const cwd = await mkdtemp(join(tmpdir(), 'svarness-demo-'));
-	const cleanup = () => rm(cwd, { recursive: true, force: true });
-
-	let tools: Tools;
-	let has_git = false;
-
-	try {
-		tools = await create_workspace_tools(cwd);
-		has_git = await make_workspace(cwd);
-	} catch (error) {
-		await cleanup();
-		throw error;
-	}
-
+function tour_model(tools: Tools, has_git: boolean) {
+	const start_turn = create_turns(tools, has_git);
 	let last = 0;
-	let calls = 0;
-
-	async function tool(
-		on_event: ReplyInput['on_event'],
-		name: string,
-		run: () => Promise<string>,
-		args?: Record<string, string>,
-	) {
-		const call_id = `demo-${++calls}`;
-		const started_at = Date.now();
-		on_event({ type: 'tool_start', call_id, name });
-		let result = '';
-		let is_error = false;
-
-		try {
-			result = await run();
-
-			return result;
-		} catch (error) {
-			is_error = true;
-			result = error instanceof Error ? error.message : String(error);
-			throw error;
-		} finally {
-			on_event({
-				type: 'tool_end',
-				call_id,
-				name,
-				started_at,
-				ended_at: Date.now(),
-				is_error,
-				result_bytes: result.length,
-				detail: args && demo_detail(args, result),
-			});
-		}
-	}
-
-	function context_for(
-		n: number,
-		input: ReplyInput,
-		say: Say,
-	): StepContext {
-		const { signal, on_event } = input;
-
-		return {
-			input,
-			tools,
-			has_git,
-			say,
-			async think(text, pause = 0) {
-				await stream_demo('thinking', text, on_event, signal);
-				await sleep(pause);
-			},
-			run: (name, fn, args) => tool(on_event, name, fn, args),
-			head: () =>
-				say(
-					`**Step ${n} of ${tour.length} · ${tour[n - 1].title}**\n\n`,
-				),
-			next: () => next_line(n),
-			num: step_number,
-			unavailable: (what) =>
-				say(
-					`${what} is not available in this launch, so this step cannot run. ${next_line(n)}`,
-				),
-		};
-	}
-
-	function step(n: number, input: ReplyInput, say: Say) {
-		last = n;
-
-		return steps[n - 1](context_for(n, input, say));
-	}
 
 	const respond: ChatModel['reply'] = async (input) => {
-		const { messages, signal, on_event, on_change } = input;
+		const { messages, signal, on_change } = input;
 		signal.throwIfAborted();
+		const { say, run, play } = start_turn(input);
 
-		const say: Say = (text) =>
-			stream_demo('text', text, on_event, signal);
+		function step(n: number) {
+			last = n;
+
+			return play(n);
+		}
 
 		const users = messages.filter((m) => m.role === 'user');
 		const prompt = (users.at(-1)?.text ?? '').trim();
@@ -301,7 +78,7 @@ export async function create_demo() {
 		if (attached?.length) return say(describe_images(attached));
 		const number = numbered_step(prompt);
 
-		if (number) return step(number, input, say);
+		if (number) return step(number);
 
 		if (/^(next|continue|go on|n)\s*[.!]?$/i.test(prompt)) {
 			if (last >= tour.length)
@@ -309,7 +86,7 @@ export async function create_demo() {
 					`You finished the tour.\n\n${tour_list}\n\nPick one to repeat.`,
 				);
 
-			return step(last + 1, input, say);
+			return step(last + 1);
 		}
 
 		const previous = users.at(-2);
@@ -336,14 +113,14 @@ export async function create_demo() {
 				'NOTES.md';
 
 			return say(
-				await tool(on_event, 'write_file', () =>
+				await run('write_file', () =>
 					on_change({ path, contents: '# Notes\n' }),
 				),
 			);
 		}
 
 		if (/\breadme\b/i.test(prompt)) {
-			const text = await tool(on_event, 'read', () =>
+			const text = await run('read', () =>
 				tools.read('README.md', signal),
 			);
 
@@ -352,20 +129,21 @@ export async function create_demo() {
 
 		const found = worded_step(prompt);
 
-		if (found) return step(found, input, say);
+		if (found) return step(found);
 
 		return say(
 			`I only know the tour.\n\n${tour_list}\n\nType a number or \`next\`.`,
 		);
 	};
 
-	const model = scripted_model(respond, () => tour[last]?.phrase);
+	return scripted_model(respond, () => tour[last]?.phrase);
+}
 
-	return {
-		cwd,
-		model,
-		tools,
-		welcome: welcome,
-		cleanup,
-	};
+export async function create_demo() {
+	const { cwd, tools, has_git, cleanup } =
+		await create_demo_workspace();
+
+	const model = tour_model(tools, has_git);
+
+	return { cwd, model, tools, welcome, cleanup };
 }
