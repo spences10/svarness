@@ -131,6 +131,28 @@ test('a key is written to secrets and never to talk.json', async () => {
 	expect(talk.status().key_source).toBe('stored');
 });
 
+test('a rejected key leaves the previous endpoint and settings intact', async () => {
+	const { file, secrets, start } = await fixture();
+	const talk = await start();
+	await talk.setup({ provider: 'openai-compatible' });
+	const before = talk.enable(false);
+	const text = file.read();
+	vi.spyOn(secrets, 'set').mockRejectedValueOnce(new Error('Rejected'));
+
+	await expect(
+		talk.setup({
+			provider: 'openai-compatible',
+			endpoint: 'https://new.example/v1',
+			model: 'new-model',
+			key: 'replacement',
+		}),
+	).rejects.toThrow('Rejected');
+
+	expect(file.read()).toBe(text);
+	expect(talk.status()).toEqual(before);
+	expect((await start()).status()).toEqual(before);
+});
+
 test('interrupted replacement leaves the previous sign-in usable until retry', async () => {
 	const { file, secrets, start } = await fixture();
 	const talk = await start();

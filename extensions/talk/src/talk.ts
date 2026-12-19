@@ -79,12 +79,17 @@ export class Talk {
 
 	// Secret names are provider ids.
 	async load() {
-		for (const id of this.#key_ids()) {
-			const key = await this.#secrets.get(id);
+		for (const id of this.#key_ids())
+			this.#cache_key(id, await this.#secrets.get(id));
+	}
 
-			if (key) this.#keys.set(id, key);
-			else this.#keys.delete(id);
-		}
+	#cache_key(id: string, key: string | undefined) {
+		if (key) this.#keys.set(id, key);
+		else this.#keys.delete(id);
+	}
+
+	#write_key(id: string, key: string | undefined) {
+		return key ? this.#secrets.set(id, key) : this.#secrets.delete(id);
 	}
 
 	get path() {
@@ -115,7 +120,7 @@ export class Talk {
 
 	async setup(choice: SetupChoice) {
 		const provider = this.#find(choice.provider);
-		this.#update((file) => {
+		const apply = (file: TalkFile) => {
 			if (provider.mode === 'dictation') {
 				const before = stored_choice(file, provider.id);
 
@@ -131,17 +136,22 @@ export class Talk {
 
 			file.provider = provider.id;
 			file.enabled = true;
-		});
+		};
 
 		if (provider.mode === 'dictation' && choice.key !== undefined) {
-			if (choice.key) {
-				await this.#secrets.set(provider.id, choice.key);
-				this.#keys.set(provider.id, choice.key);
-			} else {
-				await this.#secrets.delete(provider.id);
-				this.#keys.delete(provider.id);
+			const { id } = provider;
+			const previous = await this.#secrets.get(id);
+			await this.#write_key(id, choice.key);
+
+			try {
+				this.#update(apply);
+			} catch (error) {
+				await this.#write_key(id, previous);
+				throw error;
 			}
-		}
+
+			this.#cache_key(id, choice.key);
+		} else this.#update(apply);
 
 		this.#notify();
 
