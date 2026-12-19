@@ -4,8 +4,11 @@ import {
 	type Resource,
 	type ResourceTemplate,
 } from '@earendil-works/pi-mcp';
-import type { ExtensionTool, ExtensionToolResult } from 'svarness';
-import * as v from 'valibot';
+import type {
+	ExtensionCheckedTool,
+	ExtensionTool,
+	ExtensionToolResult,
+} from 'svarness';
 import { error_text } from './config.ts';
 
 type ResourceClient = Pick<
@@ -45,13 +48,6 @@ async function retried<T>(run: () => Promise<T>): Promise<T> {
 function error_result(text: string): ExtensionToolResult {
 	return { text, is_error: true };
 }
-
-const list_args = v.object({
-	server: v.optional(v.string()),
-	cursor: v.optional(v.string()),
-});
-
-const read_args = v.object({ server: v.string(), uri: v.string() });
 
 const resource_entry = (resource: Resource) => ({
 	uri: resource.uri,
@@ -171,37 +167,31 @@ function unknown_server(
 	return `No MCP server named ${name} offers resources. Servers: ${servers.map((s) => s.name).join(', ')}.`;
 }
 
+const list_parameters = {
+	type: 'object',
+	properties: {
+		server: {
+			type: 'string',
+			description: 'An MCP server name; omit to list all servers.',
+		},
+		cursor: {
+			type: 'string',
+			description: 'With server: nextCursor of the previous page.',
+		},
+	},
+} as const;
+
 function list_tool(
 	kind: Kind,
 	servers: readonly ResourceServer[],
-): ExtensionTool {
+): ExtensionCheckedTool<typeof list_parameters> {
 	return {
 		name: kind.name,
 		description: kind.description,
-		parameters: {
-			type: 'object',
-			properties: {
-				server: {
-					type: 'string',
-					description:
-						'An MCP server name; omit to list all servers.',
-				},
-				cursor: {
-					type: 'string',
-					description:
-						'With server: nextCursor of the previous page.',
-				},
-			},
-		},
+		parameters: list_parameters,
+		checked: true,
 		async run(args): Promise<ExtensionToolResult> {
-			const parsed = v.safeParse(list_args, args);
-
-			if (!parsed.success)
-				return error_result(
-					`${kind.name} takes server and cursor strings.`,
-				);
-
-			const wanted = parsed.output.server || undefined;
+			const wanted = args.server || undefined;
 
 			if (wanted !== undefined) {
 				const server = servers.find((s) => s.name === wanted);
@@ -212,7 +202,7 @@ function list_tool(
 				try {
 					const page = await kind.page(
 						server.client,
-						parsed.output.cursor || undefined,
+						args.cursor || undefined,
 					);
 
 					return {
@@ -254,33 +244,26 @@ function list_tool(
 	};
 }
 
+const read_parameters = {
+	type: 'object',
+	properties: {
+		server: { type: 'string', description: 'An MCP server name.' },
+		uri: { type: 'string', description: 'The resource URI.' },
+	},
+	required: ['server', 'uri'],
+} as const;
+
 function read_resource_tool(
 	servers: readonly ResourceServer[],
-): ExtensionTool {
+): ExtensionCheckedTool<typeof read_parameters> {
 	return {
 		name: 'read_mcp_resource',
 		description:
 			'Read a resource of an MCP server by server name and uri (from list_mcp_resources or a resource template). Text is returned as text; images and other binary content are not shown yet.',
-		parameters: {
-			type: 'object',
-			properties: {
-				server: {
-					type: 'string',
-					description: 'An MCP server name.',
-				},
-				uri: { type: 'string', description: 'The resource URI.' },
-			},
-			required: ['server', 'uri'],
-		},
+		parameters: read_parameters,
+		checked: true,
 		async run(args, signal): Promise<ExtensionToolResult> {
-			const parsed = v.safeParse(read_args, args);
-
-			if (!parsed.success)
-				return error_result(
-					'read_mcp_resource needs server and uri.',
-				);
-
-			const { server: name, uri } = parsed.output;
+			const { server: name, uri } = args;
 
 			const server = servers.find((s) => s.name === name);
 
