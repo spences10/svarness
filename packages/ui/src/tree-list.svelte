@@ -1,27 +1,28 @@
 <script lang="ts">
 	import { tree_lines, type TreeEntry } from '@svarness/directives';
-	import type { ThemeColors } from '@svarness/presentation';
-	import { get_primitives } from './primitives.ts';
+	import { block_theme, get_primitives } from './primitives.ts';
+	import { text_of, view_tree } from './views.ts';
 
 	let {
 		entries,
-		theme,
+		paths,
 		title,
-		keep_empty_line = false,
 	}: {
-		entries: TreeEntry[];
-		theme: ThemeColors;
-		title: string;
-		keep_empty_line?: boolean;
+		entries?: TreeEntry[];
+		paths?: string[];
+		title?: string;
 	} = $props();
 
 	const { Box, Text, Span } = get_primitives();
-	const lines = $derived(tree_lines(entries));
+	const current = block_theme();
+	const theme = $derived(current());
+	const heading = $derived(text_of(title));
+	const lines = $derived(tree_lines(entries ?? view_tree(paths)));
 </script>
 
 <Box flexShrink={0}>
-	{#if title}<Text fg={theme.text} bold content={title} />{/if}
-	{#if lines.length || keep_empty_line}
+	{#if heading}<Text fg={theme.text} bold content={heading} />{/if}
+	{#if lines.length || entries}
 		<Text fg={theme.text} pre>
 			{#each lines as line, i (i)}<Span fg={theme.border}>
 					{line.prefix}

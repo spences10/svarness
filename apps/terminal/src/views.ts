@@ -1,11 +1,6 @@
 import { state_dir } from '@svarness/sqlite';
 import * as ui from '@svarness/ui';
-import Callout from '@svarness/ui/view-callout.svelte';
-import Chart from '@svarness/ui/view-chart.svelte';
-import Cut from '@svarness/ui/view-cut.svelte';
-import Link from '@svarness/ui/view-link.svelte';
-import Progress from '@svarness/ui/view-progress.svelte';
-import Tree from '@svarness/ui/view-tree.svelte';
+import * as blocks from '@svarness/ui/blocks';
 import { component_source } from '@svarness/views';
 import {
 	link_view,
@@ -20,10 +15,10 @@ import { pathToFileURL } from 'node:url';
 import { compile_component } from 'opentui-svelte/compile';
 import renderer from 'opentui-svelte/renderer';
 import type { Component } from 'svelte';
+import { VERSION } from 'svelte/compiler';
+import * as svelte_client from 'svelte/internal/client';
 import 'svelte/internal/disclose-version';
 import 'svelte/internal/flags/custom-renderer';
-import * as svelte_client from 'svelte/internal/client';
-import { VERSION } from 'svelte/compiler';
 
 export type ViewComponent = Component<{ data: unknown }>;
 
@@ -33,12 +28,7 @@ const modules: ViewModules = {
 	'svelte/internal/disclose-version': {},
 	'svelte/internal/flags/custom-renderer': {},
 	'@svarness/ui': ui,
-	'@svarness/ui/view-callout.svelte': { default: Callout },
-	'@svarness/ui/view-chart.svelte': { default: Chart },
-	'@svarness/ui/view-tree.svelte': { default: Tree },
-	'@svarness/ui/view-progress.svelte': { default: Progress },
-	'@svarness/ui/view-link.svelte': { default: Link },
-	'@svarness/ui/view-cut.svelte': { default: Cut },
+	'@svarness/ui/blocks': blocks,
 	'@svarness/views/runtime': runtime,
 };
 

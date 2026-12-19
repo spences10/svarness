@@ -4,15 +4,12 @@
 	"type": "module",
 	"exports": {
 		".": "./src/primitives.ts",
-		"./callout.svelte": "./src/directives/callout.svelte",
-		"./chart.svelte": "./src/directives/chart.svelte",
+		"./blocks": "./src/blocks.ts",
 		"./command-*.svelte": "./src/commands/*.svelte",
-		"./details.svelte": "./src/directives/details.svelte",
 		"./directive.svelte": "./src/directives/directive.svelte",
 		"./mention-*.svelte": "./src/mentions/*.svelte",
 		"./pinned-column.svelte": "./src/widgets/pinned-column.svelte",
 		"./reply.svelte": "./src/reply/content.svelte",
-		"./tree.svelte": "./src/directives/tree.svelte",
 		"./usage.svelte": "./src/directives/usage.svelte",
 		"./widget-*.svelte": "./src/widgets/*.svelte",
 		"./*.svelte": "./src/*.svelte"

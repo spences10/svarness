@@ -1,5 +1,5 @@
 import type { AST } from 'svelte/compiler';
-import { view_shape, span } from './plan.ts';
+import { span, view_shape } from './plan.ts';
 import type { ViewShape } from './runtime.ts';
 import { parse_checked } from './validate.ts';
 
@@ -8,12 +8,7 @@ const cut_note = '\n<Cut cut={__plan.cut} />\n';
 const script_head = [
 	'<script>',
 	"\timport { get_primitives } from '@svarness/ui';",
-	"\timport Callout from '@svarness/ui/view-callout.svelte';",
-	"\timport Chart from '@svarness/ui/view-chart.svelte';",
-	"\timport Tree from '@svarness/ui/view-tree.svelte';",
-	"\timport Progress from '@svarness/ui/view-progress.svelte';",
-	"\timport Link from '@svarness/ui/view-link.svelte';",
-	"\timport Cut from '@svarness/ui/view-cut.svelte';",
+	"\timport { Callout, Chart, Tree, Progress, Link, Cut } from '@svarness/ui/blocks';",
 	"\timport * as __runtime from '@svarness/views/runtime';",
 	'\tconst { plan_view: __plan_view, take: __list } = __runtime;',
 	'\tlet { data } = $props();',

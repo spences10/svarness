@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { set_primitives, set_view_theme } from '@svarness/ui';
 	import type { Theme } from '@svarness/presentation';
+	import { set_block_theme, set_primitives } from '@svarness/ui';
 	import type { ViewData } from '@svarness/views';
-	import type { ViewComponent } from '../views.ts';
 	import { terminal_primitives } from '../primitives/index.ts';
+	import type { ViewComponent } from '../views.ts';
 
 	let {
 		view: View,
@@ -17,7 +17,7 @@
 
 	set_primitives(terminal_primitives());
 
-	set_view_theme(() => theme);
+	set_block_theme(() => theme);
 </script>
 
 <View data={shown.data} />

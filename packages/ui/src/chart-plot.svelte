@@ -1,28 +1,36 @@
 <script lang="ts">
-	import type { Bar } from '@svarness/directives';
-	import {
-		bar,
-		sparkline,
-		type ThemeColors,
-	} from '@svarness/presentation';
+	import type { Bar, chart_bars } from '@svarness/directives';
+	import { bar, sparkline } from '@svarness/presentation';
 	import { bar_cells, bar_label } from './bar-labels.ts';
-	import { get_primitives } from './primitives.ts';
+	import { block_theme, get_primitives } from './primitives.ts';
+	import { text_of, view_rows } from './views.ts';
 
 	let {
-		bars,
-		theme,
+		rows,
+		parsed,
 		title,
-		spark,
-		max_label_width = Infinity,
-		note,
+		type,
 	}: {
-		bars: Bar[];
-		theme: ThemeColors;
-		title: string;
-		spark: boolean;
-		max_label_width?: number;
-		note?: string;
+		rows?: Bar[];
+		parsed?: ReturnType<typeof chart_bars>;
+		title?: string;
+		type?: 'bar' | 'sparkline';
 	} = $props();
+
+	const current = block_theme();
+	const theme = $derived(current());
+	const heading = $derived(text_of(title));
+	const bars = $derived(parsed?.bars ?? view_rows(rows));
+
+	const note = $derived.by(() => {
+		if (!parsed) return;
+		const { skipped } = parsed;
+
+		if (skipped)
+			return `${skipped} ${skipped === 1 ? 'row' : 'rows'} skipped (not a number)`;
+
+		return bars.length ? undefined : 'No data yet';
+	});
 
 	const { Box, Text, Span, text_width } = get_primitives();
 	const label = bar_label();
@@ -31,15 +39,15 @@
 
 	const width = $derived(
 		Math.min(
-			max_label_width,
+			parsed ? Infinity : 40,
 			Math.max(0, ...bars.map((b) => text_width(b.label))),
 		),
 	);
 </script>
 
 <Box flexShrink={0}>
-	{#if title}<Text fg={theme.text} bold content={title} />{/if}
-	{#if spark}
+	{#if heading}<Text fg={theme.text} bold content={heading} />{/if}
+	{#if type === 'sparkline'}
 		<Text fg={theme.accent} pre>
 			{sparkline(values)}<Span fg={theme.muted}>
 				{values.length

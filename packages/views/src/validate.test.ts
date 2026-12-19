@@ -1,7 +1,8 @@
-import { expect, test } from 'vite-plus/test';
+import { max_template_bytes } from '@svarness/domain';
 import { parse } from 'svelte/compiler';
-import { view_example } from './prompt.ts';
+import { expect, test } from 'vite-plus/test';
 import { component_source } from './component.ts';
+import { view_example } from './prompt.ts';
 import {
 	level,
 	max_items,
@@ -9,7 +10,6 @@ import {
 	safe_href,
 	take,
 } from './runtime.ts';
-import { max_template_bytes } from '@svarness/domain';
 import { validate_template } from './validate.ts';
 
 const accepted: [string, string][] = [
@@ -312,7 +312,15 @@ test('component_source prepends the fixed script and guards each lists', () => {
 	const root = parse(source, { modern: true });
 	expect(root.module).toBeFalsy();
 	expect(root.css).toBeFalsy();
-	expect(root.instance?.content.body.length).toBe(13);
+	expect(
+		root.instance?.content.body.flatMap((node) =>
+			node.type === 'ImportDeclaration' ? [node.source.value] : [],
+		),
+	).toEqual([
+		'@svarness/ui',
+		'@svarness/ui/blocks',
+		'@svarness/views/runtime',
+	]);
 	expect(source.trimEnd().endsWith('<Cut cut={__plan.cut} />')).toBe(
 		true,
 	);
