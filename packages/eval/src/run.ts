@@ -5,9 +5,9 @@ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { CaseStart, EvalCase } from './cases.ts';
-import type { CheckpointRecorder } from './checkpoint.ts';
+import type { CheckpointRecorder } from './replay/checkpoint.ts';
 import type { CheckOutcome, RunRecord } from './results.ts';
-import { strategy_turn, type ActiveStep } from './strategy-turn.ts';
+import { strategy_turn, type ActiveStep } from './strategy/turn.ts';
 import { request_totals } from './turn.ts';
 
 export type ModelSource = {

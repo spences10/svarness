@@ -6,11 +6,11 @@ import {
 import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { project_advice, project_results } from './project-advice.ts';
-import { repo_tokens } from './run.ts';
-import { scripted_source } from './scripted.ts';
-import { done, writes } from './solutions.ts';
-import { replay_service, type WorkflowHost } from './workflow.ts';
+import { project_advice, project_results } from './advice.ts';
+import { repo_tokens } from '../run.ts';
+import { scripted_source } from '../scripted.ts';
+import { done, writes } from '../solutions.ts';
+import { replay_service, type WorkflowHost } from './service.ts';
 
 const { scratch } = await eval_workspace();
 const signal = new AbortController().signal;

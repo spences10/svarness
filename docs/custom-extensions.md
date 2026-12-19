@@ -728,8 +728,8 @@ registered advice tool's name. `parse(input)` returns an
 
 [Command calls](../packages/app/src/extensions/session.ts) go through
 tool hooks and can only inspect, preview or verify. The
-[runner](../packages/eval/src/workflow.ts) validates the request and
-checks project trust before verification or execution. Only `run`
+[runner](../packages/eval/src/replay/service.ts) validates the request
+and checks project trust before verification or execution. Only `run`
 starts model trials.
 
 During a command, `ctx.replay?.turns()` returns retained turns as

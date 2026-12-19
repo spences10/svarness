@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { role_schema } from './strategy.ts';
+import { role_schema } from './strategy/schema.ts';
 
 const eval_fingerprint = v.object({
 	name: v.string(),

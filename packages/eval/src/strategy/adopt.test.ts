@@ -10,7 +10,7 @@ import {
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { adopt_strategy, check_skill_name } from './adopt.ts';
-import type { Strategy } from './strategy.ts';
+import type { Strategy } from './schema.ts';
 
 const { scratch } = await eval_workspace();
 const workspace = () => mkdtemp(join(scratch, 'adopt-'));

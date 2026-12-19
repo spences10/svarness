@@ -6,8 +6,8 @@ import { read_bytes } from '@svarness/local';
 import { mkdir, mkdtemp, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { project_advice, project_results } from './project-advice.ts';
-import type { Results, RunRecord } from './results.ts';
+import { project_advice, project_results } from './advice.ts';
+import type { Results, RunRecord } from '../results.ts';
 
 const { scratch } = await eval_workspace();
 const workspace = () => mkdtemp(join(scratch, 'advice-'));

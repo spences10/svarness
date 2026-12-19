@@ -10,9 +10,9 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
-import { check_skill_name } from './adopt.ts';
+import { check_skill_name } from './strategy/adopt.ts';
 import { load_cases } from './cases.ts';
-import { create_checkpoints } from './checkpoint.ts';
+import { create_checkpoints } from './replay/checkpoint.ts';
 import { cases_trust_problem } from './eval-trust.ts';
 import {
 	experiment_plan,

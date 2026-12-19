@@ -22,7 +22,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import * as v from 'valibot';
-import type { EvalCase } from './cases.ts';
+import type { EvalCase } from '../cases.ts';
 
 export type CheckpointRecorder = (
 	eval_case: EvalCase,

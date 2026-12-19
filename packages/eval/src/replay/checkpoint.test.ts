@@ -14,11 +14,11 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { load_cases, type EvalCase } from './cases.ts';
+import { load_cases, type EvalCase } from '../cases.ts';
 import { create_checkpoints } from './checkpoint.ts';
-import { default_run_options, run_attempt } from './run.ts';
-import { scripted_source, write_call } from './scripted.ts';
-import { done, writes } from './solutions.ts';
+import { default_run_options, run_attempt } from '../run.ts';
+import { scripted_source, write_call } from '../scripted.ts';
+import { done, writes } from '../solutions.ts';
 
 const { scratch } = await eval_workspace();
 

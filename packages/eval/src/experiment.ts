@@ -2,7 +2,7 @@ import { thinking_values } from '@svarness/domain';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import * as v from 'valibot';
-import { adopt_strategy } from './adopt.ts';
+import { adopt_strategy } from './strategy/adopt.ts';
 import type { EvalCase } from './cases.ts';
 import type { live_sources } from './live.ts';
 import { observed_pick, type ModelSummary } from './results.ts';
@@ -12,7 +12,7 @@ import {
 	read_strategy,
 	strategy_variants,
 	type Strategy,
-} from './strategy.ts';
+} from './strategy/schema.ts';
 
 export type ExperimentOptions = {
 	model?: string[];

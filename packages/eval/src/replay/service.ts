@@ -11,7 +11,7 @@ import { env_selection } from '@svarness/model';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as v from 'valibot';
-import { run_eval, type EvalDefaults } from './eval-command.ts';
+import { run_eval, type EvalDefaults } from '../eval-command.ts';
 
 export type WorkflowHost = {
 	workspace: string;

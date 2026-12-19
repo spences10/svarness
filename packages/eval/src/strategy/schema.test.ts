@@ -8,7 +8,7 @@ import {
 	strategy_schema,
 	strategy_variants,
 	type Strategy,
-} from './strategy.ts';
+} from './schema.ts';
 
 const { scratch } = await eval_workspace();
 const cheaper = 'provider/small';

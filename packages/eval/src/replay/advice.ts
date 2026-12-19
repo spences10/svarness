@@ -10,8 +10,8 @@ import {
 	type ModelSummary,
 	type Results,
 	type RunRecord,
-} from './results.ts';
-import { skill_label } from './skill.ts';
+} from '../results.ts';
+import { skill_label } from '../skill.ts';
 
 export const project_results = (workspace: string) =>
 	join(workspace, '.svarness', 'eval-results');

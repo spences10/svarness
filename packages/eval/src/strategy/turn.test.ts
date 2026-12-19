@@ -3,16 +3,16 @@ import { eval_workspace } from '@svarness/eval-case/testing';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
-import type { EvalCase } from './cases.ts';
+import type { EvalCase } from '../cases.ts';
 import {
 	default_run_options,
 	run_all,
 	run_attempt,
 	type ModelSource,
-} from './run.ts';
-import { scripted_source, type ScriptStep } from './scripted.ts';
-import { done, writes } from './solutions.ts';
-import type { ActiveStep } from './strategy-turn.ts';
+} from '../run.ts';
+import { scripted_source, type ScriptStep } from '../scripted.ts';
+import { done, writes } from '../solutions.ts';
+import type { ActiveStep } from './turn.ts';
 
 const { scratch } = await eval_workspace();
 

@@ -3,7 +3,7 @@ import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import * as v from 'valibot';
-import { strategy_schema, type Strategy } from './strategy.ts';
+import { strategy_schema, type Strategy } from './schema.ts';
 
 const assignments = {
 	plan: 'Inspect without editing. Return a short plan for the implementer.',

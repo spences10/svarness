@@ -157,8 +157,8 @@ commands or calling providers. Remove it to run the comparison.
 - Each step takes a `model` and optional `instructions`, `thinking`
   and `tools`. Except for `plan`, `tools` defaults to `full`; `edit`
   excludes shell access. Round and time limits apply per role.
-  [Strategy format](../packages/eval/src/strategy.ts) ·
-  [execution](../packages/eval/src/strategy-turn.ts).
+  [Strategy format](../packages/eval/src/strategy/schema.ts) ·
+  [execution](../packages/eval/src/strategy/turn.ts).
 
 ### Try a simpler version
 
@@ -172,10 +172,10 @@ Add `--save-best pagination-helper` to write an editable project skill
 for the sole passing setup or the cheapest clear winner. No winner
 means no file. Existing skill folders are not overwritten. Ask “Use
 pagination-helper on this bug.” The
-[saved instructions](../packages/eval/src/adopt.ts) tell the model to
-delegate each role in order or, if delegation is unavailable, use the
-roles as a checklist. No default changes. Test on another task before
-relying on a small difference.
+[saved instructions](../packages/eval/src/strategy/adopt.ts) tell the
+model to delegate each role in order or, if delegation is unavailable,
+use the roles as a checklist. No default changes. Test on another task
+before relying on a small difference.
 
 ### Resume after a failed tool round
 
@@ -192,8 +192,8 @@ A fresh conversation starts from the copied text files, task and
 failed tool names, not the old transcript. Setup and earlier tool
 calls are not replayed. Shell side effects outside the copy and
 external services are not restored. Treat snapshots as private.
-[Capture](../packages/eval/src/checkpoint.ts) supports fixtures and
-Git-root cases without `{case}` check arguments. It skips links,
+[Capture](../packages/eval/src/replay/checkpoint.ts) supports fixtures
+and Git-root cases without `{case}` check arguments. It skips links,
 ignored untracked files, dependency directories and common secret
 files. Binary files, detected secrets and oversized trees can prevent
 capture; the attempt continues.
@@ -413,7 +413,7 @@ actual model for each role that ran.
 checks and attempts, never pooling files. The optional case only
 filters evals. Workspace history uses retained single-model turns and
 excludes eval attempts. An unchecked turn is not a pass. See
-[project advice](../packages/eval/src/project-advice.ts) and
+[project advice](../packages/eval/src/replay/advice.ts) and
 [workspace history](../packages/observability/src/model-history.ts).
 
 - `all-pass`: share of runs where every check passed.
