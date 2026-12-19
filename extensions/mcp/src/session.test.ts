@@ -1,5 +1,3 @@
-import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
-import type { ExtensionJsonObject, ExtensionJson } from 'svarness';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -9,17 +7,17 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as v from 'valibot';
+import type { ExtensionJson, ExtensionJsonObject } from 'svarness';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	expand_env,
-	json_object,
 	load_mcp,
 	type McpFiles,
 	type McpServer,
 } from './config.ts';
 import { save_mcp_enabled } from './save.ts';
 import { McpSession } from './session.ts';
+import { fake_server as shared_server } from './test/server.ts';
 import { call_text } from './tools.ts';
 
 let dir: string;
@@ -246,47 +244,21 @@ const sum_tool: ExtensionJsonObject = {
 	inputSchema: { properties: { a: { type: 'number' } } },
 };
 
-type Answer = (
-	method: string,
-	params: ExtensionJsonObject,
-) => ExtensionJsonObject;
-
 function fake_server(
 	tools: ExtensionJsonObject[],
 	call: (params: ExtensionJsonObject) => ExtensionJsonObject,
 	instructions?: string,
 ) {
-	const pair = createInMemoryTransportPair();
-
-	const answer: Answer = (method, params) => {
-		if (method === 'initialize')
-			return {
-				protocolVersion: params.protocolVersion ?? null,
-				capabilities: { tools: {} },
-				serverInfo: { name: 'fake', version: '1' },
-				...(instructions && { instructions }),
-			};
-
-		if (method === 'tools/list') return { tools };
-
-		if (method === 'tools/call') return call(params);
-
-		return {};
-	};
-
-	void pair.server.start();
-	pair.server.onMessage((message) => {
-		if (!('method' in message) || !('id' in message)) return;
-		const params = v.parse(json_object, message.params ?? {});
-
-		void pair.server.send({
-			jsonrpc: '2.0',
-			id: message.id,
-			result: answer(message.method, params),
-		});
-	});
-
-	return pair.client;
+	return shared_server(
+		{ tools: {} },
+		(method, params) =>
+			method === 'tools/list'
+				? { tools }
+				: method === 'tools/call'
+					? call(params)
+					: {},
+		instructions,
+	);
 }
 
 function session(
