@@ -8,6 +8,38 @@ const side = (kind: 'suggestion' | 'naming') => ({
 	kind,
 });
 
+test('turn and side requests store each field in its own column', () => {
+	using db = open_database(':memory:');
+	const store = open_telemetry(db);
+	const turn = request(1, { cache_write_tokens: 7 });
+
+	const naming = {
+		...side('naming'),
+		provider: 'other',
+		model: 'small',
+		stop_reason: 'error',
+		input_tokens: 41,
+		output_tokens: 13,
+		cache_read_tokens: 3,
+		error: 'Request failed.',
+	};
+
+	store.record('w', 's', 4, { requests: [turn], tools: [] });
+	store.record_side('w', 's', naming);
+
+	expect(
+		db.prepare('SELECT * FROM model_requests').get(),
+	).toMatchObject({
+		...turn,
+		turn_ordinal: 4,
+		ordinal: 0,
+		error: null,
+	});
+	expect(
+		db.prepare('SELECT * FROM side_requests').get(),
+	).toMatchObject(naming);
+});
+
 test('side requests add to token and cost totals, are listed by kind and survive a rewind', () => {
 	using db = open_database(':memory:');
 	const store = open_telemetry(db);

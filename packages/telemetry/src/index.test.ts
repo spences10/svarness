@@ -96,8 +96,14 @@ test('a failed request is stored with its generic error', () => {
 	});
 	expect(store.usage('w').totals.requests).toBe(1);
 	expect(
-		db.prepare('SELECT error FROM model_requests').values(),
-	).toEqual([['Request failed.']]);
+		db.prepare('SELECT * FROM model_requests').get(),
+	).toMatchObject({
+		provider: null,
+		model: null,
+		stop_reason: null,
+		cost_usd: 0,
+		error: 'Request failed.',
+	});
 });
 
 test('the schema has no foreign keys and keys rows by turn ordinal', () => {

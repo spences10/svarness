@@ -1,5 +1,6 @@
 import type { CommandRecord, Telemetry } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
+import { request_values } from './request-values.ts';
 
 function command_store(db: Database) {
 	const add = db.prepare(`INSERT OR IGNORE INTO command_runs
@@ -62,17 +63,7 @@ export function turn_store(db: Database) {
 					session_id,
 					turn_ordinal,
 					i,
-					r.provider ?? null,
-					r.model ?? null,
-					r.started_at,
-					r.ended_at,
-					r.stop_reason ?? null,
-					r.input_tokens,
-					r.output_tokens,
-					r.cache_read_tokens,
-					r.cache_write_tokens,
-					r.cost_usd,
-					r.error ?? null,
+					...request_values(r),
 				),
 			);
 			telemetry.tools.forEach((c, i) =>
