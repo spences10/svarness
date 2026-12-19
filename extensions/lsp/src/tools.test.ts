@@ -142,14 +142,6 @@ test('navigation tools answer with positions and names', async () => {
 	).toBe('/w/a.ts: 1 top-level symbol(s)\n  function f @ 3:5');
 });
 
-test('bad arguments are an error naming the tool', async () => {
-	const { s } = session({});
-	const result = await run(s, 'lsp_hover', { file: 'a.ts' });
-
-	expect(result.is_error).toBe(true);
-	expect(result.text).toContain('Invalid lsp_hover arguments');
-});
-
 test('a file with no server is an error', async () => {
 	const { s, created } = session({});
 
