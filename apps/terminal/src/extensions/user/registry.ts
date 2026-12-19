@@ -321,7 +321,20 @@ export class UserExtensions {
 		register_setting: HarnessApi['register_setting'],
 	): HarnessApi {
 		const starting = () => this.#starting.has(file);
-		const resources = file.resources(starting);
+
+		const manage: HarnessApi['register_sandbox_manager'] = (
+			create,
+		) => {
+			if (!starting() || !this.sandbox_host) return;
+			file.sandbox = create({
+				...this.sandbox_host,
+				changed: () => {
+					if (published()) this.#update?.();
+				},
+			});
+		};
+
+		const resources = file.resources(starting, manage);
 		const open_replay = this.replays;
 		const published = () => this.#files.includes(file);
 
@@ -384,15 +397,9 @@ export class UserExtensions {
 			get replay() {
 				return active() ? file.replay(open_replay) : undefined;
 			},
-			register_sandbox_manager: (create) => {
-				if (!starting() || !this.sandbox_host) return;
-				file.sandbox = create({
-					...this.sandbox_host,
-					changed: () => {
-						if (published()) this.#update?.();
-					},
-				});
-			},
+			provided: (key) =>
+				active() ? this.#registered((f) => [...f.provided(key)]) : [],
+			register_sandbox_manager: manage,
 			sandbox_providers: () =>
 				active() ? this.#registered((f) => f.providers) : [],
 			register_setting,

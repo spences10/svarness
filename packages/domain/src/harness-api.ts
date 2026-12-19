@@ -348,6 +348,19 @@ export type ExtensionTool = {
 	): Promise<ExtensionToolResult>;
 };
 
+/** Keys the host consumes. Any other key is read only by other extensions. */
+export type ExtensionProvisions = {
+	agents: (support: ExtensionAgentSupport) => ExtensionAgentProvider;
+	messaging: ExtensionMessagingProvider;
+	sandbox: (host: SandboxHost) => SandboxManager;
+	'sandbox.provider': ExtensionSandboxProvider;
+};
+
+export type ExtensionProvision<K extends string> =
+	K extends keyof ExtensionProvisions
+		? ExtensionProvisions[K]
+		: unknown;
+
 export type HarnessApi = {
 	/** Providers supply their own grouped preferences instead of built-in controls. */
 	readonly settings_groups?: true;
@@ -387,17 +400,22 @@ export type HarnessApi = {
 	on(event: 'tool_result', handler: ToolResultHandler): void;
 	on(event: 'files_changed', handler: FilesChangedHandler): void;
 	on_dispose(handler: () => void): void;
+	/** Offer a value under a key during setup. */
+	provide<K extends string>(
+		key: K,
+		value: ExtensionProvision<K>,
+	): void;
+	/** Values that loaded extensions offered under a key. */
+	provided<K extends string>(
+		key: K,
+	): readonly ExtensionProvision<K>[];
 	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
 	readonly replay?: ExtensionReplay & {
 		readonly actions: typeof replay_actions;
 	};
-	register_agents(
-		create: (
-			support: ExtensionAgentSupport,
-		) => ExtensionAgentProvider,
-	): void;
+	register_agents(create: ExtensionProvisions['agents']): void;
 	register_setting(setting: ExtensionInput<number>): () => number;
 	register_setting(
 		setting: ExtensionSetting | ExtensionInput<string>,
@@ -413,7 +431,7 @@ export type HarnessApi = {
 	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
 	sandbox_providers(): readonly ExtensionSandboxProvider[];
 	register_sandbox_manager(
-		create: (host: SandboxHost) => SandboxManager,
+		create: ExtensionProvisions['sandbox'],
 	): void;
 	register_theme(theme: ExtensionTheme): void;
 	register_skills(path: string): void;

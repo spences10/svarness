@@ -85,3 +85,39 @@ test('provider discovery follows publication and unload', async () => {
 	registry.dispose();
 	expect(read()).toEqual([]);
 });
+
+test('a provided value reaches other extensions after publication, under host and extension keys', async () => {
+	const registry = new UserExtensions();
+	let read!: HarnessApi['provided'];
+
+	await registry.register((api) => {
+		read = (key) => api.provided(key);
+	}, 'reader');
+
+	let late!: HarnessApi['provide'];
+
+	await registry.register((api) => {
+		late = (key, value) => api.provide(key, value);
+		api.provide('sandbox.provider', entry);
+		api.provide('notes.source', { name: 'first' });
+		expect(read('notes.source')).toEqual([]);
+		expect(() => api.provide('', 1)).toThrow('Invalid provision key');
+	}, 'first');
+
+	await expect(
+		registry.register((api) => {
+			api.provide('notes.source', { name: 'rejected' });
+			api.provide('sandbox.provider', { ...entry, id: 'twice' });
+			api.provide('sandbox.provider', { ...entry, id: 'twice' });
+		}),
+	).rejects.toThrow('already taken');
+
+	expect(read('sandbox.provider').map((p) => p.id)).toEqual([
+		entry.id,
+	]);
+	expect(read('notes.source')).toEqual([{ name: 'first' }]);
+	expect(read('unused')).toEqual([]);
+	expect(() => late('notes.source', 1)).toThrow('during setup');
+	registry.dispose();
+	expect(read('notes.source')).toEqual([]);
+});

@@ -3,6 +3,8 @@ import type {
 	ExtensionContext,
 	ExtensionKeyHandler,
 	ExtensionMessagingProvider,
+	ExtensionProvision,
+	ExtensionProvisions,
 	ExtensionSessionEnd,
 	ExtensionSessionHandler,
 	ExtensionSessionStart,
@@ -29,8 +31,17 @@ import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
 import type { create_workflow } from './workflow.ts';
 
+type Consumers = {
+	[K in keyof ExtensionProvisions]: (
+		value: ExtensionProvisions[K],
+	) => void;
+};
+
+const provision_key = v.pipe(v.string(), v.nonEmpty());
+
 type ResourceApi = Pick<
 	HarnessApi,
+	| 'provide'
 	| 'register_agents'
 	| 'register_command'
 	| 'register_messaging'
@@ -72,6 +83,7 @@ export class FileRegistrations {
 	readonly results: ToolResultHandler[] = [];
 	readonly reports: FilesChangedHandler[] = [];
 	readonly cleanup: (() => void)[] = [];
+	readonly #offers = new Map<string, ExtensionProvision<string>[]>();
 	request?: string;
 	decision?: boolean;
 
@@ -95,6 +107,16 @@ export class FileRegistrations {
 		else throw new Error(`No event named ${event}.`);
 	}
 
+	provided<K extends string>(key: K) {
+		const offers =
+			key === 'sandbox.provider'
+				? this.providers
+				: (this.#offers.get(key) ?? []);
+
+		// SAFETY: a host key stores only values its consumer accepted; any other key is typed unknown.
+		return offers as readonly ExtensionProvision<K>[];
+	}
+
 	get workflows() {
 		return this.tools.workflows;
 	}
@@ -106,6 +128,13 @@ export class FileRegistrations {
 		if (create) this.#replay = Object.freeze(create(this.tools));
 
 		return this.#replay;
+	}
+
+	#offer(key: string, value: ExtensionProvision<string>) {
+		const offers = this.#offers.get(key);
+
+		if (offers) offers.push(value);
+		else this.#offers.set(key, [value]);
 	}
 
 	// Only a provider can inherit its former built-in fields, never arbitrary host keys.
@@ -151,24 +180,57 @@ export class FileRegistrations {
 			);
 	}
 
-	resources(starting: () => boolean): ResourceApi {
+	resources(
+		starting: () => boolean,
+		manage: Consumers['sandbox'],
+	): ResourceApi {
 		function during_setup(what: string) {
 			if (!starting())
 				throw new Error(`Register ${what} during setup.`);
 		}
 
-		return {
-			register_messaging: (provider) => {
-				during_setup('messaging');
-				this.messaging = provider;
-			},
-			register_agents: (create) => {
-				during_setup('agents');
+		const consumers: Consumers = {
+			agents: (create) => {
 				const team = new TeamSlot(create);
 				this.tools.reserve(team.tool_names, () => team.tools());
 				this.team = team;
 				this.cleanup.push(() => team.dispose());
 			},
+			messaging: (provider) => {
+				this.messaging = provider;
+			},
+			sandbox: manage,
+			'sandbox.provider': (entry) => {
+				this.providers.push(entry);
+			},
+		};
+
+		const offer = <K extends keyof ExtensionProvisions>(
+			key: K,
+			what: string,
+			value: ExtensionProvisions[K],
+		) => {
+			during_setup(what);
+			consumers[key](value);
+			this.#offer(key, value);
+		};
+
+		return {
+			provide: (key, value) => {
+				if (!v.is(provision_key, key))
+					throw new Error('Invalid provision key.');
+
+				if (Object.hasOwn(consumers, key))
+					// SAFETY: the key selects the consumer whose input type ExtensionProvision gives this value.
+					offer(key as never, `"${key}"`, value as never);
+				else {
+					during_setup(`"${key}"`);
+					this.#offer(key, value);
+				}
+			},
+			register_messaging: (provider) =>
+				offer('messaging', 'messaging', provider),
+			register_agents: (create) => offer('agents', 'agents', create),
 			register_command: (command) => {
 				during_setup('commands');
 				const entry = registered_command(command);
@@ -197,10 +259,8 @@ export class FileRegistrations {
 				during_setup('tool sources');
 				this.tools.reserve(names, read);
 			},
-			register_sandbox_provider: (entry) => {
-				during_setup('sandbox providers');
-				this.providers.push(entry);
-			},
+			register_sandbox_provider: (entry) =>
+				offer('sandbox.provider', 'sandbox providers', entry),
 			register_theme: (input) => {
 				const theme = registered_theme(input);
 				const taken = (other: Theme) => other.name === theme.name;

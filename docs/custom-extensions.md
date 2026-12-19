@@ -271,6 +271,30 @@ Subscriptions survive `/new` in the same host. They end when you call
 `unsubscribe()` or the extension unloads, including on `/reload`.
 Failed setup also removes subscriptions.
 
+## Provide values to the host and other extensions
+
+Call `api.provide(key, value)` during setup to offer a value under a
+key. `api.provided(key)` lists the values that successfully loaded
+extensions offered under that key, in load order. Read it in a `ready`
+handler or later to include files loaded after your setup.
+
+```ts
+// In one extension's setup:
+api.provide('notes.source', { name: 'inbox', read: () => ['One'] });
+
+// In another extension's command:
+const sources = api.provided('notes.source');
+```
+
+The host consumes the keys in
+[`ExtensionProvisions`](../packages/domain/src/harness-api.ts):
+`agents`, `messaging`, `sandbox` and `sandbox.provider`, described
+below. Any other key is typed `unknown` and read only by extensions,
+so check a value before using it. Unlike
+[events](#send-events-between-extensions), values are not copied and
+can hold functions. Unloading an extension withdraws its values
+([registrations](../packages/app/src/extensions/registrations.ts)).
+
 ## Add a command and an F2 setting
 
 This file adds `/where`. Change _Show folder_ in F2 → Extensions and
@@ -628,9 +652,10 @@ makes no model request. Switching sessions invalidates the handle.
 
 ## Provide Agents
 
-Call `api.register_agents(create)` during setup. The factory receives
-the host's mail formatting helpers, tool choices and peer limits. It
-returns the [provider](../packages/domain/src/extension-agents.ts):
+Call `api.provide('agents', create)` during setup. The factory
+receives the host's mail formatting helpers, tool choices and peer
+limits. It returns the
+[provider](../packages/domain/src/extension-agents.ts):
 
 - `tool_names` reserves names during setup. The host reads the team's
   and peer inbox's tools for each turn and session call.
@@ -674,7 +699,7 @@ separately with `api.register_command` and `ctx.ui.open_agents`.
 
 ## Provide messaging and mentions
 
-Call `api.register_messaging(provider)` during setup. The first
+Call `api.provide('messaging', provider)` during setup. The first
 provider connects after loading in a live, interactive session with
 Agents. Register its slash command separately. See the
 [public contract](../packages/domain/src/peer-mail.ts).
@@ -966,16 +991,15 @@ depend on it.
 
 ## Add a sandbox provider
 
-Call `api.register_sandbox_provider(entry)` during setup. Its
+Call `api.provide('sandbox.provider', entry)` during setup. Its
 [`load()`](../packages/domain/src/extension-sandbox.ts) returns a
 factory for opening, listing, checking and deleting sandboxes.
 [Registration](../packages/app/src/extensions/registered-providers.ts)
 requires support for `open` or `none` networking and does not accept a
 `key` field. The provider implements the isolation.
 
-`api.sandbox_providers()` lists providers registered by successfully
-loaded extensions. Read it in a `ready` handler or later to include
-files loaded after your setup. The
+`api.provided('sandbox.provider')` lists providers registered by
+successfully loaded extensions. The
 [registry](../packages/app/src/extensions/registrations.ts) checks ID
 conflicts within each file and against reserved names. With a
 registered manager, it also checks across files. Without a manager,
@@ -983,9 +1007,8 @@ the list includes all registrations, even repeated IDs.
 
 ## Manage sandbox workspaces
 
-Call `api.register_sandbox_manager(create)` during setup. In a live
-session the
-[registry](../apps/terminal/src/extensions/user/registry.ts) calls
+Call `api.provide('sandbox', create)` during setup. In a live session
+the [registry](../apps/terminal/src/extensions/user/registry.ts) calls
 `create(host)` and exposes the returned manager after setup succeeds.
 The demo can register a command without starting a manager.
 
