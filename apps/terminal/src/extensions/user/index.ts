@@ -92,6 +92,12 @@ export class UserSlot {
 		);
 		this.found.ui = (source, signal) =>
 			this.context(signal, source).ui;
+		this.found.secrets = (source) =>
+			extension_secrets(
+				this.#auth_path,
+				this.found.identity(source),
+				this.found.signal,
+			);
 		this.found.add_themes = live.add_themes;
 
 		const hooks = this.found.hooks(

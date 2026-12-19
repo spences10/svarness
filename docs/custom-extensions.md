@@ -885,8 +885,9 @@ database, values stay in memory for that host. Calls throw after
 Use `await ctx.ui.secret(question)` for masked input, not `ui.input`
 or a form field. Dismissal returns `undefined`. Storage is separate:
 `ctx.secrets` provides async `set(name, value)`, `get(name)` and
-`delete(name)`. A missing name returns `undefined`. Names and values
-must be nonblank; values need at least
+`delete(name)`. `api.secrets` is the same store, for reading a key
+during setup or outside a handler. A missing name returns `undefined`.
+Names and values must be nonblank; values need at least
 [8 characters](../packages/local/src/redact/known-values.ts).
 
 [Storage](../packages/app/src/extensions/credentials.ts) is plaintext

@@ -110,7 +110,7 @@ export type ExtensionPrivateFile = {
 	read(): string;
 	write(text: string): void;
 	/** Read and atomically replace the current document under one writer lock. */
-	update?(change: (text: string) => string): void;
+	update(change: (text: string) => string): void;
 };
 
 export type ExtensionStorage = {
@@ -364,6 +364,8 @@ export type HarnessApi = {
 	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;
+	/** This extension's stored secrets, the same ones `ctx.secrets` reads. */
+	readonly secrets: ExtensionSecrets;
 	readonly events: {
 		on(
 			topic: string,

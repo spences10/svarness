@@ -1,4 +1,5 @@
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import type { HarnessApi } from '@svarness/domain/harness-api';
 import { open_test_session } from '@svarness/app/test/session';
 import {
 	open_settings,
@@ -110,4 +111,31 @@ test('cancelled turns, switched sessions and disposed extensions cannot change s
 	const next = open(store);
 	const saved = next.context(undefined, file).storage;
 	expect(saved.get('value')).toBe('new');
+});
+
+test('an extension reads at setup the secret its own handlers store, and no other file sees it', async () => {
+	const { cwd, auth_path } = extension_workspace();
+	const slot = new UserSlot({ cwd, auth_path });
+	onTestFinished(() => slot.found.dispose());
+	const file = join(cwd, 'keys.ts');
+	let own!: HarnessApi['secrets'];
+	let other!: HarnessApi['secrets'];
+	await slot.found.register((api) => {
+		own = api.secrets;
+	}, file);
+	await slot.found.register(
+		(api) => {
+			other = api.secrets;
+		},
+		join(cwd, 'other.ts'),
+	);
+	await slot
+		.context(undefined, file)
+		.secrets.set('key', 'test-value');
+	expect(await own.get('key')).toBe('test-value');
+	expect(await other.get('key')).toBeUndefined();
+	await own.delete('key');
+	expect(
+		await slot.context(undefined, file).secrets.get('key'),
+	).toBeUndefined();
 });
