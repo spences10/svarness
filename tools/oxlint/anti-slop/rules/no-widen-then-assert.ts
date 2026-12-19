@@ -1,5 +1,6 @@
 import type { ESTree, Variable } from '@oxlint/plugins';
 import { defineRule } from '@oxlint/plugins';
+import { typeReferenceName } from '../shared/type-alias-resolution.ts';
 
 type BroadTypeKind = 'top' | 'object' | 'record';
 
@@ -29,14 +30,6 @@ function unwrapTypeParentheses(type: ESTree.TSType): ESTree.TSType {
 	while (current.type === 'TSParenthesizedType')
 		current = current.typeAnnotation;
 	return current;
-}
-
-function typeReferenceName(
-	type: ESTree.TSTypeReference,
-): string | null {
-	return type.typeName.type === 'Identifier'
-		? type.typeName.name
-		: null;
 }
 
 function isUnknownOrAnyType(type: ESTree.TSType): boolean {
