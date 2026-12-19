@@ -413,6 +413,11 @@ test('a check that ends after the last request does not move ended_at', () => {
 			check_outcome: 'failed',
 		},
 	]);
+
+	const range = { from: monday, to: monday + day_ms };
+	expect(
+		store.sessions(range, { workspace: where.workspace }).sessions,
+	).toMatchObject([{ session_id: where.session_id, turns: 1 }]);
 });
 
 test('a capped trace still shows a check when the request falls outside the cap', () => {

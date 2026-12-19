@@ -129,14 +129,38 @@ function failures(db: Database, range: ObservabilityRange) {
 		.all(bounds(range));
 }
 
-function turn_counts(db: Database, range: ObservabilityRange) {
+function report_scope(range: ObservabilityRange, workspace?: string) {
+	const params: Params = bounds(range);
+
+	if (workspace) params.$workspace = workspace;
+
+	return {
+		params,
+		workspace_sql: workspace ? ' AND workspace = $workspace' : '',
+	};
+}
+
+function turn_counts(
+	db: Database,
+	range: ObservabilityRange,
+	workspace?: string,
+) {
+	const { params, workspace_sql } = report_scope(range, workspace);
+
+	// Match turn_spans.ended_at without computing the rest of the view.
+	// Filter by time only after finding the last event of each turn.
 	const rows = db
 		.prepare<Where & { day: number; turns: number }, Params>(
-			`SELECT workspace, session_id,
+			`WITH turn_ends AS (
+				SELECT workspace, session_id, max(ts) AS ended_at
+				FROM events WHERE type NOT IN ('check', 'revert')${workspace_sql}
+				GROUP BY workspace, session_id, turn_id
+			)
+			SELECT workspace, session_id,
 				CAST((ended_at + $offset) / ${day_ms} AS INTEGER) AS day, count(*) AS turns
-			FROM turn_spans WHERE ${in_range('ended_at')} GROUP BY workspace, session_id, day`,
+			FROM turn_ends WHERE ${in_range('ended_at')} GROUP BY workspace, session_id, day`,
 		)
-		.all({ ...bounds(range), $offset: range.offset_ms ?? 0 });
+		.all({ ...params, $offset: range.offset_ms ?? 0 });
 
 	const by_day = new Map<number, number>();
 	const by_session = new Map<string, number>();
@@ -229,15 +253,12 @@ function session_rows(
 	db: Database,
 	range: ObservabilityRange,
 	filter: SessionQuery = {},
-	turns = turn_counts(db, range).by_session,
+	turns = turn_counts(db, range, filter.workspace).by_session,
 ) {
-	let where = in_range('ts');
-	const params: Params = bounds(range);
-
-	if (filter.workspace) {
-		where += ' AND workspace = $workspace';
-		params.$workspace = filter.workspace;
-	}
+	const { params, workspace_sql } = report_scope(
+		range,
+		filter.workspace,
+	);
 
 	params.$limit =
 		filter.limit === undefined
@@ -246,7 +267,7 @@ function session_rows(
 
 	return db
 		.prepare<Omit<ObservabilitySession, 'turns'>, Params>(
-			`SELECT ${session_columns} FROM events WHERE ${where}
+			`SELECT ${session_columns} FROM events WHERE ${in_range('ts')}${workspace_sql}
 			GROUP BY workspace, session_id ORDER BY last_at DESC LIMIT $limit`,
 		)
 		.all(params)
