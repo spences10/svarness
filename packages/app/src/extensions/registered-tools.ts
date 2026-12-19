@@ -2,18 +2,19 @@ import type {
 	ExtensionTool,
 	ExtensionToolDescriptor,
 } from '@svarness/domain/harness-api';
-import { built_in_tool_names } from '@svarness/model';
+import { built_in_tool_names, checked_tool } from '@svarness/model';
 
 type ToolSource = {
 	names: readonly string[];
 	read: () => readonly ExtensionTool[];
 };
 
-const offered_tool = (tool: ExtensionTool): ExtensionTool => ({
-	...tool,
-	name: tool.name,
-	run: tool.run.bind(tool),
-});
+const offered_tool = (tool: ExtensionTool): ExtensionTool =>
+	checked_tool({
+		...tool,
+		name: tool.name,
+		run: tool.run.bind(tool),
+	});
 
 // Commands can target any file's replay binding, not just the typed client's.
 const replays = new WeakMap<ExtensionTool, { advice: string }>();

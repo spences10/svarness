@@ -27,6 +27,7 @@ import type {
 	ExtensionReplayRequest,
 	replay_actions,
 } from './replay.js';
+import type { ExtensionTool } from './extra-tools.js';
 import type { ExtensionTheme } from './theme.js';
 import type { ExtensionMessagingProvider } from './peer-mail.js';
 
@@ -50,6 +51,13 @@ export type * from './extension-sandbox.js';
 export type * from './extension-session.js';
 
 export type * from './extension-settings.js';
+
+export type {
+	ExtensionCheckedTool,
+	ExtensionTool,
+	ExtensionToolArguments,
+	ExtensionToolResult,
+} from './extra-tools.js';
 
 export type ExtensionJson =
 	| string
@@ -323,29 +331,6 @@ export type ExtensionReplay = ExtensionWorkflowSources & {
 		) => ExtensionReplayRequest | { problem: string };
 		shown?: (request: ExtensionReplayRequest) => string | undefined;
 	}): ExtensionToolDescriptor;
-};
-
-export type ExtensionToolResult = {
-	text: string;
-	is_error?: boolean;
-	shown?: string;
-	images?: readonly { data: string; mime: string }[];
-};
-
-export type ExtensionTool = {
-	name: string;
-	label?: string;
-	expandable?: boolean;
-	description: string;
-	parameters: ExtensionJsonObject;
-	codemode?: 'also' | 'only';
-	inherit?: boolean;
-	group?: { name: string; summary: string };
-	run(
-		args: ExtensionJsonObject,
-		signal: AbortSignal,
-		call_id?: string,
-	): Promise<ExtensionToolResult>;
 };
 
 /** Host events and the handler each one takes. `dispose` runs on unload. */

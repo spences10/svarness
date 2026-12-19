@@ -197,6 +197,8 @@ export type { ExtensionsInfo } from './prompt/extensions.ts';
 
 export { built_in_tool_names, run_call } from './tools/dispatch.ts';
 
+export { checked_tool } from './tools/checked.ts';
+
 export { mask, redact } from './secrets.ts';
 
 export type {

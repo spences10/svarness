@@ -940,9 +940,16 @@ the reader. This masks logs, not what the model receives.
   `await api.helpers.destructive(command, cwd)` gives a reason the
   command may destroy work Git can't restore, or `undefined`.
 - `api.register_tool(tool)` takes a `name`, `description`, JSON Schema
-  `parameters` and an async `run(args, signal, call_id)`. Check the
-  arguments yourself. Return `{ text }` for the model, optionally with
-  `is_error`, base64 `images` or
+  `parameters` and an async `run(args, signal, call_id)`. Set
+  `checked: true` to have the
+  [host](../packages/model/src/tools/checked.ts) validate each call
+  against `parameters` before `run`, with the same coercion as
+  built-in tools; a call that does not match gets an error result and
+  `run` is not called. Type the tool as
+  `ExtensionCheckedTool<typeof parameters>`, with `parameters` written
+  `as const`, and `run` receives typed arguments. Without `checked`,
+  check the arguments yourself. Return `{ text }` for the model,
+  optionally with `is_error`, base64 `images` or
   [`shown` text](../packages/core/src/extra-tools.ts) for the reply.
   [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
   to scripts too (`codemode: 'also'`) or only to scripts
