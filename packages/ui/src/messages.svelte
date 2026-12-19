@@ -9,7 +9,7 @@
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './commands/history.svelte';
 	import CompactionCard from './compaction-card.svelte';
-	import { get_primitives } from './primitives.ts';
+	import { bordered_frame, get_primitives } from './primitives.ts';
 	import Reply from './reply/content.svelte';
 	import TeamMessage from './team-message.svelte';
 	import Thinking from './thinking.svelte';
@@ -65,14 +65,7 @@
 		/>
 	{/if}
 	{#if message.role === 'user' && !composer_command(message)}
-		<Box
-			marginTop={1}
-			paddingX={1}
-			border={['left']}
-			borderColor={theme.user}
-			backgroundColor={theme.surface}
-			flexShrink={0}
-		>
+		<Box marginTop={1} {...bordered_frame(theme.user, theme)}>
 			{#each user_message_parts(message) as { text, team, commands }, index (index)}
 				{#if team}
 					<TeamMessage

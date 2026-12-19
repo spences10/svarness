@@ -7,7 +7,7 @@
 	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
 	import Markdown from './markdown.svelte';
-	import { get_primitives } from './primitives.ts';
+	import { bordered_frame, get_primitives } from './primitives.ts';
 
 	let {
 		compaction,
@@ -24,13 +24,7 @@
 	const { Box, Text } = get_primitives();
 </script>
 
-<Box
-	marginTop={1}
-	paddingX={1}
-	border={['left']}
-	borderColor={theme.muted}
-	flexShrink={0}
->
+<Box marginTop={1} {...bordered_frame(theme.muted)}>
 	<ClickRow {theme} {open} brief>
 		{#snippet header(shown, onclick, marker)}
 			<Text

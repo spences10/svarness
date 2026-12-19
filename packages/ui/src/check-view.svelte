@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ThemeColors } from '@svarness/presentation';
 	import CheckOutput from './check-output.svelte';
-	import { get_primitives } from './primitives.ts';
+	import { bordered_frame, get_primitives } from './primitives.ts';
 	import { reply_parts } from './reply/parts.ts';
 
 	let { theme }: { theme: ThemeColors } = $props();
@@ -12,13 +12,8 @@
 </script>
 
 {#if check}
-	<Box
-		border={['left']}
-		borderColor={check.exitCode === 0 ? theme.success : theme.danger}
-		paddingX={1}
-		flexShrink={0}
-		backgroundColor={theme.surface}
-	>
+	{@const color = check.exitCode === 0 ? theme.success : theme.danger}
+	<Box {...bordered_frame(color, theme)}>
 		<CheckOutput
 			{theme}
 			command={check.command}
