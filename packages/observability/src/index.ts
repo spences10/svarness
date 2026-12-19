@@ -1,7 +1,8 @@
+import { error_text } from '@svarness/core';
 import type { ReplyEvent } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
-import { event_columns, type EventColumns } from './columns.ts';
+import { event_columns } from './columns.ts';
 import { delivery_reader, delivery_writer } from './deliveries.ts';
 import { model_history } from './model-history.ts';
 import { outcome_recorder } from './outcomes.ts';
@@ -74,34 +75,15 @@ export type ObservabilityOptions = {
 	now?: () => number;
 };
 
-function recorded_columns(
-	event: ReplyEvent,
-	redact: Redact,
-	now: () => number,
-	on_error?: (message: string) => void,
-): EventColumns | undefined {
-	try {
-		return event_columns(event, redact, now());
-	} catch (error) {
-		on_error?.(
-			error instanceof Error ? error.message : String(error),
-		);
-
-		return undefined;
-	}
-}
-
-function log_writer<T>(
-	write: (value: T) => void,
+function log_writer<Args extends unknown[], Result>(
+	write: (...args: Args) => Result,
 	on_error: ObservabilityOptions['on_error'],
 ) {
-	return (value: T) => {
+	return (...args: Args) => {
 		try {
-			write(value);
+			return write(...args);
 		} catch (error) {
-			on_error?.(
-				error instanceof Error ? error.message : String(error),
-			);
+			on_error?.(error_text(error));
 		}
 	};
 }
@@ -189,7 +171,9 @@ export function open_observability(
 		for (const notify of listeners) notify(session);
 	}
 
-	const write = log_writer(row_writer(db), on_error);
+	const write = row_writer(db);
+	const write_batch = log_writer(write, on_error);
+	const recorded_columns = log_writer(event_columns, on_error);
 	const prune = pruner(db, days, events, now);
 	let buffer: LoggedEvent[] = [];
 
@@ -199,17 +183,14 @@ export function open_observability(
 		const rows = buffer;
 		buffer = [];
 
-		if (rows.length) write(rows);
+		if (rows.length) write_batch(rows);
 	}
 
 	const reader = trace_reader(db, flush, redact, runs.current);
 	let ended = 0;
 
-	const record_outcome = outcome_recorder(
-		db,
-		redact,
-		now,
-		flush,
+	const record_outcome = log_writer(
+		outcome_recorder(db, redact, now, flush, write),
 		on_error,
 	);
 
@@ -228,7 +209,7 @@ export function open_observability(
 		},
 		event_total: () => event_count(db),
 		record(where: Where, turn_ordinal: number, event: ReplyEvent) {
-			const columns = recorded_columns(event, redact, now, on_error);
+			const columns = recorded_columns(event, redact, now);
 
 			if (!columns) return;
 			buffer.push({

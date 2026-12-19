@@ -56,8 +56,10 @@ export const no_values: Omit<
 export function event_columns(
 	event: ReplyEvent,
 	mask: Redact,
-	now = Date.now(),
+	clock: () => number,
 ): EventColumns | undefined {
+	const now = clock();
+
 	if (event.type === 'tool_start') {
 		const payload = stored_payload(
 			{ name: event.name, parent_call_id: event.parent_call_id },

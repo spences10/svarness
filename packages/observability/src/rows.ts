@@ -66,7 +66,7 @@ export function label_writer(db: Database, now: () => number) {
 		VALUES (?, ?, ?, ?, ?, ?, ?)`);
 
 	return (l: EvalLabel) =>
-		insert.run(
+		void insert.run(
 			l.session_id,
 			l.eval_run_id,
 			l.suite,
