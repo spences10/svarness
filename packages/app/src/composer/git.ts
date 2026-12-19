@@ -1,6 +1,6 @@
 import { watch_git_status, type GitSummary } from '@svarness/local';
 import { createSubscriber } from 'svelte/reactivity';
-import { composer_title_room } from '../composer.ts';
+import { composer_title_room } from './index.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { border_label, clip_label } from '../status.ts';
 import { string_width } from '../string-width.ts';

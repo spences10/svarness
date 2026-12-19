@@ -1,6 +1,6 @@
 import { MarkdownNode, type MarkdownChild } from '@svarness/markdown';
 import type { ActivityFold } from '@svarness/presentation';
-import { reply_children } from './reply-containers.ts';
+import { reply_children } from './reply/containers.ts';
 
 export type BlockDisplay = ReadonlyMap<number, false | ActivityFold>;
 

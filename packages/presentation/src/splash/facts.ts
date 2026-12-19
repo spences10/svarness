@@ -1,4 +1,4 @@
-import type { ThemeData } from '../theme.ts';
+import type { ThemeData } from '../theme/palettes.ts';
 import { gradient } from './color.ts';
 
 export const splash_choices = [

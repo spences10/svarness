@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { type Choice } from '@svarness/app/commands/commands';
-	import { provider_options } from '@svarness/app/model-choices';
+	import { provider_options } from '@svarness/app/models/choices';
 	import type { ModelServices } from '@svarness/app/services';
 	import type {
 		AuthEvent,

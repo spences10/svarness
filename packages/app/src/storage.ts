@@ -10,7 +10,7 @@ import {
 	trim_undo_data,
 	type SessionRef,
 } from '@svarness/history';
-import type { SessionStores } from './session-services.svelte.ts';
+import type { SessionStores } from './session/services.svelte.ts';
 
 export type StorageReport = {
 	location: DatabaseLocation;

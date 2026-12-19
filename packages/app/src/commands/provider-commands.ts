@@ -1,4 +1,4 @@
-import { model_options } from '../model-choices.ts';
+import { model_options } from '../models/choices.ts';
 import { pick_titles } from '../pick-panel/pick-titles.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import type { ModelServices } from '../services.ts';

@@ -938,6 +938,9 @@ importers:
       '@svarness/http':
         specifier: workspace:*
         version: link:../http
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../rules
       ignore:
         specifier: 'catalog:'
         version: 7.0.18

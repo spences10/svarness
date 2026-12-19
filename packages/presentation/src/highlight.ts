@@ -12,7 +12,7 @@ import { tokenize as sql } from '@twinkleplop/sql';
 import { tokenize as svelte } from '@twinkleplop/svelte';
 import { tokenize as typescript } from '@twinkleplop/typescript';
 import { tokenize as yaml } from '@twinkleplop/yaml';
-import type { CodeColors, SyntaxToken } from './theme.ts';
+import type { CodeColors, SyntaxToken } from './theme/palettes.ts';
 
 const factories: Record<string, LanguageFactory> = {
 	typescript,

@@ -20,6 +20,12 @@ test('parse_hash reads back what observability_hash builds', () => {
 		expect(parse_hash(observability_hash(where))).toEqual(where);
 });
 
+test('a terminal trace option is not a dashboard range', () => {
+	expect(parse_hash('#/observability/tools?range=trace').range).toBe(
+		'7d',
+	);
+});
+
 test('the daily charts include quiet days between events and at the edges of the window', () => {
 	const rows = [
 		{ day: '2024-02-28', cost_usd: 0.01, turns: 1 },

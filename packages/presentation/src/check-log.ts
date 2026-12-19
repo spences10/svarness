@@ -1,7 +1,7 @@
 import { ansi_spans, log_body, log_tail } from './ansi-spans.ts';
 import { clip_segments } from './code-lines.ts';
-import type { TextWidth } from './markdown-text.ts';
-import type { ThemeColors } from './theme.ts';
+import type { TextWidth } from './markdown/text.ts';
+import type { ThemeColors } from './theme/palettes.ts';
 
 export function check_heading(exit_code: number | null) {
 	const label = exit_code === 0 ? 'Check passed' : 'Check failed';

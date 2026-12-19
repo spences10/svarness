@@ -7,10 +7,10 @@
 		type CodeColors,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
-	import CommandHistory from './command-history.svelte';
+	import CommandHistory from './commands/history.svelte';
 	import CompactionCard from './compaction-card.svelte';
 	import { get_primitives } from './primitives.ts';
-	import Reply from './reply.svelte';
+	import Reply from './reply/content.svelte';
 	import TeamMessage from './team-message.svelte';
 	import Thinking from './thinking.svelte';
 	import UserText from './user-text.svelte';

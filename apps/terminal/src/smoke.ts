@@ -3,9 +3,10 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import { create_local_sources } from '@svarness/local';
+import { pinned_widgets_text } from '@svarness/presentation';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { pinned_widgets_text } from '@svarness/presentation';
+import { until } from '@svarness/test-support';
 import { build_dashboard, stylesheet } from '@svarness/web/build';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -14,18 +15,11 @@ import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
 import { view_cache } from './views.ts';
 
-async function until(
-	ready: () => boolean,
-	what: string,
-	ms = 30_000,
-) {
-	const end = Date.now() + ms;
-
-	while (!ready()) {
-		if (Date.now() > end) throw new Error(`Timed out: ${what}`);
-		await sleep(20);
-	}
-}
+const wait = (ready: () => boolean, what: string) =>
+	until(ready, 30_000, {
+		interval_ms: 20,
+		message: `Timed out: ${what}`,
+	});
 
 async function pins_and_thinking(
 	chat: Conversation,
@@ -105,8 +99,8 @@ export async function smoke() {
 			await ui.mockInput.typeText(text);
 			ui.mockInput.pressEnter();
 			sent++;
-			await until(() => chat.messages.length === sent * 2, text);
-			await until(() => chat.phase === 'idle', `${text} done`);
+			await wait(() => chat.messages.length === sent * 2, text);
+			await wait(() => chat.phase === 'idle', `${text} done`);
 		};
 
 		try {

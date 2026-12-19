@@ -1,24 +1,43 @@
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_telemetry } from './index.ts';
-
-const request = (n: number, extra = {}) => ({
-	provider: 'openai',
-	model: 'm',
-	started_at: 1000 * n,
-	ended_at: 1000 * n + 500,
-	stop_reason: 'stop',
-	input_tokens: 100,
-	output_tokens: 10,
-	cache_read_tokens: 5,
-	cache_write_tokens: 0,
-	cost_usd: 0.25,
-	...extra,
-});
+import { request } from './test/request.ts';
 
 const side = (kind: 'suggestion' | 'naming') => ({
 	...request(5, { cost_usd: 0.01 }),
 	kind,
+});
+
+test('turn and side requests store each field in its own column', () => {
+	using db = open_database(':memory:');
+	const store = open_telemetry(db);
+	const turn = request(1, { cache_write_tokens: 7 });
+
+	const naming = {
+		...side('naming'),
+		provider: 'other',
+		model: 'small',
+		stop_reason: 'error',
+		input_tokens: 41,
+		output_tokens: 13,
+		cache_read_tokens: 3,
+		error: 'Request failed.',
+	};
+
+	store.record('w', 's', 4, { requests: [turn], tools: [] });
+	store.record_side('w', 's', naming);
+
+	expect(
+		db.prepare('SELECT * FROM model_requests').get(),
+	).toMatchObject({
+		...turn,
+		turn_ordinal: 4,
+		ordinal: 0,
+		error: null,
+	});
+	expect(
+		db.prepare('SELECT * FROM side_requests').get(),
+	).toMatchObject(naming);
 });
 
 test('side requests add to token and cost totals, are listed by kind and survive a rewind', () => {

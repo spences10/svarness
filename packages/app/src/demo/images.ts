@@ -1,4 +1,9 @@
-import { max_attachment_label } from '@svarness/core';
+import { chip_label, max_attachment_label } from '@svarness/core';
+import type { ImageAttachment } from '@svarness/domain';
+import {
+	format_size,
+	image_dimensions,
+} from '../composer/attachments.ts';
 import type { Step } from './step.ts';
 
 export const sample_image = {
@@ -8,6 +13,28 @@ export const sample_image = {
 		'base64',
 	),
 };
+
+export function describe_images(images: readonly ImageAttachment[]) {
+	return (
+		images
+			.map((image, i) => {
+				const label = chip_label(i, `\`${image.name}\``);
+
+				if (image.omitted) return `${label} was not kept.`;
+
+				const size = image_dimensions(
+					Buffer.from(image.data, 'base64'),
+				);
+
+				return (
+					`${label}: ${image.mime}, ${format_size(image.bytes)}` +
+					(size ? `, ${size.width} x ${size.height} pixels.` : '.')
+				);
+			})
+			.join('\n\n') +
+		'\n\nThe scripted model cannot see pictures, only read their headers.'
+	);
+}
 
 export const images: Step = async ({ say, head, next }) => {
 	await head();

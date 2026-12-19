@@ -1,6 +1,6 @@
 import type { SettingsStore } from '@svarness/settings';
 import { SvelteMap } from 'svelte/reactivity';
-import type { ModelCatalog } from '../model-catalog.ts';
+import type { ModelCatalog } from '../models/catalog.ts';
 
 export const codex_windows = new Map([
 	['openai-codex/gpt-6.3-astra', 872_000],

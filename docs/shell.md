@@ -68,10 +68,10 @@ trigger these hooks.
   closing it. The composer shows `Working…` and the elapsed time. Read
   paths appear only in the live session, not on resume.
 - Ctrl+O toggles the running command or the newest output. The
-  [terminal](../packages/ui/src/command-view.svelte) shows the last
+  [terminal](../packages/ui/src/commands/view.svelte) shows the last
   Inline diff lines.
-  [Saved commands](../packages/history/src/index.ts) keep the last
-  16,384 UTF-16 code units.
+  [Saved commands](../packages/history/src/transcript.ts) keep the
+  last 16,384 UTF-16 code units.
 - Output that is one source file is coloured by the file's language:
   `cat`, `head` or `tail` of one file (options `-n`, `-b`, `-s` for
   `cat`; a line count for `head` and `tail`) and `sed -n 'N,Mp' file`,
@@ -79,7 +79,7 @@ trigger these hooks.
   code units of output. A `cat -n` line-number gutter is kept muted
   and is not coloured. A pipe, a redirect, a glob, a variable, several
   files or any other command skips source highlighting
-  (`packages/presentation/src/command-source.ts`).
+  (`packages/presentation/src/commands/source.ts`).
 - Other command output displays ANSI colours and styles, including
   colours set on earlier lines hidden by the fold
   (`packages/presentation/src/ansi-spans.ts`).

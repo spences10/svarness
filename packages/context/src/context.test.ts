@@ -67,7 +67,10 @@ test('chunking splits one huge line and long heading sections within the cap', (
 test('capture, search and get roundtrip within a session', () => {
 	using s = open();
 	const ctx = s.store('w', 'one');
-	const text = `# Setup\nInstall the widget.\n# Usage\nRun frobnicate --fast.\n`;
+
+	const text =
+		'# Setup\nInstall the widget.\n# Usage\nRun frobnicate --fast.\n' +
+		'# Examples\nfrobnicate build\nfrobnicate test\n';
 
 	const receipt = ctx.capture({
 		tool: 'read',
@@ -77,24 +80,30 @@ test('capture, search and get roundtrip within a session', () => {
 
 	expect(receipt).toMatchObject({
 		bytes: bytes(text),
-		lines: 4,
-		chunks: 2,
+		lines: 7,
+		chunks: 3,
 	});
 	const hits = ctx.search('frobnicate');
-	expect(hits).toHaveLength(1);
-	expect(hits[0]).toMatchObject({
-		id: receipt.id,
-		ordinal: 1,
-		title: 'Usage',
-	});
-	expect(hits[0].snippet).toContain('[frobnicate]');
-	expect(ctx.get(receipt.id).map((c) => c.ordinal)).toEqual([0, 1]);
+	expect(hits).toMatchObject([
+		{ id: receipt.id, ordinal: 2, title: 'Examples' },
+		{ id: receipt.id, ordinal: 1, title: 'Usage' },
+	]);
+
+	for (const hit of hits)
+		expect(hit.snippet).toContain('[frobnicate]');
+	expect(ctx.get(receipt.id).map((c) => c.ordinal)).toEqual([
+		0, 1, 2,
+	]);
+	expect(ctx.get(receipt.id, 1, 2).map((c) => c.ordinal)).toEqual([
+		1, 2,
+	]);
 	expect(ctx.get(receipt.id, 1, 1)[0].content).toContain(
 		'frobnicate',
 	);
 	expect(ctx.get(receipt.id, 5)).toEqual([]);
 	expect(s.store('w', 'two').search('frobnicate')).toEqual([]);
 	expect(s.store('w', 'two').get(receipt.id)).toEqual([]);
+	expect(s.store('x', 'one').search('frobnicate')).toEqual([]);
 	expect(s.store('x', 'one').get(receipt.id)).toEqual([]);
 });
 

@@ -1,15 +1,12 @@
 import type { ChatMessage } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import type { open_titles } from './titles.ts';
+import type { SaveTranscript } from './transcript.ts';
 
 export function open_branches(
 	db: Database,
 	titles: ReturnType<typeof open_titles>,
-	save: (
-		workspace: string,
-		id: string,
-		messages: readonly ChatMessage[],
-	) => void,
+	save: SaveTranscript,
 ) {
 	const insert = db.prepare(
 		`INSERT INTO sessions (workspace, id, title, updated, parent_id, parent_turn, provider, model, thinking)

@@ -53,7 +53,7 @@ follows changes in the parent folder.
 with it (`/watch git` is `git_status`) and `status` for `git_status`.
 In the terminal, Tab after `/watch ` completes source names, then the
 `key=` arguments the source takes. Source:
-[packages/app/src/watch-completion.ts](../packages/app/src/watch-completion.ts).
+[packages/app/src/widgets/watch-completion.ts](../packages/app/src/widgets/watch-completion.ts).
 
 Limits:
 

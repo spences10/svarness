@@ -15,10 +15,13 @@ import type {
 	TurnAudio,
 	WorkspaceTools,
 } from '@svarness/domain';
-import { read_receipt, type AgentContext } from './agent-context.ts';
-import { create_context_view } from './context-breakdown.ts';
-import { without_images } from './images.ts';
-import { reply_parts, system_prompt } from './prompt.ts';
+import {
+	read_receipt,
+	type AgentContext,
+} from './context/agent-context.ts';
+import { create_context_view } from './context/breakdown.ts';
+import { without_images } from './images/index.ts';
+import { reply_prompt_parts, system_prompt } from './prompt/index.ts';
 import {
 	failed_request,
 	finished_request,
@@ -267,7 +270,7 @@ export function bind_model(
 			const offered = offered_tools(input, tools, docs_dir);
 
 			const app = { tools: !!tools, capabilities, docs: !!docs_dir };
-			const parts = reply_parts(input, app, loaded);
+			const parts = reply_prompt_parts(input, app, loaded);
 
 			const prompt = system_prompt(parts);
 			input.on_prompt?.(prompt);

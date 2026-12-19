@@ -4,7 +4,7 @@ import {
 	run_eval,
 	run_help,
 } from './eval-command.ts';
-import { improve_command } from './improve-command.ts';
+import { improve_command } from './improve/command.ts';
 import { repo_tokens } from './run.ts';
 
 const help_text = `Usage:

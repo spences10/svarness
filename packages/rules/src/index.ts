@@ -13,3 +13,5 @@ export {
 	is_observability_range,
 	observability_range,
 } from './observability-range.ts';
+
+export { starts_with_parent_segment } from './paths.ts';

@@ -29,7 +29,7 @@ collects each file's contributions. The terminal registry publishes
 those contributions together when setup succeeds. `UserSlot.info()`
 passes
 [registered skill directories](custom-extensions.md#ship-skills-with-an-extension)
-to [skill discovery](../packages/model/src/agent-context.ts).
+to [skill discovery](../packages/model/src/context/agent-context.ts).
 `session_commands` combines core commands with the registered
 commands. The host
 [provides /extensions](../apps/terminal/src/extensions/index.ts).

@@ -80,14 +80,18 @@ the project (the folder it was started in, or `--workspace dir`):
 - Each attempt runs in a temp directory, from a `fixture/` folder or
   from a commit of the project (see Add a case, `base`).
 
-A case's `setup` and `checks` are commands that run as you. Cases in
-the project's own folder follow the folder's trust exactly as
-`.svarness/mcp.json` does ([trust](trust.md)), through `decide_trust`
-in `packages/model/src/trust.ts`: `--approve` or `--no-approve`, then
-a saved decision for the folder or its closest parent (`/trust`), then
-the Project trust setting (F2). Undecided means the command stops and
-says so, as it has no question to ask. Cases from a directory outside
-the project, named by `--cases`, need no decision.
+A case's `setup` and `checks` are commands that run as you. For cases
+under the project, the CLI checks [trust](trust.md) through
+`decide_trust` in `packages/model/src/trust.ts`: `--approve` or
+`--no-approve`, then a saved decision for the folder or its closest
+parent (`/trust`), then the Project trust setting (F2). Undecided
+means the command stops and says so, as it has no question to ask.
+
+From the project root, `--cases tests` checks trust. The root itself
+(`--cases .`), directories outside it and relative paths beginning
+with `..` (even `--cases ..notes`) need no decision. See
+[the CLI check](../packages/eval/src/eval-trust.ts) and
+[eval paths](../packages/eval-case/src/paths.ts).
 
 ## Try a skill
 
@@ -153,8 +157,8 @@ commands or calling providers. Remove it to run the comparison.
 - Each step takes a `model` and optional `instructions`, `thinking`
   and `tools`. Except for `plan`, `tools` defaults to `full`; `edit`
   excludes shell access. Round and time limits apply per role.
-  [Strategy format](../packages/eval/src/strategy.ts) ·
-  [execution](../packages/eval/src/strategy-turn.ts).
+  [Strategy format](../packages/eval/src/strategy/schema.ts) ·
+  [execution](../packages/eval/src/strategy/turn.ts).
 
 ### Try a simpler version
 
@@ -168,10 +172,10 @@ Add `--save-best pagination-helper` to write an editable project skill
 for the sole passing setup or the cheapest clear winner. No winner
 means no file. Existing skill folders are not overwritten. Ask “Use
 pagination-helper on this bug.” The
-[saved instructions](../packages/eval/src/adopt.ts) tell the model to
-delegate each role in order or, if delegation is unavailable, use the
-roles as a checklist. No default changes. Test on another task before
-relying on a small difference.
+[saved instructions](../packages/eval/src/strategy/adopt.ts) tell the
+model to delegate each role in order or, if delegation is unavailable,
+use the roles as a checklist. No default changes. Test on another task
+before relying on a small difference.
 
 ### Resume after a failed tool round
 
@@ -188,8 +192,8 @@ A fresh conversation starts from the copied text files, task and
 failed tool names, not the old transcript. Setup and earlier tool
 calls are not replayed. Shell side effects outside the copy and
 external services are not restored. Treat snapshots as private.
-[Capture](../packages/eval/src/checkpoint.ts) supports fixtures and
-Git-root cases without `{case}` check arguments. It skips links,
+[Capture](../packages/eval/src/replay/checkpoint.ts) supports fixtures
+and Git-root cases without `{case}` check arguments. It skips links,
 ignored untracked files, dependency directories and common secret
 files. Binary files, detected secrets and oversized trees can prevent
 capture; the attempt continues.
@@ -343,9 +347,10 @@ arguments unless inside single or double quotes. No shell expansion.
 
 `/eval save [name]` without `--turn` picks the last eligible turn.
 Without a check, add one to the saved case before running it. With no
-name, one is made from the session name, or from the prompt. The host
-[parses the save arguments](../packages/app/src/commands/eval-command.ts)
-and [captures the turn](../packages/app/src/commands/eval-capture.ts).
+name, one is made from the session name, or from the prompt. Workflows
+[parses the save arguments](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts).
+The host
+[captures the turn](../packages/app/src/commands/eval-capture.ts).
 [Case files](../packages/eval-case/src/write-case.ts) use the same
 format as the replay runner.
 
@@ -379,6 +384,10 @@ format as the replay runner.
   `start.patch`, and the result says how many commands ran. A path
   outside the repository is left out and named. Images attached to the
   message are not saved.
+- A repository-relative path starting with `..`, such as `..notes`, is
+  [reported as outside](../packages/eval-case/src/paths.ts) even if
+  tracked. Its recorded edit is not put back, so `start.patch` can
+  contain the file as it is now.
 - It refuses, naming the reason, when the workspace is not in a git
   repository, the repository has no commits, no turn changed files, a
   recorded change no longer has its starting text
@@ -404,7 +413,7 @@ actual model for each role that ran.
 checks and attempts, never pooling files. The optional case only
 filters evals. Workspace history uses retained single-model turns and
 excludes eval attempts. An unchecked turn is not a pass. See
-[project advice](../packages/eval/src/project-advice.ts) and
+[project advice](../packages/eval/src/replay/advice.ts) and
 [workspace history](../packages/observability/src/model-history.ts).
 
 - `all-pass`: share of runs where every check passed.
@@ -448,7 +457,8 @@ pnpm run eval improve --model fireworks/accounts/fireworks/models/deepseek-v4p1-
 ```
 
 svarness proposes a harness change and a gate decides whether to keep
-it (`packages/eval/src/improve.ts`, `improve-live.ts`):
+it (`packages/eval/src/improve/index.ts`,
+`packages/eval/src/improve/live.ts`):
 
 1. Baseline: the tuning and held-out suites on `--model` (and the
    tuning suite on `--confirm`) in a detached git worktree of `--base`

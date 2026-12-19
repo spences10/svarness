@@ -8,7 +8,7 @@ import {
 	save_telemetry,
 	snapshot_messages,
 	type SessionStores,
-} from '../session-services.svelte.ts';
+} from '../session/services.svelte.ts';
 import { agent_chat } from './agent.svelte.ts';
 import type { ModelFor } from './ports.ts';
 

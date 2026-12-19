@@ -1,6 +1,6 @@
 import type { ChatModel } from '@svarness/domain';
 import type { ModelAccess, Selection } from '@svarness/model';
-import { thinking_levels } from '../model-catalog.ts';
+import { thinking_levels } from '../models/catalog.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import type { ModelFor, ReadTools, SandboxPlace } from './ports.ts';
 

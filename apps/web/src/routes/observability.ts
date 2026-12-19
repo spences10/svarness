@@ -1,4 +1,5 @@
 import {
+	default_observability_range,
 	observability_ranges,
 	type ObservabilityReports,
 } from '@svarness/domain';
@@ -16,7 +17,9 @@ export function observability_route(
 	now = Date.now(),
 ) {
 	const view = url.pathname.slice(observability_api_prefix.length);
-	const chosen = url.searchParams.get('range') ?? '7d';
+
+	const chosen =
+		url.searchParams.get('range') ?? default_observability_range;
 
 	if (!is_observability_range(chosen))
 		return text(

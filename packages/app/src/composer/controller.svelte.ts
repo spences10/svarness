@@ -8,19 +8,18 @@ import {
 } from '@svarness/presentation';
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
-import {
-	composer_hint,
-	set_draft,
-	shell_modes,
-} from '../composer.ts';
+import { apply_completion } from '../commands/completion.ts';
+import { composer_hint, set_draft, shell_modes } from './index.ts';
 import type { Feedback } from '../feedback.svelte.ts';
 import { key_hints } from '../status.ts';
-import { apply_completion } from '../watch-completion.ts';
 import {
 	find_image_paths,
 	remove_chip_before,
 } from './attachments.ts';
-import { Completions } from './completions.svelte.ts';
+import {
+	Completions,
+	type CompletionSources,
+} from './completions.svelte.ts';
 import type { PromptHistory } from './prompt-history.ts';
 import { RecipientDrafts } from './recipient-drafts.svelte.ts';
 
@@ -41,22 +40,20 @@ export type ComposerEditor = {
 	insert: (text: string) => void;
 };
 
-export type ComposerDeps<W extends { query: string }> =
-	ComposerEditor & {
+export type ComposerDeps = ComposerEditor &
+	Pick<CompletionSources, 'complete_args' | 'files'> & {
 		chat: () => Conversation;
 		agents: AgentNav;
 		feedback: Feedback;
 		prompts: PromptHistory;
 		cwd: () => string;
 		panel: () => boolean;
-		watch: (draft: string) => W | undefined;
-		files: () => boolean;
 		mentions?: () => MentionProvider | undefined;
 		run: (text: string, original: string) => Promise<void>;
 		scroll_bottom: () => void;
 	};
 
-export class Composer<W extends { query: string }> {
+export class Composer {
 	draft = $state('');
 	caret = $state(0);
 	dismissed = $state('');
@@ -67,11 +64,11 @@ export class Composer<W extends { query: string }> {
 	get back() {
 		return this.#recipients.current.back;
 	}
-	readonly completions: Completions<W>;
+	readonly completions: Completions;
 	readonly chips = $derived(this.attached.chips(this.draft));
-	readonly #deps: ComposerDeps<W>;
+	readonly #deps: ComposerDeps;
 
-	constructor(deps: ComposerDeps<W>) {
+	constructor(deps: ComposerDeps) {
 		this.#deps = deps;
 		this.#recipients = new RecipientDrafts(deps);
 
@@ -83,7 +80,7 @@ export class Composer<W extends { query: string }> {
 				!!deps.feedback.busy ||
 				deps.panel() ||
 				!!shell_prefix(this.draft),
-			watch: deps.watch,
+			complete_args: deps.complete_args,
 			files: deps.files,
 			mention_command: () => this.mentions?.command,
 		});
@@ -204,7 +201,7 @@ export class Composer<W extends { query: string }> {
 
 	complete_command = (option: Choice) => {
 		const input = this.#input;
-		const args = this.completions.watching;
+		const args = this.completions.args;
 
 		if (args)
 			set_draft(

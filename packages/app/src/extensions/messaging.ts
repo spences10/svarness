@@ -7,7 +7,7 @@ import { observe_mail } from '@svarness/observability';
 import { QueuedMail } from '../agent/queued-mail.svelte.ts';
 import * as v from 'valibot';
 import type { AppServices } from '../services.ts';
-import type { SessionStores } from '../session-services.svelte.ts';
+import type { SessionStores } from '../session/services.svelte.ts';
 import { session_peer } from '../agent/session-peers.ts';
 import { extension_session, type CommandSession } from './session.ts';
 

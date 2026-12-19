@@ -178,6 +178,20 @@ test('a path outside the repository is reported and left out', async () => {
 	expect(result.outside).toEqual([join(scratch, 'elsewhere.txt')]);
 });
 
+test('a .. prefix reports the change as outside but keeps the current file in the patch', async () => {
+	const root = await repo({ '..notes': 'original\n' });
+	await put(root, { '..notes': 'after\n' });
+
+	const result = await start_patch(root, [
+		{ path: '..notes', before: 'original\n' },
+	]);
+
+	expect(result.outside).toEqual(['..notes']);
+	expect(await start_of(root, result.commit, result.patch)).toEqual({
+		'..notes': 'after\n',
+	});
+});
+
 test('it refuses outside a git repository', async () => {
 	const plain = join(scratch, 'plain');
 	await mkdir(plain);

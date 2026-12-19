@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { compaction_plan } from './compaction.ts';
-import { blocked_note } from './images.ts';
+import { blocked_note } from './images/index.ts';
 import { create_live_model } from './index.ts';
 import { bind_model, consume_stream, replay } from './protocol.ts';
 import { default_role, save_role } from './role-file.ts';

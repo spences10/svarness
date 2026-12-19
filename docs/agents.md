@@ -263,8 +263,8 @@ ancestor with your checkout.
 3. The agent's read tools, writer, shell and views run in the sandbox.
    With its task it gets the sandbox root and the branch its changes
    come back on. Its context is built for the sandbox
-   ([box-context.ts](../packages/model/src/box-context.ts)): the
-   instruction files and skills inside the repository are named by
+   ([box-context.ts](../packages/model/src/context/box-context.ts)):
+   the instruction files and skills inside the repository are named by
    their path under the sandbox's root, where step 2 put them; the
    [host](../packages/app/src/box-agent.ts) supplies a list of user
    files to copy only when Sandbox user files is on at agent start.
@@ -336,7 +336,7 @@ picker closed, the footer shows status counts. The picker shows each
 agent's name, status, current tool or latest update, and branch.
 Agents waiting for user input appear first. The rows come from
 `Team.listed` through
-[agent_row](../packages/presentation/src/agents.ts).
+[agent_row](../packages/presentation/src/agents/rows.ts).
 
 - Rows of agents that are done, failed or stopped stay until the
   user's next message to the coordinator (`Team.user_sent`); queued,
@@ -346,7 +346,7 @@ Agents waiting for user input appear first. The rows come from
   stay when the user sends a message. A live agent of the same name
   hides the ended one. `with_ended` builds this port from the team and
   the ended agents
-  ([packages/presentation/src/agents.ts](../packages/presentation/src/agents.ts)).
+  ([packages/presentation/src/agents/rows.ts](../packages/presentation/src/agents/rows.ts)).
 
 From a live or resumed agent, `/agents` highlights
 `Back to parent session` above the agent rows. Press Enter or click

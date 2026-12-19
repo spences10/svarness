@@ -1,5 +1,5 @@
 import type { Choice } from '../commands/commands.ts';
-import { choose_model, model_options } from '../model-choices.ts';
+import { choose_model, model_options } from '../models/choices.ts';
 import type { ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { settings_pick } from './settings-pick.ts';

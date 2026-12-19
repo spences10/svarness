@@ -1,3 +1,4 @@
+import type { RecallHit } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 export type SessionSummary = {
@@ -6,16 +7,6 @@ export type SessionSummary = {
 	updated: number;
 	parent_id: string | null;
 	parent_turn: number | null;
-};
-
-export type MessageHit = {
-	session_id: string;
-	title: string;
-	updated: number;
-	turn: number;
-	role: 'user' | 'assistant';
-	excerpt: string;
-	agent?: string;
 };
 
 export function match_expression(query: string) {
@@ -77,7 +68,7 @@ function prompt_reader(db: Database) {
 
 export function open_search(db: Database) {
 	const find = db.prepare<
-		Omit<MessageHit, 'agent'> & { agent: string | null },
+		Omit<RecallHit, 'agent'> & { agent: string | null },
 		[string, string, string, number]
 	>(`SELECT s.id AS session_id, s.title, s.updated, t.ordinal AS turn, m.role,
 			s.agent_name AS agent,
@@ -111,7 +102,18 @@ export function open_search(db: Database) {
 		) ORDER BY updated DESC, rowid DESC LIMIT 100`);
 
 	return {
-		recent: (workspace: string) => latest.all(workspace),
+		list: (workspace: string, query = ''): SessionSummary[] => {
+			const needle = query.trim();
+
+			if (!needle) return latest.all(workspace);
+
+			return titled.all(
+				workspace,
+				needle,
+				workspace,
+				match_expression(needle),
+			);
+		},
 		...prompt_reader(db),
 		assistant_text: (
 			workspace: string,
@@ -127,19 +129,12 @@ export function open_search(db: Database) {
 
 			return rows.length === 1 ? rows[0].text : undefined;
 		},
-		sessions: (workspace: string, needle: string) =>
-			titled.all(
-				workspace,
-				needle,
-				workspace,
-				match_expression(needle),
-			),
 		search_messages: (
 			workspace: string,
 			except_session: string,
 			query: string,
 			limit: number,
-		): MessageHit[] => {
+		): RecallHit[] => {
 			if (!/[\p{L}\p{M}\p{N}]/u.test(query) || limit < 1) return [];
 			const seen = new Map<string, number>();
 
@@ -150,7 +145,7 @@ export function open_search(db: Database) {
 					match_expression(query),
 					limit * 5,
 				)
-				.map(({ agent, ...hit }): MessageHit => ({
+				.map(({ agent, ...hit }): RecallHit => ({
 					...hit,
 					...(agent !== null && { agent }),
 				}))

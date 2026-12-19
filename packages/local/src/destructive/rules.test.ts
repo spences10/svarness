@@ -45,6 +45,7 @@ beforeAll(async () => {
 
 	await make_repo(repo, {
 		'tracked.txt': 'a\n',
+		'..notes': 'tracked\n',
 		'dirty.txt': 'a\n',
 		'src/a.ts': 'a\n',
 		'src/b.ts': 'b\n',
@@ -68,6 +69,7 @@ afterAll(async () => {
 
 const flagged: [string, string][] = [
 	['rm new.txt', 'rm deletes untracked files'],
+	['rm ..notes', 'rm deletes files outside'],
 	['rm dirty.txt', 'rm deletes files with uncommitted changes'],
 	['rm -rf dist', 'rm deletes ignored files'],
 	['rm app.log tracked.txt', 'rm deletes ignored files'],

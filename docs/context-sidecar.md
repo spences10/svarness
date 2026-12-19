@@ -19,7 +19,9 @@ code units. The byte count is not the threshold.
 
 [File reads](commands.md#tools) return pages directly, with or without
 the sidecar. With Context sidecar off in F2, long shell and codemode
-results show the beginning and end of the output.
+results show the beginning and end of the output. See
+[output handling](../packages/model/src/tools/result.ts) and
+[context tools](../packages/model/src/tools/context.ts).
 
 [Stored output](../packages/context/src/context.ts) is unencrypted and
 scoped to the workspace and session. At

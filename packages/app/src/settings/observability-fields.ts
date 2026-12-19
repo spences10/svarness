@@ -2,17 +2,12 @@ import {
 	retention_days,
 	retention_events,
 } from '@svarness/observability';
-import type { Field } from './settings.svelte.ts';
-
-export type ObservabilityChoice =
-	| 'retention_days'
-	| 'retention_events';
 
 export const default_retention_days = String(retention_days);
 
 export const default_retention_events = String(retention_events);
 
-export const observability_fields: readonly Field[] = [
+export const observability_fields = [
 	{
 		key: 'retention_days',
 		label: 'Keep events for',
@@ -36,4 +31,4 @@ export const observability_fields: readonly Field[] = [
 			label: Number(n).toLocaleString('en-US'),
 		})),
 	},
-];
+] as const;

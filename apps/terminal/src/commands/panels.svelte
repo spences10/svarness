@@ -2,7 +2,7 @@
 	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { Theme } from '@svarness/presentation';
-	import AgentsPanel from '../agent/panel.svelte';
+	import AgentsPanel from './agents-panel.svelte';
 	import type { AppProps } from '../app-props.ts';
 	import CommandPicker from '../composer/command-picker.svelte';
 	import HistoryPanel from '../history-panel.svelte';

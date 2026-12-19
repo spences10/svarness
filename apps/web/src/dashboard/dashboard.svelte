@@ -1,13 +1,14 @@
 <script lang="ts">
 	import {
+		parse_trace_route,
 		pause_text,
+		trace_hash,
 		resume_text,
 		trace_live_text,
 		trace_paused_text,
 	} from '@svarness/presentation';
 	import { onMount } from 'svelte';
 	import Reports from '../client/observability/page.svelte';
-	import { parse_trace_route } from '../client/trace/model.ts';
 	import TracePage from '../client/trace/page.svelte';
 
 	let hash = $state(location.hash);
@@ -81,7 +82,7 @@
 			Observability
 		</a>
 		<a
-			href="#/session"
+			href={trace_hash({})}
 			aria-current={route && !route.session ? 'page' : undefined}
 		>
 			Current session

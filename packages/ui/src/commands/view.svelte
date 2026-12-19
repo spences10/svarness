@@ -1,0 +1,117 @@
+<script lang="ts">
+	import type { DirectiveArgs } from '@svarness/directives';
+	import {
+		clip_segments,
+		command_tone,
+		flip,
+		is_open,
+		output_summary,
+		output_tail,
+		output_toggle,
+		source_output,
+		source_rows,
+		token_style,
+		type CodeColors,
+		type SourceRow,
+	} from '@svarness/presentation';
+	import ClickRow from '../click-row.svelte';
+	import Code from '../code.svelte';
+	import LogText from '../log-text.svelte';
+	import { get_primitives } from '../primitives.ts';
+	import { reply_parts } from '../reply/parts.ts';
+
+	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
+		$props();
+
+	const { Box, Text, Span, text_room, text_width } = get_primitives();
+	const parts = reply_parts();
+	const room = text_room();
+	const run = $derived(parts?.command(Number(args.index)));
+	const open = $derived(!!run && is_open(run));
+
+	const tail = $derived(
+		output_tail(run?.output ?? '', parts?.diff_lines() ?? 12),
+	);
+
+	const highlighted = $derived.by(() => {
+		if (!run) return;
+		const source = source_output(run);
+
+		if (source)
+			return source_rows(run.output, source).slice(tail.hidden);
+	});
+
+	function segments(row: SourceRow) {
+		if (run?.tool) return row.segments;
+		const width = Math.max(4, room() - text_width(row.gutter));
+
+		return clip_segments(row.segments, width, text_width);
+	}
+</script>
+
+{#if run}
+	{@const color = theme[command_tone(run)]}
+	<Box
+		border={['left']}
+		borderColor={color}
+		paddingX={1}
+		flexShrink={0}
+		backgroundColor={theme.surface}
+	>
+		<ClickRow
+			{theme}
+			{open}
+			brief
+			click_body
+			lead={run.script ? 0 : 1 + Number(!!tail.hidden)}
+			ontoggle={() => flip(run)}
+		>
+			{#snippet header(shown, onclick)}
+				<Text
+					fg={color}
+					pre={shown}
+					wrap={shown}
+					content={output_toggle(run, shown, room())}
+					{onclick}
+				/>
+				{#if run.error}
+					<Box flexShrink={0} ontextclick={onclick}>
+						<Text fg={theme.danger} content={run.error} />
+					</Box>
+				{/if}
+			{/snippet}
+			{#if run.script}
+				<Code code={run.script} info="javascript" {theme} />
+			{/if}
+			<Text fg={theme.muted} content={output_summary(run)} />
+			{#if tail.hidden}
+				<Text
+					fg={theme.muted}
+					content={`… ${tail.hidden} earlier lines`}
+				/>
+			{/if}
+			{#if run.output}
+				<Box flexShrink={0}>
+					{#if highlighted}
+						{#each highlighted as row, i (i)}
+							<Text fg={theme.text} pre wrap={!!run.tool}>
+								<Span fg={theme.muted}>
+									{row.gutter}
+								</Span>{#each segments(row) as segment, j (j)}<Span
+										{...token_style(segment.token, theme)}
+									>
+										{segment.text}
+									</Span>{/each}
+							</Text>
+						{/each}
+					{:else}
+						<LogText
+							body={tail.body(theme, room(), text_width)}
+							{theme}
+						/>
+					{/if}
+				</Box>
+			{/if}
+		</ClickRow>
+	</Box>
+{/if}

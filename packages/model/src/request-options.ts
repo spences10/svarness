@@ -5,7 +5,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import { proxied_fetch } from '@svarness/http';
 import * as v from 'valibot';
-import type { ModelAccess } from './access.ts';
+import type { ModelAccess } from './access/index.ts';
 
 export type RequestSettings = {
 	codex_fast?: boolean;

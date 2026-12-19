@@ -1,5 +1,5 @@
-import type { Piece } from './markdown-cells.ts';
-import type { ThemeColors } from './theme.ts';
+import type { Piece } from './markdown/cells.ts';
+import type { ThemeColors } from './theme/palettes.ts';
 
 export const badge_styles = [
 	{ value: 'solid', label: 'Solid' },

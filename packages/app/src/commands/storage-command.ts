@@ -1,7 +1,7 @@
 import type { DatabaseSource } from '@svarness/sqlite';
 import type { AppServices } from '../services.ts';
 import type { StorageReport } from '../storage.ts';
-import type { Choice } from './commands.ts';
+import { argument_choices } from './commands.ts';
 
 const usage = 'Usage: /storage [compact]';
 
@@ -65,25 +65,10 @@ export function storage_notice(
 	}
 }
 
-export function storage_completion(draft: string) {
-	const match = /^\/storage\s+(\S*)$/.exec(draft);
-
-	if (!match || 'compact'.length === match[1].length)
-		return undefined;
-	const query = match[1];
-
-	const options: Choice[] = 'compact'.startsWith(query)
-		? [
-				{
-					id: 'compact',
-					label: 'compact',
-					description:
-						'Rewrite the file so deleted rows free disk space',
-				},
-			]
-		: [];
-
-	return options.length
-		? { query, options, title: '/storage' }
-		: undefined;
-}
+export const storage_completion = argument_choices([
+	{
+		id: 'compact',
+		label: 'compact',
+		description: 'Rewrite the file so deleted rows free disk space',
+	},
+]);

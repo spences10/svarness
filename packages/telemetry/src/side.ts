@@ -4,6 +4,7 @@ import type {
 	UsageTotals,
 } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
+import { request_values } from './request-values.ts';
 
 export function side_store(db: Database) {
 	const add = db.prepare(`INSERT INTO side_requests
@@ -28,22 +29,7 @@ export function side_store(db: Database) {
 
 	return {
 		add(workspace: string, session_id: string, r: SideRequest) {
-			add.run(
-				workspace,
-				session_id,
-				r.kind,
-				r.provider ?? null,
-				r.model ?? null,
-				r.started_at,
-				r.ended_at,
-				r.stop_reason ?? null,
-				r.input_tokens,
-				r.output_tokens,
-				r.cache_read_tokens,
-				r.cache_write_tokens,
-				r.cost_usd,
-				r.error ?? null,
-			);
+			add.run(workspace, session_id, r.kind, ...request_values(r));
 		},
 		remove: (workspace: string, session_id: string) =>
 			remove.run(workspace, session_id),

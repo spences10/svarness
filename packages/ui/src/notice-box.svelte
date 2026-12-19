@@ -6,7 +6,7 @@
 		type NoticeContent,
 	} from '@svarness/presentation';
 	import { notice_column, set_bar_column } from './bar-labels.ts';
-	import Directive from './directive.svelte';
+	import Directive from './directives/directive.svelte';
 	import LogText from './log-text.svelte';
 	import { notice_node } from './notice-node.ts';
 	import { get_primitives } from './primitives.ts';

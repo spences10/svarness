@@ -8,10 +8,13 @@ import {
 	run_help,
 } from './eval-command.ts';
 import { live_sources } from './live.ts';
-import { project_results } from './project-advice.ts';
-import { replay_service, type WorkflowHost } from './workflow.ts';
+import { project_results } from './replay/advice.ts';
+import {
+	replay_service,
+	type WorkflowHost,
+} from './replay/service.ts';
 
-export { project_advice } from './project-advice.ts';
+export { project_advice } from './replay/advice.ts';
 
 export const eval_usage = `Usage:
   svarness eval verify [--case name] [--cases dir]

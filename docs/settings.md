@@ -95,7 +95,7 @@ not raise the provider's limit.
 | Max reply length | Pi default (model's limit), 4k, 8k, 16k, 32k tokens | Pi default (model's limit) | Most tokens in one reply, thinking included; never above the model's limit                                                                   |
 | HTTP proxy       | http:// or https:// URL                             | none                       | Model requests go through it; blank uses `HTTP_PROXY` and `HTTPS_PROXY`; a password in the URL is saved with the settings                    |
 | Block images     | On, Off                                             | Off                        | Send no images to the model; each becomes a note (see images)                                                                                |
-| Resize images    | On, Off                                             | Off                        | Shrink images to fit 2000 by 2000 pixels before sending, as Pi's `images.autoResize` does (see images)                                       |
+| Resize images    | On, Off                                             | Off                        | Shrink images that exceed the pixel limit or reach the base64 size limit (see [Images](images.md))                                           |
 
 ### Observability log
 
@@ -162,10 +162,10 @@ and clears it on exit or when turned off.
 
 Sign-in and credentials: see providers; sandbox keys: see sandboxes.
 Built-in themes are defined in
-[theme.ts](../packages/presentation/src/theme.ts); `/theme` or F6
-lists them: the app takes each theme as you move to it, Enter or a
-click keeps it and Esc goes back to the one before. The choice is
-saved. The splash's icon is lit in the theme's colours (Neon
+[theme/palettes.ts](../packages/presentation/src/theme/palettes.ts);
+`/theme` or F6 lists them: the app takes each theme as you move to it,
+Enter or a click keeps it and Esc goes back to the one before. The
+choice is saved. The splash's icon is lit in the theme's colours (Neon
 Afterglow's are the icon's own); on a light theme its glow is the
 colour soaked into what is round it, since light does not show there.
 A scroll box's bar shares the palette: the thumb is `muted` and the
@@ -179,9 +179,9 @@ original colour on exit. This also colours the padding in terminals
 that paint it with the background
 ([terminal-background.svelte.ts](../apps/terminal/src/terminal-background.svelte.ts)).
 
-All [built-in themes](../packages/presentation/src/theme.ts) italicise
-keywords and comments and show function names in bold. The terminal
-emulator controls its own font and ligatures.
+All [built-in themes](../packages/presentation/src/theme/palettes.ts)
+italicise keywords and comments and show function names in bold. The
+terminal emulator controls its own font and ligatures.
 
 ### Extensions
 

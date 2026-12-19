@@ -181,6 +181,9 @@ test('writer resolves any file path, through symlinks, and says where the write 
 	expect(await writer.resolve('.env', signal)).toEqual({
 		path: '.env',
 	});
+	expect(await writer.resolve('..notes', signal)).toEqual({
+		path: '..notes',
+	});
 	expect(await writer.resolve('alias', signal)).toEqual({
 		path: 'src/hello.txt',
 	});

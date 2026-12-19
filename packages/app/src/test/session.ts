@@ -6,7 +6,7 @@ import type {
 } from '@svarness/domain';
 import { open_database } from '@svarness/sqlite';
 import { open_session_stores } from '../open-stores.ts';
-import { bind_session_services } from '../session-services.svelte.ts';
+import { bind_session_services } from '../session/services.svelte.ts';
 
 async function unexpected_tool(): Promise<never> {
 	throw new Error('Unexpected workspace tool call');

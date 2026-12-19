@@ -1,7 +1,8 @@
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tool_result } from './workspace.ts';
+import { define_tool } from './definition.ts';
+import { invalid_args, tool_result } from './result.ts';
 
 export const docs_tool_name = 'svarness_docs';
 
@@ -46,25 +47,19 @@ export function bundled_docs_dir(
 	);
 }
 
-export const docs_tools: Tool[] = [
-	{
-		name: docs_tool_name,
-		description:
-			"Read svarness's own user docs (commands, keys, widgets, views, settings and more). Pass an empty page to list the pages with a one-line description, or a page name to read it.",
-		parameters: {
-			type: 'object',
-			properties: {
-				page: {
-					type: 'string',
-					description:
-						'Page name from the list, such as "widgets". Empty string lists all pages.',
-				},
+export const docs_tools = [
+	define_tool(
+		docs_tool_name,
+		"Read svarness's own user docs (commands, keys, widgets, views, settings and more). Pass an empty page to list the pages with a one-line description, or a page name to read it.",
+		{
+			page: {
+				type: 'string',
+				description:
+					'Page name from the list, such as "widgets". Empty string lists all pages.',
 			},
-			required: ['page'],
-			additionalProperties: false,
 		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
+		['page'],
+	),
 ];
 
 function front_matter(text: string) {
@@ -144,11 +139,7 @@ export function run_docs(
 		Object.keys(args).length !== 1 ||
 		typeof args.page !== 'string'
 	)
-		return tool_result(
-			call,
-			'Invalid svarness_docs arguments: expected { page: string }.',
-			true,
-		);
+		return invalid_args(call, 'expected { page: string }');
 
 	if (!dir)
 		return tool_result(
@@ -167,7 +158,6 @@ export function run_docs(
 				list_docs(dir)
 					.map((p) => `${p.page} · ${p.title}: ${p.description}`)
 					.join('\n'),
-				false,
 			);
 		const text = read_doc(dir, page);
 
@@ -181,7 +171,7 @@ export function run_docs(
 						.join(', ')}.`,
 					true,
 				)
-			: tool_result(call, text, false);
+			: tool_result(call, text);
 	} catch {
 		return tool_result(
 			call,

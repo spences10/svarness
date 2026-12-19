@@ -14,6 +14,9 @@ export const observability_ranges = [
 export type ObservabilityRangeName =
 	(typeof observability_ranges)[number];
 
+export const default_observability_range =
+	'7d' satisfies ObservabilityRangeName;
+
 export type ObservabilityTotals = {
 	cost_usd: number;
 	sessions: number;

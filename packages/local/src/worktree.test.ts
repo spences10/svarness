@@ -1,49 +1,24 @@
 import { rejects } from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import {
 	existsSync,
-	mkdtempSync,
 	readFileSync,
 	realpathSync,
-	rmSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { beforeEach, expect, test } from 'vite-plus/test';
 import { create_worktree_opener, open_worktree } from './index.ts';
+import {
+	test_git as git,
+	git_repo,
+	temp_folder,
+} from './test/repo.ts';
 
 let repo: string;
 let data: string;
 
-function git(cwd: string, ...args: string[]) {
-	return execFileSync('git', args, {
-		cwd,
-		encoding: 'utf8',
-		env: {
-			...process.env,
-			GIT_AUTHOR_NAME: 't',
-			GIT_AUTHOR_EMAIL: 't@t',
-			GIT_COMMITTER_NAME: 't',
-			GIT_COMMITTER_EMAIL: 't@t',
-		},
-	});
-}
-
 beforeEach(() => {
-	repo = realpathSync(
-		mkdtempSync(join(tmpdir(), 'svarness-worktree-test-')),
-	);
-	data = mkdtempSync(join(tmpdir(), 'svarness-worktree-data-'));
-	git(repo, 'init', '-q', '-b', 'main');
-	writeFileSync(join(repo, 'a.txt'), 'one\n');
-	git(repo, 'add', '.');
-	git(repo, 'commit', '-q', '-m', 'first');
-});
-
-afterEach(() => {
-	rmSync(repo, { recursive: true, force: true });
-	rmSync(data, { recursive: true, force: true });
+	({ repo, data } = git_repo({ 'a.txt': 'one\n' }));
 });
 
 const branches = () =>
@@ -66,28 +41,20 @@ test('a worktree is a new branch from HEAD, outside the checkout', async () => {
 });
 
 test('a worktree is refused outside a git repository', async () => {
-	const plain = mkdtempSync(join(tmpdir(), 'svarness-plain-test-'));
+	const plain = temp_folder();
 
-	try {
-		await rejects(open_worktree(plain, 'a', { folder: data }), {
-			message: /not in one/,
-		});
-	} finally {
-		rmSync(plain, { recursive: true, force: true });
-	}
+	await rejects(open_worktree(plain, 'a', { folder: data }), {
+		message: /not in one/,
+	});
 });
 
 test('a repository with no commit is refused', async () => {
-	const empty = mkdtempSync(join(tmpdir(), 'svarness-empty-test-'));
+	const empty = temp_folder();
 
-	try {
-		git(empty, 'init', '-q');
-		await rejects(open_worktree(empty, 'a', { folder: data }), {
-			message: /has none/,
-		});
-	} finally {
-		rmSync(empty, { recursive: true, force: true });
-	}
+	git(empty, 'init', '-q');
+	await rejects(open_worktree(empty, 'a', { folder: data }), {
+		message: /has none/,
+	});
 });
 
 test('names that are not safe folder names are refused', async () => {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import { highlight, language_of, token_style } from './highlight.ts';
-import { themes } from './theme.ts';
+import { themes } from './theme/palettes.ts';
 
 test('fence info strings resolve to a language, aliases included', () => {
 	expect(language_of('ts title=x')).toBe('typescript');

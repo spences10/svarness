@@ -3,11 +3,14 @@ import {
 	open_model_access,
 	type ModelAccess,
 	type Selection,
-} from './access.ts';
-import type { AgentContext } from './agent-context.ts';
+} from './access/index.ts';
+import type { AgentContext } from './context/agent-context.ts';
 import { audio_options, prepare_audio } from './audio.ts';
 import { compaction_plan } from './compaction.ts';
-import { with_resized_images, type ResizeCache } from './images.ts';
+import {
+	with_resized_images,
+	type ResizeCache,
+} from './images/index.ts';
 import {
 	bind_model,
 	consume_stream,
@@ -149,22 +152,22 @@ export {
 	type ModelInfo,
 	type ProviderInfo,
 	type Selection,
-} from './access.ts';
+} from './access/index.ts';
 
 export {
 	AuthFileError,
 	default_auth_path,
 	stored_secrets,
-} from './auth-file.ts';
+} from './access/auth-file.ts';
 
-export { box_context } from './box-context.ts';
+export { box_context } from './context/box-context.ts';
 
 export {
 	agent_info,
 	create_agent_source,
 	load_agent_context,
 	type AgentContext,
-} from './agent-context.ts';
+} from './context/agent-context.ts';
 
 export {
 	bind_model,
@@ -173,9 +176,9 @@ export {
 	type Request,
 } from './protocol.ts';
 
-export { skill_prompt } from './skill-prompt.ts';
+export { skill_prompt } from './prompt/skill.ts';
 
-export type { ExtensionsInfo } from './extensions-prompt.ts';
+export type { ExtensionsInfo } from './prompt/extensions.ts';
 
 export { built_in_tool_names, run_call } from './tools/dispatch.ts';
 

@@ -8,33 +8,23 @@ import type {
 } from '@svarness/domain';
 import { revision_reader, type Database } from '@svarness/sqlite';
 import * as v from 'valibot';
+import {
+	no_request,
+	type EventColumns,
+	type EventSummary,
+} from './columns.ts';
 import type { Redact } from './payload.ts';
 import { raw_event, search_events } from './raw-events.ts';
 import type { Where } from './rows.ts';
 
 export const max_trace_events = 5000;
 
-type Row = {
+type Row = EventSummary & {
 	id: number;
 	workspace: string;
 	turn_id: string;
 	turn_ordinal: number;
-	ts: number;
-	type: SessionTrace['events'][number]['type'];
-	provider: string | null;
-	model: string | null;
-	call_id: string | null;
 	parent_id: number | null;
-	tool_name: string | null;
-	is_error: 0 | 1 | null;
-	error_text: string | null;
-	exit_code: number | null;
-	duration_ms: number | null;
-	input_tokens: number | null;
-	output_tokens: number | null;
-	cache_read_tokens: number | null;
-	cache_write_tokens: number | null;
-	cost_usd: number | null;
 	context_window: number | null;
 	response_model: string | null;
 	revert_kind: 'undo' | 'rewind' | null;
@@ -101,13 +91,7 @@ function check_span(row: Row): TraceSpan {
 		failed: row.is_error === 1,
 		error_text: row.error_text,
 		exit_code: row.exit_code,
-		provider: null,
-		model: null,
-		input_tokens: null,
-		output_tokens: null,
-		cache_read_tokens: null,
-		cache_write_tokens: null,
-		cost_usd: null,
+		...no_request,
 		child_sessions: [],
 	};
 }
@@ -132,13 +116,7 @@ function tool_span(
 		failed: end?.is_error === 1,
 		error_text: end?.error_text ?? null,
 		exit_code: end?.exit_code ?? null,
-		provider: null,
-		model: null,
-		input_tokens: null,
-		output_tokens: null,
-		cache_read_tokens: null,
-		cache_write_tokens: null,
-		cost_usd: null,
+		...no_request,
 		child_sessions: children?.(row.call_id) ?? [],
 	};
 }
@@ -272,11 +250,7 @@ export function session_trace(
 	};
 }
 
-type DetailRow = Row & {
-	payload_json: string;
-	sequence: number;
-	truncated: 0 | 1;
-};
+type DetailRow = Row & EventColumns & { sequence: number };
 
 const detail_columns = `${columns}, sequence, payload_json, truncated`;
 

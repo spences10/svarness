@@ -1,10 +1,10 @@
 import { command_of } from '@svarness/app/commands/commands';
+import { completion_at } from '@svarness/app/commands/completion';
 import {
 	notice_width,
 	observability_notice,
 	type ObservabilityServices,
 	parse_range,
-	range_completion,
 	table_name,
 } from '@svarness/app/commands/observability-command';
 import { run_command } from '@svarness/app/commands/run';
@@ -13,6 +13,7 @@ import { string_width } from '@svarness/app/string-width';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ReplyEvent } from '@svarness/domain';
 import { open_observability } from '@svarness/observability';
+import { tool } from '@svarness/observability/testing';
 import {
 	notice_parts,
 	notice_text,
@@ -34,23 +35,6 @@ function store() {
 
 	return open_observability(db, { redact: (text) => text });
 }
-
-const tool = (
-	name: string,
-	ended_at: number,
-	duration: number,
-	error?: string,
-	label?: string,
-): ReplyEvent => ({
-	type: 'tool_end',
-	call_id: `${name}-${ended_at}`,
-	name,
-	started_at: ended_at - duration,
-	ended_at,
-	is_error: !!error,
-	result_bytes: 1,
-	detail: { arguments: '{}', output: error ?? 'ok', label },
-});
 
 const request = (ended_at: number): ReplyEvent => ({
 	type: 'request',
@@ -545,15 +529,15 @@ test('the range argument is parsed and a bad one is refused', () => {
 });
 
 test('Tab completes the ranges after the command', () => {
-	expect(range_completion('/observability')).toBeUndefined();
+	expect(completion_at('/observability')).toBeUndefined();
 	expect(
-		range_completion('/observability ')?.options.map((o) => o.id),
+		completion_at('/observability ')?.options.map((o) => o.id),
 	).toEqual(['tui', 'trace', '24h', '7d', '30d', 'all']);
 	expect(
-		range_completion('/observability 2')?.options.map((o) => o.id),
+		completion_at('/observability 2')?.options.map((o) => o.id),
 	).toEqual(['24h']);
-	expect(range_completion('/observability 7d')).toBeUndefined();
-	expect(range_completion('/usage ')).toBeUndefined();
+	expect(completion_at('/observability 7d')).toBeUndefined();
+	expect(completion_at('/usage ')).toBeUndefined();
 });
 
 test('/observability is a registered command that runs through run_command', async () => {

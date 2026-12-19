@@ -105,8 +105,8 @@ codemode script share the script’s output row.
 
 Source:
 [packages/core/src/reply-telemetry.ts](../packages/core/src/reply-telemetry.ts),
-[packages/presentation/src/command-source.ts](../packages/presentation/src/command-source.ts),
-[packages/presentation/src/command-fold.svelte.ts](../packages/presentation/src/command-fold.svelte.ts).
+[packages/presentation/src/commands/source.ts](../packages/presentation/src/commands/source.ts),
+[packages/presentation/src/commands/fold.svelte.ts](../packages/presentation/src/commands/fold.svelte.ts).
 
 ## Exposure
 

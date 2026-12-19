@@ -1,5 +1,5 @@
 import ansi_regex from 'ansi-regex';
-import type { ThemeColors } from './theme.ts';
+import type { ThemeColors } from './theme/palettes.ts';
 
 const roles = {
 	accent: 'accent',

@@ -1,54 +1,26 @@
-import { execFileSync } from 'node:child_process';
 import {
 	chmodSync,
 	mkdirSync,
-	mkdtempSync,
 	readFileSync,
-	realpathSync,
-	rmSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { beforeEach, expect, test } from 'vite-plus/test';
 import {
 	merge_branch,
 	open_worktree,
 	publish_branch,
 } from './index.ts';
+import { test_git as git, git_repo } from './test/repo.ts';
 
 let repo: string;
 let data: string;
 
-function git(cwd: string, ...args: string[]) {
-	return execFileSync('git', args, {
-		cwd,
-		encoding: 'utf8',
-		env: {
-			...process.env,
-			GIT_AUTHOR_NAME: 't',
-			GIT_AUTHOR_EMAIL: 't@t',
-			GIT_COMMITTER_NAME: 't',
-			GIT_COMMITTER_EMAIL: 't@t',
-		},
-	});
-}
-
 beforeEach(() => {
-	repo = realpathSync(
-		mkdtempSync(join(tmpdir(), 'svarness-branch-test-')),
-	);
-	data = mkdtempSync(join(tmpdir(), 'svarness-branch-data-'));
-	git(repo, 'init', '-q', '-b', 'main');
-	writeFileSync(join(repo, 'a.txt'), 'one\ntwo\nthree\n');
-	writeFileSync(join(repo, 'b.txt'), 'bee\n');
-	git(repo, 'add', '.');
-	git(repo, 'commit', '-q', '-m', 'first');
-});
-
-afterEach(() => {
-	rmSync(repo, { recursive: true, force: true });
-	rmSync(data, { recursive: true, force: true });
+	({ repo, data } = git_repo({
+		'a.txt': 'one\ntwo\nthree\n',
+		'b.txt': 'bee\n',
+	}));
 });
 
 async function agent_branch(name = 'x') {

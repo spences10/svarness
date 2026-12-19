@@ -22,7 +22,7 @@ supported way to authenticate.
 3. Run `/model` to choose what to use for this session.
 
 A row marked `environment only` has no interactive login here.
-[Login methods](../packages/model/src/access.ts) come from the
+[Login methods](../packages/model/src/access/index.ts) come from the
 provider in `pi-ai`, including subscription sign-ins. Check the
 provider's terms before using a subscription with a third-party
 client.
@@ -113,9 +113,9 @@ request to the provider, not a guarantee of how long it keeps data.
 - Off disables prompt caching and omits the conversation's cache ID.
 
 Source: [login panel](../apps/terminal/src/login-panel.svelte),
-[model choices](../packages/app/src/model-choices.ts),
+[model choices](../packages/app/src/models/choices.ts),
 [session defaults](../packages/app/src/settings/session-model.svelte.ts),
 [model selection](../packages/model/src/index.ts),
-[credential file](../packages/model/src/auth-file.ts),
-[key resolution](../packages/model/src/credentials.ts) and
+[credential file](../packages/model/src/access/auth-file.ts),
+[key resolution](../packages/model/src/access/credentials.ts) and
 [request options](../packages/model/src/request-options.ts).

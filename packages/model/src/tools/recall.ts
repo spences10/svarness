@@ -1,7 +1,8 @@
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import type { RecallHit, RecallPort } from '@svarness/domain';
 import * as v from 'valibot';
-import { tool_result } from './workspace.ts';
+import { define_tool } from './definition.ts';
+import { invalid_args, tool_result } from './result.ts';
 
 export const recall_tool_name = 'search_sessions';
 
@@ -18,24 +19,18 @@ const args_schema = v.strictObject({
 	),
 });
 
-export const recall_tools: Tool[] = [
-	{
-		name: recall_tool_name,
-		description:
-			"Search the user's earlier sessions in this workspace for a decision, fix or explanation, before working it out again. Every word must appear in the same message. Returns matching excerpts with session title, date and turn. The current session is not searched.",
-		parameters: {
-			type: 'object',
-			properties: {
-				query: {
-					type: 'string',
-					description: `Words to find, at most ${query_limit} characters.`,
-				},
+export const recall_tools = [
+	define_tool(
+		recall_tool_name,
+		"Search the user's earlier sessions in this workspace for a decision, fix or explanation, before working it out again. Every word must appear in the same message. Returns matching excerpts with session title, date and turn. The current session is not searched.",
+		{
+			query: {
+				type: 'string',
+				description: `Words to find, at most ${query_limit} characters.`,
 			},
-			required: ['query'],
-			additionalProperties: false,
 		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
+		['query'],
+	),
 ];
 
 export function recall_line(hit: RecallHit) {
@@ -57,10 +52,9 @@ export function run_recall(
 	const parsed = v.safeParse(args_schema, call.arguments);
 
 	if (call.argumentsError !== undefined || !parsed.success)
-		return tool_result(
+		return invalid_args(
 			call,
-			`Invalid ${recall_tool_name} arguments: expected one non-empty query string of at most ${query_limit} characters.`,
-			true,
+			`expected one non-empty query string of at most ${query_limit} characters`,
 		);
 	const { query } = parsed.output;
 	on_tool?.(call.name);
@@ -73,7 +67,6 @@ export function run_recall(
 			hits.length
 				? hits.map(recall_line).join('\n')
 				: 'No matches in earlier sessions.',
-			false,
 		);
 	} catch {
 		return tool_result(

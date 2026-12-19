@@ -2,20 +2,7 @@ import type { Telemetry } from '@svarness/domain';
 import { open_database, type Database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_telemetry } from './index.ts';
-
-const request = (n: number, extra = {}) => ({
-	provider: 'openai',
-	model: 'm',
-	started_at: 1000 * n,
-	ended_at: 1000 * n + 500,
-	stop_reason: 'stop',
-	input_tokens: 100,
-	output_tokens: 10,
-	cache_read_tokens: 5,
-	cache_write_tokens: 0,
-	cost_usd: 0.25,
-	...extra,
-});
+import { request } from './test/request.ts';
 
 const tool = (n: number, name: string, is_error = false) => ({
 	call_id: `c${n}`,
@@ -109,8 +96,14 @@ test('a failed request is stored with its generic error', () => {
 	});
 	expect(store.usage('w').totals.requests).toBe(1);
 	expect(
-		db.prepare('SELECT error FROM model_requests').values(),
-	).toEqual([['Request failed.']]);
+		db.prepare('SELECT * FROM model_requests').get(),
+	).toMatchObject({
+		provider: null,
+		model: null,
+		stop_reason: null,
+		cost_usd: 0,
+		error: 'Request failed.',
+	});
 });
 
 test('the schema has no foreign keys and keys rows by turn ordinal', () => {

@@ -152,6 +152,57 @@ test('an after hook replaces the text the model reads', async () => {
 	expect(text_of(result)).toBe('contents of [hidden].md');
 });
 
+test('only parsed calls reach hooks, which can mask clipped errors without losing images', async () => {
+	const seen: string[] = [];
+	const text = 'x'.repeat(32_000);
+	const images = [{ data: 'abc', mime: 'image/png' }];
+	const request = call('lookup', {});
+	const start = () => seen.push('start');
+
+	const ports = input({
+		async before() {
+			seen.push('before');
+
+			return undefined;
+		},
+		async after(_, result) {
+			seen.push('after');
+			expect(result).toEqual({ text, is_error: true });
+
+			return '[masked]';
+		},
+	});
+
+	ports.extra_tools = [
+		{
+			name: request.name,
+			description: 'Look up a record.',
+			parameters: { type: 'object' },
+			async run() {
+				seen.push('run');
+
+				return { text: text + 'tail', is_error: true, images };
+			},
+		},
+	];
+
+	const bad = { ...request, argumentsError: 'private' };
+	const invalid = await run_call(bad, ports, start);
+	expect(invalid.result.isError).toBe(true);
+	expect(text_of(invalid.result)).toBe(
+		'Invalid lookup arguments: expected an object.',
+	);
+	expect(seen).toEqual([]);
+
+	const { result } = await run_call(request, ports, start);
+	expect(seen).toEqual(['before', 'start', 'run', 'after']);
+	expect(result.isError).toBe(true);
+	expect(result.content).toEqual([
+		{ type: 'text', text: '[masked]' },
+		{ type: 'image', data: 'abc', mimeType: 'image/png' },
+	]);
+});
+
 test('without hooks a call runs as it always did', async () => {
 	const { result } = await run_call(
 		call('read', { path: 'a.md' }),

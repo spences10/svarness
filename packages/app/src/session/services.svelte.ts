@@ -1,0 +1,497 @@
+import type {
+	ExtensionMessaging,
+	ExtensionSessionStart,
+} from '@svarness/domain/harness-api';
+import type { open_context } from '@svarness/context';
+import {
+	composer_command,
+	transcript_text,
+	type Conversation,
+} from '@svarness/core';
+import type {
+	ChatMessage,
+	PinnedWidget,
+	Telemetry,
+} from '@svarness/domain';
+import type { open_history } from '@svarness/history';
+import type { create_workspace_tools } from '@svarness/local';
+import type { open_observability } from '@svarness/observability';
+import type { Database } from '@svarness/sqlite';
+import type { open_telemetry } from '@svarness/telemetry';
+import { randomUUID } from 'node:crypto';
+import { untrack } from 'svelte';
+import { usage_services } from '../agent/usage.ts';
+import { bind_side_requests } from '../naming.ts';
+import type { AppServices } from '../services.ts';
+import { session_context } from './context.ts';
+import { observability_services } from './trace.ts';
+import type { SessionModel } from '../settings/session-model.svelte.ts';
+import { open_url } from '../system.ts';
+
+export type SessionStores = {
+	transaction: <T>(
+		run: () => T,
+		mode?: Parameters<Database['transaction']>[1],
+	) => T;
+	session_model?: SessionModel;
+	messaging?: Required<
+		Pick<ExtensionMessaging, 'handoff' | 'redact'>
+	>;
+	history: ReturnType<typeof open_history>;
+	telemetry: ReturnType<typeof open_telemetry>;
+	context: ReturnType<typeof open_context>;
+	observability?: ReturnType<typeof open_observability>;
+	auto_name?: () => boolean;
+};
+
+const turn_ordinal = (
+	messages: readonly ChatMessage[],
+	index: number,
+) =>
+	Math.max(
+		0,
+		messages.slice(0, index + 1).filter((m) => m.role === 'user')
+			.length - 1,
+	);
+
+function turn_telemetry(messages: readonly ChatMessage[]) {
+	const turns = new Map<number, Required<Telemetry>>();
+	messages.forEach((message, index) => {
+		if (message.role !== 'assistant' || !message.telemetry) return;
+		const turn = turn_ordinal(messages, index);
+
+		const merged = turns.get(turn) ?? {
+			requests: [],
+			tools: [],
+			commands: [],
+		};
+
+		merged.requests.push(...message.telemetry.requests);
+		merged.tools.push(...message.telemetry.tools);
+		merged.commands.push(...(message.telemetry.commands ?? []));
+		turns.set(turn, merged);
+	});
+
+	return turns;
+}
+
+export function save_telemetry(
+	telemetry: ReturnType<typeof open_telemetry>,
+	workspace: string,
+	id: string,
+	before: readonly ChatMessage[],
+	after: readonly ChatMessage[],
+) {
+	let same = 0;
+
+	while (
+		same < before.length &&
+		same < after.length &&
+		before[same].role === after[same].role &&
+		before[same].text === after[same].text
+	)
+		same++;
+
+	if (same < before.length)
+		telemetry.forget(
+			workspace,
+			id,
+			Math.min(
+				turn_ordinal(before, same),
+				same < after.length ? turn_ordinal(after, same) : Infinity,
+			),
+		);
+
+	for (const [turn, merged] of turn_telemetry(after))
+		telemetry.record(workspace, id, turn, merged);
+}
+
+export function snapshot_messages(
+	chat: Conversation,
+	closing = false,
+): ChatMessage[] {
+	const messages = closing
+		? interrupted_messages(chat)
+		: chat.messages;
+
+	const context = session_context(chat, messages);
+
+	return messages.map((message) => ({
+		...context(message),
+		role: message.role,
+		text:
+			message.role === 'user'
+				? message.text
+				: transcript_text(message),
+		changes: $state.snapshot(message.changes),
+		check: $state.snapshot(message.check),
+		widgets: untrack(() => $state.snapshot(message.widgets)),
+		views: $state.snapshot(message.views),
+		commands: $state.snapshot(message.commands),
+		delivery: $state.snapshot(message.delivery),
+		telemetry: $state.snapshot(message.telemetry),
+		images: $state.snapshot(message.images),
+		thinking: $state.snapshot(message.thinking),
+		compaction: $state.snapshot(message.compaction),
+	}));
+}
+
+type SessionTools = Pick<
+	Awaited<ReturnType<typeof create_workspace_tools>>,
+	'list_files' | 'codemode' | 'read_text'
+>;
+
+function tool_services(
+	tools: SessionTools,
+	signal: AbortSignal,
+): Pick<AppServices, 'list_files' | 'read_file' | 'open_url'> {
+	const until_closed = (request?: AbortSignal) =>
+		request ? AbortSignal.any([signal, request]) : signal;
+
+	return {
+		list_files: (dir, request) =>
+			tools.list_files(dir, until_closed(request)),
+		read_file: (path, request) =>
+			tools.read_text(path, until_closed(request)),
+		open_url,
+	};
+}
+
+function branch_snapshot(chat: Conversation, index: number | null) {
+	chat.require_idle('changing sessions');
+	const turn = index === null ? undefined : chat.turns[index];
+
+	if (index !== null && !turn)
+		throw new Error(`No turn ${index} to branch from.`);
+
+	const messages = snapshot_messages(chat);
+
+	if (turn) messages.length = turn.at_message;
+
+	return {
+		messages,
+		draft: turn?.user_text ?? '',
+		images: $state.snapshot(turn?.user_images ?? []),
+	};
+}
+
+function saved_transcript(
+	history: SessionStores['history'],
+	workspace: string,
+	id: string,
+) {
+	const messages = history.load(workspace, id);
+
+	if (!messages)
+		throw new Error(
+			'Session no longer available for this workspace.',
+		);
+
+	return messages;
+}
+
+function session_identity(
+	{ history, session_model }: SessionStores,
+	workspace: string,
+) {
+	const initial_id = randomUUID();
+	let id = $state<string>(initial_id);
+	let lifetime = new AbortController();
+	let reason: ExtensionSessionStart['reason'] = 'new';
+	session_model?.enter(history, workspace, initial_id);
+	const agent = $derived(history.saved_agent(workspace, id));
+
+	return {
+		session_start: (): ExtensionSessionStart => ({
+			id,
+			workspace,
+			reason,
+			signal: lifetime.signal,
+		}),
+		services: {
+			workspace,
+			current_session: () => id,
+			session_signal: () => lifetime.signal,
+			agent_parent: () => agent?.parent,
+			saved_agent_name: () => agent?.name,
+		},
+		enter(next: string, action: ExtensionSessionStart['reason']) {
+			session_model?.enter(
+				history,
+				workspace,
+				next,
+				action !== 'new',
+			);
+			reason = action;
+			id = next;
+			const previous = lifetime;
+			lifetime = new AbortController();
+			previous.abort();
+		},
+		dispose: () => lifetime.abort(),
+	};
+}
+
+function interrupted_messages(chat: Conversation) {
+	const active =
+		chat.phase === 'replying' ? chat.messages.at(-1) : undefined;
+
+	return chat.closing_messages.map((message) =>
+		message === active ||
+		composer_command(message)?.status === 'running'
+			? interrupted_reply(message)
+			: message,
+	);
+}
+
+function interrupted_reply(reply: ChatMessage): ChatMessage {
+	const commands = reply.commands?.map((run) =>
+		run.status === 'running'
+			? { ...run, status: 'stopped' as const, exit_code: null }
+			: run,
+	);
+
+	if (reply.role === 'user') return { ...reply, commands };
+
+	return {
+		...reply,
+		commands,
+		text: [reply.text, '_Stopped._'].filter(Boolean).join('\n\n'),
+	};
+}
+
+function session_writer(
+	chat: Conversation,
+	{ transaction, history, telemetry, session_model }: SessionStores,
+	workspace: string,
+	current: () => string,
+) {
+	let saved = '';
+	let saved_messages: ChatMessage[] = [];
+	let saved_pins = '[]';
+	let error = $state<string>();
+	const hooks: (() => void)[] = [];
+
+	function write(closing: boolean) {
+		const messages = snapshot_messages(chat, closing);
+
+		if (!messages.length) return;
+		const id = current();
+		const key = JSON.stringify(messages);
+		const pinned = chat.pins();
+		const pins = JSON.stringify(pinned);
+
+		const changed = key !== saved;
+
+		if (!changed && pins === saved_pins) return;
+
+		// Take the writer lock before history reads the title to avoid a stale WAL snapshot.
+		const mark_model_saved = transaction(() => {
+			let mark_saved;
+
+			if (changed) {
+				history.save(workspace, id, messages);
+				mark_saved = session_model?.write_pending();
+				save_telemetry(
+					telemetry,
+					workspace,
+					id,
+					saved_messages,
+					messages,
+				);
+			}
+
+			if (pins !== saved_pins)
+				history.save_pins(workspace, id, pinned);
+
+			return mark_saved;
+		}, 'immediate');
+
+		mark_model_saved?.();
+		saved_pins = pins;
+
+		if (changed) {
+			saved = key;
+			saved_messages = messages;
+			hooks.forEach((hook) => hook());
+		}
+	}
+
+	return {
+		flush: (closing = false) => {
+			if (
+				!closing &&
+				chat.phase !== 'idle' &&
+				chat.phase !== 'checking'
+			)
+				return;
+
+			try {
+				write(closing);
+				error = undefined;
+			} catch (cause) {
+				const reason =
+					cause instanceof Error ? cause.message : String(cause);
+
+				const message = `Session save failed: ${reason}`;
+				error = message;
+				throw new Error(message, { cause });
+			}
+		},
+		restored: () => {
+			saved_messages = snapshot_messages(chat);
+			saved = JSON.stringify(saved_messages);
+			saved_pins = JSON.stringify(chat.pins());
+		},
+		save_error: () => error,
+		on_saved: (hook: () => void) => void hooks.push(hook),
+	};
+}
+
+function bind_autosave(
+	chat: Conversation,
+	stores: SessionStores,
+	workspace: string,
+	current: () => string,
+) {
+	const { history, telemetry } = stores;
+	const writer = session_writer(chat, stores, workspace, current);
+
+	let name = $state('');
+
+	const show_name = () =>
+		(name = history.title(workspace, current())?.title ?? '');
+
+	const { namer, stop_recording } = bind_side_requests({
+		chat,
+		telemetry,
+		history,
+		workspace,
+		current,
+		enabled: () => stores.auto_name?.() ?? false,
+		on_named: show_name,
+	});
+
+	const stop_saving = $effect.root(() => {
+		$effect(() => {
+			try {
+				writer.flush();
+			} catch {
+				return;
+			}
+
+			if (chat.phase !== 'idle') return;
+			show_name();
+			namer.consider(chat.messages);
+		});
+	});
+
+	return {
+		writer,
+		namer,
+		show_name,
+		session_name: () => name,
+		stop() {
+			stop_saving();
+			stop_recording();
+			namer.cancel();
+		},
+	};
+}
+
+export function bind_session_services(
+	chat: Conversation,
+	stores: SessionStores,
+	workspace: string,
+	tools: SessionTools,
+) {
+	const { history, session_model } = stores;
+	const controller = new AbortController();
+	const identity = session_identity(stores, workspace);
+	const current = identity.services.current_session;
+	const autosave = bind_autosave(chat, stores, workspace, current);
+	const { flush, restored, save_error, on_saved } = autosave.writer;
+	const { namer, show_name, session_name } = autosave;
+
+	function switch_to(
+		next: string,
+		messages: readonly ChatMessage[],
+		reason: ExtensionSessionStart['reason'],
+		pins: readonly PinnedWidget[] = [],
+	) {
+		chat.require_idle('changing sessions');
+		flush();
+		namer.cancel();
+		chat.restore(messages, pins);
+		identity.enter(next, reason);
+		show_name();
+
+		if (messages.length) namer.skip(next);
+		restored();
+	}
+
+	const services: AppServices = {
+		list_sessions(query) {
+			flush();
+
+			return history.list(workspace, query);
+		},
+		resume_session(selected) {
+			flush();
+			switch_to(
+				selected,
+				saved_transcript(history, workspace, selected),
+				'resume',
+				history.load_pins(workspace, selected),
+			);
+		},
+		new_session: () => switch_to(randomUUID(), [], 'new'),
+		...identity.services,
+		session_name,
+		save_error,
+		flush_session: flush,
+		context_breakdown: () => chat.context_breakdown(),
+		session_title: () => history.title(workspace, current()),
+		rename_session(title) {
+			const stored = history.set_title(
+				workspace,
+				current(),
+				title,
+				'manual',
+			);
+
+			session_model?.persist();
+			show_name();
+
+			return stored;
+		},
+		branch_session(index, name) {
+			const { messages, ...draft } = branch_snapshot(chat, index);
+			const from = current();
+			const next = randomUUID();
+			flush();
+			history.branch(workspace, from, index, next, messages, name);
+
+			const saved = saved_transcript(history, workspace, next);
+			switch_to(next, saved, 'branch');
+
+			return draft;
+		},
+		...tool_services(tools, controller.signal),
+		...observability_services(stores.observability, current),
+		...usage_services(stores, workspace, current, flush),
+	};
+
+	return {
+		services,
+		session_start: identity.session_start,
+		on_saved,
+		context: () => stores.context.store(workspace, current()),
+		dispose() {
+			identity.dispose();
+			autosave.stop();
+			controller.abort();
+			flush(true);
+		},
+	};
+}

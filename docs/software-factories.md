@@ -99,9 +99,9 @@ changes when you remove a role or use a cheaper model.
 ## Use the result on a new bug
 
 If `page-fix` was saved, ask “Use `page-fix` on the missing last
-page.” The [saved skill](../packages/eval/src/adopt.ts) tells the main
-agent how to coordinate the winning roles. It doesn't rerun the
-experiment or guarantee the same result.
+page.” The [saved skill](../packages/eval/src/strategy/adopt.ts) tells
+the main agent how to coordinate the winning roles. It doesn't rerun
+the experiment or guarantee the same result.
 
 To use it without naming it each time, ask “Always use `page-fix` for
 pagination bugs in this project.” That changes the

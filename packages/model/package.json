@@ -5,7 +5,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./secrets": "./src/secrets.ts",
-		"./auth-file": "./src/auth-file.ts"
+		"./auth-file": "./src/access/auth-file.ts"
 	},
 	"scripts": {},
 	"dependencies": {

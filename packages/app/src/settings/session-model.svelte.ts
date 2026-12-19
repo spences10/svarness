@@ -1,6 +1,6 @@
 import type { History, SavedModel } from '@svarness/history';
 import type { SettingsStore } from '@svarness/settings';
-import { thinking_levels } from '../model-catalog.ts';
+import { thinking_levels } from '../models/catalog.ts';
 
 export const is_model_field = (
 	key: string,

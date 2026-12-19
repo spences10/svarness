@@ -1878,41 +1878,46 @@ test('Backspace removes a pasted chip; sending renumbers the remaining images in
 	]);
 });
 
-test('Tab after /watch completes a source name, then its key= arguments', async () => {
-	const thing = (name: string, args: WidgetSource['args']) => ({
-		name,
-		description: name + ' source',
-		args,
-		start() {},
-	});
+test.each([48, 120])(
+	'Tab completes /watch sources and remaining key= arguments at %i columns',
+	async (width) => {
+		const thing = (name: string, args: WidgetSource['args']) => ({
+			name,
+			description: name + ' source',
+			args,
+			start() {},
+		});
 
-	const chat = new Conversation({
-		model: { async reply() {} },
-		sources: [
-			thing('git_status', {}),
-			thing('usage', {
-				scope: { type: 'string', description: 'Which totals' },
-			}),
-		],
-	});
+		const chat = new Conversation({
+			model: answer,
+			sources: [
+				thing('git_status', {}),
+				thing('usage', {
+					scope: { type: 'string', description: 'Which totals' },
+					label: { type: 'string', description: 'Title' },
+				}),
+			],
+		});
 
-	const ui = await mount(chat);
-	const keys = ui.mockInput;
+		onTestFinished(() => chat.dispose());
+		const ui = await mount(chat, { width });
+		onTestFinished(() => ui.dispose());
+		const keys = ui.mockInput;
 
-	try {
 		await keys.typeText('/watch u');
-		await ui.waitForFrame((s) => s.includes('› usage'));
+		await frame_with(ui, '› usage');
 		keys.pressTab();
-		await ui.waitForFrame((s) => s.includes('› scope='));
+		await frame_with(ui, '› scope=');
 		keys.pressTab();
 		await ui.waitForFrame(
 			(s) => s.includes('/watch usage scope=') && !s.includes('› '),
 		);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
-});
+		await keys.typeText('"my repo"  l');
+		await frame_with(ui, '› label=');
+		keys.pressTab();
+		await frame_with(ui, '/watch usage scope="my repo"  label=');
+	},
+);
 
 test('rewinding restores the attached images so the draft can be sent again', async () => {
 	const { ui, keys, write, seen } = await image_draft();

@@ -1,19 +1,19 @@
-import type {
-	ObservabilityDay,
-	ObservabilityOverview,
-	ObservabilityRangeName,
-	ObservabilitySessions,
-	ObservabilityTools,
+import {
+	default_observability_range,
+	type ObservabilityDay,
+	type ObservabilityOverview,
+	type ObservabilityRangeName,
+	type ObservabilitySessions,
+	type ObservabilityTools,
 } from '@svarness/domain';
+import {
+	observability_views,
+	type ObservabilityViewId,
+} from '@svarness/presentation';
 import {
 	is_observability_range,
 	observability_range,
 } from '@svarness/rules';
-import {
-	default_observability_range,
-	observability_views,
-	type ObservabilityViewId,
-} from '@svarness/presentation';
 
 export type ObservabilityLocation = {
 	view: ObservabilityViewId;

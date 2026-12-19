@@ -215,6 +215,25 @@ test('replacement trims a suffix and atomically rolls back metadata, rows and se
 	});
 });
 
+test('recent and searched sessions break update time ties by newest insertion first', () => {
+	using db = open_database(':memory:');
+	const store = open_history(db);
+
+	for (const id of ['a', 'b', 'c'])
+		store.save('w', id, [user('ticket')]);
+	db.exec(
+		"UPDATE sessions SET updated = CASE id WHEN 'a' THEN 2 ELSE 1 END",
+	);
+
+	for (const query of ['', 'ticket']) {
+		expect(store.list('w', query).map(({ id }) => id)).toEqual([
+			'a',
+			'c',
+			'b',
+		]);
+	}
+});
+
 test('search finds older sessions by literal prefix terms and title without crossing workspaces', () => {
 	using db = open_database(':memory:');
 	const store = open_history(db);

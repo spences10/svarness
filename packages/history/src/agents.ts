@@ -1,6 +1,7 @@
 import type { ChatMessage } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { clean_title } from './titles.ts';
+import type { SaveTranscript } from './transcript.ts';
 
 export type AgentSummary = {
 	id: string;
@@ -11,14 +12,7 @@ export type AgentSummary = {
 	call: string | null;
 };
 
-export function open_agents(
-	db: Database,
-	save: (
-		workspace: string,
-		id: string,
-		messages: readonly ChatMessage[],
-	) => void,
-) {
+export function open_agents(db: Database, save: SaveTranscript) {
 	const of_session = db.prepare<
 		AgentSummary,
 		[string, string]

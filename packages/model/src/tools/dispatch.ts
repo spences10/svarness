@@ -15,6 +15,7 @@ import {
 	command_tool_name,
 	run_command_call,
 } from './command.ts';
+import { context_tools, run_context } from './context.ts';
 import { docs_tool_name, docs_tools, run_docs } from './docs.ts';
 import {
 	declared,
@@ -27,19 +28,14 @@ import {
 	recall_tools,
 	run_recall,
 } from './recall.ts';
+import { tool_result } from './result.ts';
 import { run_view, view_tools } from './view.ts';
 import {
 	run_widget,
 	widget_tool_names,
 	widget_tools,
 } from './widget.ts';
-import {
-	context_tools,
-	run_context,
-	run_tool,
-	tool_result,
-	workspace_tools,
-} from './workspace.ts';
+import { run_tool, workspace_tools } from './workspace.ts';
 
 type ToolGroup = {
 	on: (
@@ -200,7 +196,7 @@ function dispatch(
 	if (views && call.name === 'create_view')
 		return run_view(call, views, on_tool);
 
-	if (widgets && widget_tool_names.some((name) => name === call.name))
+	if (widgets && widget_tool_names.has(call.name))
 		return run_widget(call, widgets, on_tool);
 
 	if (

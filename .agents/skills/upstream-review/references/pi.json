@@ -18,9 +18,9 @@
 				"packages/ai/src/providers/all.ts"
 			],
 			"local": [
-				"packages/model/src/access.ts",
-				"packages/model/src/credentials.ts",
-				"packages/model/src/auth-file.ts"
+				"packages/model/src/access/index.ts",
+				"packages/model/src/access/credentials.ts",
+				"packages/model/src/access/auth-file.ts"
 			],
 			"check": "Concurrent refresh, cancellation, logout and permissions. pi-ai supplies login methods and provider flows; svarness owns its auth.json."
 		},
@@ -32,7 +32,7 @@
 			"local": [
 				"packages/model/src/compaction.ts",
 				"packages/model/src/token-estimates.ts",
-				"packages/model/src/context-breakdown.ts",
+				"packages/model/src/context/breakdown.ts",
 				"packages/model/src/tool-rounds.ts",
 				"packages/core/src/compaction.ts"
 			],
@@ -45,7 +45,7 @@
 				"packages/coding-agent/src/core/compaction/utils.ts"
 			],
 			"local": [
-				"packages/model/src/summary-prompt.ts",
+				"packages/model/src/prompt/summary.ts",
 				"packages/model/src/compaction.test.ts"
 			],
 			"check": "Compare SUMMARIZATION_SYSTEM_PROMPT, SUMMARIZATION_PROMPT, UPDATE_SUMMARIZATION_INSTRUCTIONS and serializeConversation. Svarness shares one outline across initial and updated summaries. Check focus, tool excerpts and exclusions, not verbatim wording."
@@ -58,10 +58,10 @@
 				"packages/coding-agent/src/utils/frontmatter.ts"
 			],
 			"local": [
-				"packages/model/src/instruction-files.ts",
-				"packages/model/src/agent-skills.ts",
-				"packages/model/src/agent-context.ts",
-				"packages/model/src/box-context.ts"
+				"packages/model/src/context/instruction-files.ts",
+				"packages/model/src/context/agent-skills.ts",
+				"packages/model/src/context/agent-context.ts",
+				"packages/model/src/context/box-context.ts"
 			],
 			"check": "Check parent order, symlinks, worktrees, ignore rules, hidden skills and sandbox paths. Svarness reads .agents and uses its Project context setting."
 		},
@@ -73,7 +73,7 @@
 			],
 			"local": [
 				"packages/model/src/trust.ts",
-				"packages/model/src/context-paths.ts",
+				"packages/model/src/context/paths.ts",
 				"packages/app/src/trust.ts"
 			],
 			"check": "Check canonical paths, closest parent, explicit denial, malformed files and locking. Compare saved decisions separately from what trust permits in svarness."
@@ -86,10 +86,10 @@
 				"packages/coding-agent/src/utils/image-resize-worker.ts"
 			],
 			"local": [
-				"packages/model/src/images.ts",
-				"packages/model/src/resize-image.ts",
-				"packages/model/src/image-orientation.ts",
-				"packages/model/src/resize-worker.ts",
+				"packages/model/src/images/index.ts",
+				"packages/model/src/images/resize.ts",
+				"packages/model/src/images/orientation.ts",
+				"packages/model/src/images/resize-worker.ts",
 				"apps/terminal/build.ts"
 			],
 			"check": "Compare orientation, dimensions, encoded size, invalid input and worker fallback in the packed CLI."

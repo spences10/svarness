@@ -1,7 +1,3 @@
-import type { Field } from './settings.svelte.ts';
-
-export type QueueChoice = 'steering_mode' | 'follow_up_mode';
-
 const together = { value: 'all', label: 'All together' } as const;
 
 const single = {
@@ -9,7 +5,7 @@ const single = {
 	label: 'One at a time',
 } as const;
 
-export const queue_fields: readonly Field[] = [
+export const queue_fields = [
 	{
 		key: 'steering_mode',
 		label: 'Steering delivery',
@@ -24,4 +20,4 @@ export const queue_fields: readonly Field[] = [
 		kind: 'choice',
 		options: [single, together],
 	},
-];
+] as const;

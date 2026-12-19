@@ -19,8 +19,8 @@
 	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
 	import Code from './code.svelte';
-	import { directive_data } from './data.ts';
-	import Directive from './directive.svelte';
+	import { directive_data } from './directives/data.ts';
+	import Directive from './directives/directive.svelte';
 	import {
 		markdown_groups,
 		type BlockDisplay,

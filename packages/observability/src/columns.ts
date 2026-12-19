@@ -6,13 +6,11 @@ import {
 	type Redact,
 } from './payload.ts';
 
-export type EventColumns = {
+export type EventSummary = {
 	ts: number;
 	type: 'tool_start' | 'tool_end' | 'request' | 'check' | 'revert';
 	provider: string | null;
 	model: string | null;
-	payload_json: string;
-	truncated: 0 | 1;
 	call_id: string | null;
 	tool_name: string | null;
 	is_error: 0 | 1 | null;
@@ -26,12 +24,26 @@ export type EventColumns = {
 	cost_usd: number | null;
 };
 
+export type EventColumns = EventSummary & {
+	payload_json: string;
+	truncated: 0 | 1;
+};
+
+export const no_request = {
+	provider: null,
+	model: null,
+	input_tokens: null,
+	output_tokens: null,
+	cache_read_tokens: null,
+	cache_write_tokens: null,
+	cost_usd: null,
+};
+
 export const no_values: Omit<
 	EventColumns,
 	'ts' | 'type' | 'payload_json'
 > = {
-	provider: null,
-	model: null,
+	...no_request,
 	truncated: 0,
 	call_id: null,
 	tool_name: null,
@@ -39,11 +51,6 @@ export const no_values: Omit<
 	error_text: null,
 	exit_code: null,
 	duration_ms: null,
-	input_tokens: null,
-	output_tokens: null,
-	cache_read_tokens: null,
-	cache_write_tokens: null,
-	cost_usd: null,
 };
 
 const exit_line = /(?:^|\n)Exit code (-?\d+)\./;

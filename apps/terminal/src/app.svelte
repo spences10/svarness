@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { AgentNav } from '@svarness/app/agent/nav.svelte';
+	import { completion_at } from '@svarness/app/commands/completion';
 	import { ctrl_enter_key } from '@svarness/app/composer';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
 	import {
@@ -10,11 +11,9 @@
 		PromptHistory,
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
-	import { registered_completion } from '@svarness/app/extensions/registered-command';
-	import { header_label } from '@svarness/app/model-choices';
+	import { header_label } from '@svarness/app/models/choices';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
-	import { completion_at } from '@svarness/app/watch-completion';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
 	import {
 		output_key,
@@ -185,13 +184,11 @@
 		),
 		cwd: () => cwd,
 		panel: blocked,
-		watch: (text) =>
-			completion_at(text, chat.sources) ??
-			registered_completion(
-				text,
-				extensions.user.found,
-				() => agents.rows,
-			),
+		complete_args: (text) =>
+			completion_at(text, chat.sources, {
+				registry: extensions.user.found,
+				agent_rows: () => agents.rows,
+			}),
 		files: () => !!services,
 		mentions: () => extensions.user.found.mentions,
 		run,
@@ -305,10 +302,10 @@
 		</Pins>
 		<JumpPill {theme} {scroll} />
 		<box flexShrink={0} marginTop={composer_gap(dimensions.height)}>
-			{#if composer.completions.commands || composer.completions.watching}
-				{@const args = composer.completions.watching}
+			{#if composer.completions.commands || composer.completions.args}
+				{@const args = composer.completions.args}
 				<CommandPicker
-					title={args ? (args.title ?? '/watch') : 'Commands'}
+					title={args?.title ?? 'Commands'}
 					options={args?.options ?? commands.listed}
 					query={args ? '' : composer.draft}
 					theme={framed}

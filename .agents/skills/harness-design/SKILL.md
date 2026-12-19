@@ -33,7 +33,7 @@ description: Use when proposing, changing or reviewing a svarness feature, tool,
   [user extensions](../../../docs/extension-examples.md). Check tool
   descriptions and docs against the selected behaviour.
 - Offer the sign-in methods provided by `pi-ai` without a separate
-  provider allowlist (`packages/model/src/access.ts`).
+  provider allowlist (`packages/model/src/access/index.ts`).
 - Run `pnpm run test:tool-parity` before and after changing tool
   access, limits or defaults. These offline tests also run in the
   normal CI suite. For an uncovered behaviour, add a regression at its

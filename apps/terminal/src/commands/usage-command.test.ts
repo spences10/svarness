@@ -1,6 +1,6 @@
 import { breakdown_text } from '@svarness/app/agent/commands';
 import { open_test_session } from '@svarness/app/test/session';
-import { create_usage_source } from '@svarness/app/usage-source.svelte';
+import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
 import { usage_notice } from '@svarness/app/usage-text';
 import {
 	notice_parts,

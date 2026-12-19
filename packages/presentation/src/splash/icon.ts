@@ -1,4 +1,4 @@
-import type { ThemeData } from '../theme.ts';
+import type { ThemeData } from '../theme/palettes.ts';
 import type { Point } from './light.ts';
 
 export type IconTheme = Pick<

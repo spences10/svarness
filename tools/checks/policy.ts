@@ -75,6 +75,7 @@ export const package_policy = {
 			'@svarness/core',
 			'@svarness/domain',
 			'@svarness/http',
+			'@svarness/rules',
 			'@svarness/test-support',
 		],
 	},
@@ -254,11 +255,11 @@ export const effect_exempt: readonly {
 			'reads the trace over the network when the conversation changes, and the selected span when it is chosen',
 	},
 	{
-		path: 'packages/ui/src/reply.svelte',
+		path: 'packages/ui/src/reply/content.svelte',
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{
-		path: 'packages/app/src/session-services.svelte.ts',
+		path: 'packages/app/src/session/services.svelte.ts',
 		reason: 'saves each completed turn, outside any component',
 	},
 	{
@@ -272,7 +273,7 @@ export const effect_exempt: readonly {
 			'updates the terminal emulator background as the theme changes',
 	},
 	{
-		path: 'packages/app/src/usage-source.svelte.ts',
+		path: 'packages/app/src/widgets/usage-source.svelte.ts',
 		reason:
 			'pushes a fresh usage reading to the widget emitter each time a turn settles; emitting is a side effect, not derived state',
 	},

@@ -11,7 +11,9 @@ test('only terminal components outside primitives/ are in scope', () => {
 		!in_raw_tag_scope('apps/terminal/src/primitives/text.svelte'),
 	);
 	assert.ok(!in_raw_tag_scope('apps/terminal/src/store.svelte.ts'));
-	assert.ok(!in_raw_tag_scope('packages/ui/src/tree.svelte'));
+	assert.ok(
+		!in_raw_tag_scope('packages/ui/src/directives/tree.svelte'),
+	);
 });
 
 test('each raw OpenTUI element is reported at its line', () => {

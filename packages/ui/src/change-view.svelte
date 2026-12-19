@@ -16,7 +16,7 @@
 	} from '@svarness/presentation/diff';
 	import ClickRow from './click-row.svelte';
 	import { get_primitives } from './primitives.ts';
-	import { reply_parts } from './reply-parts.ts';
+	import { reply_parts } from './reply/parts.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();

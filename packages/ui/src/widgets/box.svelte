@@ -1,0 +1,226 @@
+<script lang="ts">
+	import type { WidgetRecord } from '@svarness/domain';
+	import {
+		ago_short,
+		check_widget_data,
+		clip_segments,
+		code_lines,
+		file_widget_data,
+		git_tone,
+		git_widget_data,
+		path_language,
+		token_style,
+		widget_args_text,
+		widget_file_lines,
+		widget_git_entries,
+		widget_text_lines,
+		widget_tone,
+		type CodeColors,
+		type Segment,
+	} from '@svarness/presentation';
+	import CheckOutput from '../check-output.svelte';
+	import { directive_data } from '../directives/data.ts';
+	import { get_primitives } from '../primitives.ts';
+	import { ticker } from '../ticker.ts';
+
+	let {
+		widget,
+		theme,
+		onclose,
+		onpin,
+		width,
+		compact = true,
+		open = false,
+	}: {
+		widget: WidgetRecord;
+		theme: CodeColors;
+		compact?: boolean;
+		open?: boolean;
+		onclose?: () => void;
+		onpin?: () => void;
+		width?: number;
+	} = $props();
+
+	const { Box, Text, Span, text_room, text_width } = get_primitives();
+
+	const app_room = text_room();
+
+	const room = $derived(width ?? app_room());
+
+	const data = directive_data();
+	const clock = ticker(1000);
+
+	const live = $derived(widget.live !== false);
+
+	const check = $derived(check_widget_data(widget));
+
+	const color = $derived(
+		theme[widget_tone(live, widget.value.status, check?.exit_code)],
+	);
+
+	const args = $derived(widget_args_text(widget.args));
+
+	const updated = $derived(
+		live
+			? ago_short(
+					widget.updated_at,
+					(data.now ?? (() => (clock(), Date.now())))(),
+				)
+			: '',
+	);
+
+	const tail = $derived(live ? updated : 'last value');
+
+	const head_args = $derived.by(() => {
+		if (!args) return '';
+		const controls = (onpin && live ? 8 : 0) + (onclose ? 2 : 0);
+		const fixed = `● ${live ? 'live' : 'ended'} · ${widget.source}  · ${tail}`;
+		const space = room - controls - text_width(fixed);
+
+		return clip_segments(
+			[{ text: args }],
+			Math.max(3, space),
+			text_width,
+		)
+			.map((x) => x.text)
+			.join('');
+	});
+
+	const file = $derived(file_widget_data(widget.value.data));
+	const git = $derived(git_widget_data(widget.value.data));
+
+	const file_lines = $derived(
+		code_lines(
+			(file?.text ?? '').replaceAll('\t', '  '),
+			path_language(file?.path ?? ''),
+		),
+	);
+
+	const gutter = $derived(String(file_lines.length).length);
+
+	const file_title = $derived(
+		`${file?.path} · ${file?.lines} ${file?.lines === 1 ? 'line' : 'lines'}`,
+	);
+
+	const clipped = (segments: readonly Segment[], lead: string) =>
+		clip_segments(
+			segments,
+			Math.max(4, room - text_width(lead)),
+			text_width,
+		);
+</script>
+
+<Box
+	border={['left']}
+	borderColor={color}
+	paddingX={1}
+	flexShrink={0}
+	backgroundColor={theme.surface}
+>
+	<Box flexDirection="row" flexShrink={0}>
+		<Box flexGrow={1} flexShrink={1}>
+			<Text pre fg={theme.muted}>
+				<Span fg={color}>●</Span>{' '}{live
+					? 'live'
+					: 'ended'}{' · '}<Span bold fg={theme.text}>
+					{widget.source}
+				</Span>{head_args ? ' ' + head_args : ''}{' · '}{tail}
+			</Text>
+		</Box>
+		{#if onpin && live}
+			<Box paddingLeft={1} flexShrink={0}>
+				<Text fg={theme.accent} onclick={onpin} content="pin ^P" />
+			</Box>
+		{/if}
+		{#if onclose}
+			<Box paddingLeft={1} flexShrink={0}>
+				<Text fg={theme.muted} onclick={onclose} content="×" />
+			</Box>
+		{/if}
+	</Box>
+	{#if check}
+		<CheckOutput
+			{theme}
+			{compact}
+			{open}
+			{width}
+			command={check.command}
+			exit_code={check.exit_code}
+			output={check.output}
+		/>
+	{:else if widget.value.status === 'error'}
+		<Text wrap pre fg={theme.danger} content={widget.value.text} />
+	{:else if widget.source === 'file'}
+		{#if file}
+			<Text pre fg={theme.muted} content={file_title} />
+			<Box flexShrink={0}>
+				{#each file_lines.slice(0, widget_file_lines) as row, i (i)}
+					{@const lead = String(i + 1).padStart(gutter) + ' │ '}
+					<Text pre fg={theme.text}>
+						<Span fg={theme.muted}>
+							{lead}
+						</Span>{#each clipped(row, lead) as segment, j (j)}<Span
+								{...token_style(segment.token, theme)}
+							>
+								{segment.text}
+							</Span>{/each}
+					</Text>
+				{/each}
+			</Box>
+			{#if (file.lines ?? 0) > widget_file_lines}
+				<Text
+					fg={theme.muted}
+					content={`… ${(file.lines ?? 0) - widget_file_lines} more lines`}
+				/>
+			{/if}
+		{:else}
+			<Text
+				fg={theme.muted}
+				content={widget.value.text || 'Reading…'}
+			/>
+		{/if}
+	{:else if widget.source === 'git_status'}
+		{#if git}
+			<Text fg={theme.text}>
+				<Span fg={theme.muted}>branch</Span>
+				{git.branch}{git.entries.length ? '' : ' · clean'}
+			</Text>
+			{#each git.entries.slice(0, widget_git_entries) as entry, i (i)}
+				<Text pre fg={theme.text}>
+					<Span fg={theme[git_tone(entry.status)]}>
+						{entry.status.padEnd(2)}
+					</Span>{' '}{entry.path}
+				</Text>
+			{/each}
+			{#if git.entries.length > widget_git_entries}
+				<Text
+					fg={theme.muted}
+					content={`… ${git.entries.length - widget_git_entries} more`}
+				/>
+			{/if}
+		{:else}
+			<Text
+				fg={theme.muted}
+				content={widget.value.text || 'Reading…'}
+			/>
+		{/if}
+	{:else if widget.source === 'check'}
+		<Text wrap fg={theme.warning} content={widget.value.text} />
+	{:else if widget.source === 'usage' && live}
+		<Text
+			wrap
+			fg={theme.text}
+			content={widget.value.text || 'Loading usage…'}
+		/>
+	{:else}
+		<Text
+			wrap
+			pre
+			fg={theme.text}
+			content={widget.value.text
+				.split('\n')
+				.slice(0, widget_text_lines)
+				.join('\n')}
+		/>
+	{/if}
+</Box>

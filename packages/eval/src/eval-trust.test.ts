@@ -105,11 +105,17 @@ test('a saved decision beats the setting, and the command line beats both', () =
 	).toContain('--no-approve');
 });
 
-test('cases outside the project need no decision', () => {
+test.each([
+	input.workspace,
+	'/work/app/..notes',
+	'/work/other',
+	'/work',
+	'/elsewhere/evals',
+])('cases in %s need no project trust decision', (cases) => {
 	expect(
 		cases_trust_problem({
 			...input,
-			cases: '/elsewhere/evals',
+			cases,
 			setting: 'never',
 			store: store(),
 		}),

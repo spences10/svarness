@@ -29,7 +29,7 @@ stay the same.
 
 Unknown names, invalid arguments and URLs in `path` leave just the
 label. See
-[inline styles](../packages/presentation/src/markdown-cells.ts) and
+[inline styles](../packages/presentation/src/markdown/cells.ts) and
 [file previews](keys.md).
 
 ## Block directives
@@ -50,7 +50,7 @@ body between `:::name(key=value)` and `:::`. Quote values with spaces.
   renderer recovers it when a `:::` line arrives before the next
   directive. The saved text stays unchanged. Without a closing line,
   the warning appears when the reply ends
-  ([reply-containers.ts](../packages/ui/src/reply-containers.ts)).
+  ([reply/containers.ts](../packages/ui/src/reply/containers.ts)).
 - Bad arguments or an unknown name show `⚠ ::name: <error>` and the
   body, never a crash.
 - Components receive data only, never code or HTML.
@@ -74,4 +74,4 @@ bars and expandable details.
 Source:
 [packages/directives/src/specs.ts](../packages/directives/src/specs.ts),
 [packages/markdown/src/policy.ts](../packages/markdown/src/policy.ts),
-[packages/ui/src/directive.svelte](../packages/ui/src/directive.svelte).
+[packages/ui/src/directives/directive.svelte](../packages/ui/src/directives/directive.svelte).
