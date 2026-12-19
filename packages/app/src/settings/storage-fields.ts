@@ -5,11 +5,6 @@ import {
 	type DatabaseLocation,
 	type DatabaseSource,
 } from '@svarness/sqlite';
-import type { Field } from './settings.svelte.ts';
-
-export type StorageText = 'database_path';
-
-export type StorageChoice = 'session_days' | 'undo_days';
 
 export type DatabaseView = {
 	location: DatabaseLocation;
@@ -40,7 +35,7 @@ const source_label: Record<DatabaseSource, string> = {
 const days_options = (days: string[]) =>
 	days.map((n) => ({ value: n, label: `${n} days` }));
 
-export const storage_fields: readonly Field[] = [
+export const storage_fields = [
 	{
 		key: 'database_path',
 		label: 'Database file',
@@ -68,7 +63,7 @@ export const storage_fields: readonly Field[] = [
 			{ value: '0', label: 'Forever' },
 		],
 	},
-];
+] as const;
 
 export function row_hint(
 	row: { key?: string; hint: string },

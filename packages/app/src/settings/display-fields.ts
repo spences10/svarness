@@ -6,6 +6,7 @@ import {
 	themes,
 } from '@svarness/presentation';
 import { widget_widths } from '../widgets/pins.ts';
+import { on_off } from './options.ts';
 
 export const theme_field = (palettes = themes) =>
 	({
@@ -105,10 +106,7 @@ export const display_fields = [
 		label: 'Tab title',
 		hint: 'Set the terminal tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',
 		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
+		options: on_off,
 	},
 	{
 		key: 'title_spinner',

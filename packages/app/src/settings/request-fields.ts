@@ -1,14 +1,4 @@
-import type { Field } from './settings.svelte.ts';
-
-export type RequestChoice =
-	| 'codex_speed'
-	| 'request_timeout'
-	| 'request_retries'
-	| 'max_reply';
-
-export type RequestText = 'http_proxy';
-
-export const request_fields: readonly Field[] = [
+export const request_fields = [
 	{
 		key: 'codex_speed',
 		label: 'Codex speed',
@@ -66,4 +56,4 @@ export const request_fields: readonly Field[] = [
 		kind: 'text',
 		placeholder: 'none',
 	},
-];
+] as const;

@@ -1,8 +1,4 @@
-import type { Field } from './settings.svelte.ts';
-
-export type CompactionChoice = 'compaction' | 'compaction_keep';
-
-export const compaction_fields: readonly Field[] = [
+export const compaction_fields = [
 	{
 		key: 'context_window',
 		label: 'Context window',
@@ -34,4 +30,4 @@ export const compaction_fields: readonly Field[] = [
 			{ value: '80000', label: '80k kept' },
 		],
 	},
-];
+] as const;

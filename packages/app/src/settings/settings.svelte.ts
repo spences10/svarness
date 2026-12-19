@@ -12,33 +12,20 @@ import {
 	type ModelCatalog,
 } from '../models/catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
-import {
-	approval_fields,
-	type ApprovalKey,
-} from './approval-fields.ts';
-import {
-	compaction_fields,
-	type CompactionChoice,
-} from './compaction-fields.ts';
+import { on_off } from './options.ts';
+import { approval_fields } from './approval-fields.ts';
+import { compaction_fields } from './compaction-fields.ts';
 import { context_windows } from './context-window.ts';
 import { display_fields, theme_field } from './display-fields.ts';
 import { ExtensionSettings } from './extension-settings.svelte.ts';
-import {
-	image_fields,
-	type ImageSettingKey,
-} from './image-fields.ts';
+import { image_fields } from './image-fields.ts';
 import {
 	default_retention_days,
 	default_retention_events,
 	observability_fields,
-	type ObservabilityChoice,
 } from './observability-fields.ts';
-import { queue_fields, type QueueChoice } from './queue-fields.ts';
-import {
-	request_fields,
-	type RequestChoice,
-	type RequestText,
-} from './request-fields.ts';
+import { queue_fields } from './queue-fields.ts';
+import { request_fields } from './request-fields.ts';
 import {
 	SessionModel,
 	is_model_field,
@@ -46,8 +33,6 @@ import {
 import {
 	storage_fields,
 	type DatabaseView,
-	type StorageChoice,
-	type StorageText,
 } from './storage-fields.ts';
 import {
 	parse_proxy,
@@ -55,57 +40,13 @@ import {
 	turn_options_of,
 } from './turn-settings.ts';
 
-export type Field =
-	| {
-			key:
-				| 'theme'
-				| ApprovalKey
-				| (typeof display_fields)[number]['key']
-				| QueueChoice
-				| CompactionChoice
-				| 'prompt_cache'
-				| 'context_sidecar'
-				| 'project_context'
-				| 'suggest'
-				| 'auto_name'
-				| RequestChoice
-				| ImageSettingKey
-				| ObservabilityChoice
-				| StorageChoice;
-			label: string;
-			hint: string;
-			kind: 'choice';
-			options: readonly { value: string; label: string }[];
-	  }
-	| {
-			key: 'thinking';
-			label: string;
-			hint: string;
-			kind: 'choice';
-			options: readonly { value: string; label: string }[];
-	  }
-	| {
-			key: 'context_window' | 'shell_env' | RequestText | StorageText;
-			label: string;
-			hint: string;
-			kind: 'text';
-			placeholder: string;
-	  }
-	| {
-			key: 'provider' | 'model';
-			label: string;
-			hint: string;
-			kind: 'pick';
-			placeholder: string;
-	  };
-
 const comma_list = (text: string) =>
 	text
 		.split(',')
 		.map((entry) => entry.trim())
 		.filter(Boolean);
 
-export const fields: readonly Field[] = [
+export const fields = [
 	theme_field(),
 	...approval_fields,
 	...compaction_fields,
@@ -126,40 +67,28 @@ export const fields: readonly Field[] = [
 		label: 'Context sidecar',
 		hint: 'Store long shell and codemode results locally so the model can search them.',
 		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
+		options: on_off,
 	},
 	{
 		key: 'project_context',
 		label: 'Project context',
 		hint: 'Send project instructions and .agents/skills to the model. Off keeps personal files and skills from loaded extensions.',
 		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
+		options: on_off,
 	},
 	{
 		key: 'suggest',
 		label: 'Next-prompt suggestion',
 		hint: 'After each turn settles, ask the model once for a short prompt you might send next, shown as ghost text Tab takes. One extra request per turn.',
 		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
+		options: on_off,
 	},
 	{
 		key: 'auto_name',
 		label: 'Name sessions',
 		hint: 'After the first exchange settles, ask the model once for a short name for the session. A name you set with /name is kept. One extra request per session.',
 		kind: 'choice',
-		options: [
-			{ value: 'on', label: 'On' },
-			{ value: 'off', label: 'Off' },
-		],
+		options: on_off,
 	},
 	...display_fields,
 	{
@@ -194,7 +123,9 @@ export const fields: readonly Field[] = [
 	...queue_fields,
 	...observability_fields,
 	...storage_fields,
-];
+] as const;
+
+export type Field = (typeof fields)[number];
 
 export class Settings {
 	#chosen = $state(themes[0].name);
