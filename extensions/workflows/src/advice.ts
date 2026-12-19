@@ -1,9 +1,8 @@
 import type {
-	ExtensionTool,
+	ExtensionCheckedTool,
 	ExtensionWorkflowAdvice,
 	ExtensionWorkflowSources,
 } from 'svarness';
-import * as v from 'valibot';
 
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
@@ -39,53 +38,41 @@ export async function recommendation(
 	return `${project}\n\n${history}`;
 }
 
-export function workflow_advice(
-	services: ExtensionWorkflowSources,
-): ExtensionTool {
-	const case_name_pattern = new RegExp(services.case_name_pattern);
+export function workflow_advice(services: ExtensionWorkflowSources) {
+	// An empty case_name or null means no case, as before.
+	const parameters = {
+		type: 'object',
+		additionalProperties: false,
+		properties: {
+			case_name: {
+				type: ['string', 'null'],
+				pattern: `^$|${services.case_name_pattern}`,
+				description:
+					'Exact case ID from a prior result, not a skill or topic. Omit if unknown.',
+			},
+		},
+	} as const;
 
-	const advice_schema = v.strictObject({
-		case_name: v.nullish(
-			v.union([
-				v.literal(''),
-				v.pipe(v.string(), v.regex(case_name_pattern)),
-			]),
-		),
-	});
-
-	return {
+	const tool: ExtensionCheckedTool<typeof parameters> = {
 		name: 'workflow_advice',
 		description:
 			'Read measured project comparisons and separate workspace history. Start with no arguments to see the latest results and available case IDs. Prefer matching evals over general history. Never runs a benchmark.',
-		parameters: {
-			type: 'object',
-			additionalProperties: false,
-			properties: {
-				case_name: {
-					type: 'string',
-					pattern: case_name_pattern.source,
-					description:
-						'Exact case ID from a prior result, not a skill or topic. Omit if unknown.',
-				},
-			},
-		},
+		parameters,
+		checked: true,
 		async run(args, signal) {
 			signal.throwIfAborted();
-			const parsed = v.safeParse(advice_schema, args);
-
-			if (!parsed.success)
-				return {
-					is_error: true,
-					text: 'Expected only an optional case_name.',
-				};
 
 			const text = await recommendation(
 				services,
-				parsed.output.case_name || undefined,
+				typeof args.case_name === 'string' && args.case_name
+					? args.case_name
+					: undefined,
 			);
 			signal.throwIfAborted();
 
 			return { text };
 		},
 	};
+
+	return tool;
 }

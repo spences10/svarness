@@ -31,11 +31,6 @@ test('report files and check names pass through the store’s text redaction, ne
 		status: 'progress',
 		summary: 'Checked synthetic-secret',
 	};
-	const invalid = await report.run(
-		{ ...input, checks: [{ name: 'Types', result: 'unknown' }] },
-		signal,
-	);
-	expect(invalid.is_error).toBe(true);
 	expect(posts).toHaveLength(1);
 	const sent = await report.run(
 		{

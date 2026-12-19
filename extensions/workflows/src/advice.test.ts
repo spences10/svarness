@@ -1,7 +1,4 @@
-import type {
-	ExtensionJsonObject,
-	ExtensionWorkflowAdvice,
-} from 'svarness';
+import type { ExtensionWorkflowAdvice } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { workflow_advice } from './advice.ts';
 import workflows, { eval_command } from './extension.ts';
@@ -116,14 +113,10 @@ test('advice uses the supplied case format and never accepts replay options', as
 		text: `${project}\n\n${history}`,
 	});
 
-	const invalid: ExtensionJsonObject[] = [
-		{ case_name: '123' },
-		{ action: 'run' },
-	];
-
-	for (const args of invalid)
-		expect((await tool.run(args, signal)).is_error).toBe(true);
-	expect(reads).toEqual(['a']);
+	expect((await tool.run({ case_name: '' }, signal)).text).toContain(
+		project,
+	);
+	expect(reads).toEqual(['a', 'latest']);
 });
 
 test('cancelled advice does not start a read or return a stale result', async () => {

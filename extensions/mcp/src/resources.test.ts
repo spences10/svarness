@@ -271,9 +271,6 @@ test('resources: bad arguments are error results', async () => {
 	await s.start();
 	const read = tool(s, 'read_mcp_resource');
 
-	expect((await read.run({ server: 'docs' }, signal)).is_error).toBe(
-		true,
-	);
 	expect(
 		(await read.run({ server: 'nope', uri: 'x' }, signal)).text,
 	).toContain('No MCP server named nope');

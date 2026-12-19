@@ -1,4 +1,7 @@
-import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
+import type {
+	ExtensionTool,
+	ExtensionToolArguments,
+} from 'svarness';
 import { error_text, publish_plan } from './delivery.ts';
 import {
 	decision_change,
@@ -13,6 +16,7 @@ import {
 	member_room,
 	required_text,
 	room_parameter,
+	text_field,
 	type RoomToolDefinition,
 } from './room-tool.ts';
 import {
@@ -98,7 +102,7 @@ function inspect_plan(
 function read_room_plan(
 	host: RoomHost,
 	session: string,
-	args: ExtensionJsonObject,
+	args: ExtensionToolArguments<typeof room_plan_parameters>,
 	_signal: AbortSignal,
 	reference?: ActivityReference,
 ) {
@@ -115,26 +119,25 @@ function read_room_plan(
 		};
 	}
 	const room = member_room(host, session, args.room);
-	if (args.item !== undefined && typeof args.item !== 'string')
-		throw new Error('Use a plan item ID.');
 	return inspect_plan(host, room, args.item, reference);
 }
 
-function member_id(room: RoomRecord, value: unknown) {
-	if (!room.members.some((m) => m.id === value))
+function member_id(room: RoomRecord, value: string | undefined) {
+	const member = room.members.find((m) => m.id === value);
+	if (!member)
 		throw new Error('Use the current member ID from room_plan.');
-	return required_text(value, 'member ID');
+	return member.id;
 }
 
 async function update_plan(
 	host: RoomHost,
 	session: string,
-	args: ExtensionJsonObject,
+	args: ExtensionToolArguments<typeof room_update_parameters>,
 	signal: AbortSignal,
 ) {
 	const room = member_room(host, session, args.room);
 	const plan = room_plan(host.store.history(room.id));
-	const text = required_text(args.text, 'plan text');
+	const text = args.text.trim();
 	let change: PlanChange;
 	switch (args.kind) {
 		case 'goal':
@@ -148,8 +151,6 @@ async function update_plan(
 				plan.items.get(required_text(args.item, 'item ID')),
 			);
 			break;
-		default:
-			throw new Error('Choose goal, question or decision.');
 	}
 	const previous = change.item
 		? plan.items.get(change.item)
@@ -177,16 +178,15 @@ async function update_plan(
 async function assign_task(
 	host: RoomHost,
 	session: string,
-	args: ExtensionJsonObject,
+	args: ExtensionToolArguments<typeof room_assign_parameters>,
 	signal: AbortSignal,
 ) {
 	const room = member_room(host, session, args.room);
 	const plan = room_plan(host.store.history(room.id));
 	const owner = member_id(room, args.owner);
-	const text = required_text(args.task, 'task');
+	const text = args.task.trim();
 	const depends = args.depends ?? [];
 	if (
-		!Array.isArray(depends) ||
 		!depends.every((key) => {
 			const item = plan.items.get(key);
 			return item && item.kind !== 'goal';
@@ -218,12 +218,12 @@ async function assign_task(
 async function report_task(
 	host: RoomHost,
 	session: string,
-	args: ExtensionJsonObject,
+	args: ExtensionToolArguments<typeof room_report_parameters>,
 	signal: AbortSignal,
 ) {
 	const room = member_room(host, session, args.room);
 	const plan = room_plan(host.store.history(room.id));
-	const task = plan.items.get(required_text(args.task, 'task ID'));
+	const task = plan.items.get(args.task.trim());
 	if (task?.kind !== 'task')
 		throw new Error('Choose a task in this room.');
 	if (task.owner !== session)
@@ -234,8 +234,7 @@ async function report_task(
 		throw new Error(
 			'Task or dependencies changed. Read room_plan again.',
 		);
-	const report = report_kinds.find((kind) => kind === args.status);
-	if (!report) throw new Error('Choose a report status.');
+	const report = args.status;
 	const { text, shared } = shared_report(args, report);
 	const change: PlanChange = {
 		kind: 'task',
@@ -263,90 +262,102 @@ async function report_task(
 	};
 }
 
+const room_plan_parameters = {
+	type: 'object',
+	properties: {
+		room: room_parameter,
+		item: field('Plan item ID within that room.'),
+	},
+} as const;
+
+const room_assign_parameters = {
+	type: 'object',
+	properties: {
+		room: room_parameter,
+		owner: field('Full member ID from room_plan.'),
+		task: text_field(
+			'Self-contained task and expected result. Visible to room members.',
+		),
+		depends: {
+			type: 'array',
+			items: { type: 'string' },
+			description:
+				'Task, question or decision IDs this task depends on.',
+		},
+	},
+	required: ['room', 'owner', 'task'],
+} as const;
+
+const room_report_parameters = {
+	type: 'object',
+	properties: {
+		room: room_parameter,
+		task: field('Task ID from room_plan.'),
+		version: field('Current task version from room_plan.'),
+		status: { type: 'string', enum: report_kinds },
+		summary: text_field('Finding or blocker and next step.'),
+		evidence: text_field('Checks or sources; required for verified.'),
+		...report_fields,
+		notify: field(
+			'Optional member ID for a directed request or handoff.',
+		),
+	},
+	required: ['room', 'task', 'version', 'status', 'summary'],
+} as const;
+
+const room_update_parameters = {
+	type: 'object',
+	properties: {
+		room: room_parameter,
+		kind: {
+			type: 'string',
+			enum: ['goal', 'question', 'decision'],
+		},
+		text: text_field(
+			'Goal, question or decision text shared with the room.',
+		),
+		owner: field('Member ID required when opening a question.'),
+		item: field(
+			'Existing goal, question or decision ID. Omit for new goals and questions.',
+		),
+		version: field(
+			'Current item version from room_plan, required with item.',
+		),
+	},
+	required: ['room', 'kind', 'text'],
+} as const;
+
 const plan_definitions: RoomToolDefinition[] = [
 	{
 		name: 'room_plan',
 		description:
 			'List your rooms, or supply a room ID for its shared plan, owners, dependencies and changes requiring review. Add an item ID for history and proposals. On your own task, optionally pass the returned activity_ref to agent_spawn to share only worker start and outcome in this thread.',
-		parameters: {
-			type: 'object',
-			properties: {
-				room: room_parameter,
-				item: field('Plan item ID within that room.'),
-			},
-		},
+		parameters: room_plan_parameters,
+		checked: true,
 		run: read_room_plan,
 	},
 	{
 		name: 'room_assign',
 		description:
 			'Assign a new shared task to a room member. Notifies that owner, or queues it for reconnect. Read room_plan first; dependencies record what changes require review, not execution order.',
-		parameters: {
-			type: 'object',
-			properties: {
-				room: room_parameter,
-				owner: field('Full member ID from room_plan.'),
-				task: field(
-					'Self-contained task and expected result. Visible to room members.',
-				),
-				depends: {
-					type: 'array',
-					items: { type: 'string' },
-					description:
-						'Task, question or decision IDs this task depends on.',
-				},
-			},
-			required: ['room', 'owner', 'task'],
-		},
+		parameters: room_assign_parameters,
+		checked: true,
 		run: assign_task,
 	},
 	{
 		name: 'room_report',
 		description:
 			'Share a consolidated report for your assigned task. Passive unless notify specifies a member to wake. A verified report clears review. Do not copy private worker messages.',
-		parameters: {
-			type: 'object',
-			properties: {
-				room: room_parameter,
-				task: field('Task ID from room_plan.'),
-				version: field('Current task version from room_plan.'),
-				status: { type: 'string', enum: report_kinds },
-				summary: field('Finding or blocker and next step.'),
-				evidence: field('Checks or sources; required for verified.'),
-				...report_fields,
-				notify: field(
-					'Optional member ID for a directed request or handoff.',
-				),
-			},
-			required: ['room', 'task', 'version', 'status', 'summary'],
-		},
+		parameters: room_report_parameters,
+		checked: true,
 		run: report_task,
 	},
 	{
 		name: 'room_update',
 		description:
 			'Set the shared goal, open an owned question, or resolve a question or revise a decision. Read room_plan first. Changes notify affected members and flag dependent tasks for review.',
-		parameters: {
-			type: 'object',
-			properties: {
-				room: room_parameter,
-				kind: {
-					type: 'string',
-					enum: ['goal', 'question', 'decision'],
-				},
-				text: field(
-					'Goal, question or decision text shared with the room.',
-				),
-				owner: field('Member ID required when opening a question.'),
-				item: field(
-					'Existing goal, question or decision ID. Omit for new goals and questions.',
-				),
-				version: field(
-					'Current item version from room_plan, required with item.',
-				),
-			},
-			required: ['room', 'kind', 'text'],
-		},
+		parameters: room_update_parameters,
+		checked: true,
 		run: update_plan,
 	},
 	...recruitment_definitions,
