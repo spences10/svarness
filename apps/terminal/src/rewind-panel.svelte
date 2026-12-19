@@ -1,8 +1,12 @@
 <script lang="ts">
 	import type { Turn } from '@svarness/domain';
+	import {
+		picker_rows,
+		type RewindChoice,
+		type Theme,
+	} from '@svarness/presentation';
 	import { set_primitives } from '@svarness/ui';
 	import RewindPanel from '@svarness/ui/rewind-panel.svelte';
-	import type { RewindChoice, Theme } from '@svarness/presentation';
 	import { use_dimensions } from './dimensions.ts';
 	import { terminal_primitives } from './primitives/index.ts';
 
@@ -22,9 +26,7 @@
 
 	const dimensions = use_dimensions();
 
-	const rows = $derived(
-		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
-	);
+	const rows = $derived(picker_rows(dimensions.height));
 </script>
 
 <RewindPanel {turns} {theme} {rows} {onchoose} {onclose} />

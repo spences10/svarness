@@ -6,6 +6,7 @@
 		mention_line,
 		mention_results,
 		path_language,
+		picker_rows,
 		picker_start,
 		recent_mentions,
 		step_picker,
@@ -56,9 +57,7 @@
 		mention_results(index, mention.query, recent, targets),
 	);
 
-	const limit = $derived(
-		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
-	);
+	const limit = $derived(picker_rows(dimensions.height));
 
 	let selected = $derived(rows.length ? 0 : -1);
 	const current = $derived(rows[selected]);

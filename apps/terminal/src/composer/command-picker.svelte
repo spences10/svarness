@@ -3,6 +3,7 @@
 	import {
 		matching_options,
 		picker_footer,
+		picker_rows,
 		picker_start,
 		step_picker,
 		type Theme,
@@ -73,9 +74,7 @@
 				options.some((option) => option.label.startsWith('/'))),
 	);
 
-	let count = $derived(
-		Math.max(2, Math.min(8, Math.floor(dimensions.height / 3))),
-	);
+	let count = $derived(picker_rows(dimensions.height));
 
 	let start = $derived(picker_start(index, count));
 

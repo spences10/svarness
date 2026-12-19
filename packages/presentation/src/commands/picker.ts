@@ -30,6 +30,9 @@ export function step_picker(
 	return next >= total ? 0 : next;
 }
 
+export const picker_rows = (height: number) =>
+	Math.max(2, Math.min(8, Math.floor(height / 3)));
+
 export const picker_start = (index: number, count: number) =>
 	Math.max(0, index - count + 1);
 
