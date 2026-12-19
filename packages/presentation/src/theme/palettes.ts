@@ -1,30 +1,7 @@
+import type { ThemePalette } from '@svarness/domain';
 import { afterglow_palette } from './neon-afterglow.ts';
 
-export type Theme = {
-	name: string;
-	background: string;
-	surface: string;
-	text: string;
-	muted: string;
-	accent: string;
-	border: string;
-	success: string;
-	warning: string;
-	danger: string;
-	user: string;
-	syntax: Readonly<Record<SyntaxToken, string>>;
-	styles?: Partial<
-		Record<SyntaxToken, { bold?: boolean; italic?: boolean }>
-	>;
-	typography?: {
-		family?: string;
-		ligatures?: boolean;
-		weight?: number;
-	};
-	markup?: Partial<
-		Record<'link' | 'list' | 'quote' | 'code', string>
-	>;
-};
+export type Theme = ThemePalette;
 
 export type ThemeColors = Pick<
 	Theme,
@@ -46,20 +23,6 @@ export const panel_theme = (theme: Theme): Theme => ({
 
 export type CodeColors = ThemeColors &
 	Pick<Theme, 'syntax' | 'styles' | 'user' | 'markup'>;
-
-export const syntax_tokens = [
-	'keyword',
-	'string',
-	'number',
-	'comment',
-	'function',
-	'type',
-	'punctuation',
-	'operator',
-	'variable',
-] as const;
-
-export type SyntaxToken = (typeof syntax_tokens)[number];
 
 export function markup_colors(
 	theme: Pick<

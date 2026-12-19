@@ -23,7 +23,10 @@ import type {
 	ExtensionSetting,
 	ExtensionSettingsGroup,
 } from './extension-settings.js';
+import type { ExtensionTheme } from './theme.js';
 import type { ExtensionMessagingProvider } from './peer-mail.js';
+
+export type { ExtensionTheme };
 
 export type * from './change-report.js';
 
@@ -356,44 +359,6 @@ export type ExtensionTool = {
 		signal: AbortSignal,
 		call_id?: string,
 	): Promise<ExtensionToolResult>;
-};
-
-type ExtensionSyntaxToken =
-	| 'keyword'
-	| 'string'
-	| 'number'
-	| 'comment'
-	| 'function'
-	| 'type'
-	| 'punctuation'
-	| 'operator'
-	| 'variable';
-
-export type ExtensionTheme = {
-	name: string;
-	base?: string;
-	background?: string;
-	surface?: string;
-	text?: string;
-	muted?: string;
-	accent?: string;
-	border?: string;
-	success?: string;
-	warning?: string;
-	danger?: string;
-	user?: string;
-	syntax?: Partial<Record<ExtensionSyntaxToken, string>>;
-	styles?: Partial<
-		Record<ExtensionSyntaxToken, { bold?: boolean; italic?: boolean }>
-	>;
-	typography?: {
-		family?: string;
-		ligatures?: boolean;
-		weight?: number;
-	};
-	markup?: Partial<
-		Record<'link' | 'list' | 'quote' | 'code', string>
-	>;
 };
 
 export type HarnessApi = {
