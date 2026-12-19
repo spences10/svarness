@@ -1,17 +1,11 @@
 import { open_test_session } from '@svarness/app/test/session';
 import { create_command_runner } from '@svarness/local';
-import { until } from '@svarness/test-support';
-import { mkdtempDisposableSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { testRender } from 'opentui-svelte';
+import { temp_folder, until } from '@svarness/test-support';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from './app.svelte';
-import { retry_frame_waits } from './test/frames.ts';
+import { render_app } from './test/app.ts';
 
 async function shell_ui(width: number, hold?: Promise<void>) {
-	const dir = mkdtempDisposableSync(join(tmpdir(), 'svarness-bang-'));
-	onTestFinished(() => dir.remove());
+	const dir = temp_folder('svarness-bang-');
 	const sent: string[] = [];
 
 	const { chat, session, close } = open_test_session(
@@ -24,22 +18,13 @@ async function shell_ui(width: number, hold?: Promise<void>) {
 			},
 		},
 		undefined,
-		create_command_runner({ cwd: dir.path }),
+		create_command_runner({ cwd: dir }),
 	);
 
 	onTestFinished(close);
 	const { services } = session;
 
-	const ui = retry_frame_waits(
-		await testRender(App, {
-			width,
-			height: 30,
-			kittyKeyboard: true,
-			props: { conversation: chat, mode: 'Fixture', services },
-		}),
-	);
-
-	onTestFinished(() => ui.dispose());
+	const ui = await render_app(chat, { width, height: 30, services });
 	const keys = ui.mockInput;
 
 	async function submit(text: string) {

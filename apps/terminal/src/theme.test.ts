@@ -1,10 +1,9 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import { themes } from '@svarness/presentation';
-import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from './app.svelte';
 import { sync_terminal_background } from './terminal-background.svelte.ts';
+import { render_app } from './test/app.ts';
 
 async function render_chooser(
 	saved: string,
@@ -22,12 +21,7 @@ async function render_chooser(
 
 	const chat = new Conversation({ model: { async reply() {} } });
 
-	const ui = await testRender(App, {
-		width,
-		height,
-		kittyKeyboard: true,
-		props: { conversation: chat, mode: 'Fixture', settings },
-	});
+	const ui = await render_app(chat, { width, height, settings });
 
 	return {
 		settings,

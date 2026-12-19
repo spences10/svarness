@@ -1,3 +1,4 @@
+import { has_code } from '@svarness/core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { default_auth_path } from './access/auth-file.ts';
@@ -12,12 +13,7 @@ export function read_role(path: string): string | undefined {
 	try {
 		return readFileSync(path, 'utf8');
 	} catch (error) {
-		if (
-			error instanceof Error &&
-			'code' in error &&
-			error.code === 'ENOENT'
-		)
-			return undefined;
+		if (has_code(error, 'ENOENT')) return undefined;
 		throw error;
 	}
 }

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import type { EvalCase } from './cases.ts';
 import { default_run_options } from './run.ts';
+import { says } from './test/cases.ts';
 import { verify_cases } from './verify.ts';
 
 const { scratch, repo: create_repo } = await eval_workspace();
@@ -146,18 +147,7 @@ test('verification checks a patched base and removes the worktree', async () => 
 			commit: git(repo, 'rev-parse', 'HEAD'),
 			patch,
 		},
-		checks: [
-			{
-				name: 'patch applied',
-				argv: [
-					process.execPath,
-					'{checks}/file-text.js',
-					'input.txt',
-					'--has',
-					'saved',
-				],
-			},
-		],
+		checks: [says('patch applied', 'input.txt', 'saved')],
 	};
 
 	expect(

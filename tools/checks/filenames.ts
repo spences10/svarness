@@ -1,11 +1,6 @@
 import { basename } from 'node:path';
+import type { BoundaryIssue } from './files.ts';
 import { vendored_paths } from './policy.ts';
-
-export type FileNameIssue = {
-	file: string;
-	line: number;
-	message: string;
-};
 
 const conventional = new Set([
 	'AGENTS.md',
@@ -30,8 +25,8 @@ export function kebab_file_name(name: string) {
 
 export function file_name_issues(
 	paths: readonly string[],
-): FileNameIssue[] {
-	const issues: FileNameIssue[] = [];
+): BoundaryIssue[] {
+	const issues: BoundaryIssue[] = [];
 
 	for (const path of paths) {
 		const name = basename(path);

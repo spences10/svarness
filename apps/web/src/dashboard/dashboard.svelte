@@ -2,12 +2,13 @@
 	import {
 		parse_trace_route,
 		pause_text,
-		trace_hash,
 		resume_text,
+		trace_hash,
 		trace_live_text,
 		trace_paused_text,
 	} from '@svarness/presentation';
 	import { onMount } from 'svelte';
+	import { typing_in_field } from '../client/browser.ts';
 	import Reports from '../client/observability/page.svelte';
 	import TracePage from '../client/trace/page.svelte';
 
@@ -53,16 +54,7 @@
 	}
 
 	function shortcut(event: KeyboardEvent) {
-		if (
-			event.key !== 'p' ||
-			event.ctrlKey ||
-			event.metaKey ||
-			event.altKey ||
-			event.target instanceof HTMLInputElement ||
-			event.target instanceof HTMLSelectElement ||
-			event.target instanceof HTMLTextAreaElement
-		)
-			return;
+		if (event.key !== 'p' || typing_in_field(event)) return;
 		toggle();
 	}
 </script>

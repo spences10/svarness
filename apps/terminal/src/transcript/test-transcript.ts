@@ -2,8 +2,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import type { ChatMessage } from '@svarness/domain';
 import { testRender } from 'opentui-svelte';
-import App from '../app.svelte';
-import { retry_frame_waits } from '../test/frames.ts';
+import { render_app } from '../test/app.ts';
 
 export async function click_on(
 	ui: Awaited<ReturnType<typeof testRender>>,
@@ -38,14 +37,12 @@ export async function render_transcript({
 
 	if (activity) settings.activity_display = activity;
 
-	const ui = await testRender(App, {
+	const ui = await render_app(chat, {
 		width,
 		height,
-		kittyKeyboard: kitty,
-		props: { conversation: chat, mode: 'Offline fixture', settings },
+		kitty,
+		settings,
 	});
-
-	retry_frame_waits(ui);
 
 	return {
 		...ui,

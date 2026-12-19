@@ -5,14 +5,13 @@ import {
 	read_page_bytes,
 	read_page_lines,
 } from '@svarness/domain';
-import { path_exists } from '@svarness/test-support';
+import { path_exists, temp_folder } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
 	chmod,
 	link,
 	mkdir,
-	mkdtemp,
 	readFile,
 	readdir,
 	rm,
@@ -23,7 +22,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { beforeEach, expect, test } from 'vite-plus/test';
 import { create_workspace_tools, run_check } from './index.ts';
 
 let root: string,
@@ -45,15 +44,11 @@ const remove = (path: string, expected: string) =>
 	tools.writer.remove(path, expected, signal);
 
 beforeEach(async () => {
-	parent = await mkdtemp(join(tmpdir(), 'svarness-tools-test-'));
+	parent = temp_folder('svarness-tools-test-');
 	root = join(parent, 'workspace');
 	await mkdir(join(root, 'src'), { recursive: true });
 	await writeFile(join(root, 'src/hello.txt'), 'hello, 🌍!\n');
 	tools = await create_workspace_tools(root);
-});
-
-afterEach(async () => {
-	await rm(parent, { recursive: true, force: true });
 });
 
 test.each([true, false])(

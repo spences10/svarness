@@ -3,9 +3,8 @@ import type {
 	ExtensionComposer,
 	ExtensionKeyEvent,
 } from '@svarness/domain/harness-api';
-import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from '../app.svelte';
+import { render_app } from '../test/app.ts';
 import { frame_with } from '../test/frames.ts';
 import { offline_extensions } from './index.ts';
 
@@ -48,58 +47,44 @@ test.each([44, 110])(
 			model: { async reply() {} },
 		});
 
-		const ui = await testRender(App, {
-			width,
-			height: 24,
-			kittyKeyboard: true,
-			props: {
-				conversation,
-				mode: 'Test',
-				extensions,
-			},
-		});
+		const ui = await render_app(conversation, { width, extensions });
 
 		const keys = ui.mockInput;
 
-		try {
-			await keys.typeText('/keep');
-			keys.pressEnter();
-			await frame_with(ui, 'Draft kept');
-			expect(draft?.text()).toBe('/keep');
-			expect(draft?.caret()).toBe(0);
+		await keys.typeText('/keep');
+		keys.pressEnter();
+		await frame_with(ui, 'Draft kept');
+		expect(draft?.text()).toBe('/keep');
+		expect(draft?.caret()).toBe(0);
 
-			draft!.set('🦉猫x', 3);
-			seen.length = 0;
-			keys.pressKey('\x1b[122;1:3u');
-			keys.pressKey('z');
-			keys.pressKey('\x1b[122;1:2u');
-			await frame_with(ui, 'Holding');
-			keys.pressKey('\x1b[122;1:3u');
+		draft!.set('🦉猫x', 3);
+		seen.length = 0;
+		keys.pressKey('\x1b[122;1:3u');
+		keys.pressKey('z');
+		keys.pressKey('\x1b[122;1:2u');
+		await frame_with(ui, 'Holding');
+		keys.pressKey('\x1b[122;1:3u');
 
-			const frame = await ui.waitForFrame(
-				(s) => !s.includes('Holding'),
-			);
+		const frame = await ui.waitForFrame(
+			(s) => !s.includes('Holding'),
+		);
 
-			expect(frame).toContain('🦉猫犬x');
-			expect(draft!.caret()).toBe(4);
-			expect(seen).toEqual(
-				['press', 'repeat', 'release'].map((kind) => ({
-					kind,
-					name: 'z',
-					ctrl: false,
-					meta: false,
-					shift: false,
-				})),
-			);
+		expect(frame).toContain('🦉猫犬x');
+		expect(draft!.caret()).toBe(4);
+		expect(seen).toEqual(
+			['press', 'repeat', 'release'].map((kind) => ({
+				kind,
+				name: 'z',
+				ctrl: false,
+				meta: false,
+				shift: false,
+			})),
+		);
 
-			session.abort();
-			draft!.set('stale');
-			expect(draft!.text()).toBe('');
-			keys.pressKey('!');
-			await frame_with(ui, '🦉猫犬!x');
-		} finally {
-			await ui.dispose();
-			conversation.dispose();
-		}
+		session.abort();
+		draft!.set('stale');
+		expect(draft!.text()).toBe('');
+		keys.pressKey('!');
+		await frame_with(ui, '🦉猫犬!x');
 	},
 );

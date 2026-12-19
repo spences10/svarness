@@ -14,13 +14,8 @@ import {
 	open_observability,
 } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import {
-	existsSync,
-	mkdtempDisposableSync,
-	readFileSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
 
@@ -144,13 +139,9 @@ test('parallel script calls have one parent, no additional chat events and no pa
 });
 
 test('scripts use the turn’s file changes, shell and hooks, including undo', async () => {
-	using dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-script-'),
-	);
+	const dir = temp_folder('svarness-script-');
 
-	const { tools, writer, shell } = await create_workspace_ports(
-		dir.path,
-	);
+	const { tools, writer, shell } = await create_workspace_ports(dir);
 
 	const commands = vi.spyOn(shell, 'run');
 
@@ -184,18 +175,16 @@ test('scripts use the turn’s file changes, shell and hooks, including undo', a
 	expect(
 		commands.mock.calls.map(([, options]) => options.timeout_ms),
 	).toEqual([undefined, 601_000]);
-	expect(existsSync(join(dir.path, 'b'))).toBe(false);
+	expect(existsSync(join(dir, 'b'))).toBe(false);
 	expect((await chat.undo()).reverted).toBe(2);
-	expect(existsSync(join(dir.path, 'a'))).toBe(false);
+	expect(existsSync(join(dir, 'a'))).toBe(false);
 });
 
 test('scripts page and edit large files through the same tools as direct calls', async () => {
-	using dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-paging-'),
-	);
+	const dir = temp_folder('svarness-paging-');
 
-	const { tools, writer } = await create_workspace_ports(dir.path);
-	const path = join(dir.path, 'notes');
+	const { tools, writer } = await create_workspace_ports(dir);
+	const path = join(dir, 'notes');
 	const prefix = 'a line of text\n'.repeat(80_000);
 	const original = prefix + 'one  \ntwo\nlast\n';
 	writeFileSync(path, original);

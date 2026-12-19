@@ -1,14 +1,9 @@
+import { temp_folder } from '@svarness/test-support';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempDisposableSync,
-	writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, test } from 'vite-plus/test';
@@ -138,20 +133,20 @@ function package_cli(root: string, registry: string) {
 }
 
 test('package CLI follows the user npm cutoff and allows fresh releases without one', async () => {
-	using dir = mkdtempDisposableSync(join(tmpdir(), 'svarness-npm-'));
+	const dir = temp_folder('svarness-npm-');
 	await using server = createServer();
 
 	const { registry, publish, downloads } = await registry_fixture(
-		dir.path,
+		dir,
 		server,
 	);
 
-	const cli = package_cli(dir.path, registry);
+	const cli = package_cli(dir, registry);
 	publish('1.0.0', '2020-01-01T00:00:00.000Z');
 	publish('1.1.0', '2021-01-01T00:00:00.000Z');
 	publish(latest, new Date().toISOString());
 
-	const config = join(dir.path, '.npmrc');
+	const config = join(dir, '.npmrc');
 	writeFileSync(config, 'before=2020-06-01T00:00:00.000Z\n');
 	await cli('install', source);
 	expect(await cli('list')).toContain(`${source}@1.0.0`);
@@ -164,7 +159,7 @@ test('package CLI follows the user npm cutoff and allows fresh releases without 
 	expect(await cli('install', `${source}@${latest}`)).toContain(
 		'pinned',
 	);
-	expect(existsSync(join(dir.path, 'script-ran'))).toBe(false);
+	expect(existsSync(join(dir, 'script-ran'))).toBe(false);
 
 	await cli('remove', source);
 	expect(await cli('list')).not.toContain(source);

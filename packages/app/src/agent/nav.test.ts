@@ -10,7 +10,7 @@ import { expect, test, vi } from 'vite-plus/test';
 import { completion_at } from '../commands/completion.ts';
 import { registered_command } from '../extensions/registered-command.ts';
 import { string_width } from '../string-width.ts';
-import { agent_line, window_start } from './line.ts';
+import { agent_line } from './line.ts';
 import { AgentNav, type NavKey } from './nav.svelte.ts';
 
 const key = (name: string, extra: Partial<NavKey> = {}): NavKey => ({
@@ -246,10 +246,4 @@ test('a panel row fits its width and the window follows the selection', () => {
 	);
 	expect(agent_line(row, 80, true).startsWith('›')).toBe(true);
 	expect(string_width(agent_line(row, 20, false))).toBe(20);
-
-	expect(window_start(10, undefined)).toBe(0);
-	expect(window_start(10, 3)).toBe(0);
-	expect(window_start(10, 6)).toBe(3);
-	expect(window_start(10, 9)).toBe(6);
-	expect(window_start(2, 1)).toBe(0);
 });

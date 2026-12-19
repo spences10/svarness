@@ -1,7 +1,5 @@
-import { until } from '@svarness/test-support';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { temp_folder, until } from '@svarness/test-support';
+import { readFile, rm, stat } from 'node:fs/promises';
 import { beforeEach, expect, test } from 'vite-plus/test';
 import {
 	command_env,
@@ -13,9 +11,7 @@ import {
 let root: string;
 
 beforeEach(async () => {
-	root = await mkdtemp(join(tmpdir(), 'svarness-shell-'));
-
-	return () => rm(root, { recursive: true, force: true });
+	root = temp_folder('svarness-shell-');
 });
 
 const alive = (pid: number) => {

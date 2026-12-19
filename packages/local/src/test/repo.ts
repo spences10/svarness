@@ -1,12 +1,7 @@
+import { temp_folder } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
-import {
-	mkdtempDisposableSync,
-	realpathSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { onTestFinished } from 'vite-plus/test';
 
 export function test_git(cwd: string, ...args: string[]) {
 	return execFileSync('git', args, {
@@ -20,13 +15,6 @@ export function test_git(cwd: string, ...args: string[]) {
 			GIT_COMMITTER_EMAIL: 't@t',
 		},
 	});
-}
-
-export function temp_folder() {
-	const dir = mkdtempDisposableSync(join(tmpdir(), 'svarness-git-'));
-	onTestFinished(() => dir.remove());
-
-	return realpathSync(dir.path);
 }
 
 export function git_repo(files: Record<string, string>) {

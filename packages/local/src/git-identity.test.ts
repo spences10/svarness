@@ -1,13 +1,8 @@
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { temp_folder } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
-import {
-	mkdtempSync,
-	realpathSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import {
 	git_identity,
 	merge_branch,
@@ -24,10 +19,8 @@ function git(cwd: string, ...args: string[]) {
 }
 
 beforeEach(() => {
-	repo = realpathSync(
-		mkdtempSync(join(tmpdir(), 'svarness-identity-test-')),
-	);
-	data = mkdtempSync(join(tmpdir(), 'svarness-identity-data-'));
+	repo = temp_folder('svarness-identity-test-');
+	data = temp_folder('svarness-identity-data-');
 	process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 	process.env.GIT_CONFIG_NOSYSTEM = '1';
 	process.env.GIT_CONFIG_COUNT = '0';
@@ -52,8 +45,6 @@ beforeEach(() => {
 
 afterEach(() => {
 	process.env = { ...saved };
-	rmSync(repo, { recursive: true, force: true });
-	rmSync(data, { recursive: true, force: true });
 });
 
 const set_identity = () => {

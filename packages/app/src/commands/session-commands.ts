@@ -8,6 +8,7 @@ import {
 import { history_options } from '../history/options.ts';
 import { revert_text } from '../revert-text.ts';
 import type { AppServices } from '../services.ts';
+import { message } from './commands.ts';
 
 const name_source: Record<TitleSource, string> = {
 	derived: 'from the first message',
@@ -18,15 +19,11 @@ const name_source: Record<TitleSource, string> = {
 export async function undo_command(chat: Conversation) {
 	const summary = await chat.undo();
 
-	return {
-		kind: 'message' as const,
-		text:
-			summary.reverted ||
-			summary.stale.length ||
-			summary.failed.length
-				? revert_text(summary)
-				: 'Nothing to undo.',
-	};
+	return message(
+		summary.reverted || summary.stale.length || summary.failed.length
+			? revert_text(summary)
+			: 'Nothing to undo.',
+	);
 }
 
 export async function compact_command(
@@ -35,12 +32,11 @@ export async function compact_command(
 ) {
 	const compaction = await chat.compact(args.trim() || undefined);
 
-	return {
-		kind: 'message' as const,
-		text: compaction
+	return message(
+		compaction
 			? `${compaction_label(compaction)} · click the card to read the summary`
 			: 'Nothing to compact: the recent turns are always kept, and nothing older is left.',
-	};
+	);
 }
 
 const compaction_note = (chat: Conversation, turn_index: number) =>
@@ -55,10 +51,7 @@ export function history_command(services?: AppServices) {
 
 	return options.length
 		? { kind: 'history' as const, options }
-		: {
-				kind: 'message' as const,
-				text: 'No saved sessions in this workspace.',
-			};
+		: message('No saved sessions in this workspace.');
 }
 
 function session_storage(services?: AppServices) {
@@ -70,10 +63,7 @@ function session_storage(services?: AppServices) {
 export function new_session_command(services?: AppServices) {
 	session_storage(services).new_session();
 
-	return {
-		kind: 'message' as const,
-		text: 'Started a new workspace session.',
-	};
+	return message('Started a new workspace session.');
 }
 
 export function fork_command(
@@ -81,30 +71,25 @@ export function fork_command(
 	chat: Pick<Conversation, 'messages'>,
 	services?: AppServices,
 ) {
-	if (!chat.messages.length)
-		return { kind: 'message' as const, text: 'Nothing to fork yet.' };
+	if (!chat.messages.length) return message('Nothing to fork yet.');
 
 	session_storage(services).branch_session(null, args.trim());
 
-	return {
-		kind: 'message' as const,
-		text: 'Switched to a fork. Files are shared. Return to the original with /history.',
-	};
+	return message(
+		'Switched to a fork. Files are shared. Return to the original with /history.',
+	);
 }
 
 export function session_command(source?: AppServices) {
 	const services = session_storage(source);
 	const name = services.session_name?.() || 'Untitled';
 
-	return {
-		kind: 'message' as const,
-		text: [
-			[{ text: 'Session ID', role: 'heading' as const }],
-			[{ text: services.current_session() }],
-			[{ text: `Name · ${name}` }],
-			[{ text: `Workspace · ${services.workspace}` }],
-		],
-	};
+	return message([
+		[{ text: 'Session ID', role: 'heading' as const }],
+		[{ text: services.current_session() }],
+		[{ text: `Name · ${name}` }],
+		[{ text: `Workspace · ${services.workspace}` }],
+	]);
 }
 
 export function name_command(args: string, source?: AppServices) {
@@ -112,19 +97,17 @@ export function name_command(args: string, source?: AppServices) {
 	const wanted = args.trim();
 
 	if (wanted)
-		return {
-			kind: 'message' as const,
-			text: `Session named · ${services.rename_session(wanted)}`,
-		};
+		return message(
+			`Session named · ${services.rename_session(wanted)}`,
+		);
 
 	const current = services.session_title();
 
-	return {
-		kind: 'message' as const,
-		text: current
+	return message(
+		current
 			? `Session name · ${current.title} (${name_source[current.source]})`
 			: 'This session has no name yet. /name <text> names it.',
-	};
+	);
 }
 
 export function rewind_command(

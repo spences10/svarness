@@ -10,9 +10,9 @@ import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from './app.svelte';
 import Footer from './footer.svelte';
-import { frame_with, retry_frame_waits } from './test/frames.ts';
+import { render_app } from './test/app.ts';
+import { frame_with } from './test/frames.ts';
 
 const theme = themes[0];
 const hint = '/ commands · ^T thinking · F2 settings';
@@ -117,22 +117,8 @@ test('the app footer shows the meter once a reply has reported its request', asy
 	};
 
 	const chat = new Conversation({ model });
-	onTestFinished(() => chat.dispose());
 
-	const ui = retry_frame_waits(
-		await testRender(App, {
-			width: 84,
-			height: 24,
-			kittyKeyboard: true,
-			props: {
-				conversation: chat,
-				mode: 'Offline fixture',
-				settings: new Settings(),
-			},
-		}),
-	);
-
-	onTestFinished(() => ui.dispose());
+	const ui = await render_app(chat, { settings: new Settings() });
 	await ui.renderOnce();
 	expect(ui.captureCharFrame()).not.toContain('200k');
 	await chat.send('hello');

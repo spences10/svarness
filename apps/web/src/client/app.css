@@ -16,6 +16,7 @@
 	--user: #d4b7ff;
 	--link: var(--accent);
 	--mono: monospace;
+	--panel: color-mix(in srgb, var(--surface) 45%, var(--bg));
 }
 * {
 	box-sizing: border-box;
@@ -341,7 +342,7 @@ main h3 {
 .turn-chart,
 .trace-prompt {
 	border: 1px solid var(--line);
-	background: color-mix(in srgb, var(--surface) 45%, var(--bg));
+	background: var(--panel);
 	padding: 0.8rem 1rem;
 }
 .stat-tiles dd {
@@ -399,8 +400,7 @@ main h3 {
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
-.trace-page .data-table thead,
-.trace-page .data-table tr:hover {
+:is(.trace-page, .observability) .data-table :is(thead, tr:hover) {
 	background: var(--surface);
 }
 @media (max-width: 1050px) {

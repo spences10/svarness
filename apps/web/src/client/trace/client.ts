@@ -4,6 +4,7 @@ import type {
 } from '@svarness/domain';
 
 import type { TraceReport } from '../../routes/trace.ts';
+import { fetch_json } from '../browser.ts';
 
 async function get<T>(
 	path: string,
@@ -17,11 +18,7 @@ async function get<T>(
 
 	if (id !== undefined) params.set('id', String(id));
 
-	const response = await fetch(url);
-
-	if (!response.ok) throw new Error('Report unavailable');
-
-	return response.json();
+	return fetch_json(url, 'Report unavailable');
 }
 
 export const trace_client = {

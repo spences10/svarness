@@ -2,12 +2,14 @@
 	import type { Turn } from '@svarness/domain';
 	import {
 		clip_line,
+		picker_start,
 		rewind_actions,
+		step_picker,
 		type RewindChoice,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import { get_primitives } from './primitives.ts';
 	import PickerFrame from './picker-frame.svelte';
+	import { get_primitives } from './primitives.ts';
 
 	let {
 		turns,
@@ -28,7 +30,7 @@
 	const ordered = $derived(turns.toReversed());
 	let selected = $state(0);
 
-	const start = $derived(Math.max(0, selected - rows + 1));
+	const start = $derived(picker_start(selected, rows));
 	const text_width = 34;
 	const files_width = 24;
 
@@ -51,11 +53,11 @@
 		if (key.name === 'escape') onclose();
 		else if (key.name === 'up' || key.name === 'down') {
 			if (ordered.length)
-				selected =
-					(selected +
-						(key.name === 'down' ? 1 : -1) +
-						ordered.length) %
-					ordered.length;
+				selected = step_picker(
+					selected,
+					key.name === 'down' ? 1 : -1,
+					ordered.length,
+				);
 		} else if (key.name === 'return') choose('files');
 		else if (key.name === 'c') choose('conversation');
 		else if (key.name === 'b') choose('branch');

@@ -2,8 +2,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from '../app.svelte';
-import { retry_frame_waits } from '../test/frames.ts';
+import { render_app } from '../test/app.ts';
 
 async function frame_of(
 	text: string,
@@ -24,29 +23,12 @@ async function frame_of(
 
 	chat.restore([{ role: 'user', text: text + '\nend' }]);
 
-	const ui = await testRender(App, {
-		width,
-		height,
-		kittyKeyboard: true,
-		props: {
-			conversation: chat,
-			mode: 'Offline fixture',
-			settings,
-		},
-	});
+	const ui = await render_app(chat, { width, height, settings });
+	const first = await ui.waitForFrame(until);
 
-	retry_frame_waits(ui);
+	await act?.(ui, first);
 
-	try {
-		const first = await ui.waitForFrame(until);
-
-		await act?.(ui, first);
-
-		return first;
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	return first;
 }
 
 const typed = [
@@ -172,52 +154,40 @@ test('Ctrl+T opens and closes the fold of every long message, and a click flips 
 		{ role: 'user', text: rows('bb') },
 	]);
 
-	const ui = await testRender(App, {
+	const ui = await render_app(chat, {
 		width: 80,
 		height: 80,
-		kittyKeyboard: true,
-		props: {
-			conversation: chat,
-			mode: 'Offline fixture',
-			settings: new Settings(),
-		},
+		settings: new Settings(),
 	});
 
-	retry_frame_waits(ui);
+	const closed = await ui.waitForFrame((s) => s.includes('bb11'));
 
-	try {
-		const closed = await ui.waitForFrame((s) => s.includes('bb11'));
+	expect(closed).not.toContain('aa12');
+	expect(closed).not.toContain('bb12');
+	expect(closed.match(/▶ 8 more lines · click or \^T/g)).toHaveLength(
+		2,
+	);
 
-		expect(closed).not.toContain('aa12');
-		expect(closed).not.toContain('bb12');
-		expect(
-			closed.match(/▶ 8 more lines · click or \^T/g),
-		).toHaveLength(2);
+	ui.mockInput.pressKey('t', { ctrl: true });
 
-		ui.mockInput.pressKey('t', { ctrl: true });
+	const open = await ui.waitForFrame((s) => s.includes('bb19'));
 
-		const open = await ui.waitForFrame((s) => s.includes('bb19'));
+	expect(open).toContain('aa19');
+	expect(open.match(/▼ 8 more lines/g)).toHaveLength(2);
+	expect(open).not.toContain('click or ^T');
 
-		expect(open).toContain('aa19');
-		expect(open.match(/▼ 8 more lines/g)).toHaveLength(2);
-		expect(open).not.toContain('click or ^T');
+	ui.mockInput.pressKey('t', { ctrl: true });
+	await ui.waitForFrame((s) => !s.includes('bb19'));
 
-		ui.mockInput.pressKey('t', { ctrl: true });
-		await ui.waitForFrame((s) => !s.includes('bb19'));
+	const lines = closed.split('\n');
+	const at = lines.findIndex((l) => l.includes('more lines'));
 
-		const lines = closed.split('\n');
-		const at = lines.findIndex((l) => l.includes('more lines'));
+	await ui.mockMouse.click(lines[at].indexOf('▶'), at);
 
-		await ui.mockMouse.click(lines[at].indexOf('▶'), at);
+	const one = await ui.waitForFrame((s) => s.includes('aa19'));
 
-		const one = await ui.waitForFrame((s) => s.includes('aa19'));
-
-		expect(one).not.toContain('bb19');
-		expect(one.match(/▶ 8 more lines/g)).toHaveLength(1);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	expect(one).not.toContain('bb19');
+	expect(one.match(/▶ 8 more lines/g)).toHaveLength(1);
 });
 
 test('a message within the cap has no line that opens it', async () => {

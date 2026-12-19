@@ -5,7 +5,11 @@ import {
 } from '@svarness/domain';
 import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
 import { built_in_tool_names } from '@svarness/model';
+import type { NoticeContent } from '@svarness/presentation';
 import { skill_prefix } from './skill-command.ts';
+
+export const message = (text: NoticeContent) =>
+	({ kind: 'message', text }) as const;
 
 export type Choice = PickerOption & {
 	changes?: boolean;

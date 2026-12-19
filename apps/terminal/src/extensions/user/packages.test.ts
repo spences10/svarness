@@ -1,39 +1,35 @@
 import { parse_launch } from '@svarness/app/args';
 import { run_package_command } from '@svarness/app/extensions/packages';
+import { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/app/questions';
 import { default_auth_path, open_trust_store } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
+import { temp_folder } from '@svarness/test-support';
 import {
 	existsSync,
 	mkdirSync,
-	mkdtempDisposableSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { load_user_extensions } from './index.ts';
 
 function package_workspace() {
-	const root = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-packages-'),
-	);
+	const root = temp_folder('svarness-packages-');
 
-	const cwd = join(root.path, 'work');
+	const cwd = join(root, 'work');
 	mkdirSync(cwd);
-	vi.stubEnv('XDG_CONFIG_HOME', join(root.path, 'config'));
+	vi.stubEnv('XDG_CONFIG_HOME', join(root, 'config'));
 	const auth_path = default_auth_path();
 	const db = open_database(':memory:');
 	const settings = open_settings(db);
 	onTestFinished(() => {
 		db.close();
 		vi.unstubAllEnvs();
-		root.remove();
 	});
 
 	const questions = new Questions();
@@ -45,7 +41,7 @@ function package_workspace() {
 		setting: () => 'ask',
 	});
 
-	const marker = join(root.path, 'imported');
+	const marker = join(root, 'imported');
 	const publish = { version: '1.0.0', entries: ['./index.mjs'] };
 
 	const fetch = vi.fn(

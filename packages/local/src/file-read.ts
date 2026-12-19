@@ -1,4 +1,4 @@
-import { ToolFailure } from '@svarness/core';
+import { has_code, ToolFailure } from '@svarness/core';
 import {
 	image_header_bytes,
 	list_entries,
@@ -62,12 +62,7 @@ export async function file_text(path: string, signal: AbortSignal) {
 	try {
 		return await read_full_text(path, signal);
 	} catch (error) {
-		if (
-			error instanceof Error &&
-			'code' in error &&
-			error.code === 'ENOENT'
-		)
-			return null;
+		if (has_code(error, 'ENOENT')) return null;
 		throw error;
 	}
 }

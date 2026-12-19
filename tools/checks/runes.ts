@@ -1,5 +1,5 @@
 import ts from 'typescript6';
-import { line_of, script_regions } from './source.ts';
+import { each_node, line_of } from './source.ts';
 
 const runes_scopes: readonly string[] = [
 	'apps/web/src/',
@@ -18,24 +18,18 @@ export const no_effect_message =
 export function effect_lines(file: string, source: string): number[] {
 	const lines: number[] = [];
 
-	for (const region of script_regions(file, source)) {
-		const visit = (node: ts.Node) => {
-			if (ts.isIdentifier(node) && node.text === '$effect') {
-				const parent = node.parent;
+	each_node(file, source, (node, region) => {
+		if (ts.isIdentifier(node) && node.text === '$effect') {
+			const parent = node.parent;
 
-				const allowed =
-					ts.isPropertyAccessExpression(parent) &&
-					(parent.name === node ||
-						effect_queries.has(parent.name.text));
+			const allowed =
+				ts.isPropertyAccessExpression(parent) &&
+				(parent.name === node ||
+					effect_queries.has(parent.name.text));
 
-				if (!allowed) lines.push(line_of(source, region, node));
-			}
-
-			ts.forEachChild(node, visit);
-		};
-
-		visit(region.parsed);
-	}
+			if (!allowed) lines.push(line_of(source, region, node));
+		}
+	});
 
 	return lines;
 }

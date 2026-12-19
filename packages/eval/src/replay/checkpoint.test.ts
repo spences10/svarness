@@ -15,10 +15,11 @@ import {
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { load_cases, type EvalCase } from '../cases.ts';
-import { create_checkpoints } from './checkpoint.ts';
 import { default_run_options, run_attempt } from '../run.ts';
 import { scripted_source, write_call } from '../scripted.ts';
 import { done, writes } from '../solutions.ts';
+import { says } from '../test/cases.ts';
+import { create_checkpoints } from './checkpoint.ts';
 
 const { scratch } = await eval_workspace();
 
@@ -42,18 +43,7 @@ async function scenario() {
 		start: { kind: 'fixture', dir: join(dir, 'fixture') },
 		prompt: 'Write the answer.',
 		setup: [[process.execPath, '-e', 'process.exit(1)']],
-		checks: [
-			{
-				name: 'answer',
-				argv: [
-					process.execPath,
-					'{checks}/file-text.js',
-					'answer',
-					'--has',
-					'first',
-				],
-			},
-		],
+		checks: [says('answer', 'answer', 'first')],
 	};
 
 	await write_files(dir, { 'fixture/answer': 'before' });

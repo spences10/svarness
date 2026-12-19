@@ -12,24 +12,19 @@ import type {
 import type { SavedModel } from '@svarness/history';
 import { context_meter } from '@svarness/rules';
 import { open_settings } from '@svarness/settings';
-import { mkdtempDisposableSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { choose_model } from '../models/choices.ts';
 import { capture_reload, reopen_session } from '../reload.ts';
-import { bind_session_services } from './services.svelte.ts';
 import { Settings } from '../settings/settings.svelte.ts';
 import { test_stores } from '../test/stores.ts';
+import { bind_session_services } from './services.svelte.ts';
 
 function session_file() {
-	const dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-session-'),
-	);
+	const dir = temp_folder('svarness-session-');
 
-	onTestFinished(() => dir.remove());
-
-	return join(dir.path, 'state.sqlite');
+	return join(dir, 'state.sqlite');
 }
 
 const tools = {

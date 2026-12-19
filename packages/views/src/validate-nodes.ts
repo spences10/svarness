@@ -57,17 +57,6 @@ type ComponentName = keyof typeof view_components;
 const is_component_name = (name: string): name is ComponentName =>
 	Object.hasOwn(view_components, name);
 
-const block_children = new Set([
-	'Box',
-	'Text',
-	'Callout',
-	'Chart',
-	'Tree',
-	'Progress',
-]);
-
-const inline_children = new Set(['Span', 'Link']);
-
 const binding_name = /^[a-z][a-zA-Z0-9]{0,31}$/;
 
 export type Walk = {
@@ -220,12 +209,11 @@ function check_component(
 			`<${name}> is not allowed. Use ${Object.keys(view_components).join(', ')}.`,
 		);
 
-	let allowed = false;
+	const is_text = view_components[name].content === 'text';
 
-	if (content === 'block') allowed = block_children.has(name);
-	else if (content === 'inline') allowed = inline_children.has(name);
-
-	if (!allowed)
+	if (
+		content === 'block' ? is_text : content !== 'inline' || !is_text
+	)
 		return walk.errors.push(
 			content === 'block'
 				? `<${name}> must be inside <Text>.`

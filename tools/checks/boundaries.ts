@@ -12,18 +12,19 @@ import {
 	drift_findings,
 	type DriftSources,
 } from './drift.ts';
+import { extension_issues } from './extension-boundaries.ts';
 import {
 	external_violation,
 	is_runtime_builtin,
 	package_of,
 } from './externals.ts';
-import { extension_issues } from './extension-boundaries.ts';
 import { file_name_issues } from './filenames.ts';
 import {
 	all_files,
 	eval_fixture,
 	source_files,
 	test_file,
+	type BoundaryIssue,
 } from './files.ts';
 import { prefix_group_issues } from './layout.ts';
 import { manifest_schema, type Manifest } from './manifests.ts';
@@ -62,12 +63,6 @@ const policies = new Map<string, PackagePolicy>(
 type Package = {
 	path: string;
 	manifest: Manifest;
-};
-
-export type BoundaryIssue = {
-	file: string;
-	line: number;
-	message: string;
 };
 
 function load_package(path: string): Package {

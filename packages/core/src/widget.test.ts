@@ -3,6 +3,7 @@ import type {
 	WidgetSource,
 	WidgetValue,
 } from '@svarness/domain';
+import { tick } from '@svarness/test-support';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	Conversation,
@@ -40,8 +41,6 @@ function manual() {
 
 	return { source, state };
 }
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('a widget keeps the latest emitted value, bounds its text and stops once', async () => {
 	const { source, state } = manual();

@@ -1,6 +1,6 @@
 import ts from 'typescript6';
 import { external_property_names } from './policy.ts';
-import { line_of, script_regions } from './source.ts';
+import { each_node, line_of } from './source.ts';
 
 export type NamingIssue = { line: number; message: string };
 
@@ -213,20 +213,13 @@ export function naming_issues(
 ): NamingIssue[] {
 	const issues: NamingIssue[] = [];
 
-	for (const region of script_regions(file, source)) {
-		const context: Context = {
+	each_node(file, source, (node, region) =>
+		check_node(node, {
 			file,
-			report: (node, message) =>
-				issues.push({ line: line_of(source, region, node), message }),
-		};
-
-		const visit = (node: ts.Node) => {
-			check_node(node, context);
-			ts.forEachChild(node, visit);
-		};
-
-		visit(region.parsed);
-	}
+			report: (at, message) =>
+				issues.push({ line: line_of(source, region, at), message }),
+		}),
+	);
 
 	return issues;
 }

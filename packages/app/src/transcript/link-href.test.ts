@@ -1,12 +1,6 @@
-import {
-	mkdir,
-	mkdtemp,
-	realpath,
-	rm,
-	symlink,
-	writeFile,
-} from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test, vi } from 'vite-plus/test';
@@ -41,9 +35,7 @@ test('paths become absolute file URLs, handler links keep their target', () => {
 });
 
 test('previews follow symlinks across the workspace boundary', async () => {
-	const scratch = await mkdtemp(
-		join(await realpath(tmpdir()), 'preview-'),
-	);
+	const scratch = temp_folder('preview-');
 
 	const root = join(scratch, 'workspace');
 	const inside = join(root, 'notes.txt');
@@ -89,6 +81,5 @@ test('previews follow symlinks across the workspace boundary', async () => {
 	} finally {
 		vi.unstubAllEnvs();
 		set_link_root('');
-		await rm(scratch, { recursive: true, force: true });
 	}
 });

@@ -1,19 +1,11 @@
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
 import { create_agent_source } from '@svarness/model';
-import { until } from '@svarness/test-support';
-import {
-	mkdirSync,
-	mkdtempSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder, until } from '@svarness/test-support';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import App from './app.svelte';
-import { retry_frame_waits } from './test/frames.ts';
+import { render_app } from './test/app.ts';
 import { click_on } from './transcript/test-transcript.ts';
 
 async function replying(width = 96) {
@@ -39,20 +31,10 @@ async function replying(width = 96) {
 	const { chat, session, close } = open_test_session(model);
 	onTestFinished(close);
 
-	const ui = retry_frame_waits(
-		await testRender(App, {
-			width,
-			height: 24,
-			kittyKeyboard: true,
-			props: {
-				conversation: chat,
-				mode: 'Offline fixture',
-				services: session.services,
-			},
-		}),
-	);
-
-	onTestFinished(() => ui.dispose());
+	const ui = await render_app(chat, {
+		width,
+		services: session.services,
+	});
 
 	const keys = ui.mockInput;
 	await keys.typeText('first');
@@ -165,10 +147,7 @@ test.each([48, 120])(
 		const { ui, keys, services, sent, release } =
 			await replying(width);
 
-		const root = mkdtempSync(join(tmpdir(), 'svarness-skills-'));
-		onTestFinished(() =>
-			rmSync(root, { recursive: true, force: true }),
-		);
+		const root = temp_folder('svarness-skills-');
 		const dir = join(root, '.agents', 'skills', 'audit');
 		mkdirSync(dir, { recursive: true });
 		writeFileSync(

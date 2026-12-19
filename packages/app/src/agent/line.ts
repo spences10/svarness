@@ -3,12 +3,6 @@ import { clip_label } from '../status.ts';
 
 export const panel_rows = 4;
 
-export const window_start = (
-	count: number,
-	selected: number | undefined,
-	size = panel_rows,
-) => Math.max(0, Math.min((selected ?? 0) - size + 1, count - size));
-
 export function agent_line(
 	row: AgentRow,
 	width: number,

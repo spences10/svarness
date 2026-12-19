@@ -1,6 +1,6 @@
 import type { ChatMessage, ChatModel } from '@svarness/domain';
 import { until } from '@svarness/test-support';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { Conversation } from './conversation.svelte.ts';
 import { Suggestion } from './suggest.svelte.ts';
 
@@ -73,16 +73,13 @@ test('switching sessions clears the suggestion and allows another first turn', a
 		model: model(async () => 'add an index'),
 	});
 
-	try {
-		await chat.send('why is it slow');
-		await until(() => chat.suggestion === 'add an index');
-		chat.restore([]);
-		expect(chat.suggestion).toBe('');
-		await chat.send('what would help');
-		await until(() => chat.suggestion === 'add an index');
-	} finally {
-		chat.dispose();
-	}
+	onTestFinished(() => chat.dispose());
+	await chat.send('why is it slow');
+	await until(() => chat.suggestion === 'add an index');
+	chat.restore([]);
+	expect(chat.suggestion).toBe('');
+	await chat.send('what would help');
+	await until(() => chat.suggestion === 'add an index');
 });
 
 test('switching sessions cancels an in-flight suggestion and ignores a late answer', async () => {
@@ -97,15 +94,12 @@ test('switching sessions cancels an in-flight suggestion and ignores a late answ
 		}),
 	});
 
-	try {
-		await chat.send('why is it slow');
-		const signal = await started.promise;
-		chat.restore([]);
-		expect(signal.aborted).toBe(true);
-		answer.resolve('too late');
-		await answer.promise;
-		expect(chat.suggestion).toBe('');
-	} finally {
-		chat.dispose();
-	}
+	onTestFinished(() => chat.dispose());
+	await chat.send('why is it slow');
+	const signal = await started.promise;
+	chat.restore([]);
+	expect(signal.aborted).toBe(true);
+	answer.resolve('too late');
+	await answer.promise;
+	expect(chat.suggestion).toBe('');
 });

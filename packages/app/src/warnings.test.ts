@@ -1,12 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { route_warnings } from './warnings.ts';
 
 test('warnings go to the log file instead of the default listeners', async () => {
-	const dir = mkdtempSync(join(tmpdir(), 'svarness-warn-'));
+	const dir = temp_folder('svarness-warn-');
 	const file = join(dir, 'warnings.log');
 	const default_listeners = process.listeners('warning').length;
 	const restore = route_warnings(file);
@@ -23,7 +23,6 @@ test('warnings go to the log file instead of the default listeners', async () =>
 		);
 	} finally {
 		restore();
-		rmSync(dir, { recursive: true });
 	}
 
 	expect(process.listeners('warning').length).toBe(default_listeners);

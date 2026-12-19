@@ -4,7 +4,7 @@ import { MarkdownDocument } from '@svarness/markdown';
 import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import TestHost from '../directives/test-host.svelte';
 import { retry_frame_waits } from '../test/frames.ts';
 import PinnedColumn from '../widgets/pinned-column.svelte';
@@ -66,30 +66,27 @@ test('a pinned file widget keeps one line per code line, with indentation, a com
 		}),
 	);
 
-	try {
-		await ui.waitForFrame((s) => s.includes('return message'));
-		const { rows, spans } = await lines_of(ui);
-		const header = rows.findIndex((r) => r.includes('live'));
+	onTestFinished(async () => ui.dispose());
+	await ui.waitForFrame((s) => s.includes('return message'));
+	const { rows, spans } = await lines_of(ui);
+	const header = rows.findIndex((r) => r.includes('live'));
 
-		expect(rows[header]).toMatch(/live · file .*… · 9s/);
-		expect(rows[header + 1]).toContain('greet.ts · 4 lines');
+	expect(rows[header]).toMatch(/live · file .*… · 9s/);
+	expect(rows[header + 1]).toContain('greet.ts · 4 lines');
 
-		const body = rows.slice(header + 2, header + 6);
+	const body = rows.slice(header + 2, header + 6);
 
-		expect(body[0]).toContain('1 │ export function greet');
-		expect(body[1]).toMatch(/2 │ {5}const message/);
-		expect(body[1]).toContain('…');
-		expect(body[2]).toMatch(/3 │ {3}return message;/);
+	expect(body[0]).toContain('1 │ export function greet');
+	expect(body[1]).toMatch(/2 │ {5}const message/);
+	expect(body[1]).toContain('…');
+	expect(body[2]).toMatch(/3 │ {3}return message;/);
 
-		for (const row of body)
-			expect(row.trimEnd().length).toBeLessThan(43);
+	for (const row of body)
+		expect(row.trimEnd().length).toBeLessThan(43);
 
-		const keyword = spans.find((s) => s.text.trim() === 'export');
+	const keyword = spans.find((s) => s.text.trim() === 'export');
 
-		expect(keyword?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
-	} finally {
-		await ui.dispose();
-	}
+	expect(keyword?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
 });
 
 test('a diff at 40 columns truncates long lines, keeps indentation and highlights code', async () => {
@@ -122,25 +119,20 @@ test('a diff at 40 columns truncates long lines, keeps indentation and highlight
 		}),
 	);
 
-	try {
-		await ui.waitForFrame((s) => s.includes('Edited'));
-		const { rows, spans } = await lines_of(ui);
-		const added = rows.find((r) => r.includes('+     const'));
+	onTestFinished(async () => ui.dispose());
+	await ui.waitForFrame((s) => s.includes('Edited'));
+	const { rows, spans } = await lines_of(ui);
+	const added = rows.find((r) => r.includes('+     const'));
 
-		expect(added).toBeDefined();
-		expect(added).toContain('…');
-		expect(rows.some((r) => /^\s*cannot|^\s*fit/.test(r))).toBe(
-			false,
-		);
+	expect(added).toBeDefined();
+	expect(added).toContain('…');
+	expect(rows.some((r) => /^\s*cannot|^\s*fit/.test(r))).toBe(false);
 
-		const keyword = spans.find((s) => s.text.trim() === 'const');
+	const keyword = spans.find((s) => s.text.trim() === 'const');
 
-		expect(keyword?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
+	expect(keyword?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
 
-		const marker = spans.find((s) => s.text.trim() === '+');
+	const marker = spans.find((s) => s.text.trim() === '+');
 
-		expect(marker?.fg.toInts()).toEqual(rgb(theme.success));
-	} finally {
-		await ui.dispose();
-	}
+	expect(marker?.fg.toInts()).toEqual(rgb(theme.success));
 });

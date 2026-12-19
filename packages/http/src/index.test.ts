@@ -1,4 +1,3 @@
-import { expect, test } from 'vite-plus/test';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import {
@@ -10,6 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { node_fetch, proxied_fetch } from './index.ts';
 
 async function serve(
@@ -18,6 +18,10 @@ async function serve(
 	const server: Server = createServer(handle);
 	server.listen(0, '127.0.0.1');
 	await once(server, 'listening');
+	onTestFinished(() => {
+		server.closeAllConnections();
+		server.close();
+	});
 
 	return server;
 }
@@ -98,19 +102,14 @@ test('a Unix socket nobody listens on fails with ECONNREFUSED', async () => {
 test('an abort ends a request that is waiting for its reply', async () => {
 	const server = await serve(() => {});
 
-	try {
-		const controller = new AbortController();
+	const controller = new AbortController();
 
-		const waiting = node_fetch(`http://127.0.0.1:${port(server)}/`, {
-			signal: controller.signal,
-		});
+	const waiting = node_fetch(`http://127.0.0.1:${port(server)}/`, {
+		signal: controller.signal,
+	});
 
-		setTimeout(() => controller.abort(new Error('stop')), 20);
-		await expect(waiting).rejects.toThrow('stop');
-	} finally {
-		server.closeAllConnections();
-		server.close();
-	}
+	setTimeout(() => controller.abort(new Error('stop')), 20);
+	await expect(waiting).rejects.toThrow('stop');
 });
 
 test('an abort ends a body that is still arriving', async () => {
@@ -118,23 +117,18 @@ test('an abort ends a body that is still arriving', async () => {
 		res.writeHead(200).write('first');
 	});
 
-	try {
-		const controller = new AbortController();
+	const controller = new AbortController();
 
-		const reply = await node_fetch(
-			`http://127.0.0.1:${port(server)}/`,
-			{
-				signal: controller.signal,
-			},
-		);
+	const reply = await node_fetch(
+		`http://127.0.0.1:${port(server)}/`,
+		{
+			signal: controller.signal,
+		},
+	);
 
-		const reading = reply.text();
-		setTimeout(() => controller.abort(new Error('stop')), 20);
-		await expect(reading).rejects.toBeDefined();
-	} finally {
-		server.closeAllConnections();
-		server.close();
-	}
+	const reading = reply.text();
+	setTimeout(() => controller.abort(new Error('stop')), 20);
+	await expect(reading).rejects.toBeDefined();
 });
 
 test('a gzip reply is decoded as built-in fetch would', async () => {
@@ -144,16 +138,10 @@ test('a gzip reply is decoded as built-in fetch would', async () => {
 			.end(gzipSync('squeezed'));
 	});
 
-	try {
-		const reply = await node_fetch(
-			`http://127.0.0.1:${port(server)}/`,
-		);
+	const reply = await node_fetch(`http://127.0.0.1:${port(server)}/`);
 
-		expect(await reply.text()).toBe('squeezed');
-		expect(reply.headers.get('content-encoding')).toBeNull();
-	} finally {
-		server.close();
-	}
+	expect(await reply.text()).toBe('squeezed');
+	expect(reply.headers.get('content-encoding')).toBeNull();
 });
 
 test('proxied_fetch sends a request through the proxy and not to the host', async () => {
@@ -166,24 +154,20 @@ test('proxied_fetch sends a request through the proxy and not to the host', asyn
 		res.end('from the proxy');
 	});
 
-	try {
-		const send = proxied_fetch(
-			`http://user:pass@127.0.0.1:${port(proxy)}`,
-		);
+	const send = proxied_fetch(
+		`http://user:pass@127.0.0.1:${port(proxy)}`,
+	);
 
-		const reply = await send('http://target.invalid/v1/chat', {
-			method: 'POST',
-			body: '{}',
-		});
+	const reply = await send('http://target.invalid/v1/chat', {
+		method: 'POST',
+		body: '{}',
+	});
 
-		expect(await reply.text()).toBe('from the proxy');
+	expect(await reply.text()).toBe('from the proxy');
 
-		expect(seen).toEqual([
-			`POST http://target.invalid/v1/chat Basic ${btoa('user:pass')}`,
-		]);
-	} finally {
-		proxy.close();
-	}
+	expect(seen).toEqual([
+		`POST http://target.invalid/v1/chat Basic ${btoa('user:pass')}`,
+	]);
 });
 
 test('proxied_fetch asks the proxy to CONNECT for an https host', async () => {
@@ -195,17 +179,13 @@ test('proxied_fetch asks the proxy to CONNECT for an https host', async () => {
 		socket.destroy();
 	});
 
-	try {
-		await expect(
-			proxied_fetch(`http://127.0.0.1:${port(proxy)}`)(
-				'https://secure.invalid/v1',
-			),
-		).rejects.toBeDefined();
+	await expect(
+		proxied_fetch(`http://127.0.0.1:${port(proxy)}`)(
+			'https://secure.invalid/v1',
+		),
+	).rejects.toBeDefined();
 
-		expect(connects).toEqual(['secure.invalid:443']);
-	} finally {
-		proxy.close();
-	}
+	expect(connects).toEqual(['secure.invalid:443']);
 });
 
 test.each([
@@ -222,24 +202,18 @@ test.each([
 			res.end('origin');
 		});
 
+		let failure: unknown;
+
 		try {
-			let failure: unknown;
-
-			try {
-				await proxied_fetch(proxy)(
-					`http://127.0.0.1:${port(origin)}/`,
-				);
-			} catch (error) {
-				failure = error;
-			}
-
-			expect(failure).toBeInstanceOf(TypeError);
-			expect(String(failure)).toContain('HTTP proxy setting');
-			expect(String(failure)).not.toContain('secret');
-			expect(seen).toEqual([]);
-		} finally {
-			origin.close();
+			await proxied_fetch(proxy)(`http://127.0.0.1:${port(origin)}/`);
+		} catch (error) {
+			failure = error;
 		}
+
+		expect(failure).toBeInstanceOf(TypeError);
+		expect(String(failure)).toContain('HTTP proxy setting');
+		expect(String(failure)).not.toContain('secret');
+		expect(seen).toEqual([]);
 	},
 );
 
@@ -259,14 +233,10 @@ test('a HEAD reply or an empty body that says gzip reads as empty', async () => 
 
 	const base = `http://127.0.0.1:${port(server)}`;
 
-	try {
-		expect(
-			await (await node_fetch(base, { method: 'HEAD' })).text(),
-		).toBe('');
-		expect(await (await node_fetch(`${base}/zero`)).text()).toBe('');
-	} finally {
-		server.close();
-	}
+	expect(
+		await (await node_fetch(base, { method: 'HEAD' })).text(),
+	).toBe('');
+	expect(await (await node_fetch(`${base}/zero`)).text()).toBe('');
 });
 
 test('a 204 that says gzip reads as empty', async () => {
@@ -274,16 +244,10 @@ test('a 204 that says gzip reads as empty', async () => {
 		res.writeHead(204, { 'content-encoding': 'gzip' }).end();
 	});
 
-	try {
-		const reply = await node_fetch(
-			`http://127.0.0.1:${port(server)}/`,
-		);
+	const reply = await node_fetch(`http://127.0.0.1:${port(server)}/`);
 
-		expect(reply.status).toBe(204);
-		expect(await reply.text()).toBe('');
-	} finally {
-		server.close();
-	}
+	expect(reply.status).toBe(204);
+	expect(await reply.text()).toBe('');
 });
 
 test('an abort while the body is read rejects with the signal reason', async () => {
@@ -291,24 +255,19 @@ test('an abort while the body is read rejects with the signal reason', async () 
 		res.writeHead(200).write('first');
 	});
 
-	try {
-		const controller = new AbortController();
-		const reason = new Error('stop reading');
+	const controller = new AbortController();
+	const reason = new Error('stop reading');
 
-		const reply = await node_fetch(
-			`http://127.0.0.1:${port(server)}/`,
-			{
-				signal: controller.signal,
-			},
-		);
+	const reply = await node_fetch(
+		`http://127.0.0.1:${port(server)}/`,
+		{
+			signal: controller.signal,
+		},
+	);
 
-		const reading = reply.text();
-		setTimeout(() => controller.abort(reason), 20);
-		await expect(reading).rejects.toBe(reason);
-	} finally {
-		server.closeAllConnections();
-		server.close();
-	}
+	const reading = reply.text();
+	setTimeout(() => controller.abort(reason), 20);
+	await expect(reading).rejects.toBe(reason);
 });
 
 test('requests through one proxy reuse its connection', async () => {
@@ -321,13 +280,8 @@ test('requests through one proxy reuse its connection', async () => {
 	proxy.on('connection', () => connections++);
 	const send = proxied_fetch(`http://127.0.0.1:${port(proxy)}`);
 
-	try {
-		for (let i = 0; i < 4; i++)
-			await (await send('http://target.invalid/')).text();
+	for (let i = 0; i < 4; i++)
+		await (await send('http://target.invalid/')).text();
 
-		expect(connections).toBe(1);
-	} finally {
-		proxy.closeAllConnections();
-		proxy.close();
-	}
+	expect(connections).toBe(1);
 });

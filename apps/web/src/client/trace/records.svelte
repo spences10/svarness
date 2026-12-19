@@ -10,6 +10,7 @@
 		type SessionTab,
 		type TraceActivity,
 	} from '@svarness/presentation';
+	import { fetch_json } from '../browser.ts';
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import ContextParts from '../primitives/context-parts.svelte';
 	import EventDrawer from '../primitives/event-drawer.svelte';
@@ -61,16 +62,18 @@
 		await new Promise((done) => setTimeout(done, 200));
 		signal.throwIfAborted();
 
-		const response = await fetch('/api/events/search', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ session, query }),
-			signal,
-		});
-
-		if (!response.ok) throw new Error('Event search failed.');
-
-		return new Set<number>(await response.json());
+		return new Set(
+			await fetch_json<number[]>(
+				'/api/events/search',
+				'Event search failed.',
+				{
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ session, query }),
+					signal,
+				},
+			),
+		);
 	}
 
 	function status(span: TraceSpan) {

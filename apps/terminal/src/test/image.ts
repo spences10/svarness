@@ -1,20 +1,18 @@
-import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { onTestFinished } from 'vite-plus/test';
 
 export function image_files() {
-	const dir = mkdtempDisposableSync(join(tmpdir(), 'svarness-img-'));
-	onTestFinished(() => dir.remove());
+	const dir = temp_folder('svarness-img-');
 
 	function write(name: string, contents: Buffer | string = png()) {
-		const file = join(dir.path, name);
+		const file = join(dir, name);
 		writeFileSync(file, contents);
 
 		return file;
 	}
 
-	return { dir: dir.path, write };
+	return { dir: dir, write };
 }
 
 export function png(width = 3, height = 2, extra = 0) {

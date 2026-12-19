@@ -1,3 +1,4 @@
+import { temp_folder } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import {
 	existsSync,
@@ -8,11 +9,7 @@ import {
 import { join } from 'node:path';
 import { beforeEach, expect, test } from 'vite-plus/test';
 import { create_worktree_opener, open_worktree } from './index.ts';
-import {
-	test_git as git,
-	git_repo,
-	temp_folder,
-} from './test/repo.ts';
+import { test_git as git, git_repo } from './test/repo.ts';
 
 let repo: string;
 let data: string;

@@ -1,7 +1,6 @@
 import { open_model_access } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
-import { mkdtempDisposableSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { test_stores } from '../test/stores.ts';
@@ -9,14 +8,10 @@ import { apply_launch_model, list_models } from './launch-model.ts';
 import { Settings } from './settings.svelte.ts';
 
 async function catalogue() {
-	const dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-launch-'),
-	);
-
-	onTestFinished(() => dir.remove());
+	const dir = temp_folder('svarness-launch-');
 
 	const access = await open_model_access({
-		auth_path: join(dir.path, 'auth.json'),
+		auth_path: join(dir, 'auth.json'),
 	});
 
 	onTestFinished(() => access.close());

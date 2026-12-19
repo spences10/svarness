@@ -3,9 +3,8 @@ import { open_test_session } from '@svarness/app/test/session';
 import { newest_in_reply } from '@svarness/app/widgets/pins';
 import type { ChatModel, WidgetSource } from '@svarness/domain';
 import { open_settings } from '@svarness/settings';
-import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from './app.svelte';
+import { render_app } from './test/app.ts';
 
 const note: WidgetSource = {
 	name: 'note',
@@ -32,19 +31,13 @@ async function mount(width: number, model: ChatModel = answer) {
 	const settings = new Settings(store);
 	settings.set('reduce_motion', 'on');
 
-	const ui = await testRender(App, {
+	const ui = await render_app(s.chat, {
 		width,
 		height: 30,
-		kittyKeyboard: true,
-		props: {
-			conversation: s.chat,
-			mode: 'Offline fixture',
-			services: s.session.services,
-			settings,
-		},
+		services: s.session.services,
+		settings,
 	});
 
-	onTestFinished(() => ui.dispose());
 	await ui.waitForFrame((s) => s.includes('SVARNESS'));
 
 	return { chat: s.chat, ui, store };

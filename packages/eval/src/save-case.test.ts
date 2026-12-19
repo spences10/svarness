@@ -13,19 +13,9 @@ import { load_cases } from './cases.ts';
 import { repo_tokens, run_attempt } from './run.ts';
 import { scripted_source } from './scripted.ts';
 import { done, writes } from './solutions.ts';
+import { says } from './test/cases.ts';
 
 const { repo } = await eval_workspace();
-
-const says = (name: string, file: string, text: string) => ({
-	name,
-	argv: [
-		process.execPath,
-		'{checks}/file-text.js',
-		file,
-		'--has',
-		text,
-	],
-});
 
 test('a case saved from a turn on a dirty tree, in a workspace below the repository root, loads and passes a scripted run', async () => {
 	const root = await repo({

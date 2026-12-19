@@ -4,7 +4,7 @@ import { MarkdownDocument } from '@svarness/markdown';
 import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import MarkdownHost from '../directives/test-host.svelte';
 import { render_transcript } from './test-transcript.ts';
 
@@ -26,6 +26,7 @@ async function render(
 		},
 	});
 
+	onTestFinished(() => ui.dispose());
 	await ui.renderOnce();
 
 	return {
@@ -41,32 +42,28 @@ async function render(
 }
 
 test('inline styles follow the rendering policy and braces stay literal', async () => {
-	const { ui, text, spans } = await render(
+	const { text, spans } = await render(
 		'a **b** _c_ __d__ *e* ~~f~~ `g` [h](https://x.y) {i}\n',
 	);
 
-	try {
-		expect(text).toBe('a b c d e f g h (https://x.y) {i}');
+	expect(text).toBe('a b c d e f g h (https://x.y) {i}');
 
-		const attributes = (word: string) =>
-			spans.find((s) => s.text.trim() === word)?.attributes;
+	const attributes = (word: string) =>
+		spans.find((s) => s.text.trim() === word)?.attributes;
 
-		expect(attributes('b')).toBe(1);
-		expect(attributes('c')).toBe(4);
-		expect(attributes('d')).toBe(1);
-		expect(attributes('e')).toBe(1);
-		expect(attributes('f')).toBe(128);
-		expect(attributes('h')).toBe(8);
-		expect(
-			spans.find((s) => s.text.trim() === 'g')?.fg.toInts(),
-		).toEqual(rgb(theme.warning));
-	} finally {
-		await ui.dispose();
-	}
+	expect(attributes('b')).toBe(1);
+	expect(attributes('c')).toBe(4);
+	expect(attributes('d')).toBe(1);
+	expect(attributes('e')).toBe(1);
+	expect(attributes('f')).toBe(128);
+	expect(attributes('h')).toBe(8);
+	expect(
+		spans.find((s) => s.text.trim() === 'g')?.fg.toInts(),
+	).toEqual(rgb(theme.warning));
 });
 
 test('lists, quotes, rules, tables and code render as terminal blocks', async () => {
-	const { ui, text } = await render(
+	const { text } = await render(
 		[
 			'- [x] done',
 			'- [ ] todo',
@@ -89,38 +86,34 @@ test('lists, quotes, rules, tables and code render as terminal blocks', async ()
 		30,
 	);
 
-	try {
-		expect(text).toBe(
-			[
-				'[x] done',
-				'[ ] todo',
-				'',
-				'3. three',
-				'4. four',
-				'',
-				'│ quoted',
-				'',
-				'─'.repeat(60),
-				'',
-				'┌──────┬─────┐',
-				'│ Name │ Qty │',
-				'├──────┼─────┤',
-				'│ kiwi │  12 │',
-				'└──────┴─────┘',
-				'',
-				'│ ts',
-				'│ let a = 1;',
-			].join('\n'),
-		);
-	} finally {
-		await ui.dispose();
-	}
+	expect(text).toBe(
+		[
+			'[x] done',
+			'[ ] todo',
+			'',
+			'3. three',
+			'4. four',
+			'',
+			'│ quoted',
+			'',
+			'─'.repeat(60),
+			'',
+			'┌──────┬─────┐',
+			'│ Name │ Qty │',
+			'├──────┼─────┤',
+			'│ kiwi │  12 │',
+			'└──────┴─────┘',
+			'',
+			'│ ts',
+			'│ let a = 1;',
+		].join('\n'),
+	);
 });
 
 test.each([42, 120])(
 	'code keeps theme attributes at %i columns',
 	async (width) => {
-		const { ui, text, spans } = await render(
+		const { text, spans } = await render(
 			'```ts\nconst ok = x => x !== 0; // note\n```',
 			8,
 			width,
@@ -133,42 +126,30 @@ test.each([42, 120])(
 			},
 		);
 
-		try {
-			expect(text).toContain('const ok = x => x !== 0; // note');
-			expect(
-				spans.find((s) => s.text.trim() === 'const')?.attributes,
-			).toBe(1);
-			expect(
-				spans.find((s) => s.text.trim() === '// note')?.attributes,
-			).toBe(4);
-		} finally {
-			await ui.dispose();
-		}
+		expect(text).toContain('const ok = x => x !== 0; // note');
+		expect(
+			spans.find((s) => s.text.trim() === 'const')?.attributes,
+		).toBe(1);
+		expect(
+			spans.find((s) => s.text.trim() === '// note')?.attributes,
+		).toBe(4);
 	},
 );
 
 test('code is coloured from the theme; unknown languages stay plain', async () => {
-	const { ui, spans } = await render(
+	const { spans } = await render(
 		'```ts\nconst a = "s";\n```\n\n```nonsense\nconst b = 1;\n```\n',
 	);
 
-	try {
-		const color = (word: string) =>
-			spans.find((s) => s.text.trim() === word)?.fg.toInts();
+	const color = (word: string) =>
+		spans.find((s) => s.text.trim() === word)?.fg.toInts();
 
-		expect(color('const')).toEqual(rgb(theme.syntax.keyword));
-		expect(color('"s"')).toEqual(rgb(theme.syntax.string));
+	expect(color('const')).toEqual(rgb(theme.syntax.keyword));
+	expect(color('"s"')).toEqual(rgb(theme.syntax.string));
 
-		const plain = spans.filter((s) =>
-			s.text.includes('const b = 1;'),
-		);
+	const plain = spans.filter((s) => s.text.includes('const b = 1;'));
 
-		expect(plain.map((s) => s.fg.toInts())).toEqual([
-			rgb(theme.text),
-		]);
-	} finally {
-		await ui.dispose();
-	}
+	expect(plain.map((s) => s.fg.toInts())).toEqual([rgb(theme.text)]);
 });
 
 test('an open code block colours the line being typed', async () => {
@@ -181,40 +162,28 @@ test('an open code block colours the line being typed', async () => {
 		props: { node: doc.root, theme, streaming: true },
 	});
 
-	try {
-		await ui.renderOnce();
+	onTestFinished(() => ui.dispose());
+	await ui.renderOnce();
 
-		const spans = () =>
-			ui.captureSpans().lines.flatMap((l) => l.spans);
+	const spans = () => ui.captureSpans().lines.flatMap((l) => l.spans);
 
-		const first = spans().find((s) => s.text.trim() === 'const');
-		expect(first?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
-		const last = spans().find((s) => s.text.includes('unfin'));
-		expect(last?.fg.toInts()).toEqual(rgb(theme.syntax.string));
-		doc.feed('ished";\n```\n');
-		await ui.renderOnce();
-		expect(
-			spans()
-				.find((s) => s.text.includes('unfinished'))
-				?.fg.toInts(),
-		).toEqual(rgb(theme.syntax.string));
-	} finally {
-		await ui.dispose();
-	}
+	const first = spans().find((s) => s.text.trim() === 'const');
+	expect(first?.fg.toInts()).toEqual(rgb(theme.syntax.keyword));
+	const last = spans().find((s) => s.text.includes('unfin'));
+	expect(last?.fg.toInts()).toEqual(rgb(theme.syntax.string));
+	doc.feed('ished";\n```\n');
+	await ui.renderOnce();
+	expect(
+		spans()
+			.find((s) => s.text.includes('unfinished'))
+			?.fg.toInts(),
+	).toEqual(rgb(theme.syntax.string));
 });
 
 test('plain and task list items start their text in the same column', async () => {
-	const { ui, text } = await render(
-		'- plain\n- [x] done\n- [ ] todo\n',
-	);
+	const { text } = await render('- plain\n- [x] done\n- [ ] todo\n');
 
-	try {
-		expect(text).toBe(
-			['•   plain', '[x] done', '[ ] todo'].join('\n'),
-		);
-	} finally {
-		await ui.dispose();
-	}
+	expect(text).toBe(['•   plain', '[x] done', '[ ] todo'].join('\n'));
 });
 
 test.each([48, 120])(
@@ -270,35 +239,29 @@ test.each([48, 120])(
 test.each([32, 100])(
 	'inline badges and keys survive table layout at %i columns',
 	async (width) => {
-		const { ui, text, spans } = await render(
+		const { text, spans } = await render(
 			'| State | Action |\n|---|---|\n| :status[Busy](kind=warning) | Press :key[Esc] to stop the current command |',
 			12,
 			width,
 		);
 
-		try {
-			expect(text).toContain('Busy');
-			expect(
-				spans.find((s) => s.text.trim() === 'Busy')?.bg.toInts(),
-			).toEqual(rgb(theme.warning));
-			expect(
-				spans.find((s) => s.text === 'Esc')?.bg.toInts(),
-			).toEqual(rgb(theme.surface));
+		expect(text).toContain('Busy');
+		expect(
+			spans.find((s) => s.text.trim() === 'Busy')?.bg.toInts(),
+		).toEqual(rgb(theme.warning));
+		expect(spans.find((s) => s.text === 'Esc')?.bg.toInts()).toEqual(
+			rgb(theme.surface),
+		);
 
-			const widths = text
-				.split('\n')
-				.map((line) => string_width(line));
+		const widths = text.split('\n').map((line) => string_width(line));
 
-			expect(new Set(widths).size).toBe(1);
-			expect(widths[0]).toBeLessThanOrEqual(width);
-		} finally {
-			await ui.dispose();
-		}
+		expect(new Set(widths).size).toBe(1);
+		expect(widths[0]).toBeLessThanOrEqual(width);
 	},
 );
 
 test('a table wider than the terminal shrinks its columns and wraps cells', async () => {
-	const { ui, text } = await render(
+	const { text } = await render(
 		[
 			'| Name | Notes |',
 			'|------|-------|',
@@ -308,22 +271,18 @@ test('a table wider than the terminal shrinks its columns and wraps cells', asyn
 		30,
 	);
 
-	try {
-		const lines = text.split('\n');
-		expect(lines.length).toBeGreaterThan(5);
+	const lines = text.split('\n');
+	expect(lines.length).toBeGreaterThan(5);
 
-		for (const line of lines)
-			expect(string_width(line)).toBeLessThanOrEqual(26);
-		expect(text).toContain('│ Name │');
-		expect(text).toContain('green');
-		expect(text).toContain('outside');
-	} finally {
-		await ui.dispose();
-	}
+	for (const line of lines)
+		expect(string_width(line)).toBeLessThanOrEqual(26);
+	expect(text).toContain('│ Name │');
+	expect(text).toContain('green');
+	expect(text).toContain('outside');
 });
 
 test('a shrunk table keeps the border model of a fitted one', async () => {
-	const { ui, text } = await render(
+	const { text } = await render(
 		[
 			'| Name | Notes |',
 			'|------|-------|',
@@ -334,18 +293,14 @@ test('a shrunk table keeps the border model of a fitted one', async () => {
 		30,
 	);
 
-	try {
-		const lines = text.split('\n');
-		expect(lines[0]).toMatch(/^┌─+┬─+┐$/);
-		expect(lines.at(-1)).toMatch(/^└─+┴─+┘$/);
-		expect(lines.filter((l) => /^├─+┼─+┤$/.test(l)).length).toBe(2);
+	const lines = text.split('\n');
+	expect(lines[0]).toMatch(/^┌─+┬─+┐$/);
+	expect(lines.at(-1)).toMatch(/^└─+┴─+┘$/);
+	expect(lines.filter((l) => /^├─+┼─+┤$/.test(l)).length).toBe(2);
 
-		for (const line of lines.slice(1, -1))
-			expect(line).toMatch(/^(│.*│|├─+┼─+┤)$/);
-		expect(lines[1]).toContain('Name');
-	} finally {
-		await ui.dispose();
-	}
+	for (const line of lines.slice(1, -1))
+		expect(line).toMatch(/^(│.*│|├─+┼─+┤)$/);
+	expect(lines[1]).toContain('Name');
 });
 
 test('file links show only their text and open an absolute file URL', async () => {
@@ -383,10 +338,9 @@ const shrunk_table = [
 ].join('\n');
 
 test('a shrunk table is one joined grid at 40 columns', async () => {
-	const { ui, text, spans } = await render(shrunk_table, 20, 40);
+	const { text, spans } = await render(shrunk_table, 20, 40);
 
-	try {
-		expect(text).toBe(`┌──────────┬──────────────────────┐
+	expect(text).toBe(`┌──────────┬──────────────────────┐
 │ Aspect   │ How it works         │
 ├──────────┼──────────────────────┤
 │ Wrapping │ Long cell text wraps │
@@ -403,23 +357,19 @@ test('a shrunk table is one joined grid at 40 columns', async () => {
 │ Short    │ ok                   │
 └──────────┴──────────────────────┘`);
 
-		const span = (word: string) =>
-			spans.find((x) => x.text.trim() === word);
+	const span = (word: string) =>
+		spans.find((x) => x.text.trim() === word);
 
-		expect(span('code')?.fg.toInts()).toEqual(rgb(theme.warning));
-		expect(span('bold')?.attributes).toBe(1);
-		expect(span('Aspect')?.attributes).toBe(1);
-	} finally {
-		await ui.dispose();
-	}
+	expect(span('code')?.fg.toInts()).toEqual(rgb(theme.warning));
+	expect(span('bold')?.attributes).toBe(1);
+	expect(span('Aspect')?.attributes).toBe(1);
 });
 
 test('a shrunk table is one joined grid at 80 columns', async () => {
-	const { ui, text } = await render(shrunk_table, 20, 80);
+	const { text } = await render(shrunk_table, 20, 80);
 
-	try {
-		expect(text)
-			.toBe(`┌──────────┬──────────────────────────────────────────────────────────────┐
+	expect(text)
+		.toBe(`┌──────────┬──────────────────────────────────────────────────────────────┐
 │ Aspect   │ How it works                                                 │
 ├──────────┼──────────────────────────────────────────────────────────────┤
 │ Wrapping │ Long cell text wraps by word to the column width and never   │
@@ -430,7 +380,4 @@ test('a shrunk table is one joined grid at 80 columns', async () => {
 ├──────────┼──────────────────────────────────────────────────────────────┤
 │ Short    │ ok                                                           │
 └──────────┴──────────────────────────────────────────────────────────────┘`);
-	} finally {
-		await ui.dispose();
-	}
 });

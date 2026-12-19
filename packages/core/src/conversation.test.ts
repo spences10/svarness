@@ -5,6 +5,7 @@ import type {
 	ReplyInput,
 } from '@svarness/domain';
 import { request_record } from '@svarness/domain/testing';
+import { tick } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
 import { expect, test, vi } from 'vite-plus/test';
 import {
@@ -33,8 +34,6 @@ function scripted(
 		},
 	};
 }
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('streams into the assistant message and replays the transcript on the next turn', async () => {
 	const pending = Promise.withResolvers<void>();

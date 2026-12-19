@@ -1,20 +1,17 @@
 <script lang="ts">
-	import {
-		agent_line,
-		panel_rows,
-		window_start,
-	} from '@svarness/app/agent/line';
+	import { agent_line, panel_rows } from '@svarness/app/agent/line';
 	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import type { Feedback } from '@svarness/app/feedback.svelte';
 	import {
 		agent_parent_text,
 		agents_title_text,
 		no_agents_text,
+		picker_start,
 		type Theme,
 	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
-	import { use_dimensions } from '../dimensions.ts';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
+	import { use_dimensions } from '../dimensions.ts';
 	import Text from '../primitives/text.svelte';
 
 	let {
@@ -27,7 +24,7 @@
 	const dimensions = use_dimensions();
 	const rows = $derived(agents.rows);
 	const selected = $derived(agents.selected);
-	const start = $derived(window_start(rows.length, selected));
+	const start = $derived(picker_start(selected ?? 0, panel_rows));
 	const visible = $derived(rows.slice(start, start + panel_rows));
 
 	const width = $derived(Math.min(72, dimensions.width - 2));
