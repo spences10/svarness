@@ -22,7 +22,7 @@ function ask(args: string, services: ExtensionWorkflowAdvice) {
 	);
 }
 
-test('/eval works without replay; older hosts register their descriptor directly', () => {
+test('/eval works without replay', () => {
 	const register_command = vi.fn();
 	const register_tool = vi.fn();
 	workflows({ register_command, register_tool });
@@ -34,34 +34,18 @@ test('/eval works without replay; older hosts register their descriptor directly
 		}),
 	);
 	expect(register_tool).not.toHaveBeenCalled();
-
-	const tool = {
-		name: 'workflow',
-		description: 'Replay',
-		parameters: {},
-	};
-	workflows({
-		register_command,
-		register_tool,
-		replay: { case_name_pattern, tool },
-	});
-	expect(register_tool).toHaveBeenCalledTimes(2);
-	expect(register_tool).toHaveBeenCalledWith(
-		expect.objectContaining({ name: 'workflow_advice' }),
-	);
-	expect(register_tool.mock.calls.flat()).toContain(tool);
 });
 
 test('turns and save use the bound command, not rewritten arguments', async () => {
 	const replay = {
-		turns: () => '1 · Turn',
-		save_requested_case: vi.fn(async () => 'Saved case'),
+		turns: () => [{ turn: 1, preview: 'Turn' }],
+		save_requested_case: vi.fn(async () => undefined),
 	};
 	const run = (args: string) =>
 		eval_command(args, { signal, replay }, { case_name_pattern });
 
-	expect(await run('turns')).toBe('1 · Turn');
-	expect(await run('save example')).toBe('Saved case');
+	expect(await run('turns')).toContain('1 · Turn');
+	expect(await run('save example')).toContain('/eval save [name]');
 	expect(
 		replay.save_requested_case,
 	).toHaveBeenCalledExactlyOnceWith();

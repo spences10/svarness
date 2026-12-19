@@ -182,7 +182,6 @@ function registered_provider(saved?: Record<string, string>) {
 	});
 
 	register({
-		settings_groups: saved ? true : undefined,
 		register_settings_group: group,
 		register_setting: setting,
 		ui,
@@ -190,18 +189,16 @@ function registered_provider(saved?: Record<string, string>) {
 		on: vi.fn((event, listener) => {
 			if (event === 'session_start')
 				listener({ signal: session.signal });
+			if (event === 'dispose') unload = listener;
 		}),
 		helpers: {
 			redact: (text) => text.replaceAll('synthetic-secret', '***'),
 		},
-		register_agents: (create) => {
+		provide: (_key, create) => {
 			provider = create(support);
 		},
 		register_command: (item) => {
 			if (item.name === 'agent-tree') command = item;
-		},
-		on_dispose: (dispose) => {
-			unload = dispose;
 		},
 	});
 
@@ -221,15 +218,6 @@ function registered_provider(saved?: Record<string, string>) {
 		setting,
 	};
 }
-
-test('older hosts keep their own controls and concurrency reader', () => {
-	const { provider, group, setting } = registered_provider();
-	const team = provider.create(scripted_host(vi.fn(), 2));
-	onTestFinished(() => team.dispose());
-	expect(group).not.toHaveBeenCalled();
-	expect(setting).not.toHaveBeenCalled();
-	expect(team.limit).toBe(2);
-});
 
 test('the Agents group keeps both defaults and all choices', () => {
 	const { provider, group, setting } = registered_provider({});
@@ -387,7 +375,9 @@ test('a long reply steers its sender once with the parent mailbox address', asyn
 });
 
 function activity_team(script: Script) {
-	const { provider, emit, session } = registered_provider();
+	const { provider, emit, session } = registered_provider({
+		agent_limit: '1',
+	});
 	const host = scripted_host(script, 1);
 	host.current = () => true;
 	const team = provider.create(host);
@@ -987,16 +977,6 @@ async function branch_team(
 		},
 	};
 }
-
-test('Keep the branch at hand-back skips publishing and asking', async () => {
-	const { host, publish, select, merge, finish } =
-		await branch_team();
-	host.branch_prompt = () => false;
-	expect(await finish()).toContain('agents/docs');
-	expect(publish).not.toHaveBeenCalled();
-	expect(select).not.toHaveBeenCalled();
-	expect(merge).not.toHaveBeenCalled();
-});
 
 test('a saved Keep the branch overrides the host at hand-back', async () => {
 	const { host, publish, select, finish } = await branch_team('', {

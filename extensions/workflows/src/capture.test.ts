@@ -16,7 +16,8 @@ workflows({
 	register_tool: vi.fn(),
 	replay: {
 		...host,
-		tool: { name: 'workflow', description: 'Replay', parameters: {} },
+		actions: ['inspect', 'capture', 'verify', 'preview', 'run'],
+		bind: vi.fn(),
 	},
 });
 const capture = register_command.mock.calls[0][0].capture!;

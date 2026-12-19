@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type {
 	ExtensionAgentHost,
 	ExtensionContext,
+	ExtensionProvisions,
 	ExtensionSlashCommand,
 	HarnessApi,
 } from 'svarness';
@@ -49,13 +50,13 @@ export const agents_command: ExtensionSlashCommand = {
 export default function register(
 	api: Pick<
 		HarnessApi,
-		| 'register_agents'
-		| 'register_command'
-		| 'on_dispose'
-		| 'on'
-		| 'events'
+		'register_command' | 'on' | 'events'
 	> &
 		PreferenceApi & {
+			provide(
+				key: 'agents',
+				create: ExtensionProvisions['agents'],
+			): void;
 			helpers: Pick<HarnessApi['helpers'], 'redact'>;
 			ui(signal: AbortSignal): Pick<ExtensionContext['ui'], 'select'>;
 		},
@@ -74,7 +75,7 @@ export default function register(
 			if (host.current?.()) return team;
 	}
 
-	api.on_dispose(() => {
+	api.on('dispose', () => {
 		lifetime.abort();
 		roots.clear();
 	});
@@ -92,7 +93,7 @@ export default function register(
 	});
 
 	api.register_command(agents_command);
-	api.register_agents((support) => ({
+	api.provide('agents', (support) => ({
 		tool_names,
 		bindings,
 		create(host) {

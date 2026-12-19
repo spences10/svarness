@@ -99,12 +99,10 @@ test('one group reads all ten preferences and requests probes only for relevant 
 });
 
 function install({
-	legacy = false,
 	interactive = true,
 	saved = {},
 	file = test_key_file(),
 }: {
-	legacy?: boolean;
 	interactive?: boolean;
 	saved?: Record<string, string>;
 	file?: ReturnType<typeof test_key_file>;
@@ -133,7 +131,6 @@ function install({
 		cwd,
 		config_dir: cwd,
 		interactive,
-		settings_groups: legacy ? undefined : true,
 		helpers: {
 			...git_helpers,
 			private_file,
@@ -141,7 +138,7 @@ function install({
 				throw new Error('Unexpected HTTP');
 			},
 		},
-		sandbox_providers: () => [
+		provided: () => [
 			{
 				...offline_test_entry,
 				load: async () => (options) => ({
@@ -155,14 +152,16 @@ function install({
 			start = handler;
 		},
 		register_command() {},
-		register_sandbox_manager(create) {
-			manager = create({
+		provide(_, create) {
+			// The older host readers stay on the object so a test can show they go unread.
+			const host = {
 				settings,
 				prompt,
 				session: () => 'session',
-				live: () => new Set(),
+				live: () => new Set<string>(),
 				changed() {},
-			});
+			};
+			manager = create(host);
 		},
 		register_setting(field) {
 			expect(manager).toBeDefined();
@@ -223,7 +222,6 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 		sandbox_user_files: 'on',
 	};
 	const first = install({ file, saved });
-	expect(first.manager.probe).toBeUndefined();
 	expect(first.manager.user_files?.()).toBe(true);
 	expect(first.manager.workspaces.providers()).toEqual([
 		'offline-test',
@@ -264,20 +262,3 @@ test.each([true, false])(
 		expect(instance.open).not.toHaveBeenCalled();
 	},
 );
-
-test('without the capability only the legacy host controls settings, probes and recovery', async () => {
-	const { manager, controls, prompt, open, ready } = install({
-		legacy: true,
-	});
-	expect(controls.group()).toBeUndefined();
-	expect(controls.registered.size).toBe(0);
-	expect(manager.user_files).toBeUndefined();
-	expect(manager.workspaces.text()).toContain('image old');
-	expect(() => manager.validate_images!('invalid')).toThrow(
-		'provider=image',
-	);
-	expect(manager.report!()[0]).toContain('old · not probed');
-	await ready();
-	expect(prompt).toHaveBeenCalledOnce();
-	expect(open).not.toHaveBeenCalled();
-});

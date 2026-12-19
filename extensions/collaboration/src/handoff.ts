@@ -23,22 +23,14 @@ export function connect_rooms(
 	messaging: RoomMessaging,
 ): { host: RoomHost; close?: () => void } {
 	const { handoff, redact } = messaging;
-	// Older hosts still own both persistence and masking. Never fall back
-	// here after attempting a handoff: the source may already be sealed.
-	let local: ReturnType<typeof open_store> | undefined;
-	if (handoff && redact) {
-		const id = destination(config_dir);
-		local = open_store(config_dir, redact, () => handoff(id));
-	}
-	// Only Collaboration wrote the plan metadata in the old channel store.
-	const store =
-		local ?? (messaging.store as RoomHost['store'] | undefined);
-	if (!store)
+	if (!handoff || !redact)
 		throw new Error('Update svarness to import room history.');
+	const id = destination(config_dir);
+	const local = open_store(config_dir, redact, () => handoff(id));
 
-	// Copy only the transport: spreading messaging opens its legacy store.
+	// Copy only the transport the rooms need.
 	const host: RoomHost = {
-		store,
+		store: local,
 		coordinator,
 		everyone,
 		self: messaging.self,
@@ -50,5 +42,5 @@ export function connect_rooms(
 		record: messaging.record,
 		notify: messaging.notify,
 	};
-	return { host, close: local?.close };
+	return { host, close: local.close };
 }

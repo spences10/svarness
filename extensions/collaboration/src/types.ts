@@ -19,7 +19,7 @@ export type RoomSnapshot = ChannelSnapshot;
 export type RoomMessaging = Omit<
 	ExtensionMessaging,
 	'store' | 'coordinator' | 'everyone'
-> & { readonly store?: ExtensionChannels };
+>;
 
 export type RoomHost = Omit<
 	RoomMessaging,
