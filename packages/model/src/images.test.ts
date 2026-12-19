@@ -1,5 +1,6 @@
 import type { Context, ImageContent } from '@earendil-works/pi-ai';
 import { PhotonImage } from '@silvia-odwyer/photon-node';
+import { resize_base64_bytes } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
 	blocked_note,
@@ -122,18 +123,23 @@ test('preserves the bytes and MIME types of small images', async () => {
 	);
 });
 
-test('re-encodes a small image at the 4.5 MiB base64 boundary', async () => {
-	const bytes = Buffer.alloc((4.5 * 1024 * 1024 * 3) / 4);
+test.each([resize_base64_bytes, resize_base64_bytes + 4])(
+	're-encodes a small image with %i bytes of base64 data',
+	async (size) => {
+		const bytes = Buffer.alloc((size * 3) / 4);
 
-	bytes.set(solid(10, 10));
+		bytes.set(solid(10, 10));
 
-	const original = attachment('png', bytes);
-	const out = await with_resized_images(context(original), new Map());
-	const part = first_image(out);
+		const original = attachment('png', bytes);
 
-	expect(part.data.length).toBeLessThan(original.data.length);
-	expect(dimensions(part)).toEqual([10, 10]);
-});
+		const part = first_image(
+			await with_resized_images(context(original), new Map()),
+		);
+
+		expect(part.data.length).toBeLessThan(resize_base64_bytes);
+		expect(dimensions(part)).toEqual([10, 10]);
+	},
+);
 
 test.each(['jpeg', 'webp'])(
 	'honours EXIF orientation when resizing %s',

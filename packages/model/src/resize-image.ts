@@ -1,9 +1,10 @@
 import type { ImageContent } from '@earendil-works/pi-ai';
 import type { PhotonImage } from '@silvia-odwyer/photon-node';
+import {
+	resize_base64_bytes as max_payload,
+	resize_side_pixels as max_side,
+} from '@svarness/domain';
 import { orient_image } from './image-orientation.ts';
-
-const max_side = 2000;
-const max_payload = 4.5 * 1024 * 1024;
 
 const encoded_size = (bytes: Uint8Array) =>
 	4 * Math.ceil(bytes.length / 3);

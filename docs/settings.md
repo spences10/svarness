@@ -95,7 +95,7 @@ not raise the provider's limit.
 | Max reply length | Pi default (model's limit), 4k, 8k, 16k, 32k tokens | Pi default (model's limit) | Most tokens in one reply, thinking included; never above the model's limit                                                                   |
 | HTTP proxy       | http:// or https:// URL                             | none                       | Model requests go through it; blank uses `HTTP_PROXY` and `HTTPS_PROXY`; a password in the URL is saved with the settings                    |
 | Block images     | On, Off                                             | Off                        | Send no images to the model; each becomes a note (see images)                                                                                |
-| Resize images    | On, Off                                             | Off                        | Shrink images to fit 2000 by 2000 pixels before sending, as Pi's `images.autoResize` does (see images)                                       |
+| Resize images    | On, Off                                             | Off                        | Shrink images that exceed the pixel limit or reach the base64 size limit (see [Images](images.md))                                           |
 
 ### Observability log
 

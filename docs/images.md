@@ -25,11 +25,13 @@ spaces, `file://` URL.
   conversation keeps the originals. Block images (default Off) sends
   no images, attached or returned by a tool: each becomes
   `[Image not sent: images are blocked.]`, and a model that takes no
-  images no longer fails. Resize images (default Off) fits each image
-  within 2000 by 2000 pixels and below 4.5 MiB after base64 encoding.
-  Images that fit keep their original format. Larger images are sent
-  as PNG or JPEG. If resizing fails, the model gets a note instead.
-  The result is reused on later requests
+  images no longer fails.
+- Resize images (default Off) sends a readable image unchanged if both
+  sides are at most 2000 pixels and its base64 data is under 4.5 MiB.
+  Otherwise it re-encodes the image as PNG or JPEG, reducing the
+  dimensions as needed to fit both
+  [limits](../packages/domain/src/limits.ts). If resizing fails, the
+  model gets a note instead. The result is reused on later requests
   ([images.ts](../packages/model/src/images.ts),
   [resize-image.ts](../packages/model/src/resize-image.ts)).
 - Rewinding to a message puts its images back as chips (images kept

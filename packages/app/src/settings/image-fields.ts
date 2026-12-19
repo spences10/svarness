@@ -1,4 +1,8 @@
-import type { ImagePolicy } from '@svarness/domain';
+import {
+	type ImagePolicy,
+	resize_base64_bytes,
+	resize_side_pixels,
+} from '@svarness/domain';
 import type { Field, Settings } from './settings.svelte.ts';
 
 export type ImageSettingKey = 'block_images' | 'resize_images';
@@ -17,7 +21,7 @@ export const image_fields: readonly Field[] = [
 	{
 		key: 'resize_images',
 		label: 'Resize images',
-		hint: 'Shrink an image to fit 2000 by 2000 pixels before it goes to the model. Smaller requests; fine detail may be lost. A smaller image is sent as it is.',
+		hint: `Shrink images if either side exceeds ${resize_side_pixels} pixels or the base64 data is at least ${resize_base64_bytes / 1024 ** 2} MiB. Fine detail may be lost.`,
 		kind: 'choice',
 		options: [
 			{ value: 'on', label: 'On' },
