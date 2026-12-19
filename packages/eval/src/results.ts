@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import * as v from 'valibot';
 import { role_schema } from './strategy/schema.ts';
 
@@ -60,6 +61,13 @@ export type CheckOutcome = v.InferOutput<typeof check_result>;
 export type RunRecord = v.InferOutput<typeof run_record>;
 
 export type Results = v.InferOutput<typeof results_schema>;
+
+export async function read_results(path: string): Promise<Results> {
+	return v.parse(
+		results_schema,
+		JSON.parse(await readFile(path, 'utf8')),
+	);
+}
 
 export type ModelSummary = {
 	model: string;

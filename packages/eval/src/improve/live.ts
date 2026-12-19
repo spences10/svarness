@@ -1,11 +1,10 @@
 import { request_totals } from '@svarness/core';
 import type { ObservabilityStore } from '@svarness/observability';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
-import * as v from 'valibot';
 import type { EvalFailure } from './gate.ts';
 import type {
 	ArgvResult,
@@ -13,7 +12,7 @@ import type {
 	ProposerTurn,
 	Suite,
 } from './index.ts';
-import { results_schema } from '../results.ts';
+import { read_results } from '../results.ts';
 import type { ModelSource } from '../run.ts';
 import { headless_turn } from '../turn.ts';
 
@@ -150,10 +149,7 @@ async function run_suite(
 
 	config.log(result.output.trim().split('\n').slice(-6).join('\n'));
 
-	return v.parse(
-		results_schema,
-		JSON.parse(await readFile(out, 'utf8')),
-	);
+	return read_results(out);
 }
 
 function tool_errors_of(

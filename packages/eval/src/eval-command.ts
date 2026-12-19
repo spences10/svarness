@@ -1,12 +1,7 @@
 import { thinking_values } from '@svarness/domain';
 import { default_auth_path, open_trust_store } from '@svarness/model';
 import { open_database } from '@svarness/sqlite';
-import {
-	mkdir,
-	readFile,
-	realpath,
-	writeFile,
-} from 'node:fs/promises';
+import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
@@ -26,7 +21,7 @@ import { eval_log } from './observe.ts';
 import {
 	compare,
 	comparison_text,
-	results_schema,
+	read_results,
 	summarize_runs,
 	summary_table,
 	type Results,
@@ -76,19 +71,6 @@ export const run_help = (command: string) => `Options for run:
   --approve, --no-approve
                 trust the project's cases for this run, or not`;
 
-const from_start = (start: string, path: string) =>
-	resolve(start, path);
-
-async function read_results(
-	start: string,
-	path: string,
-): Promise<Results> {
-	return v.parse(
-		results_schema,
-		JSON.parse(await readFile(from_start(start, path), 'utf8')),
-	);
-}
-
 const parse_run = (args: string[]) =>
 	parseArgs({
 		args,
@@ -125,11 +107,11 @@ async function run_target(
 	defaults: EvalDefaults,
 ) {
 	const workspace = await realpath(
-		from_start(start, values.workspace ?? '.'),
+		resolve(start, values.workspace ?? '.'),
 	);
 
 	const cases_dir = values.cases
-		? from_start(start, values.cases)
+		? resolve(start, values.cases)
 		: defaults.cases(workspace);
 
 	if (defaults.trust && !values.preview) {
@@ -277,7 +259,7 @@ function results_path(
 	started_at: string,
 ) {
 	return values.out
-		? from_start(start, values.out)
+		? resolve(start, values.out)
 		: join(
 				defaults.results(target.workspace),
 				`${started_at.replaceAll(':', '-')}.json`,
@@ -303,7 +285,7 @@ async function run_prepared(trial: PreparedTrial) {
 
 	const checkpoint = values.checkpoints
 		? create_checkpoints(
-				from_start(start, values.checkpoints),
+				resolve(start, values.checkpoints),
 				target.cases,
 			)
 		: undefined;
@@ -311,7 +293,7 @@ async function run_prepared(trial: PreparedTrial) {
 	if (!defaults.sources)
 		progress('Real model calls bill your providers.');
 
-	using db = open_database(values.db && from_start(start, values.db));
+	using db = open_database(values.db && resolve(start, values.db));
 
 	const store = eval_log(db, progress);
 
@@ -387,8 +369,8 @@ export async function compare_command(
 	if (!baseline || !candidate || args.length !== 2)
 		throw new Error(help);
 
-	const before = await read_results(start, baseline);
-	const after = await read_results(start, candidate);
+	const before = await read_results(resolve(start, baseline));
+	const after = await read_results(resolve(start, candidate));
 
 	if (
 		before.suite_hash &&
