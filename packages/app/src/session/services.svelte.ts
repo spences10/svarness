@@ -4,6 +4,7 @@ import type {
 } from '@svarness/domain/harness-api';
 import type { open_context } from '@svarness/context';
 import {
+	error_text,
 	composer_command,
 	transcript_text,
 	type Conversation,
@@ -330,10 +331,7 @@ function session_writer(
 				write(closing);
 				error = undefined;
 			} catch (cause) {
-				const reason =
-					cause instanceof Error ? cause.message : String(cause);
-
-				const message = `Session save failed: ${reason}`;
+				const message = `Session save failed: ${error_text(cause)}`;
 				error = message;
 				throw new Error(message, { cause });
 			}

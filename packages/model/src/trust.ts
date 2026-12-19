@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { lock_config } from './file-lock.ts';
@@ -34,11 +35,8 @@ function trust_entries(file: string): TrustEntries {
 		)
 			return new Map();
 
-		const message =
-			error instanceof Error ? error.message : String(error);
-
 		throw new Error(
-			`Failed to read trust store ${file}: ${message}`,
+			`Failed to read trust store ${file}: ${error_text(error)}`,
 			{ cause: error },
 		);
 	}
@@ -141,9 +139,7 @@ export function decide_trust(input: TrustInput): TrustDecision {
 	try {
 		saved = store.saved(cwd);
 	} catch (error) {
-		on_error?.(
-			error instanceof Error ? error.message : String(error),
-		);
+		on_error?.(error_text(error));
 	}
 
 	if (saved)

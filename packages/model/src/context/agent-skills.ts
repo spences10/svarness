@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { AgentInfo } from '@svarness/domain';
 import ignore, { type Ignore } from 'ignore';
 import {
@@ -157,7 +158,7 @@ function read_skill(
 	try {
 		text = readFileSync(path, 'utf8');
 	} catch (error) {
-		warn(error instanceof Error ? error.message : String(error));
+		warn(error_text(error));
 
 		return;
 	}
@@ -167,8 +168,7 @@ function read_skill(
 	try {
 		fields = skill_metadata(text);
 	} catch (error) {
-		if (declared)
-			warn(error instanceof Error ? error.message : String(error));
+		if (declared) warn(error_text(error));
 
 		return;
 	}

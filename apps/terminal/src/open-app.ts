@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import type { LiveLaunch } from '@svarness/app/args';
 import { bind_dashboard } from '@svarness/app/dashboard';
@@ -298,9 +299,7 @@ async function close_all(opened: (() => void | Promise<void>)[]) {
 		try {
 			await one();
 		} catch (error) {
-			errors.push(
-				error instanceof Error ? error.message : String(error),
-			);
+			errors.push(error_text(error));
 		}
 	}
 

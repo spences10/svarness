@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { CheckOutcome, RunRecord } from '../results.ts';
 import type { ModelSource } from '../run.ts';
 import type { Strategy } from './schema.ts';
@@ -112,7 +113,7 @@ export async function strategy_turn(
 
 			return {
 				...result,
-				error: `${step.role}: ${cause instanceof Error ? cause.message : String(cause)}`,
+				error: `${step.role}: ${error_text(cause)}`,
 			};
 		}
 	}

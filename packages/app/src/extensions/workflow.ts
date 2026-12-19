@@ -1,4 +1,4 @@
-import type { Conversation } from '@svarness/core';
+import { error_text, type Conversation } from '@svarness/core';
 import type {
 	ExtensionCaptureIndices,
 	ExtensionCaptureOptions,
@@ -137,8 +137,7 @@ export function create_workflow(
 				} catch (error) {
 					signal.throwIfAborted();
 
-					const text =
-						error instanceof Error ? error.message : String(error);
+					const text = error_text(error);
 
 					return { is_error: true, text: host.redact(text) };
 				}
@@ -163,11 +162,7 @@ export function create_workflow(
 					await evals.project_advice(host.workspace, name),
 				);
 			} catch (error) {
-				throw new Error(
-					host.redact(
-						error instanceof Error ? error.message : String(error),
-					),
-				);
+				throw new Error(host.redact(error_text(error)));
 			}
 		},
 	});

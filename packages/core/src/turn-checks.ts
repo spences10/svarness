@@ -1,3 +1,4 @@
+import { error_text } from './tool-failure.ts';
 import type { ChatMessage } from '@svarness/domain';
 
 export type ChangeReporter = (
@@ -28,7 +29,7 @@ export async function append_report(
 	try {
 		text = (await report(files, signal))?.trim();
 	} catch (error) {
-		text = `Reporting on the changed files failed: ${error instanceof Error ? error.message : String(error)}`;
+		text = `Reporting on the changed files failed: ${error_text(error)}`;
 	}
 
 	if (!text || !live() || signal.aborted) return;

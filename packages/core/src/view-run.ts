@@ -1,3 +1,4 @@
+import { error_text } from './tool-failure.ts';
 import {
 	max_view_data_bytes,
 	type ChatMessage,
@@ -42,10 +43,7 @@ export async function create_view(
 	} catch (error) {
 		signal.throwIfAborted();
 
-		const text =
-			error instanceof Error ? error.message : String(error);
-
-		return `View script failed; nothing was shown: ${text.slice(0, 500)}`;
+		return `View script failed; nothing was shown: ${error_text(error).slice(0, 500)}`;
 	}
 
 	signal.throwIfAborted();

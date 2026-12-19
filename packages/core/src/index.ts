@@ -55,7 +55,7 @@ export {
 	widget_text_bytes,
 } from './widget.svelte.ts';
 
-export { ToolFailure } from './tool-failure.ts';
+export { error_text, ToolFailure } from './tool-failure.ts';
 
 export {
 	chip_at_end,

@@ -1,4 +1,5 @@
 import {
+	error_text,
 	transcript_text,
 	type Conversation,
 	type ConversationOptions,
@@ -110,8 +111,7 @@ function command_calls(
 		} catch (error) {
 			active();
 
-			const text =
-				error instanceof Error ? error.message : String(error);
+			const text = error_text(error);
 
 			throw new Error(host.chat.redact?.(text) ?? text);
 		}

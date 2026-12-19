@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import { folder_package } from '@svarness/app/extensions/package-store';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -71,7 +72,7 @@ async function try_load(
 
 		return undefined;
 	} catch (error) {
-		return error instanceof Error ? error.message : String(error);
+		return error_text(error);
 	}
 }
 

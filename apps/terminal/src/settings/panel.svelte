@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { error_text } from '@svarness/core';
 	import {
 		initial_section,
 		longest_settings_hint,
@@ -155,7 +156,7 @@
 
 			return true;
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			error = error_text(e);
 
 			return false;
 		}
@@ -229,8 +230,7 @@
 		try {
 			await row.toggle();
 		} catch (e) {
-			if (pending_toggle === request)
-				error = e instanceof Error ? e.message : String(e);
+			if (pending_toggle === request) error = error_text(e);
 		}
 	}
 
@@ -279,7 +279,7 @@
 					role = { path, contents: read_role(path) };
 				}
 			} catch (e) {
-				error = e instanceof Error ? e.message : String(e);
+				error = error_text(e);
 			}
 		} else if (field.kind === 'group') enter(field.key);
 		else if (field.kind === 'text') editing = true;

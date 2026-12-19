@@ -1,4 +1,4 @@
-import { Conversation } from '@svarness/core';
+import { error_text, Conversation } from '@svarness/core';
 import type { ChatModel, ReplyEvent } from '@svarness/domain';
 import {
 	create_command_runner,
@@ -68,10 +68,7 @@ function recording(
 
 						if (saved) notice(`Saved checkpoint: ${saved}`);
 					} catch (error) {
-						const message =
-							error instanceof Error ? error.message : String(error);
-
-						notice(`Checkpoint not saved: ${message}`);
+						notice(`Checkpoint not saved: ${error_text(error)}`);
 					}
 				},
 				on_event: (event) => {

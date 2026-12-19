@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { EvalCase } from './cases.ts';
 import { run_case, type RunOptions } from './run.ts';
 
@@ -16,10 +17,7 @@ async function verify_case(eval_case: EvalCase, options: RunOptions) {
 	} catch (error) {
 		options.signal?.throwIfAborted();
 
-		const message =
-			error instanceof Error ? error.message : String(error);
-
-		return `error: ${message.split('\n', 1)[0]}`;
+		return `error: ${error_text(error).split('\n', 1)[0]}`;
 	}
 }
 

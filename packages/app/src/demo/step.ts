@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { ReplyInput } from '@svarness/domain';
 import type { create_workspace_tools } from '@svarness/local';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -72,7 +73,7 @@ async function demo_tool(
 		return result;
 	} catch (error) {
 		is_error = true;
-		result = error instanceof Error ? error.message : String(error);
+		result = error_text(error);
 		throw error;
 	} finally {
 		on_event({

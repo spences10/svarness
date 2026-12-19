@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { ChatModel, WorkspaceTools } from '@svarness/domain';
 import { run_check } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
@@ -264,8 +265,7 @@ export async function run_case(
 			signal?.throwIfAborted();
 
 			if (!run_turn) throw thrown;
-			error =
-				thrown instanceof Error ? thrown.message : String(thrown);
+			error = error_text(thrown);
 		}
 
 		const duration_ms = Date.now() - started;

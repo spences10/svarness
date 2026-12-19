@@ -36,6 +36,7 @@ import { Suggestion } from './suggest.svelte.ts';
 import { end_thinking } from './thinking-time.ts';
 import { restore_transcript } from './transcript.ts';
 import { append_report, applied_paths } from './turn-checks.ts';
+import { error_text } from './tool-failure.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
 import {
@@ -46,9 +47,6 @@ import {
 import { Widget } from './widget.svelte.ts';
 
 const redirect = new DOMException('Send now', 'AbortError');
-
-const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
 
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);
