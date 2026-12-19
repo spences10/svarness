@@ -22,6 +22,8 @@ export * from './picker.ts';
 
 export * from './queue.ts';
 
+export { replay_actions } from './replay.ts';
+
 export * from './theme.ts';
 
 export * from './trace.ts';

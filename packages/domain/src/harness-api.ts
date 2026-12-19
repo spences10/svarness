@@ -23,10 +23,14 @@ import type {
 	ExtensionSetting,
 	ExtensionSettingsGroup,
 } from './extension-settings.js';
+import type {
+	ExtensionReplayRequest,
+	replay_actions,
+} from './replay.js';
 import type { ExtensionTheme } from './theme.js';
 import type { ExtensionMessagingProvider } from './peer-mail.js';
 
-export type { ExtensionTheme };
+export type { ExtensionReplayRequest, ExtensionTheme };
 
 export type * from './change-report.js';
 
@@ -310,24 +314,8 @@ export type ExtensionToolDescriptor = Readonly<
 	readonly run?: never;
 };
 
-export type ExtensionReplayRequest = {
-	action: 'inspect' | 'capture' | 'verify' | 'preview' | 'run';
-	case_name?: string | null;
-	turn?: number | null;
-	check?: string[] | null;
-	model_query?: string | null;
-	models?: string[] | null;
-	strategy?: string | null;
-	skill?: string | null;
-	attempts?: number | null;
-	optimize?: boolean | null;
-	cheaper?: string | null;
-	save_best?: string | null;
-	checkpoint?: string | null;
-	record_checkpoints?: string | null;
-};
-
 export type ExtensionReplay = ExtensionWorkflowSources & {
+	readonly actions: typeof replay_actions;
 	bind(binding: {
 		tool: ExtensionToolDescriptor;
 		advice: string;

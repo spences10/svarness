@@ -713,16 +713,17 @@ ordered records, not database access. The provider imports them.
 
 ## Provide Workflows
 
-In a live session, `api.replay` exposes `case_name_pattern`,
-`eval_advice(name?)` and, when available, `model_history()`. These
-read results without starting a trial.
+In a live session, `api.replay` exposes `actions` (the supported
+replay actions), `case_name_pattern`, `eval_advice(name?)` and, when
+available, `model_history()`. These read results without starting a
+trial.
 
 Register the advice tool with `api.register_tool`. For replay, pass
 `api.replay.bind({ tool, advice, parse, shown })` to
 `api.register_tool` in the same file. `tool` supplies the name,
 description and input schema, not a `run` method. `advice` is the
 registered advice tool's name. `parse(input)` returns an
-[`ExtensionReplayRequest`](../packages/domain/src/harness-api.ts) or
+[`ExtensionReplayRequest`](../packages/domain/src/replay.ts) or
 `{ problem: string }`. Keep `input.action` unchanged. The optional
 `shown(request)` supplies the transcript summary.
 

@@ -9,6 +9,7 @@ import type {
 	ExtensionSlashCommand,
 	ExtensionTool,
 } from '@svarness/domain/harness-api';
+import { replay_actions } from '@svarness/domain';
 import { case_name_pattern } from '@svarness/eval-case';
 import type { ModelAccess } from '@svarness/model';
 import { model_history_text } from '@svarness/observability';
@@ -143,6 +144,7 @@ export function create_workflow(
 
 			return tools.bind_replay(tool, advice, run);
 		},
+		actions: replay_actions,
 		case_name_pattern: case_name_pattern.source,
 		get model_history() {
 			const { log } = session;
