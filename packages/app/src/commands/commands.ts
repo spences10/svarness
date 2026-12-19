@@ -1,6 +1,10 @@
-import type { AgentInfo, PickerOption } from '@svarness/domain';
-import { built_in_tool_names } from '@svarness/model';
+import {
+	observability_ranges,
+	type AgentInfo,
+	type PickerOption,
+} from '@svarness/domain';
 import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
+import { built_in_tool_names } from '@svarness/model';
 import { skill_prefix } from './skill-command.ts';
 
 export type Choice = PickerOption & {
@@ -104,8 +108,7 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'observability',
-		description:
-			'Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports',
+		description: `Open the dashboard in your browser · tui for terminal trace · ${observability_ranges.join(', ')} for reports`,
 	}),
 	listed_command({
 		name: 'storage',

@@ -1,4 +1,7 @@
-import type { ObservabilityRangeName } from '@svarness/domain';
+import {
+	default_observability_range,
+	type ObservabilityRangeName,
+} from '@svarness/domain';
 
 export type ObservabilityViewId = 'overview' | 'sessions' | 'tools';
 
@@ -8,8 +11,6 @@ export type ObservabilityHashParts = {
 	search?: string;
 	workspace?: string;
 };
-
-export const default_observability_range = '7d';
 
 export function observability_hash(where: ObservabilityHashParts) {
 	const params = new URLSearchParams();

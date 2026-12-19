@@ -1,5 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import {
+	default_observability_range,
 	observability_ranges,
 	type ObservabilityOverview,
 	type ObservabilityRangeName,
@@ -14,7 +15,6 @@ import {
 	ansi_spans,
 	clip_segments,
 	compact,
-	default_observability_range,
 	duration_text,
 	failures_title,
 	money,
