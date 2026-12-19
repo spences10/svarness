@@ -1,6 +1,6 @@
+import { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/app/questions';
 import type { HookedCall } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
 import {
@@ -343,20 +343,29 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 	expect(description).toContain('F2');
 });
 
-test('an edit check uses the same workspace and releases its temporary resources', async () => {
+test('an edit check uses the same workspace and secrets and releases its temporary resources', async () => {
 	const path = join(user_extensions_folder(auth_path), 'probe.mjs');
 	const slot = load_user_extensions({ auth_path, cwd });
 	await slot.ready;
+	await slot
+		.context(undefined, path)
+		.secrets.set('key', 'test-value');
 	write(
 		path,
 		`import { writeFileSync } from 'node:fs';
-		export default api => api.on('dispose', () => writeFileSync(api.cwd + '/probe', api.config_dir));`,
+		export default async api => {
+			if (await api.secrets.get('key') !== 'test-value') throw new Error('Missing key');
+			api.on('dispose', () => writeFileSync(api.cwd + '/probe', api.config_dir));
+		}`,
 	);
-	await slot.hooks.after!(
+
+	const note = await slot.hooks.after!(
 		{ name: 'edit_file', input: { path } },
 		{ text: 'ok', is_error: false },
 		signal(),
 	);
+
+	expect(note).toContain('still loads');
 	expect(readFileSync(join(cwd, 'probe'), 'utf8')).toBe(
 		dirname(auth_path),
 	);

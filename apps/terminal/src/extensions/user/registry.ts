@@ -15,17 +15,17 @@ import type { LiveContext } from '@svarness/app/extensions/types';
 import type { create_workflow } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
+import type { SandboxHost } from '@svarness/domain/extension-sandbox';
 import type {
-	HarnessApi,
 	ExtensionContext,
 	ExtensionKeyEvent,
 	ExtensionMessaging,
 	ExtensionProvisions,
 	ExtensionSecrets,
 	ExtensionSessionStart,
+	HarnessApi,
 	MentionProvider,
 } from '@svarness/domain/harness-api';
-import type { SandboxHost } from '@svarness/domain/extension-sandbox';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
 import * as v from 'valibot';
@@ -72,7 +72,7 @@ export class UserExtensions {
 		source: string,
 		signal: AbortSignal,
 	) => ExtensionContext['ui'];
-	secrets?: (source: string) => ExtensionSecrets;
+	secrets?: (source: string, signal: AbortSignal) => ExtensionSecrets;
 	notify: (text: string) => void = () => {};
 
 	readonly loaded: string[] = [];
@@ -335,7 +335,7 @@ export class UserExtensions {
 		if (!this.secrets)
 			throw new Error('Extension secrets are unavailable.');
 
-		return this.secrets(file);
+		return this.secrets(file, this.signal);
 	}
 
 	#api(

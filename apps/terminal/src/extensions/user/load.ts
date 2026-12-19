@@ -1,5 +1,5 @@
-import { error_text } from '@svarness/core';
 import { folder_package } from '@svarness/app/extensions/package-store';
+import { error_text } from '@svarness/core';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -97,6 +97,7 @@ export async function load_error(
 	file: string,
 	cwd: string,
 	config_dir: string,
+	secrets: UserExtensions['secrets'],
 ) {
 	const scratch = new UserExtensions(
 		cwd,
@@ -104,6 +105,8 @@ export async function load_error(
 		undefined,
 		config_dir,
 	);
+
+	scratch.secrets = secrets;
 
 	try {
 		return await try_load(scratch, file);

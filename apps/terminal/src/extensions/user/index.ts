@@ -1,5 +1,5 @@
-import { command_replay } from '@svarness/app/extensions/workflow';
 import { extension_secrets } from '@svarness/app/extensions/credentials';
+import { extension_ui } from '@svarness/app/extensions/forms';
 import {
 	installed_entries,
 	package_folder,
@@ -13,9 +13,9 @@ import {
 	type CommandSession,
 } from '@svarness/app/extensions/session';
 import type { LiveContext } from '@svarness/app/extensions/types';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import { extension_ui } from '@svarness/app/extensions/forms';
+import { command_replay } from '@svarness/app/extensions/workflow';
 import type { Questions } from '@svarness/app/questions';
+import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import type {
 	ExtensionResult,
 	HookedCall,
@@ -92,11 +92,11 @@ export class UserSlot {
 		);
 		this.found.ui = (source, signal) =>
 			this.context(signal, source).ui;
-		this.found.secrets = (source) =>
+		this.found.secrets = (source, signal) =>
 			extension_secrets(
 				this.#auth_path,
 				this.found.identity(source),
-				this.found.signal,
+				signal,
 			);
 		this.found.add_themes = live.add_themes;
 
@@ -255,6 +255,7 @@ export class UserSlot {
 			file,
 			this.#cwd,
 			dirname(this.#auth_path),
+			this.found.secrets,
 		);
 
 		this.found.notify(
