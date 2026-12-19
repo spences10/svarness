@@ -1,14 +1,14 @@
 import { expect, test } from 'vite-plus/test';
 import { tuning_gate } from './gate.ts';
-import { pattern_of } from './improve-text.ts';
+import { pattern_of } from './text.ts';
 import {
 	improve,
 	type ImproveOptions,
 	type ImprovePorts,
 	type ProposerTurn,
 	type Suite,
-} from './improve.ts';
-import type { Results, RunRecord } from './results.ts';
+} from './index.ts';
+import type { Results, RunRecord } from '../results.ts';
 
 const model = 'cheap/model';
 

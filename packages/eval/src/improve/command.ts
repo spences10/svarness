@@ -1,15 +1,13 @@
-import { default_auth_path } from '@svarness/model';
-import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { improve, type ImproveRun } from './improve.ts';
-import { live_ports } from './improve-live.ts';
-import { live_sources } from './live.ts';
-import { eval_redactor } from './observe.ts';
+import { improve, type ImproveRun } from './index.ts';
+import { live_ports } from './live.ts';
+import { live_sources } from '../live.ts';
+import { eval_log } from '../observe.ts';
 
-const repo_root = resolve(import.meta.dirname, '..', '..', '..');
+const repo_root = resolve(import.meta.dirname, '../../../..');
 
 const skill_path = join(
 	repo_root,
@@ -83,11 +81,7 @@ export async function improve_command(args: string[], help: string) {
 
 	using db = open_database(values.db);
 
-	const store = open_observability(db, {
-		redact: eval_redactor(default_auth_path()),
-		on_error: (message) =>
-			console.error(`Observability write failed: ${message}`),
-	});
+	const store = eval_log(db, console.error);
 
 	const run_id = new Date().toISOString().replaceAll(':', '-');
 
@@ -117,7 +111,8 @@ export async function improve_command(args: string[], help: string) {
 
 	const out = join(repo_root, 'eval-results', `improve-${run_id}.md`);
 	await mkdir(dirname(out), { recursive: true });
-	await writeFile(out, run_summary(run, values.model));
-	console.log(await readFile(out, 'utf8'));
+	const summary = run_summary(run, values.model);
+	await writeFile(out, summary);
+	console.log(summary);
 	console.log(`Summary: ${out}`);
 }

@@ -457,7 +457,8 @@ pnpm run eval improve --model fireworks/accounts/fireworks/models/deepseek-v4p1-
 ```
 
 svarness proposes a harness change and a gate decides whether to keep
-it (`packages/eval/src/improve.ts`, `improve-live.ts`):
+it (`packages/eval/src/improve/index.ts`,
+`packages/eval/src/improve/live.ts`):
 
 1. Baseline: the tuning and held-out suites on `--model` (and the
    tuning suite on `--confirm`) in a detached git worktree of `--base`

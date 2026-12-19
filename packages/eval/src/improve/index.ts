@@ -11,8 +11,8 @@ import {
 	proposer_prompt,
 	pull_request_body,
 	type TriedChange,
-} from './improve-text.ts';
-import type { Results } from './results.ts';
+} from './text.ts';
+import type { Results } from '../results.ts';
 
 export type Suite = 'tuning' | 'held-out';
 

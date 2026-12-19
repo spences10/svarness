@@ -11,10 +11,10 @@ import type {
 	ImprovePorts,
 	ProposerTurn,
 	Suite,
-} from './improve.ts';
-import { results_schema } from './results.ts';
-import type { ModelSource } from './run.ts';
-import { headless_turn } from './turn.ts';
+} from './index.ts';
+import { results_schema } from '../results.ts';
+import type { ModelSource } from '../run.ts';
+import { headless_turn } from '../turn.ts';
 
 const max_output = 20_000;
 

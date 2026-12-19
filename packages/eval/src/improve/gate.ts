@@ -1,4 +1,8 @@
-import { compare, comparison_text, type Results } from './results.ts';
+import {
+	compare,
+	comparison_text,
+	type Results,
+} from '../results.ts';
 
 export type GateStep = {
 	name: string;

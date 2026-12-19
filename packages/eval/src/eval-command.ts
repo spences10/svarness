@@ -1,6 +1,5 @@
 import { thinking_values } from '@svarness/domain';
 import { default_auth_path, open_trust_store } from '@svarness/model';
-import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import {
 	mkdir,
@@ -23,7 +22,7 @@ import {
 	suite_hash,
 } from './experiment.ts';
 import { live_sources } from './live.ts';
-import { eval_redactor } from './observe.ts';
+import { eval_log } from './observe.ts';
 import {
 	compare,
 	comparison_text,
@@ -314,11 +313,7 @@ async function run_prepared(trial: PreparedTrial) {
 
 	using db = open_database(values.db && from_start(start, values.db));
 
-	const store = open_observability(db, {
-		redact: eval_redactor(default_auth_path()),
-		on_error: (message) =>
-			progress(`Observability write failed: ${message}`),
-	});
+	const store = eval_log(db, progress);
 
 	const options = {
 		...target.options,
