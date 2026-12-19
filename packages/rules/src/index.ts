@@ -20,6 +20,7 @@ export {
 
 export {
 	expand_home,
+	git_env,
 	is_home_path,
 	starts_with_parent_segment,
 } from './paths.ts';

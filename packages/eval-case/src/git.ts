@@ -1,11 +1,5 @@
+import { git_env } from '@svarness/rules';
 import { spawn } from 'node:child_process';
-
-const git_repository_vars = new Set([
-	'GIT_DIR',
-	'GIT_WORK_TREE',
-	'GIT_INDEX_FILE',
-	'GIT_COMMON_DIR',
-]);
 
 export function git_output(
 	cwd: string,
@@ -19,15 +13,7 @@ export function git_output(
 	return new Promise((resolve, reject) => {
 		const child = spawn('git', args, {
 			cwd,
-			env: {
-				...Object.fromEntries(
-					Object.entries(process.env).filter(
-						([key]) => !git_repository_vars.has(key),
-					),
-				),
-				GIT_TERMINAL_PROMPT: '0',
-				...options.env,
-			},
+			env: { ...git_env(process.env), ...options.env },
 			stdio: ['pipe', 'pipe', 'pipe'],
 		});
 

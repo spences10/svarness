@@ -1,3 +1,4 @@
+import { git_env } from '@svarness/rules';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, realpath } from 'node:fs/promises';
@@ -34,7 +35,12 @@ export function git_in(cwd: string, signal?: AbortSignal): Git {
 			execFile(
 				'git',
 				args,
-				{ cwd, signal, maxBuffer: 16_777_216, env: git_env() },
+				{
+					cwd,
+					signal,
+					maxBuffer: 16_777_216,
+					env: git_env(process.env),
+				},
 				(error, stdout, stderr) => {
 					if (error)
 						reject(new Error(stderr.trim() || error.message));
@@ -42,24 +48,6 @@ export function git_in(cwd: string, signal?: AbortSignal): Git {
 				},
 			);
 		});
-}
-
-const repository_vars = new Set([
-	'GIT_DIR',
-	'GIT_WORK_TREE',
-	'GIT_INDEX_FILE',
-	'GIT_COMMON_DIR',
-]);
-
-export function git_env() {
-	return {
-		...Object.fromEntries(
-			Object.entries(process.env).filter(
-				([key]) => !repository_vars.has(key),
-			),
-		),
-		GIT_TERMINAL_PROMPT: '0',
-	};
 }
 
 export function ref_exists(here: Git, ref: string) {

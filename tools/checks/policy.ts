@@ -91,7 +91,7 @@ export const package_policy = {
 		],
 	},
 
-	'@svarness/eval-case': { packages: [] },
+	'@svarness/eval-case': { packages: ['@svarness/rules'] },
 
 	'@svarness/eval': {
 		packages: [
