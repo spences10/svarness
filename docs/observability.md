@@ -20,8 +20,9 @@ One row per event:
 
 - `tool_start`: the tool's name and call ID, when it began.
 - `tool_end`: the tool's arguments and result text, its error flag,
-  start and end time. For `run_command` the exit code is read from the
-  `Exit code N.` line the result starts with.
+  start and end time. For `run_command`, the
+  [command runner](../packages/core/src/command-run.ts) supplies the
+  exit code separately from the output.
 - `request`: provider, requested model, responding model when
   reported, stop reason, tokens, context capacity when available, cost
   and error. For visible response text the log can also hold a

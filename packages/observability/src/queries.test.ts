@@ -1,4 +1,4 @@
-import type { ReplyEvent } from '@svarness/domain';
+import { empty_totals } from '@svarness/domain/testing';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import {
@@ -7,7 +7,7 @@ import {
 	percentile,
 	type ModelHistory,
 } from './index.ts';
-import { tool } from './test/tool.ts';
+import { request_event, tool } from './test/tool.ts';
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -19,23 +19,13 @@ const open = () =>
 		redact: (text) => text,
 	});
 
-const request = (
-	ended_at: number,
-	duration: number,
-	cost: number,
-): Extract<ReplyEvent, { type: 'request' }> => ({
-	type: 'request',
-	provider: 'p',
-	model: 'm',
-	started_at: ended_at - duration,
-	ended_at,
-	stop_reason: 'stop',
-	input_tokens: 100,
-	output_tokens: 10,
-	cache_read_tokens: 5,
-	cache_write_tokens: 0,
-	cost_usd: cost,
-});
+const request = (end: number, duration: number, cost_usd: number) =>
+	request_event(end - duration, end, {
+		input_tokens: 100,
+		output_tokens: 10,
+		cache_read_tokens: 5,
+		cost_usd,
+	});
 
 function seeded() {
 	const store = open();
@@ -48,7 +38,14 @@ function seeded() {
 	store.record(
 		a,
 		0,
-		tool('run_command', base + 30, 5000, 'Exit code 1.\nboom'),
+		tool(
+			'run_command',
+			base + 30,
+			5000,
+			'Exit code 1.\nboom',
+			undefined,
+			1,
+		),
 	);
 	store.end_turn();
 	store.record(a, 1, request(base + day, 3000, 0.25));
@@ -378,18 +375,7 @@ test('an empty database gives zeros and empty lists', () => {
 	const store = open();
 
 	expect(store.overview(everything)).toEqual({
-		totals: {
-			cost_usd: 0,
-			sessions: 0,
-			turns: 0,
-			requests: 0,
-			tool_calls: 0,
-			tool_errors: 0,
-			error_rate: 0,
-			input_tokens: 0,
-			output_tokens: 0,
-			cache_read_tokens: 0,
-		},
+		totals: empty_totals(),
 		latency: undefined,
 		days: [],
 		slowest_tools: [],

@@ -1,4 +1,5 @@
 import type {
+	CommandOutcome,
 	CommandRecord,
 	CommandRequest,
 	CommandRun,
@@ -77,7 +78,8 @@ export type ToolRecord = {
 	result_bytes: number;
 };
 
-export type ToolDisplay = Pick<ExtraTool, 'label' | 'expandable'>;
+export type ToolDisplay = Pick<ExtraTool, 'label' | 'expandable'> &
+	Pick<CommandRun, 'exit_code'>;
 
 export type ToolDetail = ToolDisplay & {
 	arguments: string;
@@ -275,7 +277,7 @@ export type ReplyInput = {
 	on_command?: (
 		request: CommandRequest,
 		signal?: AbortSignal,
-	) => Promise<{ text: string; is_error: boolean }>;
+	) => Promise<CommandOutcome>;
 	context?: ContextStore;
 	widgets?: WidgetPort;
 	views?: ViewPort;

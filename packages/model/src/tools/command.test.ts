@@ -77,6 +77,27 @@ test('long commands have no default timeout and explicit timeouts can exceed ten
 	]);
 });
 
+test('the tool event keeps the executed exit code when a hook replaces output', async () => {
+	const { results, events } = await run(
+		[call('1', { command: 'exit 7' })],
+		{
+			on_command: async () => ({
+				text: 'Exit code 7.',
+				is_error: true,
+				exit_code: 7,
+			}),
+			hooks: { after: async () => 'masked' },
+		},
+	);
+
+	const codes = events
+		.filter((e) => e.type === 'tool_end')
+		.map((e) => e.detail?.exit_code);
+
+	expect(results).toEqual([{ error: true, text: 'masked' }]);
+	expect(codes).toEqual([7]);
+});
+
 test('empty command strings reach the shell unchanged', async () => {
 	const commands: string[] = [];
 

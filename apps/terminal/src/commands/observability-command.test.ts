@@ -11,9 +11,8 @@ import { run_command } from '@svarness/app/commands/run';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { string_width } from '@svarness/app/string-width';
 import { open_test_session } from '@svarness/app/test/session';
-import type { ReplyEvent } from '@svarness/domain';
 import { open_observability } from '@svarness/observability';
-import { tool } from '@svarness/observability/testing';
+import { request_event, tool } from '@svarness/observability/testing';
 import {
 	notice_parts,
 	notice_text,
@@ -36,19 +35,12 @@ function store() {
 	return open_observability(db, { redact: (text) => text });
 }
 
-const request = (ended_at: number): ReplyEvent => ({
-	type: 'request',
-	provider: 'p',
-	model: 'm',
-	started_at: ended_at - 2000,
-	ended_at,
-	stop_reason: 'stop',
-	input_tokens: 1200,
-	output_tokens: 300,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd: 0.5,
-});
+const request = (end: number) =>
+	request_event(end - 2000, end, {
+		input_tokens: 1200,
+		output_tokens: 300,
+		cost_usd: 0.5,
+	});
 
 function seeded() {
 	const log = store();

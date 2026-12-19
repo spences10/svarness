@@ -4,8 +4,8 @@ import {
 } from '@earendil-works/pi-ai';
 import type {
 	CommandRequest,
-	ContextStore,
 	ReplyInput,
+	ToolDisplay,
 } from '@svarness/domain';
 import { define_tool } from './definition.ts';
 import { bounded_result, invalid_args } from './result.ts';
@@ -53,8 +53,9 @@ function parse_args(call: ToolCall): CommandRequest | undefined {
 export async function run_command_call(
 	call: ToolCall,
 	on_command: NonNullable<ReplyInput['on_command']>,
-	on_tool?: (name: string) => void,
-	context?: ContextStore,
+	{ signal, context }: ReplyInput,
+	display: ToolDisplay,
+	on_tool: (name: string) => void,
 ) {
 	const args = parse_args(call);
 
@@ -63,9 +64,10 @@ export async function run_command_call(
 			call,
 			`expected a command string and an optional positive timeout_seconds up to ${max_timer_seconds}`,
 		);
-	on_tool?.(command_tool_name);
+	on_tool(command_tool_name);
 
-	const outcome = await on_command(args);
+	const outcome = await on_command(args, signal);
+	display.exit_code = outcome.exit_code;
 
 	return bounded_result(call, outcome, `$ ${args.command}`, context);
 }
