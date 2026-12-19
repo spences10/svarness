@@ -3,7 +3,11 @@ import type {
 	TraceSpan,
 	TraceSpanDetail,
 } from '@svarness/domain';
-import { trace_span as span } from '@svarness/domain/testing';
+import {
+	trace_fixture,
+	trace_run as run,
+	trace_span as span,
+} from '@svarness/domain/testing';
 import {
 	trace_activity,
 	TraceExplorer,
@@ -22,28 +26,6 @@ const html = <Props extends object>(
 	render(component, { props })
 		.body.replace(/<!--[\s\S]*?-->/g, '')
 		.replace(/\s+/g, ' ');
-
-const run = (
-	turn_id: string,
-	spans: TraceSpan[],
-	reverted: 'undo' | 'rewind' | null = null,
-) => ({
-	turn_id,
-	started_at: Math.min(...spans.map((s) => s.started_at)),
-	ended_at: Math.max(
-		...spans.flatMap((s) =>
-			s.kind === 'check' ? [] : [s.ended_at ?? s.started_at],
-		),
-	),
-	spans,
-	requests: spans.filter((s) => s.kind === 'request').length,
-	tools: spans.filter((s) => s.kind === 'tool').length,
-	failures: spans.filter((s) => s.failed).length,
-	reverted,
-	input_tokens: 0,
-	output_tokens: 0,
-	cost_usd: 0,
-});
 
 const prompt = {
 	ordinal: 0,
@@ -71,19 +53,7 @@ function timeline(
 }
 
 function activity(...spans: TraceSpan[]) {
-	const turn = run('t1', spans);
-
-	return trace_activity({
-		session_id: 'test',
-		workspace: null,
-		prompts: [{ ordinal: 0, runs: [turn] }],
-		started_at: turn.started_at,
-		ended_at: turn.ended_at,
-		failures: turn.failures,
-		events: [],
-		last_event: 0,
-		capped: false,
-	});
+	return trace_activity(trace_fixture('test', run('t1', spans)));
 }
 
 test('the newest run leads the browser after a rewind without reordering terminal prompts', () => {

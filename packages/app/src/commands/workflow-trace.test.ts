@@ -1,3 +1,4 @@
+import { request_record } from '@svarness/domain/testing';
 import type { ReplyEvent } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { test_stores } from '../test/stores.ts';
@@ -43,15 +44,12 @@ function fixture() {
 
 const request: ReplyEvent = {
 	type: 'request',
-	model: 'small',
-	error: 'Request stopped.',
-	started_at: 100,
-	ended_at: 1600,
-	input_tokens: 0,
-	output_tokens: 0,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd: 0,
+	...request_record({
+		model: 'small',
+		error: 'Request stopped.',
+		started_at: 100,
+		ended_at: 1600,
+	}),
 };
 
 test('reports the first completed failure, a later call and the actual check without payloads', () => {

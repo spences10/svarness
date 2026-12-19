@@ -1,3 +1,4 @@
+import { request_record } from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
 import {
 	agent_usage_text,
@@ -13,15 +14,8 @@ import {
 } from './format.ts';
 
 test('a reply took from its first start to its last end, as /usage sums it', () => {
-	const request = (started_at: number, ended_at: number) => ({
-		started_at,
-		ended_at,
-		input_tokens: 0,
-		output_tokens: 0,
-		cache_read_tokens: 0,
-		cache_write_tokens: 0,
-		cost_usd: 0,
-	});
+	const request = (started_at: number, ended_at: number) =>
+		request_record({ started_at, ended_at });
 
 	const tool = (started_at: number, ended_at: number) => ({
 		call_id: 'c',
