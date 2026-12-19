@@ -78,7 +78,7 @@ Click the row or press Ctrl+O for the newest output. The row shows
 highlighted JavaScript, then the result with JSON highlighting when
 applicable. Failed calls open automatically. The script and result are
 masked for secrets before being shown and saved. See
-[command-view.svelte](../packages/ui/src/command-view.svelte) and
+[commands/view.svelte](../packages/ui/src/commands/view.svelte) and
 [reply-telemetry.ts](../packages/core/src/reply-telemetry.ts).
 
 ## Unknown commands

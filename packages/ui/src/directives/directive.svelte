@@ -3,22 +3,22 @@
 	import { read_directive, read_label } from '@svarness/presentation';
 	import type { Component } from 'svelte';
 	import Callout from './callout.svelte';
-	import ChangeView from './change-view.svelte';
+	import ChangeView from '../change-view.svelte';
 	import Chart from './chart.svelte';
-	import CheckView from './check-view.svelte';
-	import CommandView from './command-view.svelte';
+	import CheckView from '../check-view.svelte';
+	import CommandView from '../commands/view.svelte';
 	import Details from './details.svelte';
-	import Markdown from './markdown.svelte';
+	import Markdown from '../markdown.svelte';
 	import {
 		get_primitives,
 		type DirectiveProps,
-	} from './primitives.ts';
-	import Progress from './progress.svelte';
-	import { reply_parts } from './reply-parts.ts';
-	import SkillView from './skill-view.svelte';
+	} from '../primitives.ts';
+	import Progress from '../progress.svelte';
+	import { reply_parts } from '../reply/parts.ts';
+	import SkillView from '../skill-view.svelte';
 	import Tree from './tree.svelte';
 	import Usage from './usage.svelte';
-	import WidgetView from './widget-view.svelte';
+	import WidgetView from '../widgets/view.svelte';
 
 	const directive_renderers = new Map<
 		string,

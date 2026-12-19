@@ -255,7 +255,7 @@ export const effect_exempt: readonly {
 			'reads the trace over the network when the conversation changes, and the selected span when it is chosen',
 	},
 	{
-		path: 'packages/ui/src/reply.svelte',
+		path: 'packages/ui/src/reply/content.svelte',
 		reason: 'feeds the growing reply text to its markdown document',
 	},
 	{

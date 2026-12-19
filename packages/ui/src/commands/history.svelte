@@ -7,8 +7,8 @@
 		command_tone,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import ClickRow from './click-row.svelte';
-	import { get_primitives } from './primitives.ts';
+	import ClickRow from '../click-row.svelte';
+	import { get_primitives } from '../primitives.ts';
 
 	let {
 		commands,

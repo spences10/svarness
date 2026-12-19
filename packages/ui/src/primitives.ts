@@ -7,9 +7,9 @@ import {
 	type Snippet,
 } from 'svelte';
 
-export * from './data.ts';
+export * from './directives/data.ts';
 
-export * from './reply-parts.ts';
+export * from './reply/parts.ts';
 
 export { set_view_theme, view_theme } from './views.ts';
 

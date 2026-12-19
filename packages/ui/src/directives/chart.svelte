@@ -8,7 +8,7 @@
 		chart_rows,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import ChartPlot from './chart-plot.svelte';
+	import ChartPlot from '../chart-plot.svelte';
 
 	let {
 		node,

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
-	import CalloutBox from './callout-box.svelte';
-	import Markdown from './markdown.svelte';
-	import type { DirectiveProps } from './primitives.ts';
+	import CalloutBox from '../callout-box.svelte';
+	import Markdown from '../markdown.svelte';
+	import type { DirectiveProps } from '../primitives.ts';
 
 	let {
 		node,

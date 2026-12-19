@@ -7,7 +7,7 @@
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import { directive_data } from './data.ts';
-	import { get_primitives } from './primitives.ts';
+	import { get_primitives } from '../primitives.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =
 		$props();

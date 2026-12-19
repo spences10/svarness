@@ -68,7 +68,7 @@ trigger these hooks.
   closing it. The composer shows `Working…` and the elapsed time. Read
   paths appear only in the live session, not on resume.
 - Ctrl+O toggles the running command or the newest output. The
-  [terminal](../packages/ui/src/command-view.svelte) shows the last
+  [terminal](../packages/ui/src/commands/view.svelte) shows the last
   Inline diff lines.
   [Saved commands](../packages/history/src/transcript.ts) keep the
   last 16,384 UTF-16 code units.

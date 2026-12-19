@@ -6,9 +6,9 @@
 		type CodeColors,
 	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
-	import Markdown from './markdown.svelte';
-	import { get_primitives } from './primitives.ts';
-	import { display_reply, set_reply_parts } from './reply-parts.ts';
+	import Markdown from '../markdown.svelte';
+	import { get_primitives } from '../primitives.ts';
+	import { display_reply, set_reply_parts } from './parts.ts';
 
 	let {
 		message,

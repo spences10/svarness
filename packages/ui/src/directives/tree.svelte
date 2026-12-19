@@ -6,7 +6,7 @@
 		tree_entries,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import TreeList from './tree-list.svelte';
+	import TreeList from '../tree-list.svelte';
 
 	let {
 		node,

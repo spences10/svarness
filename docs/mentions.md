@@ -60,4 +60,4 @@ typed: press Esc to keep the text.
 Sources: [file discovery](../packages/local/src/mention-files.ts),
 [ranking](../packages/presentation/src/mention-search.ts),
 [paths](../packages/presentation/src/mentions.ts),
-[picker](../packages/ui/src/mention-picker.svelte).
+[picker](../packages/ui/src/mentions/picker.svelte).

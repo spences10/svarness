@@ -14,11 +14,11 @@
 		type CodeColors,
 		type SourceRow,
 	} from '@svarness/presentation';
-	import ClickRow from './click-row.svelte';
-	import Code from './code.svelte';
-	import LogText from './log-text.svelte';
-	import { get_primitives } from './primitives.ts';
-	import { reply_parts } from './reply-parts.ts';
+	import ClickRow from '../click-row.svelte';
+	import Code from '../code.svelte';
+	import LogText from '../log-text.svelte';
+	import { get_primitives } from '../primitives.ts';
+	import { reply_parts } from '../reply/parts.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();

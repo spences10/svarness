@@ -4,7 +4,7 @@
 		mention_parts,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import { get_primitives } from './primitives.ts';
+	import { get_primitives } from '../primitives.ts';
 
 	let {
 		draft,

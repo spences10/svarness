@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { DirectiveArgs } from '@svarness/directives';
 	import type { CodeColors } from '@svarness/presentation';
-	import { reply_parts } from './reply-parts.ts';
-	import WidgetBox from './widget-box.svelte';
+	import { reply_parts } from '../reply/parts.ts';
+	import WidgetBox from './box.svelte';
 
 	let { args, theme }: { args: DirectiveArgs; theme: CodeColors } =
 		$props();

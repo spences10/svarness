@@ -11,8 +11,8 @@
 		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
-	import MentionResults from './mention-results.svelte';
-	import { get_primitives } from './primitives.ts';
+	import MentionResults from './results.svelte';
+	import { get_primitives } from '../primitives.ts';
 
 	let {
 		mention,

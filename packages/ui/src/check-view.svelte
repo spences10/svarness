@@ -2,7 +2,7 @@
 	import type { ThemeColors } from '@svarness/presentation';
 	import CheckOutput from './check-output.svelte';
 	import { get_primitives } from './primitives.ts';
-	import { reply_parts } from './reply-parts.ts';
+	import { reply_parts } from './reply/parts.ts';
 
 	let { theme }: { theme: ThemeColors } = $props();
 

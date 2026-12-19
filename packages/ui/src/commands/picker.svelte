@@ -4,8 +4,8 @@
 		check_box,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import { get_primitives } from './primitives.ts';
-	import { opening_rows } from './reveal-rows.svelte.ts';
+	import { get_primitives } from '../primitives.ts';
+	import { opening_rows } from '../reveal-rows.svelte.ts';
 
 	let {
 		options,
