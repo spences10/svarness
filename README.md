@@ -68,6 +68,7 @@ git clone https://github.com/spences10/svarness.git
 cd svarness
 pnpm install --frozen-lockfile
 pnpm run start                # same flags, e.g. pnpm run start --demo
+pnpm run gallery              # preview terminal components, themes and widths offline
 ```
 
 ## Install extensions
