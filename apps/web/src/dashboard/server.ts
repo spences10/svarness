@@ -1,6 +1,5 @@
 import type {
 	ContextBreakdown,
-	DashboardContext,
 	ObservabilityReports,
 	TraceRawEvent,
 } from '@svarness/domain';
@@ -28,7 +27,6 @@ export type DashboardReaders = TraceServices & {
 	observability: ObservabilityReports;
 	event(session: string, id: number): TraceRawEvent | undefined;
 	search_events(session: string, query: string): number[];
-	info(session: string): DashboardContext | undefined;
 	context(): ContextBreakdown | undefined;
 };
 

@@ -2,6 +2,7 @@ import type { Conversation } from '@svarness/core';
 import type {
 	ObservabilityReports,
 	ObservabilitySession,
+	SessionTrace,
 } from '@svarness/domain';
 import { dashboard_context } from './context.ts';
 import { dashboard_response, dashboard_trace } from './response.ts';
@@ -91,13 +92,14 @@ function dashboard_readers(
 		event: (session: string, id: number) => log.event(session, id),
 		search_events: (session: string, query: string) =>
 			log.search_events(session, query),
-		info: (session: string) =>
+		info: (session: string, trace?: SessionTrace) =>
 			dashboard_context(
 				chat,
 				stores,
 				services.workspace,
 				current(),
 				session,
+				trace,
 			),
 		context: () => services.context_breakdown?.(),
 	};

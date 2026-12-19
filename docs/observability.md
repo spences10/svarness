@@ -343,8 +343,9 @@ On the Trace tab:
 
 Authenticated routes: `GET /api/trace?session=` and
 `GET /api/trace/span?session=&id=` (without `session`, the current
-one). The trace has no payloads; a span fetch returns one. A trace
-reads at most 5,000 events, newest kept. Sources:
-[trace.ts](../packages/observability/src/trace.ts),
+one). The trace has no event payloads; a span fetch returns one.
+`GET /api/trace?info` includes session context when available, using
+the same trace. A trace reads at most 5,000 events, newest kept.
+Sources: [trace.ts](../packages/observability/src/trace.ts),
 [trace.ts](../apps/web/src/routes/trace.ts),
 [trace-page.svelte](../apps/web/src/client/trace/page.svelte).

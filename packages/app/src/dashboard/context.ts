@@ -36,11 +36,16 @@ export function dashboard_context(
 	workspace: string,
 	id: string,
 	selected = id,
+	loaded?: SessionTrace,
 ): DashboardContext | undefined {
 	if (!observability) return;
 	const current = selected === id;
 	const live = current ? last_request(chat.messages) : undefined;
-	const trace = live ? undefined : observability.trace(selected);
+
+	const trace = live
+		? undefined
+		: (loaded ?? observability.trace(selected));
+
 	const root = current ? workspace : trace?.workspace;
 
 	if (!root) return;

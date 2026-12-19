@@ -58,6 +58,36 @@ test('/api/trace returns the current session, or the one asked for', async () =>
 	).toBe(400);
 });
 
+test('trace details use the same snapshot and optional session info can fail independently', async () => {
+	const saved = trace('saved');
+
+	const s = await open_dashboard({
+		trace: () => saved,
+		info(id, loaded) {
+			if (loaded !== saved) throw new Error('Missing snapshot');
+
+			return { workspace: '/w', title: id };
+		},
+	});
+
+	const response = await s.get('/api/trace?info&session=saved');
+	expect(await response.json()).toEqual({
+		...saved,
+		info: { workspace: '/w', title: 'saved' },
+	});
+
+	const broken = await open_dashboard({
+		trace: () => saved,
+		info() {
+			throw new Error('History unavailable');
+		},
+	});
+
+	expect(await (await broken.get('/api/trace?info')).json()).toEqual(
+		saved,
+	);
+});
+
 test('/api/trace/span returns one span with its record, and rejects bad ids', async () => {
 	const s = await open_dashboard({
 		trace_span: (_session, id) => (id === 7 ? detail : undefined),
