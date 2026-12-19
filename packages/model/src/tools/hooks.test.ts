@@ -1,21 +1,13 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
 import type {
 	HookedCall,
 	ReplyInput,
 	WorkspaceTools,
 } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { tool_call } from '../test/tool-reply.ts';
 import { run_call } from './dispatch.ts';
 
-const call = (
-	name: string,
-	args: ToolCall['arguments'],
-): ToolCall => ({
-	type: 'toolCall',
-	id: 'call-1',
-	name,
-	arguments: args,
-});
+const call = tool_call.bind(null, 'call-1');
 
 const tools = (read: string[]): WorkspaceTools => ({
 	read: async (path) => {

@@ -3,22 +3,10 @@ import type {
 	ObservabilityReports,
 	SessionsFilter,
 } from '@svarness/domain';
+import { empty_totals } from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
 import { open_dashboard } from '../dashboard/test.ts';
 import { observability_route } from './observability.ts';
-
-const empty_totals = {
-	cost_usd: 0,
-	sessions: 0,
-	turns: 0,
-	requests: 0,
-	tool_calls: 0,
-	tool_errors: 0,
-	error_rate: 0,
-	input_tokens: 0,
-	output_tokens: 0,
-	cache_read_tokens: 0,
-};
 
 function reports() {
 	const asked: {
@@ -32,7 +20,7 @@ function reports() {
 			asked.push({ view: 'overview', range });
 
 			return {
-				totals: empty_totals,
+				totals: empty_totals(),
 				days: [],
 				slowest_tools: [],
 				recent_sessions: [],
@@ -130,7 +118,7 @@ test('the server needs the token for every observability path', async () => {
 	).json();
 
 	expect(overview).toEqual({
-		totals: empty_totals,
+		totals: empty_totals(),
 		days: [],
 		slowest_tools: [],
 		recent_sessions: [],

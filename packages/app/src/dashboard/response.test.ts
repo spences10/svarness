@@ -1,5 +1,5 @@
 import { Conversation } from '@svarness/core';
-import type { RequestRecord } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import {
 	max_payload_chars,
 	observe_model,
@@ -10,7 +10,7 @@ import { test_stores } from '../test/stores.ts';
 
 const where = { workspace: '/w', session_id: 's' };
 
-const request: RequestRecord = {
+const request = request_record({
 	started_at: 5,
 	ended_at: 6,
 	provider: 'example',
@@ -18,10 +18,7 @@ const request: RequestRecord = {
 	stop_reason: 'stop',
 	input_tokens: 1,
 	output_tokens: 2,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd: 0,
-};
+});
 
 function fixture(requests = [request]) {
 	const stores = test_stores({

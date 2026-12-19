@@ -24,51 +24,18 @@ import { blocked_note } from './images/index.ts';
 import { create_live_model } from './index.ts';
 import { bind_model, consume_stream, replay } from './protocol.ts';
 import { default_role, save_role } from './role-file.ts';
+import {
+	assistant_message as answering,
+	model_info,
+	tool_call,
+	tool_reply,
+} from './test/tool-reply.ts';
 
-const model_info = {
-	api: 'openai-responses',
-	provider: 'openai',
-	id: 'test',
-} as const;
-
-const answer: AssistantMessage = {
-	role: 'assistant',
-	api: model_info.api,
-	provider: model_info.provider,
-	model: model_info.id,
-	content: [{ type: 'text', text: 'Hello!' }],
-	stopReason: 'stop',
-	timestamp: 0,
-	usage: {
-		input: 0,
-		output: 0,
-		cacheRead: 0,
-		cacheWrite: 0,
-		totalTokens: 0,
-		cost: {
-			input: 0,
-			output: 0,
-			cacheRead: 0,
-			cacheWrite: 0,
-			total: 0,
-		},
-	},
-};
-
+const answer = answering('Hello!');
 const signal = new AbortController().signal;
 const ignore = () => {};
 
-function tool_call(
-	id: string,
-	name: string,
-	args: ToolCall['arguments'],
-): ToolCall {
-	return { type: 'toolCall', id, name, arguments: args };
-}
-
-function asking(...calls: ToolCall[]): AssistantMessage {
-	return { ...answer, stopReason: 'toolUse', content: calls };
-}
+const asking = (...calls: ToolCall[]) => answering(calls);
 
 function fixture(): WorkspaceTools {
 	return {
@@ -91,23 +58,8 @@ const texts =
 		if (event.type === 'text') sink(event.delta);
 	};
 
-type Handlers = {
-	[T in ReplyEvent['type']]?: (
-		event: Extract<ReplyEvent, { type: T }>,
-	) => void;
-};
-
-const events_of = (handlers: Handlers) => (event: ReplyEvent) =>
-	(handlers[event.type] as ((e: ReplyEvent) => void) | undefined)?.(
-		event,
-	);
-
 function input(overrides: Partial<ReplyInput> = {}): ReplyInput {
 	return { messages: [], signal, on_event: ignore, ...overrides };
-}
-
-function answering(text: string): AssistantMessage {
-	return { ...answer, content: [{ type: 'text', text }] };
 }
 
 test('each reply takes one command snapshot for all its requests and the breakdown', async () => {
@@ -243,52 +195,46 @@ test('replays chat roles in order and delivers only text deltas before the answe
 });
 
 test('change tools are offered only with on_change, and route edits and writes to it', async () => {
-	const offered: string[][] = [];
+	const tools = fixture();
+	const without = await tool_reply('Hello!', { tools });
+	expect(without.requests[0].tools?.map((t) => t.name)).toEqual([
+		'read',
+		'list',
+		'codemode',
+	]);
 
-	const without = bind_model(async (build) => {
-		offered.push(build(model_info).tools?.map((t) => t.name) ?? []);
-
-		return answer;
-	}, fixture());
-
-	await without.reply(input());
-	expect(offered[0]).toEqual(['read', 'list', 'codemode']);
-
-	const requests: Context[] = [];
 	const changes: ChangeRequest[] = [];
-	const status: string[] = [];
 
-	const model = bind_model(async (build) => {
-		requests.push(build(model_info));
+	const {
+		requests,
+		events,
+		tool_results: results,
+	} = await tool_reply('Hello!', {
+		tools,
+		calls: [
+			tool_call('e', 'edit_file', {
+				path: 'a.ts',
+				old_text: 'x',
+				new_text: 'y',
+			}),
+			tool_call('w', 'write_file', { path: 'b.md', contents: '' }),
+			tool_call('d', 'write_file', { path: 'c.md', contents: 'z' }),
+		],
+		async on_change(request) {
+			changes.push(request);
 
-		if (requests.length === 1)
-			return asking(
-				tool_call('e', 'edit_file', {
-					path: 'a.ts',
-					old_text: 'x',
-					new_text: 'y',
-				}),
-				tool_call('w', 'write_file', { path: 'b.md', contents: '' }),
-				tool_call('d', 'write_file', { path: 'c.md', contents: 'z' }),
-			);
+			if (request.path === 'a.ts') return 'Updated a.ts.';
 
-		return answer;
-	}, fixture());
+			if (request.path === 'b.md') return 'Created b.md.';
 
-	await model.reply(
-		input({
-			on_event: events_of({ tool_start: (e) => status.push(e.name) }),
-			async on_change(request) {
-				changes.push(request);
+			return 'Writing c.md failed: disk full';
+		},
+	});
 
-				if (request.path === 'a.ts') return 'Updated a.ts.';
+	const status = events
+		.filter((e) => e.type === 'tool_start')
+		.map((e) => e.name);
 
-				if (request.path === 'b.md') return 'Created b.md.';
-
-				return 'Writing c.md failed: disk full';
-			},
-		}),
-	);
 	expect(requests[0].tools?.map((t) => t.name)).toEqual([
 		'read',
 		'list',
@@ -302,10 +248,6 @@ test('change tools are offered only with on_change, and route edits and writes t
 		{ path: 'c.md', contents: 'z' },
 	]);
 	expect(status).toEqual(['edit_file', 'write_file', 'write_file']);
-
-	const results = requests[1].messages.filter(
-		(m) => m.role === 'toolResult',
-	);
 
 	expect(
 		results.map((m) => [
@@ -322,7 +264,6 @@ test('change tools are offered only with on_change, and route edits and writes t
 
 test('invalid change arguments become error results without calling on_change', async () => {
 	let calls = 0;
-	const requests: Context[] = [];
 
 	const cases = [
 		tool_call('1', 'edit_file', { path: 'a', old_text: 'x' }),
@@ -343,26 +284,16 @@ test('invalid change arguments become error results without calling on_change', 
 		},
 	];
 
-	const model = bind_model(async (build) => {
-		requests.push(build(model_info));
+	const { tool_results: results } = await tool_reply('Hello!', {
+		calls: cases,
+		async on_change() {
+			calls++;
 
-		return requests.length === 1 ? asking(...cases) : answer;
+			return 'Created a.';
+		},
 	});
 
-	await model.reply(
-		input({
-			async on_change() {
-				calls++;
-
-				return 'Created a.';
-			},
-		}),
-	);
 	expect(calls).toBe(0);
-
-	const results = requests[1].messages.filter(
-		(m) => m.role === 'toolResult',
-	);
 
 	expect(results.map((m) => [m.toolCallId, m.isError])).toEqual(
 		cases.map((c) => [c.id, true]),
@@ -371,19 +302,13 @@ test('invalid change arguments become error results without calling on_change', 
 });
 
 test('change tool calls without on_change are not executed', async () => {
-	const requests: Context[] = [];
+	const { requests } = await tool_reply('Hello!', {
+		tools: fixture(),
+		calls: [
+			tool_call('1', 'write_file', { path: 'a', contents: '' }),
+		],
+	});
 
-	const model = bind_model(async (build) => {
-		requests.push(build(model_info));
-
-		return requests.length === 1
-			? asking(
-					tool_call('1', 'write_file', { path: 'a', contents: '' }),
-				)
-			: answer;
-	}, fixture());
-
-	await model.reply(input());
 	expect(requests[1].messages.at(-1)).toMatchObject({
 		role: 'toolResult',
 		isError: true,
@@ -433,18 +358,13 @@ test('does not expose transport exceptions and preserves aborts before or during
 	const controller = new AbortController();
 
 	async function* events(): AsyncGenerator<AssistantMessageEvent> {
-		yield {
-			type: 'text_delta',
-			delta: 'first',
-			partial: answer,
-			contentIndex: 0,
-		};
-		yield {
-			type: 'text_delta',
-			delta: 'late',
-			partial: answer,
-			contentIndex: 0,
-		};
+		for (const delta of ['first', 'late'])
+			yield {
+				type: 'text_delta',
+				delta,
+				partial: answer,
+				contentIndex: 0,
+			};
 	}
 
 	const interrupted = bind_model(async (_, request_signal, on_text) =>
@@ -565,17 +485,17 @@ for (const info of [
 						text: 'Summarise the README and count its lines.',
 					},
 				],
-				on_event: events_of({
-					text: (e) => output.push(e.delta),
-					tool_start: (e) => status.push(e.name),
-					tool_end: (e) => {
-						if (e.name === 'codemode')
-							expect(e.detail).toMatchObject({
-								script: code,
-								output: '2',
-							});
-					},
-				}),
+				on_event(e) {
+					if (e.type === 'text') output.push(e.delta);
+
+					if (e.type === 'tool_start') status.push(e.name);
+
+					if (e.type === 'tool_end' && e.name === 'codemode')
+						expect(e.detail).toMatchObject({
+							script: code,
+							output: '2',
+						});
+				},
 			}),
 		);
 		expect(status).toEqual(['list', 'read', 'codemode']);
@@ -766,11 +686,6 @@ test('cancellation during a tool prevents remaining tools and another provider r
 });
 
 test('emits request and tool records with usage and sizes, contents only in the tool detail', async () => {
-	const records: Extract<
-		ReplyEvent,
-		{ type: 'request' | 'tool_end' }
-	>[] = [];
-
 	const usage = {
 		...answer.usage,
 		input: 120,
@@ -780,32 +695,23 @@ test('emits request and tool records with usage and sizes, contents only in the 
 		cost: { ...answer.usage.cost, total: 0.5 },
 	};
 
-	let n = 0;
+	const { events } = await tool_reply('done secret-answer', {
+		tools: fixture(),
+		usage,
+		calls: [
+			tool_call('t1', 'read', { path: 'README.md' }),
+			tool_call('t2', 'read', { path: 'missing' }),
+		],
+	});
 
-	const model = bind_model(async () => {
-		if (n++ === 0)
-			return {
-				...asking(
-					tool_call('t1', 'read', { path: 'README.md' }),
-					tool_call('t2', 'read', { path: 'missing' }),
-				),
-				usage,
-			};
+	const reads = events
+		.filter((e) => e.type === 'read')
+		.map((e) => [e.path, e.failed]);
 
-		return { ...answering('done secret-answer'), usage };
-	}, fixture());
-
-	const reads: [string, boolean][] = [];
-	await model.reply(
-		input({
-			on_event: (e) => {
-				if (e.type === 'read') reads.push([e.path, e.failed]);
-
-				if (e.type === 'request' || e.type === 'tool_end')
-					records.push(e);
-			},
-		}),
+	const records = events.filter(
+		(e) => e.type === 'request' || e.type === 'tool_end',
 	);
+
 	expect(reads).toEqual([
 		['README.md', false],
 		['missing', true],
@@ -934,30 +840,16 @@ function memory_context() {
 	};
 }
 
-async function run_with(
+function run_with(
 	calls: ToolCall[],
 	context: ContextStore | undefined,
 	codemode = async () => 'X'.repeat(40_000),
 ) {
-	const requests: Context[] = [];
-
-	const model = bind_model(
-		async (build) => {
-			requests.push(build(model_info));
-
-			return requests.length === 1 ? asking(...calls) : answer;
-		},
-		{ ...fixture(), codemode },
-	);
-
-	await model.reply(input({ context }));
-
-	return {
-		requests,
-		results: requests[1].messages.filter(
-			(m) => m.role === 'toolResult',
-		),
-	};
+	return tool_reply('Hello!', {
+		calls,
+		context,
+		tools: { ...fixture(), codemode },
+	});
 }
 
 test('context tools are offered only when a context store is present', async () => {
@@ -984,7 +876,7 @@ test('context tools are offered only when a context store is present', async () 
 test('a large script result is stored and answered with a receipt and a 2 KiB preview', async () => {
 	const { store, captured } = memory_context();
 
-	const { results } = await run_with(
+	const { tool_results: results } = await run_with(
 		[tool_call('1', 'codemode', { code: 'return data' })],
 		store,
 	);
@@ -1006,7 +898,7 @@ test('a large script result is stored and answered with a receipt and a 2 KiB pr
 });
 
 test('without a context store a large script result keeps its status, start and end', async () => {
-	const { results } = await run_with(
+	const { tool_results: results } = await run_with(
 		[tool_call('1', 'codemode', { code: 'return data' })],
 		undefined,
 		async () => `first${'X'.repeat(40_000)}last`,
@@ -1044,7 +936,7 @@ test('context_search and context_get validate strictly and return bounded output
 		tool_call('11', 'context_get', { id: 'missing' }),
 	];
 
-	const { results } = await run_with(calls, store);
+	const { tool_results: results } = await run_with(calls, store);
 
 	const text = (i: number) =>
 		(results[i].content[0] as { text: string }).text;
@@ -1066,7 +958,7 @@ test('context_search and context_get validate strictly and return bounded output
 });
 
 test('context tool calls without a context store are not executed', async () => {
-	const { results } = await run_with(
+	const { tool_results: results } = await run_with(
 		[tool_call('1', 'context_get', { id: 'src1' })],
 		undefined,
 	);
@@ -1075,28 +967,22 @@ test('context tool calls without a context store are not executed', async () => 
 });
 
 test('tool_start precedes tool_end for each call and carries its id', async () => {
+	const { events } = await tool_reply('done', {
+		calls: [tool_call('t1', 'read', { path: 'README.md' })],
+		tools: fixture(),
+	});
+
 	const seen: string[] = [];
-	let n = 0;
 
-	const model = bind_model(async () => {
-		if (n++ === 0)
-			return asking(tool_call('t1', 'read', { path: 'README.md' }));
+	for (const e of events) {
+		if (e.type === 'tool_start')
+			seen.push(`start ${e.call_id} ${e.name}`);
 
-		return answering('done');
-	}, fixture());
+		if (e.type === 'tool_end') seen.push(`end ${e.call_id}`);
 
-	await model.reply(
-		input({
-			on_event: (e) => {
-				if (e.type === 'tool_start')
-					seen.push(`start ${e.call_id} ${e.name}`);
+		if (e.type === 'request') seen.push('request');
+	}
 
-				if (e.type === 'tool_end') seen.push(`end ${e.call_id}`);
-
-				if (e.type === 'request') seen.push('request');
-			},
-		}),
-	);
 	expect(seen).toEqual([
 		'request',
 		'start t1 read',
@@ -1105,41 +991,38 @@ test('tool_start precedes tool_end for each call and carries its id', async () =
 	]);
 });
 
+const image = {
+	name: 'a.png',
+	mime: 'image/png',
+	data: 'A',
+	bytes: 1,
+};
+
+const text_only = { ...model_info, input: ['text'] };
+
 test('user images become image content, and omitted ones a text note', async () => {
-	let request: Context | undefined;
-
-	const model = bind_model(async (build) => {
-		request = build(model_info);
-
-		return answer;
+	const {
+		requests: [request],
+	} = await tool_reply('Hello!', {
+		messages: [
+			{
+				role: 'user',
+				text: 'look [Image #1] [Image #2]',
+				images: [
+					{ ...image, data: 'AAAA', bytes: 3 },
+					{
+						...image,
+						name: 'old.png',
+						data: '',
+						bytes: 9,
+						omitted: true,
+					},
+				],
+			},
+		],
 	});
 
-	await model.reply(
-		input({
-			messages: [
-				{
-					role: 'user',
-					text: 'look [Image #1] [Image #2]',
-					images: [
-						{
-							name: 'a.png',
-							mime: 'image/png',
-							data: 'AAAA',
-							bytes: 3,
-						},
-						{
-							name: 'old.png',
-							mime: 'image/png',
-							data: '',
-							bytes: 9,
-							omitted: true,
-						},
-					],
-				},
-			],
-		}),
-	);
-	expect(request?.messages[0].content).toEqual([
+	expect(request.messages[0].content).toEqual([
 		{
 			type: 'text',
 			text: 'look [Image #1] [Image #2]\n[image omitted: old.png]',
@@ -1149,65 +1032,31 @@ test('user images become image content, and omitted ones a text note', async () 
 });
 
 test('a model that takes no image input gives a clear error', async () => {
-	const model = bind_model(async (build) => {
-		build({ ...model_info, input: ['text'] } as typeof model_info);
-
-		return answer;
-	});
-
 	await rejects(
-		model.reply(
-			input({
-				messages: [
-					{
-						role: 'user',
-						text: 'x',
-						images: [
-							{
-								name: 'a.png',
-								mime: 'image/png',
-								data: 'A',
-								bytes: 1,
-							},
-						],
-					},
-				],
-			}),
-		),
+		tool_reply('Hello!', {
+			model: text_only,
+			messages: [{ role: 'user', text: 'x', images: [image] }],
+		}),
 		/does not accept images/,
 	);
 });
 
 test('blocked images are not sent, even to a model that takes none', async () => {
-	let request: Context | undefined;
-
-	const model = bind_model(
-		async (build) => {
-			request = build({
-				...model_info,
-				input: ['text'],
-			} as typeof model_info);
-
-			return answer;
+	const {
+		requests: [request],
+	} = await tool_reply('Hello!', {
+		model: text_only,
+		tools: {
+			...fixture(),
+			images: () => ({ block: true, resize: false }),
 		},
-		{ ...fixture(), images: () => ({ block: true, resize: false }) },
-	);
+		messages: [
+			{ role: 'user', text: 'look [Image #1]', images: [image] },
+		],
+	});
 
-	await model.reply(
-		input({
-			messages: [
-				{
-					role: 'user',
-					text: 'look [Image #1]',
-					images: [
-						{ name: 'a.png', mime: 'image/png', data: 'A', bytes: 1 },
-					],
-				},
-			],
-		}),
-	);
-	expect(JSON.stringify(request?.messages)).not.toContain('"image"');
-	expect(JSON.stringify(request?.messages)).toContain(blocked_note);
+	expect(JSON.stringify(request.messages)).not.toContain('"image"');
+	expect(JSON.stringify(request.messages)).toContain(blocked_note);
 });
 
 test('thinking deltas go to on_thinking, not the reply text, and hops are separated by a blank line', async () => {
@@ -1262,17 +1111,14 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 });
 
 test('change tool descriptions say nothing of review, rules or policy files', async () => {
-	let request: Context | undefined;
+	const {
+		requests: [request],
+	} = await tool_reply('Hello!', {
+		tools: fixture(),
+		on_change: async () => 'Updated a.',
+	});
 
-	const model = bind_model(async (build) => {
-		request = build(model_info);
-
-		return answer;
-	}, fixture());
-
-	await model.reply(input({ on_change: async () => 'Updated a.' }));
-
-	const described = request!.tools!.filter(
+	const described = request.tools!.filter(
 		(t) => t.name === 'edit_file' || t.name === 'write_file',
 	);
 
@@ -1282,7 +1128,7 @@ test('change tool descriptions say nothing of review, rules or policy files', as
 		expect(description).not.toMatch(
 			/review|approv|edit mode|policy|rule|guardrails/i,
 		);
-	expect(request!.systemPrompt).not.toMatch(
+	expect(request.systemPrompt).not.toMatch(
 		/declined|guardrails|REDACTED|coding rule/,
 	);
 });
@@ -1475,26 +1321,15 @@ test('Send now continues unfinished work with the completed tool results and the
 });
 
 test('a steering message joins the turn after the tool results, before the next request', async () => {
-	const requests: Context[] = [];
 	let steered = 0;
 
-	const model = bind_model(async (build) => {
-		requests.push(build(model_info));
-
-		return requests.length === 1
-			? asking(tool_call('r', 'read', { path: 'README.md' }))
-			: answer;
-	}, fixture());
-
-	await model.reply(
-		input({
-			messages: [{ role: 'user', text: 'Look around' }],
-			steer: () =>
-				steered++
-					? []
-					: [{ text: 'Check the tests too', images: [] }],
-		}),
-	);
+	const { requests } = await tool_reply('Hello!', {
+		tools: fixture(),
+		calls: [tool_call('r', 'read', { path: 'README.md' })],
+		messages: [{ role: 'user', text: 'Look around' }],
+		steer: () =>
+			steered++ ? [] : [{ text: 'Check the tests too', images: [] }],
+	});
 
 	expect(requests).toHaveLength(2);
 	expect(requests[0].messages.map((m) => m.role)).toEqual(['user']);

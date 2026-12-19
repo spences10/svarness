@@ -1,4 +1,5 @@
-import type { ChatMessage, RequestRecord } from '@svarness/domain';
+import type { ChatMessage } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import { redact_text } from '@svarness/local';
 import { expect, test } from 'vite-plus/test';
 import { dashboard_context } from './context.ts';
@@ -8,7 +9,7 @@ import { test_stores } from '../test/stores.ts';
 const secret = 'unique-credential-value';
 const saved = { workspace: '/another', session_id: 'older' };
 
-const request: RequestRecord = {
+const request = request_record({
 	provider: 'example',
 	model: 'model-a',
 	started_at: 100,
@@ -18,8 +19,7 @@ const request: RequestRecord = {
 	cache_write_tokens: 50,
 	output_tokens: 700,
 	context_window: 1_000,
-	cost_usd: 0,
-};
+});
 
 function fixture() {
 	const stores = test_stores({

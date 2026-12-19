@@ -1,23 +1,21 @@
 import type {
 	ChatMessage,
 	ChatModel,
-	RequestRecord,
 	SideRequest,
 } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import { until } from '@svarness/test-support';
 import { describe, expect, test } from 'vite-plus/test';
 import { Conversation } from './conversation.svelte.ts';
 import { SideRequests } from './side-requests.ts';
 
-const record: RequestRecord = {
+const record = request_record({
 	started_at: 1,
 	ended_at: 2,
 	input_tokens: 10,
 	output_tokens: 2,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
 	cost_usd: 0.001,
-};
+});
 
 const exchange: ChatMessage[] = [
 	{ role: 'user', text: 'why is it slow' },

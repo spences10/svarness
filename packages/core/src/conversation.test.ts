@@ -4,6 +4,7 @@ import type {
 	ContextStore,
 	ReplyInput,
 } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import { rejects } from 'node:assert/strict';
 import { expect, test, vi } from 'vite-plus/test';
 import {
@@ -227,15 +228,12 @@ test('restore replaces the transcript only when idle', async () => {
 });
 
 test('attaches telemetry to the assistant message, keeps it out of the transcript, and drops late records', async () => {
-	const request = {
+	const request = request_record({
 		started_at: 1,
 		ended_at: 2,
 		input_tokens: 3,
 		output_tokens: 4,
-		cache_read_tokens: 0,
-		cache_write_tokens: 0,
-		cost_usd: 0,
-	};
+	});
 
 	const tool = {
 		call_id: 'c',
