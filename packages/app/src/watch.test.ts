@@ -1,31 +1,13 @@
 import { Conversation } from '@svarness/core';
-import type {
-	WidgetSource,
-	WidgetSourceInfo,
-} from '@svarness/domain';
+import type { WidgetSource } from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { run_command } from './commands/run.ts';
 import { Settings } from './settings/settings.svelte.ts';
+import { watch_sources as sources } from './test/watch-sources.ts';
 import { create_usage_source } from './usage-source.svelte.ts';
 import { parse_watch } from './watch-completion.ts';
-
-const sources: WidgetSourceInfo[] = [
-	{
-		name: 'file',
-		description: '',
-		args: {
-			path: { type: 'string', required: true, description: '' },
-		},
-	},
-	{
-		name: 'usage',
-		description: '',
-		args: { scope: { type: 'string', description: '' } },
-	},
-	{ name: 'git_status', description: '', args: {} },
-];
 
 test('/watch arguments take key=value, quoted values and a positional first required argument', () => {
 	expect(parse_watch('file greet.ts', sources)).toEqual({

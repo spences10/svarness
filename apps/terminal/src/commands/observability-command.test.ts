@@ -13,6 +13,7 @@ import { string_width } from '@svarness/app/string-width';
 import { open_test_session } from '@svarness/app/test/session';
 import type { ReplyEvent } from '@svarness/domain';
 import { open_observability } from '@svarness/observability';
+import { tool } from '@svarness/observability/testing';
 import {
 	notice_parts,
 	notice_text,
@@ -34,23 +35,6 @@ function store() {
 
 	return open_observability(db, { redact: (text) => text });
 }
-
-const tool = (
-	name: string,
-	ended_at: number,
-	duration: number,
-	error?: string,
-	label?: string,
-): ReplyEvent => ({
-	type: 'tool_end',
-	call_id: `${name}-${ended_at}`,
-	name,
-	started_at: ended_at - duration,
-	ended_at,
-	is_error: !!error,
-	result_bytes: 1,
-	detail: { arguments: '{}', output: error ?? 'ok', label },
-});
 
 const request = (ended_at: number): ReplyEvent => ({
 	type: 'request',

@@ -1,27 +1,11 @@
-import type { WidgetSourceInfo } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { watch_sources as sources } from './test/watch-sources.ts';
 import {
 	apply_completion,
 	find_source,
 	parse_watch,
 	watch_completion,
 } from './watch-completion.ts';
-
-const sources: WidgetSourceInfo[] = [
-	{
-		name: 'file',
-		description: '',
-		args: {
-			path: { type: 'string', required: true, description: '' },
-		},
-	},
-	{
-		name: 'usage',
-		description: '',
-		args: { scope: { type: 'string', description: '' } },
-	},
-	{ name: 'git_status', description: '', args: {} },
-];
 
 test('/watch takes a unique name prefix or an alias for a source', () => {
 	expect(parse_watch('git', sources)).toEqual({

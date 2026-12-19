@@ -1,28 +1,14 @@
-import { expect, test } from 'vite-plus/test';
 import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { load_cases, type EvalCase } from './cases.ts';
+import { expect, test } from 'vite-plus/test';
+import type { EvalCase } from './cases.ts';
 import { run_all, run_attempt } from './run.ts';
 import { scripted_source, type ScriptStep } from './scripted.ts';
 import { done, solutions, writes } from './solutions.ts';
+import { named, shipped_cases } from './test/cases.ts';
 
-const cases = [
-	...(await load_cases(
-		join(import.meta.dirname, '..', 'cases', 'tuning'),
-	)),
-	...(await load_cases(
-		join(import.meta.dirname, '..', 'cases', 'held-out'),
-	)),
-];
-
-function named(name: string): EvalCase {
-	const found = cases.find((item) => item.name === name);
-
-	if (!found) throw new Error(`No case ${name}`);
-
-	return found;
-}
+const cases = shipped_cases();
 
 function solution(name: string) {
 	const steps = solutions.get(name);

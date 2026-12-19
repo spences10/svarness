@@ -1,25 +1,10 @@
-import { expect, test } from 'vite-plus/test';
-import { join } from 'node:path';
 import * as v from 'valibot';
-import { load_cases, type EvalCase } from './cases.ts';
+import { expect, test } from 'vite-plus/test';
+import type { EvalCase } from './cases.ts';
 import { run_attempt } from './run.ts';
 import { scripted_source, type ScriptStep } from './scripted.ts';
 import { done, solutions, writes } from './solutions.ts';
-
-const cases_dir = join(import.meta.dirname, '..', 'cases');
-
-const cases = [
-	...(await load_cases(join(cases_dir, 'tuning'))),
-	...(await load_cases(join(cases_dir, 'held-out'))),
-];
-
-function named(name: string): EvalCase {
-	const found = cases.find((item) => item.name === name);
-
-	if (!found) throw new Error(`No case ${name}`);
-
-	return found;
-}
+import { named } from './test/cases.ts';
 
 async function outcomes(
 	eval_case: EvalCase,
