@@ -1,8 +1,8 @@
 import { until } from '@svarness/test-support';
-import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+import { beforeEach, expect, test } from 'vite-plus/test';
 import {
 	command_env,
 	create_command_runner,
@@ -14,11 +14,8 @@ let root: string;
 
 beforeEach(async () => {
 	root = await mkdtemp(join(tmpdir(), 'svarness-shell-'));
-	await mkdir(join(root, 'src'));
-});
 
-afterEach(async () => {
-	await rm(root, { recursive: true, force: true });
+	return () => rm(root, { recursive: true, force: true });
 });
 
 const alive = (pid: number) => {
@@ -69,41 +66,27 @@ test('streams output as it arrives', async () => {
 	expect(seen.length).toBeGreaterThan(1);
 });
 
-test('a timeout stops the whole process group', async () => {
-	const pids: number[] = [];
+test.each(['timeout', 'abort'])(
+	'%s stops the whole process group',
+	async (mode) => {
+		const controller = new AbortController();
 
-	const result = await run(
-		'sleep 30 & echo $!; wait',
-		300,
-		undefined,
-		(t) => pids.push(Number(t.trim())),
-	);
+		const result = await run(
+			'sleep 30 & echo $!; wait',
+			mode === 'timeout' ? 300 : 30_000,
+			controller.signal,
+			() => {
+				if (mode === 'abort') controller.abort();
+			},
+		);
 
-	expect(result.timed_out).toBe(true);
-	expect(result.exit_code).toBeNull();
-	await until(() => !alive(pids[0]));
-});
-
-test('aborting stops the whole process group', async () => {
-	const controller = new AbortController();
-	const pids: number[] = [];
-
-	const pending = run(
-		'sleep 30 & echo $!; wait',
-		30_000,
-		controller.signal,
-		(t) => {
-			pids.push(Number(t.trim()));
-			controller.abort();
-		},
-	);
-
-	const result = await pending;
-
-	expect(result.timed_out).toBe(false);
-	expect(result.exit_code).toBeNull();
-	await until(() => !alive(pids[0]));
-});
+		const pid = Number(result.output);
+		expect(pid).toBeGreaterThan(1);
+		expect(result.timed_out).toBe(mode === 'timeout');
+		expect(result.exit_code).toBeNull();
+		await until(() => !alive(pid));
+	},
+);
 
 test('a quiet background job survives shell exit without holding the result open', async () => {
 	const result = await run('sleep 30 & echo $!');
@@ -149,7 +132,7 @@ test('the complete output survives in a private file when the tail is clipped', 
 	}
 });
 
-test('the shell inherits credentials and pager settings unless explicitly hidden', async () => {
+test('the runner inherits credentials and pager settings and follows edits to the hidden list', async () => {
 	const env = {
 		EXAMPLE_API_KEY: 'synthetic',
 		PARITY_TOKEN: 'fixture',
@@ -157,45 +140,32 @@ test('the shell inherits credentials and pager settings unless explicitly hidden
 		PAGER: 'less',
 	};
 
-	const runner = create_command_runner({ cwd: root, env });
+	const options = {
+		timeout_ms: 5000,
+		signal: new AbortController().signal,
+		on_output: () => {},
+	};
 
-	const result = await runner.run(
-		'echo "$EXAMPLE_API_KEY:$PARITY_TOKEN:$PAGER"',
-		{
-			signal: new AbortController().signal,
-			on_output: () => {},
-		},
-	);
+	const inherited = await create_command_runner({
+		cwd: root,
+		env,
+	}).run('echo "$EXAMPLE_API_KEY:$PARITY_TOKEN:$PAGER"', options);
 
-	expect(result.output).toBe('synthetic:fixture:less\n');
-	expect(command_env(env, ['ssh_*', '*KEY', '*TOKEN*'])).toEqual({
-		PAGER: 'less',
-	});
-});
-
-test('the runner hides variables from the command and follows an edited list', async () => {
-	let hidden = ['*TOKEN*'];
+	expect(inherited.output).toBe('synthetic:fixture:less\n');
+	let hidden = ['ssh_*', '*KEY', '*TOKEN*'];
+	expect(command_env(env, hidden)).toEqual({ PAGER: 'less' });
 
 	const runner = create_command_runner({
 		cwd: root,
-		env: {
-			PATH: process.env.PATH,
-			MY_TOKEN: 'secret',
-			OTHER: 'shown',
-		},
+		env,
 		hidden_env: () => hidden,
 	});
 
-	const env = () =>
-		runner.run('env', {
-			timeout_ms: 5000,
-			signal: new AbortController().signal,
-			on_output: () => {},
-		});
-
-	expect((await env()).output).not.toContain('secret');
-	expect((await env()).output).toContain('OTHER=shown');
-	hidden = ['OTHER'];
-	expect((await env()).output).toContain('MY_TOKEN=secret');
-	expect((await env()).output).not.toContain('OTHER=shown');
+	const filtered = await runner.run('env', options);
+	expect(filtered.output).not.toContain('fixture');
+	expect(filtered.output).toContain('PAGER=less');
+	hidden = ['PAGER'];
+	const updated = await runner.run('env', options);
+	expect(updated.output).toContain('PARITY_TOKEN=fixture');
+	expect(updated.output).not.toContain('PAGER=less');
 });
