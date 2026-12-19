@@ -48,10 +48,14 @@ export type SettingsRow =
 export type TextRow = Extract<SettingsRow, { kind: 'text' }>;
 
 function is_extension(row: SettingsRow) {
-	return row.kind === 'extension' || 'save' in row;
+	return (
+		row.kind === 'extension' || row.kind === 'group' || 'save' in row
+	);
 }
 
 export type SettingsSection = string | undefined;
+
+const sections = [...settings_sections, extensions_section];
 
 const widest_label = Math.max(
 	...fields.map((f) => f.label.length),
@@ -116,11 +120,13 @@ export function settings_rows(
 
 		const groups = Array.from(extensions.groups.values());
 
+		if (!search) return [...general, ...extensions.rows, ...groups];
+
 		return [
 			...general,
 			...groups,
 			...extensions.rows,
-			...(search ? groups.flatMap((group) => group.fields) : []),
+			...groups.flatMap((group) => group.fields),
 		];
 	})();
 
@@ -136,7 +142,6 @@ export function settings_rows(
 			return false;
 
 		if (
-			f.kind === 'group' ||
 			f.kind === 'heading' ||
 			f.kind === 'toggle' ||
 			f.kind === 'file'
@@ -155,16 +160,16 @@ function with_headings(
 	rows: SettingsRow[],
 	settings: Settings,
 ): SettingsRow[] {
-	const sections = [...settings_sections, extensions_section];
-
 	return sections.flatMap<SettingsRow>((s) => {
 		const own =
 			s.id === 'extensions'
-				? rows.filter(is_extension)
+				? Array.from(
+						Map.groupBy(
+							rows.filter(is_extension),
+							(row) => row.id,
+						).values(),
+					).flat()
 				: s.keys.flatMap((key) => rows.filter((r) => r.key === key));
-
-		if (s.id === 'groups')
-			own.push(...rows.filter((r) => r.kind === 'group'));
 
 		if (!own.length) return [];
 		const folded = settings.folds.has(s.id);

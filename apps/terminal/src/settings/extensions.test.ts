@@ -216,13 +216,18 @@ test.each([48, 120])(
 		const store = settings_store();
 		const settings = new Settings(store);
 		settings.extensions.add(file, 'Notes', file);
+		settings.extensions.add(other, 'Other', other);
 		const found = registry(settings);
 		let book!: ReturnType<typeof notebook>;
 		await found.register((api) => {
 			book = notebook(api);
 		}, file);
 		const { keys, frame } = await open_extensions(settings, width);
-		expect(await frame('› ▾ Extensions')).not.toContain('Note mode');
+		const open = await frame('Other');
+		expect(open).toMatch(
+			/▾ Extensions.*\n.*Notes +On.*\n.*Notebook +Open ›.*\n.*Other +On/,
+		);
+		expect(open).not.toContain('Note mode');
 		await keys.typeText('notebook');
 		await frame('› Notebook');
 		keys.pressEnter();

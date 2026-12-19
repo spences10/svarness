@@ -172,9 +172,9 @@ copied there first. `svarness eval --db` follows the same order when
 it is not given. Settings are global except the
 [session model selection](providers.md); history is per workspace.
 
-- Retention: by default no session is ever deleted. F2 settings,
-  Storage, hold two limits, `session_days` and `undo_days`, counted in
-  days since a session was last saved. At startup
+- Retention: by default no session is ever deleted. F2 → Data and
+  retention has two session limits, `session_days` and `undo_days`,
+  counted in days since a session was last saved. At startup
   ([packages/app/src/storage.ts](../packages/app/src/storage.ts)): a
   session past `session_days` is deleted with its agents, turns,
   messages and its usage rows (requests, tool calls, commands, side

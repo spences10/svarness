@@ -91,7 +91,7 @@
 {:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}
 	<text
 		fg={active ? theme.text : theme.muted}
-		content={f.kind === 'action' ? 'Enter' : '›'}
+		content={f.kind === 'action' ? 'Enter' : 'Open ›'}
 	></text>
 {:else if active && f.key === 'badge_style'}
 	{@const preview = status_badge(

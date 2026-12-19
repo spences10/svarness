@@ -242,7 +242,7 @@ fails the held events are dropped and the reply goes on.
 
 At startup, events older than the **Keep events for** setting (14 days
 by default) are deleted, then all but the newest **Most events kept**
-(100,000 by default); see [settings](settings.md#observability-log).
+(100,000 by default); see [settings](settings.md#data-and-retention).
 No limit for days skips the age step. The defaults are
 `retention_days` and `retention_events` in
 [index.ts](../packages/observability/src/index.ts); the terminal

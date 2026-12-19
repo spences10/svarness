@@ -234,9 +234,8 @@ set in the project `mcp.json` if its server or override loaded,
 otherwise in the user file. Skipped entries are left alone. On is the
 default, so a full entry loses the key; an override keeps it. Other
 content is kept and the file keeps its indentation. The MCP servers
-row in F2 → Extension settings does the same: it lists each server
-with its state and tool count, and Enter or Left / Right turns it on
-or off.
+row in F2 → Extensions does the same: it lists each server with its
+state and tool count, and Enter or Left / Right turns it on or off.
 
 ## Not supported yet
 

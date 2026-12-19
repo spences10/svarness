@@ -74,9 +74,8 @@ itself runs on your machine.
 
 ## Settings
 
-Open F2 → [Extension settings](settings.md#extension-settings) →
-Sandbox. The Sandboxes extension provides this panel. Esc returns to
-F2.
+Open F2 → [Extensions](settings.md#extensions) → Sandbox. The
+Sandboxes extension provides this panel. Esc returns to F2.
 
 - **Sandbox providers**: ids agents may use, comma-separated. Empty:
   every provider with a stored key. An id that is not a provider is

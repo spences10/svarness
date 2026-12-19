@@ -6,18 +6,18 @@ description: The settings panel, its fields and the theme selector.
 # Settings
 
 F2 or `/settings` opens the panel. Rows sit under section headings:
-Model, Approvals, Turns and queue, Context and compaction, Requests
-and caching, Observability log, Storage, Shell, Extension settings,
-Appearance and [Extensions](#extensions). Up / Down move, Left / Right
-change a choice, Enter edits text, Esc closes. The sections start
-folded, and one is open at a time: on a heading, Enter or Left / Right
-folds or unfolds its section, unfolding one folds the one that was
-open, and PageUp / PageDown jump to the previous or next heading; a
-click on a heading folds it too. The rows of a section come and go a
-row at a time. The open section stays open until the app exits. Typing
-filters rows by label across folded sections and extension groups,
-without headings (Space types a space; Esc clears the filter first).
-Choices save immediately. Fields:
+Model, Trust and permissions, Turns and queue, Context and compaction,
+Requests and caching, Data and retention, Appearance and
+[Extensions](#extensions). Up / Down move, Left / Right change a
+choice, Enter edits text, Esc closes. The sections start folded, and
+one is open at a time: on a heading, Enter or Left / Right folds or
+unfolds its section, unfolding one folds the one that was open, and
+PageUp / PageDown jump to the previous or next heading; a click on a
+heading folds it too. The rows of a section come and go a row at a
+time. The open section stays open until the app exits. Typing filters
+rows by label across folded sections and extension groups, without
+headings (Space types a space; Esc clears the filter first). Choices
+save immediately. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -53,11 +53,12 @@ unset.
 | Thinking    | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
 | Codex speed | Standard, Fast                                   | Standard     | OpenAI Codex only                                                                      |
 
-### Approvals
+### Trust and permissions
 
-| Setting       | Values             | Default | Notes                                                                            |
-| ------------- | ------------------ | ------- | -------------------------------------------------------------------------------- |
-| Project trust | Ask, Always, Never | Ask     | Whether the folder may load extensions. A saved [trust](trust.md) decision wins. |
+| Setting         | Values                      | Default | Notes                                                                            |
+| --------------- | --------------------------- | ------- | -------------------------------------------------------------------------------- |
+| Project trust   | Ask, Always, Never          | Ask     | Whether the folder may load extensions. A saved [trust](trust.md) decision wins. |
+| Hidden env vars | name globs, comma separated | none    | Matching variables are omitted from local commands (shell)                       |
 
 ### Turns and queue
 
@@ -97,33 +98,15 @@ not raise the provider's limit.
 | Block images     | On, Off                                             | Off                        | Send no images to the model; each becomes a note (see images)                                                                                |
 | Resize images    | On, Off                                             | Off                        | Shrink images that exceed the pixel limit or reach the base64 size limit (see [Images](images.md))                                           |
 
-### Observability log
+### Data and retention
 
-| Setting          | Values                                 | Default | Notes                                                                                            |
-| ---------------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| Keep events for  | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability) |
-| Most events kept | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                    |
-
-### Storage
-
-| Setting            | Values                         | Default | Notes                                                                                                                                                                                             |
-| ------------------ | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database file      | An absolute path               | default | Saved as `database_path` in `config.json` beside `auth.json`, not in the database. The row shows the path in use and its source; a change applies from `/reload` or the next start (see sessions) |
-| Keep sessions for  | 30, 90, 180, 365 days, Forever | Forever | Sessions not saved for this long are deleted at startup, with their turns, messages and usage rows; Forever deletes nothing (see sessions)                                                        |
-| Keep undo data for | 7, 30, 90, 180 days, Forever   | Forever | The file contents a turn kept for `/undo` and diffs are dropped from sessions not saved for this long; the session stays (see sessions)                                                           |
-
-### Shell
-
-| Setting         | Values                      | Default | Notes                                                      |
-| --------------- | --------------------------- | ------- | ---------------------------------------------------------- |
-| Hidden env vars | name globs, comma separated | none    | Matching variables are omitted from local commands (shell) |
-
-### Extension settings
-
-This section appears when an extension registers a
-[settings group](custom-extensions.md#live-settings-groups). Enter
-opens a group, Esc goes back. For sandbox choices and image probe
-results, see [Sandboxes](sandboxes.md#settings).
+| Setting            | Values                                 | Default | Notes                                                                                                                                                                                             |
+| ------------------ | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database file      | An absolute path                       | default | Saved as `database_path` in `config.json` beside `auth.json`, not in the database. The row shows the path in use and its source; a change applies from `/reload` or the next start (see sessions) |
+| Keep sessions for  | 30, 90, 180, 365 days, Forever         | Forever | Sessions not saved for this long are deleted at startup, with their turns, messages and usage rows; Forever deletes nothing (see sessions)                                                        |
+| Keep undo data for | 7, 30, 90, 180 days, Forever           | Forever | The file contents a turn kept for `/undo` and diffs are dropped from sessions not saved for this long; the session stays (see sessions)                                                           |
+| Keep events for    | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability)                                                                                                  |
+| Most events kept   | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                                                                                                                     |
 
 ### Appearance
 
@@ -184,6 +167,12 @@ italicise keywords and comments and show function names in bold. The
 terminal emulator controls its own font and ligatures.
 
 ### Extensions
+
+F2 → Extensions groups each extension's switch with its settings.
+Enter opens a
+[settings group](custom-extensions.md#live-settings-groups), Esc goes
+back. For sandbox choices and image probe results, see
+[Sandboxes](sandboxes.md#settings).
 
 In a live session, F2 → Extensions lists
 [extension files](custom-extensions.md#turn-extensions-on-or-off) and

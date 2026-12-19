@@ -1,11 +1,24 @@
 import { approval_fields } from './approval-fields.ts';
 import { display_fields } from './display-fields.ts';
 
+export const data_section = {
+	id: 'data',
+	title: 'Data and retention',
+	hint: 'Database, sessions, logs',
+	keys: [
+		'database_path',
+		'session_days',
+		'undo_days',
+		'retention_days',
+		'retention_events',
+	],
+} as const;
+
 export const settings_sections = [
 	{
 		id: 'model',
 		title: 'Model',
-		hint: 'Provider, model, thinking level, Codex speed and your role.',
+		hint: 'Provider, thinking, role',
 		keys: [
 			'provider',
 			'model',
@@ -16,21 +29,21 @@ export const settings_sections = [
 		],
 	},
 	{
-		id: 'approvals',
-		title: 'Approvals',
-		hint: 'What svarness asks you about before it goes on.',
-		keys: approval_fields.map((f) => f.key),
+		id: 'trust',
+		title: 'Trust and permissions',
+		hint: 'Project trust, shell vars',
+		keys: [...approval_fields.map((f) => f.key), 'shell_env'],
 	},
 	{
 		id: 'turns',
 		title: 'Turns and queue',
-		hint: 'Message delivery and extra requests.',
+		hint: 'Delivery, names, suggestions',
 		keys: ['steering_mode', 'follow_up_mode', 'suggest', 'auto_name'],
 	},
 	{
 		id: 'context',
 		title: 'Context and compaction',
-		hint: 'What the model reads, and when older turns are summarised.',
+		hint: 'Window, summaries, files',
 		keys: [
 			'context_window',
 			'compaction',
@@ -42,7 +55,7 @@ export const settings_sections = [
 	{
 		id: 'requests',
 		title: 'Requests and caching',
-		hint: 'Prompt cache, timeouts, retries, reply length, proxy and images.',
+		hint: 'Timeouts, retries, images',
 		keys: [
 			'prompt_cache',
 			'request_timeout',
@@ -53,34 +66,11 @@ export const settings_sections = [
 			'resize_images',
 		],
 	},
-	{
-		id: 'observability',
-		title: 'Observability log',
-		hint: 'How long the event log keeps its history.',
-		keys: ['retention_days', 'retention_events'],
-	},
-	{
-		id: 'storage',
-		title: 'Storage',
-		hint: 'Where the database is, and how long sessions are kept.',
-		keys: ['database_path', 'session_days', 'undo_days'],
-	},
-	{
-		id: 'shell',
-		title: 'Shell',
-		hint: 'Environment variables hidden from the commands the model runs.',
-		keys: ['shell_env'],
-	},
-	{
-		id: 'groups',
-		title: 'Extension settings',
-		hint: 'Settings panels provided by extensions.',
-		keys: [],
-	},
+	data_section,
 	{
 		id: 'appearance',
 		title: 'Appearance',
-		hint: 'Theme, Git status and diff, activity, badges, widget width, motion, splash and tab title.',
+		hint: 'Theme, Git, motion, title',
 		keys: ['theme', ...display_fields.map((field) => field.key)],
 	},
 ] as const;
@@ -88,7 +78,7 @@ export const settings_sections = [
 export const extensions_section = {
 	id: 'extensions',
 	title: 'Extensions',
-	hint: 'Turn extensions on or off. Changes marked * take effect on /reload.',
+	hint: 'Switches and settings',
 } as const;
 
 export function section_of(key?: string) {

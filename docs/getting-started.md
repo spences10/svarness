@@ -66,11 +66,12 @@ project [MCP servers](mcp.md) and
 you haven't reviewed them. Use `/trust` to change the
 [decision](trust.md) later.
 
-F2 → [Approvals](settings.md#approvals) controls prompts, not access
-to your files. Live chat sends conversation history and tool results
-to your provider. By default, [file edits](file-edits.md) apply at
-once and [shell commands](shell.md) run as you, without asking. The
-workspace is a starting folder, not a sandbox.
+F2 → [Trust and permissions](settings.md#trust-and-permissions) sets
+project trust and which variables to hide from shell commands. Live
+chat sends conversation history and tool results to your provider. By
+default, [file edits](file-edits.md) apply at once and
+[shell commands](shell.md) run as you, without asking. The workspace
+is a starting folder, not a sandbox.
 
 ### Choose a provider and model
 

@@ -21,7 +21,7 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 
 ## Settings
 
-Open F2 → Extension settings → Sandbox to choose providers, images,
+Open F2 → Extensions → Sandbox to choose providers, images,
 size, network, allowed sites, concurrency and lifetime. Sandbox user
 files defaults to Off. Turning it on sends your skills and instruction
 files outside the repository to the provider, including any secrets in

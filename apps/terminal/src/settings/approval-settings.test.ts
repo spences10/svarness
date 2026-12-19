@@ -27,14 +27,14 @@ async function approvals(
 
 	onTestFinished(async () => ui.dispose());
 
-	return await ui.waitForFrame((s) => s.includes('▾ Approvals'));
+	return await ui.waitForFrame((s) => s.includes('▾ Trust'));
 }
 
 for (const width of [52, 100])
-	test(`F2 Approvals lists every control at ${width} columns`, async () => {
+	test(`F2 Trust and permissions lists every control at ${width} columns`, async () => {
 		const frame = await approvals(width);
-		expect(frame.match(/Approvals/g)).toHaveLength(1);
-		expect(frame).not.toContain('Settings · Approvals');
+		expect(frame.match(/Trust and permissions/g)).toHaveLength(1);
+		expect(frame).toContain('Hidden env vars');
 
 		for (const field of approval_fields)
 			expect(frame).toContain(field.label);

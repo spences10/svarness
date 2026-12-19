@@ -26,6 +26,7 @@ export type SettingsGroup = Pick<
 	'key' | 'label' | 'hint' | 'empty' | 'on_change'
 > & {
 	kind: 'group';
+	id: string;
 	readonly fields: readonly ExtensionRow[];
 	readonly rows: readonly ExtensionToggle[];
 	readonly report: readonly string[];
@@ -106,6 +107,7 @@ export class ExtensionSettings {
 
 		this.groups.set(key, {
 			kind: 'group',
+			id,
 			key,
 			label,
 			hint,

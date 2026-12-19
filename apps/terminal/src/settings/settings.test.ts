@@ -204,9 +204,9 @@ test('F2 saves choices and text fields', async () => {
 	await wait(themes[1].name);
 	keys.pressKey(page_down);
 	keys.pressKey(page_down);
-	await wait('› ▸ Approvals');
+	await wait('› ▸ Trust and permissions');
 	keys.pressEnter();
-	await wait('› ▾ Approvals');
+	await wait('› ▾ Trust and permissions');
 	keys.pressArrow('down');
 	await wait('› Project trust');
 	keys.pressArrow('right');
@@ -435,11 +435,10 @@ test('a live settings group shows updates and toggle failures, and cleans up', a
 	);
 
 	const { keys, ui, wait, first } = await open_panel(settings);
-	expect(first).toContain('▸ Extension settings');
-	keys.pressKey(page_up);
+	expect(first).toContain('▸ Extensions');
 	keys.pressKey(page_up);
 	keys.pressEnter();
-	await wait('▾ Extension settings');
+	await wait('▾ Extensions');
 	keys.pressArrow('down');
 	await wait('› Connections');
 	keys.pressEnter();
@@ -515,7 +514,7 @@ test('each section starts folded and opens to just its own rows', () => {
 test('opening a section closes the previous one and F2 remembers the open section', async () => {
 	const { keys, ui, wait } = await open_panel();
 	keys.pressKey(page_down);
-	await wait('› ▸ Approvals');
+	await wait('› ▸ Trust and permissions');
 	keys.pressKey(page_down);
 	expect(await wait('› ▸ Turns and queue')).not.toContain(
 		'Steering delivery',
@@ -533,16 +532,16 @@ test('opening a section closes the previous one and F2 remembers the open sectio
 	keys.pressArrow('right');
 	await wait('› ▾ Turns and queue');
 	keys.pressKey(page_up);
-	await wait('› ▸ Approvals');
+	await wait('› ▸ Trust and permissions');
 	keys.pressEnter();
 	await ui.waitForFrame(
 		(s) =>
-			s.includes('› ▾ Approvals') &&
+			s.includes('› ▾ Trust and permissions') &&
 			s.includes('▸ Turns and queue') &&
 			!s.includes('Steering delivery'),
 	);
 	keys.pressEscape();
 	await ui.waitForFrame((s) => !s.includes('Settings'));
 	keys.pressKey('F2');
-	await wait('▾ Approvals');
+	await wait('▾ Trust and permissions');
 });

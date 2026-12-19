@@ -1,6 +1,7 @@
 import { size_text } from '@svarness/presentation';
 import type { DatabaseSource } from '@svarness/sqlite';
 import type { AppServices } from '../services.ts';
+import { data_section } from '../settings/sections.ts';
 import type { StorageReport } from '../storage.ts';
 import { argument_choices } from './commands.ts';
 
@@ -31,7 +32,7 @@ function storage_report({
 		],
 		actions: [
 			{
-				command: 'F2 → Storage',
+				command: `F2 → ${data_section.title}`,
 				description: 'Set retention limits',
 			},
 			{
