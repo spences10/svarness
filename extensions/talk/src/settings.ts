@@ -1,4 +1,5 @@
 import type {
+	CommandReport,
 	ExtensionSettingsGroup,
 	ExtensionToggle,
 } from 'svarness';
@@ -34,11 +35,11 @@ export function provider_note(s: TalkStatus, ctx?: TalkContext) {
 	].join(' · ');
 }
 
-export function talk_status_text(
+export function talk_report(
 	s: TalkStatus,
 	ctx: TalkContext,
 	error?: string,
-) {
+): CommandReport {
 	const native = s.mode === 'native';
 	let state = 'ready';
 	let next = native
@@ -57,13 +58,31 @@ export function talk_status_text(
 	}
 
 	const target = native ? chat_target(ctx) : provider_note(s);
-	return [
-		`Talk · ${state} · ${s.provider.name} · ${target}`,
-		error,
-		next,
-	]
-		.filter(Boolean)
-		.join('\n');
+	return {
+		title: 'Talk',
+		summary: s.provider.name,
+		sections: [
+			{
+				rows: [
+					{
+						label: 'Status',
+						value: state,
+						tone:
+							state === 'ready'
+								? 'success'
+								: state === 'off'
+									? 'muted'
+									: 'warning',
+					},
+					{ label: native ? 'Chat' : 'Dictation', value: target },
+					...(error
+						? [{ label: error, tone: 'danger' as const }]
+						: []),
+				],
+			},
+			{ text: next },
+		],
+	};
 }
 
 function provider_toggle(talk: Talk, s: TalkStatus): ExtensionToggle {

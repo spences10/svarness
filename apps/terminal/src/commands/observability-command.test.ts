@@ -332,7 +332,7 @@ for (const [width, height] of [
 		await ui.mockInput.typeText('/observability all');
 		ui.mockInput.pressEnter();
 		await ui.renderOnce();
-		const frame = ui.captureCharFrame().replace(/\s+/g, ' ');
+		const frame = ui.captureCharFrame().replace(/[│\s]+/g, ' ');
 
 		for (const label of [
 			'Observability · All time',

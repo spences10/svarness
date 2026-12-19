@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import type { ChannelOutcome } from 'svarness';
+import type { ChannelOutcome, CommandReport } from 'svarness';
 import { room_activity, type TaskActivity } from './activity.ts';
 import { shared_report_detail } from './report.ts';
 import type {
@@ -59,28 +59,49 @@ export function member_detail(
 export const member_label = (member: RoomMember) =>
 	`@${member.alias} · ${member_detail(member, member.alias)}`;
 
-export const room_help =
-	'/room list to manage · /room post for silent updates · /room @name to notify';
+const roster_actions = [
+	{ command: '/room list', description: 'Manage rooms' },
+	{ command: '/room post', description: 'Post a silent update' },
+	{ command: '/room @name', description: 'Notify a member' },
+];
+export const room_help = roster_actions
+	.map(({ command, description }) => command + ' · ' + description)
+	.join(' · ');
 
 export function room_roster(
 	room: RoomRecord,
 	session: string,
 	online: ReadonlyMap<string, RoomParticipant>,
 	everyone: string,
-) {
+): CommandReport {
 	const activity = room_activity(room, session, online);
-	return [
-		`Room: ${room.name}`,
-		...room.members.map((member, i) => {
-			const label = member_label(member);
-
-			if (member.id === session) return `${label} · this session`;
-
-			return `${label} · ${activity[i].presence}`;
-		}),
-		`@${everyone} · everyone listed above`,
-		room_help,
-	].join('\n');
+	return {
+		title: 'Room',
+		summary: room.name,
+		sections: [
+			{
+				title: 'Members',
+				rows: room.members.map((member, i) => ({
+					label: member_label(member),
+					value:
+						member.id === session
+							? 'this session'
+							: activity[i].presence,
+					tone:
+						member.id === session || activity[i].presence === 'online'
+							? 'success'
+							: 'muted',
+				})),
+			},
+		],
+		actions: [
+			{
+				command: '/room @' + everyone,
+				description: 'Notify everyone listed above',
+			},
+			...roster_actions,
+		],
+	};
 }
 
 export const room_actions = [

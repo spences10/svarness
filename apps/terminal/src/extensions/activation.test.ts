@@ -68,9 +68,12 @@ test('the host exposes /extensions and questions with no extensions installed', 
 		),
 	).resolves.toMatchObject({
 		kind: 'message',
-		text: expect.stringContaining(
-			'No extensions of your own are loaded.',
-		),
+		text: {
+			title: 'Extensions',
+			sections: expect.arrayContaining([
+				{ text: 'No extensions of your own are loaded.' },
+			]),
+		},
 	});
 });
 

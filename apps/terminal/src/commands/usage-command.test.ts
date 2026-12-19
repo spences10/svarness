@@ -1,12 +1,7 @@
-import { breakdown_text } from '@svarness/app/agent/commands';
 import { open_test_session } from '@svarness/app/test/session';
 import { usage_notice } from '@svarness/app/usage-text';
 import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
-import {
-	notice_parts,
-	notice_text,
-	themes,
-} from '@svarness/presentation';
+import { notice_text, themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { flushSync } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
@@ -119,13 +114,7 @@ test('the usage notice labels totals and marks failed tools', () => {
 });
 
 for (const width of [44, 110]) {
-	test(`usage totals, failures and context bars render at ${width} columns`, async () => {
-		const context = breakdown_text({
-			used: 400,
-			estimated: 380,
-			parts: [{ label: 'Replies', tokens: 400 }],
-		});
-
+	test(`usage totals, failures and charts render at ${width} columns`, async () => {
 		const notice = [
 			...usage_notice(
 				{
@@ -164,7 +153,6 @@ for (const width of [44, 110]) {
 					},
 				],
 			),
-			...notice_parts(context),
 		];
 
 		const ui = await testRender(NoticeBox, {
@@ -183,7 +171,7 @@ for (const width of [44, 110]) {
 
 		expect(columns).toHaveLength(8);
 		expect(new Set(columns).size).toBe(1);
-		const frame = rows.join(' ').replace(/\s+/g, ' ');
+		const frame = rows.join(' ').replace(/[│\s]+/g, ' ');
 		expect(frame).toContain(summary);
 		expect(frame).toContain('Review · p/small');
 		expect(frame).toMatch(/Context .*25%/);
@@ -191,7 +179,6 @@ for (const width of [44, 110]) {
 		expect(frame).toContain('p/small ████████████████████ 0.012');
 		expect(frame).toContain('read ████████████████████ 1');
 		expect(frame).toContain('read x1 (1 failed) 12ms');
-		expect(frame).toContain('████████████ 400 Replies');
 		expect(frame).toContain('▸ This workspace');
 		expect(frame).not.toContain('Top tools · read x1');
 

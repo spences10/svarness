@@ -35,6 +35,24 @@ function channel_fixture() {
 	return { ...fixture, panel, command };
 }
 
+test('the member report identifies this session and reachable peers', async () => {
+	const { command } = channel_fixture();
+	expect(await command('members')).toMatchObject({
+		title: 'Room',
+		sections: [
+			{
+				rows: expect.arrayContaining([
+					expect.objectContaining({ value: 'this session' }),
+					expect.objectContaining({
+						value: 'online',
+						tone: 'success',
+					}),
+				]),
+			},
+		],
+	});
+});
+
 test('the selected room opens the channel, list still manages, and a post never wakes a member', async () => {
 	const { command, panel, store, host } = channel_fixture();
 	await command('');

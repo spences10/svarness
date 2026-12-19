@@ -1,10 +1,11 @@
 import { scroll_options } from '@svarness/app/scroll-bar';
-import { get_primitives } from '@svarness/ui';
 import type { Theme } from '@svarness/presentation';
 import {
 	notice_box_id,
+	plain_notice,
 	type NoticeContent,
 } from '@svarness/presentation';
+import { get_primitives } from '@svarness/ui';
 import {
 	MouseButton,
 	type ScrollBoxRenderable,
@@ -53,7 +54,7 @@ export class ScrollWatch {
 
 		if (!box) return;
 
-		if (!Array.isArray(content)) return this.bottom();
+		if (plain_notice(content)) return this.bottom();
 
 		await tick();
 

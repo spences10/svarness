@@ -360,9 +360,9 @@ export default function (api: HarnessApi) {
   extension. For choices, option values must be distinct and include
   `default`.
 - Call `api.register_command` during setup with the name without `/`.
-  `run(args, ctx)` gets the arguments as text. Return a message or
-  nothing. `takes_args: true` puts the command in the composer for you
-  to finish. `changes: true`
+  `run(args, ctx)` gets the arguments as text. Return a string, a
+  [command report](#command-reports) or nothing. `takes_args: true`
+  puts the command in the composer for you to finish. `changes: true`
   [queues it](queue.md#commands-during-a-reply) until the current
   reply ends.
 - Type `/where sh` and press Tab to insert `short`. The optional
@@ -380,6 +380,34 @@ export default function (api: HarnessApi) {
   returns and the terminal clears the unchanged command text. For
   example, defer `ctx.ui.open_agents(name)` to switch drafts. Omit
   `name` to open the picker. Both methods are for commands only.
+
+### Command reports
+
+Return a [CommandReport](../packages/domain/src/command-report.ts) to
+show grouped results above the composer. Numbers align in columns.
+Click a collapsed section title to show its rows. Actions are hints,
+not buttons. The [terminal renderer](../packages/ui/src/report.svelte)
+uses the current theme.
+
+```ts
+api.register_command({
+	name: 'checks',
+	description: 'Show check results',
+	run: () => ({
+		title: 'Checks',
+		summary: '1 passed',
+		sections: [
+			{
+				title: 'Results',
+				rows: [{ label: 'Build', value: 'Passed', tone: 'success' }],
+			},
+		],
+		actions: [
+			{ command: '!pnpm run build', description: 'Run again' },
+		],
+	}),
+});
+```
 
 ### Editable text and numbers
 

@@ -1,9 +1,9 @@
+import { existsSync } from 'node:fs';
 import type {
 	ExtensionCaptureResult,
 	ExtensionCaptureToken,
 	ExtensionSlashCommand,
 } from 'svarness';
-import { existsSync } from 'node:fs';
 import { expect, test, vi } from 'vite-plus/test';
 import workflows, { eval_command } from './extension.ts';
 
@@ -94,7 +94,9 @@ test('the entire quote-joined check stays in argv, not selectors, output or exec
 		})),
 	};
 	const args = 'save ' + input.map(({ raw }) => raw).join(' ');
-	const text = await eval_command(args, { signal, replay }, host);
+	const text = JSON.stringify(
+		await eval_command(args, { signal, replay }, host),
+	);
 	expect(
 		replay.save_requested_case,
 	).toHaveBeenCalledExactlyOnceWith();
@@ -132,9 +134,11 @@ test('masked previews keep original turn numbers; unavailable turns never retry 
 	};
 	const run = (args: string) =>
 		eval_command(args, { signal, replay }, host);
-	expect(await run('turns')).toBe(
-		'File changes by user turn · /eval save [name] --turn N\n2 · Fix [hidden] now',
-	);
+	expect(await run('turns')).toMatchObject({
+		title: 'File changes by user turn',
+		sections: [{ rows: [{ label: '2', value: 'Fix [hidden] now' }] }],
+		actions: [{ command: '/eval save [name] --turn N' }],
+	});
 	await run('other');
 	expect(replay.save_requested_case).not.toHaveBeenCalled();
 	for (const number of ['1', '3']) {
@@ -163,11 +167,15 @@ test('save shows reconstruction warnings and next steps from host facts', async 
 	};
 	const run = (args: string) =>
 		eval_command(args, { signal, replay }, host);
-	expect(await run('turns')).toContain('No turn has changed files');
-	const text = await run('save');
-	expect(text).toContain(
-		'Saved eval case fix · .svarness/evals/fix/ · turn 2, base 12345678, start.patch with 1 file',
+	expect((await run('turns')).sections[0].text).toContain(
+		'No turn has changed files',
 	);
+	const report = await run('save');
+	expect(report.title).toBe('Saved eval case fix');
+	expect(report.summary).toBe(
+		'.svarness/evals/fix/ · turn 2, base 12345678, start.patch with 1 file',
+	);
+	const text = JSON.stringify(report);
 	for (const fact of [
 		'current HEAD',
 		'1 shell command',

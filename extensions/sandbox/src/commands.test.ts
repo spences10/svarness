@@ -47,16 +47,34 @@ const run = (
 	},
 ) => sandbox_command(args, s, panel, new AbortController().signal);
 
+function status_text(s: SandboxSetup, args = '') {
+	const report = run(args, s);
+	if (
+		!report ||
+		typeof report !== 'object' ||
+		!('sections' in report)
+	)
+		throw new Error('Expected a sandbox report');
+	return report.sections
+		.flatMap((section) => [
+			section.text,
+			...(section.rows ?? []).map((row) =>
+				[row.label, row.value].filter(Boolean).join(' · '),
+			),
+		])
+		.join('\n');
+}
+
 test('/sandbox says which providers agents may use, never a key', async () => {
 	const s = setup();
 
-	expect(run('', s)).toContain(
+	expect(status_text(s)).toContain(
 		'Daytona (daytona) · no key: /sandbox key daytona',
 	);
 
 	await s.save('daytona', 'dtn_secret');
 
-	const status = run('status', s);
+	const status = status_text(s, 'status');
 
 	expect(status).toContain(
 		"Daytona (daytona) · ready · network: open (the provider's default access)",
@@ -100,14 +118,16 @@ test('/sandbox forget removes the stored key', async () => {
 		/^Removed the stored daytona key/,
 	);
 	expect(s.keys()).toEqual({});
-	expect(await run('forget daytona', s)).toBe('No daytona key was stored.');
+	expect(await run('forget daytona', s)).toBe(
+		'No daytona key was stored.',
+	);
 });
 
 test('a network the provider cannot keep is shown as the reason', () => {
 	const s = setup({ providers: 'offline-test', network: 'none' });
 	s.registered_providers = () => [offline_test_entry];
 
-	expect(run('', s)).toContain(
+	expect(status_text(s)).toContain(
 		'Offline test provider (offline-test) · cannot keep the Sandbox network setting (none)',
 	);
 });
@@ -117,7 +137,7 @@ test('a provider id that no longer exists in the settings is ignored and named',
 
 	await s.save('daytona', 'dtn_secret');
 
-	const status = run('', s);
+	const status = status_text(s);
 
 	expect(status).toContain('Daytona (daytona) · ready');
 	expect(status).toContain(
@@ -132,7 +152,7 @@ test('a provider with no default image is shown as needing one', async () => {
 
 	await s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
-	expect(run('', s)).toContain(
+	expect(status_text(s)).toContain(
 		'Docker Cloud Sandboxes (docker-cloud) · no image: Sandbox images (F2)',
 	);
 
@@ -140,7 +160,7 @@ test('a provider with no default image is shown as needing one', async () => {
 
 	await named.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
-	expect(run('', named)).toContain(
+	expect(status_text(named)).toContain(
 		'Docker Cloud Sandboxes (docker-cloud) · ready',
 	);
 });
@@ -185,7 +205,9 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 		},
 	];
 	expect(s.places().providers()).toEqual([]);
-	expect(run('', s)).toContain(`add ${id} to Sandbox providers (F2)`);
+	expect(status_text(s)).toContain(
+		`add ${id} to Sandbox providers (F2)`,
+	);
 	expect(await s.probes.run()).toBe(0);
 	await s.left_over();
 	expect(seen).toEqual([]);
@@ -262,7 +284,7 @@ test('/sandbox probe needs listed images, and saving a key probes them in the ba
 	await s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 	await idle(s);
 
-	const status = run('', s);
+	const status = status_text(s);
 
 	expect(status).toContain(
 		'docker-cloud bare · not used · no git, which the hand-in runs',

@@ -9,6 +9,7 @@ import {
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
 import { built_in_tool_names } from '@svarness/model';
+import { notice_text } from '@svarness/presentation';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
@@ -143,5 +144,5 @@ test('docs/settings.md lists every setting with its default', () => {
 
 test('/tools names every tool the model can be offered', () => {
 	for (const name of built_in_tool_names)
-		expect(tools_help).toContain(name);
+		expect(notice_text(tools_help)).toContain(name);
 });

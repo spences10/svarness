@@ -1,6 +1,6 @@
-import type { HarnessApi, ExtensionContext } from 'svarness';
+import type { ExtensionContext, HarnessApi } from 'svarness';
 import { TalkInput } from './dictation.ts';
-import { talk_settings, talk_status_text } from './settings.ts';
+import { talk_report, talk_settings } from './settings.ts';
 import { talk_setup } from './setup.ts';
 import { talk_file } from './store.ts';
 import { Talk } from './talk.ts';
@@ -25,7 +25,7 @@ async function talk_command(
 			const status = talk.status();
 
 			if (!status.ready || (status.mode === 'native' && !ctx.audio))
-				return talk_status_text(status, ctx, talk.error);
+				return talk_report(status, ctx, talk.error);
 
 			return ctx.after_command(() => input.toggle(ctx));
 		}
@@ -35,7 +35,7 @@ async function talk_command(
 
 			return talk_setup(talk, ctx);
 		case 'on':
-			return talk_status_text(talk.enable(true), ctx);
+			return talk_report(talk.enable(true), ctx);
 
 		case 'off':
 			talk.enable(false);
@@ -46,7 +46,7 @@ async function talk_command(
 				? 'Talk is off and its stored keys were removed.'
 				: 'Talk is off. No keys were stored.';
 		case 'status':
-			return talk_status_text(talk.status(), ctx, talk.error);
+			return talk_report(talk.status(), ctx, talk.error);
 		default:
 			throw new Error(`Usage: ${talk_usage}`);
 	}

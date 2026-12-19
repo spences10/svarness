@@ -84,12 +84,14 @@ export function session_command(source?: AppServices) {
 	const services = session_storage(source);
 	const name = services.session_name?.() || 'Untitled';
 
-	return message([
-		[{ text: 'Session ID', role: 'heading' as const }],
-		[{ text: services.current_session() }],
-		[{ text: `Name · ${name}` }],
-		[{ text: `Workspace · ${services.workspace}` }],
-	]);
+	return message({
+		title: 'Session',
+		summary: name,
+		sections: [
+			{ title: 'Session ID', text: services.current_session() },
+			{ title: 'Workspace', text: services.workspace },
+		],
+	});
 }
 
 export function name_command(args: string, source?: AppServices) {

@@ -1,3 +1,4 @@
+import { notice_text } from '@svarness/presentation';
 import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,8 +58,8 @@ test('user files cannot replace core, extension or earlier user tools', async ()
 	await slot.ready;
 
 	for (const name of clashes)
-		expect(slot.describe()).toContain(
-			`Failed: ${join(folder, `b-${name}.ts`)}\n  Tool name "${name}" is already taken.`,
+		expect(notice_text(slot.describe())).toContain(
+			`Failed: ${join(folder, `b-${name}.ts`)}\nTool name "${name}" is already taken.`,
 		);
 	expect(slot.found.tools.map((tool) => tool.name)).toEqual([
 		'theme_preview',

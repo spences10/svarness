@@ -1,5 +1,9 @@
 import { McpSignInCancelledError } from '@earendil-works/pi-mcp/oauth';
-import type { ExtensionContext } from 'svarness';
+import type {
+	CommandReport,
+	ExtensionContext,
+	ReportSection,
+} from 'svarness';
 import { error_text } from './config.ts';
 import { tool_count } from './servers.ts';
 import type { McpSession, ServerStatus } from './session.ts';
@@ -30,16 +34,55 @@ const detail_of = (s: ServerStatus) => {
 const server_line = (s: ServerStatus, label: string = s.source) =>
 	`- ${s.name} (${label}): ${s.state === 'sign-in' ? 'needs sign-in' : s.state}${detail_of(s)}`;
 
-function mcp_report(session: McpSession) {
-	const lines = session
-		.status()
-		.map((s) => server_line(s, `${s.source}, ${s.exposure}`));
-
-	const problems = session.problems.map((p) => `- skipped ${p}`);
-
-	return lines.length + problems.length === 0
-		? 'No MCP servers configured. See docs/mcp.md.'
-		: ['MCP servers', ...lines, ...problems, mcp_usage].join('\n');
+function mcp_report(session: McpSession): CommandReport {
+	const servers = session.status();
+	const sections: ReportSection[] = [];
+	if (servers.length)
+		sections.push({
+			rows: servers.map((s) => ({
+				label: s.name,
+				value:
+					(s.state === 'sign-in' ? 'needs sign-in' : s.state) +
+					detail_of(s),
+				tone:
+					s.state === 'connected'
+						? 'success'
+						: s.state === 'failed'
+							? 'danger'
+							: s.state === 'disabled'
+								? 'muted'
+								: 'warning',
+				detail: s.source + ' · ' + s.exposure,
+			})),
+		});
+	if (session.problems.length)
+		sections.push({
+			title: 'Skipped',
+			rows: session.problems.map((label) => ({
+				label,
+				tone: 'warning',
+			})),
+		});
+	if (!sections.length)
+		sections.push({
+			text: 'No MCP servers configured. See docs/mcp.md.',
+		});
+	return {
+		title: 'MCP servers',
+		summary:
+			servers.filter((s) => s.state === 'connected').length +
+			' of ' +
+			servers.length +
+			' connected',
+		sections,
+		actions: [
+			{
+				command: '/mcp reconnect|enable|disable',
+				description: '<server>',
+			},
+			{ command: '/mcp login|logout', description: '<server>' },
+		],
+	};
 }
 
 const server_now = (session: McpSession, name: string) =>

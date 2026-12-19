@@ -3,6 +3,7 @@ import type {
 	DiagnosticCounts,
 	DiagnosticSections,
 } from './change-report.js';
+import type { CommandReport } from './command-report.js';
 import type {
 	ExtensionAgentProvider,
 	ExtensionAgentSupport,
@@ -23,13 +24,15 @@ import type {
 	ExtensionSetting,
 	ExtensionSettingsGroup,
 } from './extension-settings.js';
+import type { ExtensionTool } from './extra-tools.js';
+import type { ExtensionMessagingProvider } from './peer-mail.js';
 import type {
 	ExtensionReplayRequest,
 	replay_actions,
 } from './replay.js';
-import type { ExtensionTool } from './extra-tools.js';
 import type { ExtensionTheme } from './theme.js';
-import type { ExtensionMessagingProvider } from './peer-mail.js';
+
+export type * from './command-report.js';
 
 export type { ExtensionReplayRequest, ExtensionTheme };
 
@@ -270,7 +273,10 @@ export type ExtensionSlashCommand = {
 			}[];
 		},
 	): Extract<ExtensionPrompt, { kind: 'pick' }>['options'];
-	run(args: string, ctx: ExtensionContext): ExtensionAnswer<string>;
+	run(
+		args: string,
+		ctx: ExtensionContext,
+	): ExtensionAnswer<string | CommandReport>;
 };
 
 export type ExtensionCaptureToken = {

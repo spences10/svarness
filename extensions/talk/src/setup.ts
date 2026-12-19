@@ -1,5 +1,5 @@
 import { destination, is_local } from './provider.ts';
-import { provider_note, talk_status_text } from './settings.ts';
+import { provider_note, talk_report } from './settings.ts';
 import type { Talk, TalkContext, TalkStatus } from './talk.ts';
 
 const cancelled = 'Talk setup cancelled.';
@@ -29,7 +29,7 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 	const selected = providers.find((s) => s.provider.id === id);
 	if (!selected || ctx.signal.aborted) return cancelled;
 	if (selected.mode === 'native')
-		return talk_status_text(
+		return talk_report(
 			await talk.setup({ provider: selected.provider.id }),
 			ctx,
 		);
@@ -89,5 +89,5 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 		key: key || undefined,
 	});
 
-	return talk_status_text(status, ctx);
+	return talk_report(status, ctx);
 }

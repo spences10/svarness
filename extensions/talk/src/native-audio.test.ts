@@ -1,7 +1,7 @@
 import type { ExtensionToggle } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { TalkInput } from './dictation.ts';
-import { talk_settings, talk_status_text } from './settings.ts';
+import { talk_report, talk_settings } from './settings.ts';
 import { talk_setup } from './setup.ts';
 import { Talk, type TalkContext } from './talk.ts';
 import { memory_secrets } from './test/fakes.ts';
@@ -98,8 +98,18 @@ test('setup, status and F2 share the saved provider without replacing dictation 
 	});
 	const status = await talk_setup(talk, ctx);
 	expect(panel).toHaveBeenCalledTimes(1);
-	expect(status).toContain('openai-codex/gpt-6.3-astra');
-	expect(status).toContain('release sends');
+	expect(status).toMatchObject({
+		summary: expect.any(String),
+		sections: [
+			{
+				rows: [
+					{ value: 'ready' },
+					{ value: 'openai-codex/gpt-6.3-astra' },
+				],
+			},
+			{ text: expect.stringContaining('release sends') },
+		],
+	});
 	expect(new Talk({ file, secrets }).status().mode).toBe('native');
 	expect(
 		rows.filter((row) => row.value === 'On').map((row) => row.key),
@@ -155,9 +165,9 @@ test('unavailable native audio never starts the recorder or falls back to transc
 	const { talk, input, ctx, notify, stop } = fixture();
 	const unavailable = { ...ctx, audio: undefined };
 	const status = await talk.setup({ provider: 'native-audio' });
-	expect(talk_status_text(status, unavailable)).toContain(
-		'unavailable',
-	);
+	expect(
+		talk_report(status, unavailable).sections[0].rows?.[0].value,
+	).toBe('unavailable');
 	input.toggle(unavailable);
 	input.cancel();
 	expect(stop).not.toHaveBeenCalled();

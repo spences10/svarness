@@ -4,6 +4,7 @@ import type {
 	CommandRequest,
 	CommandRun,
 } from './command-contracts.ts';
+import type { CommandReport } from './command-report.ts';
 import type {
 	Compaction,
 	CompactionPlan,
@@ -285,7 +286,11 @@ export type ReplyInput = {
 };
 
 export type ExtensionResult =
-	| { kind: 'message'; text: string; after?: () => void }
+	| {
+			kind: 'message';
+			text: string | CommandReport;
+			after?: () => void;
+	  }
 	| { kind: 'done'; after?: () => void };
 
 export type HookedCall = {

@@ -12,22 +12,34 @@ const source_text: Record<DatabaseSource, string> = {
 	default: 'default',
 };
 
-export function storage_text({
+function storage_report({
 	location,
 	bytes,
-	rows,
+	history,
+	activity,
 }: StorageReport) {
-	const width = Math.max(...rows.map((r) => r.label.length));
-
-	return [
-		`Database · ${location.path} (${source_text[location.source]})`,
-		`Size on disk · ${bytes ? size_text(bytes) : 'in memory'}`,
-		...rows.map(
-			(r) =>
-				`${r.label.padEnd(width)}  ${r.count.toLocaleString('en-US')}`,
-		),
-		'Limits are in F2 settings, under Storage. /storage compact shrinks the file after rows were deleted.',
-	].join('\n');
+	return {
+		title: 'Storage',
+		summary: bytes ? size_text(bytes) + ' on disk' : 'In memory',
+		sections: [
+			{
+				text:
+					location.path + ' (' + source_text[location.source] + ')',
+			},
+			{ title: 'Conversation history', rows: history },
+			{ title: 'Activity', rows: activity },
+		],
+		actions: [
+			{
+				command: 'F2 → Storage',
+				description: 'Set retention limits',
+			},
+			{
+				command: '/storage compact',
+				description: 'Reclaim space after deleting rows',
+			},
+		],
+	};
 }
 
 export function storage_notice(
@@ -42,7 +54,7 @@ export function storage_notice(
 
 	if (word && word !== 'compact') throw new Error(usage);
 
-	if (!word) return storage_text(storage.report());
+	if (!word) return storage_report(storage.report());
 
 	try {
 		const { before, after } = storage.compact();

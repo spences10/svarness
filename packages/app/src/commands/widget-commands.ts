@@ -14,16 +14,29 @@ const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
 };
 
 export function widgets_command(chat: Conversation) {
-	return message(
-		chat.widgets.length
-			? chat.widgets
-					.map(
-						(w) =>
-							`${w.id} · ${widget_label(w)} · ${w.value.status}${widget_place(w)}`,
-					)
-					.join('\n')
-			: no_live_widgets_text,
-	);
+	return message({
+		title: 'Live widgets',
+		sections: [
+			chat.widgets.length
+				? {
+						rows: chat.widgets.map((w) => ({
+							label: w.id + ' · ' + widget_label(w),
+							value: w.value.status + widget_place(w),
+							tone:
+								w.value.status === 'ok'
+									? ('success' as const)
+									: ('warning' as const),
+						})),
+					}
+				: { text: no_live_widgets_text },
+		],
+		actions: [
+			{ command: '/watch', description: 'Pin a new widget' },
+			...(chat.widgets.length
+				? [{ command: '/unwatch <id>', description: 'Stop a widget' }]
+				: []),
+		],
+	});
 }
 
 function widget_id(args: string, usage: string) {

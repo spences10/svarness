@@ -239,13 +239,74 @@ export function commands_now(
 			);
 }
 
-export const tools_help = [
-	`Tools the model can call: ${built_in_tool_names.join(', ')}. Extensions can add more.`,
-	'read · Read a file, optionally by line range.',
-	'list · List directory entries.',
-	'codemode · Run JavaScript with the file, shell and extension tools available to scripts.',
-	'edit_file / write_file / run_command · Change files or run shell commands. Each change is written and each command runs at once; /undo reverts the file changes of the last turn.',
-].join('\n');
+export const tools_help = {
+	title: 'Workspace tools',
+	summary:
+		built_in_tool_names.length +
+		' built in · Extensions can add more.',
+	sections: [
+		{
+			title: 'Files and commands',
+			rows: [
+				{
+					label: 'read',
+					value: 'Read a file, optionally by line range.',
+				},
+				{ label: 'list', value: 'List directory entries.' },
+				{
+					label: 'edit_file / write_file',
+					value: 'Change files immediately.',
+				},
+				{
+					label: 'run_command',
+					value: 'Run a shell command immediately.',
+				},
+				{
+					label: 'codemode',
+					value:
+						'Run JavaScript with file, shell and extension tools.',
+				},
+			],
+		},
+		{
+			title: 'Search and reference',
+			rows: [
+				{
+					label: 'context_search / context_get',
+					value: 'Find and read stored output.',
+				},
+				{
+					label: 'search_sessions',
+					value: 'Search earlier sessions in this workspace.',
+				},
+				{
+					label: 'svarness_docs',
+					value: 'Read the user documentation.',
+				},
+			],
+		},
+		{
+			title: 'Views and widgets',
+			rows: [
+				{
+					label: 'create_view',
+					value: 'Show a read-only view in a reply.',
+				},
+				{
+					label: 'watch / read_widget',
+					value: 'Start a live widget or read its value.',
+				},
+				{ label: 'pin / unwatch', value: 'Pin a widget or stop it.' },
+			],
+		},
+	],
+	actions: [
+		{
+			command: '/undo',
+			description: 'Revert file changes from the last turn',
+		},
+	],
+};
 
 export const capabilities_summary = (
 	list: readonly Choice[] = commands,

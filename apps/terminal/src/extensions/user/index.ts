@@ -7,6 +7,7 @@ import {
 	personal_home,
 	project_home,
 } from '@svarness/app/extensions/package-store';
+import { command_output } from '@svarness/app/extensions/registered-command';
 import {
 	extension_audio,
 	extension_session,
@@ -17,6 +18,7 @@ import { command_replay } from '@svarness/app/extensions/workflow';
 import type { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import type {
+	CommandReport,
 	ExtensionResult,
 	HookedCall,
 	ToolHooks,
@@ -372,27 +374,50 @@ export class UserSlot {
 		}
 	}
 
-	describe() {
+	describe(): CommandReport {
 		const { loaded, failed } = this.info();
 		const state = (on: boolean) => (on ? 'On' : 'Off');
 
-		return [
-			...this.#settings.list.map(({ label, active, enabled }) => {
-				const pending =
-					active === enabled
+		const rows = this.#settings.list.map(
+			({ label, active, enabled }) => ({
+				label,
+				value:
+					state(active) +
+					(active === enabled
 						? ''
-						: ` → ${state(enabled)} after /reload`;
-
-				return `${label}: ${state(active)}${pending}`;
+						: ' → ' + state(enabled) + ' after /reload'),
+				tone:
+					active !== enabled
+						? ('warning' as const)
+						: active
+							? ('success' as const)
+							: ('muted' as const),
 			}),
-			'Change extensions in F2. Run /reload to apply changes.',
-			loaded.length
-				? `Loaded:\n${loaded.map((file) => `- ${file}`).join('\n')}`
-				: 'No extensions of your own are loaded.',
-			...failed.map(
-				({ file, error }) => `Failed: ${file}\n  ${error}`,
-			),
-		].join('\n');
+		);
+
+		return {
+			title: 'Extensions',
+			summary:
+				loaded.length + ' loaded · ' + failed.length + ' failed',
+			sections: [
+				{ rows },
+				...failed.map(({ file, error }) => ({
+					title: 'Failed: ' + file,
+					rows: [{ label: error, tone: 'danger' as const }],
+				})),
+				loaded.length
+					? {
+							title: 'Loaded files · ' + loaded.length,
+							collapsed: true,
+							rows: loaded.map((label) => ({ label })),
+						}
+					: { text: 'No extensions of your own are loaded.' },
+			],
+			actions: [
+				{ command: 'F2', description: 'Change extensions' },
+				{ command: '/reload', description: 'Apply changes' },
+			],
+		};
 	}
 
 	async report(files: readonly string[], signal: AbortSignal) {
@@ -416,7 +441,7 @@ export class UserSlot {
 			if (ctx.signal.aborted) return { kind: 'done' };
 			const session = this.host?.conversation?.();
 
-			const text = await entry.command.run(args, {
+			const output = await entry.command.run(args, {
 				...ctx,
 				replay:
 					session &&
@@ -437,9 +462,12 @@ export class UserSlot {
 				}
 			};
 
-			const result: ExtensionResult = v.is(v.string(), text)
-				? { kind: 'message', text }
-				: { kind: 'done' };
+			const text = command_output(output);
+
+			const result: ExtensionResult =
+				text !== undefined
+					? { kind: 'message', text }
+					: { kind: 'done' };
 
 			if (callbacks.length) result.after = after;
 

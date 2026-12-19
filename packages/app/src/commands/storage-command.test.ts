@@ -1,18 +1,16 @@
+import { notice_text, size_text } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
+import type { StorageServices } from '../storage.ts';
 import { command_of } from './commands.ts';
 import { completion_at } from './completion.ts';
-import { size_text } from '@svarness/presentation';
 import { storage_notice } from './storage-command.ts';
-import type { StorageServices } from '../storage.ts';
 
 const storage: StorageServices = {
 	report: () => ({
 		location: { path: '/data/state.db', source: 'saved' },
 		bytes: 81 * 1024 * 1024,
-		rows: [
-			{ label: 'Sessions', count: 3 },
-			{ label: 'Observability events', count: 12_345 },
-		],
+		history: [{ label: 'Sessions', value: 3 }],
+		activity: [{ label: 'Observability events', value: 12_345 }],
 	}),
 	compact: () => ({
 		before: 81 * 1024 * 1024,
@@ -21,11 +19,11 @@ const storage: StorageServices = {
 };
 
 test('/storage shows the file, its source, size and row counts', () => {
-	const text = storage_notice({ storage }, '');
-	expect(text).toContain('Database · /data/state.db (saved setting)');
-	expect(text).toContain('Size on disk · 81.0 MB');
-	expect(text).toContain('Sessions              3');
-	expect(text).toContain('Observability events  12,345');
+	const text = notice_text(storage_notice({ storage }, ''));
+	expect(text).toContain('/data/state.db (saved setting)');
+	expect(text).toContain('81.0 MB on disk');
+	expect(text).toContain('Sessions · 3');
+	expect(text).toContain('Observability events · 12,345');
 });
 
 test('/storage compact says how much space it gave back', () => {

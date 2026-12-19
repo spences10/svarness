@@ -35,7 +35,7 @@ export async function recommendation(
 		services.model_history?.(),
 	);
 
-	return `${project}\n\n${history}`;
+	return [project, history];
 }
 
 export function workflow_advice(services: ExtensionWorkflowSources) {
@@ -70,7 +70,7 @@ export function workflow_advice(services: ExtensionWorkflowSources) {
 			);
 			signal.throwIfAborted();
 
-			return { text };
+			return { text: text.join('\n\n') };
 		},
 	};
 
