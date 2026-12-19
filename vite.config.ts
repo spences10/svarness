@@ -78,7 +78,7 @@ export default defineConfig({
 			{
 				files: [
 					'packages/app/src/composer/attachments.ts',
-					'packages/app/src/session-services.test.ts',
+					'packages/app/src/session/services.test.ts',
 					'packages/core/src/widget.test.ts',
 					'packages/telemetry/src/index.ts',
 					'packages/presentation/src/diff.ts',

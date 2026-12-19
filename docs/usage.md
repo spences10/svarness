@@ -54,7 +54,7 @@ See it:
 - `::usage(scope=session|workspace)` in a reply and
   `/watch usage scope=workspace` as a live widget show the same totals
   as `/usage`, including failed tool calls. The widget displays the
-  [source’s last reading](../packages/app/src/usage-source.svelte.ts).
+  [source’s last reading](../packages/app/src/widgets/usage-source.svelte.ts).
 
 ## Context meter
 

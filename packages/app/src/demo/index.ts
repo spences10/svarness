@@ -1,20 +1,20 @@
 import type { ChatModel } from '@svarness/domain';
-import { describe_images } from './demo/images.ts';
-import { create_turns, type Tools } from './demo/step.ts';
+import { describe_images } from './images.ts';
+import { create_turns, type Tools } from './step.ts';
 import {
 	numbered_step,
 	tour,
 	tour_list,
 	welcome,
 	worded_step,
-} from './demo/tour.ts';
-import { create_demo_workspace } from './demo/workspace.ts';
+} from './tour.ts';
+import { create_demo_workspace } from './workspace.ts';
 
-export { make_changelog } from './demo/changelog.ts';
+export { make_changelog } from './changelog.ts';
 
 export { tour, welcome };
 
-export { tour_view } from './demo/view.ts';
+export { tour_view } from './view.ts';
 
 function scripted_model(
 	respond: ChatModel['reply'],

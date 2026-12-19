@@ -5,7 +5,7 @@ import {
 	compaction_label,
 	type RewindChoice,
 } from '@svarness/presentation';
-import { history_options } from '../history-options.ts';
+import { history_options } from '../history/options.ts';
 import { revert_text } from '../revert-text.ts';
 import type { AppServices } from '../services.ts';
 

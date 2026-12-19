@@ -4,7 +4,7 @@ import {
 	matched_response,
 	max_payload_chars,
 } from '@svarness/observability';
-import type { SessionStores } from './session-services.svelte.ts';
+import type { SessionStores } from '../session/services.svelte.ts';
 
 type DashboardStores = Pick<
 	SessionStores,

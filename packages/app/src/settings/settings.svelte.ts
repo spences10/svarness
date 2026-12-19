@@ -10,7 +10,7 @@ import { basename } from 'node:path';
 import {
 	thinking_levels,
 	type ModelCatalog,
-} from '../model-catalog.ts';
+} from '../models/catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
 import {
 	approval_fields,

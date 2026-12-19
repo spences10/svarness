@@ -1,6 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity';
-import type { AppServices } from './services.ts';
-import type { SessionStores } from './session-services.svelte.ts';
+import type { AppServices } from '../services.ts';
+import type { SessionStores } from './services.svelte.ts';
 
 export function observability_services(
 	observability: SessionStores['observability'],

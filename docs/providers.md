@@ -113,7 +113,7 @@ request to the provider, not a guarantee of how long it keeps data.
 - Off disables prompt caching and omits the conversation's cache ID.
 
 Source: [login panel](../apps/terminal/src/login-panel.svelte),
-[model choices](../packages/app/src/model-choices.ts),
+[model choices](../packages/app/src/models/choices.ts),
 [session defaults](../packages/app/src/settings/session-model.svelte.ts),
 [model selection](../packages/model/src/index.ts),
 [credential file](../packages/model/src/auth-file.ts),

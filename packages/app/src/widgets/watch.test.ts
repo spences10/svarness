@@ -3,9 +3,9 @@ import type { WidgetSource } from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
-import { run_command } from './commands/run.ts';
-import { Settings } from './settings/settings.svelte.ts';
-import { watch_sources as sources } from './test/watch-sources.ts';
+import { run_command } from '../commands/run.ts';
+import { Settings } from '../settings/settings.svelte.ts';
+import { watch_sources as sources } from '../test/watch-sources.ts';
 import { create_usage_source } from './usage-source.svelte.ts';
 import { parse_watch } from './watch-completion.ts';
 

@@ -77,7 +77,7 @@ not connect to peers.
   the status and the count from their end to fit the border, giving up
   the count before the status and leaving the name no room.
   [apps/terminal/src/composer/border.svelte](../apps/terminal/src/composer/border.svelte),
-  [packages/app/src/composer.ts](../packages/app/src/composer.ts).
+  [packages/app/src/composer/index.ts](../packages/app/src/composer/index.ts).
   `/name` changes it; it also follows automatic naming and `/history`.
 - The [composer](../apps/terminal/src/composer/box.svelte) shows the
   Git branch at the bottom left, or `(detached)` for a detached HEAD.
@@ -201,7 +201,7 @@ it is not given. Settings are global except the
   previous snapshot stays intact. The terminal shows the error and the
   next save retries the changes. A failed final save prints an error
   on exit.
-  [session-services.svelte.ts](../packages/app/src/session-services.svelte.ts),
+  [session/services.svelte.ts](../packages/app/src/session/services.svelte.ts),
   [open-app.ts](../apps/terminal/src/open-app.ts).
 - `/resume`, `/history` and `/reload` restore completed tool calls and
   results that [compaction](compaction.md) has not summarised. The
@@ -209,7 +209,7 @@ it is not given. Settings are global except the
   session stores these rounds outside the searchable text, with
   detected secrets masked. Tool output can still contain sensitive
   data. Sessions saved without these rounds cannot recover them.
-  [session-context.ts](../packages/app/src/session-context.ts),
+  [session/context.ts](../packages/app/src/session/context.ts),
   [transcript.ts](../packages/core/src/transcript.ts).
 - Each module owns its tables in `packages/<module>/src/schema.sql`
   and upgrades by ordered migrations

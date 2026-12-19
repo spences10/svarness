@@ -9,8 +9,8 @@ import {
 	max_error_chars,
 	prompt_preview_limit,
 } from '@svarness/observability';
-import { thinking_levels } from './model-catalog.ts';
-import type { SessionStores } from './session-services.svelte.ts';
+import { thinking_levels } from '../models/catalog.ts';
+import type { SessionStores } from '../session/services.svelte.ts';
 
 function retained_request(trace: SessionTrace) {
 	const span = trace.prompts

@@ -11,7 +11,7 @@
 		PromptHistory,
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
-	import { header_label } from '@svarness/app/model-choices';
+	import { header_label } from '@svarness/app/models/choices';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';

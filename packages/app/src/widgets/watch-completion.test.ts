@@ -2,8 +2,8 @@ import { expect, test } from 'vite-plus/test';
 import {
 	apply_completion,
 	completion_at,
-} from './commands/completion.ts';
-import { watch_sources as sources } from './test/watch-sources.ts';
+} from '../commands/completion.ts';
+import { watch_sources as sources } from '../test/watch-sources.ts';
 import { find_source, parse_watch } from './watch-completion.ts';
 
 test('/watch takes a unique name prefix or an alias for a source', () => {

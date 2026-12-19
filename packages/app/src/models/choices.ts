@@ -1,6 +1,6 @@
-import type { Choice } from './commands/commands.ts';
-import type { ModelServices } from './services.ts';
-import type { Settings } from './settings/settings.svelte.ts';
+import type { Choice } from '../commands/commands.ts';
+import type { ModelServices } from '../services.ts';
+import type { Settings } from '../settings/settings.svelte.ts';
 
 export const thinking_marker = '◆';
 

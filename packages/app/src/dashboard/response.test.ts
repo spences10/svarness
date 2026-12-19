@@ -5,11 +5,8 @@ import {
 	observe_model,
 } from '@svarness/observability';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import {
-	dashboard_response,
-	dashboard_trace,
-} from './dashboard-response.ts';
-import { test_stores } from './test/stores.ts';
+import { dashboard_response, dashboard_trace } from './response.ts';
+import { test_stores } from '../test/stores.ts';
 
 const where = { workspace: '/w', session_id: 's' };
 

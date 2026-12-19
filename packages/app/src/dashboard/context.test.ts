@@ -1,9 +1,9 @@
 import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { redact_text } from '@svarness/local';
 import { expect, test } from 'vite-plus/test';
-import { dashboard_context } from './dashboard-context.ts';
-import { SessionModel } from './settings/session-model.svelte.ts';
-import { test_stores } from './test/stores.ts';
+import { dashboard_context } from './context.ts';
+import { SessionModel } from '../settings/session-model.svelte.ts';
+import { test_stores } from '../test/stores.ts';
 
 const secret = 'unique-credential-value';
 const saved = { workspace: '/another', session_id: 'older' };

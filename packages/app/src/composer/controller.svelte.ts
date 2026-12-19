@@ -9,7 +9,7 @@ import {
 import type { AgentNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { apply_completion } from '../commands/completion.ts';
-import { composer_hint, set_draft, shell_modes } from '../composer.ts';
+import { composer_hint, set_draft, shell_modes } from './index.ts';
 import type { Feedback } from '../feedback.svelte.ts';
 import { key_hints } from '../status.ts';
 import {

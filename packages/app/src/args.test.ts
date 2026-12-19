@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { parse_launch, usage } from './args.ts';
-import { create_demo, tour } from './demo.ts';
+import { create_demo, tour } from './demo/index.ts';
 import { package_spec } from './extensions/package-spec.ts';
 
 function launch(line: string) {

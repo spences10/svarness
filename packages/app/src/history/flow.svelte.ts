@@ -1,6 +1,6 @@
-import type { Choice } from './commands/commands.ts';
-import { history_options } from './history-options.ts';
-import type { AppServices } from './services.ts';
+import type { Choice } from '../commands/commands.ts';
+import { history_options } from './options.ts';
+import type { AppServices } from '../services.ts';
 
 type HistoryHost = {
 	services: () => AppServices | undefined;

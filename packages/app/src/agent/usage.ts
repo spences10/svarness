@@ -4,7 +4,7 @@ import type {
 	UsageTotals,
 } from '@svarness/domain';
 import type { AppServices } from '../services.ts';
-import type { SessionStores } from '../session-services.svelte.ts';
+import type { SessionStores } from '../session/services.svelte.ts';
 
 const add_totals = (a: UsageTotals, b: UsageTotals): UsageTotals => ({
 	turns: a.turns + b.turns,

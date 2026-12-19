@@ -3,14 +3,11 @@ import type {
 	ObservabilityReports,
 	ObservabilitySession,
 } from '@svarness/domain';
-import { dashboard_context } from './dashboard-context.ts';
-import {
-	dashboard_response,
-	dashboard_trace,
-} from './dashboard-response.ts';
+import { dashboard_context } from './context.ts';
+import { dashboard_response, dashboard_trace } from './response.ts';
 import { local_server, type LocalServer } from './local-server.ts';
-import type { AppServices } from './services.ts';
-import type { SessionStores } from './session-services.svelte.ts';
+import type { AppServices } from '../services.ts';
+import type { SessionStores } from '../session/services.svelte.ts';
 
 function named_reports(
 	log: NonNullable<SessionStores['observability']>,

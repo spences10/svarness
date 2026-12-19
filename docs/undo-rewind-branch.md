@@ -52,8 +52,8 @@ nothing.
 
 Source:
 [session commands](../packages/app/src/commands/session-commands.ts),
-[session switching](../packages/app/src/session-services.svelte.ts),
-[history picker](../packages/app/src/history-options.ts),
+[session switching](../packages/app/src/session/services.svelte.ts),
+[history picker](../packages/app/src/history/options.ts),
 [revert_text](../packages/app/src/revert-text.ts),
 [apps/terminal/src/rewind-panel.svelte](../apps/terminal/src/rewind-panel.svelte),
 [packages/core/src/conversation.svelte.ts](../packages/core/src/conversation.svelte.ts).

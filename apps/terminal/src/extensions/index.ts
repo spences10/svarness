@@ -2,7 +2,7 @@ import { commands } from '@svarness/app/commands/commands';
 import { messaging_port } from '@svarness/app/extensions/messaging';
 import type { LiveContext } from '@svarness/app/extensions/types';
 import { create_workflow } from '@svarness/app/extensions/workflow';
-import type { SessionStores } from '@svarness/app/session-services.svelte';
+import type { SessionStores } from '@svarness/app/session/services.svelte';
 import type { AppServices } from '@svarness/app/services';
 import { Questions } from '@svarness/app/questions';
 import type { ChangeReporter } from '@svarness/core';

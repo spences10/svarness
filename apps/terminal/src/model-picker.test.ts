@@ -1,7 +1,7 @@
 import {
 	model_label,
 	model_options,
-} from '@svarness/app/model-choices';
+} from '@svarness/app/models/choices';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { expect, test, vi } from 'vite-plus/test';
 import {

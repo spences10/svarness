@@ -1,4 +1,4 @@
-import { clip_label, ready_text } from './status.ts';
+import { clip_label, ready_text } from '../status.ts';
 
 export const shell_modes = {
 	'!': {

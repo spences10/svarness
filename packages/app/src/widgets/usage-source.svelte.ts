@@ -6,7 +6,7 @@ import {
 	usage_unavailable,
 } from '@svarness/presentation';
 import { untrack } from 'svelte';
-import type { AppServices } from './services.ts';
+import type { AppServices } from '../services.ts';
 
 export function create_usage_source(
 	chat: Conversation,

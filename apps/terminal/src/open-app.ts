@@ -17,7 +17,7 @@ import {
 import {
 	bind_session_services,
 	type SessionStores,
-} from '@svarness/app/session-services.svelte';
+} from '@svarness/app/session/services.svelte';
 import { apply_launch_model } from '@svarness/app/settings/launch-model';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { database_view } from '@svarness/app/settings/storage-fields';
@@ -27,7 +27,7 @@ import {
 	storage_services,
 	type StorageServices,
 } from '@svarness/app/storage';
-import { create_usage_source } from '@svarness/app/usage-source.svelte';
+import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
 import type { ContextStore } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';

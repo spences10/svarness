@@ -10,7 +10,7 @@ import {
 } from '@svarness/app/commands/run';
 import type { Composer } from '@svarness/app/composer/controller.svelte';
 import { Feedback } from '@svarness/app/feedback.svelte';
-import { HistoryFlow } from '@svarness/app/history-flow.svelte';
+import { HistoryFlow } from '@svarness/app/history/flow.svelte';
 import { PickFlow } from '@svarness/app/pick-panel/pick-flow.svelte';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { RewindChoice } from '@svarness/presentation';

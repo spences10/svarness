@@ -7,7 +7,7 @@ import {
 } from '@svarness/observability';
 import type { Database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
-import type { SessionStores } from './session-services.svelte.ts';
+import type { SessionStores } from './session/services.svelte.ts';
 
 export function open_session_stores(
 	db: Database,

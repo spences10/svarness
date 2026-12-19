@@ -3,7 +3,7 @@ import type { LiveLaunch } from '@svarness/app/args';
 import { agent_sandboxes, context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import type { LiveContext } from '@svarness/app/extensions/types';
-import type { bind_session_services } from '@svarness/app/session-services.svelte';
+import type { bind_session_services } from '@svarness/app/session/services.svelte';
 import { image_policy } from '@svarness/app/settings/image-fields';
 import { legacy_sandbox_settings } from '@svarness/app/settings/sandbox-fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';

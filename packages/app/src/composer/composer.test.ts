@@ -5,9 +5,9 @@ import {
 	composer_title,
 	composer_title_room,
 	hidden_lines,
-} from './composer.ts';
-import { git_border } from './composer/git.ts';
-import { string_width } from './string-width.ts';
+} from './index.ts';
+import { git_border } from './git.ts';
+import { string_width } from '../string-width.ts';
 
 test('while replying, prompt for a follow-up instead of a suggestion', () => {
 	expect(composer_hint(false, 'add an index')).toBe(

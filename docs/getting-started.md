@@ -29,9 +29,9 @@ npx svarness@latest --demo
 ```
 
 Your package manager may need to download svarness. The
-[tour](../packages/app/src/demo.ts) itself needs no network, account
-or API key. A scripted model works on real files in a temporary
-folder, not your project.
+[tour](../packages/app/src/demo/index.ts) itself needs no network,
+account or API key. A scripted model works on real files in a
+temporary folder, not your project.
 
 - Type `1` and press Enter. Use `next` to advance or `tour` to list
   the steps.

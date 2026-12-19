@@ -3,6 +3,9 @@
 	"private": true,
 	"type": "module",
 	"exports": {
+		"./composer": "./src/composer/index.ts",
+		"./dashboard": "./src/dashboard/index.ts",
+		"./demo": "./src/demo/index.ts",
 		"./*": "./src/*.ts"
 	},
 	"scripts": {},

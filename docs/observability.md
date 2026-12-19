@@ -170,7 +170,7 @@ filtering leaves the time axis in place.
   to inspect. Ctrl+X removes it.
 
 [The panel](../apps/terminal/src/trace/panel.svelte) reads the log
-through [session-trace.ts](../packages/app/src/session-trace.ts).
+through [session/trace.ts](../packages/app/src/session/trace.ts).
 Svelte subscribes to the current session’s trace events while the list
 is live. Text deltas do not trigger a read.
 
@@ -282,7 +282,7 @@ In the standalone dashboard,
 [Events](../packages/observability/src/raw-events.ts) searches stored
 JSON, for example `type:tool_end tool:read` or
 `json:arguments.path=README.md`. Open a row's JSON to see its masked
-payload. [Context](../packages/app/src/dashboard-context.ts) shows
+payload. [Context](../packages/app/src/dashboard/context.ts) shows
 available model and reasoning settings, the context snapshot and a
 masked preview of the first user prompt. The
 [log service](../packages/observability/src/index.ts) keeps up to 16
@@ -313,7 +313,7 @@ On the Trace tab:
   details and failure reports display
   [ANSI colours](../packages/presentation/src/ansi-spans.ts). The
   dashboard
-  [matches visible responses](../packages/app/src/dashboard-response.ts)
+  [matches visible responses](../packages/app/src/dashboard/response.ts)
   against the current or saved transcript. Missing, ambiguous and
   rewound responses are omitted. `Esc` clears the selection.
 - A tool call with a `tool_start` and no `tool_end` is drawn open: it

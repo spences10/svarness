@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
 import { expect, test } from 'vite-plus/test';
-import { create_demo } from '../demo.ts';
+import { create_demo } from '../demo/index.ts';
 import { Feedback } from '../feedback.svelte.ts';
 import { rewind_flow } from './rewind-flow.ts';
 

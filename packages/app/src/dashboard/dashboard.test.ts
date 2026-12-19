@@ -1,8 +1,8 @@
 import type { ObservabilityReports } from '@svarness/domain';
 import { redact_text } from '@svarness/local';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { bind_dashboard } from './dashboard.ts';
-import { open_test_session } from './test/session.ts';
+import { bind_dashboard } from './index.ts';
+import { open_test_session } from '../test/session.ts';
 
 test('dashboard searches masked titles, IDs, workspace paths and models before limiting sessions', async () => {
 	const { chat, session, stores, close } = open_test_session();

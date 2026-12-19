@@ -16,11 +16,11 @@ import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { choose_model } from './model-choices.ts';
-import { capture_reload, reopen_session } from './reload.ts';
-import { bind_session_services } from './session-services.svelte.ts';
-import { Settings } from './settings/settings.svelte.ts';
-import { test_stores } from './test/stores.ts';
+import { choose_model } from '../models/choices.ts';
+import { capture_reload, reopen_session } from '../reload.ts';
+import { bind_session_services } from './services.svelte.ts';
+import { Settings } from '../settings/settings.svelte.ts';
+import { test_stores } from '../test/stores.ts';
 
 function session_file() {
 	const dir = mkdtempDisposableSync(

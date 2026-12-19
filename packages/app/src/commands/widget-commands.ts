@@ -3,7 +3,7 @@ import {
 	no_live_widget_text,
 	no_live_widgets_text,
 } from '@svarness/presentation';
-import { parse_watch } from '../watch-completion.ts';
+import { parse_watch } from '../widgets/watch-completion.ts';
 
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
 	if (w.pinned) return ' · pinned';
