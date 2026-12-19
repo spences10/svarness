@@ -1,6 +1,6 @@
 import {
 	create_live_model,
-	env_selection,
+	parse_model_id,
 	open_model_access,
 	type ModelAccess,
 } from '@svarness/model';
@@ -16,7 +16,7 @@ export async function live_sources(
 	const sources: ModelSource[] = [];
 
 	for (const spec of specs) {
-		const chosen = env_selection(spec);
+		const chosen = parse_model_id(spec.trim());
 
 		if (!chosen)
 			throw new Error(`Expected provider/model, got "${spec}".`);

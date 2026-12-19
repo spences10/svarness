@@ -8,7 +8,7 @@ import {
 	case_name_pattern,
 	cases_folder,
 } from '@svarness/eval-case';
-import { env_selection } from '@svarness/model';
+import { parse_model_id } from '@svarness/model';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as v from 'valibot';
@@ -32,7 +32,9 @@ const identifier = v.pipe(v.string(), v.regex(case_name_pattern));
 
 const model_id = v.pipe(
 	v.string(),
-	v.check((value) => value === 'current' || !!env_selection(value)),
+	v.check(
+		(value) => value === 'current' || !!parse_model_id(value.trim()),
+	),
 );
 
 const replay_request = v.strictObject({

@@ -1,5 +1,5 @@
 import { thinking_values } from '@svarness/domain';
-import { env_selection, type ModelAccess } from '@svarness/model';
+import { parse_model_id, type ModelAccess } from '@svarness/model';
 import type { LiveLaunch } from '../args.ts';
 import type { Settings } from './settings.svelte.ts';
 
@@ -20,7 +20,7 @@ export function apply_launch_model(
 	if (model === undefined && thinking === undefined) return;
 
 	const chosen =
-		model === undefined ? undefined : env_selection(model);
+		model === undefined ? undefined : parse_model_id(model.trim());
 
 	if (model !== undefined && !chosen)
 		throw new Error('--model expects provider/model.');
