@@ -1,6 +1,8 @@
 import type {
 	HarnessApi,
 	ExtensionContext,
+	ExtensionReplay,
+	ExtensionToolDescriptor,
 	ExtensionWorkflowSources,
 } from 'svarness';
 import {
@@ -15,6 +17,7 @@ import {
 	turn_list,
 } from './capture.ts';
 import { preview_comparison } from './comparison.ts';
+import { workflow_tool } from './tool.ts';
 
 export { compare_offline, preview_comparison } from './comparison.ts';
 
@@ -90,11 +93,15 @@ export async function eval_command(
 	return saved === undefined ? eval_guide : save_result(saved);
 }
 
+// Older hosts supply their own bound descriptor instead of bind().
+type LegacyTool = ExtensionWorkflowSources & {
+	readonly tool: ExtensionToolDescriptor;
+};
+
 export default function workflows(
-	api: Pick<
-		HarnessApi,
-		'replay' | 'register_command' | 'register_tool'
-	>,
+	api: Pick<HarnessApi, 'register_command' | 'register_tool'> & {
+		readonly replay?: ExtensionReplay | LegacyTool;
+	},
 ) {
 	const { replay } = api;
 	api.register_command({
@@ -108,7 +115,12 @@ export default function workflows(
 	});
 
 	if (replay) {
-		api.register_tool(workflow_advice(replay));
-		api.register_tool(replay.tool);
+		const advice = workflow_advice(replay);
+		api.register_tool(advice);
+		api.register_tool(
+			'bind' in replay
+				? workflow_tool(replay, advice.name)
+				: replay.tool,
+		);
 	}
 }

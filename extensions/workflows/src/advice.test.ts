@@ -12,13 +12,17 @@ const history = 'Workspace history: tasks may differ.';
 const signal = new AbortController().signal;
 
 function ask(args: string, services: ExtensionWorkflowAdvice) {
-	return eval_command(args, { signal }, {
-		case_name_pattern,
-		...services,
-	});
+	return eval_command(
+		args,
+		{ signal },
+		{
+			case_name_pattern,
+			...services,
+		},
+	);
 }
 
-test('/eval is available without a model; replay tools require the host', () => {
+test('/eval works without replay; older hosts register their descriptor directly', () => {
 	const register_command = vi.fn();
 	const register_tool = vi.fn();
 	workflows({ register_command, register_tool });
@@ -58,7 +62,9 @@ test('turns and save use the bound command, not rewritten arguments', async () =
 
 	expect(await run('turns')).toBe('1 · Turn');
 	expect(await run('save example')).toBe('Saved case');
-	expect(replay.save_requested_case).toHaveBeenCalledExactlyOnceWith();
+	expect(
+		replay.save_requested_case,
+	).toHaveBeenCalledExactlyOnceWith();
 });
 
 test('/eval shows the latest comparison and next steps without querying sessions', async () => {
@@ -134,6 +140,19 @@ test('advice uses the supplied case format and never accepts replay options', as
 	for (const args of invalid)
 		expect((await tool.run(args, signal)).is_error).toBe(true);
 	expect(reads).toEqual(['a']);
+});
+
+test('cancelled advice does not start a read or return a stale result', async () => {
+	const controller = new AbortController();
+	const eval_advice = vi.fn(async () => {
+		controller.abort();
+		return project;
+	});
+	const tool = workflow_advice({ case_name_pattern, eval_advice });
+	await expect(tool.run({}, AbortSignal.abort())).rejects.toThrow();
+	expect(eval_advice).not.toHaveBeenCalled();
+	await expect(tool.run({}, controller.signal)).rejects.toThrow();
+	expect(eval_advice).toHaveBeenCalledOnce();
 });
 
 test('an unavailable source does not hide the other evidence', async () => {

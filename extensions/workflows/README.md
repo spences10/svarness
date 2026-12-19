@@ -80,12 +80,21 @@ missing measurements instead of substituting zero.
 
 ## Replay tools
 
-[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts) registers `/eval` with
-`api.register_command`. With `api.replay`, it also registers
-[`workflow_advice`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/advice.ts) and the host's `workflow` tool
-with `api.register_tool`. Advice reads saved comparisons and workspace
-history without running trials. The host runs replays; the extension
-registers the tool descriptor without a `run` function.
+[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
+registers `/eval`. In a live session it also registers
+[`workflow_advice`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/advice.ts)
+for saved comparisons and workspace history, and
+[`workflow`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/tool.ts)
+for replays. Advice never starts a trial.
+
+Ask to inspect earlier turns, capture a case or preview a comparison
+without running checks. Verification runs project checks without a
+trial model. Only `run` makes paid model calls. The tool description
+tells the model to run trials only when you ask.
+
+The package supplies the tool schema, parser and trial receipt to
+`api.replay.bind`. The host handles trust, cancellation and execution.
+On older hosts the package registers `api.replay.tool` directly.
 
 ## Save a turn
 
