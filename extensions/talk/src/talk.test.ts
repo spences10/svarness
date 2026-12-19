@@ -1,6 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import type { SpeechProvider, Transcript } from './provider.ts';
 import type { Recorder } from './recorder.ts';
+import { memory_secrets } from './test/fakes.ts';
 import { Talk } from './talk.ts';
 
 const echo: SpeechProvider = {
@@ -46,7 +47,11 @@ function talk(env: Record<string, string> = {}, recorder?: Recorder) {
 			write: (text) => {
 				data = text;
 			},
+			update: (change) => {
+				data = change(data);
+			},
 		},
+		secrets: memory_secrets(),
 		env,
 		providers: [echo, local],
 		recorder,
@@ -67,9 +72,12 @@ test('off and not ready until set up', () => {
 	expect(status.key_source).toBeUndefined();
 });
 
-test('a stored key takes priority over the environment and status reports only its source', () => {
+test('a stored key takes priority over the environment and status reports only its source', async () => {
 	const t = talk({ ECHO_KEY: 'from-env' });
-	const status = t.setup({ provider: 'echo', key: 'secret-key' });
+	const status = await t.setup({
+		provider: 'echo',
+		key: 'secret-key',
+	});
 
 	expect(status).toMatchObject({ enabled: true, ready: true });
 	expect(status.key_source).toBe('stored');
@@ -87,9 +95,9 @@ test('an environment key is used and named', () => {
 	});
 });
 
-test('a local endpoint needs no key', () => {
+test('a local endpoint needs no key', async () => {
 	const t = talk();
-	const status = t.setup({ provider: 'local' });
+	const status = await t.setup({ provider: 'local' });
 
 	expect(status).toMatchObject({
 		ready: true,
@@ -98,25 +106,27 @@ test('a local endpoint needs no key', () => {
 	});
 });
 
-test('setup keeps choices it was not given, and empty clears', () => {
+test('setup keeps choices it was not given, and empty clears', async () => {
 	const t = talk();
 
-	t.setup({ provider: 'echo', model: 'e2', key: 'k1' });
-	expect(t.setup({ provider: 'echo' })).toMatchObject({
+	await t.setup({ provider: 'echo', model: 'e2', key: 'k1' });
+	expect(await t.setup({ provider: 'echo' })).toMatchObject({
 		model: 'e2',
 		key_source: 'stored',
 	});
-	expect(t.setup({ provider: 'echo', model: '' }).model).toBe('e1');
+	expect(
+		(await t.setup({ provider: 'echo', model: '' })).model,
+	).toBe('e1');
 });
 
-test('forget removes the keys and turns talk off', () => {
+test('forget removes the keys and turns talk off', async () => {
 	const t = talk();
 
-	t.setup({ provider: 'echo', key: 'k1' });
-	expect(t.forget()).toBe(true);
+	await t.setup({ provider: 'echo', key: 'k1' });
+	expect(await t.forget()).toBe(true);
 	expect(t.status()).toMatchObject({ enabled: false, ready: false });
 	expect(t.status().key_source).toBeUndefined();
-	expect(t.forget()).toBe(false);
+	expect(await t.forget()).toBe(false);
 });
 
 test('listen refuses while off or without a key', () => {
@@ -141,7 +151,7 @@ test('record pipes the recorder into the session', async () => {
 	const t = talk({}, recorder);
 	const seen: Transcript[] = [];
 
-	t.setup({ provider: 'echo', key: 'k1' });
+	await t.setup({ provider: 'echo', key: 'k1' });
 
 	const dictation = t.record({
 		transcript: (x) => seen.push(x),
