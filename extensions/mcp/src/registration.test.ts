@@ -7,6 +7,7 @@ import {
 import { join } from 'node:path';
 import type {
 	ExtensionContext,
+	ExtensionEvents,
 	ExtensionSlashCommand,
 	ExtensionToggle,
 	ExtensionTool,
@@ -41,11 +42,10 @@ appendFileSync('events', '-');
 
 function load(cwd: string) {
 	let trusted = false;
-	let trust_changed!: (value: boolean) => void;
+	const handlers: Partial<ExtensionEvents> = {};
 	let tools: readonly ExtensionTool[] = [];
 	let rows: readonly ExtensionToggle[] = [];
 	let command!: ExtensionSlashCommand;
-	let dispose!: () => void | Promise<void>;
 	let unsubscribe!: () => void;
 	const open_url = vi.fn(async (_url: string) => false);
 	const request_trust = vi.fn();
@@ -73,12 +73,11 @@ function load(cwd: string) {
 		register_tools(next) {
 			tools = next;
 		},
-		on_dispose(stop) {
-			dispose = stop;
-		},
-		on(event, handler) {
-			expect(event).toBe('project_trust');
-			trust_changed = handler;
+		on<E extends keyof ExtensionEvents>(
+			event: E,
+			handler: ExtensionEvents[E],
+		) {
+			handlers[event] = handler;
 		},
 	});
 	expect(command.name).toBe('mcp');
@@ -88,7 +87,7 @@ function load(cwd: string) {
 		if (closed) return;
 		closed = true;
 		unsubscribe();
-		await dispose();
+		await handlers.dispose?.();
 	}
 
 	onTestFinished(close);
@@ -102,7 +101,7 @@ function load(cwd: string) {
 		rows: () => rows,
 		trust(value: boolean) {
 			trusted = value;
-			trust_changed(value);
+			handlers.project_trust?.(value);
 		},
 		async run(
 			args: string,

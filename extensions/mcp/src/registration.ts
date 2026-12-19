@@ -15,10 +15,9 @@ type McpApi = Pick<
 	| 'register_command'
 	| 'register_settings_group'
 	| 'register_tools'
-	| 'on_dispose'
+	| 'on'
 > & {
 	helpers: Pick<HarnessApi['helpers'], 'private_file'>;
-	on(event: 'project_trust', handler: (value: boolean) => void): void;
 };
 
 export default function register_mcp(api: McpApi) {
@@ -66,7 +65,7 @@ export default function register_mcp(api: McpApi) {
 		}
 	});
 
-	api.on_dispose(() => {
+	api.on('dispose', () => {
 		unsubscribe();
 
 		return session.stop();
