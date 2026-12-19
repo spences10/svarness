@@ -22,7 +22,7 @@ export function provide_ui_contexts(
 
 			if (!current) throw new Error('Usage history unavailable.');
 
-			return current.usage(scope);
+			return current.usage(scope, 'totals');
 		},
 		now,
 		revision: () => {
