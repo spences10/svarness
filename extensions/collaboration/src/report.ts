@@ -1,5 +1,4 @@
-import type { ExtensionJson, ExtensionJsonObject } from 'svarness';
-import { field, required_text } from './room-tool.ts';
+import { required_text, text, text_field } from './room-tool.ts';
 import type { PlanChange, RoomPost } from './types.ts';
 
 const check_results = ['passed', 'failed', 'not_run'] as const;
@@ -7,7 +6,7 @@ const check_results = ['passed', 'failed', 'not_run'] as const;
 export const report_fields = {
 	files: {
 		type: 'array',
-		items: { type: 'string' },
+		items: text,
 		description:
 			'Optional paths changed for this task and safe to share. Omit unrelated or unattributed changes.',
 	},
@@ -18,31 +17,26 @@ export const report_fields = {
 		items: {
 			type: 'object',
 			properties: {
-				name: field('Short check name.'),
+				name: text_field('Short check name.'),
 				result: { type: 'string', enum: check_results },
 			},
 			required: ['name', 'result'],
 		},
 	},
+} as const;
+
+export type ReportArguments = {
+	summary: string;
+	evidence?: string;
+	files?: string[];
+	checks?: { name: string; result: (typeof check_results)[number] }[];
 };
 
-function shared_checks(input: ExtensionJson) {
-	if (!Array.isArray(input))
-		throw new Error('Provide a list of checks.');
-	return input.map((check) => {
-		const result = check_results.find(
-			(value) => value === check?.result,
-		);
-		if (!result) throw new Error('Choose a result for each check.');
-		return `- ${result.replace('_', ' ')}: ${required_text(check.name, 'check name')}`;
-	});
-}
-
 export function shared_report(
-	args: ExtensionJsonObject,
+	args: ReportArguments,
 	report: NonNullable<PlanChange['report']>,
 ) {
-	const lines = [required_text(args.summary, 'summary')];
+	const lines = [args.summary.trim()];
 	if (report === 'verified' || args.evidence !== undefined)
 		lines.push(
 			'Evidence: ' + required_text(args.evidence, 'evidence'),
@@ -50,25 +44,22 @@ export function shared_report(
 
 	// The channel store masks post text, not metadata. Keep only availability flags there.
 	const shared: NonNullable<PlanChange['shared']> = [];
-	if (args.files !== undefined) {
-		if (!Array.isArray(args.files))
-			throw new Error('Provide a list of files.');
-		if (args.files.length) {
-			shared.push('files');
-			lines.push(
-				'Reported files:',
-				...args.files.map(
-					(file) => '- ' + required_text(file, 'file path'),
-				),
-			);
-		}
+	if (args.files?.length) {
+		shared.push('files');
+		lines.push(
+			'Reported files:',
+			...args.files.map((file) => '- ' + file.trim()),
+		);
 	}
-	if (args.checks !== undefined) {
-		const checks = shared_checks(args.checks);
-		if (checks.length) {
-			shared.push('checks');
-			lines.push('Reported checks:', ...checks);
-		}
+	if (args.checks?.length) {
+		shared.push('checks');
+		lines.push(
+			'Reported checks:',
+			...args.checks.map(
+				({ name, result }) =>
+					`- ${result.replace('_', ' ')}: ${name.trim()}`,
+			),
+		);
 	}
 	return {
 		text: lines.join('\n'),

@@ -3,23 +3,39 @@ import { create_room } from './room-manager.ts';
 import {
 	field,
 	member_room,
-	required_text,
 	room_parameter,
+	room_tool,
+	text_field,
 	type RoomToolDefinition,
 } from './room-tool.ts';
 
+const room_create_parameters = {
+	type: 'object',
+	properties: { name: text_field('Room name.') },
+	required: ['name'],
+} as const;
+
+const room_invite_parameters = {
+	type: 'object',
+	properties: {
+		room: room_parameter,
+		member: field('Full candidate ID from room_invite.'),
+		alias: text_field(
+			'Optional room alias. Conflicts get a number suffix.',
+		),
+	},
+	required: ['room'],
+} as const;
+
 export const recruitment_definitions: RoomToolDefinition[] = [
-	{
+	room_tool({
 		name: 'room_create',
 		description:
 			'Create a shared room or return the one you coordinate with that name. Keeps your current room selected. Use the returned room ID with room_invite and room_plan.',
-		parameters: {
-			type: 'object',
-			properties: { name: field('Room name.') },
-			required: ['name'],
-		},
+		parameters: room_create_parameters,
+		checked: true,
 		run(host, session, args) {
-			const name = required_text(args.name, 'room name');
+			const name = args.name.trim();
 			const { store } = host;
 			const existing = store
 				.list(session)
@@ -38,28 +54,16 @@ export const recruitment_definitions: RoomToolDefinition[] = [
 				created: !existing,
 			};
 		},
-	},
-	{
+	}),
+	room_tool({
 		name: 'room_invite',
 		description:
 			'List live sessions and local agents not already in the room. Supply a full member ID to share room history and future posts without waking them. Names may repeat. This does not start a session or agent.',
-		parameters: {
-			type: 'object',
-			properties: {
-				room: room_parameter,
-				member: field('Full candidate ID from room_invite.'),
-				alias: field(
-					'Optional room alias. Conflicts get a number suffix.',
-				),
-			},
-			required: ['room'],
-		},
+		parameters: room_invite_parameters,
+		checked: true,
 		async run(host, session, args, signal) {
 			member_room(host, session, args.room);
-			const alias =
-				args.alias === undefined
-					? undefined
-					: required_text(args.alias, 'alias');
+			const alias = args.alias?.trim();
 			const live = await directory(host, signal);
 			signal.throwIfAborted();
 			if (host.self().id !== session)
@@ -97,5 +101,5 @@ export const recruitment_definitions: RoomToolDefinition[] = [
 				alias: member.alias,
 			};
 		},
-	},
+	}),
 ];
