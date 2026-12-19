@@ -1,28 +1,23 @@
 import * as live from '@svarness/model';
+import { temp_folder } from '@svarness/test-support';
 import {
 	existsSync,
 	linkSync,
 	mkdirSync,
-	mkdtempDisposableSync,
 	readFileSync,
 	renameSync,
 	statSync,
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { expect, test } from 'vite-plus/test';
 import { log_redactor } from '../observe.ts';
 import { extension_helpers } from './helpers.ts';
 
 function redaction_fixture() {
-	const root = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-mask-'),
-	);
-
-	onTestFinished(() => root.remove());
-	const dir = join(root.path, 'config');
+	const root = temp_folder('svarness-mask-');
+	const dir = join(root, 'config');
 	const path = join(dir, 'accounts.json');
 	const registry = join(dir, '.extension-redactions.json');
 

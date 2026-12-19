@@ -1,24 +1,20 @@
+import { temp_folder } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempDisposableSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { extension_helpers } from './helpers.ts';
 
 test('extension git identity supplies usable commit arguments when local settings are empty', async () => {
-	using repo = mkdtempDisposableSync(
-		join(tmpdir(), 'sandbox-author-'),
-	);
+	const repo = temp_folder('sandbox-author-');
 
 	const git = (...args: string[]) =>
-		execFileSync('git', args, { cwd: repo.path, encoding: 'utf8' });
+		execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
 
 	git('init', '-q');
 	git('config', 'user.name', '');
 	git('config', 'user.email', '');
-	const author = await extension_helpers().git_identity(repo.path);
+	const author = await extension_helpers().git_identity(repo);
 	expect(author.note).toContain(`${author.name} <${author.email}>`);
 	expect(git(...author.args, 'config', 'user.name').trim()).toBe(
 		author.name,
