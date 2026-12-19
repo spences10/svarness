@@ -34,10 +34,65 @@ test('forget removes one key and says whether it was stored', () => {
 	});
 });
 
-test('invalid JSON holds no keys and the next save replaces it', () => {
+test.each(['not json', '[]', '{"keys":null}', '{"keys":["saved"]}'])(
+	'an unreadable store is not reset on save or forget: %s',
+	(text) => {
+		const file = test_key_file();
+		file.write(text);
+		expect(read_sandbox_keys(file)).toEqual({});
+		expect(() => save_sandbox_key(file, 'daytona', 'new')).toThrow(
+			'Cannot write',
+		);
+		expect(() => forget_sandbox_key(file, 'daytona')).toThrow(
+			'Cannot write',
+		);
+		expect(file.read()).toBe(text);
+	},
+);
+
+test('older hosts preserve unknown providers and malformed siblings when replacing a key', () => {
 	const file = test_key_file();
-	file.write('not json');
-	expect(read_sandbox_keys(file)).toEqual({});
-	save_sandbox_key(file, 'daytona', 'dtn_two');
-	expect(read_sandbox_keys(file)).toEqual({ daytona: 'dtn_two' });
+	const keys = { former: 'saved', broken: null, daytona: 'old' };
+	file.write(JSON.stringify({ keys, version: 1 }));
+	expect(read_sandbox_keys(file)).toEqual({
+		former: 'saved',
+		daytona: 'old',
+	});
+	save_sandbox_key(file, 'daytona', 'new');
+	expect(JSON.parse(file.read())).toEqual({
+		keys: { ...keys, daytona: 'new' },
+		version: 1,
+	});
+	expect(forget_sandbox_key(file, 'former')).toBe(true);
+	expect(read_sandbox_keys(file)).toEqual({ daytona: 'new' });
+});
+
+test('locked changes use the latest file and a failed replacement can be retried', () => {
+	const file = test_key_file();
+	const previous = JSON.stringify({
+		keys: { daytona: 'old', other: 'saved' },
+	});
+	file.write(previous);
+	let interrupt = true;
+	const locked: typeof file = {
+		...file,
+		read: () => '{}',
+		update(change) {
+			const next = change(file.read());
+			if (interrupt) throw new Error('Interrupted');
+			file.write(next);
+		},
+	};
+	expect(() => save_sandbox_key(locked, 'daytona', 'new')).toThrow(
+		'Interrupted',
+	);
+	expect(file.read()).toBe(previous);
+	interrupt = false;
+	save_sandbox_key(locked, 'daytona', 'new');
+	expect(read_sandbox_keys(file)).toEqual({
+		daytona: 'new',
+		other: 'saved',
+	});
+	expect(forget_sandbox_key(locked, 'other')).toBe(true);
+	expect(read_sandbox_keys(file)).toEqual({ daytona: 'new' });
 });

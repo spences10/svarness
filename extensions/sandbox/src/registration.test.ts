@@ -119,6 +119,7 @@ function install({
 } = {}) {
 	const cwd = dirname(file.path);
 	const controls = fields(saved);
+	const private_file = vi.fn(() => file);
 	let manager!: SandboxManager;
 	let start!: Ready;
 	const panel = vi.fn(async () => undefined);
@@ -147,7 +148,7 @@ function install({
 		settings_groups: legacy ? undefined : true,
 		helpers: {
 			...git_helpers,
-			private_file: () => file,
+			private_file,
 			async fetch_no_idle_timeout() {
 				throw new Error('Unexpected HTTP');
 			},
@@ -192,6 +193,7 @@ function install({
 
 	return {
 		manager,
+		private_file,
 		controls,
 		open,
 		panel,
@@ -208,6 +210,20 @@ function install({
 			}),
 	};
 }
+
+test('registration declares every saved provider key for masking without rewriting the file', () => {
+	const file = test_key_file();
+	const text = JSON.stringify({
+		keys: { daytona: 'saved', former: 'old' },
+	});
+	file.write(text);
+	const { private_file, manager } = install({ file });
+	expect(private_file).toHaveBeenCalledWith(file.path, {
+		redact: [['keys', '*']],
+	});
+	expect(manager.workspaces.providers()).toEqual(['daytona']);
+	expect(file.read()).toBe(text);
+});
 
 test('saved Off is respected before ready; one due probe publishes progress and persists across reload', async () => {
 	const file = test_key_file();

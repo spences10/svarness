@@ -44,8 +44,23 @@ apply.
 The [entry](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/registration.ts) registers `/sandbox` and a workspace
 manager through `api.register_sandbox_manager`. The manager combines
 [Docker Cloud and Daytona](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/providers/index.ts) with providers from
-`api.sandbox_providers()`. It uses the host's private file helper for
-`sandboxes.json`.
+`api.sandbox_providers()`.
+
+## Provider keys
+
+[Key storage](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/setup/keys.ts)
+keeps one private `sandboxes.json` file. `/sandbox key` and
+`/sandbox forget` change only the named provider under `keys`. A
+non-string entry does not hide other providers' keys from
+`/sandbox clean`. If the JSON or key map is invalid, repair the file
+before saving or removing keys.
+
+The entry declares `keys.*` to the host for log masking, including
+when the extension is disabled or removed. Hosts without private file
+redaction support use their own masking rules. Key changes use the
+host's locked update when available.
+
+## Testing
 
 The tests use temporary Git repositories, mocked HTTP and a
 [local provider](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/testing/offline-provider.ts) that does not isolate

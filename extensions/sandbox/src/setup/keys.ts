@@ -3,10 +3,18 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as v from 'valibot';
 
+const record = v.custom<Record<string, unknown>>(
+	(value) =>
+		value !== null &&
+		typeof value === 'object' &&
+		!Array.isArray(value),
+);
+
 const keys_file_schema = v.pipe(
 	v.string(),
 	v.parseJson(),
-	v.object({ keys: v.record(v.string(), v.string()) }),
+	record,
+	v.looseObject({ keys: v.optional(record, () => ({})) }),
 );
 
 export type SandboxKeys = Readonly<Record<string, string>>;
@@ -19,12 +27,46 @@ export function read_sandbox_keys(
 ): SandboxKeys {
 	if (!existsSync(file.path)) return {};
 	const parsed = v.safeParse(keys_file_schema, file.read());
+	if (!parsed.success) return {};
 
-	return parsed.success ? parsed.output.keys : {};
+	return Object.fromEntries(
+		Object.entries(parsed.output.keys).filter(
+			(entry): entry is [string, string] =>
+				typeof entry[1] === 'string',
+		),
+	);
 }
 
-function write(file: ExtensionPrivateFile, keys: SandboxKeys) {
-	file.write(JSON.stringify({ keys }, null, '\t') + '\n');
+function change_key(
+	file: ExtensionPrivateFile,
+	id: string,
+	key?: string,
+) {
+	let changed = false;
+
+	function change(text: string) {
+		const parsed = v.safeParse(keys_file_schema, text);
+		if (!parsed.success)
+			throw new Error(`Cannot write ${file.path}.`);
+
+		const data = parsed.output;
+		if (key === undefined) {
+			if (!Object.hasOwn(data.keys, id)) return text;
+			delete data.keys[id];
+		} else data.keys = { ...data.keys, [id]: key };
+
+		changed = true;
+		return JSON.stringify(data, null, '\t') + '\n';
+	}
+
+	if (file.update) file.update(change);
+	else {
+		const text = existsSync(file.path) ? file.read() : '{}';
+		const next = change(text);
+		if (next !== text) file.write(next);
+	}
+
+	return changed;
 }
 
 export function save_sandbox_key(
@@ -32,18 +74,12 @@ export function save_sandbox_key(
 	id: string,
 	key: string,
 ) {
-	write(file, { ...read_sandbox_keys(file), [id]: key });
+	change_key(file, id, key);
 }
 
 export function forget_sandbox_key(
 	file: ExtensionPrivateFile,
 	id: string,
 ) {
-	const keys = { ...read_sandbox_keys(file) };
-
-	if (!(id in keys)) return false;
-	delete keys[id];
-	write(file, keys);
-
-	return true;
+	return existsSync(file.path) && change_key(file, id);
 }

@@ -53,7 +53,12 @@ function create_manager(
 ) {
 	const setup = new SandboxSetup({
 		cwd: api.cwd,
-		file: api.helpers.private_file(sandbox_keys_path(api.config_dir)),
+		file: api.helpers.private_file(
+			sandbox_keys_path(api.config_dir),
+			{
+				redact: [['keys', '*']],
+			},
+		),
 		helpers: api.helpers,
 		builtins: builtin_providers((url, init) =>
 			api.helpers.fetch_no_idle_timeout(url, init),

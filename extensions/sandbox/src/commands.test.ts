@@ -1,11 +1,14 @@
 import type { ProviderEntry } from 'svarness';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
 import { save_sandbox_key } from './setup/keys.ts';
 import { SandboxSetup } from './setup/session.ts';
 import { parse_sandbox_settings } from './setup/settings.ts';
-import { offline_test_entry } from './testing/offline-provider.ts';
+import {
+	create_offline_test_provider,
+	offline_test_entry,
+} from './testing/offline-provider.ts';
 import { test_key_file } from './testing/private-file.ts';
 import { git_helpers } from './testing/repo.ts';
 
@@ -195,6 +198,38 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 	expect(await s.probes.run()).toBe(1);
 	await s.left_over();
 	expect(seen).toEqual([undefined, undefined]);
+});
+
+test('recovery after restart uses an unselected provider key despite a malformed sibling', async () => {
+	const file = test_key_file();
+	file.write(
+		JSON.stringify({ keys: { former: 'saved', broken: null } }),
+	);
+	const create = vi.fn(create_offline_test_provider);
+	const former: ProviderEntry = {
+		...offline_test_entry,
+		id: 'former',
+		key: { format: 'test key' },
+		load: async () => create,
+	};
+	const restart = () =>
+		new SandboxSetup({
+			helpers: git_helpers,
+			file,
+			cwd: '/work',
+			sandbox: () =>
+				parse_sandbox_settings({ ...stored, providers: 'other' }),
+			builtins: [former],
+		});
+	const current = restart();
+	expect(current.places().providers()).toEqual([]);
+	await current.left_over();
+	expect(create).toHaveBeenCalledWith(
+		expect.objectContaining({ key: 'saved' }),
+	);
+	run('forget former', current);
+	await restart().left_over();
+	expect(create).toHaveBeenCalledOnce();
 });
 
 test('clean-up with no keys asks no provider', async () => {

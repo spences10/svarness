@@ -13,7 +13,12 @@ import {
 } from './provider.ts';
 import { talk_providers } from './providers/index.ts';
 import { pw_record, type Recorder } from './recorder.ts';
-import { parse_talk_file, type TalkFile } from './store.ts';
+import {
+	forget_keys,
+	parse_talk_file,
+	stored_choice,
+	type TalkFile,
+} from './store.ts';
 
 export type TalkContext = Pick<
 	ExtensionContext,
@@ -93,38 +98,43 @@ export class Talk {
 	}
 
 	setup(choice: SetupChoice) {
-		const file = this.#read();
 		const provider = this.#find(choice.provider);
-		if (provider.mode === 'dictation') {
-			const before = file.providers[provider.id] ?? {};
-			file.providers[provider.id] = {
-				endpoint: keep(choice.endpoint, before.endpoint),
-				model: keep(choice.model, before.model),
-				key: keep(choice.key, before.key),
-			};
-		}
-		file.provider = provider.id;
-		file.enabled = true;
-		this.#write(file);
+		this.#update((file) => {
+			if (provider.mode === 'dictation') {
+				const before = stored_choice(file, provider.id);
+
+				if (!before && Object.hasOwn(file.providers, provider.id))
+					throw new Error('Invalid provider in talk.json.');
+
+				file.providers[provider.id] = {
+					...before,
+					endpoint: keep(choice.endpoint, before?.endpoint),
+					model: keep(choice.model, before?.model),
+					key: keep(choice.key, before?.key),
+				};
+			}
+
+			file.provider = provider.id;
+			file.enabled = true;
+		});
 
 		return this.status();
 	}
 
 	enable(on: boolean) {
-		const file = this.#read();
-		file.enabled = on;
-		this.#write(file);
+		this.#update((file) => {
+			file.enabled = on;
+		});
 
 		return this.status();
 	}
 
 	forget() {
-		const file = this.#read();
-		const had = Object.values(file.providers).some((p) => p.key);
-
-		for (const p of Object.values(file.providers)) delete p.key;
-		file.enabled = false;
-		this.#write(file);
+		let had = false;
+		this.#update((file) => {
+			had = forget_keys(file);
+			file.enabled = false;
+		});
 
 		return had;
 	}
@@ -146,7 +156,7 @@ export class Talk {
 			);
 
 		const key =
-			file.providers[r.provider.id]?.key ||
+			stored_choice(file, r.provider.id)?.key ||
 			(r.key_source ? this.#env[r.key_source] : undefined);
 		return r.provider.open(
 			{ endpoint: r.endpoint, model: r.model, key },
@@ -189,7 +199,7 @@ export class Talk {
 			this.#cached ??= parse_talk_file(this.#file.read());
 			this.#error = undefined;
 
-			return structuredClone(this.#cached);
+			return this.#cached;
 		} catch (e) {
 			this.#error =
 				e instanceof Error ? e.message : `Cannot read ${this.path}.`;
@@ -198,10 +208,19 @@ export class Talk {
 		}
 	}
 
-	#write(file: TalkFile) {
+	#update(change: (file: TalkFile) => void) {
 		this.#cached = undefined;
 
-		this.#file.write(JSON.stringify(file, null, '\t') + '\n');
+		const edit = (text: string) => {
+			const file = parse_talk_file(text);
+			change(file);
+
+			return JSON.stringify(file, null, '\t') + '\n';
+		};
+
+		if (this.#file.update) this.#file.update(edit);
+		else this.#file.write(edit(this.#file.read()));
+
 		for (const update of this.#listeners) update();
 	}
 
@@ -224,15 +243,15 @@ export class Talk {
 				unavailable: `${provider.name} needs an idle main chat with a supported model, such as ${provider.example}.`,
 			} as const;
 
-		const chosen = file.providers[provider.id] ?? {};
-		const endpoint = chosen.endpoint ?? provider.defaults.endpoint;
-		const model = chosen.model ?? provider.defaults.model;
+		const chosen = stored_choice(file, provider.id);
+		const endpoint = chosen?.endpoint ?? provider.defaults.endpoint;
+		const model = chosen?.model ?? provider.defaults.model;
 
 		const env_key = provider
 			.env_keys(endpoint)
 			.find((name) => this.#env[name]);
 
-		const key_source = chosen.key ? 'stored' : env_key;
+		const key_source = chosen?.key ? 'stored' : env_key;
 		const needs_key = provider.key === 'required' && !key_source;
 
 		return {

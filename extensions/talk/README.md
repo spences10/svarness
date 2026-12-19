@@ -29,10 +29,20 @@ Use `/talk status` to check
 your settings without recording. See [Talk](https://github.com/spences10/svarness/blob/main/docs/talk.md) for setup and shortcuts.
 
 The package builds [commands.ts](https://github.com/spences10/svarness/blob/main/extensions/talk/src/commands.ts) into the
-JavaScript entry in `svarness.extensions`. It uses `api.config_dir`
-and `api.helpers.private_file` for the existing `talk.json`. The host
-[redactor](https://github.com/spences10/svarness/blob/main/packages/app/src/extensions/credentials.ts) masks
-stored provider keys even if Talk is disabled or absent.
+JavaScript entry in `svarness.extensions`.
+
+[Talk](https://github.com/spences10/svarness/blob/main/extensions/talk/src/store.ts)
+keeps settings and keys together in `talk.json` under `api.config_dir`.
+At startup it declares `providers.*.key` to `api.helpers.private_file`
+without copying keys or rewriting the file. The
+[host](https://github.com/spences10/svarness/blob/main/packages/app/src/extensions/credentials.ts)
+masks stored keys, including inactive providers, even when Talk is
+disabled or removed.
+
+[Switching providers](https://github.com/spences10/svarness/blob/main/extensions/talk/src/talk.ts)
+keeps other providers’ settings and keys. `/talk forget` turns Talk
+off and removes all stored keys, keeping endpoints and models.
+Repair invalid JSON in `talk.json` before saving changes.
 
 [Recording](https://github.com/spences10/svarness/blob/main/extensions/talk/src/dictation.ts) uses the composer, meter, key, blur and
 status APIs. Disposal cancels the recording.
