@@ -315,7 +315,6 @@ export type ExtensionToolDescriptor = Readonly<
 };
 
 export type ExtensionReplay = ExtensionWorkflowSources & {
-	readonly actions: typeof replay_actions;
 	bind(binding: {
 		tool: ExtensionToolDescriptor;
 		advice: string;
@@ -391,7 +390,9 @@ export type HarnessApi = {
 	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
 	register_messaging(provider: ExtensionMessagingProvider): void;
-	readonly replay?: ExtensionReplay;
+	readonly replay?: ExtensionReplay & {
+		readonly actions: typeof replay_actions;
+	};
 	register_agents(
 		create: (
 			support: ExtensionAgentSupport,

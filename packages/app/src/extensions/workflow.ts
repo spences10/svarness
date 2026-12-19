@@ -4,7 +4,7 @@ import type {
 	ExtensionCaptureOptions,
 	ExtensionCaptureToken,
 	ExtensionContext,
-	ExtensionReplay,
+	HarnessApi,
 	ExtensionReplayRequest,
 	ExtensionSlashCommand,
 	ExtensionTool,
@@ -108,7 +108,9 @@ export function create_workflow(
 	const host = workflow_host(live, session);
 	const perform = evals.session_workflow(host, session.access);
 
-	return (tools: RegisteredTools): ExtensionReplay => ({
+	return (
+		tools: RegisteredTools,
+	): NonNullable<HarnessApi['replay']> => ({
 		bind({ tool, advice, parse, shown }) {
 			const run: ExtensionTool['run'] = async (input, signal) => {
 				signal.throwIfAborted();
