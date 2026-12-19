@@ -1,5 +1,18 @@
 # @svarness/talk
 
+## 0.2.0
+
+### Minor Changes
+
+- 8968de7: Choose Native audio in `/talk setup` to send a recording directly to
+  GPT-6.3 Astra when you release Space. Switch between voice notes and
+  editable dictation in F2 → Sandboxes and servers → Talk providers.
+
+### Patch Changes
+
+- 97ce06f: Protect stored provider keys across updates and preserve other
+  providers when a configuration entry is invalid.
+
 ## 0.1.0
 
 ### Minor Changes

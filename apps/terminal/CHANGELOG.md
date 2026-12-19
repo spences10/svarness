@@ -1,5 +1,120 @@
 # svarness
 
+## 0.17.0
+
+### Minor Changes
+
+- 36cbf12: Agent extensions can give each agent its own workers with
+  separate conversations and saved history.
+- 1c9bb8c: Update Workflows before upgrading the host. Capture
+  commands now select original argument tokens and receive structured
+  results.
+- 5790433: Extensions can return foldable change reports with a
+  summary, literal details and warnings.
+- 89a296b: Messaging providers can take over saved channel history and
+  mask new messages without opening the harness database.
+- 7cea9db: Update Collaboration before upgrading the host. Messaging
+  providers now own channel storage and import earlier history through
+  the handoff API.
+- 21b01ea: An extension tool with `checked: true` has each call
+  validated against its JSON Schema, and `ExtensionCheckedTool` types
+  its arguments.
+- 0cec076: Choose Standard or Fast for OpenAI Codex in F2 → Model →
+  Codex speed. Standard remains the default.
+- c1273f6: Extension slash commands can suggest arguments in the
+  composer with `get_argument_completions`. Press Tab or Enter to
+  insert a suggestion.
+- a3f2e48: Extensions read their stored secrets during setup with
+  `api.secrets`; a private file always has `update`.
+- 8835cf5: Extensions offer values to the host and each other with
+  `api.provide` and read them with `api.provided`.
+- 38548f8: Breaking TypeScript change: import `HarnessApi` from
+  `svarness` for extension setup. Read `harness-api` with
+  `svarness_docs` for the new declarations. Existing compiled
+  JavaScript extensions are unaffected.
+- d89f846: Extensions can update private files atomically and declare
+  fields to mask even after removal.
+- 67f17c2: Agent providers can map session and peer operations to
+  their own tool names and arguments with `register_agents` bindings.
+- 4b6f25c: Update Agents and Sandbox for grouped F2 preferences, saved
+  values and agent name completion.
+- d4e483f: Breaking for extensions: `register_agents`,
+  `register_messaging`, the sandbox registrations, `on_dispose` and
+  `settings_groups` are removed; use `api.provide`, `api.provided` and
+  `api.on('dispose', handler)`.
+- 4b3c15a: Agent and sandbox preferences saved under the former
+  built-in keys are no longer read; set them again in the extension's
+  F2 group.
+- b01e6d2: Expose supported replay actions through
+  `api.replay.actions` so extensions can use the host’s action list.
+- 3d9eb67: Update Workflows before the host. Replay tools now register
+  their own names and descriptions using `api.replay.bind`.
+- 6f78bbe: Extensions can group searchable F2 fields with live reports
+  and react to saved changes without changing existing extension
+  setting keys.
+- 1dbb264: Extension tools can show expandable results in chat and use
+  a short label in chat and tool reports without changing their
+  registered name.
+
+### Patch Changes
+
+- e26bf80: Include direct agents in session tool rankings and side
+  request breakdowns, matching the usage totals.
+- 504544d: Fetch all direct agents’ totals together instead of
+  querying each agent separately in `/usage`.
+- 245155e: Show the actual command exit code in traces, even when
+  output is replaced or truncated.
+- 5bc84f6: Keyboard paste now inserts text at the draft cursor after
+  you click or select text in the transcript.
+- 0e3d149: Clarify which features are built in and how to install or
+  create extensions in chat.
+- 98ae6a0: Keep dashboard updates working after reloading the page or
+  closing another dashboard tab.
+- 856d129: Load saved traces and their session details together
+  without rebuilding the trace on each refresh.
+- 18a0e8c: Recognize documentation titles and descriptions on Windows
+  checkouts as well as Unix checkouts.
+- 7a1719c: Clarify which case directories trigger project trust checks
+  and which file edits replay restores.
+- e083955: Reduce memory allocations when summarising many eval runs
+  for the same model.
+- 284e153: Extensions register unload cleanup with
+  `api.on('dispose', handler)`; `ExtensionEvents` names every event's
+  handler.
+- 5d521bb: Automatic edit checks now recognise extensions that read
+  stored secrets during setup.
+- bbd49db: Extension helpers add `error_text` and `has_code` for
+  reading thrown values.
+- bc6816e: Find optional extensions by task and ask svarness to
+  install them from chat.
+- 77896a4: Click an agent question or message to collapse it or open
+  it again. Both start open and respond to Ctrl+T.
+- 9b0c60e: Clarify when Resize images applies by showing both pixel
+  and encoded size limits in settings.
+- 0a410e8: Count sessions separately across workspaces and include
+  cache writes when calculating dashboard cache hits.
+- e09f89c: Skills saved by `svarness eval` describe how to delegate
+  work without assuming specific agent tools are installed.
+- dd697ca: Saved diagnostic reports still expand. New replies no
+  longer fold ordinary text that resembles a diagnostic heading.
+- d40a2ee: Reduce the time spent saving telemetry in long
+  conversations and processing streamed replies.
+- 519ee53: Keep joined emoji intact when shortening terminal labels,
+  queued messages and check output.
+- d2d24e0: Tool names no longer control expandable output or display
+  labels. Update the MCP extension to keep these features for new
+  calls.
+- cf37e97: Count turns when they end and keep later checks visible
+  without extending the turn duration.
+- 2a8cc20: Count Unicode letters once and ignore surrounding
+  whitespace when checking the 64-character view title limit.
+- 6d2b979: Skip unused breakdowns when widgets, directives and
+  extension commands read usage totals.
+- 3bb077e: Avoid parsing the same template twice when loading a view
+  in the terminal.
+- 650a3b7: Skip dashboard chart calculations when inspecting workflow
+  failures in long session traces.
+
 ## 0.16.0
 
 ### Minor Changes

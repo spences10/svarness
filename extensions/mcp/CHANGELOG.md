@@ -1,5 +1,14 @@
 # @svarness/mcp
 
+## 0.1.1
+
+### Patch Changes
+
+- 0c06778: Direct server calls use shorter display labels and expandable results
+  without changing their tool names.
+- 24a45e1: Protect stored OAuth credentials and wait for pending refreshes before
+  signing out.
+
 ## 0.1.0
 
 ### Minor Changes

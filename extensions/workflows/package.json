@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/workflows",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Compare models, save eval cases and replay turns.",
 	"keywords": [
 		"svarness",

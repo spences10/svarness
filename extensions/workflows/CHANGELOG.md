@@ -1,5 +1,21 @@
 # @svarness/workflows
 
+## 0.2.0
+
+### Minor Changes
+
+- 3055da7: Preview offline comparisons of solo, parallel, room-coordinated and
+  nested work with `/eval compare preview`.
+
+### Patch Changes
+
+- 7896fcd: Register the replay tool through the Harness API while retaining
+  support for older hosts.
+- 345bb1c: Use the harness capture API to save cases and list edited turns from
+  `/eval`.
+- 95d783d: Use the host’s supported replay actions when describing and validating
+  workflow requests.
+
 ## 0.1.0
 
 ### Minor Changes
