@@ -1,10 +1,9 @@
-import type { ChatModel } from '@svarness/domain';
+import { thinking_values, type ChatModel } from '@svarness/domain';
 import {
 	split_model_id,
 	type ModelAccess,
 	type Selection,
 } from '@svarness/model';
-import { thinking_levels } from '../models/catalog.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import type { ModelFor, ReadTools, SandboxPlace } from './ports.ts';
 
@@ -16,7 +15,7 @@ type Open = (
 	place?: SandboxPlace,
 ) => ChatModel;
 
-const levels: readonly string[] = thinking_levels.map((l) => l.value);
+const levels: readonly string[] = thinking_values;
 
 export function team_models(
 	open: Open,
