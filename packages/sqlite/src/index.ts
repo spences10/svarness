@@ -259,6 +259,14 @@ export function apply_schema(
 export const read_sql = (url: URL): string =>
 	readFileSync(url, 'utf8');
 
+export function count_rows(db: Database, table: string) {
+	const name = table.replaceAll('"', '""');
+
+	return db
+		.prepare<{ n: number }, []>(`SELECT count(*) AS n FROM "${name}"`)
+		.get()!.n;
+}
+
 export function revision_reader(db: Database) {
 	const read = db.prepare<{ revision: number }>(
 		'SELECT data_version + total_changes() AS revision FROM pragma_data_version',

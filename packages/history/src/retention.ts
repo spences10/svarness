@@ -1,4 +1,4 @@
-import type { Database } from '@svarness/sqlite';
+import { count_rows, type Database } from '@svarness/sqlite';
 
 export type SessionRef = { workspace: string; id: string };
 
@@ -101,16 +101,9 @@ export function trim_undo_data(
 }
 
 export function history_counts(db: Database) {
-	const count = (table: string) =>
-		db
-			.prepare<{ n: number }, []>(
-				`SELECT count(*) AS n FROM ${table}`,
-			)
-			.get()!.n;
-
 	return {
-		sessions: count('sessions'),
-		turns: count('turns'),
-		messages: count('messages'),
+		sessions: count_rows(db, 'sessions'),
+		turns: count_rows(db, 'turns'),
+		messages: count_rows(db, 'messages'),
 	};
 }
