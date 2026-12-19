@@ -3,7 +3,7 @@ import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from './test-transcript.ts';
 
 test.each([44, 110])(
-	'typing after a transcript click resumes at the draft caret at %i columns',
+	'typing and pasting after transcript clicks resume at the draft caret at %i columns',
 	async (width) => {
 		await using ui = await render_transcript({
 			width,
@@ -26,6 +26,11 @@ test.each([44, 110])(
 		await keys.typeText('Écho');
 		await ui.renderOnce();
 		expect(ui.captureCharFrame()).toContain('Try Écho!');
+
+		await click_on(ui, ui.captureCharFrame(), 'Thought for');
+		await keys.pasteBracketedText(' again');
+		await ui.renderOnce();
+		expect(ui.captureCharFrame()).toContain('Try Écho again!');
 	},
 );
 

@@ -21,7 +21,7 @@
 		track_messages,
 	} from '@svarness/presentation';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
-	import { getRenderer, onKeyPress } from 'opentui-svelte';
+	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {
 		ScrollBoxRenderable,
 		type TextareaRenderable,
@@ -197,6 +197,18 @@
 
 	const escape_tap = new EscapeTap();
 
+	function restore_composer_focus() {
+		if (
+			!blocked() &&
+			renderer.currentFocusedRenderable instanceof ScrollBoxRenderable
+		)
+			input.focus();
+	}
+
+	onPaste((event) => {
+		if (!event.defaultPrevented) restore_composer_focus();
+	});
+
 	onKeyPress((key) => {
 		const action = key_action(key, {
 			panel: blocked(),
@@ -218,9 +230,6 @@
 
 		if (action === 'pass') {
 			if (
-				!blocked() &&
-				renderer.currentFocusedRenderable instanceof
-					ScrollBoxRenderable &&
 				!key.defaultPrevented &&
 				!key.ctrl &&
 				!key.meta &&
@@ -228,7 +237,7 @@
 				!key.hyper &&
 				(key.name === 'space' || /^[^\p{Cc}]+$/u.test(key.sequence))
 			)
-				input.focus();
+				restore_composer_focus();
 
 			return;
 		}
