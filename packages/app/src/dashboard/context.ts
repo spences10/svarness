@@ -5,6 +5,7 @@ import type {
 } from '@svarness/domain';
 import {
 	context_consumption,
+	context_gauge,
 	last_request,
 	request_context,
 } from '@svarness/rules';
@@ -92,7 +93,7 @@ export function dashboard_context(
 			window,
 			percent:
 				window && used !== undefined
-					? Math.round((used / window) * 1_000) / 10
+					? context_gauge(used, window, 10).percent
 					: undefined,
 			timestamp,
 			estimated,

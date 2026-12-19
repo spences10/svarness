@@ -120,7 +120,7 @@ test('a slash command reads frozen session totals, including agents and side cos
 	expect(time_of).not.toHaveBeenCalled();
 
 	time_of.mockReturnValue(25);
-	const summary = services.usage('session');
+	const summary = services.usage('session', 'by_model');
 	expect(summary.totals).toEqual(context.usage());
 	expect(summary.tools).toEqual([
 		{ name: 'read', calls: 1, errors: 1, avg_ms: 10 },
@@ -131,7 +131,7 @@ test('a slash command reads frozen session totals, including agents and side cos
 	expect(summary.agents).toMatchObject([
 		{ name: 'reviewer', requests: 1, cost_usd: 0.5, sandbox_ms: 25 },
 	]);
-	expect(services.usage_models?.()).toMatchObject([{ cost_usd: 1 }]);
+	expect(summary.models).toMatchObject([{ cost_usd: 1 }]);
 	expect(services.usage('workspace').totals.cost_usd).toBe(1.25);
 });
 

@@ -139,16 +139,16 @@ for (const width of [44, 110]) {
 					usage: () => ({
 						...usage(),
 						totals: { ...totals, cache_read_tokens: 1500 },
+						models: [
+							{
+								provider: 'p',
+								model: 'small',
+								cache_write_tokens: 300,
+								cost_usd: 0.012,
+							},
+						],
 					}),
 					session_name: () => 'Review',
-					usage_models: () => [
-						{
-							provider: 'p',
-							model: 'small',
-							cache_write_tokens: 300,
-							cost_usd: 0.012,
-						},
-					],
 				},
 				[
 					{

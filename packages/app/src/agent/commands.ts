@@ -4,6 +4,7 @@ import type {
 	ChatMessage,
 	ContextBreakdown,
 } from '@svarness/domain';
+import { context_gauge } from '@svarness/rules';
 import { bar, compact } from '@svarness/presentation';
 
 const none =
@@ -42,7 +43,7 @@ export function breakdown_text(found: ContextBreakdown) {
 
 	return [
 		window
-			? `Context · ${compact(used)} of ${compact(window)} tokens · ${Math.round((used / window) * 100)}%`
+			? `Context · ${compact(used)} of ${compact(window)} tokens · ${context_gauge(used, window).percent}%`
 			: `Context · ${compact(used)} tokens`,
 		`Estimated by part (${compact(estimated)}) and scaled to the ${compact(used)} input tokens sent in the last request.`,
 		...parts.map(({ tokens, label }) => {

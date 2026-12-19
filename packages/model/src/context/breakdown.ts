@@ -9,7 +9,7 @@ import type {
 	ContextBreakdown,
 	ContextPart,
 } from '@svarness/domain';
-import { last_request, request_context } from '@svarness/rules';
+import { locate_request, request_context } from '@svarness/rules';
 import {
 	file_block,
 	skills_block,
@@ -88,18 +88,18 @@ export function static_parts(
 
 export function conversation_parts(
 	messages: readonly ChatMessage[],
+	at = locate_request(messages)?.index ?? -1,
+	start = 0,
 ): ContextPart[] {
-	const at = messages.findLastIndex((m) => last_request([m]));
-
-	if (at < 0) return [];
+	if (at < start) return [];
 	const turn = messages[at];
 
 	const tools = turn.tool_context
 		? []
 		: (turn.telemetry?.tools ?? []);
 
-	const earlier = messages.slice(0, at).map(model_message);
-	const rounds = round_tokens(messages.slice(0, at + 1));
+	const earlier = messages.slice(start, at).map(model_message);
+	const rounds = round_tokens(messages.slice(start, at + 1));
 
 	const sum = (texts: readonly string[]) =>
 		texts.reduce((n, t) => n + text_tokens(t), 0);
@@ -158,16 +158,17 @@ export function build_breakdown(
 	snapshot: PromptSnapshot,
 	messages: readonly ChatMessage[],
 ): ContextBreakdown | undefined {
-	const request = last_request(messages);
+	const latest = locate_request(messages);
 
-	if (!request) return undefined;
+	if (!latest) return undefined;
+	const { request, index } = latest;
 	const used = request_context(request);
 
 	const cut = last_compaction(messages);
 
 	const raw = [
 		...static_parts(snapshot),
-		...conversation_parts(cut < 0 ? messages : messages.slice(cut)),
+		...conversation_parts(messages, index, Math.max(0, cut)),
 		{
 			label: 'Compaction summary',
 			tokens: cut < 0 ? 0 : text_tokens(summary_text(messages, cut)),

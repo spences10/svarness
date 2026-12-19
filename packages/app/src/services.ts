@@ -70,8 +70,10 @@ export type AppServices = {
 	dashboard?(): Promise<string>;
 	dashboard_url?(): string | undefined;
 	open_url(url: string): Promise<boolean>;
-	usage(scope: UsageScope): UsageSummary;
-	usage_models?(): ModelUsage[];
+	usage(
+		scope: UsageScope,
+		detail?: 'by_model',
+	): UsageSummary & { models?: ModelUsage[] };
 	storage?: StorageServices;
 	observability?: Pick<ObservabilityReports, 'overview' | 'tools'>;
 	trace?(): SessionTrace;

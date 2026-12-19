@@ -117,8 +117,8 @@ export function snapshot_messages(
 
 	const context = session_context(chat, messages);
 
-	return messages.map((message) => ({
-		...context(message),
+	return messages.map((message, index) => ({
+		...context(message, index),
 		role: message.role,
 		text:
 			message.role === 'user'

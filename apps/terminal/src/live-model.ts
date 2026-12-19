@@ -201,8 +201,8 @@ export function bind_live_services(
 	if (registry.command_host)
 		registry.command_host.usage = () => usage('session').totals;
 
-	services.usage = (scope) => {
-		const summary = usage(scope);
+	services.usage = (...args) => {
+		const summary = usage(...args);
 
 		const sandbox = registry.found.sandbox;
 
