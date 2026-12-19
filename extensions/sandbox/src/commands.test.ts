@@ -1,5 +1,5 @@
-import type { ProviderEntry } from 'svarness';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { ProviderEntry } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
 import { save_sandbox_key } from './setup/keys.ts';
@@ -11,17 +11,7 @@ import {
 } from './testing/offline-provider.ts';
 import { test_key_file } from './testing/private-file.ts';
 import { git_helpers } from './testing/repo.ts';
-
-const stored = {
-	providers: '',
-	images: '',
-	size: 'default',
-	network: 'open',
-	sites: '',
-	limit: 'off',
-	life: 'provider',
-	probe: 'change',
-};
+import { stored_settings } from './testing/settings.ts';
 
 const probe = async (
 	_entry: ProviderEntry,
@@ -33,12 +23,13 @@ const probe = async (
 	note: null,
 });
 
-function setup(text: Partial<typeof stored> = {}) {
+function setup(text: Partial<typeof stored_settings> = {}) {
 	return new SandboxSetup({
 		helpers: git_helpers,
 		file: test_key_file(),
 		cwd: '/work',
-		sandbox: () => parse_sandbox_settings({ ...stored, ...text }),
+		sandbox: () =>
+			parse_sandbox_settings({ ...stored_settings, ...text }),
 		probe,
 	});
 }
@@ -152,7 +143,7 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 	const seen: (string | undefined)[] = [];
 
 	const settings = parse_sandbox_settings({
-		...stored,
+		...stored_settings,
 		images: `${id}=base`,
 	});
 
@@ -218,7 +209,10 @@ test('recovery after restart uses an unselected provider key despite a malformed
 			file,
 			cwd: '/work',
 			sandbox: () =>
-				parse_sandbox_settings({ ...stored, providers: 'other' }),
+				parse_sandbox_settings({
+					...stored_settings,
+					providers: 'other',
+				}),
 			builtins: [former],
 		});
 	const current = restart();

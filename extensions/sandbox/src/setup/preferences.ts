@@ -4,6 +4,7 @@ import type {
 	HarnessApi,
 	SandboxSettingsText,
 } from 'svarness';
+import { error_text } from '../files.ts';
 import {
 	probe_schedules,
 	type ProbeSchedule,
@@ -32,7 +33,7 @@ function validate_images(text: string) {
 	try {
 		parse_sandbox_images(text);
 	} catch (error) {
-		return error instanceof Error ? error.message : String(error);
+		return error_text(error);
 	}
 }
 

@@ -11,6 +11,9 @@ import type {
 	RoomRecord,
 } from './types.ts';
 
+export const error_text = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
+
 function room_notice(
 	host: RoomHost,
 	room: RoomRecord,
@@ -91,7 +94,7 @@ async function deliver_post(
 	} catch (error) {
 		receipt('failed');
 
-		return `@${alias}: ${error instanceof Error ? error.message : String(error)}`;
+		return `@${alias}: ${error_text(error)}`;
 	}
 
 	return `@${alias}: sent`;

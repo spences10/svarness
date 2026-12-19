@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import type {
 	ProviderEntry,
 	Sandbox,
 	SandboxNetwork,
 	SandboxProvider,
 } from 'svarness';
-import { randomUUID } from 'node:crypto';
+import { error_text } from '../files.ts';
 import { sandbox_providers } from '../providers/index.ts';
 import type { SandboxKeys } from '../setup/keys.ts';
 import { managed, SandboxLimits } from '../setup/managed.ts';
@@ -64,8 +65,7 @@ export async function probe_image(
 		if (opened.sandbox) await opened.sandbox.destroy();
 		else await opened.provider?.remove(name);
 	} catch (cause) {
-		const said =
-			cause instanceof Error ? cause.message : String(cause);
+		const said = error_text(cause);
 
 		return {
 			...probed,
@@ -125,9 +125,7 @@ async function probe_in(
 			note: null,
 		};
 	} catch (cause) {
-		return failed(
-			cause instanceof Error ? cause.message : String(cause),
-		);
+		return failed(error_text(cause));
 	}
 }
 

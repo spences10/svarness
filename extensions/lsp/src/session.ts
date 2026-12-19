@@ -16,6 +16,9 @@ import {
 	workspace_root,
 } from './servers.ts';
 
+const error_text = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
+
 type Use<T> =
 	| { ok: true; value: T }
 	| {
@@ -113,7 +116,7 @@ export class LspSession {
 			return failed
 				? this.#again(language, failed)
 				: fail(
-						`${language} language server request failed for ${path}: ${error instanceof Error ? error.message : String(error)}`,
+						`${language} language server request failed for ${path}: ${error_text(error)}`,
 					);
 		}
 	}

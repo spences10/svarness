@@ -6,12 +6,12 @@ import {
 	type Tool,
 } from '@earendil-works/pi-mcp';
 import type {
+	ExtensionJsonObject,
 	ExtensionTool,
 	ExtensionToolResult,
-	ExtensionJsonObject,
 } from 'svarness';
 import * as v from 'valibot';
-import { json_object } from './config.ts';
+import { error_text, json_object } from './config.ts';
 
 export function call_text(result: CallToolResult): string {
 	const blocks = toLlmContent(result);
@@ -68,7 +68,7 @@ export function mcp_tool(
 				return out;
 			} catch (error) {
 				return {
-					text: `MCP ${server} ${tool.name} failed: ${error instanceof Error ? error.message : String(error)}`,
+					text: `MCP ${server} ${tool.name} failed: ${error_text(error)}`,
 					is_error: true,
 				};
 			}

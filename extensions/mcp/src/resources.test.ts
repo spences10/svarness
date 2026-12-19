@@ -1,14 +1,17 @@
 import { McpHttpError } from '@earendil-works/pi-mcp';
-import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
-import type { ExtensionJsonObject } from 'svarness';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { ExtensionJsonObject } from 'svarness';
 import * as v from 'valibot';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
-import { json_object, type McpServer } from './config.ts';
+import type { McpServer } from './config.ts';
 import { resource_tools, type ResourceServer } from './resources.ts';
 import { McpSession } from './session.ts';
+import {
+	fake_server as shared_server,
+	type Answer,
+} from './test/server.ts';
 
 let dir: string;
 
@@ -20,52 +23,13 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const signal = new AbortController().signal;
 
-type Answer = (
-	method: string,
-	params: ExtensionJsonObject,
-) => ExtensionJsonObject;
-
-function reply(
+const fake_server = (
 	capabilities: ExtensionJsonObject,
 	answer: Answer,
-	method: string,
-	params: ExtensionJsonObject,
-): ExtensionJsonObject {
-	if (method === 'initialize')
-		return {
-			protocolVersion: params.protocolVersion ?? null,
-			capabilities,
-			serverInfo: { name: 'fake', version: '1' },
-		};
-
-	if (method === 'tools/list') return { tools: [] };
-
-	return answer(method, params);
-}
-
-function fake_server(
-	capabilities: ExtensionJsonObject,
-	answer: Answer,
-) {
-	const pair = createInMemoryTransportPair();
-
-	void pair.server.start();
-	pair.server.onMessage((message) => {
-		if (!('method' in message) || !('id' in message)) return;
-		const params = v.parse(json_object, message.params ?? {});
-
-		const result = reply(
-			capabilities,
-			answer,
-			message.method,
-			params,
-		);
-
-		void pair.server.send({ jsonrpc: '2.0', id: message.id, result });
-	});
-
-	return pair.client;
-}
+) =>
+	shared_server(capabilities, (method, params) =>
+		method === 'tools/list' ? { tools: [] } : answer(method, params),
+	);
 
 const docs_server = () =>
 	fake_server(

@@ -15,6 +15,7 @@ import {
 } from './testing/offline-provider.ts';
 import { test_key_file } from './testing/private-file.ts';
 import { git_helpers } from './testing/repo.ts';
+import { stored_settings } from './testing/settings.ts';
 
 function fields(saved: Record<string, string> = {}) {
 	const registered = new Map<
@@ -62,16 +63,7 @@ test('one group reads all ten preferences and requests probes only for relevant 
 	expect(registered.size).toBe(10);
 	for (const field of registered.values())
 		expect(field.group).toBe(group()!.key);
-	expect(preferences.settings()).toEqual({
-		providers: '',
-		images: '',
-		size: 'default',
-		network: 'open',
-		sites: '',
-		limit: 'off',
-		life: 'provider',
-		probe: 'change',
-	});
+	expect(preferences.settings()).toEqual(stored_settings);
 	expect(preferences.user_files()).toBe(false);
 	expect(preferences.prompt()).toBe(true);
 	expect(change('sandbox_images', 'broken')).toContain(
@@ -131,13 +123,9 @@ function install({
 		throw new Error('Offline image');
 	});
 	const settings = vi.fn(() => ({
+		...stored_settings,
 		providers: 'offline-test',
 		images: 'offline-test=old',
-		size: 'default',
-		network: 'open',
-		sites: '',
-		limit: 'off',
-		life: 'provider',
 		probe: 'off',
 	}));
 

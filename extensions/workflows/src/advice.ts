@@ -5,6 +5,9 @@ import type {
 } from 'svarness';
 import * as v from 'valibot';
 
+const error_text = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
+
 async function advice_text(
 	label: string,
 	read: () => string | Promise<string> | undefined,
@@ -12,8 +15,7 @@ async function advice_text(
 	try {
 		return (await read()) ?? `${label} unavailable.`;
 	} catch (error) {
-		const why =
-			error instanceof Error ? error.message : String(error);
+		const why = error_text(error);
 
 		return `${label} unavailable: ${why}`;
 	}

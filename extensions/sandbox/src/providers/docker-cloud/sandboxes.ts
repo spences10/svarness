@@ -1,4 +1,5 @@
 import type { SandboxNetwork } from 'svarness';
+import { error_text } from '../../files.ts';
 import { listed_session, session_label } from '../session-label.ts';
 import type { DockerCloudApi, DockerJson } from './api.ts';
 import { check_docker_sites, docker_sites } from './sites.ts';
@@ -244,7 +245,7 @@ export async function remove_sandbox(
 
 			return;
 		} catch (cause) {
-			last = cause instanceof Error ? cause.message : String(cause);
+			last = error_text(cause);
 			await wait(attempt * poll_ms);
 		}
 	}

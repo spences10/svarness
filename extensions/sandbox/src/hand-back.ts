@@ -1,4 +1,5 @@
 import type { Sandbox } from 'svarness';
+import { error_text } from './files.ts';
 import {
 	commit_index,
 	repository_top,
@@ -137,7 +138,7 @@ export async function return_changes(
 	} catch (error) {
 		return {
 			ok: false,
-			error: error instanceof Error ? error.message : String(error),
+			error: error_text(error),
 		};
 	}
 
@@ -149,8 +150,7 @@ export async function return_changes(
 		return {
 			ok: true,
 			...returned,
-			delete_error:
-				error instanceof Error ? error.message : String(error),
+			delete_error: error_text(error),
 		};
 	}
 }

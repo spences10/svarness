@@ -5,11 +5,11 @@ import type {
 	SandboxUserFiles,
 	SandboxWorkspace,
 } from 'svarness';
+import { error_text, run_script, script_command } from './files.ts';
+import type { GitHelpers } from './git.ts';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
-import { run_script, script_command } from './files.ts';
-import type { GitHelpers } from './git.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { write_sandbox_file } from './transfer.ts';
 import { copy_user_context, user_folder } from './user-context.ts';
@@ -249,7 +249,7 @@ export async function recover_sandbox(
 	} catch (error) {
 		return {
 			ok: false,
-			error: error instanceof Error ? error.message : String(error),
+			error: error_text(error),
 		};
 	}
 }

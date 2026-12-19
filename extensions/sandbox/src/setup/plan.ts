@@ -5,6 +5,7 @@ import type {
 	SandboxNetwork,
 	SandboxProvider,
 } from 'svarness';
+import { error_text } from '../files.ts';
 import {
 	image_status,
 	type ProbeResult,
@@ -202,8 +203,7 @@ export async function cleanup_providers(
 			} catch (cause) {
 				return {
 					entry,
-					reason:
-						cause instanceof Error ? cause.message : String(cause),
+					reason: error_text(cause),
 				};
 			}
 		}),
