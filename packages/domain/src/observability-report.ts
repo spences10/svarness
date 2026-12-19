@@ -1,3 +1,5 @@
+import type { RequestUsage, TokenTotals } from './usage.ts';
+
 export type ObservabilityRange = {
 	from: number;
 	to: number;
@@ -17,17 +19,13 @@ export type ObservabilityRangeName =
 export const default_observability_range =
 	'7d' satisfies ObservabilityRangeName;
 
-export type ObservabilityTotals = {
-	cost_usd: number;
+export type ObservabilityTotals = RequestUsage & {
 	sessions: number;
 	turns: number;
 	requests: number;
 	tool_calls: number;
 	tool_errors: number;
 	error_rate: number;
-	input_tokens: number;
-	output_tokens: number;
-	cache_read_tokens: number;
 };
 
 export type ObservabilityDay = {
@@ -47,7 +45,7 @@ export type ObservabilityTool = {
 	total_ms: number;
 };
 
-export type ObservabilitySession = {
+export type ObservabilitySession = TokenTotals & {
 	session_id: string;
 	title?: string;
 	model?: string | null;
@@ -55,9 +53,6 @@ export type ObservabilitySession = {
 	turns: number;
 	tool_calls: number;
 	tool_errors: number;
-	input_tokens: number;
-	output_tokens: number;
-	cost_usd: number;
 	first_at: number;
 	last_at: number;
 };

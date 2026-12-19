@@ -13,16 +13,13 @@ export const request_record = (
 });
 
 export const empty_totals = (): ObservabilityTotals => ({
-	cost_usd: 0,
+	...empty_request_usage(),
 	sessions: 0,
 	turns: 0,
 	requests: 0,
 	tool_calls: 0,
 	tool_errors: 0,
 	error_rate: 0,
-	input_tokens: 0,
-	output_tokens: 0,
-	cache_read_tokens: 0,
 });
 
 export const trace_span = (

@@ -25,11 +25,11 @@ const range_ms = {
 export function observability_range(
 	name: ObservabilityRangeName,
 	now: number,
-	offset_ms = 0,
-): ObservabilityRange {
+	offset_ms = -new Date(now).getTimezoneOffset() * 60_000,
+) {
 	return {
 		from: name === 'all' ? 0 : now - range_ms[name],
 		to: now + 1,
 		offset_ms,
-	};
+	} satisfies ObservabilityRange;
 }

@@ -133,8 +133,10 @@ report or trace. `p` pauses or resumes updates.
 Dashboard reports:
 
 - `#/observability/overview`: cost, turns, tool calls, tool error
-  rate, tokens and model request latency (p50, p95); cost and turns
-  per day; tools by total time; recent sessions.
+  rate, tokens, [cache hits](usage.md) and model request latency (p50,
+  p95); cost and turns per day; tools by total time; recent sessions.
+  Session counts distinguish the same ID in different workspaces
+  ([queries.ts](../packages/observability/src/queries.ts)).
 - `#/observability/sessions`: each session with turns, tool errors,
   tokens and cost. `q` searches session IDs, workspace paths, assigned
   names and model IDs. `workspace` filters to one workspace.

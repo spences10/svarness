@@ -42,15 +42,17 @@ function named_reports(
 
 			const report = log.sessions(range, {
 				workspace: filter?.workspace,
-				limit: Number.MAX_SAFE_INTEGER,
+				limit: needle ? undefined : filter?.limit,
 			});
 
-			const sessions = named(report.sessions).filter(
-				(row) =>
-					!needle ||
-					[row.title, row.session_id, row.workspace, row.model].some(
-						(value) => value?.toLowerCase().includes(needle),
-					),
+			const rows = named(report.sessions);
+
+			if (!needle) return { ...report, sessions: rows };
+
+			const sessions = rows.filter((row) =>
+				[row.title, row.session_id, row.workspace, row.model].some(
+					(value) => value?.toLowerCase().includes(needle),
+				),
 			);
 
 			return {

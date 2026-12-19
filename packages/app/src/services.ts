@@ -27,7 +27,6 @@ import type {
 	AgentInfo,
 	ContextBreakdown,
 	ImageAttachment,
-	ObservabilityReports,
 	SessionTrace,
 	TraceSpanDetail,
 	UsageScope,
@@ -75,7 +74,7 @@ export type AppServices = {
 		detail?: 'by_model',
 	): UsageSummary & { models?: ModelUsage[] };
 	storage?: StorageServices;
-	observability?: Pick<ObservabilityReports, 'overview' | 'tools'>;
+	observability?: Pick<ObservabilityStore, 'summary' | 'tools'>;
 	trace?(): SessionTrace;
 	trace_span?(id: number): TraceSpanDetail | undefined;
 };

@@ -15,7 +15,6 @@ const day_ms = 86_400_000;
 const slowest_count = 5;
 const recent_session_count = 5;
 const failure_count = 50;
-const default_session_limit = 200;
 
 export function percentile(values: readonly number[], p: number) {
 	if (!values.length) return 0;
@@ -153,11 +152,11 @@ function turn_counts(db: Database, range: ObservabilityRange) {
 	return { by_day, by_session, total };
 }
 
-function totals(
+function report_summary(
 	db: Database,
 	range: ObservabilityRange,
-	turns: number,
-): ObservabilityTotals {
+	turns = turn_counts(db, range).total,
+) {
 	const row = db
 		.prepare<
 			Omit<ObservabilityTotals, 'turns' | 'error_rate'>,
@@ -165,17 +164,21 @@ function totals(
 		>(
 			`SELECT
 				${event_totals},
-				count(DISTINCT session_id) AS sessions,
+				count(DISTINCT json_array(workspace, session_id)) AS sessions,
 				coalesce(sum(type = 'request'), 0) AS requests,
-				coalesce(sum(cache_read_tokens), 0) AS cache_read_tokens
+				coalesce(sum(cache_read_tokens), 0) AS cache_read_tokens,
+				coalesce(sum(cache_write_tokens), 0) AS cache_write_tokens
 			FROM events WHERE ${in_range('ts')}`,
 		)
 		.get(bounds(range))!;
 
+	const error_rate = row.tool_calls
+		? row.tool_errors / row.tool_calls
+		: 0;
+
 	return {
-		...row,
-		turns,
-		error_rate: row.tool_calls ? row.tool_errors / row.tool_calls : 0,
+		totals: { ...row, turns, error_rate },
+		latency: latency(db, range),
 	};
 }
 
@@ -236,15 +239,15 @@ function session_rows(
 		params.$workspace = filter.workspace;
 	}
 
-	const limit = Math.max(
-		1,
-		Math.floor(filter.limit ?? default_session_limit),
-	);
+	params.$limit =
+		filter.limit === undefined
+			? -1
+			: Math.max(0, Math.floor(filter.limit));
 
 	return db
 		.prepare<Omit<ObservabilitySession, 'turns'>, Params>(
 			`SELECT ${session_columns} FROM events WHERE ${where}
-			GROUP BY workspace, session_id ORDER BY last_at DESC LIMIT ${limit}`,
+			GROUP BY workspace, session_id ORDER BY last_at DESC LIMIT $limit`,
 		)
 		.all(params)
 		.map((row) => ({
@@ -260,8 +263,7 @@ function overview(
 	const turns = turn_counts(db, range);
 
 	return {
-		totals: totals(db, range, turns.total),
-		latency: latency(db, range),
+		...report_summary(db, range, turns.total),
 		days: days(db, range, turns.by_day),
 		slowest_tools: tools(db, range).slice(0, slowest_count),
 		recent_sessions: session_rows(
@@ -275,6 +277,7 @@ function overview(
 
 export function observability_queries(db: Database) {
 	return {
+		summary: (range: ObservabilityRange) => report_summary(db, range),
 		overview: (range: ObservabilityRange) => overview(db, range),
 		sessions: (range: ObservabilityRange, filter?: SessionQuery) => ({
 			sessions: session_rows(db, range, filter),
