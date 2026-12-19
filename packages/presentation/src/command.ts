@@ -1,3 +1,4 @@
+import { command_failed } from '@svarness/core';
 import type {
 	ChangeStatus,
 	CommandRun,
@@ -38,13 +39,13 @@ export type CommandTone = 'success' | 'warning' | 'danger' | 'muted';
 
 export function command_label(run: CommandRun) {
 	if (run.status === 'done')
-		return run.exit_code === 0 ? 'Ran' : 'Failed';
+		return command_failed(run) ? 'Failed' : 'Ran';
 
 	return command_status_labels[run.status];
 }
 
 export function command_tone(run: CommandRun): CommandTone {
-	if (run.status === 'done' && run.exit_code === 0) return 'success';
+	if (!command_failed(run)) return 'success';
 
 	if (run.status === 'pending' || run.status === 'running')
 		return 'warning';

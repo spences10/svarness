@@ -39,8 +39,9 @@ export function command_note(run: CommandRun) {
 	}
 }
 
-export const command_failed = (run: CommandRun) =>
-	run.status !== 'done' || run.exit_code !== 0;
+export const command_failed = (
+	run: Pick<CommandRun, 'status' | 'exit_code'>,
+) => run.status !== 'done' || run.exit_code !== 0;
 
 export function commands_summary(
 	commands: readonly CommandRun[] | undefined,
@@ -144,7 +145,7 @@ export async function run_command({
 
 		return {
 			text: result_text(run, result),
-			is_error: run.status !== 'done' || run.exit_code !== 0,
+			is_error: command_failed(run),
 		};
 	} catch (error) {
 		run.status = signal.aborted ? 'stopped' : 'failed';

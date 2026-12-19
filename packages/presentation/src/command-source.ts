@@ -1,3 +1,4 @@
+import { command_failed } from '@svarness/core';
 import { max_output_chars, type CommandRun } from '@svarness/domain';
 import { code_lines, path_language } from './code-lines.ts';
 import type { Segment } from './highlight.ts';
@@ -61,7 +62,7 @@ export function source_output(
 		'command' | 'tool' | 'status' | 'exit_code' | 'output'
 	>,
 ): SourceOutput | undefined {
-	if (run.status !== 'done' || run.exit_code !== 0) return undefined;
+	if (command_failed(run)) return undefined;
 
 	if (run.tool) {
 		try {
