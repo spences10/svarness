@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { parse_sandbox_settings } from '../setup/settings.ts';
 import { offline_test_entry } from '../testing/offline-provider.ts';
+import { stored_settings } from '../testing/settings.ts';
 import { Probes } from './probes.ts';
 
 const dirs: string[] = [];
@@ -13,14 +14,9 @@ afterEach(() => {
 });
 
 const text = {
+	...stored_settings,
 	providers: 'offline-test',
 	images: 'offline-test=a, offline-test=b',
-	size: 'default',
-	network: 'open',
-	sites: '',
-	limit: 'off',
-	life: 'provider',
-	probe: 'change',
 };
 
 test('a request made while probing goes round again with the settings then', async () => {

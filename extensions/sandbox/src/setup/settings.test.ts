@@ -1,22 +1,12 @@
 import { expect, test } from 'vite-plus/test';
+import { stored_settings } from '../testing/settings.ts';
 import {
 	parse_sandbox_images,
 	parse_sandbox_settings,
 } from './settings.ts';
 
-const text = {
-	providers: '',
-	images: '',
-	size: 'default',
-	network: 'open',
-	sites: '',
-	limit: 'off',
-	life: 'provider',
-	probe: 'change',
-};
-
 test('the stored text becomes the settings providers are built with', () => {
-	expect(parse_sandbox_settings(text)).toEqual({
+	expect(parse_sandbox_settings(stored_settings)).toEqual({
 		providers: 'keyed',
 		images: {},
 		size: 'default',
@@ -28,7 +18,7 @@ test('the stored text becomes the settings providers are built with', () => {
 
 	expect(
 		parse_sandbox_settings({
-			...text,
+			...stored_settings,
 			providers: 'daytona, docker-cloud',
 			images: 'daytona=node-22',
 			size: '4',
@@ -51,7 +41,7 @@ test('the stored text becomes the settings providers are built with', () => {
 
 test('no network and unknown values', () => {
 	const parsed = parse_sandbox_settings({
-		...text,
+		...stored_settings,
 		network: 'none',
 		size: 'huge',
 		images: 'no-equals',
@@ -61,7 +51,8 @@ test('no network and unknown values', () => {
 	expect(parsed.size).toBe('default');
 	expect(parsed.images).toEqual({});
 	expect(
-		parse_sandbox_settings({ ...text, probe: 'hourly' }).probe,
+		parse_sandbox_settings({ ...stored_settings, probe: 'hourly' })
+			.probe,
 	).toBe('change');
 });
 
