@@ -1,5 +1,5 @@
 import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
-import { publish_plan } from './delivery.ts';
+import { error_text, publish_plan } from './delivery.ts';
 import {
 	decision_change,
 	goal_change,
@@ -381,8 +381,7 @@ export function plan_tools(
 			} catch (error) {
 				active.throwIfAborted();
 				return {
-					text:
-						error instanceof Error ? error.message : String(error),
+					text: error_text(error),
 					is_error: true,
 				};
 			}

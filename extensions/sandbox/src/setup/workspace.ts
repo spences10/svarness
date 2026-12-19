@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { error_text } from '../files.ts';
 import type { BuiltProvider, SkippedProvider } from './plan.ts';
 
 export const workspace_id = (cwd: string) =>
@@ -83,8 +84,7 @@ export async function left_over(
 			} catch (cause) {
 				found.failed.push({
 					label: entry.label,
-					error:
-						cause instanceof Error ? cause.message : String(cause),
+					error: error_text(cause),
 				});
 			}
 		}),

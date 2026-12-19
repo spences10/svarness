@@ -1,4 +1,5 @@
 import type { ExtensionContext } from 'svarness';
+import { error_text } from './files.ts';
 import type { SandboxSetup } from './setup/session.ts';
 import type { LeftOver, LeftSandbox } from './setup/workspace.ts';
 
@@ -105,9 +106,7 @@ export async function clean_sandboxes(
 			'Sandboxes · bringing changes back…',
 			setup.remove(chosen),
 		).catch((error) => {
-			throw new Error(
-				`Deleting failed · ${error instanceof Error ? error.message : String(error)}`,
-			);
+			throw new Error(`Deleting failed · ${error_text(error)}`);
 		});
 
 		if (!removed || !current()) break;

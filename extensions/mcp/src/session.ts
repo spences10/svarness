@@ -12,10 +12,11 @@ import {
 	type McpAuthProvider,
 	type OAuthChallenge,
 } from '@earendil-works/pi-mcp/oauth';
-import type { ExtensionTool, ExtensionPrivateFile } from 'svarness';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { ExtensionPrivateFile, ExtensionTool } from 'svarness';
 import {
+	error_text,
 	load_mcp,
 	type McpFiles,
 	type McpServer,
@@ -236,8 +237,7 @@ export class McpSession {
 				live.status.state = 'sign-in';
 			else {
 				live.status.state = 'failed';
-				live.status.error =
-					error instanceof Error ? error.message : String(error);
+				live.status.error = error_text(error);
 			}
 
 			await client.close().catch(() => undefined);

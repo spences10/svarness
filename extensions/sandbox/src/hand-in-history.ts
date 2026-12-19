@@ -1,8 +1,8 @@
-import type { Sandbox } from 'svarness';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { quote } from './files.ts';
+import type { Sandbox } from 'svarness';
+import { error_text, quote } from './files.ts';
 import { ref_commit, run_git } from './git.ts';
 import { shell_step, write_sandbox_file } from './transfer.ts';
 
@@ -158,7 +158,7 @@ export async function plan_history(input: {
 
 		return {
 			sent: false,
-			reason: `git could not bundle it (${bundle_failure(error instanceof Error ? error.message : String(error))})`,
+			reason: `git could not bundle it (${bundle_failure(error_text(error))})`,
 		};
 	}
 }

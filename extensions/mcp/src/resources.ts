@@ -6,6 +6,7 @@ import {
 } from '@earendil-works/pi-mcp';
 import type { ExtensionTool, ExtensionToolResult } from 'svarness';
 import * as v from 'valibot';
+import { error_text } from './config.ts';
 
 type ResourceClient = Pick<
 	McpClient,
@@ -226,7 +227,7 @@ function list_tool(
 					};
 				} catch (error) {
 					return error_result(
-						`MCP ${wanted} ${kind.name} failed: ${error instanceof Error ? error.message : String(error)}`,
+						`MCP ${wanted} ${kind.name} failed: ${error_text(error)}`,
 					);
 				}
 			}
@@ -239,9 +240,7 @@ function list_tool(
 					for (const item of await kind.all(server.client))
 						found.push({ server: server.name, ...item });
 				} catch (error) {
-					errors.push(
-						`${server.name}: ${error instanceof Error ? error.message : String(error)}`,
-					);
+					errors.push(`${server.name}: ${error_text(error)}`);
 				}
 			}
 
@@ -295,7 +294,7 @@ function read_resource_tool(
 				return { text: contents_text(result.contents) };
 			} catch (error) {
 				return error_result(
-					`MCP ${name} could not read ${uri}: ${error instanceof Error ? error.message : String(error)}`,
+					`MCP ${name} could not read ${uri}: ${error_text(error)}`,
 				);
 			}
 		},

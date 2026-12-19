@@ -1,5 +1,6 @@
 import type { ExtensionContext } from 'svarness';
 import { clean_sandboxes } from './clean.ts';
+import { error_text } from './files.ts';
 import { image_report } from './probe/report.ts';
 import { image_text, network_text } from './setup/describe.ts';
 import type { SandboxSetup } from './setup/session.ts';
@@ -129,7 +130,7 @@ async function enter_key(
 
 			return `Saved the ${label} key · stored in ${setup.path}. /sandbox shows what agents may use.`;
 		} catch (cause) {
-			error = cause instanceof Error ? cause.message : String(cause);
+			error = error_text(cause);
 		}
 	}
 }

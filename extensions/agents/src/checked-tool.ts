@@ -5,6 +5,9 @@ import type {
 } from 'svarness';
 import * as v from 'valibot';
 
+export const error_text = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
+
 const tool_error = (text: string): ExtraToolResult => ({
 	text,
 	is_error: true,
@@ -42,9 +45,7 @@ export function checked_tool<
 			try {
 				return { text: await run(parsed.output, signal, call_id) };
 			} catch (thrown) {
-				return tool_error(
-					thrown instanceof Error ? thrown.message : String(thrown),
-				);
+				return tool_error(error_text(thrown));
 			}
 		},
 	};

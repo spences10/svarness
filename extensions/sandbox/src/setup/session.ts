@@ -1,15 +1,16 @@
+import { dirname, join } from 'node:path';
 import type {
-	HarnessApi,
 	ExtensionPrivateFile,
+	HarnessApi,
 	ProviderEntry,
 	SandboxUserFiles,
 } from 'svarness';
-import { dirname, join } from 'node:path';
 import {
 	open_sandbox_workspace,
 	recover_sandbox,
 	type Recovered,
 } from '../agent-workspace.ts';
+import { error_text } from '../files.ts';
 import type { GitHelpers } from '../git.ts';
 import { Probes } from '../probe/probes.ts';
 import { sandbox_probes_path } from '../probe/results.ts';
@@ -57,18 +58,16 @@ export class SandboxSetup {
 	readonly #settings?: () => SandboxSettings | undefined;
 	registered_providers: HarnessApi['sandbox_providers'] = () => [];
 
-	constructor(
-		live: {
-			session?: () => string | undefined;
-			sandbox?: () => SandboxSettings | undefined;
-			file: ExtensionPrivateFile;
-			helpers: GitHelpers;
-			builtins?: readonly ProviderEntry[];
-			changed?: () => void;
-			cwd: string;
-			probe?: ProbeRun['probe'];
-		},
-	) {
+	constructor(live: {
+		session?: () => string | undefined;
+		sandbox?: () => SandboxSettings | undefined;
+		file: ExtensionPrivateFile;
+		helpers: GitHelpers;
+		builtins?: readonly ProviderEntry[];
+		changed?: () => void;
+		cwd: string;
+		probe?: ProbeRun['probe'];
+	}) {
 		this.#file = live.file;
 		this.#helpers = live.helpers;
 		this.#builtins = live.builtins ?? sandbox_providers;
@@ -289,7 +288,7 @@ export class SandboxSetup {
 		} catch (cause) {
 			return {
 				ok: false,
-				error: cause instanceof Error ? cause.message : String(cause),
+				error: error_text(cause),
 			};
 		}
 	}

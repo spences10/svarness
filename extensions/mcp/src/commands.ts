@@ -1,5 +1,6 @@
 import { McpSignInCancelledError } from '@earendil-works/pi-mcp/oauth';
 import type { ExtensionContext } from 'svarness';
+import { error_text } from './config.ts';
 import { tool_count } from './servers.ts';
 import type { McpSession, ServerStatus } from './session.ts';
 
@@ -99,9 +100,7 @@ async function login(
 	} catch (error) {
 		if (stopped.aborted || error instanceof McpSignInCancelledError)
 			return 'Sign-in cancelled.';
-		throw new Error(
-			`${name} sign-in failed · ${error instanceof Error ? error.message : String(error)}`,
-		);
+		throw new Error(`${name} sign-in failed · ${error_text(error)}`);
 	} finally {
 		finding.abort();
 	}

@@ -6,6 +6,7 @@ import type {
 	MergeQuestion,
 } from 'svarness';
 import { branch_outcome_text } from './branch-review.ts';
+import { error_text } from './checked-tool.ts';
 
 export class BranchDesk {
 	readonly #in_flight = new Set<Promise<BranchOutcome>>();
@@ -40,8 +41,7 @@ export class BranchDesk {
 		} catch (error) {
 			return {
 				ok: false,
-				reason:
-					error instanceof Error ? error.message : String(error),
+				reason: error_text(error),
 			};
 		} finally {
 			this.#in_flight.delete(operation);
@@ -80,11 +80,7 @@ export class BranchDesk {
 				diffstat: result.diffstat,
 			});
 		} catch (error) {
-			return this.#landed(
-				agent,
-				'kept',
-				error instanceof Error ? error.message : String(error),
-			);
+			return this.#landed(agent, 'kept', error_text(error));
 		}
 
 		if (!merge || !this.#open()) return this.#landed(agent, 'kept');

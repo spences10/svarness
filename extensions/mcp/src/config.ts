@@ -4,9 +4,9 @@ import {
 	type McpStdioServerConfig,
 } from '@earendil-works/pi-mcp';
 import type { McpOAuthSettings } from '@earendil-works/pi-mcp/oauth';
-import type { ExtensionJson } from 'svarness';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { ExtensionJson } from 'svarness';
 import * as v from 'valibot';
 import { exposure_fields, type Exposures } from './exposure.ts';
 
@@ -59,6 +59,9 @@ const json_value: v.GenericSchema<ExtensionJson> = v.lazy(() =>
 		v.record(v.string(), json_value),
 	]),
 );
+
+export const error_text = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
 
 export const json_object = v.record(v.string(), json_value);
 
@@ -247,7 +250,7 @@ export function read_mcp_file(path: string): Made<{
 			? { ok: true, value: { text: '', file: { mcpServers: {} } } }
 			: {
 					ok: false,
-					error: `${path}: ${error instanceof Error ? error.message : String(error)}`,
+					error: `${path}: ${error_text(error)}`,
 				};
 	}
 
@@ -258,7 +261,7 @@ export function read_mcp_file(path: string): Made<{
 	} catch (error) {
 		return {
 			ok: false,
-			error: `${path}: ${error instanceof Error ? error.message : String(error)}`,
+			error: `${path}: ${error_text(error)}`,
 		};
 	}
 
