@@ -176,9 +176,20 @@ test('project tools and settings follow trust, commands, saved toggles and unloa
 		images: [{ mime: 'image/png', data: 'YQ==' }],
 	});
 	expect(host.rows()[0].value).toBe('On · 2 tools');
-	expect(await host.run('')).toContain(
-		'local (project, direct): connected, 2 tools',
-	);
+	expect(await host.run('')).toMatchObject({
+		sections: [
+			{
+				rows: expect.arrayContaining([
+					expect.objectContaining({
+						label: 'local',
+						value: 'connected, 2 tools',
+						detail: 'project · direct',
+						tone: 'success',
+					}),
+				]),
+			},
+		],
+	});
 	await host.run('reconnect local');
 	expect(readFileSync(events, 'utf8')).toBe('+-+');
 	await host.rows()[0].toggle();

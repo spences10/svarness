@@ -1,4 +1,9 @@
-import type { ExtensionContext } from 'svarness';
+import type {
+	CommandReport,
+	ExtensionContext,
+	ReportRow,
+	ReportSection,
+} from 'svarness';
 import { clean_sandboxes } from './clean.ts';
 import { error_text } from './files.ts';
 import { image_report } from './probe/report.ts';
@@ -15,11 +20,11 @@ export const sandbox_command_info = {
 const sandbox_usage =
 	'/sandbox · /sandbox key [provider] · /sandbox forget <provider> · /sandbox clean · /sandbox probe';
 
-function sandbox_status_text(setup: SandboxSetup) {
+function sandbox_status(setup: SandboxSetup): CommandReport {
 	const plan = setup.plan();
 	const keys = setup.keys();
 
-	const lines = setup.providers.map((entry) => {
+	const lines: ReportRow[] = setup.providers.map((entry) => {
 		const ready = plan?.ready.find((r) => r.entry.id === entry.id);
 
 		const skipped = plan?.skipped.find(
@@ -37,7 +42,11 @@ function sandbox_status_text(setup: SandboxSetup) {
 			state = `add ${entry.id} to Sandbox providers (F2)`;
 		else state = keys[entry.id] ? 'key stored' : 'no key';
 
-		return `${entry.label} (${entry.id}) · ${state}`;
+		return {
+			label: `${entry.label} (${entry.id})`,
+			value: state,
+			tone: ready ? 'success' : skipped ? 'warning' : 'muted',
+		};
 	});
 
 	const ignored = plan?.unknown.length
@@ -51,19 +60,46 @@ function sandbox_status_text(setup: SandboxSetup) {
 		setup.probes.results,
 	);
 
-	return [
-		'Sandboxes · agents may run in these providers',
-		...lines,
-		...ignored,
-		...(images.length
-			? [
-					`Images${setup.probes.running ? ' (probing now)' : ''}:`,
-					...images.map((line) => `  ${line}`),
-				]
-			: []),
-		'Keys are stored in the extension secrets file. Settings: F2, Sandbox rows.',
-		sandbox_usage,
-	].join('\n');
+	const sections: ReportSection[] = [{ rows: lines }];
+	if (ignored.length)
+		sections.push({
+			rows: ignored.map((label) => ({ label, tone: 'warning' })),
+		});
+	if (images.length)
+		sections.push({
+			title: setup.probes.running ? 'Images (probing now)' : 'Images',
+			rows: images.map((label) => ({ label })),
+		});
+	sections.push({
+		text: 'Keys are stored in the extension secrets file.',
+	});
+	return {
+		title: 'Sandboxes',
+		summary: 'Providers for agents',
+		sections,
+		actions: [
+			{
+				command: 'F2 → Sandbox',
+				description: 'Configure providers and images',
+			},
+			{
+				command: '/sandbox key [provider]',
+				description: 'Store a key',
+			},
+			{
+				command: '/sandbox forget <provider>',
+				description: 'Remove a key',
+			},
+			{
+				command: '/sandbox clean',
+				description: 'Find unused sandboxes',
+			},
+			{
+				command: '/sandbox probe',
+				description: 'Check configured images',
+			},
+		],
+	};
 }
 
 function probe_now(setup: SandboxSetup) {
@@ -146,7 +182,7 @@ export function sandbox_command(
 	switch (action) {
 		case '':
 		case 'status':
-			return sandbox_status_text(setup);
+			return sandbox_status(setup);
 		case 'key':
 			return enter_key(setup, id, panel, signal);
 		case 'forget':

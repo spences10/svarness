@@ -1,4 +1,5 @@
 import type {
+	CommandReport,
 	ExtensionCaptureIndices,
 	ExtensionCaptureResult,
 	ExtensionContext,
@@ -54,18 +55,37 @@ export function eval_capture(
 
 type Replay = NonNullable<ExtensionContext['replay']>;
 
-export function turn_list(turns: ReturnType<Replay['turns']>) {
-	if (!turns.length)
-		return 'No turn has changed files yet. Only recorded edits still applied count, not shell writes.';
-	return [
-		'File changes by user turn · /eval save [name] --turn N',
-		...turns.map(({ turn, preview }) => `${turn} · ${preview}`),
-	].join('\n');
+export function turn_list(
+	turns: ReturnType<Replay['turns']>,
+): CommandReport {
+	return {
+		title: 'File changes by user turn',
+		sections: [
+			turns.length
+				? {
+						rows: turns.map(({ turn, preview }) => ({
+							label: String(turn),
+							value: preview,
+						})),
+					}
+				: {
+						text: 'No turn has changed files yet. Only recorded edits still applied count, not shell writes.',
+					},
+		],
+		actions: [
+			{
+				command: '/eval save [name] --turn N',
+				description: 'Save a turn',
+			},
+		],
+	};
 }
 
 const untracked_shown = 8;
 
-export function save_result(saved: ExtensionCaptureResult) {
+export function save_result(
+	saved: ExtensionCaptureResult,
+): CommandReport {
 	const {
 		name,
 		dir,
@@ -76,30 +96,44 @@ export function save_result(saved: ExtensionCaptureResult) {
 		untracked,
 		outside,
 	} = saved;
-	return [
-		`Saved eval case ${name} · ${dir}/ · turn ${turn}, base ${commit.slice(0, 8)}, ` +
+	return {
+		title: `Saved eval case ${name}`,
+		summary:
+			`${dir}/ · turn ${turn}, base ${commit.slice(0, 8)}, ` +
 			(saved.patch
 				? `start.patch with ${files} file${files === 1 ? '' : 's'}`
 				: 'no start.patch (reconstruction matches HEAD)'),
-		'Approximate start: the case reverses recorded edits against the current HEAD and working tree. Later commits, missing history and unrecorded writes may affect replay.',
-		commands &&
-			`${commands} shell command${commands === 1 ? '' : 's'} recorded from this turn on. Their file changes may remain.`,
-		saved.compacted &&
-			'Only the selected prompt is saved, not earlier messages or compaction summaries.',
-		saved.images &&
-			'The prompt is the message text; its attached images are not saved.',
-		saved.excluded &&
-			`Recorded paths left out (ignored or in the case folder): ${saved.excluded}.`,
-		untracked.length &&
-			`Untracked files copied into start.patch: ${untracked.slice(0, untracked_shown).join(', ')}${untracked.length > untracked_shown ? `, +${untracked.length - untracked_shown} more` : ''}.`,
-		outside.length &&
-			`Left out, outside the repository: ${outside.join(', ')}.`,
-		'Review the saved files for secrets before sharing or running.',
-		saved.check
-			? `Check saved, not run. Verify it: svarness eval verify --case ${name}`
-			: 'Add a check to "checks": [] in case.json before running the case, e.g. { "name": "test", "argv": ["pnpm", "test"] }.',
-		`Run it: svarness eval run --case ${name} --model <provider/model>`,
-	]
-		.filter(Boolean)
-		.join('\n');
+		sections: [
+			{
+				title: 'Replay notes',
+				rows: [
+					'Approximate start: the case reverses recorded edits against the current HEAD and working tree. Later commits, missing history and unrecorded writes may affect replay.',
+					commands &&
+						`${commands} shell command${commands === 1 ? '' : 's'} recorded from this turn on. Their file changes may remain.`,
+					saved.compacted &&
+						'Only the selected prompt is saved, not earlier messages or compaction summaries.',
+					saved.images &&
+						'The prompt is the message text; its attached images are not saved.',
+					saved.excluded &&
+						`Recorded paths left out (ignored or in the case folder): ${saved.excluded}.`,
+					untracked.length &&
+						`Untracked files copied into start.patch: ${untracked.slice(0, untracked_shown).join(', ')}${untracked.length > untracked_shown ? `, +${untracked.length - untracked_shown} more` : ''}.`,
+					outside.length &&
+						`Left out, outside the repository: ${outside.join(', ')}.`,
+					'Review the saved files for secrets before sharing or running.',
+					saved.check
+						? `Check saved, not run. Verify it: svarness eval verify --case ${name}`
+						: 'Add a check to "checks": [] in case.json before running the case, e.g. { "name": "test", "argv": ["pnpm", "test"] }.',
+				]
+					.filter((line): line is string => typeof line === 'string')
+					.map((label) => ({ label })),
+			},
+		],
+		actions: [
+			{
+				command: `svarness eval run --case ${name} --model <provider/model>`,
+				description: 'Run it',
+			},
+		],
+	};
 }

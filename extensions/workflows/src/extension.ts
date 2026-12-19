@@ -1,7 +1,8 @@
 import type {
-	HarnessApi,
+	CommandReport,
 	ExtensionContext,
 	ExtensionWorkflowSources,
+	HarnessApi,
 } from 'svarness';
 import {
 	project_text,
@@ -19,25 +20,57 @@ import { workflow_tool } from './tool.ts';
 
 export { compare_offline, preview_comparison } from './comparison.ts';
 
-const compare_help =
-	'/eval compare preview [attempts] · Preview offline solo and team checks without starting agents.';
-
-const eval_guide = [
-	'/eval save [name] · Save the latest turn that changed files as a case.',
-	'/eval turns · List file-changing turns in this session.',
-	'/eval recommend [case] · Compare models and check session history.',
-	compare_help,
-	'/eval help · Choose a turn and add a check.',
-].join('\n');
-
-const save_help = [
-	compare_help,
-	'/eval save [name] [--turn N] [-- command args…]',
-	'/eval save fix --turn 2 -- node --test "login test.js"',
-	'Use /eval turns for numbers. Without a name, the session title or prompt supplies one.',
-	'After --, whitespace separates arguments outside single or double quotes. Adjacent parts join. No shell or escapes; quote literal backslashes.',
-	'Saves the prompt and optional check in .svarness/evals/<name>/case.json without running the check. Keep secrets out.',
-].join('\n');
+const preview = {
+	command: '/eval compare preview [attempts]',
+	description:
+		'Preview offline solo and team checks without starting agents.',
+};
+const eval_guide: CommandReport = {
+	title: 'Project evals',
+	sections: [],
+	actions: [
+		{
+			command: '/eval save [name]',
+			description:
+				'Save the latest turn that changed files as a case.',
+		},
+		{
+			command: '/eval turns',
+			description: 'List file-changing turns in this session.',
+		},
+		{
+			command: '/eval recommend [case]',
+			description: 'Compare models and check session history.',
+		},
+		preview,
+		{
+			command: '/eval help',
+			description: 'Choose a turn and add a check.',
+		},
+	],
+};
+const save_help: CommandReport = {
+	title: 'Save an eval case',
+	summary: '/eval save [name] [--turn N] [-- command args…]',
+	sections: [
+		{
+			text: 'Use /eval turns for numbers. Without a name, the session title or prompt supplies one.',
+		},
+		{
+			title: 'Example',
+			text: '/eval save fix --turn 2 -- node --test "login test.js"',
+		},
+		{
+			title: 'Arguments',
+			text: 'After --, whitespace separates arguments outside single or double quotes. Adjacent parts join. No shell or escapes; quote literal backslashes.',
+		},
+		{
+			title: 'Saved files',
+			text: 'Saves the prompt and optional check in .svarness/evals/<name>/case.json without running the check. Keep secrets out.',
+		},
+	],
+	actions: [preview],
+};
 
 export async function eval_command(
 	args: string,
@@ -49,22 +82,36 @@ export async function eval_command(
 		replay?: ExtensionContext['replay'];
 	},
 	host?: ExtensionWorkflowSources,
-) {
+): Promise<CommandReport> {
 	signal.throwIfAborted();
 	const command = args.trim();
 
 	if (command === 'help') return save_help;
 	if (/^compare(?:\s|$)/.test(command)) {
 		const match = /^compare\s+preview(?:\s+(\d+))?$/.exec(command);
-		if (!match) return compare_help;
-		return preview_comparison(Number(match[1] ?? 1));
+		if (!match)
+			return {
+				title: 'Offline comparison',
+				sections: [],
+				actions: [preview],
+			};
+		return {
+			title: 'Comparison preview',
+			sections: [{ text: preview_comparison(Number(match[1] ?? 1)) }],
+		};
 	}
 	if (!host) return eval_guide;
 	if (command === 'turns')
 		return replay ? turn_list(replay.turns()) : eval_guide;
 
 	if (!args)
-		return `${await project_text(host)}\n\n${eval_guide}\nAsk “Which model should I try for this project?”`;
+		return {
+			...eval_guide,
+			sections: [
+				{ text: await project_text(host) },
+				{ text: 'Ask “Which model should I try for this project?”' },
+			],
+		};
 
 	const match = /^recommend(?:\s+(\S+))?$/.exec(args);
 
@@ -75,7 +122,12 @@ export async function eval_command(
 		)
 			return eval_guide;
 
-		return recommendation(host, match[1]);
+		return {
+			title: 'Model recommendation',
+			sections: (await recommendation(host, match[1])).map(
+				(text) => ({ text }),
+			),
+		};
 	}
 
 	if (command.split(/\s/, 1)[0] !== save_action) return eval_guide;

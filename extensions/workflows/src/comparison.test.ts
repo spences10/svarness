@@ -10,14 +10,16 @@ import { work_metrics, type Work } from './metrics.ts';
 const signal = new AbortController().signal;
 
 test('preview matches the offline matrix without consulting a session or replay', async () => {
-	const text = await eval_command('compare preview 3', { signal });
+	const text = (await eval_command('compare preview 3', { signal }))
+		.sections[0].text;
 	expect(text).toBe(preview_comparison(3));
 	expect(text).toContain('24 attempts');
 	expect(text).toContain('2 leads with 1 private worker each');
 	expect(text).toContain('no model calls');
-	expect(await eval_command('compare run', { signal })).toContain(
-		'/eval compare preview',
-	);
+	expect(
+		(await eval_command('compare run', { signal })).actions?.[0]
+			.command,
+	).toContain('/eval compare preview');
 });
 
 // Script the public session boundary, not the Agents scheduler. Work starts

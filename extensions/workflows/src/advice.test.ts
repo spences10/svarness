@@ -41,8 +41,12 @@ test('turns and save use the bound command, not rewritten arguments', async () =
 	const run = (args: string) =>
 		eval_command(args, { signal, replay }, { case_name_pattern });
 
-	expect(await run('turns')).toContain('1 · Turn');
-	expect(await run('save example')).toContain('/eval save [name]');
+	expect((await run('turns')).sections[0].rows).toEqual([
+		{ label: '1', value: 'Turn' },
+	]);
+	expect((await run('save example')).actions?.[0].command).toBe(
+		'/eval save [name]',
+	);
 	expect(
 		replay.save_requested_case,
 	).toHaveBeenCalledExactlyOnceWith();
@@ -60,12 +64,13 @@ test('/eval shows the latest comparison and next steps without querying sessions
 		},
 	});
 
-	expect(text.startsWith(project)).toBe(true);
-	expect(text).toContain('/eval save [name]');
-	expect(text).toContain('/eval recommend [case]');
-	expect(text).toContain('/eval help');
-	expect(text).toContain('Which model should I try');
-	expect(text).not.toContain('--turn');
+	expect(text.sections[0].text).toBe(project);
+	const commands = text.actions?.map((action) => action.command);
+	expect(commands).toContain('/eval save [name]');
+	expect(commands).toContain('/eval recommend [case]');
+	expect(commands).toContain('/eval help');
+	expect(text.sections[1].text).toContain('Which model should I try');
+	expect(JSON.stringify(text)).not.toContain('--turn');
 	expect(reads).toBe(0);
 });
 
@@ -75,12 +80,13 @@ test('/eval recommend filters only project results, not workspace history', asyn
 		model_history: () => history,
 	};
 
-	expect(await ask('recommend', services)).toBe(
-		`${project}\n\n${history}`,
-	);
-	expect(await ask('recommend fix-login', services)).toBe(
-		`fix-login\n\n${history}`,
-	);
+	expect((await ask('recommend', services)).sections).toEqual([
+		{ text: project },
+		{ text: history },
+	]);
+	expect(
+		(await ask('recommend fix-login', services)).sections,
+	).toEqual([{ text: 'fix-login' }, { text: history }]);
 });
 
 test('unknown commands and invalid case names show usage', async () => {
@@ -91,8 +97,10 @@ test('unknown commands and invalid case names show usage', async () => {
 		'recommend ../other',
 	]) {
 		const text = await ask(args, {});
-		expect(text.startsWith('/eval save [name]')).toBe(true);
-		expect(text).toContain('/eval recommend [case]');
+		expect(text.actions?.[0].command).toBe('/eval save [name]');
+		expect(text.actions?.map((a) => a.command)).toContain(
+			'/eval recommend [case]',
+		);
 	}
 });
 
@@ -140,11 +148,16 @@ test('an unavailable source does not hide the other evidence', async () => {
 		model_history: () => history,
 	});
 
-	expect(text).toContain('unreadable file');
-	expect(text).toContain(history);
+	expect(text.sections[0].text).toContain('unreadable file');
+	expect(text.sections[1].text).toBe(history);
 	expect(
 		await ask('recommend', {
 			eval_advice: async () => project,
 		}),
-	).toBe(`${project}\n\nWorkspace history unavailable.`);
+	).toMatchObject({
+		sections: [
+			{ text: project },
+			{ text: 'Workspace history unavailable.' },
+		],
+	});
 });

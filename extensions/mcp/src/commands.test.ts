@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { mcp_command } from './commands.ts';
-import { oauth_file } from './test/oauth.ts';
 import { McpSession } from './session.ts';
+import { oauth_file } from './test/oauth.ts';
 
 let dir: string;
 
@@ -53,10 +53,24 @@ const text = (args: string, s: McpSession) =>
 test('/mcp lists the servers and the actions', async () => {
 	const report = await text('', await session());
 
-	expect(report).toContain('- local (user, direct): disabled');
-	expect(report).toContain(
-		'/mcp reconnect|enable|disable|login|logout',
-	);
+	expect(report).toMatchObject({
+		title: 'MCP servers',
+		sections: [
+			{
+				rows: expect.arrayContaining([
+					expect.objectContaining({
+						label: 'local',
+						value: 'disabled',
+						detail: 'user · direct',
+					}),
+				]),
+			},
+		],
+		actions: [
+			{ command: '/mcp reconnect|enable|disable' },
+			{ command: '/mcp login|logout' },
+		],
+	});
 });
 
 test('/mcp disable says where it saved the choice', async () => {
