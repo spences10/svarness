@@ -62,7 +62,7 @@
 			editable <a href={doc_path('skills')}>project skill</a>.
 		</p>
 		<p>
-			<a href={`${resolve('/')}#reviewer`}>
+			<a href={`${resolve('/')}?demo=workflows#showcase`}>
 				See what a second agent cost on a TypeScript rename
 			</a> and compare the two runs.
 		</p>

@@ -1,23 +1,31 @@
 <script lang="ts">
 	import { brand } from '#lib/brand.ts';
+	import CopyButton from '#lib/components/copy-button.svelte';
 	import HarnessHeadline from '#lib/components/harness-headline.svelte';
 	import Icon from '#lib/components/icon.svelte';
-	import MadeWithSvarness from '#lib/components/landing/made-with-svarness.svelte';
-	import ModelComparison from '#lib/components/landing/model-comparison.svelte';
+	import InstallLine from '#lib/components/landing/install-line.svelte';
 	import QuickStart from '#lib/components/landing/quick-start.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
-	import { chrome_copy, product } from '#lib/messaging.ts';
-	import { site } from '#lib/site.ts';
+	import {
+		install_prompt,
+		landing_copy,
+		product,
+	} from '#lib/messaging.ts';
 	import {
 		software_data,
 		website_data,
 	} from '#lib/structured-data.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
+	import Reply from './reply.md';
+	import markdown from './reply.md?raw';
 
 	let { data }: PageProps = $props();
+
+	const review =
+		'Build a /review command for this project. Walk me through my uncommitted changes one file at a time. Remember which files I’ve reviewed on each branch.';
 </script>
 
 <Seo
@@ -28,10 +36,21 @@
 
 {#snippet entry(title: string)}
 	<h2
-		class="font-mono text-[clamp(1.25rem,2.4vw,1.625rem)] leading-snug font-bold tracking-tight"
+		class="font-mono text-[clamp(1.25rem,2.4vw,1.625rem)] leading-snug font-bold tracking-tight text-balance"
 	>
 		{title}
 	</h2>
+{/snippet}
+
+{#snippet prompt(value: string, label: string)}
+	<div
+		class="flex items-start justify-between gap-3 border-l-2 border-primary bg-card/40 py-3 pr-2 pl-4"
+	>
+		<p class="pt-1 font-mono text-base wrap-anywhere text-foreground">
+			{value}
+		</p>
+		<CopyButton {value} label={`Copy ${label} prompt`} />
+	</div>
 {/snippet}
 
 <main class="mx-auto max-w-page px-gutter">
@@ -68,7 +87,7 @@
 			</div>
 			<HarnessHeadline />
 			<p class="mt-4 text-xl font-bold text-foreground sm:text-2xl">
-				Did that second agent actually help?
+				One you can change just by asking.
 			</p>
 			<p
 				class="mt-2 max-w-[50ch] text-[clamp(1.0625rem,1.5vw,1.25rem)] leading-normal text-secondary-foreground"
@@ -79,8 +98,8 @@
 				class="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm"
 			>
 				<a href={doc_path('getting-started')}>Getting started</a>
-				<a href="#reviewer">Compare real runs ↓</a>
-				<a href="#made-with-svarness">Made with svarness ↓</a>
+				<a href="#extensions">Build an extension ↓</a>
+				<a href="#replies">Visual replies ↓</a>
 			</div>
 		</div>
 		<QuickStart node={data.minimum_node} />
@@ -91,221 +110,148 @@
 	<div
 		class="mx-auto max-w-272 divide-y py-5 text-[1.0625rem] leading-relaxed text-secondary-foreground [&_h2]:text-foreground [&_code]:text-code [&_section]:grid [&_section]:gap-x-12 [&_section]:gap-y-4 [&_section]:py-[clamp(2rem,4vw,3.5rem)] md:[&_section]:grid-cols-[1fr_2fr] [&_p+p]:mt-4"
 	>
-		<section id="reviewer">
+		<section id="extensions">
 			<div>
-				{@render entry('Was the reviewer worth it?')}
+				{@render entry('Missing something? Just ask.')}
 				<p class="mt-4">
-					We ran the same <a href="?demo=workflows#showcase">
-						TypeScript rename across several files
-					</a> with and without a second agent to review the change.
+					Describe a command you wish you had. Ask svarness to write
+					it for one project or every project you work on.
 				</p>
 			</div>
 			<div>
-				<table
-					class="w-full text-left tabular-nums max-sm:text-sm [&_th]:font-medium [&_tr]:border-b [&_tr>*]:py-3 [&_tr>*:not(:first-child)]:text-right"
-				>
-					<caption
-						class="caption-bottom pt-3 text-left text-sm text-muted-foreground"
-					>
-						One attempt each, on this task. Both ran the same checks.
-					</caption>
-					<thead class="text-foreground">
-						<tr>
-							<th scope="col">Setup</th>
-							<th scope="col">Time</th>
-							<th scope="col">Cost (US¢)</th>
-							<th scope="col">Checks</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<th scope="row">Solo</th>
-							<td>7.1 s</td>
-							<td>0.22</td>
-							<td>Passed</td>
-						</tr>
-						<tr>
-							<th scope="row">With reviewer</th>
-							<td>11.7 s</td>
-							<td>1.91</td>
-							<td>Passed</td>
-						</tr>
-					</tbody>
-				</table>
+				{@render prompt(review, '/review')}
 				<p class="mt-4">
-					<strong class="text-foreground">
-						The solo run cost 88% less.
-					</strong>
-					Would you skip the reviewer on
-					<a href={doc_path('software-factories')}>
-						your own project
-					</a>?
-				</p>
-			</div>
-		</section>
-		<section>
-			{@render entry('Do the work.')}
-			<div>
-				<p>
-					svarness is an open-source, <a
-						href={resolve('/extensions')}
-					>
-						extensible AI coding agent
-					</a>
-					for your terminal. Ask it to fix a failing test. Open the
-					<a href="?demo=showreel#showcase">diff in the reply</a> or
-					follow a <a href={doc_path('agents')}>background agent</a> as
-					it investigates the failure.
+					Start with <a href="?demo=extensions#showcase">
+						a simple /review command
+					</a>, then ask for changes in the same chat. You get a
+					JavaScript or TypeScript file you can edit and commit.
 				</p>
 				<p>
-					Pin a <a href={doc_path('widgets')}>
-						live view of Git status
-					</a>
-					while the files change. Ask which tests slowed down CI and the
-					model can <a href="?demo=views#showcase">build a chart</a>
-					from your results.
-				</p>
-			</div>
-		</section>
-		<section id="comparison">
-			<div>
-				{@render entry('Question the process.')}
-				<p class="mt-4">
-					Could a cheaper model have fixed it? <a
-						href={doc_path('workflows') + '#save-a-replay'}
-					>
-						Save a replay
-					</a> with a test that fails before the fix. Try both models against
-					the same test.
+					Extensions run with your permissions. Review the code, run <code>
+						/reload
+					</code>, then try <code>/review</code>.
 				</p>
 				<p>
-					We ran three TypeScript tasks through two endpoints. Both
-					passed all nine attempts. The cheaper one wasn’t the faster
-					one.
-				</p>
-			</div>
-			<ModelComparison />
-		</section>
-		<section>
-			{@render entry('Keep what works.')}
-			<div>
-				<p>
-					“Run that fix with and without a reviewer. Show me the pass
-					rate, cost per pass and time per attempt. If there’s a clear
-					winner, save it as a project skill.”
-				</p>
-				<p>
-					The <a
-						href={doc_path('skills') + '#set-a-project-preference'}
-					>
-						skill
-					</a> is a Markdown file you can edit, review and commit alongside
-					your code. Ask for it by name next time.
-				</p>
-			</div>
-		</section>
-		<section id="made-with-svarness">
-			<div>
-				{@render entry('Made with svarness')}
-				<p class="mt-4">
-					One prompt, four <a href={doc_path('views')}>
-						terminal views
-					</a>:
-				</p>
-			</div>
-			<div>
-				<blockquote
-					class="border-l-2 border-primary pl-5 font-mono text-base text-foreground"
-				>
-					“no, you add a load of stuff on the screen for me to look at
-					please”
-				</blockquote>
-				<p class="mt-4">
-					The model drew the first four in one reply. We tried two
-					more: a koi pond and a satellite tracker. Open any view to
-					see it up close and copy a prompt to try yourself.
-				</p>
-			</div>
-			<MadeWithSvarness />
-		</section>
-		<section>
-			{@render entry('Try the cart fix yourself')}
-			<div>
-				<p>
-					To try the <a href="?demo=showreel#showcase">
-						file edit demo
-					</a>
-					on your machine,
-					<a href={doc_path('examples') + '#fix-a-failing-test'}>
-						set up the two cart files
-					</a>. Start svarness without <code>--demo</code>, connect a
-					<a href={doc_path('providers')}>provider</a> and choose a model.
-				</p>
-				<dl
-					class="my-6 grid items-baseline gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr] sm:gap-y-4 [&_dt]:font-mono [&_dt]:text-base [&_dt]:text-code [&_dd]:max-sm:mb-3"
-				>
-					<dt>/watch file total.mjs</dt>
-					<dd>Pin the function that adds up the prices.</dd>
-					<dt>Fix the empty cart failure.</dt>
-					<dd>
-						Ask the model to change only <code>total.mjs</code> and rerun
-						the tests. Click the edited file to see the diff.
-					</dd>
-					<dt>/undo</dt>
-					<dd>Watch the original line return in the pinned file.</dd>
-				</dl>
-				<p>
-					No API key? The <a
-						href={doc_path('examples') + '#watch-a-file-change'}
-					>
-						offline tour
-					</a>
-					uses a separate greeting example in a temporary folder.
-				</p>
-			</div>
-		</section>
-		<section>
-			{@render entry('Add your own slash command')}
-			<div>
-				<p>
-					Describe the command you want in chat. For example, try
-					asking for a <a
+					<a
 						href={doc_path('custom-extensions') +
 							'#write-a-custom-extension'}
 					>
-						personal extension
-					</a> you can use across projects:
-				</p>
-				<blockquote
-					class="my-5 border-l-2 border-primary pl-5 font-mono text-base text-foreground"
-				>
-					“Build a personal extension that adds /review to all my
-					projects. Show uncommitted changes one file at a time.
-					Remember what I’ve reviewed on each branch and turn my notes
-					into a draft I can edit before sending.”
-				</blockquote>
-				<p>
-					Extensions run with your permissions, so review the code
-					before loading it. Run <code>/reload</code>, check
-					<code>/extensions</code> for errors, then try
-					<code>/review</code>. Ask for changes in the same
-					conversation.
+						Write an extension
+					</a>
+					· <a href={doc_path('extension-examples')}>See examples</a>
 				</p>
 			</div>
 		</section>
 		<section>
-			{@render entry('Svelte + harness')}
+			<div>
+				{@render entry('Already built for you.')}
+				<p class="mt-4">
+					Pick an official extension. Paste a request into a live chat
+					and svarness can install it for you.
+				</p>
+				<p>
+					<a href={resolve('/extensions')}>Browse all extensions →</a>
+				</p>
+			</div>
+			<div class="grid gap-5">
+				{#each data.extensions as item (item.name)}
+					<div>
+						<h3 class="mb-2 font-mono text-base font-semibold">
+							<a href={item.href}>{item.name}</a>
+						</h3>
+						{@render prompt(install_prompt(item), item.name)}
+					</div>
+				{/each}
+				<p>
+					Run <code>/reload</code>, then <code>/extensions</code> to see
+					what loaded.
+				</p>
+			</div>
+		</section>
+		<section id="replies">
+			<div>
+				{@render entry('More than Markdown.')}
+				<p class="mt-4">
+					<a href="https://mdsvex.com/">mdsvex</a> parses Markdown as
+					the reply streams in. Svelte turns short
+					<a href={doc_path('components')}>directives</a> into badges, charts,
+					file trees and expandable details in your terminal.
+				</p>
+			</div>
+			<div>
+				<div class="rounded-lg border bg-card/40 font-mono text-sm">
+					<div class="border-b p-4 text-foreground"><Reply /></div>
+					<details class="p-4">
+						<summary class="cursor-pointer text-link hover:underline">
+							Show the Markdown
+						</summary>
+						<pre class="mt-3 whitespace-pre-wrap break-words"><code
+								>{markdown.trim()}</code
+							></pre>
+					</details>
+				</div>
+				<p class="mt-4">
+					<a href="?demo=components#showcase">Open a failing test</a>
+					from a release report. For something custom, ask for a
+					<a href={doc_path('views')}>terminal view</a>
+					that <a href="?demo=views#showcase">charts slow tests</a> or
+					even
+					<a href="?demo=art#showcase">
+						draws a sunset, a koi pond and a satellite tracker
+					</a>.
+				</p>
+			</div>
+		</section>
+		<section>
+			{@render entry('Do more with agents.')}
 			<div>
 				<p>
-					I wanted to see how far I could push Svelte in a terminal. A
-					coding agent gave me a good excuse to find out.
+					Ask one agent to reproduce a checkout failure while another
+					reviews the code. <a href="?demo=agents#showcase">
+						Follow both investigations
+					</a> without leaving your conversation.
 				</p>
-				<p class="flex flex-wrap gap-x-6 gap-y-2">
-					<a href={resolve('/about')}>{chrome_copy.about}</a><a
-						href={`${site.repository}/issues`}
-					>
-						Issues on GitHub
+				<p>
+					Add <a href={doc_path('agents') + '#rooms'}>
+						Collaboration
 					</a>
+					to join the discussion in a shared room, or run agents in
+					<a href={doc_path('sandboxes')}>remote sandboxes</a>.
+				</p>
+			</div>
+		</section>
+		<section>
+			{@render entry('Question the process.')}
+			<p>
+				Was the second agent worth it? Use <a
+					href={doc_path('workflows')}
+				>
+					Workflows
+				</a>
+				to
+				<a href="?demo=workflows#showcase">
+					replay a task with and without a reviewer
+				</a>. Compare time, cost and test results. Save what worked as
+				a <a href={doc_path('skills')}>project skill</a>.
+			</p>
+		</section>
+		<section>
+			<div>
+				{@render entry('Get started.')}
+				<p class="mt-4">
+					Try a file edit in a temporary folder, without a provider or
+					API key.
+				</p>
+			</div>
+			<div>
+				<InstallLine description={landing_copy.demo} args="--demo" />
+				<p class="mt-4">
+					Ready to build an extension? <a
+						href={doc_path('getting-started') +
+							'#start-your-first-session'}
+					>
+						Start a live session
+					</a> in your project.
 				</p>
 			</div>
 		</section>

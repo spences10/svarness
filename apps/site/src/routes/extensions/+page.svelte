@@ -5,7 +5,11 @@
 	import SelectionPicker from '#lib/components/selection-picker.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
-	import { chrome_copy, launch_command } from '#lib/messaging.ts';
+	import {
+		chrome_copy,
+		install_prompt,
+		launch_command,
+	} from '#lib/messaging.ts';
 	import { package_manager } from '#lib/package-manager.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -20,19 +24,14 @@
 	const terminal = $derived(method === 'terminal');
 	let project = $state(false);
 
-	function installation({
-		prompt,
-		packages,
-	}: PageProps['data']['extensions'][number]) {
-		if (!terminal) {
-			const scope = project ? ' for this project only' : '';
-
-			return `${prompt} Use ${packages.join(' and ')}${scope}.`;
-		}
+	function installation(
+		item: PageProps['data']['extensions'][number],
+	) {
+		if (!terminal) return install_prompt(item, project);
 
 		const scope = project ? ' --project' : '';
 
-		return packages
+		return item.packages
 			.map((name) =>
 				launch_command(
 					package_manager.current,

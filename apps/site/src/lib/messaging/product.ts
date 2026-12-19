@@ -2,12 +2,21 @@ export const product = {
 	name: 'svarness',
 	tagline: 'An extensible AI coding agent for the terminal',
 	summary:
-		'Replay real tasks from your project. Try different models, remove a step and see what still passes your tests. Save what works as a project skill.',
+		'An open-source AI coding agent for your terminal. Ask it to fix a bug, install an extension or build a command that fits the way you work.',
 	description:
-		'svarness is an open-source, extensible terminal AI coding agent. Replay tasks, compare models and teams against your tests, and save what works as a project skill.',
+		'svarness is an open-source AI coding agent for your terminal. Ask it to build extensions, install tools and turn test results into charts in the chat.',
 	install: 'npx svarness',
 	demo: 'npx svarness --demo',
 } as const;
+
+export function install_prompt(
+	{ prompt, packages }: { prompt: string; packages: string[] },
+	project = false,
+) {
+	const scope = project ? ' for this project only' : '';
+
+	return `${prompt} Use ${packages.join(' and ')}${scope}.`;
+}
 
 export const launchers = [
 	{ id: 'npm', runner: 'npx', global: 'npm install -g' },
