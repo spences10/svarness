@@ -1,4 +1,3 @@
-import { error_text } from './tool-failure.ts';
 import {
 	max_view_data_bytes,
 	type ChatMessage,
@@ -10,12 +9,13 @@ import {
 	max_render_items,
 	validate_template,
 	view_is_cut,
+	view_name_problem,
 	type ViewData,
 } from '@svarness/views';
 import { view_marker } from './markers.ts';
+import { error_text } from './tool-failure.ts';
 
 export const max_views = 8;
-const view_name = /^[\p{L}\p{N} ._-]{1,64}$/u;
 
 export async function create_view(
 	runner: ViewRunner,
@@ -26,9 +26,10 @@ export async function create_view(
 ): Promise<string> {
 	const { name, template, script } = view;
 	const label = name.trim();
+	const problem = view_name_problem(label);
 
-	if (!view_name.test(label))
-		return 'Invalid view name: use 1 to 64 letters, digits, spaces, dots, dashes or underscores. Nothing was shown.';
+	if (problem)
+		return `Invalid view name: ${problem} Nothing was shown.`;
 
 	if ((reply.views?.length ?? 0) >= max_views)
 		return `A reply holds at most ${max_views} views. Nothing was shown.`;

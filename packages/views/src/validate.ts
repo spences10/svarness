@@ -1,4 +1,7 @@
-import { max_template_bytes } from '@svarness/domain';
+import {
+	max_template_bytes,
+	max_view_name_chars,
+} from '@svarness/domain';
 import { parse, type AST } from 'svelte/compiler';
 import { check_fragment, type Walk } from './validate-nodes.ts';
 
@@ -9,6 +12,17 @@ export {
 	max_template_depth,
 	view_components,
 } from './validate-nodes.ts';
+
+export function view_name_problem(label: string) {
+	if (!label) return 'name is empty.';
+	const length = Array.from(label).length;
+
+	if (length > max_view_name_chars)
+		return `name is ${length} characters; the limit is ${max_view_name_chars}.`;
+
+	if (!/^[\p{L}\p{N} ._-]+$/u.test(label))
+		return 'use letters, digits, spaces, dots, dashes or underscores.';
+}
 
 export type Validation =
 	| { ok: true }

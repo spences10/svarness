@@ -54,10 +54,11 @@ test('create_view is offered only with views, with the views prompt', async () =
 
 test('create_view runs through the port; a rejection is a tool error', async () => {
 	const { views, log } = port();
+	const name = '𐐀'.repeat(64);
 
 	const { results, events } = await run(
 		[
-			call('1', 'create_view', args),
+			call('1', 'create_view', { ...args, name: ` ${name} ` }),
 			call('2', 'create_view', {
 				...args,
 				template: '<Text>{globalThis}</Text>',
@@ -69,7 +70,7 @@ test('create_view runs through the port; a rejection is a tool error', async () 
 
 	expect(log).toHaveLength(3);
 	expect(results).toEqual([
-		[false, 'Showing view "Lines" in your reply.'],
+		[false, `Showing view "${name}" in your reply.`],
 		[true, 'Template rejected; nothing was shown.'],
 		[true, 'This reply has ended.'],
 	]);
@@ -85,7 +86,7 @@ test('invalid create_view arguments never reach the port', async () => {
 		{ name: 'Lines', template: 'x' },
 		{ ...args, extra: 1 },
 		{ ...args, name: '' },
-		{ ...args, name: 'x'.repeat(65) },
+		{ ...args, name: '𐐀'.repeat(65) },
 		{ ...args, template: 5 },
 		{ ...args, template: 'x'.repeat(8193) },
 		{ ...args, script: ' ' },
