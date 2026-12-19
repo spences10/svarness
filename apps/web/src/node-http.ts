@@ -6,11 +6,7 @@ import {
 import { Readable } from 'node:stream';
 import { ReadableStream as WebReadable } from 'node:stream/web';
 
-function to_request(
-	req: IncomingMessage,
-	host: string,
-	signal: AbortSignal,
-) {
+function to_request(req: IncomingMessage, host: string) {
 	const headers = new Headers();
 
 	for (const [name, value] of Object.entries(req.headers))
@@ -23,7 +19,6 @@ function to_request(
 	const init: RequestInit & { duplex?: 'half' } = {
 		method: req.method,
 		headers,
-		signal,
 	};
 
 	if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -78,12 +73,10 @@ export async function listen(
 			return;
 		}
 
-		const abort = new AbortController();
-		res.on('close', () => abort.abort());
 		let request: Request;
 
 		try {
-			request = to_request(req, host, abort.signal);
+			request = to_request(req, host);
 		} catch {
 			res.writeHead(400).end();
 

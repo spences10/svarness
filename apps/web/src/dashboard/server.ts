@@ -59,24 +59,23 @@ function revisions(readers: DashboardReaders) {
 	}
 
 	return {
-		open(signal: AbortSignal) {
+		open() {
+			let client: ReadableStreamDefaultController<Uint8Array>;
+
 			return new ReadableStream<Uint8Array>({
-				start(client) {
+				start(controller) {
+					client = controller;
 					clients.add(client);
 					client.enqueue(Buffer.from('data: connected\n\n'));
 					timer ??= setInterval(push, 800);
-					signal.addEventListener(
-						'abort',
-						() => {
-							clients.delete(client);
+				},
+				cancel() {
+					clients.delete(client);
 
-							if (!clients.size) {
-								clearInterval(timer);
-								timer = undefined;
-							}
-						},
-						{ once: true },
-					);
+					if (!clients.size) {
+						clearInterval(timer);
+						timer = undefined;
+					}
 				},
 			});
 		},
@@ -213,11 +212,7 @@ export async function start_dashboard(
 		}
 
 		if (url.pathname === '/events')
-			return respond(
-				stream.open(req.signal),
-				200,
-				'text/event-stream',
-			);
+			return respond(stream.open(), 200, 'text/event-stream');
 
 		return dashboard_read(readers, url);
 	}
