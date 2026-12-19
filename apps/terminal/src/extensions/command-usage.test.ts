@@ -1,16 +1,6 @@
-import { Settings } from '@svarness/app/settings/settings.svelte';
-import { open_test_session } from '@svarness/app/test/session';
-import type { ChatModel } from '@svarness/domain';
 import type { ExtensionSession } from '@svarness/domain/harness-api';
-import { create_workspace_tools } from '@svarness/local';
-import * as live from '@svarness/model';
-import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import {
-	bind_live_services,
-	open_live_model,
-} from '../live-model.ts';
-import { extension_workspace } from '../test/extensions.ts';
-import { test_models } from '../test/settings.ts';
+import { expect, test, vi } from 'vite-plus/test';
+import { live_extension_session } from '../test/extensions.ts';
 
 const request = {
 	started_at: 100,
@@ -23,41 +13,14 @@ const request = {
 };
 
 async function usage_command() {
-	const { cwd } = extension_workspace();
-
-	const opened = open_live_model(
-		live,
-		cwd,
-		await create_workspace_tools(cwd),
-		new Settings(),
-		await test_models(),
-	);
-
-	const model: ChatModel = {
+	const session = await live_extension_session({
 		async reply({ on_event }) {
 			on_event({ type: 'text', delta: 'done' });
 			on_event({ type: 'request', ...request });
 		},
-	};
-
-	const { chat, session, stores, close } = open_test_session(model);
-	const { services } = session;
-	const slot = opened.extensions.user;
-	onTestFinished(() => {
-		slot.found.dispose();
-		close();
 	});
-	opened.bind(
-		chat,
-		{ model },
-		{
-			stores,
-			workspace: services.workspace,
-			session: () => services.current_session(),
-		},
-	);
-	bind_live_services(session, opened);
-	await slot.ready;
+
+	const { slot } = session;
 	let active: ExtensionSession;
 	await slot.found.register((api) => {
 		api.register_command({
@@ -75,7 +38,7 @@ async function usage_command() {
 		return active;
 	}
 
-	return { chat, command, services, stores, slot };
+	return { ...session, command };
 }
 
 test('a slash command reads frozen session totals, including agents and side costs but no log details', async () => {
@@ -108,9 +71,19 @@ test('a slash command reads frozen session totals, including agents and side cos
 			},
 		],
 	});
-	stores.telemetry.record_side(workspace, id, {
+
+	for (const session of [id, 'child'])
+		stores.telemetry.record_side(workspace, session, {
+			...request,
+			kind: 'naming',
+		});
+
+	stores.history.save_agent(workspace, 'child', 'worker', 'tester', [
+		{ role: 'user', text: 'nested task' },
+	]);
+	stores.telemetry.record_side(workspace, 'worker', {
 		...request,
-		kind: 'naming',
+		kind: 'suggestion',
 	});
 
 	const time_of = vi.fn((name: string): number => {
@@ -137,19 +110,29 @@ test('a slash command reads frozen session totals, including agents and side cos
 		requests: 2,
 		tools: 1,
 		tool_errors: 1,
-		input_tokens: 36,
-		output_tokens: 15,
-		cache_read_tokens: 9,
-		cost_usd: 0.75,
+		input_tokens: 48,
+		output_tokens: 20,
+		cache_read_tokens: 12,
+		cost_usd: 1,
 		duration_ms: 70,
 	});
 	expect(initial.cost_usd).toBe(0.25);
 	expect(time_of).not.toHaveBeenCalled();
 
 	time_of.mockReturnValue(25);
-	expect(services.usage('session').agents).toMatchObject([
-		{ name: 'reviewer', sandbox_ms: 25 },
+	const summary = services.usage('session');
+	expect(summary.totals).toEqual(context.usage());
+	expect(summary.tools).toEqual([
+		{ name: 'read', calls: 1, errors: 1, avg_ms: 10 },
 	]);
+	expect(summary.side).toMatchObject([
+		{ kind: 'naming', requests: 2, cost_usd: 0.5 },
+	]);
+	expect(summary.agents).toMatchObject([
+		{ name: 'reviewer', requests: 1, cost_usd: 0.5, sandbox_ms: 25 },
+	]);
+	expect(services.usage_models?.()).toMatchObject([{ cost_usd: 1 }]);
+	expect(services.usage('workspace').totals.cost_usd).toBe(1.25);
 });
 
 test('usage never follows a session switch or revives when the session resumes', async () => {

@@ -1,14 +1,10 @@
-import type {
-	SideRequest,
-	Telemetry,
-	ToolUsage,
-	UsageSummary,
-	UsageTotals,
-} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { side_store } from './side.ts';
 import { turn_store } from './turns.ts';
+import { usage_reader } from './usage.ts';
+
+export type { ModelUsage } from './usage.ts';
 
 const telemetry_schema = read_sql(
 	new URL('./schema.sql', import.meta.url),
@@ -21,25 +17,6 @@ const command_runs = read_sql(
 const side_requests = read_sql(
 	new URL('./migrations/003-side-requests.sql', import.meta.url),
 );
-
-export type ModelUsage = {
-	provider: string | null;
-	model: string | null;
-	cache_write_tokens: number;
-	cost_usd: number;
-};
-
-const totals_sql = `
-	SELECT count(*) AS turns,
-		coalesce(sum(requests), 0) AS requests,
-		coalesce(sum(tools), 0) AS tools,
-		coalesce(sum(tool_errors), 0) AS tool_errors,
-		coalesce(sum(input_tokens), 0) AS input_tokens,
-		coalesce(sum(output_tokens), 0) AS output_tokens,
-		coalesce(sum(cache_read_tokens), 0) AS cache_read_tokens,
-		coalesce(sum(cost_usd), 0) AS cost_usd,
-		coalesce(sum(duration_ms), 0) AS duration_ms
-	FROM turn_usage WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)`;
 
 function single_request_reader(db: Database) {
 	const saved = db.prepare<{
@@ -65,64 +42,12 @@ export function open_telemetry(db: Database) {
 	const side = side_store(db);
 	const turns = turn_store(db);
 
-	const usage_totals = db.prepare<
-		UsageTotals,
-		[string, string | null]
-	>(totals_sql);
-
-	const models = db.prepare<ModelUsage, [string, string]>(`
-		WITH sessions AS (SELECT value FROM json_each(?2)), requests AS (
-			SELECT provider, model, cache_write_tokens, cost_usd FROM model_requests
-			WHERE workspace = ?1 AND session_id IN sessions
-			UNION ALL
-			SELECT provider, model, cache_write_tokens, cost_usd FROM side_requests
-			WHERE workspace = ?1 AND session_id IN sessions
-		)
-		SELECT provider, model, sum(cache_write_tokens) AS cache_write_tokens,
-			sum(cost_usd) AS cost_usd
-		FROM requests GROUP BY provider, model ORDER BY cost_usd DESC, provider, model`);
-
-	const usage_tools = db.prepare<ToolUsage, [string, string | null]>(`
-		SELECT name, count(*) AS calls, sum(is_error) AS errors,
-			avg(ended_at - started_at) AS avg_ms
-		FROM tool_calls
-		WHERE workspace = ?1 AND (?2 IS NULL OR session_id = ?2)
-		GROUP BY name ORDER BY calls DESC, name LIMIT 5`);
-
 	return {
-		record(
-			workspace: string,
-			session_id: string,
-			turn_ordinal: number,
-			telemetry: Telemetry,
-		): void {
-			turns.record(workspace, session_id, turn_ordinal, telemetry);
-		},
+		...usage_reader(db),
+		record: turns.record,
+		forget: turns.forget,
 		only_request: single_request_reader(db),
-		record_side(
-			workspace: string,
-			session_id: string,
-			request: SideRequest,
-		): void {
-			side.add(workspace, session_id, request);
-		},
-		by_model: (workspace: string, sessions: string[]) =>
-			models.all(workspace, JSON.stringify(sessions)),
-		usage(workspace: string, session_id?: string): UsageSummary {
-			const scope = session_id ?? null;
-			const by_kind = side.usage(workspace, scope);
-
-			return {
-				totals: side.fold(
-					usage_totals.get(workspace, scope)!,
-					by_kind,
-				),
-				...(by_kind.length && { side: by_kind }),
-				tools: usage_tools
-					.all(workspace, scope)
-					.map((t) => ({ ...t, avg_ms: Math.round(t.avg_ms) })),
-			};
-		},
+		record_side: side.add,
 		remove_session(workspace: string, session_id: string): void {
 			turns.forget(workspace, session_id, 0);
 			side.remove(workspace, session_id);
@@ -131,12 +56,5 @@ export function open_telemetry(db: Database) {
 			...turns.counts(),
 			side_requests: side.count(),
 		}),
-		forget(
-			workspace: string,
-			session_id: string,
-			from_turn_ordinal: number,
-		): void {
-			turns.forget(workspace, session_id, from_turn_ordinal);
-		},
 	};
 }

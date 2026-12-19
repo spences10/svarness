@@ -1,4 +1,5 @@
-import type { ChatModel, RequestRecord } from '@svarness/domain';
+import type { ChatModel } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import { until } from '@svarness/test-support';
 import { notice_text } from '@svarness/presentation';
 import { setImmediate } from 'node:timers/promises';
@@ -6,18 +7,8 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_test_session } from './test/session.ts';
 import { usage_notice } from './usage-text.ts';
 
-const side_record = (cost_usd: number): RequestRecord => ({
-	provider: 'p',
-	model: 'm',
-	started_at: 1,
-	ended_at: 2,
-	stop_reason: 'stop',
-	input_tokens: 40,
-	output_tokens: 5,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd,
-});
+const side_record = (cost_usd: number) =>
+	request_record({ input_tokens: 40, output_tokens: 5, cost_usd });
 
 const reply_record = { ...side_record(0.5), input_tokens: 1000 };
 

@@ -21,20 +21,18 @@ Recorded as numbers only, in the local database:
   provider error text. Tool arguments and results are in the separate
   [observability log](observability.md).
 
-Side requests are not part of a reply: its usage line and the context
-meter count the reply's own requests only. The tokens and cost in
-`/usage` include them, so they are what was spent, and a line below
-the totals lists them by kind.
+The [session report](../packages/app/src/agent/usage.ts) includes the
+current session and its [direct agents](agents.md) in the totals, cost
+by model, top tools and side requests by kind.
+[Telemetry](../packages/telemetry/src/usage.ts) ranks tools by total
+calls and averages the duration of all calls to each tool. Each agent
+also has its own line, including [sandbox time](sandboxes.md#cost)
+when available. Workspace totals count each session once, without
+separate agent lines.
 
-An agent (see [agents](agents.md)) is a session of its own, so its
-turns, requests, tool calls, tokens and cost are stored under its
-session. The session's `/usage` adds its agents to the totals and
-lists one line per agent, ending with the time its sandbox was open
-when it ran in one ([sandboxes](sandboxes.md#cost)); the workspace's
-totals already count each agent once, and list none. The usage line
-after a reply does not say how much of it was agents: they run beside
-the coordinator's turns, so there is no cheap way to attribute their
-requests to one reply.
+Side requests add tokens and cost to `/usage` but do not increase the
+turn count, main request count or duration. The usage line after a
+reply and the context meter exclude side requests and agent activity.
 
 See it:
 
