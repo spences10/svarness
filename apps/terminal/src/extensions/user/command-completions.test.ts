@@ -11,6 +11,36 @@ const paint: ExtensionSlashCommand = {
 	run: (args) => `Painted: ${args}`,
 };
 
+test.each([
+	[42, '/storage c', 'compact'],
+	[110, '/observability 2', '24h'],
+] as const)(
+	'at %i columns Tab completes %s without extensions',
+	async (width, draft, choice) => {
+		const { keys, frame } = await render_extension(
+			offline_extensions(),
+			width,
+		);
+
+		await keys.typeText(draft);
+		await frame('› ' + choice);
+		keys.pressTab();
+		await frame(draft.slice(0, -1) + choice);
+	},
+);
+
+test('a command without a completer runs with the typed arguments', async () => {
+	const runtime = offline_extensions();
+	await runtime.user.found.register((api) => {
+		api.register_command(paint);
+	});
+	const { keys, frame } = await render_extension(runtime, 60);
+	await keys.typeText('/paint red');
+	expect(await frame('/paint red')).not.toContain('› ');
+	keys.pressEnter();
+	await frame('Painted: red');
+});
+
 test.each([42, 110])(
 	'command arguments use live matches, dismiss and insert without running at %i columns',
 	async (width) => {

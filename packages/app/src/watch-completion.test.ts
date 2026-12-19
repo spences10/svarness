@@ -1,11 +1,10 @@
 import { expect, test } from 'vite-plus/test';
-import { watch_sources as sources } from './test/watch-sources.ts';
 import {
 	apply_completion,
-	find_source,
-	parse_watch,
-	watch_completion,
-} from './watch-completion.ts';
+	completion_at,
+} from './commands/completion.ts';
+import { watch_sources as sources } from './test/watch-sources.ts';
+import { find_source, parse_watch } from './watch-completion.ts';
 
 test('/watch takes a unique name prefix or an alias for a source', () => {
 	expect(parse_watch('git', sources)).toEqual({
@@ -32,7 +31,7 @@ test('a prefix that fits several sources resolves to none', () => {
 
 test('Tab completion offers source names, then the key= arguments left to give', () => {
 	const names = (draft: string) =>
-		watch_completion(draft, sources)?.options.map((o) => o.id);
+		completion_at(draft, sources)?.options.map((o) => o.id);
 
 	expect(names('/watch ')).toEqual(['file', 'usage', 'git_status']);
 	expect(names('/watch g')).toEqual(['git_status']);
@@ -48,18 +47,12 @@ test('Tab completion offers source names, then the key= arguments left to give',
 });
 
 test('a completion replaces the last word', () => {
-	const name = {
-		id: 'git_status',
-		label: 'git_status',
-		description: '',
+	const complete = (draft: string) => {
+		const { query, options } = completion_at(draft, sources)!;
+
+		return apply_completion(draft, query, options[0]);
 	};
 
-	const key = { id: 'scope=', label: 'scope=', description: '' };
-
-	expect(apply_completion('/watch g', 'g', name)).toBe(
-		'/watch git_status ',
-	);
-	expect(apply_completion('/watch usage s', 's', key)).toBe(
-		'/watch usage scope=',
-	);
+	expect(complete('/watch g')).toBe('/watch git_status ');
+	expect(complete('/watch usage s')).toBe('/watch usage scope=');
 });

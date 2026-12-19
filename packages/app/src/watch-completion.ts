@@ -1,9 +1,6 @@
 import type { WidgetSourceInfo } from '@svarness/domain';
-import type { Choice } from './commands/commands.ts';
-import { range_completion } from './commands/observability-command.ts';
-import { storage_completion } from './commands/storage-command.ts';
 
-const aliases = new Map([['status', 'git_status']]);
+const source_aliases = new Map([['status', 'git_status']]);
 
 export function find_source<T extends { name: string }>(
 	name: string | undefined,
@@ -13,7 +10,7 @@ export function find_source<T extends { name: string }>(
 	const exact = sources.find((s) => s.name === name);
 
 	if (exact) return exact;
-	const alias = aliases.get(name);
+	const alias = source_aliases.get(name);
 	const aliased = alias && sources.find((s) => s.name === alias);
 
 	if (aliased) return aliased;
@@ -22,20 +19,12 @@ export function find_source<T extends { name: string }>(
 	return starts.length === 1 ? starts[0] : undefined;
 }
 
-export type WatchCompletion = {
-	query: string;
-	options: Choice[];
-	title?: string;
-};
-
 export function watch_completion(
-	draft: string,
+	prefix: string,
 	sources: readonly WidgetSourceInfo[],
-): WatchCompletion | undefined {
-	const match = /^\/watch\s+([\s\S]*)$/.exec(draft);
-
-	if (!match) return undefined;
-	const words = match[1].split(/\s+/);
+) {
+	// Unlike a full-prefix command, /watch replaces only the last token.
+	const words = prefix.split(/\s+/);
 	const query = words[words.length - 1];
 
 	if (words.length === 1) {
@@ -45,7 +34,7 @@ export function watch_completion(
 				: [],
 		);
 
-		return options.length ? { query, options } : undefined;
+		return { query, options };
 	}
 
 	const source = find_source(words[0], sources);
@@ -69,26 +58,8 @@ export function watch_completion(
 			: [],
 	);
 
-	return options.length ? { query, options } : undefined;
+	return { query, options };
 }
-
-export function apply_completion(
-	draft: string,
-	query: string,
-	option: Choice,
-) {
-	const head = draft.slice(0, draft.length - query.length);
-
-	return head + option.id + (option.id.endsWith('=') ? '' : ' ');
-}
-
-export const completion_at = (
-	draft: string,
-	sources: readonly WidgetSourceInfo[],
-) =>
-	watch_completion(draft, sources) ??
-	range_completion(draft) ??
-	storage_completion(draft);
 
 export function parse_watch(
 	args: string,

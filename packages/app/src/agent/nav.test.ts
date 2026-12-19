@@ -7,10 +7,8 @@ import {
 	type AgentsPort,
 } from '@svarness/presentation';
 import { expect, test, vi } from 'vite-plus/test';
-import {
-	registered_command,
-	registered_completion,
-} from '../extensions/registered-command.ts';
+import { completion_at } from '../commands/completion.ts';
+import { registered_command } from '../extensions/registered-command.ts';
 import { string_width } from '../string-width.ts';
 import { agent_line, window_start } from './line.ts';
 import { AgentNav, type NavKey } from './nav.svelte.ts';
@@ -214,7 +212,10 @@ test('a command sees only the ordered picker rows for the active session', () =>
 	const registry = { command: () => entry, notify() {} };
 
 	const complete = () =>
-		registered_completion('/inspect ', registry, () => nav.rows);
+		completion_at('/inspect ', [], {
+			registry,
+			agent_rows: () => nav.rows,
+		});
 
 	complete();
 	team = undefined;

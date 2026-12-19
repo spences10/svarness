@@ -1,32 +1,33 @@
 import { is_command_start, mention_at } from '@svarness/presentation';
+import type { completion_at } from '../commands/completion.ts';
 
-export type CompletionSources<W> = {
+export type CompletionSources = {
 	draft: () => string;
 	caret: () => number;
 	dismissed: () => string;
 	blocked: () => boolean;
-	watch: (draft: string) => W | undefined;
+	complete_args: (draft: string) => ReturnType<typeof completion_at>;
 	files: () => boolean;
 	mention_command?: () => string | undefined;
 };
 
-export class Completions<W> {
+export class Completions {
 	commands: boolean;
-	watching: W | undefined;
+	args: ReturnType<typeof completion_at>;
 	mention: ReturnType<typeof mention_at>;
 
 	get visible() {
-		return this.commands || !!this.watching || !!this.mention;
+		return this.commands || !!this.args || !!this.mention;
 	}
 
-	constructor(from: CompletionSources<W>) {
+	constructor(from: CompletionSources) {
 		const open = $derived(
 			!from.blocked() && from.draft() !== from.dismissed(),
 		);
 
 		this.commands = $derived(open && is_command_start(from.draft()));
-		this.watching = $derived(
-			open ? from.watch(from.draft()) : undefined,
+		this.args = $derived(
+			open ? from.complete_args(from.draft()) : undefined,
 		);
 		this.mention = $derived(
 			open && from.files()

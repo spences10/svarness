@@ -13,7 +13,6 @@ import { Feedback } from '@svarness/app/feedback.svelte';
 import { HistoryFlow } from '@svarness/app/history-flow.svelte';
 import { PickFlow } from '@svarness/app/pick-panel/pick-flow.svelte';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
-import type { WatchCompletion } from '@svarness/app/watch-completion';
 import type { RewindChoice } from '@svarness/presentation';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { AppPanel, AppProps } from '../app-props.ts';
@@ -26,7 +25,7 @@ type CommandHost = {
 	models: () => AppProps['models'];
 	settings: () => Settings;
 	input: () => TextareaRenderable;
-	composer: () => Composer<WatchCompletion>;
+	composer: () => Composer;
 	field: () => ReturnType<typeof use_composer>;
 	scroll: ScrollWatch;
 };

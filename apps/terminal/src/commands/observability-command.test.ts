@@ -1,10 +1,10 @@
 import { command_of } from '@svarness/app/commands/commands';
+import { completion_at } from '@svarness/app/commands/completion';
 import {
 	notice_width,
 	observability_notice,
 	type ObservabilityServices,
 	parse_range,
-	range_completion,
 	table_name,
 } from '@svarness/app/commands/observability-command';
 import { run_command } from '@svarness/app/commands/run';
@@ -529,15 +529,15 @@ test('the range argument is parsed and a bad one is refused', () => {
 });
 
 test('Tab completes the ranges after the command', () => {
-	expect(range_completion('/observability')).toBeUndefined();
+	expect(completion_at('/observability')).toBeUndefined();
 	expect(
-		range_completion('/observability ')?.options.map((o) => o.id),
+		completion_at('/observability ')?.options.map((o) => o.id),
 	).toEqual(['tui', 'trace', '24h', '7d', '30d', 'all']);
 	expect(
-		range_completion('/observability 2')?.options.map((o) => o.id),
+		completion_at('/observability 2')?.options.map((o) => o.id),
 	).toEqual(['24h']);
-	expect(range_completion('/observability 7d')).toBeUndefined();
-	expect(range_completion('/usage ')).toBeUndefined();
+	expect(completion_at('/observability 7d')).toBeUndefined();
+	expect(completion_at('/usage ')).toBeUndefined();
 });
 
 test('/observability is a registered command that runs through run_command', async () => {

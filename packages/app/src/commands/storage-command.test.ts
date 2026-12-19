@@ -1,10 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import { command_of } from './commands.ts';
-import {
-	size_text,
-	storage_completion,
-	storage_notice,
-} from './storage-command.ts';
+import { completion_at } from './completion.ts';
+import { size_text, storage_notice } from './storage-command.ts';
 import type { StorageServices } from '../storage.ts';
 
 const storage: StorageServices = {
@@ -59,14 +56,10 @@ test('/storage refuses other arguments and needs the service', () => {
 });
 
 test('Tab after /storage offers compact', () => {
-	expect(storage_completion('/storage ')?.options[0].id).toBe(
-		'compact',
-	);
-	expect(storage_completion('/storage c')?.options[0].id).toBe(
-		'compact',
-	);
-	expect(storage_completion('/storage x')).toBeUndefined();
-	expect(storage_completion('/storage compact')).toBeUndefined();
+	expect(completion_at('/storage ')?.options[0].id).toBe('compact');
+	expect(completion_at('/storage c')?.options[0].id).toBe('compact');
+	expect(completion_at('/storage x')).toBeUndefined();
+	expect(completion_at('/storage compact')).toBeUndefined();
 	expect(command_of('/storage compact')?.id).toBe('storage');
 });
 

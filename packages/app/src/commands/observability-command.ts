@@ -35,7 +35,7 @@ import {
 } from '@svarness/rules';
 import type { AppServices } from '../services.ts';
 import { string_width } from '../string-width.ts';
-import type { Choice } from './commands.ts';
+import { argument_choices } from './commands.ts';
 
 export type ObservabilityServices = Pick<
 	AppServices,
@@ -99,27 +99,16 @@ export function parse_range(args: string): ObservabilityRangeName {
 	return name;
 }
 
-export function range_completion(draft: string) {
-	const match = /^\/observability\s+(\S*)$/.exec(draft);
-
-	if (!match) return undefined;
-	const query = match[1];
-
-	const options: Choice[] = report_options.flatMap((name) => {
-		if (!name.startsWith(query) || name === query) return [];
-
-		const description =
+export const range_completion = argument_choices(
+	report_options.map((name) => ({
+		id: name,
+		label: name,
+		description:
 			name === 'tui' || name === 'trace'
 				? 'Follow this session in the terminal'
-				: observability_range_labels[name];
-
-		return [{ id: name, label: name, description }];
-	});
-
-	return options.length
-		? { query, options, title: '/observability' }
-		: undefined;
-}
+				: observability_range_labels[name],
+	})),
+);
 
 const report_row = (
 	text: string,

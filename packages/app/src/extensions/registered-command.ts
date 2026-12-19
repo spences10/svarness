@@ -2,7 +2,6 @@ import type { ExtensionSlashCommand } from '@svarness/domain/harness-api';
 import type { AgentRow } from '@svarness/presentation';
 import * as v from 'valibot';
 import { commands, listed_command } from '../commands/commands.ts';
-import type { WatchCompletion } from '../watch-completion.ts';
 
 const command_spec = v.object({
 	name: v.pipe(v.string(), v.regex(/^[\p{L}\p{N}_-]+$/u)),
@@ -55,20 +54,21 @@ const completion_options = v.array(
 	}),
 );
 
-export function registered_completion(
-	draft: string,
+export type CompletionHost = {
 	registry: {
 		command(
 			name: string,
 		): { command: ExtensionSlashCommand } | undefined;
 		notify(message: string): void;
-	},
-	agent_rows: () => readonly AgentRow[],
-): WatchCompletion | undefined {
-	const match = /^\/(\S+)\s+([\s\S]*)$/.exec(draft);
+	};
+	agent_rows: () => readonly AgentRow[];
+};
 
-	if (!match) return;
-	const [, name, query] = match;
+export function registered_completion(
+	name: string,
+	prefix: string,
+	{ registry, agent_rows }: CompletionHost,
+) {
 	const command = registry.command(name)?.command;
 
 	if (!command?.get_argument_completions) return;
@@ -80,14 +80,12 @@ export function registered_completion(
 			),
 		);
 
-		const options = v.parse(
+		return v.parse(
 			completion_options,
-			command.get_argument_completions(query, {
+			command.get_argument_completions(prefix, {
 				agent_rows: () => rows,
 			}),
 		);
-
-		if (options.length) return { query, title: `/${name}`, options };
 	} catch {
 		queueMicrotask(() =>
 			registry.notify(`/${name} argument completion failed.`),

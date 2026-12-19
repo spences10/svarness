@@ -12,6 +12,17 @@ export type Choice = PickerOption & {
 	takes_args?: boolean;
 };
 
+type ArgumentCompleter = NonNullable<
+	ExtensionSlashCommand['get_argument_completions']
+>;
+
+export function argument_choices(options: readonly Choice[]) {
+	return ((prefix) =>
+		options.filter(
+			({ id }) => id.startsWith(prefix) && id !== prefix,
+		)) satisfies ArgumentCompleter;
+}
+
 export function listed_command({
 	name,
 	description,
