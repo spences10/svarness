@@ -1,6 +1,6 @@
 import { commands } from '@svarness/app/commands/commands';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { Questions } from '@svarness/app/questions';
+import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { expect, test } from 'vite-plus/test';
 import { UserSlot } from './index.ts';
 
@@ -44,6 +44,38 @@ const hello = {
 	description: 'Say hello',
 	run: () => 'Hello',
 };
+
+test('commands can return reports without interpreting extension text as directives', async () => {
+	const { slot, run } = session();
+
+	const report = {
+		title: 'Checks',
+		sections: [
+			{
+				rows: [
+					{
+						label: 'build',
+						value: 'passed',
+						tone: 'success' as const,
+					},
+				],
+			},
+		],
+	};
+
+	await slot.found.register(
+		(api) =>
+			api.register_command({
+				...hello,
+				run: () => ({ ...report, lines: [{ directive: 'usage' }] }),
+			}),
+		'/report.ts',
+	);
+	expect(await run('hello', '')).toEqual({
+		kind: 'message',
+		text: report,
+	});
+});
 
 test('commands, hooks and settings publish together, reserving every built-in name', async () => {
 	const { slot, extensions, run } = session();

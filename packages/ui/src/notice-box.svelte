@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		notice_parts,
+		plain_notice,
 		themed_log,
 		type CodeColors,
 		type NoticeContent,
@@ -9,6 +10,7 @@
 	import Directive from './directives/directive.svelte';
 	import LogText from './log-text.svelte';
 	import { notice_node } from './notice-node.ts';
+	import Report from './report.svelte';
 	import { get_primitives } from './primitives.ts';
 
 	let {
@@ -26,44 +28,63 @@
 
 	const room = block_room();
 	const lines = $derived(notice_parts(notice));
-	const column = $derived(notice_column(lines, room(), text_width));
+
+	const report = $derived(
+		plain_notice(notice) || Array.isArray(notice)
+			? undefined
+			: notice,
+	);
+
+	const column = $derived(
+		notice_column(lines, room() - 3, text_width),
+	);
 
 	set_bar_column(() => column);
 </script>
 
-{#if lines.length}
-	<Box marginTop={margin_top} flexShrink={0}>
-		{#each lines as parts, l (l)}
-			{#if Array.isArray(parts) && parts.every((part) => part.role === 'failure')}
-				<LogText
-					body={themed_log(parts, theme)}
-					{theme}
-					fg={theme.danger}
-				/>
-			{:else if Array.isArray(parts)}
-				<Text fg={theme.text} pre>
-					{#each parts as part, i (i)}{#if part.href}<Link
-								href={link_href(part.href)}
-								fg={theme.accent}
-							>
-								{part.text}
-							</Link>{:else if part.role === 'heading'}<Span
-								bold
-								fg={theme.accent}
-							>
-								{part.text}
-							</Span>{:else if part.role === 'failure'}<Span
-								fg={theme.danger}
-							>
-								{part.text}
-							</Span>{:else}{part.text}{/if}{/each}
-				</Text>
-			{:else}
-				{@const node = notice_node(parts)}
-				{#if node}
-					{#key node}<Directive {node} {theme} />{/key}
-				{/if}
+{#snippet body()}
+	{#each lines as parts, l (l)}
+		{#if Array.isArray(parts) && parts.every((part) => part.role === 'failure')}
+			<LogText
+				body={themed_log(parts, theme)}
+				{theme}
+				fg={theme.danger}
+			/>
+		{:else if Array.isArray(parts)}
+			<Text fg={theme.text} pre>
+				{#each parts as part, i (i)}{#if part.href}<Link
+							href={link_href(part.href)}
+							fg={theme.accent}
+						>
+							{part.text}
+						</Link>{:else if part.role === 'heading'}<Span
+							bold
+							fg={theme.accent}
+						>
+							{part.text}
+						</Span>{:else if part.role === 'failure'}<Span
+							fg={theme.danger}
+						>
+							{part.text}
+						</Span>{:else}{part.text}{/if}{/each}
+			</Text>
+		{:else}
+			{@const node = notice_node(parts)}
+			{#if node}
+				{#key node}<Directive {node} {theme} />{/key}
 			{/if}
-		{/each}
+		{/if}
+	{/each}
+{/snippet}
+
+{#if report || lines.length}
+	<Box marginTop={margin_top} flexShrink={0}>
+		{#if plain_notice(notice)}
+			{@render body()}
+		{:else}
+			{#key notice}<Report {report} {theme}>
+					{@render body()}
+				</Report>{/key}
+		{/if}
 	</Box>
 {/if}

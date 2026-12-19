@@ -4,6 +4,7 @@ import { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
 import { default_auth_path, open_trust_store } from '@svarness/model';
+import { notice_text } from '@svarness/presentation';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { temp_folder } from '@svarness/test-support';
@@ -126,7 +127,9 @@ test('project packages wait for trust, are separate from personal installs and n
 	});
 	await trust.allow('Load extensions', slot.found.signal);
 	await slot.ready;
-	expect(slot.describe()).toContain(`${source}@1.0.0 (project): On`);
+	expect(notice_text(slot.describe())).toContain(
+		`${source}@1.0.0 (project) · On`,
+	);
 	expect(slot.info().skill_dirs).toEqual([
 		join(dirname(slot.found.loaded[0]), 'skills'),
 	]);
@@ -165,8 +168,8 @@ test('pinned packages stay put; updates reload relative imports and keep switche
 	expect(existsSync(marker)).toBe(false);
 	expect(disabled.slot.found.loaded).toEqual([]);
 	expect(disabled.slot.info().skill_dirs).toEqual([]);
-	expect(disabled.slot.describe()).toContain(
-		`${source}@2.0.0 (user): Off`,
+	expect(notice_text(disabled.slot.describe())).toContain(
+		`${source}@2.0.0 (user) · Off`,
 	);
 	disabled.extensions.toggle(id);
 	const next = await load();
@@ -210,8 +213,10 @@ test('a broken package is reported without hiding other entries or running npm a
 	publish.entries = ['./index.mjs', './version.mjs'];
 	await run('install', 'npm:other');
 	const { slot, extensions } = await load();
-	expect(slot.describe()).toContain('svarness.extensions');
-	expect(slot.describe()).toContain('default export');
+	expect(notice_text(slot.describe())).toContain(
+		'svarness.extensions',
+	);
+	expect(notice_text(slot.describe())).toContain('default export');
 	expect(slot.commands.map((command) => command.label)).toContain(
 		'/pkg',
 	);

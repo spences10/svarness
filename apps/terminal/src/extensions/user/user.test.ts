@@ -1,3 +1,4 @@
+import { notice_text } from '@svarness/presentation';
 import { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
@@ -158,7 +159,9 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 	const disabled = open(extensions);
 	await disabled.ready;
 	expect(disabled.info().loaded).toEqual([]);
-	expect(disabled.describe()).toContain('hello (user): Off');
+	expect(notice_text(disabled.describe())).toContain(
+		'hello (user) · Off',
+	);
 	extensions.toggle(file);
 	disabled.found.dispose();
 	const slot = open(new ExtensionSettings(store));
@@ -197,7 +200,7 @@ test('a file that fails is named with the reason, and the others still load', as
 		},
 		{ file: join(folder, 'b-throws.js'), error: 'boom' },
 	]);
-	expect(slot.describe()).toContain('boom');
+	expect(notice_text(slot.describe())).toContain('boom');
 });
 
 test('only successful files contribute skill directories, resolved beside each entry or absolute', async () => {
@@ -334,11 +337,11 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 		expect.objectContaining({ id: fresh, active: false }),
 	);
 	extensions.toggle(named);
-	const description = slot.describe();
+	const description = notice_text(slot.describe());
 	expect(description).toContain(
-		'named.mjs (-e): Off → On after /reload',
+		'named.mjs (-e) · Off → On after /reload',
 	);
-	expect(description).toContain('failed.ts (user): On');
+	expect(description).toContain('failed.ts (user) · On');
 	expect(description).toContain('Failed:');
 	expect(description).toContain('F2');
 });

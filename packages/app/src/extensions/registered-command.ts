@@ -3,6 +3,46 @@ import type { AgentRow } from '@svarness/presentation';
 import * as v from 'valibot';
 import { commands, listed_command } from '../commands/commands.ts';
 
+const optional_text = v.optional(v.string());
+
+const report_row = v.object({
+	label: v.string(),
+	value: v.optional(v.union([v.string(), v.number()])),
+	tone: v.optional(
+		v.picklist(['success', 'warning', 'danger', 'muted']),
+	),
+	detail: optional_text,
+	share: v.optional(v.number()),
+});
+
+const command_report = v.object({
+	title: v.string(),
+	summary: optional_text,
+	sections: v.array(
+		v.object({
+			title: optional_text,
+			text: optional_text,
+			rows: v.optional(v.array(report_row)),
+			collapsed: v.optional(v.boolean()),
+		}),
+	),
+	actions: v.optional(
+		v.array(
+			v.object({ command: v.string(), description: v.string() }),
+		),
+	),
+});
+
+const output_schema = v.union([v.string(), command_report]);
+
+export function command_output(
+	value: Awaited<ReturnType<ExtensionSlashCommand['run']>>,
+) {
+	const parsed = v.safeParse(output_schema, value);
+
+	if (parsed.success) return parsed.output;
+}
+
 const command_spec = v.object({
 	name: v.pipe(v.string(), v.regex(/^[\p{L}\p{N}_-]+$/u)),
 	description: v.pipe(v.string(), v.trim(), v.nonEmpty()),
