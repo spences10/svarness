@@ -7,7 +7,6 @@ import { box_context, type AgentContext } from '@svarness/model';
 import type { SandboxPlaces } from './agent/ports.ts';
 import { create_sandbox_runner } from './agent/sandbox/runner.ts';
 import { create_sandbox_tools } from './agent/sandbox/tools.ts';
-import type { Settings } from './settings/settings.svelte.ts';
 
 export const context_at =
 	(context: () => AgentContext, place: SandboxPlace) => () =>
@@ -32,7 +31,6 @@ export function create_sandbox_ports(
 
 export function agent_sandboxes(
 	current: () => SandboxManager | undefined,
-	settings: Pick<Settings, 'legacy_setting'>,
 	context: () => AgentContext,
 ): SandboxPlaces {
 	return {
@@ -44,9 +42,7 @@ export function agent_sandboxes(
 			if (!manager)
 				throw new Error(`No sandbox provider ${provider} is ready.`);
 
-			const user_files = manager.user_files
-				? manager.user_files() === true
-				: settings.legacy_setting('sandbox_user_files') === 'on';
+			const user_files = manager.user_files?.() === true;
 
 			const workspace = await manager.workspaces.open(
 				provider,

@@ -40,8 +40,6 @@ function start(live?: LiveContext): ExtensionRuntime {
 	if (live) {
 		slot.found.sandbox_host = {
 			session: live.session ?? (() => undefined),
-			settings: live.sandbox ?? (() => undefined),
-			prompt: live.sandbox_prompt ?? (() => true),
 			live: () => runtime.team?.live_sandboxes() ?? new Set(),
 		};
 

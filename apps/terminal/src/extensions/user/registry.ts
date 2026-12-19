@@ -272,7 +272,6 @@ export class UserExtensions {
 		const choices = this.#settings.choices(
 			this.identity(source),
 			(run) => void this.#deliver(source, 'setting change', run),
-			(key) => file.owns_legacy_setting(key),
 		);
 
 		file.cleanup.push(() => choices.dispose());

@@ -5,7 +5,6 @@ import { capabilities_summary } from '@svarness/app/commands/commands';
 import type { LiveContext } from '@svarness/app/extensions/types';
 import type { bind_session_services } from '@svarness/app/session/services.svelte';
 import { image_policy } from '@svarness/app/settings/image-fields';
-import { legacy_sandbox_settings } from '@svarness/app/settings/sandbox-fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import { caching_of } from '@svarness/app/settings/turn-settings';
 import { ProjectTrust } from '@svarness/app/trust';
@@ -63,11 +62,7 @@ function start_session(
 		extensions: settings.extensions,
 		extension_files: flags?.extensions,
 		workflow,
-		sandbox: () => legacy_sandbox_settings(settings),
 		interactive: !flags?.print,
-		sandbox_prompt: () =>
-			!flags?.print &&
-			settings.legacy_setting('sandbox_prompt') !== 'off',
 		add_themes: (registered) => settings.add_themes(registered),
 	});
 
@@ -165,7 +160,6 @@ export function open_live_model(
 					coordinator: chat,
 					sandboxes: agent_sandboxes(
 						() => registry.found.sandbox,
-						settings,
 						agent.context,
 					),
 				}),
