@@ -13,13 +13,19 @@ import {
 	boundary_files,
 	extension_directories,
 	extension_package,
+	test_file,
 	type BoundaryIssue,
 } from './files.ts';
 import {
 	config_references,
 	manifest_references,
 } from './manifests.ts';
-import { collect_imports, type SourceImport } from './source.ts';
+import {
+	region_imports,
+	script_regions,
+	type ScriptRegion,
+	type SourceImport,
+} from './source.ts';
 
 function violation(
 	root: string,
@@ -74,8 +80,27 @@ function violation(
 		return 'Extension packages are independent; do not import, depend on or bundle them';
 }
 
-function references(file: string, text: string): SourceImport[] {
-	if (!file.endsWith('.json')) return collect_imports(file, text);
+function references(
+	root: string,
+	file: string,
+	scripts: Map<string, ScriptRegion[]>,
+): SourceImport[] {
+	const absolute = resolve(root, file);
+	const text = readFileSync(absolute, 'utf8');
+
+	if (!file.endsWith('.json')) {
+		const regions = script_regions(absolute, text);
+
+		if (
+			extension_package(file) &&
+			!test_file.test(file) &&
+			!file.endsWith('.d.ts') &&
+			!file.includes('/test/')
+		)
+			scripts.set(file, regions);
+
+		return region_imports(regions);
+	}
 
 	const paths =
 		basename(file) === 'package.json'
@@ -85,7 +110,11 @@ function references(file: string, text: string): SourceImport[] {
 	return paths.map((specifier) => ({ specifier, line: 1 }));
 }
 
-export function extension_policy(root: string) {
+export function extension_issues(
+	root: string,
+	collected: ReadonlyMap<string, SourceImport[]>,
+	scripts: Map<string, ScriptRegion[]>,
+) {
 	const names = new Map<string, string>();
 	const issues: BoundaryIssue[] = [];
 	const dirs = extension_directories(root);
@@ -112,49 +141,29 @@ export function extension_policy(root: string) {
 		}
 	}
 
-	function check(
-		file: string,
-		text: string,
-		imports?: SourceImport[],
-	): BoundaryIssue[] {
-		try {
-			return (imports ?? references(file, text)).flatMap(
-				({ specifier, line }) => {
-					const problem = violation(root, file, specifier, names);
-
-					return problem
-						? [{ file, line, message: `${problem}: ${specifier}.` }]
-						: [];
-				},
-			);
-		} catch (error) {
-			return [
-				{
-					file,
-					line: 1,
-					message: `Cannot check extension boundaries: ${String(error)}`,
-				},
-			];
-		}
-	}
-
-	return { issues, check };
-}
-
-export function extension_issues(
-	root: string,
-	collected: ReadonlyMap<string, SourceImport[]>,
-) {
-	const { issues, check } = extension_policy(root);
-
 	for (const file of boundary_files(root)) {
-		const imports = collected.get(file);
+		try {
+			const imports =
+				collected.get(file) ?? references(root, file, scripts);
 
-		const text = imports
-			? ''
-			: readFileSync(resolve(root, file), 'utf8');
+			for (const { specifier, line } of imports) {
+				const problem = violation(root, file, specifier, names);
 
-		issues.push(...check(file, text, imports));
+				if (problem)
+					issues.push({
+						file,
+						line,
+						message: problem + ': ' + specifier,
+					});
+			}
+		} catch (error) {
+			issues.push({
+				file,
+				line: 1,
+				message:
+					'Cannot check extension boundaries: ' + String(error),
+			});
+		}
 	}
 
 	return issues;

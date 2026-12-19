@@ -1,15 +1,13 @@
 ---
 name: svelte-effects
 # prettier-ignore
-description: Use when adding, reviewing or exempting a Svelte $effect in svarness, to decide whether it syncs with an external system or should be derived state.
+description: Use when adding or reviewing a Svelte $effect in svarness, to decide whether it syncs with an external system or should be derived state.
 ---
 
 # When an $effect is right
 
-`tools/checks/runes.ts` defines the UI paths checked for effect
-creation. Reading `$effect.tracking()` or `$effect.pending()` does not
-create an effect. See `effect_exempt` in `tools/checks/policy.ts` for
-file exceptions.
+Reading `$effect.tracking()` or `$effect.pending()` does not create an
+effect.
 
 Rule: an `$effect` syncs Svelte state with something Svelte does not
 track (https://svelte.dev/docs/svelte/$effect).
@@ -30,8 +28,7 @@ track (https://svelte.dev/docs/svelte/$effect).
 - Resolving a promise into state with no stale-value need: `{#await}`.
 - Work that belongs in the event handler that caused the change.
 
-## Exempting
+## Review
 
-For a file in scope, name the external system in the exemption reason.
-If a rewrite changes visible behaviour (a loading flash), say so and
-ask before keeping it.
+Name the external system being synchronised. If a rewrite changes
+visible behaviour (a loading flash), say so and ask before keeping it.

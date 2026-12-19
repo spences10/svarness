@@ -1,87 +1,43 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import * as v from 'valibot';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 import { inspect_boundaries } from './boundaries.ts';
-import {
-	drift_baseline_schema,
-	drift_checks,
-	drift_issues,
-	lowered_drift,
-	recorded_drift,
-	type DriftBaseline,
-} from './drift.ts';
-import { lowered, type SizeBaseline } from './size.ts';
+import { review } from './review.ts';
 
-const path_of = (path: string) =>
-	fileURLToPath(new URL(path, import.meta.url));
+const root = resolve(import.meta.dirname, '../..');
 
-const root = path_of('../../');
+function changed_files() {
+	if (!existsSync(resolve(root, '.git'))) return [];
+	const base = process.env.SVARNESS_REVIEW_BASE || 'HEAD';
 
-const baseline_file = path_of('./size-baseline.json');
+	const paths = (...args: string[]) =>
+		execFileSync('git', args, { cwd: root, encoding: 'utf8' })
+			.split('\0')
+			.filter(Boolean);
 
-const drift_file = path_of('./drift-baseline.json');
-
-const baseline = v.parse(
-	v.record(v.string(), v.number()),
-	JSON.parse(readFileSync(baseline_file, 'utf8')),
-);
-
-const drift_baseline = v.parse(
-	drift_baseline_schema,
-	JSON.parse(readFileSync(drift_file, 'utf8')),
-);
-
-const { issues, source_count, too_long, drift } = inspect_boundaries(
-	root,
-	baseline,
-);
-
-const write_json = (
-	file: string,
-	value: SizeBaseline | DriftBaseline,
-) => {
-	writeFileSync(file, `${JSON.stringify(value, null, '\t')}\n`);
-};
-
-const entries = (counts: DriftBaseline) =>
-	drift_checks.reduce(
-		(total, check) => total + Object.keys(counts[check]).length,
-		0,
-	);
-
-if (process.argv.includes('--lower-sizes')) {
-	const next = lowered(too_long, baseline);
-
-	write_json(baseline_file, next);
-
-	console.log(
-		`Size baseline: ${Object.keys(next).length} entries, was ${Object.keys(baseline).length}.`,
-	);
-} else if (
-	process.argv.includes('--lower-drift') ||
-	process.argv.includes('--record-drift')
-) {
-	const next = (
-		process.argv.includes('--lower-drift')
-			? lowered_drift
-			: recorded_drift
-	)(drift, drift_baseline);
-
-	write_json(drift_file, next);
-
-	console.log(
-		`Drift baseline: ${entries(next)} entries, was ${entries(drift_baseline)}.`,
-	);
-} else {
-	issues.push(...drift_issues(drift, drift_baseline));
-
-	for (const issue of issues) {
-		console.error(`${issue.file}:${issue.line}: ${issue.message}`);
-	}
-
-	console.log(
-		`Boundary checks: ${issues.length} violations in ${source_count} source files.`,
-	);
-
-	if (issues.length) process.exitCode = 1;
+	return [
+		...paths('diff', '--name-only', '--no-renames', '-z', base, '--'),
+		...paths('ls-files', '--others', '--exclude-standard', '-z'),
+	];
 }
+
+const { issues, source_count, scripts } = inspect_boundaries(root);
+
+const paths = process.argv
+	.slice(2)
+	.map((path) => relative(root, resolve(path)));
+
+const focus = new Set(paths.length ? paths : changed_files());
+const notes = review(scripts, focus, paths.length > 0);
+
+if (notes.length)
+	console.log(`Architecture review (advisory):\n${notes.join('\n')}`);
+
+for (const issue of issues)
+	console.error(`${issue.file}:${issue.line}: ${issue.message}`);
+
+console.log(
+	`Boundary checks: ${issues.length} violations in ${source_count} source files.`,
+);
+
+if (issues.length) process.exitCode = 1;

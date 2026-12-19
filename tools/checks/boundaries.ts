@@ -7,54 +7,38 @@ import {
 	sep,
 } from 'node:path';
 import * as v from 'valibot';
-import {
-	collect_drift,
-	drift_findings,
-	type DriftSources,
-} from './drift.ts';
 import { extension_issues } from './extension-boundaries.ts';
 import {
 	external_violation,
 	is_runtime_builtin,
 	package_of,
 } from './externals.ts';
-import { file_name_issues } from './filenames.ts';
 import {
-	all_files,
 	eval_fixture,
 	source_files,
 	test_file,
 	type BoundaryIssue,
 } from './files.ts';
-import { prefix_group_issues } from './layout.ts';
 import { manifest_schema, type Manifest } from './manifests.ts';
 
 export type { Manifest } from './manifests.ts';
 
-import { naming_issues } from './naming.ts';
 import {
-	effect_exempt,
 	package_policy,
 	vendored_paths,
 	type PackagePolicy,
 } from './policy.ts';
 import {
-	effect_lines,
-	in_runes_scope,
-	no_effect_message,
-} from './runes.ts';
+	region_imports,
+	script_regions,
+	type ScriptRegion,
+	type SourceImport,
+} from './source.ts';
 import {
-	oversized,
-	size_issues,
-	type Oversized,
-	type SizeBaseline,
-} from './size.ts';
-import { collect_imports, type SourceImport } from './source.ts';
-import {
-	nested_ternary_lines,
-	nested_ternary_message,
-} from './ternaries.ts';
-import { test_windows } from './test-copies.ts';
+	test_copy_issues,
+	test_windows,
+	type TestWindow,
+} from './test-copies.ts';
 
 const policies = new Map<string, PackagePolicy>(
 	Object.entries(package_policy),
@@ -286,9 +270,8 @@ function package_files(root: string, path: string) {
 type Inspected = {
 	imports: Map<string, SourceImport[]>;
 	issues: BoundaryIssue[];
-	too_long: Oversized[];
-	owned: string[];
-	drift: DriftSources;
+	tests: TestWindow[];
+	scripts: Map<string, ScriptRegion[]>;
 };
 
 function inspect_file(
@@ -303,10 +286,11 @@ function inspect_file(
 	};
 
 	const text = readFileSync(file, 'utf8');
-	let imports;
+	let regions, imports;
 
 	try {
-		imports = collect_imports(file, text);
+		regions = script_regions(file, text);
+		imports = region_imports(regions);
 		into.imports.set(name, imports);
 	} catch (error) {
 		report(1, `Could not parse imports: ${String(error)}`);
@@ -314,33 +298,14 @@ function inspect_file(
 		return;
 	}
 
-	if (!vendored_paths.some((prefix) => name.startsWith(prefix))) {
-		for (const issue of naming_issues(file, text))
-			report(issue.line, issue.message);
-
-		for (const line of nested_ternary_lines(file, text))
-			report(line, nested_ternary_message);
-
-		if (test_file.test(name) && !eval_fixture.test(name))
-			into.drift.tests.push(...test_windows(name, text));
-
-		into.too_long.push(...oversized(name, text));
-		into.owned.push(name);
-	}
-
 	if (
-		in_runes_scope(name) &&
-		!effect_exempt.some((entry) => entry.path === name)
+		!eval_fixture.test(name) &&
+		!vendored_paths.some((prefix) => name.startsWith(prefix))
 	) {
-		for (const line of effect_lines(file, text))
-			report(line, no_effect_message);
+		if (test_file.test(name))
+			into.tests.push(...test_windows(name, regions[0].parsed));
+		else if (!name.endsWith('.d.ts')) into.scripts.set(name, regions);
 	}
-
-	if (!test_file.test(name))
-		collect_drift(
-			{ file: name, owner: context.found.manifest.name, text },
-			into.drift,
-		);
 
 	check_imports(
 		context,
@@ -350,10 +315,7 @@ function inspect_file(
 	);
 }
 
-export function inspect_boundaries(
-	root: string,
-	size_baseline: SizeBaseline = {},
-) {
+export function inspect_boundaries(root: string) {
 	const listed = packages_in(root);
 
 	const packages = new Map(
@@ -363,14 +325,8 @@ export function inspect_boundaries(
 	const inspected: Inspected = {
 		imports: new Map(),
 		issues: [],
-		too_long: [],
-		owned: [],
-		drift: {
-			buttons: [],
-			apps: [],
-			declared: [],
-			tests: [],
-		},
+		tests: [],
+		scripts: new Map(),
 	};
 
 	let source_count = 0;
@@ -417,25 +373,11 @@ export function inspect_boundaries(
 		}
 	}
 
-	const { issues, too_long, owned } = inspected;
-	issues.push(...extension_issues(root, inspected.imports));
-	issues.push(...size_issues(too_long, size_baseline));
-	issues.push(...prefix_group_issues(owned));
-
+	const { issues, scripts } = inspected;
 	issues.push(
-		...file_name_issues(
-			[...package_groups, 'tools'].flatMap((group) =>
-				all_files(resolve(root, group)).map((file) =>
-					relative(root, file),
-				),
-			),
-		),
+		...extension_issues(root, inspected.imports, scripts),
+		...test_copy_issues(inspected.tests),
 	);
 
-	return {
-		issues,
-		source_count,
-		too_long,
-		drift: drift_findings(inspected.drift),
-	};
+	return { issues, source_count, scripts };
 }

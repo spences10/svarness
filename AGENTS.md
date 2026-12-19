@@ -49,8 +49,11 @@ imports, dependencies and isolated builds
 ## Checks
 
 `pnpm run check` checks lint, formatting, types, architecture and
-settings defaults. See `tools/checks/boundaries.ts` for source scope
-and `tools/checks/drift.ts` for the drift checks.
+settings defaults. Run `pnpm run check:boundaries` while editing. It
+checks package and extension boundaries and copied test steps, then
+shows architectural evidence for changed host and extension files.
+Pass a source path to inspect its importers before editing. See
+`tools/checks/run.ts` and `tools/checks/review.ts`.
 
 - UI: keep raw OpenTUI in terminal primitives, put
   renderer-independent logic in packages and name keyboard shortcuts
@@ -60,10 +63,13 @@ and `tools/checks/drift.ts` for the drift checks.
 - Changed a default? Run `pnpm run check:defaults:update` and commit
   `tools/checks/defaults-snapshot.json`.
 
-Existing drift is recorded in `tools/checks/drift-baseline.json`,
-which may only shrink (`pnpm run check:drift:lower`; a new check's
-debt is first written with `pnpm run check:drift:record`); deliberate
-exceptions are listed with a reason in `tools/checks/drift-policy.ts`.
+For each review note, read the implementations and their consumers.
+Reuse the existing owner for the same behaviour. Group related files
+when that makes the feature easier to find. An identical body, a
+shared prefix or separate consumers alone do not prove ownership. If
+keeping them separate, explain the concrete difference in behaviour or
+dependency direction. Renaming or splitting to silence a note is not a
+fix.
 
 ## Testing
 
@@ -90,7 +96,7 @@ skill before the work:
 | Propose or change a feature, tool, setting or policy | `harness-design`       |
 | Change an extension, its host API or packaging       | `extension-boundaries` |
 | Change terminal UI, dashboard or website reels       | `ui-check`             |
-| Add, review or exempt a Svelte `$effect`             | `svelte-effects`       |
+| Add or review a Svelte `$effect`                     | `svelte-effects`       |
 | Read or write docs                                   | `docs-not-rules`       |
 | Improve the harness from traces and evals            | `harness-evals`        |
 | Compare Pi releases with local implementations       | `upstream-review`      |

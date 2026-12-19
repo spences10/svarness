@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { inspect_boundaries, type Manifest } from './boundaries.ts';
+import { review } from './review.ts';
 
 const roots: string[] = [];
 
@@ -74,8 +75,143 @@ function fixture(
 const messages = (root: string) =>
 	inspect_boundaries(root).issues.map((issue) => issue.message);
 
+test('shows consumers of related modules through aliases and re-exports without requiring a move', () => {
+	const root = fixture({
+		'packages/core/src/prompt-build.ts':
+			'export function build() { return "hello"; }',
+		'packages/core/src/prompt-read.ts':
+			'export const read = () => "world";',
+		'packages/core/src/index.ts':
+			"export {build as prompt} from './prompt-build.ts';",
+		'packages/core/src/send.ts':
+			"import {prompt as make} from './index.ts'; make();",
+		'packages/core/src/ui.svelte':
+			"<script>\nimport {read} from './prompt-read.ts'; read();\n</script>",
+		'packages/core/src/send.test.ts':
+			"import {prompt} from './index.ts';",
+		'packages/core/src/types.ts':
+			"import type {read} from './prompt-read.ts';",
+	});
+
+	const { scripts, issues } = inspect_boundaries(root);
+	expect(issues).toEqual([]);
+
+	const notes = review(
+		scripts,
+		new Set(['packages/core/src/prompt-read.ts']),
+	).join('\n');
+
+	expect(notes).toContain('packages/core/src/prompt/');
+	expect(notes).toContain('send.ts:1 imports build');
+	expect(notes).toContain('ui.svelte:2 imports read');
+	expect(notes).not.toMatch(/send\.test|types\.ts/);
+	expect(
+		review(scripts, new Set(['packages/core/src/send.ts'])),
+	).toEqual([]);
+});
+
+test('identifies matching bodies across packages, not unrelated declarations with the same name', () => {
+	const root = fixture({
+		'packages/domain/src/index.ts':
+			'export function clean(s) { return s.trim(); }',
+		'packages/core/src/index.ts':
+			'export const tidy = (s) => { /* same */ return s.trim( ); };',
+		'packages/sqlite/src/index.ts':
+			'export function clean(s) { return s.toUpperCase(); }',
+	});
+
+	const { scripts } = inspect_boundaries(root);
+
+	const notes = review(
+		scripts,
+		new Set(['packages/core/src/index.ts']),
+	).join('\n');
+
+	expect(notes).toContain('domain/src/index.ts:1 clean');
+	expect(notes).toContain('core/src/index.ts:1 tidy');
+	expect(notes).not.toContain('sqlite');
+});
+
+test('shows separate groups of consumers, not exports that are used together', () => {
+	const owner = 'packages/core/src/index.ts';
+
+	const sources = {
+		[owner]: 'export const a = () => 1; export const b = () => 2;',
+		'packages/core/src/one.ts': "import {a} from './index.ts'; a();",
+		'packages/core/src/two.ts': "import {b} from './index.ts'; b();",
+	};
+
+	const focus = new Set([owner]);
+
+	const separate = review(
+		inspect_boundaries(fixture(sources)).scripts,
+		focus,
+	).join('\n');
+
+	expect(separate).toContain('one.ts:1 imports a');
+	expect(separate).toContain('two.ts:1 imports b');
+
+	const together = fixture({
+		...sources,
+		'packages/core/src/both.ts':
+			"import {a,b} from './index.ts'; a(); b();",
+	});
+
+	expect(review(inspect_boundaries(together).scripts, focus)).toEqual(
+		[],
+	);
+});
+
+test('reports each copy once without counting overlapping windows', () => {
+	const steps = Array.from(
+		{ length: 14 },
+		(_, i) => 'step(' + i + ');',
+	).join(' ');
+
+	const root = fixture({
+		'packages/core/src/setup.test.ts': [
+			'function a() { ' + steps + ' }',
+			'function b() { ' + steps + ' }',
+			'function c() { ' + 'run();'.repeat(13) + ' }',
+		].join('\n'),
+	});
+
+	expect(
+		inspect_boundaries(root).issues.map((issue) => issue.line),
+	).toEqual([1, 2]);
+});
+
 const addon = 'extensions/notes/package.json';
 const standalone = JSON.stringify({ name: '@example/notes' });
+
+test('an extension copy points to the public helper bound to that implementation', () => {
+	const copy = 'extensions/notes/src/message.ts';
+
+	const root = fixture({
+		[addon]: standalone,
+		'packages/core/src/index.ts':
+			'export const describe = (e) => String(e);',
+		'packages/core/src/helpers.ts': [
+			"import {describe as format} from './index.ts';",
+			"export function helpers(): HarnessApi['helpers'] { return { error_text: format }; }",
+		].join('\n'),
+		[copy]: 'export const message = (e) => String(e);',
+		'extensions/notes/src/other.test.ts':
+			'const fixture = (e) => String(e);',
+		'extensions/notes/src/index.ts':
+			"import { message } from './message.ts'; message('hello');",
+	});
+
+	const { scripts, issues } = inspect_boundaries(root);
+	expect(issues).toEqual([]);
+	const notes = review(scripts, new Set([copy])).join('\n');
+	expect(notes).toContain('api.helpers.error_text');
+	expect(notes).toContain('packages/core/src/index.ts:1 describe');
+	expect(notes).toContain(
+		'extensions/notes/src/index.ts:1 imports message',
+	);
+	expect(notes).not.toContain('other.test.ts');
+});
 
 test('workspace extensions can use public types, their own files and npm dependencies', () => {
 	const root = fixture({
@@ -439,30 +575,6 @@ test('keeps runtime imports out of runtime-agnostic packages', () => {
 	expect(found).toHaveLength(2);
 });
 
-test('only terminal markup needs primitives; dashboard buttons still need keys and both clients need renderer code', () => {
-	const root = fixture({
-		'apps/terminal/package.json': JSON.stringify({
-			name: 'svarness',
-		}),
-		'apps/terminal/src/page.svelte': '<box />',
-		'apps/terminal/src/logic.ts': 'export {};',
-		'apps/web/src/client/page.svelte':
-			'<div>\n<button>Pause</button>\n</div>',
-		'apps/web/src/client/logic.ts': 'export {};',
-	});
-
-	const findings = inspect_boundaries(root).drift.map(
-		({ check, file, line }) => `${check} ${file}:${line}`,
-	);
-
-	expect(findings.sort()).toEqual([
-		'button_keys apps/web/src/client/page.svelte:2',
-		'raw_tags apps/terminal/src/page.svelte:1',
-		'renderer_only apps/terminal/src/logic.ts:1',
-		'renderer_only apps/web/src/client/logic.ts:1',
-	]);
-});
-
 test('checks Svelte imports, not text that resembles imports', () => {
 	const root = fixture({
 		'apps/web/src/page.svelte': [
@@ -518,9 +630,7 @@ test('copied test steps match across files, not production code, vendored code o
 		'packages/eval/cases/tuning/example/fixture/a.test.ts': body,
 	});
 
-	const copies = inspect_boundaries(root).drift.filter(
-		(f) => f.check === 'test_copies',
-	);
+	const copies = inspect_boundaries(root).issues;
 
 	expect(copies.map((f) => [f.file, f.line])).toEqual([
 		[first, 2],
@@ -591,52 +701,4 @@ test('keeps pi-ai and its providers inside the model package and the app', () =>
 	);
 
 	expect(found).toHaveLength(2);
-});
-
-test('flags $effect in Svelte UI only', () => {
-	const root = fixture({
-		'apps/web/src/page.svelte':
-			'<script lang="ts">\n$effect(() => {});\n</script>',
-		'packages/core/src/index.ts': '$effect(() => {});',
-	});
-
-	const issues = inspect_boundaries(root).issues.filter((issue) =>
-		issue.message.startsWith('Do not use $effect'),
-	);
-
-	expect(issues.map((issue) => issue.file)).toEqual([
-		'apps/web/src/page.svelte',
-	]);
-});
-
-test('requires kebab-case file names', () => {
-	const root = fixture({
-		'apps/web/src/BadName.svelte': '<p></p>',
-		'apps/web/src/good-name.svelte': '<p></p>',
-	});
-
-	const issues = inspect_boundaries(root).issues.filter((issue) =>
-		issue.message.startsWith('File names use kebab-case'),
-	);
-
-	expect(issues.map((issue) => issue.file)).toEqual([
-		'apps/web/src/BadName.svelte',
-	]);
-});
-
-test('skips the naming check only in vendored directories', () => {
-	const source = 'export const camelCase = 1;';
-
-	const root = fixture({
-		'tools/oxlint/anti-slop/rule.ts': source,
-		'tools/owned.ts': source,
-	});
-
-	const issues = inspect_boundaries(root).issues.filter((issue) =>
-		issue.message.includes('snake_case (camelCase)'),
-	);
-
-	expect(issues.map((issue) => issue.file)).toEqual([
-		'tools/owned.ts',
-	]);
 });

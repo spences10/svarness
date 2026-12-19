@@ -10,7 +10,7 @@ Look for facts or decisions maintained independently in several places
 (`.agents/skills/one-source/SKILL.md`). Identical labels alone do not
 establish a shared rule. Report first; fix what the user picks.
 
-Check `tools/checks/boundaries.ts` and `tools/checks/drift.ts` for
+Check `tools/checks/boundaries.ts` and `tools/checks/review.ts` for
 scope. Look for equivalent logic under different names and conflicting
 answers from separate sources.
 
@@ -31,10 +31,8 @@ answers from separate sources.
   defaults or lists that the code has changed. A list copied into a
   doc (denylist, allowlist, env patterns) instead of pointing to its
   file.
-- **One thing defined under several names:** `inside` and `within`,
-  `Json` and `JsonValue`. Read each, then merge (same rule) or rename
-  (different things). Same-name copies are caught by the declarations
-  check.
+- _One rule under several names:_ compare what callers need. The
+  review detects matching function bodies, not equivalent behaviour.
 - **Bare limits:** numbers in components, tools or routes that should
   name a shared constant.
 - **Two ways to do one thing:** two helpers, components or code paths
@@ -42,12 +40,8 @@ answers from separate sources.
   calculations).
 - **Pass-throughs:** a package re-exporting what its callers can
   import directly.
-- **Checks being worked around:** entries in
-  `tools/checks/size-baseline.json`,
-  `tools/checks/drift-baseline.json`, `effect_exempt`,
-  `tools/checks/drift-policy.ts` and the anti-slop overrides in
-  `vite.config.ts`. Each entry is a debt to name, not a fix; an
-  exemption whose reason no longer holds is a copy.
+- _Checks being worked around:_ compare the actual behaviour with the
+  reason for any lint override in `vite.config.ts`.
 
 Search the whole tree yourself; a list from a previous audit is not
 the current state.

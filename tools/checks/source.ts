@@ -11,22 +11,20 @@ export type SourceImport = {
 };
 
 export type ScriptRegion = {
-	start: number;
 	parsed: ts.SourceFile;
-	instance: boolean;
+	line: number;
 };
 
 export function script_regions(
 	file: string,
 	source: string,
 ): ScriptRegion[] {
-	let regions = [{ start: 0, end: source.length, instance: false }];
+	let regions = [{ start: 0, end: source.length }];
 
 	if (file.endsWith('.svelte')) {
 		const root = parse(source, { modern: true, filename: file });
 		regions = [root.module, root.instance].flatMap((script) => {
 			if (!script) return [];
-			const instance = script === root.instance;
 			const content = v.safeParse(offsets, script.content);
 
 			if (!content.success) {
@@ -35,15 +33,14 @@ export function script_regions(
 				);
 			}
 
-			return [{ ...content.output, instance }];
+			return [content.output];
 		});
 	}
 
 	return regions.map((region) => ({
-		start: region.start,
-		instance: region.instance,
+		line: source.slice(0, region.start).split('\n').length,
 		parsed: ts.createSourceFile(
-			file,
+			file.endsWith('.svelte') ? `${file}.${region.start}.ts` : file,
 			source.slice(region.start, region.end),
 			ts.ScriptTarget.Latest,
 			true,
@@ -52,35 +49,39 @@ export function script_regions(
 	}));
 }
 
-export function line_of(
-	source: string,
-	region: ScriptRegion,
-	node: ts.Node,
-) {
-	const position = region.start + node.getStart(region.parsed);
+export function tokens_of(statement: ts.Node) {
+	const source = statement.getSourceFile();
+	const tokens: string[] = [];
 
-	return source.slice(0, position).split('\n').length;
+	function visit(node: ts.Node) {
+		if (ts.isJSDoc(node)) return;
+
+		if (ts.isToken(node)) tokens.push(node.getText(source));
+		else for (const child of node.getChildren(source)) visit(child);
+	}
+
+	visit(statement);
+
+	return tokens;
 }
 
-export function each_node(
-	file: string,
-	source: string,
-	visit: (node: ts.Node, region: ScriptRegion) => void,
-) {
-	for (const region of script_regions(file, source)) {
-		const walk = (node: ts.Node) => {
-			visit(node, region);
-			ts.forEachChild(node, walk);
-		};
-
-		walk(region.parsed);
-	}
+export function line_of(region: ScriptRegion, node: ts.Node) {
+	return (
+		region.line +
+		region.parsed.getLineAndCharacterOfPosition(
+			node.getStart(region.parsed),
+		).line
+	);
 }
 
 export function collect_imports(file: string, source: string) {
+	return region_imports(script_regions(file, source));
+}
+
+export function region_imports(regions: ScriptRegion[]) {
 	const imports: SourceImport[] = [];
 
-	for (const region of script_regions(file, source)) {
+	for (const region of regions) {
 		const parsed = region.parsed;
 		const directories = new Set(['import.meta.dirname', '__dirname']);
 
@@ -88,7 +89,7 @@ export function collect_imports(file: string, source: string) {
 			imports.push({
 				asset: true,
 				specifier,
-				line: line_of(source, region, node),
+				line: line_of(region, node),
 			});
 		}
 
@@ -154,7 +155,7 @@ export function collect_imports(file: string, source: string) {
 			if (specifier && ts.isStringLiteralLike(specifier)) {
 				imports.push({
 					specifier: specifier.text,
-					line: line_of(source, region, specifier),
+					line: line_of(region, specifier),
 				});
 			}
 
@@ -165,40 +166,4 @@ export function collect_imports(file: string, source: string) {
 	}
 
 	return imports;
-}
-
-const markup_node = v.looseObject({
-	type: v.string(),
-	start: v.optional(v.number()),
-});
-
-type MarkupNode = v.InferOutput<typeof markup_node>;
-
-const children_of = (node: MarkupNode): MarkupNode[] =>
-	Object.values(node)
-		.flatMap((child) => (Array.isArray(child) ? child : [child]))
-		.flatMap((child) => (v.is(markup_node, child) ? [child] : []));
-
-export function markup_nodes(
-	file: string,
-	source: string,
-): { node: MarkupNode; line: number }[] {
-	const root = parse(source, { modern: true, filename: file });
-	const found: { node: MarkupNode; line: number }[] = [];
-
-	const visit = (node: MarkupNode, line: number) => {
-		const at =
-			node.start === undefined
-				? line
-				: source.slice(0, node.start).split('\n').length;
-
-		found.push({ node, line: at });
-
-		for (const child of children_of(node)) visit(child, at);
-	};
-
-	for (const node of children_of(v.parse(markup_node, root.fragment)))
-		visit(node, 1);
-
-	return found;
 }

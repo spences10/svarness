@@ -17,8 +17,8 @@ Chasing the goal looks like:
   it;
 - a copy, a special case or a new dependency because it is quicker
   than extending what is there;
-- changing a test, a limit, a size baseline or a check so that it
-  passes, instead of fixing what it caught;
+- changing a test, a limit or a check so that it passes, instead of
+  fixing what it caught;
 - patching the symptom where it shows, not the cause where it is;
 - stopping when it works, with the mess left for whoever is next.
 

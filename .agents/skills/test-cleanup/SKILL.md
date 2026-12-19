@@ -17,18 +17,8 @@ boundaries. Run the relevant tests before editing. Look for repeated
 setup, tests that recreate an implementation, and long scenarios
 replayed just to reach the same state.
 
-To see existing copies as well as new ones, run this from the repo
-root. The same key marks matching statements. Several keys can overlap
-in one fixture (`tools/checks/test-copies.ts`).
-
-```sh
-node --input-type=module <<'JS'
-import { inspect_boundaries } from './tools/checks/boundaries.ts';
-const { drift } = inspect_boundaries(process.cwd());
-for (const { check, key, file, line } of drift)
-  if (check === 'test_copies') console.log(key, `${file}:${line}`);
-JS
-```
+Run `pnpm run check:boundaries` for the locations of repeated test
+steps (`tools/checks/test-copies.ts`).
 
 ## Decide what to share
 
@@ -55,7 +45,5 @@ command in `README.md` on the relevant production lines and tests. For
 a surviving mutation, identify an observable difference before adding
 an assertion. A score alone does not justify a test.
 
-Run `pnpm run check:boundaries`. If copies disappeared, run
-`pnpm run check:drift:lower`, inspect the diff for unrelated changes,
-and rerun the check. Follow `AGENTS.md` for final verification. Report
-what coverage changed and net lines removed, including new fixtures.
+Rerun the boundary check. Report what coverage changed and net lines
+removed, including new fixtures.
