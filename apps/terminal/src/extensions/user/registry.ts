@@ -20,6 +20,7 @@ import type {
 	ExtensionContext,
 	ExtensionKeyEvent,
 	ExtensionMessaging,
+	ExtensionProvisions,
 	ExtensionSessionStart,
 	MentionProvider,
 } from '@svarness/domain/harness-api';
@@ -271,7 +272,6 @@ export class UserExtensions {
 		const choices = this.#settings.choices(
 			this.identity(source),
 			(run) => void this.#deliver(source, 'setting change', run),
-			(key) => file.owns_legacy_setting(key),
 		);
 
 		file.cleanup.push(() => choices.dispose());
@@ -322,9 +322,7 @@ export class UserExtensions {
 	): HarnessApi {
 		const starting = () => this.#starting.has(file);
 
-		const manage: HarnessApi['register_sandbox_manager'] = (
-			create,
-		) => {
+		const manage = (create: ExtensionProvisions['sandbox']) => {
 			if (!starting() || !this.sandbox_host) return;
 			file.sandbox = create({
 				...this.sandbox_host,
@@ -376,7 +374,6 @@ export class UserExtensions {
 			config_dir: this.#config_dir,
 			events: this.#events(file, published),
 			interactive: this.#interactive,
-			settings_groups: true,
 			open_url: async (url) => active() && open_url(url),
 			ui: (signal) => {
 				signal.throwIfAborted();
@@ -397,7 +394,6 @@ export class UserExtensions {
 				if (active()) this.notify(text);
 			},
 			on,
-			on_dispose: (handler) => on('dispose', handler),
 			register_redactions: (read) =>
 				active() ? file.redactions.register(read) : () => {},
 			...resources,
@@ -406,9 +402,6 @@ export class UserExtensions {
 			},
 			provided: (key) =>
 				active() ? this.#registered((f) => [...f.provided(key)]) : [],
-			register_sandbox_manager: manage,
-			sandbox_providers: () =>
-				active() ? this.#registered((f) => f.providers) : [],
 			register_setting,
 			register_tool: (tool) => update([tool], true),
 			register_tools: (tools) => update(tools),

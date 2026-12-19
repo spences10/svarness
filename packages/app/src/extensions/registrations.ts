@@ -39,13 +39,10 @@ const provision_key = v.pipe(v.string(), v.nonEmpty());
 type ResourceApi = Pick<
 	HarnessApi,
 	| 'provide'
-	| 'register_agents'
 	| 'register_command'
-	| 'register_messaging'
 	| 'register_skills'
 	| 'register_settings_group'
 	| 'register_tool_source'
-	| 'register_sandbox_provider'
 	| 'register_theme'
 >;
 
@@ -138,22 +135,6 @@ export class FileRegistrations {
 		else this.#offers.set(key, [value]);
 	}
 
-	// Only a provider can inherit its former built-in fields, never arbitrary host keys.
-	owns_legacy_setting(key: string) {
-		if (
-			this.team &&
-			(key === 'agent_limit' || key === 'branch_prompt')
-		)
-			return true;
-
-		return (
-			!!this.sandbox &&
-			/^sandbox_(providers|images|size|network|sites|limit|life|probe|user_files|prompt)$/.test(
-				key,
-			)
-		);
-	}
-
 	get discoverable() {
 		return (
 			this.commands.size > 0 ||
@@ -206,32 +187,23 @@ export class FileRegistrations {
 			},
 		};
 
-		const offer = <K extends keyof ExtensionProvisions>(
+		const consume = <K extends keyof ExtensionProvisions>(
 			key: K,
-			what: string,
 			value: ExtensionProvisions[K],
-		) => {
-			during_setup(what);
-			consumers[key](value);
-			this.#offer(key, value);
-		};
+		) => consumers[key](value);
 
 		return {
 			provide: (key, value) => {
 				if (!v.is(provision_key, key))
 					throw new Error('Invalid provision key.');
 
+				during_setup(`"${key}"`);
+
 				if (Object.hasOwn(consumers, key))
 					// SAFETY: the key selects the consumer whose input type ExtensionProvision gives this value.
-					offer(key as never, `"${key}"`, value as never);
-				else {
-					during_setup(`"${key}"`);
-					this.#offer(key, value);
-				}
+					consume(key as never, value as never);
+				this.#offer(key, value);
 			},
-			register_messaging: (provider) =>
-				offer('messaging', 'messaging', provider),
-			register_agents: (create) => offer('agents', 'agents', create),
 			register_command: (command) => {
 				during_setup('commands');
 				const entry = registered_command(command);
@@ -260,8 +232,6 @@ export class FileRegistrations {
 				during_setup('tool sources');
 				this.tools.reserve(names, read);
 			},
-			register_sandbox_provider: (entry) =>
-				offer('sandbox.provider', 'sandbox providers', entry),
 			register_theme: (input) => {
 				const theme = registered_theme(input);
 				const taken = (other: Theme) => other.name === theme.name;

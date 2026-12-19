@@ -258,7 +258,7 @@ test('session events follow live identities without Agents and stop on unload', 
 			events.push(event);
 			order.push(event.signal.aborted ? event.reason : 'not aborted');
 		});
-		api.on_dispose(() => order.push('cleanup'));
+		api.on('dispose', () => order.push('cleanup'));
 	});
 
 	const ready = () =>

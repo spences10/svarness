@@ -112,15 +112,10 @@ export type SandboxManager = {
 	time_of(agent: string): number | undefined;
 	/** Whether the host should supply its user-file plan when opening a workspace. */
 	user_files?(): boolean;
-	validate_images?(value: string): void;
-	probe?(): void;
-	report?(): readonly string[];
 };
 
 export type SandboxHost = {
 	session(): string | undefined;
-	settings(): SandboxSettingsText | undefined;
-	prompt(): boolean;
 	live(): ReadonlySet<string>;
 	changed(): void;
 };

@@ -444,11 +444,8 @@ api.register_settings_group({
 Moving a field into a group keeps its saved value if the extension
 identity and field key stay the same. The
 [settings reader](../packages/app/src/settings/extension-choices.svelte.ts)
-looks up only extension-scoped keys. On hosts with
-`api.settings_groups`, agent and sandbox providers register their
-grouped fields after registering the provider. If a field has no saved
-value, it inherits the corresponding former built-in preference. Edits
-save only to that extension's key.
+looks up only extension-scoped keys, and edits save only to that
+extension's key.
 
 Each toggle has a stable `key`, `label`, `hint`, `value` and a
 `toggle()` function. Its optional `tone` is `muted`, `success`,
@@ -1014,8 +1011,7 @@ The demo can register a command without starting a manager.
 
 - Register [grouped fields](#live-settings-groups) for validation,
   probe requests and reports. Use `api.interactive` to distinguish a
-  live terminal from print mode. Older managers can read saved values
-  through `host.settings()` and `host.prompt()`.
+  live terminal from print mode.
 - `host.session()` and `host.live()` supply the session ID and live
   agent names. Unloading withdraws the manager without closing
   workspaces.
@@ -1024,9 +1020,8 @@ The demo can register a command without starting a manager.
   [workspace](../packages/domain/src/extension-sandbox.ts) with a
   remote transport and a `close()` operation to return changes. The
   [host](../packages/app/src/box-agent.ts) supplies the optional file
-  plan when the manager’s `user_files()` returns true, falling back to
-  the saved opt-in for older managers. `time_of(name)` contributes
-  milliseconds to agent usage.
+  plan when the manager’s `user_files()` returns true. `time_of(name)`
+  contributes milliseconds to agent usage.
 
 [Helpers](../packages/app/src/extensions/helpers.ts) include
 `inside(path, root)` for resolved paths and `await git_identity(cwd)`

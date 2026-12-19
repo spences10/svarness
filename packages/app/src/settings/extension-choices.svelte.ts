@@ -158,7 +158,6 @@ export function extension_choices(
 	store: SettingsStore | undefined,
 	publish: (rows: readonly ExtensionRow[]) => () => void,
 	notify: (group: string, key: string) => void,
-	owns_legacy?: (key: string) => boolean,
 ) {
 	const rows: ExtensionRow[] = [];
 	let unpublish: (() => void) | undefined;
@@ -198,11 +197,7 @@ export function extension_choices(
 			hint: `${field.hint} (${id})`,
 		};
 
-		const saved =
-			store?.getSetting(key) ??
-			(group && owns_legacy?.(field.key)
-				? store?.getSetting(field.key)
-				: undefined);
+		const saved = store?.getSetting(key);
 
 		if ('kind' in field) {
 			const editor = editable(row, field, saved, save);

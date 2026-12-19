@@ -376,8 +376,6 @@ export type ExtensionProvision<K extends string> =
 		: unknown;
 
 export type HarnessApi = {
-	/** Providers supply their own grouped preferences instead of built-in controls. */
-	readonly settings_groups?: true;
 	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;
@@ -396,7 +394,6 @@ export type HarnessApi = {
 	trusted(): boolean;
 	request_trust(why: string): void;
 	notify(text: string): void;
-	on_dispose(handler: () => void): void;
 	/** Offer a value under a key during setup. */
 	provide<K extends string>(
 		key: K,
@@ -408,11 +405,9 @@ export type HarnessApi = {
 	): readonly ExtensionProvision<K>[];
 	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
-	register_messaging(provider: ExtensionMessagingProvider): void;
 	readonly replay?: ExtensionReplay & {
 		readonly actions: typeof replay_actions;
 	};
-	register_agents(create: ExtensionProvisions['agents']): void;
 	register_setting(setting: ExtensionInput<number>): () => number;
 	register_setting(
 		setting: ExtensionSetting | ExtensionInput<string>,
@@ -424,11 +419,6 @@ export type HarnessApi = {
 	register_tool_source(
 		names: readonly string[],
 		read: () => readonly ExtensionTool[],
-	): void;
-	register_sandbox_provider(entry: ExtensionSandboxProvider): void;
-	sandbox_providers(): readonly ExtensionSandboxProvider[];
-	register_sandbox_manager(
-		create: ExtensionProvisions['sandbox'],
 	): void;
 	register_theme(theme: ExtensionTheme): void;
 	register_skills(path: string): void;

@@ -131,11 +131,7 @@ export class ExtensionSettings {
 		};
 	}
 
-	choices(
-		id: string,
-		deliver = (run: () => void) => run(),
-		owns_legacy?: (key: string) => boolean,
-	) {
+	choices(id: string, deliver = (run: () => void) => run()) {
 		return extension_choices(
 			id,
 			this.#store,
@@ -156,7 +152,6 @@ export class ExtensionSettings {
 
 				if (changed) deliver(() => changed(key));
 			},
-			owns_legacy,
 		);
 	}
 

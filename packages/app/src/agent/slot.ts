@@ -21,14 +21,6 @@ import { connect_session_peers } from './session-peers.ts';
 import type { AgentRecording } from './sessions.ts';
 import { team_models } from './team-models.ts';
 
-export function legacy_agent_settings(settings: Settings) {
-	return {
-		limit: () => Number(settings.legacy_setting('agent_limit')),
-		branch_prompt: () =>
-			settings.legacy_setting('branch_prompt') !== 'off',
-	};
-}
-
 type RecordedTeam = {
 	team: Team;
 	saves: ReturnType<typeof recorded_host>['saves'];
@@ -152,7 +144,6 @@ export class TeamSlot {
 				coordinator,
 				current: () => record.session() === id,
 				...options,
-				...legacy_agent_settings(settings),
 				checkout,
 				...checkout(workspace),
 				ask_merge: merge_asker(questions),

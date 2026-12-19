@@ -361,18 +361,10 @@ test('Database file saves to config.json, not the database, and shows the active
 	);
 });
 
-test.each([
-	{ print: false, prompt: 'off', expected: false },
-	{ print: false, prompt: 'on', expected: true },
-	{ print: true, prompt: 'on', expected: false },
-])(
-	'legacy managers read saved choices without adding F2 controls (print: $print, prompt: $prompt)',
-	async ({ print, prompt, expected }) => {
-		const store = memory();
-		store.setSetting('sandbox_probe', 'off');
-		store.setSetting('sandbox_images', 'local=dev');
-		store.setSetting('sandbox_prompt', prompt);
-		const settings = new Settings(store);
+test.each([{ print: false }, { print: true }])(
+	'a live session exposes a provided sandbox manager and reports print mode (print: $print)',
+	async ({ print }) => {
+		const settings = new Settings(memory());
 		const { cwd } = extension_workspace();
 
 		const { extensions } = open_live_model(
@@ -387,15 +379,10 @@ test.each([
 		const { found } = extensions.user;
 		onTestFinished(() => found.dispose());
 		await extensions.user.ready;
-		expect(settings_rows(settings, undefined, 'sandbox')).toEqual([]);
 		await found.register((api) => {
 			expect(api.interactive).toBe(!print);
-			api.register_sandbox_manager((host) => {
-				expect(host.settings()).toMatchObject({
-					probe: 'off',
-					images: 'local=dev',
-				});
-				expect(host.prompt()).toBe(expected);
+			api.provide('sandbox', (host) => {
+				expect(host.session()).toBeUndefined();
 
 				return {
 					workspaces: {

@@ -174,64 +174,6 @@ const panel = {
 	empty: 'No notes',
 };
 
-test('grouped preferences inherit only the registering provider’s legacy values until edited', async () => {
-	const store = settings_store();
-	store.setSetting('agent_limit', '2');
-	store.setSetting('sandbox_probe', 'off');
-	store.setSetting('theme', 'private');
-
-	async function open(owner: boolean) {
-		const settings = new Settings(store);
-		const found = registry(settings);
-		const values: string[] = [];
-		await found.register(
-			(api) => {
-				expect(api.settings_groups).toBe(true);
-
-				if (owner)
-					api.register_agents(() => ({
-						tool_names: [],
-						create() {
-							throw new Error('Unexpected team');
-						},
-						peers() {
-							throw new Error('Unexpected peers');
-						},
-					}));
-				api.register_settings_group({
-					...panel,
-					subscribe: () => () => {},
-				});
-
-				for (const key of ['agent_limit', 'sandbox_probe', 'theme'])
-					values.push(
-						api.register_setting({
-							kind: 'text',
-							key,
-							group: panel.key,
-							label: key,
-							hint: key,
-							default: '',
-						})(),
-					);
-			},
-			owner ? file : other,
-		);
-
-		return { values, settings };
-	}
-
-	expect((await open(false)).values).toEqual(['', '', '']);
-	const { values, settings } = await open(true);
-	expect(values).toEqual(['2', '', '']);
-	const [field] = settings_rows(settings, undefined, 'agent_limit');
-
-	if (!('save' in field)) throw new Error('Missing grouped field');
-	field.save('8');
-	expect((await open(true)).values).toEqual(['8', '', '']);
-	expect(store.getSetting('agent_limit')).toBe('2');
-});
-
 function notebook(api: HarnessApi) {
 	const group = panel.key;
 	const display = api.register_setting({ ...mode, group });

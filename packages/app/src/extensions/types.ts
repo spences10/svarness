@@ -4,7 +4,6 @@ import type { AppServices } from '../services.ts';
 import type { Questions } from '../questions.ts';
 import type { ModelAccess } from '@svarness/model';
 import type { Theme } from '@svarness/presentation';
-import type { SandboxSettingsText } from '@svarness/domain/extension-sandbox';
 import type { ExtensionSettings } from '../settings/extension-settings.svelte.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import type { ProjectTrust } from '../trust.ts';
@@ -21,8 +20,6 @@ export type LiveContext = {
 		log?: ObservabilityStore;
 		trace?: AppServices['trace'];
 	};
-	sandbox?: () => SandboxSettingsText;
-	sandbox_prompt?: () => boolean;
 	questions?: Questions;
 	interactive?: boolean;
 	trust?: ProjectTrust;

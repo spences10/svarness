@@ -8,9 +8,9 @@ import {
 } from '@svarness/domain';
 import type {
 	ExtensionAgentBindings,
+	ExtensionProvisions,
 	ExtensionSession,
 	ExtensionToolCall,
-	HarnessApi,
 } from '@svarness/domain/harness-api';
 import {
 	delivered_text,
@@ -67,9 +67,7 @@ function legacy_preview(mail: Mail) {
 	return `${preview}…\n[${preview_chars} of ${mail.text.length} characters. ${name}({ "id": "${mail.id}" }) returns the rest.]`;
 }
 
-export function bind_provider(
-	create: Parameters<HarnessApi['register_agents']>[0],
-) {
+export function bind_provider(create: ExtensionProvisions['agents']) {
 	// The factory can capture the formatter before it returns its bindings.
 	let format = delivered_text;
 

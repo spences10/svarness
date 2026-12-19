@@ -69,7 +69,7 @@ async function provider(
 	let api!: HarnessApi;
 	await slot.found.register((entry) => {
 		api = entry;
-		entry.register_agents(({ delivered_text, peer_names }) => ({
+		entry.provide('agents', ({ delivered_text, peer_names }) => ({
 			tool_names: [team, legacy ? peer_names.send : 'relay'],
 			bindings: legacy ? undefined : bindings,
 			create: (host) => ({
@@ -186,7 +186,7 @@ async function messaging() {
 
 	let port!: ExtensionMessaging;
 	await slot.found.register((api) => {
-		api.register_messaging({
+		api.provide('messaging', {
 			mentions: {
 				command: 'chat',
 				title: 'Chat',

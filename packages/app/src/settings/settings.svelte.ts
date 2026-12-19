@@ -249,10 +249,6 @@ export class Settings {
 		}
 	}
 
-	legacy_setting(key: string) {
-		return this.#store?.getSetting(key);
-	}
-
 	get project() {
 		return basename(this.#workspace);
 	}

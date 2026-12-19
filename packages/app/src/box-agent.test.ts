@@ -24,10 +24,9 @@ test("a sandboxed agent's context has the paths of the box", () => {
 	expect(boxed().cwd).toBe('/work');
 });
 
-test('only an active opt-in supplies the host file plan, including for legacy managers', async () => {
+test('only a manager that opts in receives the host file plan', async () => {
 	const path = '/home/me/.agents/AGENTS.md';
 	const plans: (string | undefined)[] = [];
-	let saved: string | undefined;
 
 	const manager: SandboxManager = {
 		workspaces: {
@@ -43,32 +42,21 @@ test('only an active opt-in supplies the host file plan, including for legacy ma
 
 	const places = agent_sandboxes(
 		() => manager,
-		{
-			legacy_setting: (key) =>
-				key === 'sandbox_user_files' ? saved : undefined,
-		},
 		() => ({ ...context(), files: [{ path, content: '' }] }),
 	);
 
 	const open = () => rejects(places.open('local', 'bo'), /Offline/);
 	await open();
-	saved = 'on';
-	await open();
 	let enabled = false;
 	manager.user_files = () => enabled;
 	await open();
-	saved = 'off';
 	enabled = true;
 	await open();
-	expect(plans).toEqual([undefined, path, undefined, path]);
+	expect(plans).toEqual([undefined, undefined, path]);
 });
 
 test('no sandbox provider is offered without the extension', async () => {
-	const places = agent_sandboxes(
-		() => undefined,
-		{ legacy_setting: () => undefined },
-		context,
-	);
+	const places = agent_sandboxes(() => undefined, context);
 
 	expect(places.providers()).toEqual([]);
 	expect(places.text()).toBe('');
