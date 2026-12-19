@@ -120,31 +120,46 @@ html:active-view-transition {
 	z-index: 1;
 }
 
+::view-transition-group(root) {
+	animation: none;
+}
+
+::view-transition-image-pair(root) {
+	background: var(--text);
+}
+
 ::view-transition-group(nav-cursor) {
 	z-index: 2;
-	animation-duration: 240ms;
+	animation-duration: 150ms;
 	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Keep the whole page, including the sticky header, in the theme snapshot. */
+html:active-view-transition-type(theme) * {
+	view-transition-name: none;
+}
+
 ::view-transition-old(root) {
-	animation: line-out 100ms ease-in both;
+	z-index: 0;
+	animation: none;
 }
 
 ::view-transition-new(root) {
-	animation: line-in 220ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+	animation: none;
 }
 
-@keyframes line-out {
-	to {
-		opacity: 0;
-		transform: translateY(-0.5rem);
+html:active-view-transition-type(theme)::view-transition-new(root) {
+	animation: reveal-diagonal 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes reveal-diagonal {
+	0% {
+		clip-path: polygon(50% -71%, -50% 71%, -50% 71%, 50% -71%);
+		opacity: 0.58;
 	}
-}
-
-@keyframes line-in {
-	from {
-		opacity: 0;
-		transform: translateY(1lh);
+	100% {
+		clip-path: polygon(50% -71%, -50% 71%, 50% 171%, 171% 50%);
+		opacity: 1;
 	}
 }
 

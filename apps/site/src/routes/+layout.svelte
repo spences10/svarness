@@ -2,8 +2,8 @@
 	import { brand } from '#lib/brand.ts';
 	import SiteFrame from '#lib/components/site-frame.svelte';
 	import { chrome_copy } from '#lib/messaging.ts';
+	import { swipe } from '#lib/swipe.ts';
 	import { onNavigate } from '$app/navigation';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import '@fontsource-variable/space-grotesk';
 	import '@fontsource-variable/victor-mono';
 	import '@fontsource-variable/victor-mono/wght-italic.css';
@@ -13,20 +13,14 @@
 	let { data, children }: LayoutProps = $props();
 
 	onNavigate(({ from, to, complete }) => {
-		if (
-			!document.startViewTransition ||
-			prefersReducedMotion.current ||
-			from?.url.pathname === to?.url.pathname
-		)
-			return;
+		if (from?.url.pathname === to?.url.pathname) return;
 
 		return new Promise<void>((resume) => {
-			const transition = document.startViewTransition(async () => {
+			swipe('page', () => {
 				resume();
-				await complete;
-			});
 
-			transition.ready.catch(() => {});
+				return complete;
+			});
 		});
 	});
 </script>

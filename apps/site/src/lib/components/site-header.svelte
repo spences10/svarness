@@ -2,6 +2,7 @@
 	import { chrome_copy } from '#lib/messaging.ts';
 	import { restore_package_manager } from '#lib/package-manager.svelte.ts';
 	import { site } from '#lib/site.ts';
+	import { swipe } from '#lib/swipe.ts';
 	import {
 		current_theme,
 		default_theme,
@@ -45,8 +46,9 @@
 	});
 
 	function pick(slug: string) {
+		if (chosen === slug) return;
 		chosen = slug;
-		use_theme(slug);
+		swipe('theme', () => use_theme(slug));
 	}
 </script>
 
