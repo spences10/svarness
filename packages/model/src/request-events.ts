@@ -3,10 +3,11 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type {
-	ReplyEvent,
-	RequestRecord,
-	ToolDisplay,
+import {
+	empty_request_usage,
+	type ReplyEvent,
+	type RequestRecord,
+	type ToolDisplay,
 } from '@svarness/domain';
 import * as v from 'valibot';
 import { tool_result_text } from './tools/dispatch.ts';
@@ -21,11 +22,7 @@ export const failed_request = (
 	type: 'request',
 	started_at,
 	ended_at: Date.now(),
-	input_tokens: 0,
-	output_tokens: 0,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd: 0,
+	...empty_request_usage(),
 	error: stopped ? 'Request stopped.' : 'Request failed.',
 });
 

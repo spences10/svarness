@@ -1,3 +1,4 @@
+import { request_totals } from '@svarness/core';
 import type {
 	SessionTrace,
 	TracePrompt,
@@ -27,7 +28,7 @@ type Row = EventSummary & {
 	parent_id: number | null;
 	context_window: number | null;
 	response_model: string | null;
-	revert_kind: 'undo' | 'rewind' | null;
+	revert_kind: TraceRun['reverted'];
 };
 
 const columns = `id, workspace, turn_id, turn_ordinal, ts, type, provider, model, call_id,
@@ -152,13 +153,8 @@ function run_of(
 
 	spans.sort((a, b) => a.started_at - b.started_at || a.id - b.id);
 
-	const totals = { input_tokens: 0, output_tokens: 0, cost_usd: 0 };
-
-	for (const span of spans) {
-		totals.input_tokens += span.input_tokens ?? 0;
-		totals.output_tokens += span.output_tokens ?? 0;
-		totals.cost_usd += span.cost_usd ?? 0;
-	}
+	const { rounds, input_tokens, output_tokens, cost_usd } =
+		request_totals(spans.filter((s) => s.kind === 'request'));
 
 	// A capped trace can retain a check without its turn's work.
 	const timed = work.length
@@ -169,12 +165,14 @@ function run_of(
 		turn_id,
 		...event_times(timed),
 		spans,
-		requests: spans.filter((s) => s.kind === 'request').length,
+		requests: rounds,
 		tools: spans.filter((s) => s.kind === 'tool').length,
 		failures: spans.filter((s) => s.failed).length,
 		reverted:
 			rows.findLast((r) => r.type === 'revert')?.revert_kind ?? null,
-		...totals,
+		input_tokens,
+		output_tokens,
+		cost_usd,
 	};
 }
 

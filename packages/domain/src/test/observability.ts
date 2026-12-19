@@ -1,3 +1,4 @@
+import { empty_request_usage } from '../usage.ts';
 import type { RequestRecord } from '../contracts.ts';
 import type { ObservabilityTotals } from '../observability-report.ts';
 import type { SessionTrace, TraceRun, TraceSpan } from '../trace.ts';
@@ -7,11 +8,7 @@ export const request_record = (
 ): RequestRecord => ({
 	started_at: 0,
 	ended_at: 0,
-	input_tokens: 0,
-	output_tokens: 0,
-	cache_read_tokens: 0,
-	cache_write_tokens: 0,
-	cost_usd: 0,
+	...empty_request_usage(),
 	...over,
 });
 

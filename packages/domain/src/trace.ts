@@ -1,8 +1,9 @@
 import type { JsonValue } from './extra-tools.ts';
+import type { TokenTotals, TraceUsage } from './usage.ts';
 
 export type TraceSpanKind = 'request' | 'tool' | 'check';
 
-export type TraceSpan = {
+export type TraceSpan = TraceUsage & {
 	id: number;
 	kind: TraceSpanKind;
 	parent_id?: number;
@@ -17,15 +18,10 @@ export type TraceSpan = {
 	provider: string | null;
 	model: string | null;
 	context_window?: number;
-	input_tokens: number | null;
-	output_tokens: number | null;
-	cache_read_tokens: number | null;
-	cache_write_tokens: number | null;
-	cost_usd: number | null;
 	child_sessions: readonly string[];
 };
 
-export type TraceRun = {
+export type TraceRun = TokenTotals & {
 	turn_id: string;
 	started_at: number;
 	ended_at: number;
@@ -34,9 +30,6 @@ export type TraceRun = {
 	tools: number;
 	failures: number;
 	reverted: 'undo' | 'rewind' | null;
-	input_tokens: number;
-	output_tokens: number;
-	cost_usd: number;
 };
 
 export type TracePrompt = {

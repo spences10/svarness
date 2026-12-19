@@ -1,10 +1,9 @@
-import { error_text } from '@svarness/core';
+import { error_text, request_totals } from '@svarness/core';
 import type { CheckOutcome, RunRecord } from '../results.ts';
 import type { ModelSource } from '../run.ts';
 import type { Strategy } from './schema.ts';
 import {
 	headless_turn,
-	request_totals,
 	type TurnOptions,
 	type TurnResult,
 } from '../turn.ts';

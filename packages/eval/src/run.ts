@@ -1,4 +1,3 @@
-import { error_text } from '@svarness/core';
 import type { ChatModel, WorkspaceTools } from '@svarness/domain';
 import { run_check } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
@@ -9,7 +8,7 @@ import type { CaseStart, EvalCase } from './cases.ts';
 import type { CheckpointRecorder } from './replay/checkpoint.ts';
 import type { CheckOutcome, RunRecord } from './results.ts';
 import { strategy_turn, type ActiveStep } from './strategy/turn.ts';
-import { request_totals } from './turn.ts';
+import { error_text, request_totals } from '@svarness/core';
 
 export type ModelSource = {
 	name: string;
