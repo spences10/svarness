@@ -14,7 +14,6 @@ import {
 	line_of,
 	script_regions,
 } from '../../../tools/checks/source.ts';
-import { test_windows } from '../../../tools/checks/test-copies.ts';
 
 export function project_path(root: string, path: string) {
 	const file = relative(root, resolve(root, path));
@@ -46,63 +45,31 @@ const symbol_terms = (name: string) =>
 	);
 
 function owner_names(file: string, text: string) {
-	if (test_file.test(file)) return [];
-	const [group, folder] = file.split('/');
+	if (
+		test_file.test(file) ||
+		extension_package(file) ||
+		/\.(?:json|yaml)$/.test(file)
+	)
+		return [];
 
-	const owner = ['tools', 'scripts'].includes(group)
-		? 'root'
-		: `${group}/${folder}`;
-
-	return top_level_names(file, text).map((item) => ({
-		...item,
-		file,
-		owner,
-		terms: symbol_terms(item.name),
+	return top_level_names(file, text).map(({ name, line }) => ({
+		name,
+		line,
+		terms: symbol_terms(name),
 	}));
 }
 
-function copies(file: string, text: string) {
-	if (!file.endsWith('.svelte')) return test_windows(file, text);
-
-	return script_regions(file, text).flatMap(({ start, parsed }) => {
-		const offset = text.slice(0, start).split('\n').length - 1;
-
-		return test_windows(`${file}.ts`, parsed.text).map(
-			({ key, line }) => ({ key, line: offset + line }),
-		);
-	});
-}
-
-export function review_source(
-	file: string,
-	text: string,
-	stamp?: string,
-) {
-	const extension = extension_package(file);
-	const config = /\.(?:json|yaml)$/.test(file);
-
-	let names: ReturnType<typeof owner_names> | undefined;
-	let windows: ReturnType<typeof copies> | undefined;
-
+function review_source(file: string, text: string, stamp: string) {
 	return {
 		file,
 		text,
 		stamp,
 		sizes: () => parsed_items(file, () => oversized(file, text)),
-		names: () =>
-			(names ??=
-				extension || config
-					? []
-					: parsed_items(file, () => owner_names(file, text))),
-		windows: () =>
-			(windows ??=
-				config || (extension && test_file.test(file))
-					? []
-					: parsed_items(file, () => copies(file, text))),
+		names: parsed_items(file, () => owner_names(file, text)),
 	};
 }
 
-export type Source = ReturnType<typeof review_source>;
+type Source = ReturnType<typeof review_source>;
 
 export type Sources = Map<string, Source>;
 
@@ -187,24 +154,16 @@ function command_locations({ file, text }: Source, words: string[]) {
 	return locations;
 }
 
-export function owners(
-	files: Sources,
-	topic: string,
-	exclude?: string,
-) {
+export function owners(files: Sources, topic: string) {
 	const terms = symbol_terms(topic);
 	const matches: { score: number; place: string }[] = [];
-
-	if (exclude && terms.size < 2) return [];
 
 	const words = topic
 		.split(/\s+/)
 		.map((word) => word.replace(/^\//, ''));
 
 	for (const entry of files.values()) {
-		if (entry.file === exclude) continue;
-
-		if (!exclude && extension_package(entry.file)) {
+		if (extension_package(entry.file)) {
 			const locations = parsed_items(entry.file, () =>
 				command_locations(entry, words),
 			);
@@ -213,10 +172,10 @@ export function owners(
 				matches.push({ score: 1, place });
 		}
 
-		for (const { name, line, terms: tokens } of entry.names()) {
+		for (const { name, line, terms: tokens } of entry.names) {
 			const hits = terms.intersection(tokens).size;
 
-			if (!hits || (exclude && hits !== terms.size)) continue;
+			if (!hits) continue;
 
 			matches.push({
 				score: hits / (tokens.size + terms.size),
