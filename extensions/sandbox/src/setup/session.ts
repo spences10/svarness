@@ -1,6 +1,5 @@
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import type {
-	ExtensionPrivateFile,
 	ExtensionSandboxProvider,
 	ProviderEntry,
 	SandboxUserFiles,
@@ -17,11 +16,7 @@ import { sandbox_probes_path } from '../probe/results.ts';
 import type { ProbeRun } from '../probe/run.ts';
 import { sandbox_providers } from '../providers/index.ts';
 import { sandbox_text } from './describe.ts';
-import {
-	forget_sandbox_key,
-	read_sandbox_keys,
-	save_sandbox_key,
-} from './keys.ts';
+import type { SandboxKeyStore } from './keys.ts';
 import { SandboxLimits } from './managed.ts';
 import { claim_owner, other_owner } from './owners.ts';
 import {
@@ -48,7 +43,7 @@ type Removed = {
 };
 
 export class SandboxSetup {
-	readonly #file: ExtensionPrivateFile;
+	readonly #store: SandboxKeyStore;
 	readonly #helpers: GitHelpers;
 	readonly #builtins: readonly ProviderEntry[];
 	readonly folder: string;
@@ -62,17 +57,18 @@ export class SandboxSetup {
 	constructor(live: {
 		session?: () => string | undefined;
 		sandbox?: () => SandboxSettings | undefined;
-		file: ExtensionPrivateFile;
+		store: SandboxKeyStore;
+		config_dir: string;
 		helpers: GitHelpers;
 		builtins?: readonly ProviderEntry[];
 		changed?: () => void;
 		cwd: string;
 		probe?: ProbeRun['probe'];
 	}) {
-		this.#file = live.file;
+		this.#store = live.store;
 		this.#helpers = live.helpers;
 		this.#builtins = live.builtins ?? sandbox_providers;
-		const config_dir = dirname(live.file.path);
+		const { config_dir } = live;
 		this.folder = join(config_dir, 'sandboxes');
 		this.owners = join(config_dir, 'sandbox-owners');
 		this.#cwd = live.cwd;
@@ -98,10 +94,6 @@ export class SandboxSetup {
 				(this.#closed.get(agent) ?? 0) + time.ms,
 			);
 		});
-	}
-
-	get path() {
-		return this.#file.path;
 	}
 
 	get providers(): readonly ProviderEntry[] {
@@ -130,7 +122,12 @@ export class SandboxSetup {
 
 	live: () => ReadonlySet<string> = () => new Set();
 
-	keys = () => read_sandbox_keys(this.#file);
+	keys = () => this.#store.keys;
+
+	/** Reads the stored key of every provider that takes one. */
+	load_keys() {
+		return this.#store.load(this.keyed_entries().map((e) => e.id));
+	}
 
 	keyed_entries = () => this.providers.filter((e) => e.key);
 
@@ -216,7 +213,7 @@ export class SandboxSetup {
 		};
 	}
 
-	save(id: string, key: string) {
+	async save(id: string, key: string) {
 		const entry = this.providers.find((one) => one.id === id);
 
 		if (!entry?.key) throw new Error(`No sandbox provider ${id}.`);
@@ -225,14 +222,14 @@ export class SandboxSetup {
 		const wrong = entry.key.check?.(key);
 
 		if (wrong) throw new Error(wrong);
-		save_sandbox_key(this.#file, id, key);
+		await this.#store.save(id, key);
 		this.probes.soon();
 
 		return entry.label;
 	}
 
 	forget(id: string) {
-		return forget_sandbox_key(this.#file, id);
+		return this.#store.forget(id);
 	}
 
 	#in_other_window = (name: string) =>

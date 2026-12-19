@@ -1,4 +1,3 @@
-import { dirname } from 'node:path';
 import type {
 	ExtensionInput,
 	ExtensionSetting,
@@ -13,8 +12,8 @@ import {
 	create_offline_test_provider,
 	offline_test_entry,
 } from './testing/offline-provider.ts';
-import { test_key_file } from './testing/private-file.ts';
 import { git_helpers } from './testing/repo.ts';
+import { test_config_dir, test_secrets } from './testing/secrets.ts';
 import { stored_settings } from './testing/settings.ts';
 
 function fields(saved: Record<string, string> = {}) {
@@ -98,18 +97,19 @@ test('one group reads all ten preferences and requests probes only for relevant 
 	});
 });
 
-function install({
+async function install({
 	interactive = true,
 	saved = {},
-	file = test_key_file(),
+	config_dir = test_config_dir(),
+	secrets = test_secrets(),
 }: {
 	interactive?: boolean;
 	saved?: Record<string, string>;
-	file?: ReturnType<typeof test_key_file>;
+	config_dir?: string;
+	secrets?: ReturnType<typeof test_secrets>;
 } = {}) {
-	const cwd = dirname(file.path);
+	const cwd = config_dir;
 	const controls = fields(saved);
-	const private_file = vi.fn(() => file);
 	let manager!: SandboxManager;
 	let start!: Ready;
 	const panel = vi.fn(async () => undefined);
@@ -127,13 +127,13 @@ function install({
 		probe: 'off',
 	}));
 
-	register({
+	await register({
 		cwd,
 		config_dir: cwd,
 		interactive,
+		secrets,
 		helpers: {
 			...git_helpers,
-			private_file,
 			async fetch_no_idle_timeout() {
 				throw new Error('Unexpected HTTP');
 			},
@@ -180,7 +180,6 @@ function install({
 
 	return {
 		manager,
-		private_file,
 		controls,
 		open,
 		panel,
@@ -198,22 +197,15 @@ function install({
 	};
 }
 
-test('registration declares every saved provider key for masking without rewriting the file', () => {
-	const file = test_key_file();
-	const text = JSON.stringify({
-		keys: { daytona: 'saved', former: 'old' },
-	});
-	file.write(text);
-	const { private_file, manager } = install({ file });
-	expect(private_file).toHaveBeenCalledWith(file.path, {
-		redact: [['keys', '*']],
-	});
+test('registration reads saved provider keys from the secrets store', async () => {
+	const secrets = test_secrets({ daytona: 'saved_key', former: 'old' });
+	const { manager } = await install({ secrets });
 	expect(manager.workspaces.providers()).toEqual(['daytona']);
-	expect(file.read()).toBe(text);
+	expect(secrets.values.size).toBe(2);
 });
 
 test('saved Off is respected before ready; one due probe publishes progress and persists across reload', async () => {
-	const file = test_key_file();
+	const config_dir = test_config_dir();
 	const saved = {
 		sandbox_providers: 'offline-test',
 		sandbox_images: 'offline-test=dev',
@@ -221,7 +213,7 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 		sandbox_prompt: 'off',
 		sandbox_user_files: 'on',
 	};
-	const first = install({ file, saved });
+	const first = await install({ config_dir, saved });
 	expect(first.manager.user_files?.()).toBe(true);
 	expect(first.manager.workspaces.providers()).toEqual([
 		'offline-test',
@@ -241,7 +233,7 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 	expect(first.open).toHaveBeenCalledOnce();
 	expect(first.report()[0]).toContain('next · not used');
 	first.stop!();
-	const next = install({ file, saved });
+	const next = await install({ config_dir, saved });
 	expect(next.manager.user_files?.()).toBe(false);
 	await next.ready();
 	await next.finished;
@@ -252,7 +244,7 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 test.each([true, false])(
 	'saved recovery prompt respects interactive=%s',
 	async (interactive) => {
-		const instance = install({
+		const instance = await install({
 			interactive,
 			saved: { sandbox_providers: 'offline-test' },
 		});

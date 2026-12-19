@@ -61,7 +61,7 @@ function sandbox_status_text(setup: SandboxSetup) {
 					...images.map((line) => `  ${line}`),
 				]
 			: []),
-		`Keys are stored in ${setup.path}. Settings: F2, Sandbox rows.`,
+		'Keys are stored in the extension secrets file. Settings: F2, Sandbox rows.',
 		sandbox_usage,
 	].join('\n');
 }
@@ -116,7 +116,7 @@ async function enter_key(
 			kind: 'secret',
 			title: `Sandbox key · ${provider.label}`,
 			text: provider.key?.format,
-			detail: `Stored in ${setup.path} (0600). It goes only to ${provider.label}'s API, never into a sandbox or the conversation, and is not shown again.`,
+			detail: `Stored in the extension secrets file (owner-only). It goes only to ${provider.label}'s API, never into a sandbox or the conversation, and is not shown again.`,
 			footer: 'Enter save · Esc cancel',
 			placeholder: 'paste or type',
 			error,
@@ -126,9 +126,9 @@ async function enter_key(
 			return 'Sandbox key not saved.';
 
 		try {
-			const label = setup.save(provider.id, key.trim());
+			const label = await setup.save(provider.id, key.trim());
 
-			return `Saved the ${label} key · stored in ${setup.path}. /sandbox shows what agents may use.`;
+			return `Saved the ${label} key · stored in the extension secrets file. /sandbox shows what agents may use.`;
 		} catch (cause) {
 			error = error_text(cause);
 		}
@@ -152,9 +152,13 @@ export function sandbox_command(
 		case 'forget':
 			if (!id) throw new Error('Usage: /sandbox forget <provider>');
 
-			return setup.forget(id)
-				? `Removed the stored ${id} key from ${setup.path}.`
-				: `No ${id} key was stored.`;
+			return setup
+				.forget(id)
+				.then((removed) =>
+					removed
+						? `Removed the stored ${id} key from the extension secrets file.`
+						: `No ${id} key was stored.`,
+				);
 		case 'clean':
 			return clean_sandboxes(setup, panel, signal);
 		case 'probe':
