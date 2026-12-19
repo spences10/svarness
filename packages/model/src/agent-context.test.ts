@@ -26,13 +26,13 @@ function write(path: string, text: string) {
 const skill = (name: string, description: string, body = 'Do it.') =>
 	`---\nname: ${name}\ndescription: ${description}\n---\n${body}\n`;
 
-function project_fixture() {
+function project_fixture(folder = 'work') {
 	const root = mkdtempSync(join(tmpdir(), 'svarness-agent-'));
 	onTestFinished(() =>
 		rmSync(root, { recursive: true, force: true }),
 	);
 	const home = join(root, 'home');
-	const cwd = join(home, 'work', 'app');
+	const cwd = join(home, folder, 'app');
 	mkdirSync(cwd, { recursive: true });
 
 	return {
@@ -80,21 +80,24 @@ test('the walk includes home but not its parent and injects a linked file only o
 	expect(dirname(files[0].path)).toBe(dirname(personal));
 });
 
-test('a nested worktree shadows the main checkout only for the same filename', () => {
-	const { home, cwd, load } = project_fixture();
-	const git = join(home, '.git', 'worktrees', 'app');
-	write(join(git, 'HEAD'), 'ref: refs/heads/app');
-	write(join(git, 'commondir'), '../..');
-	write(join(cwd, '.git'), `gitdir: ${git}\n`);
-	write(join(home, 'AGENTS.md'), 'main');
-	write(join(cwd, 'CLAUDE.md'), 'other');
-	expect(load().files.map((f) => f.content)).toEqual([
-		'main',
-		'other',
-	]);
-	write(join(cwd, 'AGENTS.md'), 'nested');
-	expect(load().files.map((f) => f.content)).toEqual(['nested']);
-});
+test.each(['work', '..notes'])(
+	'a worktree nested under %s shadows the main checkout only for the same filename',
+	(folder) => {
+		const { home, cwd, load } = project_fixture(folder);
+		const git = join(home, '.git', 'worktrees', 'app');
+		write(join(git, 'HEAD'), 'ref: refs/heads/app');
+		write(join(git, 'commondir'), '../..');
+		write(join(cwd, '.git'), `gitdir: ${git}\n`);
+		write(join(home, 'AGENTS.md'), 'main');
+		write(join(cwd, 'CLAUDE.md'), 'other');
+		expect(load().files.map((f) => f.content)).toEqual([
+			'main',
+			'other',
+		]);
+		write(join(cwd, 'AGENTS.md'), 'nested');
+		expect(load().files.map((f) => f.content)).toEqual(['nested']);
+	},
+);
 
 test('turning project context off leaves only the user files and skills', () => {
 	const { home, cwd, skills, user_skills, load } = project_fixture();

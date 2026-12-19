@@ -1,5 +1,6 @@
+import { outside_eval_root } from '@svarness/eval-case';
 import { decide_trust, type TrustStore } from '@svarness/model';
-import { isAbsolute, relative } from 'node:path';
+import { relative } from 'node:path';
 
 export type CasesTrustInput = {
 	workspace: string;
@@ -12,7 +13,7 @@ export type CasesTrustInput = {
 const in_project = (workspace: string, path: string) => {
 	const from = relative(workspace, path);
 
-	return from !== '' && !from.startsWith('..') && !isAbsolute(from);
+	return from !== '' && !outside_eval_root(from);
 };
 
 export function cases_trust_problem(

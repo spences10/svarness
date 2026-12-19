@@ -80,14 +80,18 @@ the project (the folder it was started in, or `--workspace dir`):
 - Each attempt runs in a temp directory, from a `fixture/` folder or
   from a commit of the project (see Add a case, `base`).
 
-A case's `setup` and `checks` are commands that run as you. Cases in
-the project's own folder follow the folder's trust exactly as
-`.svarness/mcp.json` does ([trust](trust.md)), through `decide_trust`
-in `packages/model/src/trust.ts`: `--approve` or `--no-approve`, then
-a saved decision for the folder or its closest parent (`/trust`), then
-the Project trust setting (F2). Undecided means the command stops and
-says so, as it has no question to ask. Cases from a directory outside
-the project, named by `--cases`, need no decision.
+A case's `setup` and `checks` are commands that run as you. For cases
+under the project, the CLI checks [trust](trust.md) through
+`decide_trust` in `packages/model/src/trust.ts`: `--approve` or
+`--no-approve`, then a saved decision for the folder or its closest
+parent (`/trust`), then the Project trust setting (F2). Undecided
+means the command stops and says so, as it has no question to ask.
+
+From the project root, `--cases tests` checks trust. The root itself
+(`--cases .`), directories outside it and relative paths beginning
+with `..` (even `--cases ..notes`) need no decision. See
+[the CLI check](../packages/eval/src/eval-trust.ts) and
+[eval paths](../packages/eval-case/src/paths.ts).
 
 ## Try a skill
 
@@ -343,9 +347,10 @@ arguments unless inside single or double quotes. No shell expansion.
 
 `/eval save [name]` without `--turn` picks the last eligible turn.
 Without a check, add one to the saved case before running it. With no
-name, one is made from the session name, or from the prompt. The host
-[parses the save arguments](../packages/app/src/commands/eval-command.ts)
-and [captures the turn](../packages/app/src/commands/eval-capture.ts).
+name, one is made from the session name, or from the prompt. Workflows
+[parses the save arguments](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts).
+The host
+[captures the turn](../packages/app/src/commands/eval-capture.ts).
 [Case files](../packages/eval-case/src/write-case.ts) use the same
 format as the replay runner.
 
@@ -379,6 +384,10 @@ format as the replay runner.
   `start.patch`, and the result says how many commands ran. A path
   outside the repository is left out and named. Images attached to the
   message are not saved.
+- A repository-relative path starting with `..`, such as `..notes`, is
+  [reported as outside](../packages/eval-case/src/paths.ts) even if
+  tracked. Its recorded edit is not put back, so `start.patch` can
+  contain the file as it is now.
 - It refuses, naming the reason, when the workspace is not in a git
   repository, the repository has no commits, no turn changed files, a
   recorded change no longer has its starting text

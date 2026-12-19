@@ -23,6 +23,10 @@ folders. Each write applies at once.
 Click a file's row to see its diff inline. The file tools read and
 write any path the operating system lets the svarness process use.
 
+- The [local writer](../packages/local/src/workspace-tools.ts) shows
+  workspace files with relative paths. For example,
+  `/work/app/..notes` appears as `..notes` when the workspace is
+  `/work/app`. This affects the displayed path, not write access.
 - Writes accept [UTF-8 text](../packages/local/src/file-checks.ts),
   including control characters. Undo uses full file snapshots, not the
   pages returned by `read`.

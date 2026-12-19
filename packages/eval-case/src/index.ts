@@ -1,10 +1,11 @@
 export {
 	argv_schema,
 	case_schema,
-	cases_folder,
 	commit_schema,
 	type CaseFile,
 } from './case-schema.ts';
+
+export { cases_folder, outside_eval_root } from './paths.ts';
 
 export {
 	start_patch,

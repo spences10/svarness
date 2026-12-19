@@ -1,4 +1,5 @@
 import { ToolFailure } from '@svarness/core';
+import { starts_with_parent_segment } from '@svarness/rules';
 import { homedir } from 'node:os';
 import { relative, resolve } from 'node:path';
 
@@ -66,6 +67,6 @@ export function inside(path: string, root: string) {
 
 	return (
 		rel === '' ||
-		(rel !== '..' && !rel.startsWith('../') && !rel.startsWith('/'))
+		(!starts_with_parent_segment(rel, '/') && !rel.startsWith('/'))
 	);
 }

@@ -1,8 +1,4 @@
-import { join } from 'node:path';
 import * as v from 'valibot';
-
-export const cases_folder = (workspace: string) =>
-	join(workspace, '.svarness', 'evals');
 
 export const argv_schema = v.pipe(
 	v.array(v.string()),

@@ -75,6 +75,7 @@ export const package_policy = {
 			'@svarness/core',
 			'@svarness/domain',
 			'@svarness/http',
+			'@svarness/rules',
 			'@svarness/test-support',
 		],
 	},

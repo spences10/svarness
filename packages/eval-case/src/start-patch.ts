@@ -1,8 +1,8 @@
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { cases_folder } from './case-schema.ts';
+import { join, relative, resolve, sep } from 'node:path';
 import { git_output } from './git.ts';
+import { cases_folder, outside_eval_root } from './paths.ts';
 
 export type RecordedChange = {
 	path: string;
@@ -32,9 +32,7 @@ function repo_path(
 
 	const rel = relative(top, abs);
 
-	return rel.startsWith('..') || isAbsolute(rel)
-		? undefined
-		: forward(rel);
+	return outside_eval_root(rel) ? undefined : forward(rel);
 }
 
 async function set_start_text(
