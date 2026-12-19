@@ -8,31 +8,18 @@ import type {
 } from '@svarness/domain';
 import { revision_reader, type Database } from '@svarness/sqlite';
 import * as v from 'valibot';
-import type { EventColumns } from './columns.ts';
+import {
+	no_request,
+	type EventColumns,
+	type EventSummary,
+} from './columns.ts';
 import type { Redact } from './payload.ts';
 import { raw_event, search_events } from './raw-events.ts';
 import type { Where } from './rows.ts';
 
 export const max_trace_events = 5000;
 
-type Row = Pick<
-	EventColumns,
-	| 'ts'
-	| 'type'
-	| 'provider'
-	| 'model'
-	| 'call_id'
-	| 'tool_name'
-	| 'is_error'
-	| 'error_text'
-	| 'exit_code'
-	| 'duration_ms'
-	| 'input_tokens'
-	| 'output_tokens'
-	| 'cache_read_tokens'
-	| 'cache_write_tokens'
-	| 'cost_usd'
-> & {
+type Row = EventSummary & {
 	id: number;
 	workspace: string;
 	turn_id: string;
@@ -104,13 +91,7 @@ function check_span(row: Row): TraceSpan {
 		failed: row.is_error === 1,
 		error_text: row.error_text,
 		exit_code: row.exit_code,
-		provider: null,
-		model: null,
-		input_tokens: null,
-		output_tokens: null,
-		cache_read_tokens: null,
-		cache_write_tokens: null,
-		cost_usd: null,
+		...no_request,
 		child_sessions: [],
 	};
 }
@@ -135,13 +116,7 @@ function tool_span(
 		failed: end?.is_error === 1,
 		error_text: end?.error_text ?? null,
 		exit_code: end?.exit_code ?? null,
-		provider: null,
-		model: null,
-		input_tokens: null,
-		output_tokens: null,
-		cache_read_tokens: null,
-		cache_write_tokens: null,
-		cost_usd: null,
+		...no_request,
 		child_sessions: children?.(row.call_id) ?? [],
 	};
 }
@@ -275,10 +250,7 @@ export function session_trace(
 	};
 }
 
-type DetailRow = Row &
-	Pick<EventColumns, 'payload_json' | 'truncated'> & {
-		sequence: number;
-	};
+type DetailRow = Row & EventColumns & { sequence: number };
 
 const detail_columns = `${columns}, sequence, payload_json, truncated`;
 
