@@ -5,6 +5,7 @@ import type {
 	ExtensionAgentHost,
 	ExtensionAgentProvider,
 } from '@svarness/domain/harness-api';
+import { checked_tool } from '@svarness/model';
 import { Agent, agent_chat } from './agent.svelte.ts';
 import {
 	agent_options,
@@ -111,7 +112,7 @@ export function agent_host(
 				effective?.ports,
 			);
 
-			const own = [...tools];
+			const own = tools.map(checked_tool);
 
 			const extra_tools = () => [
 				...(setup.extra_tools?.() ?? []).filter(
@@ -141,7 +142,7 @@ export function agent_host(
 					child_host(excluded, options, agent, setup, effective),
 				);
 
-				own.push(...binding.tools);
+				own.push(...binding.tools.map(checked_tool));
 				agent.bind_children(() => binding.dispose());
 			}
 
