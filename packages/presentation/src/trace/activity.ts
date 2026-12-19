@@ -1,5 +1,5 @@
 import type { SessionTrace, TraceRun } from '@svarness/domain';
-import { compact, duration_text, money } from './format.ts';
+import { compact, duration_text, money } from '../format.ts';
 
 export function trace_ticks(ms: number) {
 	if (ms <= 0) return [{ percent: 0, label: duration_text(0) }];

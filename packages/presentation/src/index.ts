@@ -147,13 +147,13 @@ export {
 	type StartupNotice,
 } from './notice.ts';
 
-export * from './trace.ts';
+export * from './trace/format.ts';
 
-export * from './trace-activity.ts';
+export * from './trace/activity.ts';
 
-export * from './trace-explorer.svelte.ts';
+export * from './trace/explorer.svelte.ts';
 
-export * from './hash.ts';
+export * from './trace/hash.ts';
 
 export {
 	cell_padding,

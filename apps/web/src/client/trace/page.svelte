@@ -22,6 +22,7 @@
 		trace_search_text,
 		trace_unavailable_text,
 		type SessionTab,
+		type TraceRoute,
 	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
 	import ListControls from '../primitives/list-controls.svelte';
@@ -33,7 +34,6 @@
 	import TurnChart from '../primitives/turn-chart.svelte';
 	import { trace_client } from './client.ts';
 	import TraceDetail from './detail.svelte';
-	import type { TraceRoute } from './model.ts';
 	import Records from './records.svelte';
 	import TraceTimeline from './timeline.svelte';
 

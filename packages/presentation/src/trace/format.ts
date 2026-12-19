@@ -1,6 +1,6 @@
 import type { SessionTrace, TracePrompt } from '@svarness/domain';
-import { duration_text } from './format.ts';
-import { language_of } from './highlight.ts';
+import { duration_text } from '../format.ts';
+import { language_of } from '../highlight.ts';
 
 export const observability_title = 'Observability';
 

@@ -4,9 +4,9 @@ import type {
 	TraceSpan,
 } from '@svarness/domain';
 import { SvelteMap } from 'svelte/reactivity';
-import { plain_log } from './ansi-spans.ts';
-import { trace_run_status } from './trace-activity.ts';
-import { failure_after } from './trace.ts';
+import { plain_log } from '../ansi-spans.ts';
+import { trace_run_status } from './activity.ts';
+import { failure_after } from './format.ts';
 
 export const trace_orders = ['time', 'duration', 'cost'] as const;
 

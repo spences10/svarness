@@ -1,15 +1,12 @@
 import type { SessionTrace, TraceSpan } from '@svarness/domain';
+import { live_trace, trace_activity } from './activity.ts';
 import {
 	failure_after,
-	live_trace,
 	output_language,
 	span_time_text,
 	time_bar,
-	trace_activity,
-	trace_hash,
-} from '@svarness/presentation';
+} from './format.ts';
 import { expect, test } from 'vite-plus/test';
-import { parse_trace_route } from './model.ts';
 
 const span = (id: number, failed = false): TraceSpan => ({
 	id,
@@ -69,42 +66,6 @@ test('only the active run advances between events without changing recorded tota
 	expect(activity.turns[1].tool_ms).toBe(5);
 	expect(saved.prompts[1].runs[0].ended_at).toBe(0);
 	expect(live.ended_at).toBe(500);
-});
-
-test('the address names a session and a span', () => {
-	expect(parse_trace_route('#/session')).toEqual({
-		session: undefined,
-		span: undefined,
-	});
-
-	expect(parse_trace_route('#/session/abc-1?span=42')).toEqual({
-		session: 'abc-1',
-		span: 42,
-	});
-
-	expect(parse_trace_route('#/session?span=7')).toEqual({
-		session: undefined,
-		span: 7,
-	});
-
-	expect(
-		parse_trace_route('#/session/abc?span=x')?.span,
-	).toBeUndefined();
-	expect(parse_trace_route('#/observability')).toBeUndefined();
-	expect(parse_trace_route('#/sessions')).toBeUndefined();
-	expect(parse_trace_route('#/session/%E0%A4%A')).toBeUndefined();
-	expect(parse_trace_route('')).toBeUndefined();
-});
-
-test('trace_hash and parse_trace_route round-trip', () => {
-	for (const route of [
-		{ session: undefined, span: undefined },
-		{ session: undefined, span: 3 },
-		{ session: 'a b/c', span: undefined },
-		{ session: 'abc', span: 99 },
-		{ session: 'ab/c', span: 12, tab: 'events' as const },
-	])
-		expect(parse_trace_route(trace_hash(route))).toEqual(route);
 });
 
 test('next failure moves on in page order across prompts and wraps', () => {

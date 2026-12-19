@@ -38,7 +38,6 @@
 	"renderer_only": {
 		"apps/terminal/src/extensions/panel-queue.svelte.ts": 1,
 		"apps/terminal/src/test/view-test-store.svelte.ts": 1,
-		"apps/terminal/src/version.ts": 1,
-		"apps/web/src/client/trace/model.ts": 1
+		"apps/terminal/src/version.ts": 1
 	}
 }
