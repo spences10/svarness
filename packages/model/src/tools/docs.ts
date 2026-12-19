@@ -1,7 +1,7 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tool_result } from './workspace.ts';
+import { invalid_args, tool_result } from './result.ts';
 
 export const docs_tool_name = 'svarness_docs';
 
@@ -144,11 +144,7 @@ export function run_docs(
 		Object.keys(args).length !== 1 ||
 		typeof args.page !== 'string'
 	)
-		return tool_result(
-			call,
-			'Invalid svarness_docs arguments: expected { page: string }.',
-			true,
-		);
+		return invalid_args(call, 'expected { page: string }');
 
 	if (!dir)
 		return tool_result(
@@ -167,7 +163,6 @@ export function run_docs(
 				list_docs(dir)
 					.map((p) => `${p.page} · ${p.title}: ${p.description}`)
 					.join('\n'),
-				false,
 			);
 		const text = read_doc(dir, page);
 
@@ -181,7 +176,7 @@ export function run_docs(
 						.join(', ')}.`,
 					true,
 				)
-			: tool_result(call, text, false);
+			: tool_result(call, text);
 	} catch {
 		return tool_result(
 			call,

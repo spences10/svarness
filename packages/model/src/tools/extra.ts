@@ -1,6 +1,6 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import type { ExtraTool } from '@svarness/domain';
-import { tool_result } from './workspace.ts';
+import { invalid_args, tool_error, tool_result } from './result.ts';
 
 const result_limit = 32_000;
 
@@ -31,11 +31,7 @@ export async function run_extra(
 	full_text = false,
 ) {
 	if (call.argumentsError !== undefined || !call.arguments)
-		return tool_result(
-			call,
-			`Invalid ${call.name} arguments: expected an object.`,
-			true,
-		);
+		return invalid_args(call);
 	on_tool(call.name);
 
 	try {
@@ -58,19 +54,9 @@ export async function run_extra(
 				? `${output}\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
 				: output,
 			!!is_error,
-			sent.map(({ data, mime }) => ({
-				type: 'image',
-				data,
-				mimeType: mime,
-			})),
+			sent,
 		);
 	} catch (error) {
-		return tool_result(
-			call,
-			error instanceof Error && error.message
-				? error.message.slice(0, 500)
-				: `${call.name} failed.`,
-			true,
-		);
+		return tool_error(call, error);
 	}
 }

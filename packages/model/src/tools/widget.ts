@@ -1,6 +1,6 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import type { WidgetPort, WidgetSourceInfo } from '@svarness/domain';
-import { tool_result } from './workspace.ts';
+import { invalid_args, tool_error, tool_result } from './result.ts';
 
 const name_limit = 64;
 const value_limit = 4096;
@@ -101,15 +101,8 @@ export async function run_widget(
 ) {
 	const args = call.arguments;
 
-	const invalid = (what: string) =>
-		tool_result(
-			call,
-			`Invalid ${call.name} arguments: ${what}.`,
-			true,
-		);
-
 	if (call.argumentsError !== undefined || !args)
-		return invalid('expected an object');
+		return invalid_args(call);
 	const keys = Object.keys(args);
 
 	try {
@@ -125,7 +118,10 @@ export async function run_widget(
 				typeof source_args !== 'object' ||
 				Array.isArray(source_args)
 			)
-				return invalid('expected source and an args object');
+				return invalid_args(
+					call,
+					'expected source and an args object',
+				);
 			const entries = Object.entries(source_args as object);
 
 			if (
@@ -138,7 +134,8 @@ export async function run_widget(
 						clean(value),
 				)
 			)
-				return invalid(
+				return invalid_args(
+					call,
 					'args must be a few string values without control characters',
 				);
 
@@ -153,7 +150,6 @@ export async function run_widget(
 			return tool_result(
 				call,
 				await widgets.watch(source, Object.fromEntries(entries)),
-				false,
 			);
 		}
 
@@ -165,7 +161,7 @@ export async function run_widget(
 			!Number.isSafeInteger(id) ||
 			id < 1
 		)
-			return invalid('expected one positive integer id');
+			return invalid_args(call, 'expected one positive integer id');
 		on_tool?.(call.name);
 
 		let text: string;
@@ -174,14 +170,8 @@ export async function run_widget(
 		else if (call.name === 'pin') text = widgets.pin(id);
 		else text = widgets.unwatch(id);
 
-		return tool_result(call, text, false);
+		return tool_result(call, text);
 	} catch (error) {
-		return tool_result(
-			call,
-			error instanceof Error && error.message
-				? error.message.slice(0, 500)
-				: `${call.name} failed.`,
-			true,
-		);
+		return tool_error(call, error);
 	}
 }

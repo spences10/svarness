@@ -1,7 +1,7 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import type { RecallHit, RecallPort } from '@svarness/domain';
 import * as v from 'valibot';
-import { tool_result } from './workspace.ts';
+import { invalid_args, tool_result } from './result.ts';
 
 export const recall_tool_name = 'search_sessions';
 
@@ -57,10 +57,9 @@ export function run_recall(
 	const parsed = v.safeParse(args_schema, call.arguments);
 
 	if (call.argumentsError !== undefined || !parsed.success)
-		return tool_result(
+		return invalid_args(
 			call,
-			`Invalid ${recall_tool_name} arguments: expected one non-empty query string of at most ${query_limit} characters.`,
-			true,
+			`expected one non-empty query string of at most ${query_limit} characters`,
 		);
 	const { query } = parsed.output;
 	on_tool?.(call.name);
@@ -73,7 +72,6 @@ export function run_recall(
 			hits.length
 				? hits.map(recall_line).join('\n')
 				: 'No matches in earlier sessions.',
-			false,
 		);
 	} catch {
 		return tool_result(

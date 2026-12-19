@@ -8,7 +8,7 @@ import type {
 	ContextStore,
 	ReplyInput,
 } from '@svarness/domain';
-import { bounded_result, tool_result } from './workspace.ts';
+import { bounded_result, invalid_args } from './result.ts';
 
 export const command_tool_name = 'run_command';
 
@@ -67,10 +67,9 @@ export async function run_command_call(
 	const args = parse_args(call);
 
 	if (!args)
-		return tool_result(
+		return invalid_args(
 			call,
-			`Invalid ${command_tool_name} arguments: expected a command string and an optional positive timeout_seconds up to ${max_timer_seconds}.`,
-			true,
+			`expected a command string and an optional positive timeout_seconds up to ${max_timer_seconds}`,
 		);
 	on_tool?.(command_tool_name);
 

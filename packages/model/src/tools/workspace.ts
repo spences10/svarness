@@ -1,9 +1,4 @@
-import type {
-	ImageContent,
-	Tool,
-	ToolCall,
-	ToolResultMessage,
-} from '@earendil-works/pi-ai';
+import type { Tool, ToolCall } from '@earendil-works/pi-ai';
 import { ToolFailure } from '@svarness/core';
 import {
 	list_entries,
@@ -17,8 +12,13 @@ import {
 	type WorkspaceTools,
 } from '@svarness/domain';
 import { image_mime } from '@svarness/rules';
+import {
+	bounded_result,
+	invalid_args,
+	tool_error,
+	tool_result,
+} from './result.ts';
 
-const preview_limit = 2048;
 const id_limit = 128;
 const query_limit = 1024;
 const search_results = 8;
@@ -96,27 +96,6 @@ export function workspace_tools(extensions = false) {
 			['code'],
 		),
 	];
-}
-
-export function tool_result(
-	call: ToolCall,
-	text: string,
-	is_error: boolean,
-	images: readonly ImageContent[] = [],
-): ToolResultMessage {
-	return {
-		role: 'toolResult',
-		toolCallId: call.id,
-		toolName: call.name,
-		content: [
-			...(text || !images.length
-				? [{ type: 'text' as const, text }]
-				: []),
-			...images,
-		],
-		isError: is_error,
-		timestamp: Date.now(),
-	};
 }
 
 export function workspace_input(
@@ -198,7 +177,7 @@ export async function run_tool(
 					call,
 					`Read image file [${image.mime}]`,
 					false,
-					[{ type: 'image', mimeType: image.mime, data: image.data }],
+					[image],
 				);
 		}
 
@@ -219,18 +198,13 @@ export async function run_tool(
 			return tool_result(call, 'Invalid tool output.', true);
 
 		return name === 'codemode'
-			? bounded_result(
-					call,
-					{ text: output, is_error: false },
-					name,
-					context,
-				)
-			: tool_result(call, output, false);
+			? bounded_result(call, { text: output }, name, context)
+			: tool_result(call, output);
 	} catch (error) {
 		signal.throwIfAborted();
 
 		if (error instanceof ToolFailure && error.message)
-			return tool_result(call, error.message.slice(0, 500), true);
+			return tool_error(call, error);
 
 		return tool_result(
 			call,
@@ -240,43 +214,6 @@ export async function run_tool(
 			true,
 		);
 	}
-}
-
-export function bounded_result(
-	call: ToolCall,
-	output: { text: string; is_error: boolean },
-	summary: string,
-	context?: ContextStore,
-) {
-	const { text, is_error } = output;
-
-	if (text.length <= max_output_chars)
-		return tool_result(call, text, is_error);
-
-	if (!context) {
-		const marker = '\n[output omitted]\n';
-		const half = Math.floor((max_output_chars - marker.length) / 2);
-
-		return tool_result(
-			call,
-			text.slice(0, half) + marker + text.slice(-half),
-			is_error,
-		);
-	}
-
-	const title = summary.slice(0, 200);
-
-	const { id, bytes, lines, chunks } = context.capture({
-		tool: call.name,
-		summary: title,
-		text,
-	});
-
-	return tool_result(
-		call,
-		`Output of ${title} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${text.slice(0, preview_limit)}`,
-		is_error,
-	);
 }
 
 export const context_tools: Tool[] = [
@@ -320,15 +257,8 @@ export function run_context(
 ) {
 	const args = call.arguments;
 
-	const invalid = (what: string) =>
-		tool_result(
-			call,
-			`Invalid ${call.name} arguments: ${what}.`,
-			true,
-		);
-
 	if (call.argumentsError !== undefined || !args)
-		return invalid('expected an object');
+		return invalid_args(call);
 	const keys = Object.keys(args);
 
 	try {
@@ -342,14 +272,14 @@ export function run_context(
 				query.length > query_limit ||
 				query.includes('\0')
 			)
-				return invalid(
+				return invalid_args(
+					call,
 					'expected one non-empty, bounded query string',
 				);
 			on_tool?.(call.name);
 			const hits = context.search(query, search_results);
 
-			if (!hits.length)
-				return tool_result(call, 'No matches.', false);
+			if (!hits.length) return tool_result(call, 'No matches.');
 
 			return tool_result(
 				call,
@@ -359,7 +289,6 @@ export function run_context(
 							`${h.id} chunk ${h.ordinal} (${h.title}): ${h.snippet.replace(/\s+/g, ' ')}`,
 					),
 				),
-				false,
 			);
 		}
 
@@ -378,7 +307,8 @@ export function run_context(
 			!int(from) ||
 			!int(to)
 		)
-			return invalid(
+			return invalid_args(
+				call,
 				'expected id string and optional non-negative integers from and to',
 			);
 		on_tool?.(call.name);
@@ -390,7 +320,7 @@ export function run_context(
 		);
 
 		if (!chunks.length)
-			return tool_result(call, 'No such source or chunks.', false);
+			return tool_result(call, 'No such source or chunks.');
 		let used = 0;
 		const shown: string[] = [];
 
@@ -415,7 +345,7 @@ export function run_context(
 				`[${remaining} more chunks remain; continue with from=${chunks[shown.length].ordinal}]`,
 			);
 
-		return tool_result(call, shown.join(''), false);
+		return tool_result(call, shown.join(''));
 	} catch {
 		return tool_result(call, `${call.name} failed.`, true);
 	}

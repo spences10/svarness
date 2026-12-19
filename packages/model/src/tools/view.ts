@@ -4,7 +4,7 @@ import {
 	max_template_bytes,
 	type ViewPort,
 } from '@svarness/domain';
-import { tool_result } from './workspace.ts';
+import { invalid_args, tool_error, tool_result } from './result.ts';
 
 const name_limit = 64;
 
@@ -99,10 +99,9 @@ export async function run_view(
 		typeof template !== 'string' ||
 		typeof script !== 'string'
 	)
-		return tool_result(
+		return invalid_args(
 			call,
-			`Invalid create_view arguments: ${problem ?? 'name, template and script must be strings.'} Nothing was shown.`,
-			true,
+			`${problem ?? 'name, template and script must be strings.'} Nothing was shown`,
 		);
 	on_tool?.(call.name);
 
@@ -115,12 +114,6 @@ export async function run_view(
 			!outcome.startsWith('Showing view'),
 		);
 	} catch (error) {
-		return tool_result(
-			call,
-			error instanceof Error && error.message
-				? error.message.slice(0, 500)
-				: 'create_view failed.',
-			true,
-		);
+		return tool_error(call, error);
 	}
 }

@@ -27,6 +27,7 @@ import {
 	recall_tools,
 	run_recall,
 } from './recall.ts';
+import { tool_result } from './result.ts';
 import { run_view, view_tools } from './view.ts';
 import {
 	run_widget,
@@ -37,7 +38,6 @@ import {
 	context_tools,
 	run_context,
 	run_tool,
-	tool_result,
 	workspace_tools,
 } from './workspace.ts';
 
