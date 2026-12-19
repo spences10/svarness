@@ -1,10 +1,7 @@
 import { ToolFailure } from '@svarness/core';
-import {
-	expand_home,
-	starts_with_parent_segment,
-} from '@svarness/rules';
+import { expand_home, outside_root } from '@svarness/rules';
 import { homedir } from 'node:os';
-import { relative, resolve } from 'node:path';
+import { posix, relative, resolve } from 'node:path';
 
 export const read_bytes = 1_048_576;
 
@@ -81,10 +78,5 @@ export function file_locator(
 }
 
 export function inside(path: string, root: string) {
-	const rel = relative(root, path);
-
-	return (
-		rel === '' ||
-		(!starts_with_parent_segment(rel, '/') && !rel.startsWith('/'))
-	);
+	return !outside_root(relative(root, path), posix.isAbsolute, '/');
 }

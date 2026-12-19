@@ -1,4 +1,4 @@
-import { starts_with_parent_segment } from '@svarness/rules';
+import { outside_root } from '@svarness/rules';
 import { realpathSync } from 'node:fs';
 import {
 	dirname,
@@ -25,9 +25,7 @@ export function path_key(path: string) {
 }
 
 export function within_folder(parent: string, path: string) {
-	const rel = relative(parent, path);
-
-	return !isAbsolute(rel) && !starts_with_parent_segment(rel, sep);
+	return !outside_root(relative(parent, path), isAbsolute, sep);
 }
 
 export function* folder_chain(start: string, home?: string) {

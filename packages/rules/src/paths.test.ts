@@ -1,6 +1,6 @@
 import { posix, win32 } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { expand_home, starts_with_parent_segment } from './paths.ts';
+import { expand_home, outside_root } from './paths.ts';
 
 test.each([
 	['~', '/home/me'],
@@ -18,18 +18,21 @@ test.each([
 	['/work/other', true],
 	['/work', true],
 ] as const)('from /work/app to %s', (path, parent) => {
-	for (const { relative, sep } of [posix, win32]) {
-		const rel = relative('/work/app', path);
+	for (const paths of [posix, win32]) {
+		const rel = paths.relative('/work/app', path);
 
-		expect(starts_with_parent_segment(rel, sep)).toBe(parent);
+		expect(outside_root(rel, paths.isAbsolute, paths.sep)).toBe(
+			parent,
+		);
 	}
 });
 
-test('the caller chooses the separator and checks absolute paths', () => {
-	const sibling = win32.relative('C:/app', 'C:/other');
+test('absolute paths are outside even without a parent segment', () => {
 	const drive = win32.relative('C:/app', 'D:/other');
 
-	expect(starts_with_parent_segment(sibling, '/')).toBe(false);
-	expect(starts_with_parent_segment(drive, win32.sep)).toBe(false);
-	expect(win32.isAbsolute(drive)).toBe(true);
+	expect(outside_root(drive, win32.isAbsolute, win32.sep)).toBe(true);
+	expect(outside_root(drive, win32.isAbsolute)).toBe(true);
+	expect(outside_root('..\\other', posix.isAbsolute, '/')).toBe(
+		false,
+	);
 });

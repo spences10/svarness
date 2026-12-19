@@ -1,3 +1,4 @@
+import { outside_root } from '@svarness/rules';
 import { execFile } from 'node:child_process';
 import { lstatSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -74,11 +75,8 @@ const exists = (path: string) => {
 	}
 };
 
-const within = (parent: string, child: string) => {
-	const rel = relative(parent, child);
-
-	return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-};
+const within = (parent: string, child: string) =>
+	!outside_root(relative(parent, child), isAbsolute);
 
 function in_temp(path: string) {
 	const temp = real(tmpdir());

@@ -25,5 +25,5 @@ export {
 	expand_home,
 	git_env,
 	is_home_path,
-	starts_with_parent_segment,
+	outside_root,
 } from './paths.ts';
