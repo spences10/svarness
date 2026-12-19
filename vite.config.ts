@@ -72,7 +72,6 @@ export default defineConfig({
 				files: [
 					'packages/history/src/store.test.ts',
 					'packages/model/src/access.test.ts',
-					'packages/views/src/validate.ts',
 				],
 				rules: { 'anti-slop/no-chained-type-assertions': 'off' },
 			},
@@ -85,7 +84,6 @@ export default defineConfig({
 					'packages/presentation/src/diff.ts',
 					'packages/presentation/src/highlight.ts',
 					'packages/presentation/src/theme.ts',
-					'packages/views/src/validate.ts',
 				],
 				rules: { 'anti-slop/no-known-value-widening': 'off' },
 			},
@@ -118,6 +116,8 @@ export default defineConfig({
 					'packages/presentation/src/highlight.ts',
 					'packages/views/src/runtime.ts',
 					'packages/views/src/validate.ts',
+					// ESTree literals share a node type across strings and numbers.
+					'packages/views/src/validate-expression.ts',
 				],
 				rules: { 'anti-slop/no-runtime-typeof': 'off' },
 			},
@@ -162,7 +162,6 @@ export default defineConfig({
 					'packages/markdown/src/document.svelte.ts',
 					'packages/ui/src/views.ts',
 					'packages/views/src/link.ts',
-					'packages/views/src/validate.ts',
 				],
 				rules: { 'anti-slop/no-unsafe-dictionary-type': 'off' },
 			},
@@ -191,7 +190,6 @@ export default defineConfig({
 					'packages/ui/src/views.ts',
 					'packages/presentation/src/highlight.ts',
 					'packages/presentation/src/theme.ts',
-					'packages/views/src/validate.ts',
 				],
 				rules: {
 					'anti-slop/require-safety-comment-for-type-assertion':
