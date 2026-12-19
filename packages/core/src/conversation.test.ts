@@ -545,6 +545,28 @@ test('turns list each user message with its applied changes', async () => {
 	]);
 });
 
+test('undo after steering reverts only edits made for the new reply', async () => {
+	const { files, writer } = memory_writer();
+
+	const chat = new Conversation({
+		writer,
+		model: {
+			async reply({ on_change, steer }) {
+				await on_change!({ path: 'a', contents: 'first' });
+				steer!();
+				await on_change!({ path: 'a', contents: 'second' });
+			},
+		},
+	});
+
+	const sent = chat.send('write a');
+	chat.enqueue('update a', [], 'steer');
+	await sent;
+	expect(files.a).toBe('second');
+	await chat.undo();
+	expect(files.a).toBe('first');
+});
+
 test('undo reverts the latest turn with changes, newest first, and tells the model', async () => {
 	const { chat, files } = await worked();
 	expect(await chat.undo()).toEqual({

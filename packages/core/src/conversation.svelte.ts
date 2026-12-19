@@ -13,12 +13,7 @@ import type {
 	WidgetSource,
 } from '@svarness/domain';
 import { last_request } from '@svarness/rules';
-import {
-	revert_all,
-	run_change,
-	type RevertSummary,
-} from './change-run.ts';
-import { run_command } from './command-run.ts';
+import { revert_all, type RevertSummary } from './change-run.ts';
 import {
 	apply_compaction,
 	model_message,
@@ -29,14 +24,12 @@ import {
 } from './compaction.ts';
 import { ComposerShell } from './composer-shell.svelte.ts';
 import type { ConversationOptions } from './conversation-options.ts';
-import { reply_tools } from './extra-tools.ts';
 import { MessageQueue } from './queue.svelte.ts';
-import { record_reply_event } from './reply-telemetry.ts';
+import { reply_ports } from './reply-ports.ts';
 import { SideRequests } from './side-requests.ts';
 import {
 	empty_reply,
 	joined_message,
-	record_round,
 	untouched,
 } from './steering.ts';
 import { Suggestion } from './suggest.svelte.ts';
@@ -45,12 +38,10 @@ import { restore_transcript } from './transcript.ts';
 import { append_report, applied_paths } from './turn-checks.ts';
 import { report_revert } from './turn-outcomes.ts';
 import { build_turns } from './turns.ts';
-import { view_port } from './view-run.ts';
 import {
 	add_reply_widget,
 	checked_source,
 	restart_pins,
-	widget_port,
 } from './widget-port.ts';
 import { Widget } from './widget.svelte.ts';
 
@@ -152,9 +143,7 @@ export class Conversation {
 		replies: ChatMessage[],
 		audio?: TurnAudio,
 	): Promise<boolean | undefined> {
-		const { writer, shell, views, report, extra_tools } =
-			this.#options;
-
+		const { report } = this.#options;
 		const history = sent_messages([...this.messages, user]);
 		const first = this.#append(user, replies);
 		let reply = first;
@@ -167,11 +156,8 @@ export class Conversation {
 			await this.#model.reply({
 				messages: $state.snapshot(history),
 				redirected: replies.length > 1,
-				on_round: (round) => live() && record_round(reply, round),
 				audio,
 				signal,
-				on_event: (event) =>
-					live() && record_reply_event(this, reply, event),
 				steer: () => {
 					if (!live() || signal.aborted) return [];
 					const taken = this.queue.take_steering();
@@ -182,22 +168,7 @@ export class Conversation {
 
 					return [model_message(update)];
 				},
-				context: this.#options.context?.(),
-				hooks: this.#options.hooks?.(),
-				on_change: writer
-					? (request, signal = turn.signal) =>
-							run_change({ writer, reply, request, signal })
-					: undefined,
-				on_command: shell
-					? (request, signal = turn.signal) =>
-							run_command({ runner: shell, reply, request, signal })
-					: undefined,
-				widgets: this.sources.length
-					? widget_port(this, live)
-					: undefined,
-				views: views ? view_port(views, at, live, signal) : undefined,
-				recall: this.#options.recall,
-				extra_tools: reply_tools(extra_tools?.() ?? [], at, live),
+				...reply_ports(this, this.#options, at, live, signal),
 			});
 			signal.throwIfAborted();
 		} catch (error) {
