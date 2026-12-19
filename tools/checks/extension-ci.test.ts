@@ -11,7 +11,6 @@ import { dirname, join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { parse } from 'yaml';
 import { check_installed_host } from './extension-ci.ts';
-import { mixed_changes } from './files.ts';
 
 function sandbox_files() {
 	const dir = mkdtempDisposableSync(join(tmpdir(), 'extension-ci-'));
@@ -24,15 +23,6 @@ function sandbox_files() {
 
 	return { ...dir, put, [Symbol.dispose]: () => dir.remove() };
 }
-
-test('mixed changes request review only across the independent package boundary', () => {
-	const host = 'apps/terminal/src/extensions/user/index.ts';
-	const local = '.svarness/extensions/architecture/index.ts';
-	const feature = 'extensions/feature/index.ts';
-	expect(mixed_changes([host, local])).toBe(false);
-	expect(mixed_changes([feature, local])).toBe(false);
-	expect(mixed_changes([host, feature])).toBe(true);
-});
 
 test('the installed CLI cannot pull in an extension through its dependency tree', () => {
 	using root = sandbox_files();

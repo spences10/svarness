@@ -40,10 +40,11 @@ settings, policy and dependencies. It consumes the published
 `svarness` API, not host source. The host never imports, depends on or
 bundles these packages.
 
-Use `extension-boundaries` for ownership decisions. Keep host and
-extension changes in separate PRs. `pnpm run check:boundaries` fails
-mixed changes (`tools/checks/run.ts`). See `.github/workflows/ci.yml`
-for isolated builds.
+Use `extension-boundaries` for ownership decisions. Keep host API
+changes separate from feature work. The CLI and extensions can be
+versioned and published together (`docs/releases.md`). CI checks
+imports, dependencies and isolated builds
+(`.github/workflows/ci.yml`).
 
 ## Checks
 

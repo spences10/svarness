@@ -1,5 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as v from 'valibot';
 import { inspect_boundaries } from './boundaries.ts';
@@ -11,11 +10,6 @@ import {
 	recorded_drift,
 	type DriftBaseline,
 } from './drift.ts';
-import {
-	extension_package,
-	mixed_changes,
-	mixed_review,
-} from './files.ts';
 import { lowered, type SizeBaseline } from './size.ts';
 
 const path_of = (path: string) =>
@@ -41,35 +35,6 @@ const { issues, source_count, too_long, drift } = inspect_boundaries(
 	root,
 	baseline,
 );
-
-function flag_mixed_changes() {
-	if (!existsSync(path_of('../../.git'))) return;
-	const base = process.env.SVARNESS_REVIEW_BASE || 'HEAD';
-
-	const paths = (args: string[]) =>
-		execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split(
-			'\0',
-		);
-
-	const changed = [
-		...paths([
-			'diff',
-			'--name-only',
-			'--no-renames',
-			'-z',
-			base,
-			'--',
-		]),
-		...paths(['ls-files', '--others', '--exclude-standard', '-z']),
-	];
-
-	if (mixed_changes(changed))
-		issues.push({
-			file: changed.find(extension_package)!,
-			line: 1,
-			message: mixed_review,
-		});
-}
 
 const write_json = (
 	file: string,
@@ -108,7 +73,6 @@ if (process.argv.includes('--lower-sizes')) {
 		`Drift baseline: ${entries(next)} entries, was ${entries(drift_baseline)}.`,
 	);
 } else {
-	flag_mixed_changes();
 	issues.push(...drift_issues(drift, drift_baseline));
 
 	for (const issue of issues) {

@@ -91,18 +91,3 @@ export function boundary_files(root: string) {
 
 	return files.filter(boundary_path);
 }
-
-export const mixed_review =
-	'Host and extension changes must be in separate PRs. See .agents/skills/extension-boundaries/SKILL.md.';
-
-export function mixed_changes(files: readonly string[]) {
-	return (
-		files.some(extension_package) &&
-		files.some(
-			(file) =>
-				!extension_package(file) &&
-				(host_roots.includes(file.split('/')[0]) ||
-					boundary_path(file)),
-		)
-	);
-}
