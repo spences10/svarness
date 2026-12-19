@@ -3,14 +3,13 @@ import type {
 	ObservabilityFailure,
 	ObservabilityOverview,
 	ObservabilityRange,
-	ObservabilityReports,
 	ObservabilitySession,
-	ObservabilitySessions,
 	ObservabilityTool,
 	ObservabilityTotals,
 	SessionsFilter,
 } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
+import { session_key, type Where } from './rows.ts';
 
 const day_ms = 86_400_000;
 const slowest_count = 5;
@@ -84,18 +83,20 @@ function tool_stats(rows: readonly ToolRow[]): ObservabilityTool[] {
 	});
 }
 
+const event_totals = `
+	coalesce(sum(type = 'tool_end'), 0) AS tool_calls,
+	coalesce(sum(type = 'tool_end' AND is_error = 1), 0) AS tool_errors,
+	coalesce(sum(input_tokens), 0) AS input_tokens,
+	coalesce(sum(output_tokens), 0) AS output_tokens,
+	coalesce(sum(cost_usd), 0) AS cost_usd`;
+
 const session_columns = `
 	session_id, workspace,
 	(SELECT request.model FROM events request
 	 WHERE request.session_id = events.session_id AND request.workspace = events.workspace
 	 AND request.model IS NOT NULL AND ${in_range('request.ts')}
 	 ORDER BY request.id DESC LIMIT 1) AS model,
-	count(DISTINCT CASE WHEN type NOT IN ('check', 'revert') THEN turn_id END) AS turns,
-	coalesce(sum(type = 'tool_end'), 0) AS tool_calls,
-	coalesce(sum(type = 'tool_end' AND is_error = 1), 0) AS tool_errors,
-	coalesce(sum(input_tokens), 0) AS input_tokens,
-	coalesce(sum(output_tokens), 0) AS output_tokens,
-	coalesce(sum(cost_usd), 0) AS cost_usd,
+	${event_totals},
 	min(ts) AS first_at,
 	max(ts) AS last_at`;
 
@@ -129,21 +130,43 @@ function failures(db: Database, range: ObservabilityRange) {
 		.all(bounds(range));
 }
 
+function turn_counts(db: Database, range: ObservabilityRange) {
+	const rows = db
+		.prepare<Where & { day: number; turns: number }, Params>(
+			`SELECT workspace, session_id,
+				CAST((ended_at + $offset) / ${day_ms} AS INTEGER) AS day, count(*) AS turns
+			FROM turn_spans WHERE ${in_range('ended_at')} GROUP BY workspace, session_id, day`,
+		)
+		.all({ ...bounds(range), $offset: range.offset_ms ?? 0 });
+
+	const by_day = new Map<number, number>();
+	const by_session = new Map<string, number>();
+	let total = 0;
+
+	for (const row of rows) {
+		const key = session_key(row);
+		by_session.set(key, (by_session.get(key) ?? 0) + row.turns);
+		by_day.set(row.day, (by_day.get(row.day) ?? 0) + row.turns);
+		total += row.turns;
+	}
+
+	return { by_day, by_session, total };
+}
+
 function totals(
 	db: Database,
 	range: ObservabilityRange,
+	turns: number,
 ): ObservabilityTotals {
 	const row = db
-		.prepare<Omit<ObservabilityTotals, 'error_rate'>, Params>(
+		.prepare<
+			Omit<ObservabilityTotals, 'turns' | 'error_rate'>,
+			Params
+		>(
 			`SELECT
-				coalesce(sum(cost_usd), 0) AS cost_usd,
+				${event_totals},
 				count(DISTINCT session_id) AS sessions,
-				count(DISTINCT CASE WHEN type NOT IN ('check', 'revert') THEN turn_id END) AS turns,
 				coalesce(sum(type = 'request'), 0) AS requests,
-				coalesce(sum(type = 'tool_end'), 0) AS tool_calls,
-				coalesce(sum(type = 'tool_end' AND is_error = 1), 0) AS tool_errors,
-				coalesce(sum(input_tokens), 0) AS input_tokens,
-				coalesce(sum(output_tokens), 0) AS output_tokens,
 				coalesce(sum(cache_read_tokens), 0) AS cache_read_tokens
 			FROM events WHERE ${in_range('ts')}`,
 		)
@@ -151,6 +174,7 @@ function totals(
 
 	return {
 		...row,
+		turns,
 		error_rate: row.tool_calls ? row.tool_errors / row.tool_calls : 0,
 	};
 }
@@ -176,55 +200,33 @@ function latency(db: Database, range: ObservabilityRange) {
 function days(
 	db: Database,
 	range: ObservabilityRange,
+	turns: Map<number, number>,
 ): ObservabilityDay[] {
-	const params = {
-		...bounds(range),
-		$offset: range.offset_ms ?? 0,
-	};
-
-	const by_day = new Map<number, ObservabilityDay>();
-
-	const entry = (day: number) => {
-		const found = by_day.get(day) ?? {
-			day: day_name(day),
-			cost_usd: 0,
-			turns: 0,
-		};
-
-		by_day.set(day, found);
-
-		return found;
-	};
-
-	const cost = db
-		.prepare<{ day: number; cost_usd: number }, Params>(
-			`SELECT CAST((ts + $offset) / ${day_ms} AS INTEGER) AS day, sum(cost_usd) AS cost_usd
+	const rows = db
+		.prepare<{ day: number; cost: number }, Params>(
+			`SELECT CAST((ts + $offset) / ${day_ms} AS INTEGER) AS day, sum(cost_usd) AS cost
 			FROM events WHERE cost_usd IS NOT NULL AND ${in_range('ts')} GROUP BY day`,
 		)
-		.all(params);
+		.all({ ...bounds(range), $offset: range.offset_ms ?? 0 });
 
-	for (const r of cost) entry(r.day).cost_usd = r.cost_usd;
+	const costs = new Map(rows.map(({ day, cost }) => [day, cost]));
 
-	const turns = db
-		.prepare<{ day: number; turns: number }, Params>(
-			`SELECT CAST((ended_at + $offset) / ${day_ms} AS INTEGER) AS day, count(*) AS turns
-			FROM turn_spans WHERE ${in_range('ended_at')} GROUP BY day`,
-		)
-		.all(params);
-
-	for (const r of turns) entry(r.day).turns = r.turns;
-
-	return [...by_day]
-		.sort(([a], [b]) => a - b)
-		.map(([, value]) => value);
+	return [...new Set([...costs.keys(), ...turns.keys()])]
+		.sort((a, b) => a - b)
+		.map((day) => ({
+			day: day_name(day),
+			cost_usd: costs.get(day) ?? 0,
+			turns: turns.get(day) ?? 0,
+		}));
 }
 
 type SessionQuery = Pick<SessionsFilter, 'workspace' | 'limit'>;
 
-function sessions(
+function session_rows(
 	db: Database,
 	range: ObservabilityRange,
 	filter: SessionQuery = {},
+	turns = turn_counts(db, range).by_session,
 ) {
 	let where = in_range('ts');
 	const params: Params = bounds(range);
@@ -239,55 +241,54 @@ function sessions(
 		Math.floor(filter.limit ?? default_session_limit),
 	);
 
-	const rows = db
-		.prepare<ObservabilitySession, Params>(
+	return db
+		.prepare<Omit<ObservabilitySession, 'turns'>, Params>(
 			`SELECT ${session_columns} FROM events WHERE ${where}
 			GROUP BY workspace, session_id ORDER BY last_at DESC LIMIT ${limit}`,
 		)
-		.all(params);
-
-	const workspaces = db
-		.prepare<{ workspace: string }, Params>(
-			`SELECT DISTINCT workspace FROM events WHERE ${in_range('ts')} ORDER BY workspace`,
-		)
-		.all(bounds(range))
-		.map((r) => r.workspace);
-
-	return { sessions: rows, workspaces };
+		.all(params)
+		.map((row) => ({
+			...row,
+			turns: turns.get(session_key(row)) ?? 0,
+		}));
 }
 
 function overview(
 	db: Database,
 	range: ObservabilityRange,
 ): ObservabilityOverview {
+	const turns = turn_counts(db, range);
+
 	return {
-		totals: totals(db, range),
+		totals: totals(db, range, turns.total),
 		latency: latency(db, range),
-		days: days(db, range),
+		days: days(db, range, turns.by_day),
 		slowest_tools: tools(db, range).slice(0, slowest_count),
-		recent_sessions: sessions(db, range, {
-			limit: recent_session_count,
-		}).sessions,
+		recent_sessions: session_rows(
+			db,
+			range,
+			{ limit: recent_session_count },
+			turns.by_session,
+		),
 	};
 }
 
-export function observability_queries(db: Database): Pick<
-	ObservabilityReports,
-	'overview' | 'tools'
-> & {
-	sessions(
-		range: ObservabilityRange,
-		filter?: SessionQuery,
-	): ObservabilitySessions;
-	failures(range: ObservabilityRange): ObservabilityFailure[];
-} {
+export function observability_queries(db: Database) {
 	return {
-		overview: (range) => overview(db, range),
-		sessions: (range, filter) => sessions(db, range, filter),
-		tools: (range) => ({
+		overview: (range: ObservabilityRange) => overview(db, range),
+		sessions: (range: ObservabilityRange, filter?: SessionQuery) => ({
+			sessions: session_rows(db, range, filter),
+			workspaces: db
+				.prepare<{ workspace: string }, Params>(
+					`SELECT DISTINCT workspace FROM events WHERE ${in_range('ts')} ORDER BY workspace`,
+				)
+				.all(bounds(range))
+				.map((r) => r.workspace),
+		}),
+		tools: (range: ObservabilityRange) => ({
 			tools: tools(db, range),
 			failures: failures(db, range),
 		}),
-		failures: (range) => failures(db, range),
+		failures: (range: ObservabilityRange) => failures(db, range),
 	};
 }

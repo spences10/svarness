@@ -110,6 +110,31 @@ test('overview buckets cost and turns per day, in the range offset', () => {
 	]);
 });
 
+test('a turn across midnight counts only when its last tool ends', () => {
+	const store = open();
+	const where = { workspace: '/w', session_id: 's' };
+	const midnight = base + 12 * hour;
+	store.record(where, 0, request(midnight - 100, 1000, 0.5));
+	store.record(where, 0, tool('read', midnight, 100));
+	store.end_turn();
+
+	for (const [range, turns] of [
+		[{ from: base, to: midnight }, 0],
+		[{ from: midnight, to: base + day }, 1],
+	] as const) {
+		const report = store.overview(range);
+		expect(report.totals.turns).toBe(turns);
+		expect(report.days).toMatchObject([{ turns }]);
+		expect(report.recent_sessions).toMatchObject([{ turns }]);
+		expect(store.sessions(range).sessions).toMatchObject([{ turns }]);
+	}
+
+	expect(store.overview(everything).days).toEqual([
+		{ day: '2026-01-10', cost_usd: 0.5, turns: 0 },
+		{ day: '2026-01-11', cost_usd: 0, turns: 1 },
+	]);
+});
+
 test('overview lists the tools that took longest in total and recent sessions first', () => {
 	const { slowest_tools, recent_sessions } =
 		seeded().overview(everything);

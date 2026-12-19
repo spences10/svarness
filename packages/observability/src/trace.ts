@@ -46,22 +46,55 @@ const columns = `id, workspace, turn_id, turn_ordinal, ts, type, provider, model
 	CASE WHEN type = 'request' AND json_valid(payload_json) THEN json_extract(payload_json, '$.response_model') END AS response_model,
 	CASE WHEN type = 'revert' AND json_valid(payload_json) THEN json_extract(payload_json, '$.kind') END AS revert_kind`;
 
-function request_span(row: Row): TraceSpan {
-	return {
-		id: row.id,
-		kind: 'request',
-		name:
-			v.is(v.string(), row.response_model) &&
-			row.response_model &&
-			row.response_model !== row.model
-				? `${row.model ?? 'model'} → ${row.response_model}`
-				: (row.model ?? 'model'),
-		started_at: row.ts - (row.duration_ms ?? 0),
-		ended_at: row.ts,
+type AgentLinks = (call: string | null) => readonly string[];
+
+const started_at = (row: Row) => row.ts - (row.duration_ms ?? 0);
+
+function span_from_rows(
+	first: Row,
+	row = first,
+	children?: AgentLinks,
+): TraceSpan {
+	const shared = {
+		id: first.id,
+		started_at: started_at(row),
+		ended_at: row.type === 'tool_start' ? null : row.ts,
 		duration_ms: row.duration_ms,
 		failed: row.is_error === 1,
 		error_text: row.error_text,
-		exit_code: null,
+		exit_code: row.exit_code,
+		child_sessions: [],
+	};
+
+	if (row.type === 'check')
+		return {
+			...shared,
+			...no_request,
+			kind: 'check',
+			name: 'check',
+			...(row.is_error === null && { interrupted: true }),
+		};
+
+	if (row.type !== 'request')
+		return {
+			...shared,
+			...no_request,
+			kind: 'tool',
+			name: row.tool_name ?? 'tool',
+			...(first.parent_id && { parent_id: first.parent_id }),
+			child_sessions: children?.(row.call_id) ?? [],
+		};
+
+	const model = row.model ?? 'model';
+	const response = row.response_model;
+
+	return {
+		...shared,
+		kind: 'request',
+		name:
+			v.is(v.string(), response) && response && response !== row.model
+				? `${model} → ${response}`
+				: model,
 		provider: row.provider,
 		model: row.model,
 		...(row.error_text === 'Request stopped.' && {
@@ -75,63 +108,29 @@ function request_span(row: Row): TraceSpan {
 		cache_read_tokens: row.cache_read_tokens,
 		cache_write_tokens: row.cache_write_tokens,
 		cost_usd: row.cost_usd,
-		child_sessions: [],
 	};
 }
 
-function check_span(row: Row): TraceSpan {
+function event_times(rows: readonly Row[]) {
 	return {
-		id: row.id,
-		kind: 'check',
-		name: 'check',
-		...(row.is_error === null && { interrupted: true }),
-		started_at: row.ts - (row.duration_ms ?? 0),
-		ended_at: row.ts,
-		duration_ms: row.duration_ms,
-		failed: row.is_error === 1,
-		error_text: row.error_text,
-		exit_code: row.exit_code,
-		...no_request,
-		child_sessions: [],
+		started_at: Math.min(...rows.map(started_at)),
+		ended_at: Math.max(...rows.map((r) => r.ts)),
 	};
 }
-
-function tool_span(
-	start: Row | undefined,
-	end: Row | undefined,
-	children?: AgentLinks,
-): TraceSpan {
-	const row = end ?? start;
-
-	if (!row) throw new Error('A tool span needs a row.');
-
-	return {
-		id: start?.id ?? row.id,
-		...(start?.parent_id && { parent_id: start.parent_id }),
-		kind: 'tool',
-		name: row.tool_name ?? 'tool',
-		started_at: end ? end.ts - (end.duration_ms ?? 0) : row.ts,
-		ended_at: end?.ts ?? null,
-		duration_ms: end?.duration_ms ?? null,
-		failed: end?.is_error === 1,
-		error_text: end?.error_text ?? null,
-		exit_code: end?.exit_code ?? null,
-		...no_request,
-		child_sessions: children?.(row.call_id) ?? [],
-	};
-}
-
-type AgentLinks = (call: string | null) => readonly string[];
 
 function run_of(
 	turn_id: string,
 	rows: readonly Row[],
 	children?: AgentLinks,
 ): TraceRun {
+	const work = rows.filter(
+		(r) => r.type !== 'check' && r.type !== 'revert',
+	);
+
 	const starts = new Set<string>();
 	const ends = new Map<string, Row>();
 
-	for (const row of rows)
+	for (const row of work)
 		if (row.call_id && row.type === 'tool_start')
 			starts.add(row.call_id);
 		else if (row.call_id && row.type === 'tool_end')
@@ -140,44 +139,42 @@ function run_of(
 	const spans: TraceSpan[] = [];
 
 	for (const row of rows) {
-		if (row.type === 'request') spans.push(request_span(row));
-		else if (row.type === 'check') spans.push(check_span(row));
-		else if (row.type === 'tool_start' && row.call_id)
-			spans.push(tool_span(row, ends.get(row.call_id), children));
-		else if (
-			row.type === 'tool_end' &&
-			!(row.call_id && starts.has(row.call_id))
-		)
-			spans.push(tool_span(undefined, row, children));
+		const { type, call_id } = row;
+
+		if (type === 'tool_start') {
+			if (call_id)
+				spans.push(span_from_rows(row, ends.get(call_id), children));
+		} else if (type === 'tool_end') {
+			if (!call_id || !starts.has(call_id))
+				spans.push(span_from_rows(row, row, children));
+		} else if (type !== 'revert') spans.push(span_from_rows(row));
 	}
 
 	spans.sort((a, b) => a.started_at - b.started_at || a.id - b.id);
 
-	let input_tokens = 0;
-	let output_tokens = 0;
-	let cost_usd = 0;
+	const totals = { input_tokens: 0, output_tokens: 0, cost_usd: 0 };
 
 	for (const span of spans) {
-		input_tokens += span.input_tokens ?? 0;
-		output_tokens += span.output_tokens ?? 0;
-		cost_usd += span.cost_usd ?? 0;
+		totals.input_tokens += span.input_tokens ?? 0;
+		totals.output_tokens += span.output_tokens ?? 0;
+		totals.cost_usd += span.cost_usd ?? 0;
 	}
+
+	// A capped trace can retain a check without its turn's work.
+	const timed = work.length
+		? work
+		: rows.filter((r) => r.type === 'check');
 
 	return {
 		turn_id,
-		started_at: Math.min(...spans.map((s) => s.started_at)),
-		ended_at: Math.max(
-			...spans.map((s) => s.ended_at ?? s.started_at),
-		),
+		...event_times(timed),
 		spans,
 		requests: spans.filter((s) => s.kind === 'request').length,
 		tools: spans.filter((s) => s.kind === 'tool').length,
 		failures: spans.filter((s) => s.failed).length,
 		reverted:
 			rows.findLast((r) => r.type === 'revert')?.revert_kind ?? null,
-		input_tokens,
-		output_tokens,
-		cost_usd,
+		...totals,
 	};
 }
 
@@ -196,14 +193,7 @@ export function session_trace(
 
 	const capped = newest.length > limit;
 	const rows = newest.slice(0, limit).reverse();
-	const by_run = new Map<string, Row[]>();
-
-	for (const row of rows) {
-		const held = by_run.get(row.turn_id) ?? [];
-		held.push(row);
-		by_run.set(row.turn_id, held);
-	}
-
+	const by_run = Map.groupBy(rows, (row) => row.turn_id);
 	const by_prompt = new Map<number, TraceRun[]>();
 	const workspace = rows.at(-1)?.workspace ?? null;
 	const children = workspace ? agents?.(workspace) : undefined;
@@ -225,16 +215,14 @@ export function session_trace(
 		.sort((a, b) => a.ordinal - b.ordinal);
 
 	const runs = prompts.flatMap((p) => p.runs);
+	const timed = rows.filter((row) => row.type !== 'revert');
 
 	return {
 		session_id,
 		workspace,
-		started_at: runs.length
-			? Math.min(...runs.map((r) => r.started_at))
-			: null,
-		ended_at: runs.length
-			? Math.max(...runs.map((r) => r.ended_at))
-			: null,
+		...(timed.length
+			? event_times(timed)
+			: { started_at: null, ended_at: null }),
 		prompts,
 		events: rows.map((row) => ({
 			id: row.id,
@@ -306,17 +294,6 @@ function paired_rows(db: Database, session: string, row: DetailRow) {
 	return start ? [row, partner] : [partner, row];
 }
 
-function detail_span(row: Row, end: Row) {
-	if (row.type === 'request') return request_span(row);
-
-	if (row.type === 'check') return check_span(row);
-
-	return tool_span(
-		row.type === 'tool_start' ? row : undefined,
-		end.type === 'tool_end' ? end : undefined,
-	);
-}
-
 export function span_detail(
 	db: Database,
 	session_id: string,
@@ -333,7 +310,7 @@ export function span_detail(
 	const stored = parsed.success ? parsed.output : {};
 
 	return {
-		...detail_span(rows[0], rows.at(-1)!),
+		...span_from_rows(rows[0], rows.at(-1)),
 		id,
 		workspace: row.workspace,
 		events,

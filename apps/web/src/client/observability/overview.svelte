@@ -12,6 +12,7 @@
 		percent_text,
 		tokens_text,
 	} from '@svarness/presentation';
+	import { is_overview_empty } from '@svarness/rules';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import ToolChart from '../primitives/tool-chart.svelte';
 	import DayBars from './day-bars.svelte';
@@ -67,7 +68,7 @@
 	]);
 </script>
 
-{#if !t.sessions}
+{#if is_overview_empty(t)}
 	<p class="muted">{observability_empty}</p>
 {:else}
 	<StatTiles label="Totals" {stats} />

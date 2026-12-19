@@ -5,6 +5,7 @@
 	import { pin_column_text_width } from '@svarness/app/widgets/pins';
 	import { get_primitives } from '@svarness/ui';
 	import {
+		trace_extent,
 		trace_title_text,
 		trace_unavailable_text,
 		type Theme,
@@ -69,13 +70,14 @@
 		<Text fg={theme.muted} content="Ctrl+X ×" onclick={onclose} />
 	</Box>
 	{#if run}
+		{@const extent = trace_extent([run])}
 		{#each run.spans.slice(-rows) as span (span.id)}
 			<Waterfall
 				{span}
 				{theme}
 				{width}
-				from={run.started_at}
-				to={run.ended_at}
+				from={extent.from}
+				to={extent.to}
 				last={span === run.spans.at(-1)}
 				onclick={onopen}
 			/>

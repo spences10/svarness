@@ -14,6 +14,7 @@ export { image_mime } from './images.ts';
 
 export {
 	is_observability_range,
+	is_overview_empty,
 	observability_range,
 } from './observability-range.ts';
 

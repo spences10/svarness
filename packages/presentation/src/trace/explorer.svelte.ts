@@ -5,7 +5,7 @@ import type {
 } from '@svarness/domain';
 import { SvelteMap } from 'svelte/reactivity';
 import { plain_log } from '../ansi-spans.ts';
-import { trace_run_status } from './activity.ts';
+import { trace_extent, trace_run_status } from './activity.ts';
 import { failure_after } from './format.ts';
 
 export const trace_orders = ['time', 'duration', 'cost'] as const;
@@ -108,8 +108,7 @@ export class TraceExplorer {
 					ordinal: prompt.ordinal,
 					runs,
 					count: prompt.runs.length,
-					from: Math.min(...prompt.runs.map((run) => run.started_at)),
-					to: Math.max(...prompt.runs.map((run) => run.ended_at)),
+					...trace_extent(prompt.runs),
 				},
 			];
 		});

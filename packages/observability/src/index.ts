@@ -11,6 +11,7 @@ import { event_count, pruner } from './retention.ts';
 import {
 	label_writer,
 	row_writer,
+	session_key,
 	type LoggedEvent,
 	type Where,
 } from './rows.ts';
@@ -135,13 +136,10 @@ function active_runs() {
 		{ ordinal: number; id: string; sequence: number }
 	>();
 
-	const key = (where: Where) =>
-		`${where.workspace}\0${where.session_id}`;
-
 	return {
-		current: (where: Where) => turns.get(key(where))?.id,
+		current: (where: Where) => turns.get(session_key(where))?.id,
 		next(where: Where, ordinal: number) {
-			const session = key(where);
+			const session = session_key(where);
 			let turn = turns.get(session);
 
 			if (turn?.ordinal !== ordinal) {
@@ -156,7 +154,7 @@ function active_runs() {
 			};
 		},
 		end(where?: Where) {
-			if (where) turns.delete(key(where));
+			if (where) turns.delete(session_key(where));
 			else turns.clear();
 		},
 	};
