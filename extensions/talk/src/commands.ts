@@ -66,5 +66,5 @@ export default function register_talk(api: HarnessApi) {
 	});
 	api.on('key', (event, ctx) => input.key(event, ctx));
 	api.on('blur', () => input.cancel());
-	api.on_dispose(() => input.cancel());
+	api.on('dispose', () => input.cancel());
 }
