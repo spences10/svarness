@@ -186,10 +186,8 @@ test('grouped preferences inherit only the registering provider’s legacy value
 		const values: string[] = [];
 		await found.register(
 			(api) => {
-				expect(api.settings_groups).toBe(true);
-
 				if (owner)
-					api.register_agents(() => ({
+					api.provide('agents', () => ({
 						tool_names: [],
 						create() {
 							throw new Error('Unexpected team');

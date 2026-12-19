@@ -20,9 +20,9 @@ const entry: ExtensionSandboxProvider = {
 };
 
 async function reader(registry: UserExtensions) {
-	let read!: HarnessApi['sandbox_providers'];
+	let read!: () => readonly ExtensionSandboxProvider[];
 	await registry.register((api) => {
-		read = () => api.sandbox_providers();
+		read = () => api.provided('sandbox.provider');
 	}, 'reader');
 
 	return read;
@@ -41,8 +41,8 @@ test('invalid or duplicate sandbox providers reject the entire file', async () =
 	])
 		await expect(
 			registry.register((api) => {
-				api.register_sandbox_provider(entry);
-				api.register_sandbox_provider({ ...entry, id });
+				api.provide('sandbox.provider', entry);
+				api.provide('sandbox.provider', { ...entry, id });
 			}),
 		).rejects.toThrow();
 
@@ -54,7 +54,7 @@ test('invalid or duplicate sandbox providers reject the entire file', async () =
 		await expect(
 			registry.register((api) => {
 				// SAFETY: exercise validation of malformed JavaScript extension input.
-				api.register_sandbox_provider({
+				api.provide('sandbox.provider', {
 					...entry,
 					...invalid,
 				} as typeof entry);
@@ -70,14 +70,14 @@ test('provider discovery follows publication and unload', async () => {
 	const candidate = { ...entry };
 
 	await registry.register((api) => {
-		api.register_sandbox_provider(candidate);
+		api.provide('sandbox.provider', candidate);
 		expect(read()).toEqual([]);
 	}, 'first');
 	candidate.id = 'changed';
 	expect(read().map((p) => p.id)).toEqual([entry.id]);
 
 	const second = registry.register((api) => {
-		api.register_sandbox_provider({ ...entry, label: 'Second' });
+		api.provide('sandbox.provider', { ...entry, label: 'Second' });
 	}, 'second');
 
 	await second;

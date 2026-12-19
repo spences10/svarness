@@ -91,7 +91,7 @@ test('a slash command reads frozen session totals, including agents and side cos
 	});
 
 	await slot.found.register((api) => {
-		api.register_sandbox_manager(() => ({
+		api.provide('sandbox', () => ({
 			workspaces: {
 				providers: () => [],
 				text: () => '',

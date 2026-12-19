@@ -390,7 +390,7 @@ test.each([
 		expect(settings_rows(settings, undefined, 'sandbox')).toEqual([]);
 		await found.register((api) => {
 			expect(api.interactive).toBe(!print);
-			api.register_sandbox_manager((host) => {
+			api.provide('sandbox', (host) => {
 				expect(host.settings()).toMatchObject({
 					probe: 'off',
 					images: 'local=dev',

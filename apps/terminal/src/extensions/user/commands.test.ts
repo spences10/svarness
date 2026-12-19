@@ -54,7 +54,7 @@ test('commands, hooks and settings publish together, reserving every built-in na
 	for (const name of [...commands.map((c) => c.id), hello.name]) {
 		await expect(
 			slot.found.register((api) => {
-				api.on_dispose(() => released++);
+				api.on('dispose', () => released++);
 				api.on('tool_call', () => ({ block: true }));
 				api.register_setting(mode);
 				api.register_command(hello);
@@ -178,10 +178,10 @@ test('stopping a turn removes a queued question; unload aborts a visible questio
 		api.on('tool_call', async (_, { ui }) => {
 			if (!(await ui.confirm('Continue?'))) return { block: true };
 		});
-		api.on_dispose(() => {
+		api.on('dispose', () => {
 			throw new Error('broken cleanup');
 		});
-		api.on_dispose(() => released++);
+		api.on('dispose', () => released++);
 	});
 	const input = run('hello', '');
 	const turn = new AbortController();
@@ -209,7 +209,7 @@ test('unloading while setup is pending releases it immediately and never publish
 	let released = 0;
 
 	const ready = slot.found.register((api) => {
-		api.on_dispose(() => released++);
+		api.on('dispose', () => released++);
 		api.register_command(hello);
 
 		return setup.promise;

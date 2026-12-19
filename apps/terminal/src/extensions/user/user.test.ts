@@ -350,7 +350,7 @@ test('an edit check uses the same workspace and releases its temporary resources
 	write(
 		path,
 		`import { writeFileSync } from 'node:fs';
-		export default api => api.on_dispose(() => writeFileSync(api.cwd + '/probe', api.config_dir));`,
+		export default api => api.on('dispose', () => writeFileSync(api.cwd + '/probe', api.config_dir));`,
 	);
 	await slot.hooks.after!(
 		{ name: 'edit_file', input: { path } },

@@ -465,7 +465,7 @@ test('a late setup rechecks names before publishing, then cannot change live too
 
 	const pending = registry.register(async (api) => {
 		stale = api;
-		api.on_dispose(() => released++);
+		api.on('dispose', () => released++);
 		api.register_tools([offered('clash')]);
 		api.request_trust('Read local tools.');
 		await wait.promise;
