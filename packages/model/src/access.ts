@@ -7,6 +7,7 @@ import {
 	type AuthInteraction,
 	type AuthType,
 	type Context,
+	type CredentialStore,
 	type Model,
 	type Models,
 	type ModelThinkingLevel,
@@ -141,30 +142,11 @@ function model_streams(runtime: Models, settle: () => Promise<void>) {
 	};
 }
 
-export type ModelAccess = Awaited<
-	ReturnType<typeof open_model_access>
->;
-
-export async function open_model_access({
-	auth_path = default_auth_path(),
-}: {
-	auth_path?: string;
-} = {}) {
-	let auth_error: string | undefined;
-	let file: ReturnType<typeof file_credentials> | undefined;
-
-	try {
-		file = file_credentials(auth_path);
-	} catch (error) {
-		auth_error =
-			error instanceof AuthFileError
-				? error.message
-				: `Cannot prepare ${auth_path}.`;
-	}
-
-	const credentials = file?.store ?? new InMemoryCredentialStore();
-	const runtime = builtinModels({ credentials });
-
+function provider_access(
+	runtime: Models,
+	credentials: CredentialStore,
+	auth_error: string | undefined,
+) {
 	const usable = (p: Provider) =>
 		p.getModels().length > 0 && !!(p.auth.apiKey || p.auth.oauth);
 
@@ -196,8 +178,6 @@ export async function open_model_access({
 	}
 
 	return {
-		auth_path,
-		auth_error,
 		providers(): ProviderInfo[] {
 			return runtime
 				.getProviders()
@@ -210,14 +190,6 @@ export async function open_model_access({
 		},
 		provider_name(id: string) {
 			return runtime.getProvider(id)?.name ?? id;
-		},
-		models(provider: string): ModelInfo[] {
-			return runtime.getModels(provider).map(model_info);
-		},
-		model(provider: string, id: string): ModelInfo | undefined {
-			const model = runtime.getModel(provider, id);
-
-			return model && model_info(model);
 		},
 		source: (id: string) => source(id),
 		async configured(): Promise<CredentialSource[]> {
@@ -255,6 +227,46 @@ export async function open_model_access({
 			writable();
 			await runtime.logout(provider);
 		},
+	};
+}
+
+export type ModelAccess = Awaited<
+	ReturnType<typeof open_model_access>
+>;
+
+export async function open_model_access({
+	auth_path = default_auth_path(),
+}: {
+	auth_path?: string;
+} = {}) {
+	let auth_error: string | undefined;
+	let file: ReturnType<typeof file_credentials> | undefined;
+
+	try {
+		file = file_credentials(auth_path);
+	} catch (error) {
+		auth_error =
+			error instanceof AuthFileError
+				? error.message
+				: `Cannot prepare ${auth_path}.`;
+	}
+
+	const credentials = file?.store ?? new InMemoryCredentialStore();
+	const runtime = builtinModels({ credentials });
+	const providers = provider_access(runtime, credentials, auth_error);
+
+	return {
+		auth_path,
+		auth_error,
+		...providers,
+		models(provider: string): ModelInfo[] {
+			return runtime.getModels(provider).map(model_info);
+		},
+		model(provider: string, id: string): ModelInfo | undefined {
+			const model = runtime.getModel(provider, id);
+
+			return model && model_info(model);
+		},
 		async resolve(selection: Selection) {
 			const provider =
 				selection.provider || (await this.configured())[0]?.provider;
@@ -265,7 +277,7 @@ export async function open_model_access({
 				);
 			const name = this.provider_name(provider);
 
-			if (!(await source(provider)))
+			if (!(await providers.source(provider)))
 				throw new ConfigurationError(
 					`No credentials for ${name}. Use /login or set its API key environment variable.`,
 				);
