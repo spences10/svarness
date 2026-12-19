@@ -8,16 +8,19 @@ description: The settings panel, its fields and the theme selector.
 F2 or `/settings` opens the panel. Rows sit under section headings:
 Model, Trust and permissions, Turns and queue, Context and compaction,
 Requests and caching, Data and retention, Appearance and
-[Extensions](#extensions). Up / Down move, Left / Right change a
-choice, Enter edits text, Esc closes. The sections start folded, and
-one is open at a time: on a heading, Enter or Left / Right folds or
-unfolds its section, unfolding one folds the one that was open, and
-PageUp / PageDown jump to the previous or next heading; a click on a
-heading folds it too. The rows of a section come and go a row at a
-time. The open section stays open until the app exits. Typing filters
-rows by label across folded sections and extension groups, without
-headings (Space types a space; Esc clears the filter first). Choices
-save immediately. Fields:
+[Extensions](#extensions). Folded headings show a short description.
+On narrow screens it appears below the selected heading. Help appears
+below the selected setting, with commands, environment variables and
+paths in the theme's syntax colours. Up / Down move, Left / Right
+change a choice, Enter edits text, Esc closes. The sections start
+folded, and one is open at a time: on a heading, Enter or Left / Right
+folds or unfolds its section, unfolding one folds the one that was
+open, and PageUp / PageDown jump to the previous or next heading; a
+click on a heading folds it too. The rows of a section come and go a
+row at a time. The open section stays open until the app exits. Typing
+filters rows by label across folded sections and extension groups,
+without headings (Space types a space; Esc clears the filter first).
+Choices save immediately. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -125,9 +128,9 @@ not raise the provider's limit.
 | Title spinner | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation | ◔ ◑ ◕    | The tab title's glyph while working                                                                                                 |
 | Spinner speed | 250ms, 500ms, 1s                   | 1s       | Time per spinner frame                                                                                                              |
 
-Reduce motion makes settings sections, file previews and transcript
-rows open and close immediately. It keeps the splash still and shows
-`●` while working. Off restores the individual choices.
+Reduce motion makes settings sections, inline help, file previews and
+transcript rows open and close immediately. It keeps the splash still
+and shows `●` while working. Off restores the individual choices.
 
 Request timeout, Request retries, Max reply length and HTTP proxy
 apply to every model request: replies, agents' replies, suggestions,

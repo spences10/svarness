@@ -41,6 +41,67 @@ export function opening_rows(
 			: total();
 }
 
+type Detail = { key: string; size: number };
+
+// Move inline detail between keyed rows without snapping the old row shut.
+export function reveal_selection(
+	selected: () => string | undefined,
+	height: () => number,
+) {
+	const primitives = get_primitives();
+
+	const target = $derived.by(() => {
+		const key = selected();
+		const size = height();
+
+		return key && size ? [{ key, size }] : [];
+	});
+
+	const steps = (from: Detail[], to: Detail[]) =>
+		Math.max(1, ...from.map((row) => row.size), to[0]?.size ?? 0);
+
+	const duration = (from: Detail[], to: Detail[]) =>
+		row_duration(steps(from, to));
+
+	const rows = Tween.of(() => target, {
+		get duration() {
+			return primitives.reduced_motion() ? 0 : duration;
+		},
+		interpolate(from, to) {
+			const next = to[0];
+			const count = steps(from, to);
+			const leaving = from.filter((row) => row.key !== next?.key);
+
+			const start =
+				from.find((row) => row.key === next?.key)?.size ?? 0;
+
+			return (t) => {
+				// Advance both heights on the same whole-row ticks to avoid a one-line bounce.
+				const progress = Math.round(t * count) / count;
+
+				const visible = leaving.map(({ key, size }) => ({
+					key,
+					size: Math.round(size * (1 - progress)),
+				}));
+
+				if (next)
+					visible.push({
+						key: next.key,
+						size: Math.round(start + (next.size - start) * progress),
+					});
+
+				return visible.filter((row) => row.size);
+			};
+		},
+	});
+
+	return (key: string) =>
+		Math.max(
+			!rows.current.length && target[0]?.key === key ? 1 : 0,
+			rows.current.find((row) => row.key === key)?.size ?? 0,
+		);
+}
+
 export function reveal_rows(
 	open: () => boolean,
 	total: () => number,

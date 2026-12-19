@@ -1,4 +1,5 @@
 import type { ExtensionToggle } from '@svarness/domain/harness-api';
+import { path_language, type Segment } from '@svarness/presentation';
 import type { ExtensionRow } from './extension-choices.svelte.ts';
 import type { SettingsGroup } from './extension-settings.svelte.ts';
 import {
@@ -11,7 +12,6 @@ import {
 	type Field,
 	type Settings,
 } from './settings.svelte.ts';
-import { row_hint } from './storage-fields.ts';
 
 const default_row = {
 	kind: 'action',
@@ -56,27 +56,75 @@ function is_extension(row: SettingsRow) {
 export type SettingsSection = string | undefined;
 
 const sections = [...settings_sections, extensions_section];
+const child_indent = 4;
 
 const widest_label = Math.max(
-	...fields.map((f) => f.label.length),
-	...settings_sections.map((s) => s.title.length + 2),
+	...fields.map((f) => f.label.length + child_indent),
+	...sections.map((s) => s.title.length + 2),
 );
 
-export function longest_settings_hint(settings: Settings) {
-	const rows = [
-		...fields,
-		...settings.extensions.groups.values(),
-		...settings_sections,
-		extensions_section,
-	];
+const widest_summary = Math.max(
+	...sections.map((s) => s.hint.length),
+);
 
-	return Math.max(
-		...rows.map((f) => row_hint(f, settings.database).length),
-	);
+export function settings_layout(room: number) {
+	const label_width = Math.min(widest_label, Math.max(1, room - 12));
+
+	// Two cells each for the cursor and the left choice arrow.
+	const value_width = Math.max(1, room - label_width - 4);
+	const summaries = value_width >= widest_summary;
+
+	return {
+		label_width,
+		value_width,
+		heading_width: summaries ? label_width : Math.max(1, room - 4),
+		indent: Math.min(child_indent, Math.max(0, label_width - 8)),
+		summaries,
+	};
 }
 
-export const settings_label_width = (room: number) =>
-	Math.min(widest_label + 2, Math.max(1, room - 12));
+function help_token(word: string) {
+	if (/^\/[\w-]+$/.test(word)) return 'function';
+
+	if (/^--[\w-]+$/.test(word)) return 'keyword';
+
+	if (/^(?:\$\w+|[A-Z*][A-Z0-9]*_[A-Z0-9_]+)$/.test(word))
+		return 'variable';
+
+	if (
+		/^(?:\.{0,2}\/|~\/|[A-Za-z]:\\)/.test(word) ||
+		path_language(word)
+	)
+		return 'string';
+}
+
+export function settings_help(
+	text: string,
+	path?: string,
+): Segment[] {
+	const segments: Segment[] = [];
+	let start = 0;
+
+	for (const match of text.matchAll(/[^\s(),;]+/g)) {
+		const at = match.index;
+
+		if (at < start) continue;
+
+		const literal = path && text.startsWith(path, at);
+		const word = literal ? path : match[0].replace(/[.:]$/, '');
+		const token = literal ? 'string' : help_token(word);
+
+		if (!token) continue;
+
+		if (at > start) segments.push({ text: text.slice(start, at) });
+		segments.push({ text: word, token });
+		start = at + word.length;
+	}
+
+	if (start < text.length) segments.push({ text: text.slice(start) });
+
+	return segments;
+}
 
 export function initial_section(
 	settings: Settings,
@@ -179,7 +227,7 @@ function with_headings(
 				kind: 'heading',
 				key: `section:${s.id}`,
 				label: (folded ? '▸ ' : '▾ ') + s.title,
-				hint: s.hint,
+				hint: folded ? s.hint : '',
 				id: s.id,
 				count: own.length,
 			},

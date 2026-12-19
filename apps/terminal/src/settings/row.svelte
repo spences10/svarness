@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type {
+		settings_layout,
 		SettingsRow,
 		TextRow,
 	} from '@svarness/app/settings/rows';
@@ -16,7 +17,8 @@
 		editing,
 		settings,
 		theme,
-		label_width,
+		layout,
+		indent,
 		onsave,
 	}: {
 		f: SettingsRow;
@@ -24,7 +26,8 @@
 		editing: boolean;
 		settings: Settings;
 		theme: Theme;
-		label_width: number;
+		layout: ReturnType<typeof settings_layout>;
+		indent: number;
 		onsave: (field: TextRow, value: string) => void;
 	} = $props();
 
@@ -35,23 +38,33 @@
 				f.kind === 'extension'),
 	);
 
+	const label_width = $derived(
+		f.kind === 'heading'
+			? layout.heading_width
+			: layout.label_width - indent,
+	);
+
+	function value(text: string) {
+		return clip_label(text, layout.value_width - (arrows ? 2 : 0));
+	}
+
 	const editor = $derived(
 		active && editing && f.kind === 'text' ? f : undefined,
 	);
 
-	function label_color() {
-		if (active) return theme.accent;
-
-		return f.kind === 'heading' ? theme.text : theme.muted;
-	}
+	const value_color = $derived(
+		active ? theme.text : theme.syntax.type,
+	);
 </script>
 
 <box width={label_width + 2} flexShrink={0}>
-	<text
-		fg={label_color()}
+	<Text
+		pre
+		bold={f.kind === 'heading'}
+		fg={active ? theme.accent : theme.text}
 		content={(active ? '› ' : '  ') +
 			clip_label(f.label, label_width)}
-	></text>
+	/>
 </box>
 <box width={2} flexShrink={0}>
 	{#if editor || arrows}
@@ -78,19 +91,25 @@
 		}}
 	/>
 {:else if f.kind === 'heading'}
-	<text fg={theme.muted} content={`${f.count}`}></text>
+	{#if layout.summaries && f.hint}<Text
+			fg={theme.muted}
+			content={f.hint}
+		/>{/if}
 {:else if f.kind === 'toggle'}
-	<Text fg={theme[f.tone ?? 'muted']} content={f.value} />
+	<Text
+		fg={f.tone ? theme[f.tone] : value_color}
+		content={value(f.value)}
+	/>
 {:else if 'save' in f}
 	<Text
-		fg={f.value ? theme.text : theme.muted}
-		content={f.value || f.placeholder}
+		fg={f.value ? value_color : theme.muted}
+		content={value(f.value || f.placeholder)}
 	/>
 {:else if f.kind === 'extension'}
-	<Text fg={active ? theme.text : theme.muted} content={f.value} />
+	<Text fg={value_color} content={value(f.value)} />
 {:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}
 	<text
-		fg={active ? theme.text : theme.muted}
+		fg={value_color}
 		content={f.kind === 'action' ? 'Enter' : 'Open ›'}
 	></text>
 {:else if active && f.key === 'badge_style'}
@@ -102,10 +121,11 @@
 	)}
 	<Text pre {...preview.style} content={preview.text} />
 {:else}
-	{@const bright = f.kind === 'choice' ? active : settings.get(f.key)}
 	<text
-		fg={bright ? theme.text : theme.muted}
-		content={settings.shown(f)}
+		fg={f.kind === 'text' && !settings.get(f.key)
+			? theme.muted
+			: value_color}
+		content={value(settings.shown(f))}
 	></text>
 {/if}
 {#if arrows}<text fg={theme.accent} content=" ›"></text>{/if}

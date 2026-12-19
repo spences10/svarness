@@ -17,6 +17,7 @@ import * as live from '@svarness/model';
 import { themes } from '@svarness/presentation';
 import { database_location } from '@svarness/sqlite';
 import { temp_folder } from '@svarness/test-support';
+import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { start_extensions } from '../extensions/index.ts';
 import { open_live_model } from '../live-model.ts';
@@ -248,6 +249,31 @@ test.each([48, 120])(
 	},
 );
 
+test.each([48, 100])(
+	'F2 moves help between choices without delaying selection at %i columns',
+	async (width) => {
+		const settings = new Settings();
+		const { keys, wait, ui } = await open_panel(settings, width, 24);
+		await keys.typeText('request');
+		await wait('wait.');
+		keys.pressArrow('down');
+		const moving = await wait('› Request retries');
+		expect(moving).toContain('How long to wait');
+		expect(moving).not.toContain('requests included.');
+		expect(await wait('How many times')).toContain(
+			'How long to wait',
+		);
+		settings.set('reduce_motion', 'on');
+		await ui.renderOnce();
+		const settled = ui.captureCharFrame();
+		expect(settled).not.toContain('How long to wait');
+		expect(settled).toContain('requests included.');
+		expect(settled).toContain('Esc clear filter');
+		keys.pressArrow('up');
+		expect(await wait('› Request timeout')).toContain('wait.');
+	},
+);
+
 test('the context sidecar follows the setting on each turn', async () => {
 	const store = memory();
 	const settings = new Settings(store);
@@ -321,6 +347,28 @@ test('log retention and session limits persist independently', () => {
 	expect(saved.retention_events).toBe('1000000');
 	expect(saved.session_days).toBe('90');
 	expect(saved.undo_days).toBe('30');
+});
+
+test('F2 styles commands, variables and the full database path separately from help text', async () => {
+	const settings = new Settings();
+	const path = '/data/local copy.db';
+	settings.use_database(database_view({ path, source: 'saved' }));
+	const { keys, wait, ui } = await open_panel(settings);
+	await keys.typeText('database file');
+	await wait('from the saved setting.');
+	const spans = ui.captureSpans().lines.flatMap((line) => line.spans);
+
+	const colour = (text: string) =>
+		spans.find((span) => span.text === text)?.fg.toInts();
+
+	const { syntax } = themes[0];
+	expect(colour('/reload')).toEqual(
+		RGBA.fromHex(syntax.function).toInts(),
+	);
+	expect(colour('SVARNESS_DB_PATH')).toEqual(
+		RGBA.fromHex(syntax.variable).toInts(),
+	);
+	expect(colour(path)).toEqual(RGBA.fromHex(syntax.string).toInts());
 });
 
 test('Database file saves to config.json, not the database, and shows the active source', () => {
@@ -512,7 +560,10 @@ test('each section starts folded and opens to just its own rows', () => {
 });
 
 test('opening a section closes the previous one and F2 remembers the open section', async () => {
-	const { keys, ui, wait } = await open_panel();
+	const { keys, ui, wait, first } = await open_panel();
+	expect(first).toMatch(
+		/▸ Turns and queue +Delivery, names, suggestions/,
+	);
 	keys.pressKey(page_down);
 	await wait('› ▸ Trust and permissions');
 	keys.pressKey(page_down);
@@ -522,7 +573,24 @@ test('opening a section closes the previous one and F2 remembers the open sectio
 	keys.pressEnter();
 	const open = await wait('Name sessions');
 	expect(open).toContain('› ▾ Turns and queue');
-	expect(open).toContain('Steering delivery');
+	const lines = open.split('\n');
+
+	const heading = lines.findIndex((line) =>
+		line.includes('▾ Turns and queue'),
+	);
+
+	expect(lines[heading]).not.toContain(
+		'Delivery, names, suggestions',
+	);
+	expect(
+		lines[heading + 1].indexOf('Steering delivery'),
+	).toBeGreaterThan(lines[heading].indexOf('Turns and queue'));
+	keys.pressArrow('down');
+	expect(await wait('› Steering delivery')).toMatch(
+		/› Steering delivery.*\n.*Deliver steering messages/,
+	);
+	keys.pressArrow('up');
+	await wait('› ▾ Turns and queue');
 	keys.pressArrow('left');
 	await ui.waitForFrame(
 		(s) =>

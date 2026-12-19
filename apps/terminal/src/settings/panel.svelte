@@ -2,9 +2,9 @@
 	import { error_text } from '@svarness/core';
 	import {
 		initial_section,
-		longest_settings_hint,
+		settings_help,
 		settings_key_hint,
-		settings_label_width,
+		settings_layout,
 		settings_rows,
 		turn_section,
 		type SectionRow,
@@ -18,9 +18,14 @@
 	} from '@svarness/app/settings/settings.svelte';
 	import { row_hint } from '@svarness/app/settings/storage-fields';
 	import { read_role, role_path } from '@svarness/model';
-	import { type Theme } from '@svarness/presentation';
+	import {
+		token_style,
+		wrap_pieces,
+		type Theme,
+	} from '@svarness/presentation';
 	import { set_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
+	import { reveal_selection } from '@svarness/ui/reveal-rows';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
@@ -62,7 +67,10 @@
 			shown.findIndex((f) => f.key === focus),
 		);
 
-	const { Box, Input } = set_primitives(terminal_primitives());
+	const { Box, Input, Text, Span, text_width } = set_primitives(
+		terminal_primitives(() => settings.reduce_motion === 'on'),
+	);
+
 	const dimensions = use_dimensions();
 	let selected = $state(start());
 
@@ -73,9 +81,11 @@
 	let pending_toggle: symbol | undefined;
 	let notice = $state('');
 
-	let field: SettingsRow | undefined = $derived(
-		shown[Math.min(selected, shown.length - 1)],
+	const at = $derived(
+		Math.min(selected, Math.max(0, shown.length - 1)),
 	);
+
+	const field: SettingsRow | undefined = $derived(shown[at]);
 
 	const report = $derived.by(() => {
 		if (field && 'group' in field && field.group)
@@ -89,24 +99,59 @@
 	const width = $derived(Math.min(64, dimensions.width));
 	const room = $derived(Math.max(1, width - 6));
 
-	const longest = $derived(longest_settings_hint(settings));
+	const layout = $derived(settings_layout(room));
 
-	const hint_lines = $derived(Math.ceil(longest / room));
-
-	let report_rows = $derived(
-		report.reduce(
-			(sum, line) => sum + Math.ceil(line.length / room),
-			0,
-		),
+	const footer = $derived(
+		settings_key_hint(field, { editing, filter, section }),
 	);
 
-	let count = $derived(
-		Math.max(3, dimensions.height - (hint_lines + 8 + report_rows)),
+	const nested = $derived(!search && !section);
+
+	function indent(row: SettingsRow) {
+		if (row.kind === 'heading') return 0;
+
+		if (!nested) return 2;
+
+		return layout.indent + (row.kind === 'group' ? 2 : 0);
+	}
+
+	function hint(row: SettingsRow) {
+		if (row.kind === 'heading' && layout.summaries) return '';
+
+		if (row.kind === 'action' && notice) return notice;
+
+		return row_hint(row, settings.database);
+	}
+
+	function lines(text: string, width = room) {
+		return text
+			? wrap_pieces(
+					[{ text, style: {} }],
+					Math.max(1, width),
+					text_width,
+				).length
+			: 0;
+	}
+
+	const hint_height = reveal_selection(
+		() => field?.key,
+		() => (field ? lines(hint(field), room - indent(field) - 2) : 0),
 	);
+
+	const count = $derived.by(() => {
+		const details =
+			shown.reduce((sum, row) => sum + hint_height(row.key), 0) +
+			lines(error) +
+			report.reduce((sum, line) => sum + lines(line), 0);
+
+		// Frame, filter and the gap before the footer.
+		return Math.max(
+			1,
+			dimensions.height - 6 - lines(footer) - details,
+		);
+	});
 
 	let first = $derived.by(() => {
-		const at = Math.min(selected, shown.length - 1);
-
 		const rows =
 			field?.kind === 'heading' && !settings.folds.has(field.id)
 				? Math.min(field.count, count - 1)
@@ -119,16 +164,6 @@
 	});
 
 	let visible = $derived(shown.slice(first, first + count));
-
-	let reserved = $derived.by(() => {
-		const heads = settings_rows(settings, undefined, '').flatMap(
-			(r) => (r.kind === 'heading' ? [r.count] : []),
-		);
-
-		return Math.min(count, heads.length + Math.max(0, ...heads));
-	});
-
-	const label_width = $derived(settings_label_width(room));
 
 	function enter(group: NonNullable<SettingsSection>) {
 		outer = filter ? 0 : selected;
@@ -146,7 +181,7 @@
 
 	function move(step: number) {
 		if (shown.length)
-			selected = (selected + step + shown.length) % shown.length;
+			selected = (at + step + shown.length) % shown.length;
 	}
 
 	function apply(change: () => void) {
@@ -309,7 +344,7 @@
 			key.name === 'return' ||
 			(key.name === 'space' && !filter)
 		)
-			activate(selected);
+			activate(at);
 		else return;
 		key.preventDefault();
 	});
@@ -322,7 +357,7 @@
 		title={group ? `Settings · ${group.label}` : 'Settings'}
 		{theme}
 		{width}
-		footer={settings_key_hint(field, { editing, filter, section })}
+		{footer}
 	>
 		<Input
 			focused={!editing}
@@ -339,32 +374,62 @@
 		/>
 		{#each visible as f, n (f.key)}
 			{@const i = first + n}
-			{@const active = i === selected}
+			{@const active = i === at}
+			{@const height = hint_height(f.key)}
+			{@const offset = indent(f)}
+			{@const marked = active && offset > 0}
 			<Box
-				flexDirection="row"
-				height={1}
+				border={marked ? ['left'] : []}
+				borderColor={marked ? theme.accent : undefined}
+				paddingLeft={offset - Number(marked)}
 				backgroundColor={active ? theme.background : theme.surface}
-				onclick={() => activate(i)}
+				flexShrink={0}
 			>
-				<Row
-					{f}
-					{active}
-					{editing}
-					{settings}
-					{theme}
-					{label_width}
-					onsave={submit}
-				/>
+				<Box
+					flexDirection="row"
+					height={1}
+					onclick={() => activate(i)}
+				>
+					<Row
+						{f}
+						{active}
+						{editing}
+						{settings}
+						{theme}
+						{layout}
+						indent={offset}
+						onsave={submit}
+					/>
+				</Box>
+				{#if height}
+					{@const parts = settings_help(
+						hint(f),
+						settings.database?.location.path,
+					)}
+					<Box
+						paddingLeft={2}
+						{height}
+						overflow="hidden"
+						flexShrink={0}
+					>
+						<Text fg={theme.muted} wrap>
+							{#each parts as part, index (index)}<Span
+									italic={!part.token}
+									{...token_style(part.token, theme)}
+								>
+									{part.text}
+								</Span>{/each}
+						</Text>
+					</Box>
+				{/if}
 			</Box>
 		{/each}
-		<text
-			marginTop={1 + Math.max(0, reserved - visible.length)}
-			minHeight={Math.min(hint_lines, 3)}
-			fg={theme.muted}
-			content={(field?.kind === 'action' && notice) ||
-				(field && row_hint(field, settings.database)) ||
-				(search ? 'No matches' : (group?.empty ?? ''))}
-		></text>
+		{#if !field}
+			<Text
+				fg={theme.muted}
+				content={search ? 'No matches' : (group?.empty ?? '')}
+			/>
+		{/if}
 		{#each report as line, i (i)}
 			<text fg={theme.muted} content={line}></text>
 		{/each}

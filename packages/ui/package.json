@@ -10,6 +10,7 @@
 		"./mention-*.svelte": "./src/mentions/*.svelte",
 		"./pinned-column.svelte": "./src/widgets/pinned-column.svelte",
 		"./reply.svelte": "./src/reply/content.svelte",
+		"./reveal-rows": "./src/reveal-rows.svelte.ts",
 		"./usage.svelte": "./src/directives/usage.svelte",
 		"./widget-*.svelte": "./src/widgets/*.svelte",
 		"./*.svelte": "./src/*.svelte"
