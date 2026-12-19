@@ -115,22 +115,35 @@ export function live_trace(
 	return { ...trace, ended_at: end, prompts };
 }
 
-export function trace_activity(trace: SessionTrace) {
-	const turns = trace.prompts.flatMap(({ ordinal, runs }) =>
-		runs.map((run, index) => {
-			const label =
-				String(ordinal + 1) +
-				(runs.length > 1 ? `.${index + 1}` : '');
+export function* trace_turns(trace: SessionTrace, turn?: number) {
+	for (const { ordinal, runs } of trace.prompts) {
+		if (turn !== undefined && ordinal + 1 !== turn) continue;
 
-			return {
+		for (const [index, run] of runs.entries())
+			yield {
 				run,
 				running: run.turn_id === trace.active_turn,
-				label,
-				...trace_run_status(run),
-				...trace_coverage(run),
+				label:
+					String(ordinal + 1) +
+					(runs.length > 1 ? `.${index + 1}` : ''),
 			};
-		}),
-	);
+	}
+}
+
+export function trace_activity(trace: SessionTrace) {
+	const sum = { input: 0, output: 0, cost: 0, model: 0, tool: 0 };
+
+	const turns = Array.from(trace_turns(trace), (turn) => {
+		const { run } = turn;
+		const coverage = trace_coverage(run);
+		sum.input += run.input_tokens;
+		sum.output += run.output_tokens;
+		sum.cost += run.cost_usd;
+		sum.model += coverage.model_ms;
+		sum.tool += coverage.tool_ms;
+
+		return { ...turn, ...trace_run_status(run), ...coverage };
+	});
 
 	const calls = turns.flatMap(({ run, label }) =>
 		run.spans.map((span) => ({ label, span })),
@@ -141,17 +154,8 @@ export function trace_activity(trace: SessionTrace) {
 		({ span }) => span.kind,
 	);
 
-	const input = turns.reduce((sum, t) => sum + t.run.input_tokens, 0);
-
-	const output = turns.reduce(
-		(sum, t) => sum + t.run.output_tokens,
-		0,
-	);
-
-	const cost = turns.reduce((sum, t) => sum + t.run.cost_usd, 0);
-	const model = turns.reduce((sum, t) => sum + t.model_ms, 0);
-	const tool = turns.reduce((sum, t) => sum + t.tool_ms, 0);
 	const errors = tools.filter(({ span }) => span.failed).length;
+	const { input, output, cost, model, tool } = sum;
 	const elapsed = (trace.ended_at ?? 0) - (trace.started_at ?? 0);
 
 	const stats = [
