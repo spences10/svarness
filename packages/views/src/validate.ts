@@ -22,7 +22,10 @@ export function parse_checked(
 	source: string,
 	wrapped: boolean,
 ): Parsed {
-	const walk: Walk = { errors: [], wrapped, each_ranges: [] };
+	const errors = wrapped ? [] : size_errors(source);
+
+	if (errors.length) return { errors, each_ranges: [] };
+	const walk: Walk = { errors, wrapped, each_ranges: [] };
 	let root: AST.Root;
 
 	try {
@@ -61,7 +64,7 @@ export function parse_checked(
 	return { root, errors: walk.errors, each_ranges: walk.each_ranges };
 }
 
-export function size_errors(source: unknown): string[] {
+function size_errors(source: unknown): string[] {
 	if (typeof source !== 'string')
 		return ['Template must be a string.'];
 
@@ -75,9 +78,6 @@ export function size_errors(source: unknown): string[] {
 }
 
 export function validate_template(source: string): Validation {
-	const sized = size_errors(source);
-
-	if (sized.length) return { ok: false, errors: sized };
 	const { errors } = parse_checked(source, false);
 
 	return errors.length

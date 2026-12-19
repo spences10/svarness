@@ -15,10 +15,6 @@ export const read_label = (path: string, failed: boolean) =>
 
 export const view_not_available_text = 'not available';
 
-export const invalid_view_template_text = (
-	error: string | undefined,
-) => `Invalid view template: ${error}`;
-
 export const view_cut_text =
 	'View cut short: it had too many rows to show.';
 

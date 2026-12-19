@@ -6,7 +6,7 @@ import Cut from '@svarness/ui/view-cut.svelte';
 import Link from '@svarness/ui/view-link.svelte';
 import Progress from '@svarness/ui/view-progress.svelte';
 import Tree from '@svarness/ui/view-tree.svelte';
-import { component_source, validate_template } from '@svarness/views';
+import { component_source } from '@svarness/views';
 import {
 	link_view,
 	view_modules,
@@ -24,7 +24,6 @@ import 'svelte/internal/disclose-version';
 import 'svelte/internal/flags/custom-renderer';
 import * as svelte_client from 'svelte/internal/client';
 import { VERSION } from 'svelte/compiler';
-import { invalid_view_template_text } from '@svarness/presentation';
 
 export type ViewComponent = Component<{ data: unknown }>;
 
@@ -51,12 +50,6 @@ const renderer_module = 'opentui-svelte/renderer';
 const loaded = new Map<string, Promise<ViewComponent>>();
 
 export function load_view(template: string): Promise<ViewComponent> {
-	const checked = validate_template(template);
-
-	if (!checked.ok)
-		return Promise.reject(
-			new Error(invalid_view_template_text(checked.errors[0])),
-		);
 	let source: string;
 
 	try {
