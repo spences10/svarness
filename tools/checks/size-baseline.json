@@ -1,6 +1,5 @@
 {
 	"apps/terminal/src/smoke.ts#smoke": 103,
-	"packages/app/src/session-services.svelte.ts#bind_session_services": 127,
 	"packages/core/src/conversation.svelte.ts": 557,
 	"packages/local/src/workspace-tools.ts#create_workspace_tools": 149,
 	"packages/model/src/access.ts#open_model_access": 153,

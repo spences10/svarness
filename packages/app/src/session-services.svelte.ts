@@ -348,19 +348,14 @@ function session_writer(
 	};
 }
 
-export function bind_session_services(
+function bind_autosave(
 	chat: Conversation,
 	stores: SessionStores,
 	workspace: string,
-	tools: SessionTools,
+	current: () => string,
 ) {
-	const { history, telemetry, session_model } = stores;
-	const controller = new AbortController();
-	const identity = session_identity(stores, workspace);
-	const current = identity.services.current_session;
-
+	const { history, telemetry } = stores;
 	const writer = session_writer(chat, stores, workspace, current);
-	const { flush, restored, save_error, on_saved } = writer;
 
 	let name = $state('');
 
@@ -380,7 +375,7 @@ export function bind_session_services(
 	const stop_saving = $effect.root(() => {
 		$effect(() => {
 			try {
-				flush();
+				writer.flush();
 			} catch {
 				return;
 			}
@@ -390,6 +385,33 @@ export function bind_session_services(
 			namer.consider(chat.messages);
 		});
 	});
+
+	return {
+		writer,
+		namer,
+		show_name,
+		session_name: () => name,
+		stop() {
+			stop_saving();
+			stop_recording();
+			namer.cancel();
+		},
+	};
+}
+
+export function bind_session_services(
+	chat: Conversation,
+	stores: SessionStores,
+	workspace: string,
+	tools: SessionTools,
+) {
+	const { history, session_model } = stores;
+	const controller = new AbortController();
+	const identity = session_identity(stores, workspace);
+	const current = identity.services.current_session;
+	const autosave = bind_autosave(chat, stores, workspace, current);
+	const { flush, restored, save_error, on_saved } = autosave.writer;
+	const { namer, show_name, session_name } = autosave;
 
 	function switch_to(
 		next: string,
@@ -425,7 +447,7 @@ export function bind_session_services(
 		},
 		new_session: () => switch_to(randomUUID(), [], 'new'),
 		...identity.services,
-		session_name: () => name,
+		session_name,
 		save_error,
 		flush_session: flush,
 		context_breakdown: () => chat.context_breakdown(),
@@ -467,9 +489,7 @@ export function bind_session_services(
 		context: () => stores.context.store(workspace, current()),
 		dispose() {
 			identity.dispose();
-			stop_saving();
-			stop_recording();
-			namer.cancel();
+			autosave.stop();
 			controller.abort();
 			flush(true);
 		},
