@@ -1,6 +1,6 @@
 import { brand_text, themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import Header from './header.svelte';
 import { retry_frame_waits } from './test/frames.ts';
 
@@ -13,13 +13,10 @@ async function row(width: number, label: string) {
 		}),
 	);
 
-	try {
-		await ui.renderOnce();
+	onTestFinished(async () => ui.dispose());
+	await ui.renderOnce();
 
-		return ui.captureCharFrame().split('\n')[0].trimEnd();
-	} finally {
-		await ui.dispose();
-	}
+	return ui.captureCharFrame().split('\n')[0].trimEnd();
 }
 
 test('the header shows the brand on the left and the model on the right', async () => {

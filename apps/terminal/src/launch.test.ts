@@ -6,13 +6,8 @@ import {
 import { parse_launch } from '@svarness/app/args';
 import * as model from '@svarness/model';
 import { open_database } from '@svarness/sqlite';
-import {
-	mkdirSync,
-	mkdtempDisposableSync,
-	readFileSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { testRender } from 'opentui-svelte';
@@ -23,18 +18,13 @@ import { print_reply, prompt_input } from './print.ts';
 import { frame_with } from './test/frames.ts';
 
 function workspace() {
-	const dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-launch-'),
-	);
+	const dir = temp_folder('svarness-launch-');
 
-	const cwd = dir.path;
+	const cwd = dir;
 	vi.stubEnv('SVARNESS_DB_PATH', join(cwd, 'state.db'));
 	vi.stubEnv('XDG_CONFIG_HOME', join(cwd, 'config'));
 	vi.stubEnv('SVARNESS_MODEL', undefined);
-	onTestFinished(() => {
-		vi.unstubAllEnvs();
-		dir.remove();
-	});
+	onTestFinished(() => void vi.unstubAllEnvs());
 
 	const faux = fauxProvider({
 		provider: 'fake',

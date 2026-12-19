@@ -1,11 +1,9 @@
 import { merge_asker } from '@svarness/app/merge-question';
 import { Questions } from '@svarness/app/questions';
 import { Conversation } from '@svarness/core';
-import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from './app.svelte';
 import { offline_extensions } from './extensions/index.ts';
-import { retry_frame_waits } from './test/frames.ts';
+import { render_app } from './test/app.ts';
 
 const branch = {
 	agent: 'ada',
@@ -85,19 +83,9 @@ for (const width of [52, 100])
 	test(`legacy review shows the branch and diff at ${width} columns, and Enter merges`, async () => {
 		const extensions = offline_extensions();
 
-		const ui = retry_frame_waits(
-			await testRender(App, {
-				width,
-				height: 24,
-				kittyKeyboard: true,
-				props: {
-					conversation: new Conversation({
-						model: { async reply() {} },
-					}),
-					mode: 'Offline fixture',
-					extensions,
-				},
-			}),
+		const ui = await render_app(
+			new Conversation({ model: { async reply() {} } }),
+			{ width, extensions },
 		);
 
 		try {

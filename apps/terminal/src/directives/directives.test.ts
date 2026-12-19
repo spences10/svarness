@@ -4,7 +4,7 @@ import { themes } from '@svarness/presentation';
 import type { DirectiveData } from '@svarness/ui';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import TestHost from './test-host.svelte';
 
 const theme = themes[0];
@@ -28,22 +28,19 @@ async function mount(
 		props: { node, theme, ...extra },
 	});
 
+	onTestFinished(() => ui.dispose());
 	await ui.renderOnce();
 
 	return { ui, frame: () => tidy(ui.captureCharFrame()) };
 }
 
 async function frame_of(source: string, extra = {}) {
-	const { ui, frame } = await mount(
+	const { frame } = await mount(
 		MarkdownDocument.parse(source).root,
 		extra,
 	);
 
-	try {
-		return frame();
-	} finally {
-		await ui.dispose();
-	}
+	return frame();
 }
 
 test('a callout is a labelled box around markdown, coloured by kind', async () => {
@@ -53,18 +50,14 @@ test('a callout is a labelled box around markdown, coloured by kind', async () =
 		).root,
 	);
 
-	try {
-		expect(frame()).toBe('│ Warning\n│ Mind the gap.');
+	expect(frame()).toBe('│ Warning\n│ Mind the gap.');
 
-		const label = ui
-			.captureSpans()
-			.lines.flatMap((l) => l.spans)
-			.find((s) => s.text.includes('Warning'));
+	const label = ui
+		.captureSpans()
+		.lines.flatMap((l) => l.spans)
+		.find((s) => s.text.includes('Warning'));
 
-		expect(label?.fg.toInts()).toEqual(rgb(theme.warning));
-	} finally {
-		await ui.dispose();
-	}
+	expect(label?.fg.toInts()).toEqual(rgb(theme.warning));
 });
 
 test('a chart draws bars from a table or a list and counts skipped rows', async () => {
@@ -93,22 +86,16 @@ test('an inline status gains its colour as its arguments finish streaming', asyn
 	doc.feed('Build :status[Failed](kind=dan');
 	const { ui, frame } = await mount(doc.root, { streaming: true });
 
-	try {
-		doc.feed('ger). Press :key[Enter] to retry.\n');
-		doc.finish();
-		await ui.renderOnce();
-		expect(frame()).toBe('Build Failed. Press Enter to retry.');
+	doc.feed('ger). Press :key[Enter] to retry.\n');
+	doc.finish();
+	await ui.renderOnce();
+	expect(frame()).toBe('Build Failed. Press Enter to retry.');
 
-		const spans = ui
-			.captureSpans()
-			.lines.flatMap((line) => line.spans);
+	const spans = ui.captureSpans().lines.flatMap((line) => line.spans);
 
-		expect(
-			spans.find((s) => s.text === 'Failed')?.bg.toInts(),
-		).toEqual(rgb(theme.danger));
-	} finally {
-		await ui.dispose();
-	}
+	expect(spans.find((s) => s.text === 'Failed')?.bg.toInts()).toEqual(
+		rgb(theme.danger),
+	);
 });
 
 test('bad inline directives keep their labels; code stays literal', async () => {
@@ -124,18 +111,14 @@ test('a chart grows while its body streams', async () => {
 	doc.feed(':::chart(type=bar)\n- a: 4\n- b: ');
 	const { ui, frame } = await mount(doc.root, { streaming: true });
 
-	try {
-		expect(frame()).toBe('a ' + '█'.repeat(20) + ' 4');
-		doc.feed('2\n- c: 3');
-		await ui.renderOnce();
-		expect(frame().split('\n')).toEqual([
-			'a ' + '█'.repeat(20) + ' 4',
-			'b ' + '█'.repeat(10) + '░'.repeat(10) + ' 2',
-			'c ' + '█'.repeat(15) + '░'.repeat(5) + ' 3',
-		]);
-	} finally {
-		await ui.dispose();
-	}
+	expect(frame()).toBe('a ' + '█'.repeat(20) + ' 4');
+	doc.feed('2\n- c: 3');
+	await ui.renderOnce();
+	expect(frame().split('\n')).toEqual([
+		'a ' + '█'.repeat(20) + ' 4',
+		'b ' + '█'.repeat(10) + '░'.repeat(10) + ' 2',
+		'c ' + '█'.repeat(15) + '░'.repeat(5) + ' 3',
+	]);
 });
 
 test('a tree draws connectors and styles folders', async () => {
@@ -145,26 +128,22 @@ test('a tree draws connectors and styles folders', async () => {
 		).root,
 	);
 
-	try {
-		expect(frame()).toBe(
-			[
-				'app',
-				'├─ src/',
-				'│  ├─ a.ts',
-				'│  └─ lib/',
-				'│     └─ b.ts',
-				'└─ README',
-			].join('\n'),
-		);
-		const spans = ui.captureSpans().lines.flatMap((l) => l.spans);
-		const src = spans.find((s) => s.text.trim() === 'src/');
-		const file = spans.find((s) => s.text.includes('README'));
-		expect(src?.attributes).toBe(1);
-		expect(src?.fg.toInts()).toEqual(rgb(theme.accent));
-		expect(file?.fg.toInts()).toEqual(rgb(theme.text));
-	} finally {
-		await ui.dispose();
-	}
+	expect(frame()).toBe(
+		[
+			'app',
+			'├─ src/',
+			'│  ├─ a.ts',
+			'│  └─ lib/',
+			'│     └─ b.ts',
+			'└─ README',
+		].join('\n'),
+	);
+	const spans = ui.captureSpans().lines.flatMap((l) => l.spans);
+	const src = spans.find((s) => s.text.trim() === 'src/');
+	const file = spans.find((s) => s.text.includes('README'));
+	expect(src?.attributes).toBe(1);
+	expect(src?.fg.toInts()).toEqual(rgb(theme.accent));
+	expect(file?.fg.toInts()).toEqual(rgb(theme.text));
 });
 
 test('progress shows a bar, clamped, with its label', async () => {
@@ -183,19 +162,15 @@ test('details start collapsed and toggle on a left click', async () => {
 		).root,
 	);
 
-	try {
-		expect(frame()).toBe('▸ Full log (click to expand)');
-		await ui.mockMouse.click(3, 0);
-		await ui.renderOnce();
-		expect(frame()).toBe(
-			'▾ Full log (click to collapse)\n│ the hidden text',
-		);
-		await ui.mockMouse.click(3, 0);
-		await ui.renderOnce();
-		expect(frame()).toBe('▸ Full log (click to expand)');
-	} finally {
-		await ui.dispose();
-	}
+	expect(frame()).toBe('▸ Full log (click to expand)');
+	await ui.mockMouse.click(3, 0);
+	await ui.renderOnce();
+	expect(frame()).toBe(
+		'▾ Full log (click to collapse)\n│ the hidden text',
+	);
+	await ui.mockMouse.click(3, 0);
+	await ui.renderOnce();
+	expect(frame()).toBe('▸ Full log (click to expand)');
 });
 
 test('usage reads the app data from context and again when the revision changes', async () => {
@@ -308,26 +283,18 @@ test('the internal directives show only what the reply holds, once, and never wa
 		owns: (id: number) => owned.has(id),
 	};
 
-	const { ui, frame } = await mount(doc.root, { parts }, 30);
+	const { frame } = await mount(doc.root, { parts }, 30);
 
-	try {
-		const text = frame();
-		expect(text).toContain('Before');
-		expect(text).toContain('Edited a.ts');
-		expect(text).toContain('+ two');
-		expect(text.indexOf('Before')).toBeLessThan(
-			text.indexOf('Edited'),
-		);
-		expect(text.indexOf('Edited')).toBeLessThan(
-			text.indexOf('After'),
-		);
-		expect(text.indexOf('After')).toBeLessThan(
-			text.indexOf('Check passed'),
-		);
-		expect(text).not.toContain('⚠');
-	} finally {
-		await ui.dispose();
-	}
+	const text = frame();
+	expect(text).toContain('Before');
+	expect(text).toContain('Edited a.ts');
+	expect(text).toContain('+ two');
+	expect(text.indexOf('Before')).toBeLessThan(text.indexOf('Edited'));
+	expect(text.indexOf('Edited')).toBeLessThan(text.indexOf('After'));
+	expect(text.indexOf('After')).toBeLessThan(
+		text.indexOf('Check passed'),
+	);
+	expect(text).not.toContain('⚠');
 
 	expect(await frame_of('::change(index=0)\n\n::check\n')).toBe('');
 });
@@ -369,62 +336,58 @@ const sample = [
 	'::usage(scope=session)',
 ].join('\n');
 
+const totals = {
+	turns: 2,
+	requests: 3,
+	tools: 4,
+	tool_errors: 0,
+	input_tokens: 12_000,
+	output_tokens: 800,
+	cache_read_tokens: 0,
+	cost_usd: 0.0123,
+	duration_ms: 4200,
+};
+
 test('every directive renders in all four themes', async () => {
 	expect(themes.length).toBe(4);
 
 	for (const t of themes) {
-		const ui = await testRender(TestHost, {
-			width: 60,
-			height: 40,
-			props: {
-				node: MarkdownDocument.parse(sample).root,
+		const { ui } = await mount(
+			MarkdownDocument.parse(sample).root,
+			{
 				theme: t,
 				data: {
 					usage: () => ({
-						totals: {
-							turns: 2,
-							requests: 3,
-							tools: 4,
-							tool_errors: 0,
-							input_tokens: 12_000,
-							output_tokens: 800,
-							cache_read_tokens: 0,
-							cost_usd: 0.0123,
-							duration_ms: 4200,
-						},
+						totals,
 						tools: [],
 					}),
 				},
 			},
-		});
+			40,
+		);
 
-		try {
-			await ui.renderOnce();
-			const text = tidy(ui.captureCharFrame());
+		const text = tidy(ui.captureCharFrame());
 
-			const spans = ui
-				.captureSpans()
-				.lines.flatMap((line) => line.spans);
+		const spans = ui
+			.captureSpans()
+			.lines.flatMap((line) => line.spans);
 
-			const background = (label: string) =>
-				spans.find((span) => span.text === label)?.bg.toInts();
+		const background = (label: string) =>
+			spans.find((span) => span.text === label)?.bg.toInts();
 
-			expect(background('Passed')).toEqual(rgb(t.success));
-			expect(background('Ctrl+P')).toEqual(rgb(t.surface));
+		expect(background('Passed')).toEqual(rgb(t.success));
+		expect(background('Ctrl+P')).toEqual(rgb(t.surface));
 
-			for (const word of [
-				'Build Passed. Press Ctrl+P.',
-				'Tip',
-				'Tests per package',
-				'└─ main.ts',
-				'60%',
-				'▸ Full log',
-				'This session',
-			])
-				expect(text).toContain(word);
-		} finally {
-			await ui.dispose();
-		}
+		for (const word of [
+			'Build Passed. Press Ctrl+P.',
+			'Tip',
+			'Tests per package',
+			'└─ main.ts',
+			'60%',
+			'▸ Full log',
+			'This session',
+		])
+			expect(text).toContain(word);
 	}
 });
 
@@ -551,18 +514,6 @@ test('tree, progress, usage and details from @svarness/ui draw the same frames a
 		':::',
 	].join('\n');
 
-	const totals = {
-		turns: 2,
-		requests: 3,
-		tools: 4,
-		tool_errors: 0,
-		input_tokens: 12000,
-		output_tokens: 800,
-		cache_read_tokens: 0,
-		cost_usd: 0.0123,
-		duration_ms: 4200,
-	};
-
 	const top = [
 		'src',
 		'├─ lib/',
@@ -584,20 +535,16 @@ test('tree, progress, usage and details from @svarness/ui draw the same frames a
 		20,
 	);
 
-	try {
-		expect(frame()).toBe(
-			[...top, '▸ Full log (click to expand)'].join('\n'),
-		);
-		await ui.mockMouse.click(3, top.length);
-		await ui.renderOnce();
-		expect(frame()).toBe(
-			[
-				...top,
-				'▾ Full log (click to collapse)',
-				'│ The long text.',
-			].join('\n'),
-		);
-	} finally {
-		await ui.dispose();
-	}
+	expect(frame()).toBe(
+		[...top, '▸ Full log (click to expand)'].join('\n'),
+	);
+	await ui.mockMouse.click(3, top.length);
+	await ui.renderOnce();
+	expect(frame()).toBe(
+		[
+			...top,
+			'▾ Full log (click to collapse)',
+			'│ The long text.',
+		].join('\n'),
+	);
 });

@@ -1,16 +1,14 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { default_role, read_role, role_path } from '@svarness/model';
 import { themes } from '@svarness/presentation';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { temp_folder } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import SettingsPanel from './settings/panel.svelte';
 
 for (const width of [52, 100])
 	test(`personal role opens, cancels, creates and edits at ${width} columns`, async () => {
-		const dir = mkdtempSync(join(tmpdir(), 'role-editor-'));
+		const dir = temp_folder('role-editor-');
 		const previous = process.env.XDG_CONFIG_HOME;
 		process.env.XDG_CONFIG_HOME = dir;
 		const path = role_path();
@@ -56,6 +54,5 @@ for (const width of [52, 100])
 
 			if (previous === undefined) delete process.env.XDG_CONFIG_HOME;
 			else process.env.XDG_CONFIG_HOME = previous;
-			rmSync(dir, { recursive: true, force: true });
 		}
 	});

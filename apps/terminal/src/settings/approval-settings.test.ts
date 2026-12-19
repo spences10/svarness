@@ -1,12 +1,12 @@
-import { settings_rows } from '@svarness/app/settings/rows';
-import { Settings } from '@svarness/app/settings/settings.svelte';
 import {
 	approval_fields,
 	type ApprovalKey,
 } from '@svarness/app/settings/approval-fields';
+import { settings_rows } from '@svarness/app/settings/rows';
+import { Settings } from '@svarness/app/settings/settings.svelte';
 import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import { settings_store } from '../test/settings.ts';
 import SettingsPanel from './panel.svelte';
 
@@ -25,11 +25,9 @@ async function approvals(
 		},
 	});
 
-	try {
-		return await ui.waitForFrame((s) => s.includes('▾ Approvals'));
-	} finally {
-		await ui.dispose();
-	}
+	onTestFinished(async () => ui.dispose());
+
+	return await ui.waitForFrame((s) => s.includes('▾ Approvals'));
 }
 
 for (const width of [52, 100])

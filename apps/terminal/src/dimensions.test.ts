@@ -3,10 +3,8 @@ import { clip_label } from '@svarness/app/status';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
 import { until } from '@svarness/test-support';
-import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from './app.svelte';
-import { retry_frame_waits } from './test/frames.ts';
+import { render_app } from './test/app.ts';
 
 const model: ChatModel = {
 	async reply({ on_event }) {
@@ -20,41 +18,24 @@ const model: ChatModel = {
 test('many markdown replies share one resize listener', async () => {
 	const chat = new Conversation({ model });
 
-	const ui = await testRender(App, {
-		width: 84,
-		height: 24,
-		kittyKeyboard: true,
-		props: {
-			conversation: chat,
-			mode: 'Offline',
-			settings: new Settings(),
-		},
-	});
+	const ui = await render_app(chat, { settings: new Settings() });
+	await ui.renderOnce();
 
-	retry_frame_waits(ui);
+	const before = ui.renderer.listenerCount('resize');
 
-	try {
-		await ui.renderOnce();
+	for (let i = 0; i < 15; i++) {
+		await ui.mockInput.typeText(`go ${i}`);
+		ui.mockInput.pressEnter();
 
-		const before = ui.renderer.listenerCount('resize');
-
-		for (let i = 0; i < 15; i++) {
-			await ui.mockInput.typeText(`go ${i}`);
-			ui.mockInput.pressEnter();
-
-			await ui.waitForFrame(
-				(s) =>
-					chat.phase === 'idle' &&
-					chat.messages.length === 2 * (i + 1) &&
-					s.includes('done'),
-			);
-		}
-
-		expect(ui.renderer.listenerCount('resize')).toBe(before);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
+		await ui.waitForFrame(
+			(s) =>
+				chat.phase === 'idle' &&
+				chat.messages.length === 2 * (i + 1) &&
+				s.includes('done'),
+		);
 	}
+
+	expect(ui.renderer.listenerCount('resize')).toBe(before);
 });
 
 test('clip_label fits a label to its columns with an ellipsis', () => {
@@ -80,32 +61,19 @@ async function rows_above_composer(height: number) {
 		},
 	});
 
-	const ui = retry_frame_waits(
-		await testRender(App, {
-			width: 84,
-			height,
-			kittyKeyboard: true,
-			props: {
-				conversation: chat,
-				mode: 'Offline',
-				settings: new Settings(),
-			},
-		}),
-	);
+	const ui = await render_app(chat, {
+		height,
+		settings: new Settings(),
+	});
 
-	try {
-		await ui.mockInput.typeText('hi');
-		ui.mockInput.pressEnter();
-		await until(() => chat.messages.length === 2);
-		await ui.renderOnce();
-		const lines = ui.captureCharFrame().split('\n');
-		const top = lines.findIndex((line) => line.includes('╭'));
+	await ui.mockInput.typeText('hi');
+	ui.mockInput.pressEnter();
+	await until(() => chat.messages.length === 2);
+	await ui.renderOnce();
+	const lines = ui.captureCharFrame().split('\n');
+	const top = lines.findIndex((line) => line.includes('╭'));
 
-		return { above: lines[top - 1], top };
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	return { above: lines[top - 1], top };
 }
 
 test('one empty row sits above the composer at a normal height', async () => {

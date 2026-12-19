@@ -3,9 +3,8 @@ import { Conversation } from '@svarness/core';
 import type { ReplyInput } from '@svarness/domain';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
-import App from '../app.svelte';
+import { render_app } from '../test/app.ts';
 
 const perf = process.env.SVARNESS_PERF === '1';
 
@@ -35,61 +34,47 @@ test.skipIf(!perf)(
 			},
 		});
 
-		const ui = await testRender(App, {
+		const ui = await render_app(chat, {
 			width: 100,
 			height: 40,
-			kittyKeyboard: true,
-			props: {
-				conversation: chat,
-				mode: 'Offline fixture',
-				settings: new Settings(),
-			},
+			settings: new Settings(),
 		});
 
-		try {
-			await ui.mockInput.typeText('Summarize');
-			ui.mockInput.pressEnter();
-			await ui.waitForFrame((s) => s.includes('Working…'));
-			const quarter = Math.floor(long_text.length / 4 / 4);
-			const marks: number[] = [];
-			const started = performance.now();
-			let chunks = 0;
+		await ui.mockInput.typeText('Summarize');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Working…'));
+		const quarter = Math.floor(long_text.length / 4 / 4);
+		const marks: number[] = [];
+		const started = performance.now();
+		let chunks = 0;
 
-			for (let at = 0; at < long_text.length; at += 4) {
-				if ([0, quarter, 3 * quarter].includes(chunks))
-					marks.push(performance.now());
-				input.on_event({
-					type: 'text',
-					delta: long_text.slice(at, at + 4),
-				});
-				await ui.renderOnce();
-				chunks++;
-			}
-
-			const elapsed = performance.now() - started;
-			console.log(
-				`markdown stream: ${chunks} chunks, ${elapsed.toFixed(0)} ms`,
-			);
-			marks.push(started + elapsed);
-			const first = marks[1] - marks[0];
-			const last = marks[3] - marks[2];
-			expect(last / first).toBeLessThan(3);
-			finish();
-			await ui.waitForFrame(() => chat.phase === 'idle');
-
-			const tail = long_text
-				.trimEnd()
-				.split('\n')
-				.at(-1)!
-				.slice(0, 12);
-
-			expect(
-				await ui.waitForFrame((s) => s.includes(tail)),
-			).toContain(tail);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
+		for (let at = 0; at < long_text.length; at += 4) {
+			if ([0, quarter, 3 * quarter].includes(chunks))
+				marks.push(performance.now());
+			input.on_event({
+				type: 'text',
+				delta: long_text.slice(at, at + 4),
+			});
+			await ui.renderOnce();
+			chunks++;
 		}
+
+		const elapsed = performance.now() - started;
+		console.log(
+			`markdown stream: ${chunks} chunks, ${elapsed.toFixed(0)} ms`,
+		);
+		marks.push(started + elapsed);
+		const first = marks[1] - marks[0];
+		const last = marks[3] - marks[2];
+		expect(last / first).toBeLessThan(3);
+		finish();
+		await ui.waitForFrame(() => chat.phase === 'idle');
+
+		const tail = long_text.trimEnd().split('\n').at(-1)!.slice(0, 12);
+
+		expect(await ui.waitForFrame((s) => s.includes(tail))).toContain(
+			tail,
+		);
 	},
 	30_000,
 );

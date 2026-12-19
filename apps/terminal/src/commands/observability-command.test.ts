@@ -22,7 +22,7 @@ import { open_database } from '@svarness/sqlite';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from '../app.svelte';
+import { render_app } from '../test/app.ts';
 import { frame_with, retry_frame_waits } from '../test/frames.ts';
 import NoticeBox from '../transcript/notice-box.svelte';
 
@@ -281,32 +281,29 @@ for (const [range, query] of [
 			props: { notice, theme: themes[0] },
 		});
 
-		try {
-			await ui.renderOnce();
-			const rows = ui.captureCharFrame().split('\n');
-			const tools_href = `${dashboard_url}#/observability/tools${query}`;
+		onTestFinished(async () => ui.dispose());
+		await ui.renderOnce();
+		const rows = ui.captureCharFrame().split('\n');
+		const tools_href = `${dashboard_url}#/observability/tools${query}`;
 
-			for (const [label, href] of [
-				['Live trace', `${dashboard_url}#/session`],
-				[
-					'Overview',
-					`${dashboard_url}#/observability/overview${query}`,
-				],
-				['Tools', tools_href],
-				...['4', '3', '2'].map((i) => [
-					`Trace session${i}`,
-					`${dashboard_url}#/session/session${i}-full-id`,
-				]),
-				['+19 more → Tools in dashboard', tools_href],
-			]) {
-				const y = rows.findIndex((row) => row.includes(label));
-				expect(y).toBeGreaterThanOrEqual(0);
-				expect(ui.renderer.getLinkAt(rows[y].indexOf(label), y)).toBe(
-					href,
-				);
-			}
-		} finally {
-			await ui.dispose();
+		for (const [label, href] of [
+			['Live trace', `${dashboard_url}#/session`],
+			[
+				'Overview',
+				`${dashboard_url}#/observability/overview${query}`,
+			],
+			['Tools', tools_href],
+			...['4', '3', '2'].map((i) => [
+				`Trace session${i}`,
+				`${dashboard_url}#/session/session${i}-full-id`,
+			]),
+			['+19 more → Tools in dashboard', tools_href],
+		]) {
+			const y = rows.findIndex((row) => row.includes(label));
+			expect(y).toBeGreaterThanOrEqual(0);
+			expect(ui.renderer.getLinkAt(rows[y].indexOf(label), y)).toBe(
+				href,
+			);
 		}
 	});
 }
@@ -321,65 +318,56 @@ for (const [width, height] of [
 		onTestFinished(s.close);
 		busy_week(s.stores.observability);
 
-		const ui = await testRender(App, {
+		const ui = await render_app(s.chat, {
 			width,
 			height,
-			kittyKeyboard: true,
-			props: {
-				conversation: s.chat,
-				mode: 'Offline fixture',
-				welcome: 'Earlier transcript paragraph.\n\n'.repeat(40),
-				services: {
-					...s.session.services,
-					dashboard_url: () => dashboard_url,
-				},
+			welcome: 'Earlier transcript paragraph.\n\n'.repeat(40),
+			services: {
+				...s.session.services,
+				dashboard_url: () => dashboard_url,
 			},
 		});
 
-		try {
-			await ui.renderOnce();
-			await ui.mockInput.typeText('/observability all');
-			ui.mockInput.pressEnter();
-			await ui.renderOnce();
-			const frame = ui.captureCharFrame().replace(/\s+/g, ' ');
+		await ui.renderOnce();
+		await ui.mockInput.typeText('/observability all');
+		ui.mockInput.pressEnter();
+		await ui.renderOnce();
+		const frame = ui.captureCharFrame().replace(/\s+/g, ' ');
 
-			for (const label of [
-				'Observability · All time',
-				'Turns 24',
-				'Requests 24',
-				'Tool calls 24',
-				'Failed 5',
-				'Overview',
-				'Tools',
-				'Trace session4',
-				'Trace session2',
-			])
-				expect(frame).toContain(label);
+		for (const label of [
+			'Observability · All time',
+			'Turns 24',
+			'Requests 24',
+			'Tool calls 24',
+			'Failed 5',
+			'Overview',
+			'Tools',
+			'Trace session4',
+			'Trace session2',
+		])
+			expect(frame).toContain(label);
 
-			if (width === 140) {
-				expect(frame).toContain('+19 more → Tools in dashboard');
-				expect(frame).toContain(
-					'Failure 0: the requested file was not found.',
-				);
-			}
-
-			ui.mockInput.pressKey('END', { ctrl: true });
-			await ui.renderOnce();
-			const report = ui.captureCharFrame();
-			expect(report).toContain('Failure 0:');
-			expect(report).not.toContain('[33m');
-
-			const failure = ui
-				.captureSpans()
-				.lines.flatMap((row) => row.spans)
-				.find((span) => span.text.trim() === 'Failure 0');
-
-			expect(failure?.fg.toInts()).toEqual(
-				RGBA.fromHex(themes[0].warning).toInts(),
+		if (width === 140) {
+			expect(frame).toContain('+19 more → Tools in dashboard');
+			expect(frame).toContain(
+				'Failure 0: the requested file was not found.',
 			);
-		} finally {
-			await ui.dispose();
 		}
+
+		ui.mockInput.pressKey('END', { ctrl: true });
+		await ui.renderOnce();
+		const report = ui.captureCharFrame();
+		expect(report).toContain('Failure 0:');
+		expect(report).not.toContain('[33m');
+
+		const failure = ui
+			.captureSpans()
+			.lines.flatMap((row) => row.spans)
+			.find((span) => span.text.trim() === 'Failure 0');
+
+		expect(failure?.fg.toInts()).toEqual(
+			RGBA.fromHex(themes[0].warning).toInts(),
+		);
 	});
 }
 
@@ -395,16 +383,7 @@ for (const width of [40, 120]) {
 			session_id: services.current_session(),
 		};
 
-		const ui = await testRender(App, {
-			width,
-			height: 24,
-			kittyKeyboard: true,
-			props: {
-				conversation: s.chat,
-				mode: 'Offline fixture',
-				services,
-			},
-		});
+		const ui = await render_app(s.chat, { width, services });
 
 		const turn = s.chat.send('go');
 		const keys = ui.mockInput;

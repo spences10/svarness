@@ -3,13 +3,10 @@ import { Conversation } from '@svarness/core';
 import { open_model_access, type ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
-import { mkdtempDisposableSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
-import { testRender } from 'opentui-svelte';
 import { onTestFinished, vi } from 'vite-plus/test';
-import App from '../app.svelte';
-import { retry_frame_waits } from './frames.ts';
+import { render_app } from './app.ts';
 
 export function settings_store() {
 	const db = open_database(':memory:');
@@ -25,14 +22,10 @@ export async function test_models() {
 		vi.unstubAllEnvs();
 	});
 
-	const dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-models-'),
-	);
-
-	onTestFinished(() => dir.remove());
+	const dir = temp_folder('svarness-models-');
 
 	const access = await open_model_access({
-		auth_path: join(dir.path, 'svarness', 'auth.json'),
+		auth_path: join(dir, 'svarness', 'auth.json'),
 	});
 
 	onTestFinished(() => access.close());
@@ -48,24 +41,11 @@ export async function render_settings(
 ) {
 	const chat = new Conversation({ model: { async reply() {} } });
 
-	const ui = retry_frame_waits(
-		await testRender(App, {
-			width,
-			height,
-			kittyKeyboard: true,
-			props: {
-				conversation: chat,
-				mode: models ? 'Live' : 'Fixture',
-				settings,
-				models,
-			},
-		}),
-	);
-
-	onTestFinished(async () => {
-		await ui.dispose();
-		chat.dispose();
+	return render_app(chat, {
+		width,
+		height,
+		mode: models ? 'Live' : 'Fixture',
+		settings,
+		models,
 	});
-
-	return ui;
 }

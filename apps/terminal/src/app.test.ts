@@ -22,14 +22,13 @@ import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { testRender } from 'opentui-svelte';
 import { MouseButton, RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import which from 'which';
-import App from './app.svelte';
 import { offline_extensions } from './extensions/index.ts';
+import { render_app } from './test/app.ts';
 import { host_clipboard } from './test/env.ts';
-import { frame_with, retry_frame_waits } from './test/frames.ts';
+import { frame_with } from './test/frames.ts';
 import { image_files, png } from './test/image.ts';
 import { click_on } from './transcript/test-transcript.ts';
 
@@ -56,31 +55,27 @@ for (const width of [48, 120])
 		services.resume_session('parent');
 		const ui = await mount(chat, { width, services });
 
-		try {
-			const footer = await frame_with(ui, 'Agents: 1 ended');
-			expect(footer).not.toContain('/agents');
-			await ui.mockInput.typeText('/agents s');
-			expect(await frame_with(ui, '/agents s')).not.toContain(
-				'› scout',
-			);
-			ui.mockInput.pressKey('c', { ctrl: true });
-			expect(services.ended_agents?.()[0].hide?.()).toBe(true);
-			expect(services.ended_agents?.()).toEqual([]);
-			await ui.mockInput.typeText('/history');
-			ui.mockInput.pressEnter();
-			await ui.waitForFrame((s) => s.includes('↳ Agent scout'));
-			ui.mockInput.pressArrow('down');
-			ui.mockInput.pressEnter();
-			await ui.waitForFrame((s) => !s.includes('Workspace history'));
-			expect(services.current_session()).toBe('child');
-			expect(services.saved_agent_name?.()).toBe('scout');
-			expect(services.agent_parent?.()).toBe('parent');
-			expect(chat.messages.map((m) => m.text)).toEqual([
-				'Find the bug',
-			]);
-		} finally {
-			await ui.dispose();
-		}
+		const footer = await frame_with(ui, 'Agents: 1 ended');
+		expect(footer).not.toContain('/agents');
+		await ui.mockInput.typeText('/agents s');
+		expect(await frame_with(ui, '/agents s')).not.toContain(
+			'› scout',
+		);
+		ui.mockInput.pressKey('c', { ctrl: true });
+		expect(services.ended_agents?.()[0].hide?.()).toBe(true);
+		expect(services.ended_agents?.()).toEqual([]);
+		await ui.mockInput.typeText('/history');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => s.includes('↳ Agent scout'));
+		ui.mockInput.pressArrow('down');
+		ui.mockInput.pressEnter();
+		await ui.waitForFrame((s) => !s.includes('Workspace history'));
+		expect(services.current_session()).toBe('child');
+		expect(services.saved_agent_name?.()).toBe('scout');
+		expect(services.agent_parent?.()).toBe('parent');
+		expect(chat.messages.map((m) => m.text)).toEqual([
+			'Find the bug',
+		]);
 	});
 
 type MountOptions = {
@@ -109,26 +104,17 @@ async function mount(
 ) {
 	await extensions.user.ready;
 
-	const ui = await testRender(App, {
+	return render_app(conversation, {
 		width,
 		height,
-		kittyKeyboard: true,
-		exitOnCtrlC: false,
-		props: {
-			conversation,
-			mode: 'Offline fixture',
-			services: app_services,
-			extensions,
-			settings,
-			welcome,
-			cwd,
-			now,
-		},
+		exit_on_ctrl_c: false,
+		services: app_services,
+		extensions,
+		settings,
+		welcome,
+		cwd,
+		now,
 	});
-
-	retry_frame_waits(ui);
-
-	return ui;
 }
 
 test.each([48, 120])(
@@ -152,38 +138,31 @@ test.each([48, 120])(
 			}),
 		});
 
-		try {
-			const rows = (await frame_with(ui, 'package')).split('\n');
-			const y = rows.findIndex((line) => line.includes('package'));
-			const x = rows[y].indexOf('package');
-			ui.renderer.copyToClipboardOSC52 = () => false;
-			host_clipboard.writeText.mockResolvedValueOnce({
-				status: 'written',
-			});
-			await ui.mockMouse.drag(x, y, x + 3, y);
-			await frame_with(ui, 'Copied');
-			const bad = rows.findIndex((line) => line.includes('bad'));
-			await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
-			expect(opened).toEqual([]);
-			await ui.mockMouse.click(x, y);
-			expect(opened).toEqual([url]);
+		const rows = (await frame_with(ui, 'package')).split('\n');
+		const y = rows.findIndex((line) => line.includes('package'));
+		const x = rows[y].indexOf('package');
+		ui.renderer.copyToClipboardOSC52 = () => false;
+		host_clipboard.writeText.mockResolvedValueOnce({
+			status: 'written',
+		});
+		await ui.mockMouse.drag(x, y, x + 3, y);
+		await frame_with(ui, 'Copied');
+		const bad = rows.findIndex((line) => line.includes('bad'));
+		await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
+		expect(opened).toEqual([]);
+		await ui.mockMouse.click(x, y);
+		expect(opened).toEqual([url]);
 
-			const target = rows.findIndex((line) =>
-				line.includes('github'),
-			);
+		const target = rows.findIndex((line) => line.includes('github'));
 
-			await ui.mockMouse.click(
-				rows[target].indexOf('github'),
-				target,
-				MouseButton.LEFT,
-				{ modifiers: { ctrl: true } },
-			);
-			await click_on(ui, await frame_with(ui, 'email'), 'email');
-			expect(opened).toEqual([url, url, mail]);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
+		await ui.mockMouse.click(
+			rows[target].indexOf('github'),
+			target,
+			MouseButton.LEFT,
+			{ modifiers: { ctrl: true } },
+		);
+		await click_on(ui, await frame_with(ui, 'email'), 'email');
+		expect(opened).toEqual([url, url, mail]);
 	},
 );
 
@@ -234,51 +213,46 @@ test.each([48, 120])(
 			}),
 		});
 
-		try {
-			expect(paths).toEqual([]);
+		expect(paths).toEqual([]);
 
-			for (const label of ['manifest', 'Read ../package.json']) {
-				await click_on(ui, await frame_with(ui, label), label);
+		for (const label of ['manifest', 'Read ../package.json']) {
+			await click_on(ui, await frame_with(ui, label), label);
 
-				const frame = await ui.waitForFrame(
-					(s) => s.includes('Preview text') && preview_open.test(s),
-				);
-
-				expect(frame.includes('manifest')).toBe(width === 120);
-				expect(frame.indexOf('Esc close')).toBeGreaterThan(
-					frame.indexOf('Preview text'),
-				);
-
-				const number = ui
-					.captureSpans()
-					.lines.flatMap((line) => line.spans)
-					.find((span) => span.text.trim() === '42');
-
-				expect(number?.fg.toInts()).toEqual(
-					RGBA.fromHex(themes[0].syntax.number).toInts(),
-				);
-
-				for (let i = 0; i < 8; i++)
-					await ui.mockMouse.scroll(width - 8, 8, 'down');
-
-				const scrolled = await ui.waitForFrame((s) =>
-					s.includes('row 20'),
-				);
-
-				expect(scrolled).not.toContain('Preview text');
-				ui.mockInput.pressKey('\x1b[6~');
-				await frame_with(ui, 'Last row');
-				ui.mockInput.pressEscape();
-				await ui.waitForFrame((s) => !/^.*╭/.test(s));
-			}
-
-			expect(paths).toEqual(
-				Array(2).fill(join(process.cwd(), 'package.json')),
+			const frame = await ui.waitForFrame(
+				(s) => s.includes('Preview text') && preview_open.test(s),
 			);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
+
+			expect(frame.includes('manifest')).toBe(width === 120);
+			expect(frame.indexOf('Esc close')).toBeGreaterThan(
+				frame.indexOf('Preview text'),
+			);
+
+			const number = ui
+				.captureSpans()
+				.lines.flatMap((line) => line.spans)
+				.find((span) => span.text.trim() === '42');
+
+			expect(number?.fg.toInts()).toEqual(
+				RGBA.fromHex(themes[0].syntax.number).toInts(),
+			);
+
+			for (let i = 0; i < 8; i++)
+				await ui.mockMouse.scroll(width - 8, 8, 'down');
+
+			const scrolled = await ui.waitForFrame((s) =>
+				s.includes('row 20'),
+			);
+
+			expect(scrolled).not.toContain('Preview text');
+			ui.mockInput.pressKey('\x1b[6~');
+			await frame_with(ui, 'Last row');
+			ui.mockInput.pressEscape();
+			await ui.waitForFrame((s) => !/^.*╭/.test(s));
 		}
+
+		expect(paths).toEqual(
+			Array(2).fill(join(process.cwd(), 'package.json')),
+		);
 	},
 );
 
@@ -302,28 +276,23 @@ test('Tab switches a rendered Markdown preview to source and back without reread
 		}),
 	});
 
-	try {
-		await click_on(ui, await frame_with(ui, 'guide'), 'guide');
+	await click_on(ui, await frame_with(ui, 'guide'), 'guide');
 
-		const rendered = await ui.waitForFrame(
-			(s) => s.includes('A short guide.') && preview_open.test(s),
-		);
+	const rendered = await ui.waitForFrame(
+		(s) => s.includes('A short guide.') && preview_open.test(s),
+	);
 
-		expect(rendered).not.toContain('# Welcome');
-		expect(rendered).toContain('const n = 42;');
-		ui.mockInput.pressTab();
-		const source = await frame_with(ui, 'A **short** guide.');
-		expect(source).toContain('# Welcome');
-		expect(source).toContain('```ts');
-		ui.mockInput.pressTab();
-		await frame_with(ui, 'A short guide.');
-		expect(reads).toBe(1);
-		await ui.mockMouse.click(2, 3, MouseButton.LEFT);
-		await ui.waitForFrame((s) => !/^.*╭/.test(s));
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	expect(rendered).not.toContain('# Welcome');
+	expect(rendered).toContain('const n = 42;');
+	ui.mockInput.pressTab();
+	const source = await frame_with(ui, 'A **short** guide.');
+	expect(source).toContain('# Welcome');
+	expect(source).toContain('```ts');
+	ui.mockInput.pressTab();
+	await frame_with(ui, 'A short guide.');
+	expect(reads).toBe(1);
+	await ui.mockMouse.click(2, 3, MouseButton.LEFT);
+	await ui.waitForFrame((s) => !/^.*╭/.test(s));
 });
 
 test('right-click pastes once at the caret without sending or opening a panel', async () => {
@@ -337,24 +306,19 @@ test('right-click pastes once at the caret without sending or opening a panel', 
 		},
 	});
 
-	try {
-		await ui.renderOnce();
-		await ui.mockInput.typeText('ab');
-		ui.mockInput.pressArrow('left');
-		await ui.renderOnce();
-		await ui.mockMouse.click(4, 3, MouseButton.LEFT);
-		expect(host_clipboard.read).not.toHaveBeenCalled();
-		await ui.mockMouse.click(4, 3, MouseButton.RIGHT);
-		const frame = await frame_with(ui, 'twob');
-		expect(frame).toContain('aone');
-		expect(host_clipboard.read).toHaveBeenCalledExactlyOnceWith({
-			preferredTypes: ['text/plain'],
-		});
-		expect(chat.messages).toHaveLength(0);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await ui.renderOnce();
+	await ui.mockInput.typeText('ab');
+	ui.mockInput.pressArrow('left');
+	await ui.renderOnce();
+	await ui.mockMouse.click(4, 3, MouseButton.LEFT);
+	expect(host_clipboard.read).not.toHaveBeenCalled();
+	await ui.mockMouse.click(4, 3, MouseButton.RIGHT);
+	const frame = await frame_with(ui, 'twob');
+	expect(frame).toContain('aone');
+	expect(host_clipboard.read).toHaveBeenCalledExactlyOnceWith({
+		preferredTypes: ['text/plain'],
+	});
+	expect(chat.messages).toHaveLength(0);
 });
 
 async function with_demo(
@@ -420,16 +384,11 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 
 	const ui = await mount(chat);
 
-	try {
-		await ui.mockInput.typeText('go');
-		ui.mockInput.pressEnter();
-		const frame = await frame_with(ui, '⚠ view');
-		expect(frame).toContain('⚠ view "bad":');
-		expect(frame).toContain('toFixed');
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await ui.mockInput.typeText('go');
+	ui.mockInput.pressEnter();
+	const frame = await frame_with(ui, '⚠ view');
+	expect(frame).toContain('⚠ view "bad":');
+	expect(frame).toContain('toFixed');
 });
 
 test('a demo edit applies at once and shows the inline diff', () =>
@@ -483,19 +442,12 @@ test('a usage directive in a reply shows live totals from the app services', asy
 		}),
 	});
 
-	try {
-		await ui.mockInput.typeText('hi');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('This session · 1 turn'));
-		await ui.mockInput.typeText('again');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes('This session · 3 turns'),
-		);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await ui.mockInput.typeText('hi');
+	ui.mockInput.pressEnter();
+	await ui.waitForFrame((s) => s.includes('This session · 1 turn'));
+	await ui.mockInput.typeText('again');
+	ui.mockInput.pressEnter();
+	await ui.waitForFrame((s) => s.includes('This session · 3 turns'));
 });
 
 test('a command runs at once, and the reply shows its block and its output', async () => {
@@ -530,32 +482,23 @@ test('a command runs at once, and the reply shows its block and its output', asy
 
 	const ui = await mount(chat);
 
-	try {
-		await ui.mockInput.typeText('test it');
-		ui.mockInput.pressEnter();
-		await until(() => chat.phase === 'idle');
+	await ui.mockInput.typeText('test it');
+	ui.mockInput.pressEnter();
+	await until(() => chat.phase === 'idle');
 
-		const done = await ui.waitForFrame((s) =>
-			s.includes('All done.'),
-		);
+	const done = await ui.waitForFrame((s) => s.includes('All done.'));
 
-		expect(ran).toEqual(['pnpm test']);
-		expect(done).toContain('▸ Ran $ pnpm test');
-		expect(done).not.toContain('3 pass');
-		ui.mockInput.pressKey('o', { ctrl: true });
-		const output = await ui.waitForFrame((s) => s.includes('3 pass'));
-		expect(output).toContain('Ran $ pnpm test exit 0');
-		ui.mockInput.pressKey('o', { ctrl: true });
+	expect(ran).toEqual(['pnpm test']);
+	expect(done).toContain('▸ Ran $ pnpm test');
+	expect(done).not.toContain('3 pass');
+	ui.mockInput.pressKey('o', { ctrl: true });
+	const output = await ui.waitForFrame((s) => s.includes('3 pass'));
+	expect(output).toContain('Ran $ pnpm test exit 0');
+	ui.mockInput.pressKey('o', { ctrl: true });
 
-		const closed = await ui.waitForFrame(
-			(s) => !s.includes('3 pass'),
-		);
+	const closed = await ui.waitForFrame((s) => !s.includes('3 pass'));
 
-		expect(closed).toContain('▸ Ran $ pnpm test');
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	expect(closed).toContain('▸ Ran $ pnpm test');
 });
 
 test('Esc stops a streaming reply', async () => {
@@ -581,23 +524,18 @@ test('Esc stops a streaming reply', async () => {
 
 	const ui = await mount(chat);
 
-	try {
-		await ui.mockInput.typeText('long question');
-		ui.mockInput.pressEnter();
-		await ready;
-		await ui.waitForFrame((s) => s.includes('Esc stop'));
-		ui.mockInput.pressEscape();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Partial answer') &&
-				s.includes('Stopped.') &&
-				chat.phase === 'idle',
-		);
-		expect(chat.phase).toBe('idle');
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await ui.mockInput.typeText('long question');
+	ui.mockInput.pressEnter();
+	await ready;
+	await ui.waitForFrame((s) => s.includes('Esc stop'));
+	ui.mockInput.pressEscape();
+	await ui.waitForFrame(
+		(s) =>
+			s.includes('Partial answer') &&
+			s.includes('Stopped.') &&
+			chat.phase === 'idle',
+	);
+	expect(chat.phase).toBe('idle');
 });
 
 test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expands it', async () => {
@@ -629,42 +567,37 @@ test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expa
 
 	const ui = await mount(chat);
 
-	try {
-		await ui.mockInput.typeText('why');
-		ui.mockInput.pressEnter();
-		await ready;
+	await ui.mockInput.typeText('why');
+	ui.mockInput.pressEnter();
+	await ready;
 
-		const collapsed = await ui.waitForFrame((s) =>
-			s.includes('▸ Thinking… 0s · Then read config.ts'),
-		);
+	const collapsed = await ui.waitForFrame((s) =>
+		s.includes('▸ Thinking… 0s · Then read config.ts'),
+	);
 
-		expect(collapsed).not.toContain('First consider the cache');
-		ui.mockInput.pressKey('t', { ctrl: true });
+	expect(collapsed).not.toContain('First consider the cache');
+	ui.mockInput.pressKey('t', { ctrl: true });
 
-		const open = await ui.waitForFrame(
-			(s) =>
-				s.includes('First consider the cache') &&
-				s.includes('Then read config.ts'),
-		);
+	const open = await ui.waitForFrame(
+		(s) =>
+			s.includes('First consider the cache') &&
+			s.includes('Then read config.ts'),
+	);
 
-		expect(open).toContain('▾ Thinking…');
-		finish();
+	expect(open).toContain('▾ Thinking…');
+	finish();
 
-		const settled = await ui.waitForFrame(
-			(s) => s.includes('All done') && s.includes('▾ Thought for'),
-		);
+	const settled = await ui.waitForFrame(
+		(s) => s.includes('All done') && s.includes('▾ Thought for'),
+	);
 
-		expect(settled).toContain('Then read config.ts');
-		ui.mockInput.pressKey('t', { ctrl: true });
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('▸ Thought for') &&
-				!s.includes('First consider the cache'),
-		);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	expect(settled).toContain('Then read config.ts');
+	ui.mockInput.pressKey('t', { ctrl: true });
+	await ui.waitForFrame(
+		(s) =>
+			s.includes('▸ Thought for') &&
+			!s.includes('First consider the cache'),
+	);
 });
 
 test('a slow reply with no reasoning text only shows progress in the composer', async () => {
@@ -679,18 +612,11 @@ test('a slow reply with no reasoning text only shows progress in the composer', 
 
 	const ui = await mount(chat);
 
-	try {
-		await ui.mockInput.typeText('q');
-		ui.mockInput.pressEnter();
-		const waiting = await frame_with(ui, 'Working…');
-		expect(waiting).not.toContain('Thinking…');
-		expect(await frame_with(ui, 'Answer')).not.toContain(
-			'Thought for',
-		);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await ui.mockInput.typeText('q');
+	ui.mockInput.pressEnter();
+	const waiting = await frame_with(ui, 'Working…');
+	expect(waiting).not.toContain('Thinking…');
+	expect(await frame_with(ui, 'Answer')).not.toContain('Thought for');
 });
 
 test('streamed Markdown, scrolled transcript and draft survive updates and the theme picker', async () => {
@@ -721,68 +647,63 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	const ui = await mount(chat);
 	const keys = ui.mockInput;
 
-	try {
-		await keys.typeText('Explain this');
-		keys.pressEnter();
-		await frame_with(ui, 'Working…');
-		input.on_event({
-			type: 'tool_start',
-			call_id: 'c',
-			name: 'read',
-		});
-		input.on_event({
-			type: 'text',
-			delta: '## Outline\n\nSome **bold** and `inline` text.\n\n',
-		});
+	await keys.typeText('Explain this');
+	keys.pressEnter();
+	await frame_with(ui, 'Working…');
+	input.on_event({
+		type: 'tool_start',
+		call_id: 'c',
+		name: 'read',
+	});
+	input.on_event({
+		type: 'text',
+		delta: '## Outline\n\nSome **bold** and `inline` text.\n\n',
+	});
 
-		const markdown = await ui.waitForFrame((s) =>
-			s.includes('Some bold and inline text.'),
-		);
+	const markdown = await ui.waitForFrame((s) =>
+		s.includes('Some bold and inline text.'),
+	);
 
-		expect(markdown).toContain('Working…');
-		expect(markdown).not.toContain('Using read');
-		expect(markdown).not.toContain('**bold**');
-		await keys.typeText('next question');
-		expect(requests).toEqual(['Explain this']);
-		input.on_event({
-			type: 'text',
-			delta:
-				Array.from({ length: 45 }, (_, i) => `- Point ${i}`).join(
-					'\n',
-				) + '\n\nEnd marker.\n\n',
-		});
-		await ui.waitForFrame((s) => s.includes('End marker.'));
-		keys.pressKey('\x1b[5~');
+	expect(markdown).toContain('Working…');
+	expect(markdown).not.toContain('Using read');
+	expect(markdown).not.toContain('**bold**');
+	await keys.typeText('next question');
+	expect(requests).toEqual(['Explain this']);
+	input.on_event({
+		type: 'text',
+		delta:
+			Array.from({ length: 45 }, (_, i) => `- Point ${i}`).join(
+				'\n',
+			) + '\n\nEnd marker.\n\n',
+	});
+	await ui.waitForFrame((s) => s.includes('End marker.'));
+	keys.pressKey('\x1b[5~');
 
-		const back = await ui.waitForFrame(
-			(s) => s.includes('Point') && !s.includes('End marker.'),
-		);
+	const back = await ui.waitForFrame(
+		(s) => s.includes('Point') && !s.includes('End marker.'),
+	);
 
-		const anchor = back.match(/Point \d+/)![0];
-		input.on_event({ type: 'text', delta: 'Another **chunk**.\n\n' });
-		await ui.waitForFrame(
-			(s) => s.includes(anchor) && s.includes('next question'),
-		);
-		keys.pressKey('F6');
-		await ui.waitForFrame((s) => s.includes(themes[1].name));
-		keys.pressArrow('down');
-		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) =>
-				!s.includes('Theme') &&
-				s.includes('next question') &&
-				s.includes(anchor),
-		);
-		finish();
-		await ui.waitForFrame(() => chat.phase === 'idle');
-		await keys.typeText('!');
-		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Done.'));
-		expect(requests).toEqual(['Explain this', 'next question!']);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	const anchor = back.match(/Point \d+/)![0];
+	input.on_event({ type: 'text', delta: 'Another **chunk**.\n\n' });
+	await ui.waitForFrame(
+		(s) => s.includes(anchor) && s.includes('next question'),
+	);
+	keys.pressKey('F6');
+	await ui.waitForFrame((s) => s.includes(themes[1].name));
+	keys.pressArrow('down');
+	keys.pressEnter();
+	await ui.waitForFrame(
+		(s) =>
+			!s.includes('Theme') &&
+			s.includes('next question') &&
+			s.includes(anchor),
+	);
+	finish();
+	await ui.waitForFrame(() => chat.phase === 'idle');
+	await keys.typeText('!');
+	keys.pressEnter();
+	await ui.waitForFrame((s) => s.includes('Done.'));
+	expect(requests).toEqual(['Explain this', 'next question!']);
 });
 
 test.each(
@@ -817,22 +738,17 @@ test.each(
 
 		const keys = ui.mockInput;
 
-		try {
-			await keys.typeText(key);
-			expect(await frame_with(ui, '› ' + first)).not.toContain(last);
-			keys.pressArrow('down');
-			expect(await frame_with(ui, '› ' + second)).toContain(last);
-			keys.pressEscape();
-			await ui.waitForFrame((s) => !s.includes(last));
-			keys.pressBackspace();
-			await ui.renderOnce();
-			settings.set('reduce_motion', 'on');
-			await keys.typeText(key);
-			expect(await frame_with(ui, '› ' + first)).toContain(last);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
+		await keys.typeText(key);
+		expect(await frame_with(ui, '› ' + first)).not.toContain(last);
+		keys.pressArrow('down');
+		expect(await frame_with(ui, '› ' + second)).toContain(last);
+		keys.pressEscape();
+		await ui.waitForFrame((s) => !s.includes(last));
+		keys.pressBackspace();
+		await ui.renderOnce();
+		settings.set('reduce_motion', 'on');
+		await keys.typeText(key);
+		expect(await frame_with(ui, '› ' + first)).toContain(last);
 	},
 );
 
@@ -866,56 +782,51 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 
 	const keys = ui.mockInput;
 
-	try {
-		expect(settings.theme).toBe(themes[1].name);
-		await keys.typeText('/');
-		await ui.waitForFrame(
-			(s) => s.includes('/help ·') && s.includes('/settings ·'),
-		);
-		keys.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('/help ·'));
-		await keys.typeText('nam');
+	expect(settings.theme).toBe(themes[1].name);
+	await keys.typeText('/');
+	await ui.waitForFrame(
+		(s) => s.includes('/help ·') && s.includes('/settings ·'),
+	);
+	keys.pressEscape();
+	await ui.waitForFrame((s) => !s.includes('/help ·'));
+	await keys.typeText('nam');
 
-		const filtered = await ui.waitForFrame(
-			(s) => s.includes('› /name ·') && !s.includes('/help ·'),
-		);
+	const filtered = await ui.waitForFrame(
+		(s) => s.includes('› /name ·') && !s.includes('/help ·'),
+	);
 
-		const rows = filtered.split('\n');
+	const rows = filtered.split('\n');
 
-		const row = rows.findIndex((line) => line.includes('› /name'));
+	const row = rows.findIndex((line) => line.includes('› /name'));
 
-		await ui.mockMouse.click(rows[row].indexOf('/name'), row);
-		await ui.waitForFrame(
-			(s) => s.includes('/name') && !s.includes('/name ·'),
-		);
-		expect(named).toEqual([]);
-		await keys.typeText('slash discovery');
-		keys.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes('Session named · slash discovery'),
-		);
-		expect(named).toEqual(['slash discovery']);
-		await keys.typeText('/');
-		await ui.waitForFrame((s) => s.includes('› /help'));
-		keys.pressArrow('down');
-		keys.pressArrow('down');
-		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
-		keys.pressArrow('up');
-		keys.pressEnter();
-		await ui.waitForFrame((s) => !s.includes(`▶ ${themes[0].name}`));
-		expect(settings.theme).toBe(themes[0].name);
-		expect(saved).toEqual([themes[0].name]);
-		await keys.typeText('/tools');
-		keys.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes('codemode · Run JavaScript'),
-		);
-		expect(chat.messages).toEqual([]);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await ui.mockMouse.click(rows[row].indexOf('/name'), row);
+	await ui.waitForFrame(
+		(s) => s.includes('/name') && !s.includes('/name ·'),
+	);
+	expect(named).toEqual([]);
+	await keys.typeText('slash discovery');
+	keys.pressEnter();
+	await ui.waitForFrame((s) =>
+		s.includes('Session named · slash discovery'),
+	);
+	expect(named).toEqual(['slash discovery']);
+	await keys.typeText('/');
+	await ui.waitForFrame((s) => s.includes('› /help'));
+	keys.pressArrow('down');
+	keys.pressArrow('down');
+	keys.pressEnter();
+	await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
+	keys.pressArrow('up');
+	keys.pressEnter();
+	await ui.waitForFrame((s) => !s.includes(`▶ ${themes[0].name}`));
+	expect(settings.theme).toBe(themes[0].name);
+	expect(saved).toEqual([themes[0].name]);
+	await keys.typeText('/tools');
+	keys.pressEnter();
+	await ui.waitForFrame((s) =>
+		s.includes('codemode · Run JavaScript'),
+	);
+	expect(chat.messages).toEqual([]);
 });
 
 test('Tab takes a suggestion only into an empty draft and leaves the caret at the end', async () => {
@@ -936,28 +847,23 @@ test('Tab takes a suggestion only into an empty draft and leaves the caret at th
 		return handled;
 	}
 
-	try {
-		await frame_with(ui, 'Ask a question');
-		expect(press_tab()).toBe(false);
-		await keys.typeText('start');
-		keys.pressEnter();
-		await frame_with(ui, 'Tab take suggestion');
-		await keys.typeText('x');
-		expect(press_tab()).toBe(false);
-		await keys.typeText('y');
-		await frame_with(ui, 'xy');
-		keys.pressBackspace();
-		keys.pressBackspace();
-		await frame_with(ui, '修正する');
-		expect(press_tab()).toBe(true);
-		await keys.typeText('!');
-		const frame = await frame_with(ui, '修正する!');
-		expect(frame).not.toContain('Tab take suggestion');
-		expect(chat.messages).toHaveLength(2);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await frame_with(ui, 'Ask a question');
+	expect(press_tab()).toBe(false);
+	await keys.typeText('start');
+	keys.pressEnter();
+	await frame_with(ui, 'Tab take suggestion');
+	await keys.typeText('x');
+	expect(press_tab()).toBe(false);
+	await keys.typeText('y');
+	await frame_with(ui, 'xy');
+	keys.pressBackspace();
+	keys.pressBackspace();
+	await frame_with(ui, '修正する');
+	expect(press_tab()).toBe(true);
+	await keys.typeText('!');
+	const frame = await frame_with(ui, '修正する!');
+	expect(frame).not.toContain('Tab take suggestion');
+	expect(chat.messages).toHaveLength(2);
 });
 
 test.each([48, 120])(
@@ -972,16 +878,11 @@ test.each([48, 120])(
 			}),
 		});
 
-		try {
-			await ui.mockInput.typeText('/skills');
-			ui.mockInput.pressEnter();
-			const frame = await frame_with(ui, 'workflow');
-			expect(frame).toContain('Save what we just did');
-			expect(chat.messages).toEqual([]);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
+		await ui.mockInput.typeText('/skills');
+		ui.mockInput.pressEnter();
+		const frame = await frame_with(ui, 'workflow');
+		expect(frame).toContain('Save what we just did');
+		expect(chat.messages).toEqual([]);
 	},
 );
 
@@ -1013,35 +914,27 @@ test.each([48, 132])(
 
 		const keys = ui.mockInput;
 
-		try {
-			await keys.typeText('@cmdpick');
-			await ui.waitForFrame(
-				(s) =>
-					s.includes('› command-picker.ts') && s.includes('src/'),
-			);
-			expect(reads).toEqual([]);
-			keys.pressKey('g', { ctrl: true });
-			await ui.waitForFrame((s) =>
-				s.includes('const preview = true;'),
-			);
-			keys.pressArrow('down');
-			await ui.waitForFrame(
-				(s) =>
-					s.includes('› command-picker.md') &&
-					!s.includes('const preview'),
-			);
-			keys.pressEnter();
-			await ui.waitForFrame(
-				(s) =>
-					s.includes('@docs/command-picker.md') &&
-					!s.includes('Workspace files'),
-			);
-			expect(reads).toEqual(['src/command-picker.ts']);
-			expect(chat.messages).toHaveLength(0);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
+		await keys.typeText('@cmdpick');
+		await ui.waitForFrame(
+			(s) => s.includes('› command-picker.ts') && s.includes('src/'),
+		);
+		expect(reads).toEqual([]);
+		keys.pressKey('g', { ctrl: true });
+		await ui.waitForFrame((s) => s.includes('const preview = true;'));
+		keys.pressArrow('down');
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('› command-picker.md') &&
+				!s.includes('const preview'),
+		);
+		keys.pressEnter();
+		await ui.waitForFrame(
+			(s) =>
+				s.includes('@docs/command-picker.md') &&
+				!s.includes('Workspace files'),
+		);
+		expect(reads).toEqual(['src/command-picker.ts']);
+		expect(chat.messages).toHaveLength(0);
 	},
 );
 
@@ -1075,31 +968,26 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 
 	const keys = ui.mockInput;
 
-	try {
-		await keys.typeText('ask me@example.org about  please');
+	await keys.typeText('ask me@example.org about  please');
 
-		for (let i = 0; i < 7; i++) keys.pressArrow('left');
-		await keys.typeText('@my');
-		await ui.waitForFrame((s) => s.includes('› my docs/'));
-		keys.pressTab();
-		await ui.waitForFrame((s) => s.includes('› about us.md'));
-		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) =>
-				!s.includes('Workspace files') &&
-				s.includes('@"my docs/about us.md"'),
-		);
-		expect(directories).toEqual(['.', 'my docs/']);
-		expect(messages).toEqual([]);
-		keys.pressEnter();
-		await ui.waitForFrame(() => messages.length === 1);
-		expect(messages).toEqual([
-			'ask me@example.org about @"my docs/about us.md" please',
-		]);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	for (let i = 0; i < 7; i++) keys.pressArrow('left');
+	await keys.typeText('@my');
+	await ui.waitForFrame((s) => s.includes('› my docs/'));
+	keys.pressTab();
+	await ui.waitForFrame((s) => s.includes('› about us.md'));
+	keys.pressEnter();
+	await ui.waitForFrame(
+		(s) =>
+			!s.includes('Workspace files') &&
+			s.includes('@"my docs/about us.md"'),
+	);
+	expect(directories).toEqual(['.', 'my docs/']);
+	expect(messages).toEqual([]);
+	keys.pressEnter();
+	await ui.waitForFrame(() => messages.length === 1);
+	expect(messages).toEqual([
+		'ask me@example.org about @"my docs/about us.md" please',
+	]);
 });
 
 async function history_app(width?: number) {
@@ -1107,7 +995,6 @@ async function history_app(width?: number) {
 	onTestFinished(close);
 	const { services } = session;
 	const ui = await mount(chat, { services, width });
-	onTestFinished(() => ui.dispose());
 	const keys = ui.mockInput;
 
 	async function submit(text: string) {
@@ -1238,30 +1125,25 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 
 	const ui = await mount(chat);
 
-	try {
-		await ui.mockInput.typeText('original question');
-		ui.mockInput.pressEnter();
-		await frame_with(ui, 'Working…');
-		reject(Error('Unavailable'));
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Request failed · Unavailable') &&
-				s.includes('original question'),
-		);
-		ui.mockInput.pressEnter();
-		await frame_with(ui, 'Working…');
-		await ui.mockInput.typeText('new draft');
-		reject(Error('Still unavailable'));
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Still unavailable') &&
-				s.includes('new draft') &&
-				!s.includes('original question'),
-		);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await ui.mockInput.typeText('original question');
+	ui.mockInput.pressEnter();
+	await frame_with(ui, 'Working…');
+	reject(Error('Unavailable'));
+	await ui.waitForFrame(
+		(s) =>
+			s.includes('Request failed · Unavailable') &&
+			s.includes('original question'),
+	);
+	ui.mockInput.pressEnter();
+	await frame_with(ui, 'Working…');
+	await ui.mockInput.typeText('new draft');
+	reject(Error('Still unavailable'));
+	await ui.waitForFrame(
+		(s) =>
+			s.includes('Still unavailable') &&
+			s.includes('new draft') &&
+			!s.includes('original question'),
+	);
 });
 
 test('a finished reply shows one usage line, and /usage prints session and workspace totals', async () => {
@@ -1313,24 +1195,17 @@ test('a finished reply shows one usage line, and /usage prints session and works
 
 	const keys = ui.mockInput;
 
-	try {
-		await keys.typeText('hello');
-		keys.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes(
-				'gpt-x · 1 request · 12k in / 450 out · $0.01 · 2.5s',
-			),
-		);
-		await keys.typeText('/usage');
-		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) => s.includes('This workspace') && s.includes('Top tools'),
-		);
-		expect(scopes).toEqual(['session', 'workspace']);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	await keys.typeText('hello');
+	keys.pressEnter();
+	await ui.waitForFrame((s) =>
+		s.includes('gpt-x · 1 request · 12k in / 450 out · $0.01 · 2.5s'),
+	);
+	await keys.typeText('/usage');
+	keys.pressEnter();
+	await ui.waitForFrame(
+		(s) => s.includes('This workspace') && s.includes('Top tools'),
+	);
+	expect(scopes).toEqual(['session', 'workspace']);
 });
 
 const original_greet =
@@ -1741,32 +1616,20 @@ test('a widget in a resumed session renders its last value as ended', async () =
 	]);
 	const ui = await mount(chat);
 
-	try {
-		const frame = await ui.waitForFrame((s) => s.includes('ended'));
-		expect(frame).toContain('● ended · git_status · last value');
-		expect(frame).toContain('branch main');
-		expect(frame).toContain('M  a.ts');
-		expect(frame).not.toContain('live');
-		expect(frame).not.toContain('::widget');
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	const frame = await ui.waitForFrame((s) => s.includes('ended'));
+	expect(frame).toContain('● ended · git_status · last value');
+	expect(frame).toContain('branch main');
+	expect(frame).toContain('M  a.ts');
+	expect(frame).not.toContain('live');
+	expect(frame).not.toContain('::widget');
 });
 
 test('↑/↓ in the composer recall earlier prompts, newest first', async () => {
 	const chat = new Conversation({ model: answer });
 
-	const ui = await testRender(App, {
-		width: 84,
-		height: 24,
-		kittyKeyboard: true,
-		props: {
-			conversation: chat,
-			mode: 'Offline fixture',
-			settings: new Settings(),
-			earlier_prompts: () => ['from last session'],
-		},
+	const ui = await render_app(chat, {
+		settings: new Settings(),
+		earlier_prompts: () => ['from last session'],
 	});
 
 	const keys = ui.mockInput;
@@ -1777,39 +1640,31 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 			.filter((line) => line.includes('│ '))
 			.at(-2) ?? '';
 
-	try {
-		for (const text of ['first prompt', 'second prompt']) {
-			await keys.typeText(text);
-			keys.pressEnter();
-			await until(
-				() =>
-					chat.phase === 'idle' &&
-					chat.messages.at(-1)?.text === 'ok',
-			);
-		}
-
-		await keys.typeText('draft');
-
-		for (const expected of [
-			'second prompt',
-			'first prompt',
-			'from last session',
-		]) {
-			keys.pressArrow('up');
-			await ui.waitForFrame((s) => composer(s).includes(expected));
-		}
-
-		keys.pressArrow('down');
-		await ui.waitForFrame((s) =>
-			composer(s).includes('first prompt'),
+	for (const text of ['first prompt', 'second prompt']) {
+		await keys.typeText(text);
+		keys.pressEnter();
+		await until(
+			() =>
+				chat.phase === 'idle' && chat.messages.at(-1)?.text === 'ok',
 		);
-		keys.pressArrow('down');
-		keys.pressArrow('down');
-		await ui.waitForFrame((s) => composer(s).includes('draft'));
-	} finally {
-		await ui.dispose();
-		chat.dispose();
 	}
+
+	await keys.typeText('draft');
+
+	for (const expected of [
+		'second prompt',
+		'first prompt',
+		'from last session',
+	]) {
+		keys.pressArrow('up');
+		await ui.waitForFrame((s) => composer(s).includes(expected));
+	}
+
+	keys.pressArrow('down');
+	await ui.waitForFrame((s) => composer(s).includes('first prompt'));
+	keys.pressArrow('down');
+	keys.pressArrow('down');
+	await ui.waitForFrame((s) => composer(s).includes('draft'));
 });
 
 async function image_draft() {
@@ -1825,9 +1680,7 @@ async function image_draft() {
 		},
 	});
 
-	onTestFinished(() => chat.dispose());
 	const ui = await mount(chat, { cwd: dir });
-	onTestFinished(() => ui.dispose());
 
 	return { ui, keys: ui.mockInput, write, seen };
 }
@@ -1899,9 +1752,7 @@ test.each([48, 120])(
 			],
 		});
 
-		onTestFinished(() => chat.dispose());
 		const ui = await mount(chat, { width });
-		onTestFinished(() => ui.dispose());
 		const keys = ui.mockInput;
 
 		await keys.typeText('/watch u');
@@ -1987,31 +1838,26 @@ test.each([48, 120])(
 				await ui.mockMouse.scroll(8, 8, 'up');
 		};
 
-		try {
-			const start = first(await frame_with(ui, 'Line 79'));
-			await burst();
-			const moving = await ui.waitForFrame((s) => first(s) < start);
-			expect(first(moving)).toBeGreaterThan(start - 12);
-			await ui.waitForFrame((s) => first(s) === start - 12);
+		const start = first(await frame_with(ui, 'Line 79'));
+		await burst();
+		const moving = await ui.waitForFrame((s) => first(s) < start);
+		expect(first(moving)).toBeGreaterThan(start - 12);
+		await ui.waitForFrame((s) => first(s) === start - 12);
 
-			await burst();
-			await ui.mockMouse.scroll(8, 8, 'down');
-			await ui.waitForFrame((s) => first(s) === start - 11);
+		await burst();
+		await ui.mockMouse.scroll(8, 8, 'down');
+		await ui.waitForFrame((s) => first(s) === start - 11);
 
-			await burst();
-			ui.mockInput.pressKey('\x1b[1;5F');
-			await frame_with(ui, 'Line 79');
-			await ui.renderOnce();
-			expect(first(ui.captureCharFrame())).toBe(start);
+		await burst();
+		ui.mockInput.pressKey('\x1b[1;5F');
+		await frame_with(ui, 'Line 79');
+		await ui.renderOnce();
+		expect(first(ui.captureCharFrame())).toBe(start);
 
-			settings.set('reduce_motion', 'on');
-			await burst();
-			await ui.renderOnce();
-			expect(first(ui.captureCharFrame())).toBe(start - 12);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
+		settings.set('reduce_motion', 'on');
+		await burst();
+		await ui.renderOnce();
+		expect(first(ui.captureCharFrame())).toBe(start - 12);
 	},
 );
 
@@ -2033,37 +1879,29 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 	const ui = await mount(chat);
 	const keys = ui.mockInput;
 
-	try {
-		await keys.typeText('go');
-		keys.pressEnter();
+	await keys.typeText('go');
+	keys.pressEnter();
 
-		const end = await ui.waitForFrame((s) =>
-			s.includes('End marker.'),
-		);
+	const end = await ui.waitForFrame((s) => s.includes('End marker.'));
 
-		expect(end).not.toContain('Jump to bottom');
+	expect(end).not.toContain('Jump to bottom');
 
-		keys.pressKey('\x1b[5~');
+	keys.pressKey('\x1b[5~');
 
-		const up = await ui.waitForFrame((s) =>
-			s.includes('Jump to bottom (Ctrl+End)'),
-		);
+	const up = await ui.waitForFrame((s) =>
+		s.includes('Jump to bottom (Ctrl+End)'),
+	);
 
-		expect(up).not.toContain('End marker.');
-		keys.pressKey('\x1b[1;5F');
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('End marker.') && !s.includes('Jump to bottom'),
-		);
+	expect(up).not.toContain('End marker.');
+	keys.pressKey('\x1b[1;5F');
+	await ui.waitForFrame(
+		(s) => s.includes('End marker.') && !s.includes('Jump to bottom'),
+	);
 
-		keys.pressKey('\x1b[1;5H');
-		await ui.waitForFrame(
-			(s) => s.includes('Row 0') && s.includes('Jump to bottom'),
-		);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	keys.pressKey('\x1b[1;5H');
+	await ui.waitForFrame(
+		(s) => s.includes('Row 0') && s.includes('Jump to bottom'),
+	);
 });
 
 async function archive_commands() {
@@ -2105,32 +1943,27 @@ for (const width of [40, 120]) {
 			}),
 		});
 
-		try {
-			const closed = await ui.waitForFrame((s) =>
-				s.includes('1 ended'),
-			);
+		const closed = await ui.waitForFrame((s) =>
+			s.includes('1 ended'),
+		);
 
-			expect(closed).not.toContain('reviewer · ended');
-			await ui.mockInput.typeText('/archive r');
-			await frame_with(ui, '› reviewer · ended');
-			ui.mockInput.pressEscape();
-			await ui.waitForFrame((s) => !s.includes('› reviewer'));
-			expect(resumed).toEqual([]);
-			ui.mockInput.pressEnter();
+		expect(closed).not.toContain('reviewer · ended');
+		await ui.mockInput.typeText('/archive r');
+		await frame_with(ui, '› reviewer · ended');
+		ui.mockInput.pressEscape();
+		await ui.waitForFrame((s) => !s.includes('› reviewer'));
+		expect(resumed).toEqual([]);
+		ui.mockInput.pressEnter();
 
-			const chosen = await ui.waitForFrame((s) =>
-				s.includes('› reviewer'),
-			);
+		const chosen = await ui.waitForFrame((s) =>
+			s.includes('› reviewer'),
+		);
 
-			expect(chosen).not.toContain('x stop');
-			expect(chosen).toContain('Enter resume');
-			ui.mockInput.pressEnter();
-			await until(() => resumed.length > 0);
-			expect(resumed).toEqual(['a1']);
-		} finally {
-			await ui.dispose();
-			chat.dispose();
-		}
+		expect(chosen).not.toContain('x stop');
+		expect(chosen).toContain('Enter resume');
+		ui.mockInput.pressEnter();
+		await until(() => resumed.length > 0);
+		expect(resumed).toEqual(['a1']);
 	});
 }
 
@@ -2148,99 +1981,80 @@ test('a resumed agent shows its name on the composer and returns to its parent o
 		}),
 	});
 
-	try {
-		const open = async () => {
-			await ui.mockInput.typeText('/archive');
-			ui.mockInput.pressEnter();
-			await frame_with(ui, '› Back to parent session');
-		};
-
-		const frame = await frame_with(ui, 'scout');
-		expect(frame).not.toContain('Long task title');
-
-		const badge = ui
-			.captureSpans()
-			.lines.flatMap((line) => line.spans)
-			.find((span) => span.text.trim() === 'scout');
-
-		expect(badge?.bg.toInts()).toEqual(
-			RGBA.fromHex(themes[0].accent).toInts(),
-		);
-		await open();
-		ui.mockInput.pressEscape();
-		await frame_with(ui, 'scout');
-		expect(resumed).toEqual([]);
-		await open();
+	const open = async () => {
+		await ui.mockInput.typeText('/archive');
 		ui.mockInput.pressEnter();
-		await until(() => resumed.length > 0);
-		expect(resumed).toEqual(['parent']);
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+		await frame_with(ui, '› Back to parent session');
+	};
+
+	const frame = await frame_with(ui, 'scout');
+	expect(frame).not.toContain('Long task title');
+
+	const badge = ui
+		.captureSpans()
+		.lines.flatMap((line) => line.spans)
+		.find((span) => span.text.trim() === 'scout');
+
+	expect(badge?.bg.toInts()).toEqual(
+		RGBA.fromHex(themes[0].accent).toInts(),
+	);
+	await open();
+	ui.mockInput.pressEscape();
+	await frame_with(ui, 'scout');
+	expect(resumed).toEqual([]);
+	await open();
+	ui.mockInput.pressEnter();
+	await until(() => resumed.length > 0);
+	expect(resumed).toEqual(['parent']);
 });
 
 test('a panel floats over the conversation, and a click outside it is Esc', async () => {
 	const chat = new Conversation({ model: answer });
 	const ui = await mount(chat, { services: services() });
 
-	try {
-		await ui.mockInput.typeText('a half-written thought');
-		await frame_with(ui, 'a half-written thought');
-		ui.mockInput.pressKey('F6');
+	await ui.mockInput.typeText('a half-written thought');
+	await frame_with(ui, 'a half-written thought');
+	ui.mockInput.pressKey('F6');
 
-		const open = await frame_with(ui, themes[1].name);
+	const open = await frame_with(ui, themes[1].name);
 
-		expect(open).toContain('a half-written thought');
-		await ui.mockMouse.click(0, 0);
-		await ui.waitForFrame((frame) => !frame.includes(themes[1].name));
-		await ui.mockInput.typeText('!');
-		await frame_with(ui, 'a half-written thought!');
-	} finally {
-		await ui.dispose();
-		chat.dispose();
-	}
+	expect(open).toContain('a half-written thought');
+	await ui.mockMouse.click(0, 0);
+	await ui.waitForFrame((frame) => !frame.includes(themes[1].name));
+	await ui.mockInput.typeText('!');
+	await frame_with(ui, 'a half-written thought!');
 });
 
 test('Ctrl+C clears the draft and says to press again; the second press quits', async () => {
 	const chat = new Conversation({ model: answer });
 	const ui = await mount(chat, { services: services() });
 
-	try {
-		await ui.mockInput.typeText('a half-written thought');
-		await frame_with(ui, 'a half-written thought');
-		ui.mockInput.pressKey('c', { ctrl: true });
+	await ui.mockInput.typeText('a half-written thought');
+	await frame_with(ui, 'a half-written thought');
+	ui.mockInput.pressKey('c', { ctrl: true });
 
-		const hinted = await frame_with(ui, 'Press Ctrl+C again to quit');
+	const hinted = await frame_with(ui, 'Press Ctrl+C again to quit');
 
-		expect(hinted).not.toContain('a half-written thought');
-		expect(ui.renderer.isDestroyed).toBe(false);
-		ui.mockInput.pressKey('c', { ctrl: true });
-		await until(() => ui.renderer.isDestroyed);
-	} finally {
-		if (!ui.renderer.isDestroyed) await ui.dispose();
-		chat.dispose();
-	}
+	expect(hinted).not.toContain('a half-written thought');
+	expect(ui.renderer.isDestroyed).toBe(false);
+	ui.mockInput.pressKey('c', { ctrl: true });
+	await until(() => ui.renderer.isDestroyed);
 });
 
 test('/reload asks main() to build the app again, reopening this session', async () => {
 	const chat = new Conversation({ model: answer });
 	const ui = await mount(chat, { services: services() });
 
-	try {
-		await ui.mockInput.typeText('/reload');
-		ui.mockInput.pressEnter();
+	await ui.mockInput.typeText('/reload');
+	ui.mockInput.pressEnter();
 
-		let reload: ReturnType<typeof take_reload>;
+	let reload: ReturnType<typeof take_reload>;
 
-		await until(() => {
-			reload = take_reload();
+	await until(() => {
+		reload = take_reload();
 
-			return reload !== undefined;
-		});
+		return reload !== undefined;
+	});
 
-		expect(reload!).toEqual({ session: 'current' });
-	} finally {
-		chat.dispose();
-	}
+	expect(reload!).toEqual({ session: 'current' });
 });

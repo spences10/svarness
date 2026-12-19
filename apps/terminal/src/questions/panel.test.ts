@@ -7,14 +7,12 @@ import {
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
 import type { HarnessApi } from '@svarness/domain/harness-api';
-import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import App from '../app.svelte';
-import { retry_frame_waits } from '../test/frames.ts';
 import {
 	MountedExtensions,
 	start_extensions,
 } from '../extensions/index.ts';
+import { render_app } from '../test/app.ts';
 
 const quiet: ChatModel = { async reply() {} };
 const question = 'Which package?';
@@ -54,20 +52,11 @@ async function screen(questions = new Questions()) {
 		});
 	});
 
-	const ui = retry_frame_waits(
-		await testRender(App, {
-			width: 90,
-			height: 24,
-			kittyKeyboard: true,
-			props: {
-				conversation: new Conversation({ model: quiet }),
-				mode: 'Offline fixture',
-				extensions: runtime,
-			},
-		}),
-	);
+	const ui = await render_app(new Conversation({ model: quiet }), {
+		width: 90,
+		extensions: runtime,
+	});
 
-	onTestFinished(() => ui.dispose());
 	const keys = ui.mockInput;
 
 	const frame = (text: string) =>

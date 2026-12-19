@@ -6,7 +6,7 @@ import {
 	typed_facts,
 } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
-import { expect, test } from 'vite-plus/test';
+import { expect, onTestFinished, test } from 'vite-plus/test';
 import PixelsHost from './test/pixels-host.svelte';
 import Splash from './test/splash-host.svelte';
 
@@ -134,13 +134,10 @@ test('the mouse over the picture stirs its source at that pixel, unless it is no
 			props: { animate, source },
 		});
 
-		try {
-			await ui.renderOnce();
-			await ui.mockMouse.moveTo(3, 2);
-			await ui.renderOnce();
-		} finally {
-			await ui.dispose();
-		}
+		onTestFinished(async () => ui.dispose());
+		await ui.renderOnce();
+		await ui.mockMouse.moveTo(3, 2);
+		await ui.renderOnce();
 	}
 
 	expect(stirs).toEqual([[7, 10]]);

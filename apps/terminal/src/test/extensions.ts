@@ -5,17 +5,10 @@ import type { ChatModel } from '@svarness/domain';
 import type { ExtensionReplay } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
-import {
-	mkdirSync,
-	mkdtempDisposableSync,
-	readFileSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { temp_folder } from '@svarness/test-support';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { testRender } from 'opentui-svelte';
 import { onTestFinished } from 'vite-plus/test';
-import App from '../app.svelte';
 import {
 	extension_ports,
 	type ExtensionRuntime,
@@ -24,17 +17,13 @@ import {
 	bind_live_services,
 	open_live_model,
 } from '../live-model.ts';
-import { retry_frame_waits } from './frames.ts';
+import { render_app } from './app.ts';
 import { test_models } from './settings.ts';
 
 export function extension_workspace() {
-	const dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-extension-'),
-	);
+	const dir = temp_folder('svarness-extension-');
 
-	onTestFinished(() => dir.remove());
-
-	return { cwd: dir.path, auth_path: join(dir.path, 'auth.json') };
+	return { cwd: dir, auth_path: join(dir, 'auth.json') };
 }
 
 export function user_extension_workspace() {
@@ -136,22 +125,7 @@ export async function render_extension(
 		model: { async reply() {} },
 	});
 
-	onTestFinished(() => conversation.dispose());
-
-	const ui = retry_frame_waits(
-		await testRender(App, {
-			width,
-			height: 24,
-			kittyKeyboard: true,
-			props: {
-				conversation,
-				mode: 'Offline fixture',
-				extensions,
-			},
-		}),
-	);
-
-	onTestFinished(() => ui.dispose());
+	const ui = await render_app(conversation, { width, extensions });
 
 	return {
 		keys: ui.mockInput,

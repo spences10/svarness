@@ -1,7 +1,7 @@
 import { breakdown_text } from '@svarness/app/agent/commands';
 import { open_test_session } from '@svarness/app/test/session';
-import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
 import { usage_notice } from '@svarness/app/usage-text';
+import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
 import {
 	notice_parts,
 	notice_text,
@@ -10,7 +10,7 @@ import {
 import { testRender } from 'opentui-svelte';
 import { flushSync } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import App from '../app.svelte';
+import { render_app } from '../test/app.ts';
 import { frame_with } from '../test/frames.ts';
 import NoticeBox from '../transcript/notice-box.svelte';
 
@@ -91,25 +91,18 @@ test('the usage directive reads once, the live and restored widgets render their
 
 	const read = vi.fn(usage);
 
-	const ui = await testRender(App, {
+	const ui = await render_app(s.chat, {
 		width: 110,
 		height: 32,
-		props: {
-			conversation: s.chat,
-			mode: 'Offline fixture',
-			services: { ...s.session.services, usage: read },
-		},
+		kitty: false,
+		services: { ...s.session.services, usage: read },
 	});
 
-	try {
-		await ui.renderOnce();
-		const frame = ui.captureCharFrame();
-		expect(frame.split(summary)).toHaveLength(3);
-		expect(frame).toContain(saved);
-		expect(read).toHaveBeenCalledTimes(1);
-	} finally {
-		await ui.dispose();
-	}
+	await ui.renderOnce();
+	const frame = ui.captureCharFrame();
+	expect(frame.split(summary)).toHaveLength(3);
+	expect(frame).toContain(saved);
+	expect(read).toHaveBeenCalledTimes(1);
 });
 
 test('the usage notice labels totals and marks failed tools', () => {
@@ -180,37 +173,34 @@ for (const width of [44, 110]) {
 			props: { notice, theme: themes[0] },
 		});
 
-		try {
-			await ui.renderOnce();
-			const rows = ui.captureCharFrame().split('\n');
+		onTestFinished(async () => ui.dispose());
+		await ui.renderOnce();
+		const rows = ui.captureCharFrame().split('\n');
 
-			const columns = rows
-				.map((row) => row.search(/[█░]{20}/))
-				.filter((cell) => cell >= 0);
+		const columns = rows
+			.map((row) => row.search(/[█░]{20}/))
+			.filter((cell) => cell >= 0);
 
-			expect(columns).toHaveLength(8);
-			expect(new Set(columns).size).toBe(1);
-			const frame = rows.join(' ').replace(/\s+/g, ' ');
-			expect(frame).toContain(summary);
-			expect(frame).toContain('Review · p/small');
-			expect(frame).toMatch(/Context .*25%/);
-			expect(frame).toContain('Cache hits ██████████░░░░░░░░░░ 50%');
-			expect(frame).toContain('p/small ████████████████████ 0.012');
-			expect(frame).toContain('read ████████████████████ 1');
-			expect(frame).toContain('read x1 (1 failed) 12ms');
-			expect(frame).toContain('████████████ 400 Replies');
-			expect(frame).toContain('▸ This workspace');
-			expect(frame).not.toContain('Top tools · read x1');
+		expect(columns).toHaveLength(8);
+		expect(new Set(columns).size).toBe(1);
+		const frame = rows.join(' ').replace(/\s+/g, ' ');
+		expect(frame).toContain(summary);
+		expect(frame).toContain('Review · p/small');
+		expect(frame).toMatch(/Context .*25%/);
+		expect(frame).toContain('Cache hits ██████████░░░░░░░░░░ 50%');
+		expect(frame).toContain('p/small ████████████████████ 0.012');
+		expect(frame).toContain('read ████████████████████ 1');
+		expect(frame).toContain('read x1 (1 failed) 12ms');
+		expect(frame).toContain('████████████ 400 Replies');
+		expect(frame).toContain('▸ This workspace');
+		expect(frame).not.toContain('Top tools · read x1');
 
-			const row = rows.findIndex((line) =>
-				line.includes('This workspace'),
-			);
+		const row = rows.findIndex((line) =>
+			line.includes('This workspace'),
+		);
 
-			await ui.mockMouse.click(3, row);
-			const opened = await frame_with(ui, 'Top tools · read x1');
-			expect(opened).toContain('▾ This workspace');
-		} finally {
-			await ui.dispose();
-		}
+		await ui.mockMouse.click(3, row);
+		const opened = await frame_with(ui, 'Top tools · read x1');
+		expect(opened).toContain('▾ This workspace');
 	});
 }

@@ -1,4 +1,3 @@
-import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import { settings_rows } from '@svarness/app/settings/rows';
 import { settings_sections } from '@svarness/app/settings/sections';
 import {
@@ -12,13 +11,12 @@ import {
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation } from '@svarness/core';
 import type { ContextStore } from '@svarness/domain';
+import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
 import { themes } from '@svarness/presentation';
 import { database_location } from '@svarness/sqlite';
-import { mkdtempDisposableSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { temp_folder } from '@svarness/test-support';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { start_extensions } from '../extensions/index.ts';
 import { open_live_model } from '../live-model.ts';
@@ -326,15 +324,13 @@ test('log retention and session limits persist independently', () => {
 });
 
 test('Database file saves to config.json, not the database, and shows the active source', () => {
-	using config = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-db-setting-'),
-	);
+	const config = temp_folder('svarness-db-setting-');
 
-	vi.stubEnv('XDG_CONFIG_HOME', config.path);
+	vi.stubEnv('XDG_CONFIG_HOME', config);
 	onTestFinished(() => {
 		vi.unstubAllEnvs();
 	});
-	const env = { XDG_CONFIG_HOME: config.path };
+	const env = { XDG_CONFIG_HOME: config };
 	const store = memory();
 	const settings = new Settings(store);
 	const row = fields.find((f) => f.key === 'database_path')!;
