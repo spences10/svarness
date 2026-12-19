@@ -4,12 +4,6 @@ import { language_of } from '../highlight.ts';
 
 export const observability_title = 'Observability';
 
-export const observability_views = [
-	{ id: 'overview', label: 'Overview' },
-	{ id: 'sessions', label: 'Sessions' },
-	{ id: 'tools', label: 'Tools' },
-] as const;
-
 export const observability_range_labels = {
 	'24h': 'Last 24 hours',
 	'7d': 'Last 7 days',

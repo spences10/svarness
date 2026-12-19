@@ -6,22 +6,19 @@
 		observability_title,
 		observability_unavailable,
 		observability_views,
+		parse_observability_route,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import Tooltips from '../primitives/tooltips.svelte';
 	import Overview from './overview.svelte';
-	import {
-		load_report,
-		parse_hash,
-		type ObservabilityData,
-	} from './report.ts';
+	import { load_report, type ObservabilityData } from './report.ts';
 	import Sessions from './sessions.svelte';
 	import Tools from './tools.svelte';
 
 	let { hash, revision }: { hash: string; revision: number } =
 		$props();
 
-	const where = $derived(parse_hash(hash));
+	const where = $derived(parse_observability_route(hash));
 	let report = $state.raw<ObservabilityData>();
 	let failed = $state(false);
 

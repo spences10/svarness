@@ -1,9 +1,7 @@
 <script lang="ts">
 	import type { ObservabilitySessions } from '@svarness/domain';
-	import {
-		project_label,
-		type ObservabilityLocation,
-	} from './report.ts';
+	import type { ObservabilityLocation } from '@svarness/presentation';
+	import { project_label } from './report.ts';
 	import SessionTable from './session-table.svelte';
 
 	let {

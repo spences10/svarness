@@ -1,9 +1,17 @@
 import {
 	default_observability_range,
+	observability_ranges,
 	type ObservabilityRangeName,
 } from '@svarness/domain';
 
-export type ObservabilityViewId = 'overview' | 'sessions' | 'tools';
+export const observability_views = [
+	{ id: 'overview', label: 'Overview' },
+	{ id: 'sessions', label: 'Sessions' },
+	{ id: 'tools', label: 'Tools' },
+] as const;
+
+export type ObservabilityViewId =
+	(typeof observability_views)[number]['id'];
 
 export type ObservabilityHashParts = {
 	view: ObservabilityViewId;
@@ -12,11 +20,35 @@ export type ObservabilityHashParts = {
 	workspace?: string;
 };
 
-export function observability_hash(where: ObservabilityHashParts) {
-	const params = new URLSearchParams();
+export type ObservabilityLocation = Required<ObservabilityHashParts>;
 
-	if (where.range !== default_observability_range)
-		params.set('range', where.range);
+const report_prefix = '#/observability';
+
+export function parse_observability_route(
+	hash: string,
+): ObservabilityLocation {
+	const [path, query = ''] = hash
+		.slice(report_prefix.length)
+		.split('?');
+
+	const params = new URLSearchParams(query);
+	const view = path.replace(/^\//, '');
+	const range = params.get('range') ?? '';
+
+	return {
+		view:
+			observability_views.find((v) => v.id === view)?.id ??
+			'overview',
+		range:
+			observability_ranges.find((r) => r === range) ??
+			default_observability_range,
+		search: params.get('q') ?? '',
+		workspace: params.get('workspace') ?? '',
+	};
+}
+
+export function observability_params(where: ObservabilityHashParts) {
+	const params = new URLSearchParams({ range: where.range });
 
 	if (where.view === 'sessions') {
 		if (where.search) params.set('q', where.search);
@@ -24,9 +56,17 @@ export function observability_hash(where: ObservabilityHashParts) {
 		if (where.workspace) params.set('workspace', where.workspace);
 	}
 
+	return params;
+}
+
+export function observability_hash(where: ObservabilityHashParts) {
+	const params = observability_params(where);
+
+	if (where.range === default_observability_range)
+		params.delete('range');
 	const query = params.toString();
 
-	return `#/observability/${where.view}${query ? `?${query}` : ''}`;
+	return `${report_prefix}/${where.view}${query ? `?${query}` : ''}`;
 }
 
 export const session_tabs = [

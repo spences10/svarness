@@ -1,6 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import {
 	observability_hash,
+	parse_observability_route,
 	parse_trace_route,
 	trace_hash,
 } from './hash.ts';
@@ -25,6 +26,30 @@ test('observability hashes leave defaults out and carry the sessions filters', (
 	expect(
 		observability_hash({ view: 'tools', range: '7d', search: 'x' }),
 	).toBe('#/observability/tools');
+});
+
+test('parse_observability_route reads back what observability_hash builds', () => {
+	for (const where of [
+		{ view: 'overview', range: '7d', search: '', workspace: '' },
+		{ view: 'tools', range: '30d', search: '', workspace: '' },
+		{
+			view: 'sessions',
+			range: 'all',
+			search: 'a b',
+			workspace: '/r',
+		},
+		{ view: 'sessions', range: '24h', search: '', workspace: '' },
+	] as const)
+		expect(
+			parse_observability_route(observability_hash(where)),
+		).toEqual(where);
+});
+
+test('a terminal trace option is not a dashboard range', () => {
+	expect(
+		parse_observability_route('#/observability/tools?range=trace')
+			.range,
+	).toBe('7d');
 });
 
 test('trace hashes name the session and the span', () => {
