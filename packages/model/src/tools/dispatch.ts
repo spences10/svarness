@@ -196,7 +196,7 @@ function dispatch(
 	if (views && call.name === 'create_view')
 		return run_view(call, views, on_tool);
 
-	if (widgets && widget_tool_names.some((name) => name === call.name))
+	if (widgets && widget_tool_names.has(call.name))
 		return run_widget(call, widgets, on_tool);
 
 	if (

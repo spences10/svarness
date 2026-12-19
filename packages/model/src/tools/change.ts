@@ -1,8 +1,8 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
 import type { ChangeRequest } from '@svarness/domain';
 import * as v from 'valibot';
+import { define_tool, path_field } from './definition.ts';
 import { tool_result } from './result.ts';
-import { define_tool, path_field } from './workspace.ts';
 
 const change_path = v.pipe(v.string(), v.regex(/\S/));
 
@@ -64,7 +64,7 @@ export const change_tools = [
 		},
 		['path', 'contents'],
 	),
-];
+] satisfies { name: 'edit_file' | 'write_file' }[];
 
 export async function run_change_call(
 	call: ToolCall,

@@ -1,6 +1,5 @@
 import {
 	validateToolArguments,
-	type Tool,
 	type ToolCall,
 } from '@earendil-works/pi-ai';
 import type {
@@ -8,6 +7,7 @@ import type {
 	ContextStore,
 	ReplyInput,
 } from '@svarness/domain';
+import { define_tool } from './definition.ts';
 import { bounded_result, invalid_args } from './result.ts';
 
 export const command_tool_name = 'run_command';
@@ -15,9 +15,10 @@ export const command_tool_name = 'run_command';
 // Larger delays overflow Node timers and fire almost immediately.
 const max_timer_seconds = 2_147_483_647 / 1000;
 
-const parameters: Tool['parameters'] = {
-	type: 'object',
-	properties: {
+export const command_tool = define_tool(
+	command_tool_name,
+	'Run a shell command with bash -c in the workspace root. Stdout and stderr come back together with the exit code. No stdin. Redirect output for long-running background jobs.',
+	{
 		command: {
 			type: 'string',
 			description: 'The shell command to execute.',
@@ -27,17 +28,8 @@ const parameters: Tool['parameters'] = {
 			description: 'Optional timeout in seconds. No default timeout.',
 		},
 	},
-	required: ['command'],
-	additionalProperties: false,
-};
-
-export const command_tool: Tool = {
-	name: command_tool_name,
-	description:
-		'Run a shell command with bash -c in the workspace root. Stdout and stderr come back together with the exit code. No stdin. Redirect output for long-running background jobs.',
-	parameters,
-	constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-};
+	['command'],
+);
 
 function parse_args(call: ToolCall): CommandRequest | undefined {
 	try {

@@ -1,42 +1,17 @@
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import { ToolFailure } from '@svarness/core';
 import {
 	list_entries,
 	read_page_bytes,
 	read_page_lines,
 	type ContextStore,
-	type JsonObject,
 	type ReadOptions,
 	type ReplyInput,
 	type WorkspaceTools,
 } from '@svarness/domain';
 import { image_mime } from '@svarness/rules';
+import { define_tool, path_field } from './definition.ts';
 import { bounded_result, tool_error, tool_result } from './result.ts';
-
-export function define_tool(
-	name: 'read' | 'list' | 'codemode' | 'edit_file' | 'write_file',
-	description: string,
-	properties: JsonObject,
-	required: string[] = [],
-): Tool {
-	return {
-		name,
-		description,
-		parameters: {
-			type: 'object',
-			properties,
-			required,
-			additionalProperties: false,
-		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	};
-}
-
-export const path_field = {
-	type: 'string',
-	description:
-		'Path relative to the workspace, absolute, or starting with ~/.',
-};
 
 const page_field = (description: string) => ({
 	type: 'integer',
@@ -85,7 +60,7 @@ export function workspace_tools(extensions = false) {
 			},
 			['code'],
 		),
-	];
+	] satisfies { name: 'read' | 'list' | 'codemode' }[];
 }
 
 export function workspace_input(

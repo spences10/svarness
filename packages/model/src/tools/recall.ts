@@ -1,6 +1,7 @@
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import type { RecallHit, RecallPort } from '@svarness/domain';
 import * as v from 'valibot';
+import { define_tool } from './definition.ts';
 import { invalid_args, tool_result } from './result.ts';
 
 export const recall_tool_name = 'search_sessions';
@@ -18,24 +19,18 @@ const args_schema = v.strictObject({
 	),
 });
 
-export const recall_tools: Tool[] = [
-	{
-		name: recall_tool_name,
-		description:
-			"Search the user's earlier sessions in this workspace for a decision, fix or explanation, before working it out again. Every word must appear in the same message. Returns matching excerpts with session title, date and turn. The current session is not searched.",
-		parameters: {
-			type: 'object',
-			properties: {
-				query: {
-					type: 'string',
-					description: `Words to find, at most ${query_limit} characters.`,
-				},
+export const recall_tools = [
+	define_tool(
+		recall_tool_name,
+		"Search the user's earlier sessions in this workspace for a decision, fix or explanation, before working it out again. Every word must appear in the same message. Returns matching excerpts with session title, date and turn. The current session is not searched.",
+		{
+			query: {
+				type: 'string',
+				description: `Words to find, at most ${query_limit} characters.`,
 			},
-			required: ['query'],
-			additionalProperties: false,
 		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
+		['query'],
+	),
 ];
 
 export function recall_line(hit: RecallHit) {

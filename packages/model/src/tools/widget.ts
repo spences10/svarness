@@ -1,17 +1,11 @@
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import type { WidgetPort, WidgetSourceInfo } from '@svarness/domain';
+import { define_tool } from './definition.ts';
 import { invalid_args, tool_error, tool_result } from './result.ts';
 
 const name_limit = 64;
 const value_limit = 4096;
 const max_args = 8;
-
-export const widget_tool_names = [
-	'watch',
-	'read_widget',
-	'pin',
-	'unwatch',
-] as const;
 
 function describe_source({
 	name,
@@ -26,67 +20,55 @@ function describe_source({
 	return `- ${name}(${shown.join('; ')}): ${description}`;
 }
 
-const id_parameters: Tool['parameters'] = {
-	type: 'object',
-	properties: {
-		id: { type: 'integer', description: 'Widget id.' },
-	},
-	required: ['id'],
-	additionalProperties: false,
+const id_field = {
+	id: { type: 'integer', description: 'Widget id.' },
 };
 
-export function widget_tools(
-	sources: readonly WidgetSourceInfo[],
-): Tool[] {
+export function widget_tools(sources: readonly WidgetSourceInfo[]) {
 	return [
-		{
-			name: 'watch',
-			description:
-				'Start a live widget in your reply. It keeps updating as its source changes and stays live after your reply ends, until the user stops it. The user can pin it with the pin control in its header or Ctrl+P, so do not tell them to type /pin. You can read its current value later with read_widget instead of running a tool again. Returns the widget id and current value. Sources:\n' +
+		define_tool(
+			'watch',
+			'Start a live widget in your reply. It keeps updating as its source changes and stays live after your reply ends, until the user stops it. The user can pin it with the pin control in its header or Ctrl+P, so do not tell them to type /pin. You can read its current value later with read_widget instead of running a tool again. Returns the widget id and current value. Sources:\n' +
 				sources.map(describe_source).join('\n'),
-			parameters: {
-				type: 'object',
-				properties: {
-					source: {
-						type: 'string',
-						enum: sources.map((s) => s.name),
-						description: 'Source name.',
-					},
-					args: {
-						type: 'object',
-						description:
-							'Source arguments as string values. Use {} when the source takes none.',
-						additionalProperties: { type: 'string' },
-					},
+			{
+				source: {
+					type: 'string',
+					enum: sources.map((s) => s.name),
+					description: 'Source name.',
 				},
-				required: ['source', 'args'],
-				additionalProperties: false,
+				args: {
+					type: 'object',
+					description:
+						'Source arguments as string values. Use {} when the source takes none.',
+					additionalProperties: { type: 'string' },
+				},
 			},
-			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-		},
-		{
-			name: 'read_widget',
-			description:
-				'Read the current value of a live widget, with how long ago it last changed.',
-			parameters: id_parameters,
-			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-		},
-		{
-			name: 'pin',
-			description:
-				'Move a live widget out of your reply into the pinned area beside the conversation, where it stays visible while the user scrolls. Pin what the user will want to keep watching. The user can also pin any live widget themselves.',
-			parameters: id_parameters,
-			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-		},
-		{
-			name: 'unwatch',
-			description:
-				'Stop a live widget. It stays in the reply, ended, and leaves the pinned area. Use it only when the user asks to stop a widget or you started one by mistake; never unwatch a widget you just offered, because the user may want to pin it.',
-			parameters: id_parameters,
-			constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-		},
+			['source', 'args'],
+		),
+		define_tool(
+			'read_widget',
+			'Read the current value of a live widget, with how long ago it last changed.',
+			id_field,
+			['id'],
+		),
+		define_tool(
+			'pin',
+			'Move a live widget out of your reply into the pinned area beside the conversation, where it stays visible while the user scrolls. Pin what the user will want to keep watching. The user can also pin any live widget themselves.',
+			id_field,
+			['id'],
+		),
+		define_tool(
+			'unwatch',
+			'Stop a live widget. It stays in the reply, ended, and leaves the pinned area. Use it only when the user asks to stop a widget or you started one by mistake; never unwatch a widget you just offered, because the user may want to pin it.',
+			id_field,
+			['id'],
+		),
 	];
 }
+
+export const widget_tool_names = new Set<string>(
+	widget_tools([]).map((tool) => tool.name),
+);
 
 function clean(text: string) {
 	return (

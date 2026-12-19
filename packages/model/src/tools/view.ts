@@ -1,39 +1,34 @@
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import {
 	max_script_chars,
 	max_template_bytes,
 	type ViewPort,
 } from '@svarness/domain';
+import { define_tool } from './definition.ts';
 import { invalid_args, tool_error, tool_result } from './result.ts';
 
 const name_limit = 64;
 
-export const view_tools: Tool[] = [
-	{
-		name: 'create_view',
-		description:
-			'Show a small view in your reply: the script gathers data in the read-only codemode sandbox (tools.read returns text, tools.list returns one string with an entry per line; no shell) and returns JSON; the template lays it out with the allowed components. Returns what was shown, or why the template or script was rejected. Nothing is shown on a rejection, so fix it and call again.',
-		parameters: {
-			type: 'object',
-			properties: {
-				name: {
-					type: 'string',
-					description: `Short title, at most ${name_limit} letters, digits, spaces, dots, dashes or underscores.`,
-				},
-				template: {
-					type: 'string',
-					description: `Restricted Svelte template, at most ${max_template_bytes} bytes, that reads \`data\`.`,
-				},
-				script: {
-					type: 'string',
-					description: `Codemode async function body that returns the JSON data, at most ${max_script_chars} characters.`,
-				},
+export const view_tools = [
+	define_tool(
+		'create_view',
+		'Show a small view in your reply: the script gathers data in the read-only codemode sandbox (tools.read returns text, tools.list returns one string with an entry per line; no shell) and returns JSON; the template lays it out with the allowed components. Returns what was shown, or why the template or script was rejected. Nothing is shown on a rejection, so fix it and call again.',
+		{
+			name: {
+				type: 'string',
+				description: `Short title, at most ${name_limit} letters, digits, spaces, dots, dashes or underscores.`,
 			},
-			required: ['name', 'template', 'script'],
-			additionalProperties: false,
+			template: {
+				type: 'string',
+				description: `Restricted Svelte template, at most ${max_template_bytes} bytes, that reads \`data\`.`,
+			},
+			script: {
+				type: 'string',
+				description: `Codemode async function body that returns the JSON data, at most ${max_script_chars} characters.`,
+			},
 		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
+		['name', 'template', 'script'],
+	),
 ];
 
 function argument_problem(call: ToolCall) {

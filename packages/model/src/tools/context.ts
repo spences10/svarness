@@ -1,9 +1,10 @@
-import type { Tool, ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import {
 	max_output_chars,
 	type ContextStore,
 } from '@svarness/domain';
 import * as v from 'valibot';
+import { define_tool } from './definition.ts';
 import { invalid_args, tool_result } from './result.ts';
 
 const id_limit = 128;
@@ -14,46 +15,34 @@ const chunk_index = v.optional(
 	v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
 );
 
-export const context_tools: Tool[] = [
-	{
-		name: 'context_search',
-		description:
-			'Search tool output stored as context sources in this session. Returns matching chunks with source id, chunk number, title and a snippet.',
-		parameters: {
-			type: 'object',
-			properties: {
-				query: {
-					type: 'string',
-					description: `Words to search for, at most ${query_limit} characters.`,
-				},
+export const context_tools = [
+	define_tool(
+		'context_search',
+		'Search tool output stored as context sources in this session. Returns matching chunks with source id, chunk number, title and a snippet.',
+		{
+			query: {
+				type: 'string',
+				description: `Words to search for, at most ${query_limit} characters.`,
 			},
-			required: ['query'],
-			additionalProperties: false,
 		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
-	{
-		name: 'context_get',
-		description:
-			'Read chunks of a stored context source by id. Chunks are numbered from 0; from and to are inclusive and optional.',
-		parameters: {
-			type: 'object',
-			properties: {
-				id: { type: 'string', description: 'Context source id.' },
-				from: {
-					type: 'integer',
-					description: 'First chunk, from 0.',
-				},
-				to: {
-					type: 'integer',
-					description: 'Last chunk, inclusive.',
-				},
+		['query'],
+	),
+	define_tool(
+		'context_get',
+		'Read chunks of a stored context source by id. Chunks are numbered from 0; from and to are inclusive and optional.',
+		{
+			id: { type: 'string', description: 'Context source id.' },
+			from: {
+				type: 'integer',
+				description: 'First chunk, from 0.',
 			},
-			required: ['id'],
-			additionalProperties: false,
+			to: {
+				type: 'integer',
+				description: 'Last chunk, inclusive.',
+			},
 		},
-		constrainedSampling: { type: 'json_schema', strict: 'prefer' },
-	},
+		['id'],
+	),
 ];
 
 export function run_context(
