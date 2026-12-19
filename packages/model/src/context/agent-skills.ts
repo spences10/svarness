@@ -9,7 +9,7 @@ import {
 import { basename, dirname, join } from 'node:path';
 import * as v from 'valibot';
 import { parse } from 'yaml';
-import { canonical_path, path_key } from './context-paths.ts';
+import { canonical_path, path_key } from './paths.ts';
 
 type SkillScope = AgentInfo['skills'][number]['scope'];
 

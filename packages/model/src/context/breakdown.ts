@@ -15,13 +15,16 @@ import {
 	skills_block,
 	type AgentContext,
 } from './agent-context.ts';
-import { prompt_sections, type PromptParts } from './prompt.ts';
+import {
+	prompt_sections,
+	type PromptParts,
+} from '../prompt/index.ts';
 import {
 	image_tokens,
 	size_tokens,
 	text_tokens,
-} from './token-estimates.ts';
-import { round_tokens } from './tool-rounds.ts';
+} from '../token-estimates.ts';
+import { round_tokens } from '../tool-rounds.ts';
 
 export type PromptSnapshot = {
 	parts: PromptParts;

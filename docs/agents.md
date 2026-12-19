@@ -263,8 +263,8 @@ ancestor with your checkout.
 3. The agent's read tools, writer, shell and views run in the sandbox.
    With its task it gets the sandbox root and the branch its changes
    come back on. Its context is built for the sandbox
-   ([box-context.ts](../packages/model/src/box-context.ts)): the
-   instruction files and skills inside the repository are named by
+   ([box-context.ts](../packages/model/src/context/box-context.ts)):
+   the instruction files and skills inside the repository are named by
    their path under the sandbox's root, where step 2 put them; the
    [host](../packages/app/src/box-agent.ts) supplies a list of user
    files to copy only when Sandbox user files is on at agent start.

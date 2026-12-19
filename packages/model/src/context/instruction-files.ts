@@ -5,7 +5,7 @@ import {
 	folder_chain,
 	path_key,
 	within_folder,
-} from './context-paths.ts';
+} from './paths.ts';
 
 const candidates = [
 	'AGENTS.override.md',

@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import { extensions_text } from './extensions-prompt.ts';
-import { prompt_sections, reply_parts } from './prompt.ts';
+import { extensions_text } from './extensions.ts';
+import { prompt_sections, reply_prompt_parts } from './index.ts';
 
 const info = {
 	folders: [
@@ -60,7 +60,7 @@ test('there is no section without extensions info, or when the model cannot chan
 
 	const section = (change: boolean) =>
 		prompt_sections(
-			reply_parts(
+			reply_prompt_parts(
 				{
 					messages: [],
 					signal: new AbortController().signal,

@@ -1,6 +1,6 @@
 import type { ExtraTool } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import { prompt_sections, reply_parts } from './prompt.ts';
+import { prompt_sections, reply_prompt_parts } from './index.ts';
 
 const tool = (
 	name: string,
@@ -16,7 +16,7 @@ const tool = (
 });
 
 function group_text(extra_tools: ExtraTool[]) {
-	const parts = reply_parts(
+	const parts = reply_prompt_parts(
 		{
 			messages: [],
 			signal: new AbortController().signal,

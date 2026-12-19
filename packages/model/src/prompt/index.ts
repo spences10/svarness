@@ -6,11 +6,11 @@ import {
 	agent_prompt,
 	workflow_preference_hint,
 	type AgentContext,
-} from './agent-context.ts';
-import { extensions_text } from './extensions-prompt.ts';
-import { default_role, read_role } from './role-file.ts';
-import { docs_tool_name } from './tools/docs.ts';
-import { recall_tool_name } from './tools/recall.ts';
+} from '../context/agent-context.ts';
+import { extensions_text } from './extensions.ts';
+import { default_role, read_role } from '../role-file.ts';
+import { docs_tool_name } from '../tools/docs.ts';
+import { recall_tool_name } from '../tools/recall.ts';
 
 export type PromptParts = {
 	redirected?: boolean;
@@ -216,7 +216,7 @@ export function system_prompt(parts: PromptParts) {
 	);
 }
 
-export function reply_parts(
+export function reply_prompt_parts(
 	input: ReplyInput,
 	app: { tools: boolean; capabilities?: string; docs: boolean },
 	loaded?: AgentContext,

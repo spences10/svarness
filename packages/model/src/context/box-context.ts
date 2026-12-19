@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { basename, join, posix, relative } from 'node:path';
 import type { AgentContext } from './agent-context.ts';
 import type { AgentSkill } from './agent-skills.ts';
-import { within_folder } from './context-paths.ts';
-import { read_role } from './role-file.ts';
+import { within_folder } from './paths.ts';
+import { read_role } from '../role-file.ts';
 
 export type BoxContext = {
 	context: AgentContext;

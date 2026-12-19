@@ -1,7 +1,7 @@
 import type { AgentInfo } from '@svarness/domain';
 import { dirname } from 'node:path';
-import { prompt_xml } from './agent-context.ts';
-import { skill_body } from './agent-skills.ts';
+import { prompt_xml } from '../context/agent-context.ts';
+import { skill_body } from '../context/agent-skills.ts';
 
 export function skill_prompt(
 	info: AgentInfo,

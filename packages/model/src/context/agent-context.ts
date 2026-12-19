@@ -4,11 +4,11 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { discover_skills, type AgentSkill } from './agent-skills.ts';
-import { folder_chain, path_key } from './context-paths.ts';
-import type { ExtensionsInfo } from './extensions-prompt.ts';
+import { folder_chain, path_key } from './paths.ts';
+import type { ExtensionsInfo } from '../prompt/extensions.ts';
 import { instruction_files } from './instruction-files.ts';
-import { role_path } from './role-file.ts';
-import { workspace_input } from './tools/workspace.ts';
+import { role_path } from '../role-file.ts';
+import { workspace_input } from '../tools/workspace.ts';
 
 export type AgentContext = {
 	role_file?: string;

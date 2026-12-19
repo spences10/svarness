@@ -199,10 +199,10 @@ for credentials, not `auth.json`.
 For an existing private configuration format,
 `api.helpers.private_file(path)` returns a handle with `path`,
 `read()`, `write(text)` and `update(change)`. The
-[credential file checks](../packages/model/src/auth-file.ts) set the
-file to 0600 and directory to 0700 on POSIX. Reading a missing file
-creates an empty JSON object. Writes replace the file atomically. For
-a read-modify-write, `update` holds the writer lock while the
+[credential file checks](../packages/model/src/access/auth-file.ts)
+set the file to 0600 and directory to 0700 on POSIX. Reading a missing
+file creates an empty JSON object. Writes replace the file atomically.
+For a read-modify-write, `update` holds the writer lock while the
 synchronous callback reads the current text and returns its
 replacement. Throw to leave the previous text in place.
 
@@ -242,7 +242,7 @@ files are not imported. A renamed file gets its own switch.
   built-ins. If setup fails, the file registers nothing. Other files
   still load. Check `/extensions` for the error.
 - If a call is blocked, the model receives the extension's file name.
-  The [prompt](../packages/model/src/extensions-prompt.ts) tells it to
+  The [prompt](../packages/model/src/prompt/extensions.ts) tells it to
   ask rather than edit the rule to get around it. This is an
   instruction, not a security boundary.
 
@@ -580,10 +580,10 @@ current model selection. `history()` returns a snapshot of masked user
 and assistant text, without attachments or hidden thinking.
 
 `await ctx.session.models()` returns a read-only snapshot of models
-from [configured providers](../packages/model/src/access.ts). Each has
-`provider`, `id`, `name`, supported `thinking` levels and, when known,
-`context_window` in tokens. It returns no credentials or account
-details and does not send a model request.
+from [configured providers](../packages/model/src/access/index.ts).
+Each has `provider`, `id`, `name`, supported `thinking` levels and,
+when known, `context_window` in tokens. It returns no credentials or
+account details and does not send a model request.
 
 Check for the optional services before using them:
 

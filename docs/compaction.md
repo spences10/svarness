@@ -53,4 +53,4 @@ raw tool rounds already summarised are not restored.
 Source:
 [packages/core/src/compaction.ts](../packages/core/src/compaction.ts),
 [packages/model/src/compaction.ts](../packages/model/src/compaction.ts),
-[packages/model/src/summary-prompt.ts](../packages/model/src/summary-prompt.ts).
+[packages/model/src/prompt/summary.ts](../packages/model/src/prompt/summary.ts).

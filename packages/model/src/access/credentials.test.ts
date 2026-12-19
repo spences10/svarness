@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { open_model_access } from './access.ts';
+import { open_model_access } from './index.ts';
 import { file_credentials } from './credentials.ts';
 
 function existing_file(text: string) {

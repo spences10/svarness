@@ -17,7 +17,7 @@ import {
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { AuthFileError, default_auth_path } from './auth-file.ts';
 import { file_credentials } from './credentials.ts';
-import { ConfigurationError } from './protocol.ts';
+import { ConfigurationError } from '../protocol.ts';
 
 export type LoginMethod = { type: AuthType; label: string };
 

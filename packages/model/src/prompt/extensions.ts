@@ -1,5 +1,5 @@
 import { basename, dirname } from 'node:path';
-import { docs_tool_name } from './tools/docs.ts';
+import { docs_tool_name } from '../tools/docs.ts';
 
 export type ExtensionsInfo = {
 	folders: { path: string; scope: 'user' | 'project' }[];

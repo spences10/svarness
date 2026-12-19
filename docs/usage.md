@@ -93,7 +93,7 @@ the real input count of the last request. The line above the list
 shows the estimate before scaling. Live requests include completed
 tool rounds from earlier turns until [compaction](compaction.md). The
 breakdown names the tool, not its arguments or output
-([context-breakdown.ts](../packages/model/src/context-breakdown.ts)).
+([breakdown.ts](../packages/model/src/context/breakdown.ts)).
 
 The breakdown needs a live model; the offline demo shows the meter
 only.

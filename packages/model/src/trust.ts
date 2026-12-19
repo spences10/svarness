@@ -6,7 +6,7 @@ import {
 	canonical_path,
 	folder_chain,
 	path_key,
-} from './context-paths.ts';
+} from './context/paths.ts';
 
 export type SavedTrust = { path: string; trusted: boolean };
 

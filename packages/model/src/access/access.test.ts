@@ -24,9 +24,9 @@ import {
 	onTestFinished,
 	test,
 } from 'vite-plus/test';
-import { open_model_access } from './access.ts';
-import { create_live_model, env_selection } from './index.ts';
-import { mask, redact } from './secrets.ts';
+import { open_model_access } from './index.ts';
+import { create_live_model, env_selection } from '../index.ts';
+import { mask, redact } from '../secrets.ts';
 
 const roots: string[] = [];
 const saved_env = { ...process.env };

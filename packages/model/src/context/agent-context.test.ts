@@ -16,7 +16,7 @@ import {
 	load_agent_context,
 	workflow_preference_hint,
 } from './agent-context.ts';
-import { tool_call, tool_reply } from './test/tool-reply.ts';
+import { tool_call, tool_reply } from '../test/tool-reply.ts';
 
 function write(path: string, text: string) {
 	mkdirSync(dirname(path), { recursive: true });

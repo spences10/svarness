@@ -16,7 +16,7 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as v from 'valibot';
-import { lock_config } from './file-lock.ts';
+import { lock_config } from '../file-lock.ts';
 
 export class AuthFileError extends Error {}
 

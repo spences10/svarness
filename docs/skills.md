@@ -7,11 +7,11 @@ description:
 
 # Project context and skills
 
-[Project context](../packages/model/src/agent-context.ts) is read from
-disk at each reply. Turn Project context off in F2 to skip project
-instructions and project `.agents/skills` folders. The default is On.
-[Project trust](trust.md) controls project extensions, not these
-files.
+[Project context](../packages/model/src/context/agent-context.ts) is
+read from disk at each reply. Turn Project context off in F2 to skip
+project instructions and project `.agents/skills` folders. The default
+is On. [Project trust](trust.md) controls project extensions, not
+these files.
 
 ## Use a skill by name
 
@@ -66,8 +66,9 @@ unverified steps. Saving does not require running the workflow again.
 After a successful migration, ask “Always use that approach for
 migrations in this project.” Ask to see the skill it saved. Its
 `description` tells the model when to use it; the body gives the steps
-and checks. The [preference](../packages/model/src/agent-context.ts)
-guides future replies without changing your default model.
+and checks. The
+[preference](../packages/model/src/context/agent-context.ts) guides
+future replies without changing your default model.
 
 To narrow it, say “Use this only for database migrations.” To remove
 the preference but keep the skill, say “Only use it when I ask by
@@ -77,10 +78,10 @@ approach on the original task,
 
 ## Where it reads
 
-[Instructions](../packages/model/src/instruction-files.ts) come first
-from `~/.agents/`, then from the workspace and its parents, outermost
-first. The walk stops at your home folder, or at the filesystem root
-for a workspace outside home.
+[Instructions](../packages/model/src/context/instruction-files.ts)
+come first from `~/.agents/`, then from the workspace and its parents,
+outermost first. The walk stops at your home folder, or at the
+filesystem root for a workspace outside home.
 
 - Each folder contributes the first readable file in this order:
   `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`,
@@ -89,9 +90,9 @@ for a workspace outside home.
   worktree's instructions replace a file of the same name in the main
   checkout.
 
-[Skill discovery](../packages/model/src/agent-context.ts) checks these
-locations in order. The first skill with a given name wins. `/skills`
-reports name conflicts.
+[Skill discovery](../packages/model/src/context/agent-context.ts)
+checks these locations in order. The first skill with a given name
+wins. `/skills` reports name conflicts.
 
 1. `.agents/skills/` in the workspace and each parent up to and
    including the nearest Git root. Outside Git, only the workspace.
@@ -121,9 +122,10 @@ reports name conflicts.
 - The model loads a skill with `read`. Reading a listed file adds a
   "Skill loaded" marker to the reply. Expand
   [compact activity](settings.md#appearance) to see the names.
-- [Sandbox paths](../packages/model/src/box-context.ts) point inside
-  the sandbox. If an external file was not copied, instructions keep
-  their text without a path and the skill list omits missing skills.
+- [Sandbox paths](../packages/model/src/context/box-context.ts) point
+  inside the sandbox. If an external file was not copied, instructions
+  keep their text without a path and the skill list omits missing
+  skills.
 
 ## Commands and setting
 

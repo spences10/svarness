@@ -6,7 +6,7 @@ import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished, vi } from 'vite-plus/test';
-import { open_model_access } from '../access.ts';
+import { open_model_access } from '../access/index.ts';
 import { create_live_model } from '../index.ts';
 
 export async function faux_model(

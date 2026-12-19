@@ -24,7 +24,7 @@ answers from separate sources.
   whether they recompute the same result, not whether the controls or
   words match.
 - _Agent instructions:_ compare `AGENTS.md`, matching skills,
-  `packages/model/src/prompt.ts` and tool descriptions in
+  `packages/model/src/prompt/index.ts` and tool descriptions in
   `packages/model/src/tools/` with the active settings and code.
 - **Docs versus code:** `docs/*.md`, the README and the demo tour
   (`packages/app/src/demo/`) describing commands, keys, settings,

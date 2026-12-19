@@ -71,7 +71,7 @@ export default defineConfig({
 			{
 				files: [
 					'packages/history/src/store.test.ts',
-					'packages/model/src/access.test.ts',
+					'packages/model/src/access/access.test.ts',
 				],
 				rules: { 'anti-slop/no-chained-type-assertions': 'off' },
 			},
@@ -179,9 +179,9 @@ export default defineConfig({
 					'packages/markdown/src/document.svelte.ts',
 					'packages/markdown/src/document.test.ts',
 					'packages/markdown/src/emitter.ts',
-					'packages/model/src/access.test.ts',
-					'packages/model/src/access.ts',
-					'packages/model/src/auth-file.ts',
+					'packages/model/src/access/access.test.ts',
+					'packages/model/src/access/index.ts',
+					'packages/model/src/access/auth-file.ts',
 					'packages/model/src/protocol.test.ts',
 					'packages/model/src/protocol.ts',
 					'packages/model/src/tools/widget.ts',

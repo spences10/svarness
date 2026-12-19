@@ -9,7 +9,7 @@ import type {
 	ReplyInput,
 	WorkspaceTools,
 } from '@svarness/domain';
-import type { AgentContext } from '../agent-context.ts';
+import type { AgentContext } from '../context/agent-context.ts';
 import { bind_model } from '../protocol.ts';
 
 export function tool_call(
