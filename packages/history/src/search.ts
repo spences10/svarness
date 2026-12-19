@@ -1,3 +1,4 @@
+import type { RecallHit } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 export type SessionSummary = {
@@ -6,16 +7,6 @@ export type SessionSummary = {
 	updated: number;
 	parent_id: string | null;
 	parent_turn: number | null;
-};
-
-export type MessageHit = {
-	session_id: string;
-	title: string;
-	updated: number;
-	turn: number;
-	role: 'user' | 'assistant';
-	excerpt: string;
-	agent?: string;
 };
 
 export function match_expression(query: string) {
@@ -77,7 +68,7 @@ function prompt_reader(db: Database) {
 
 export function open_search(db: Database) {
 	const find = db.prepare<
-		Omit<MessageHit, 'agent'> & { agent: string | null },
+		Omit<RecallHit, 'agent'> & { agent: string | null },
 		[string, string, string, number]
 	>(`SELECT s.id AS session_id, s.title, s.updated, t.ordinal AS turn, m.role,
 			s.agent_name AS agent,
@@ -139,7 +130,7 @@ export function open_search(db: Database) {
 			except_session: string,
 			query: string,
 			limit: number,
-		): MessageHit[] => {
+		): RecallHit[] => {
 			if (!/[\p{L}\p{M}\p{N}]/u.test(query) || limit < 1) return [];
 			const seen = new Map<string, number>();
 
@@ -150,7 +141,7 @@ export function open_search(db: Database) {
 					match_expression(query),
 					limit * 5,
 				)
-				.map(({ agent, ...hit }): MessageHit => ({
+				.map(({ agent, ...hit }): RecallHit => ({
 					...hit,
 					...(agent !== null && { agent }),
 				}))

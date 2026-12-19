@@ -1,4 +1,4 @@
-import type { TitleSource } from '@svarness/history';
+import type { SessionSummary, TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
 import type { ObservabilityStore } from '@svarness/observability';
 import type {
@@ -36,13 +36,7 @@ import type {
 
 export type AppServices = {
 	workspace: string;
-	list_sessions(query?: string): readonly {
-		id: string;
-		title: string;
-		updated: number;
-		parent_id: string | null;
-		parent_turn: number | null;
-	}[];
+	list_sessions(query?: string): readonly SessionSummary[];
 	current_session(): string;
 	session_signal?(): AbortSignal;
 	session_name?(): string;

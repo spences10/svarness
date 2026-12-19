@@ -37,7 +37,7 @@ export {
 	type SessionRef,
 } from './retention.ts';
 
-export type { MessageHit } from './search.ts';
+export type { SessionSummary } from './search.ts';
 
 export { clean_title, type TitleSource } from './titles.ts';
 

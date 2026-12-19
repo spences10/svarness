@@ -1,6 +1,6 @@
 import type { ContextStore } from '@svarness/domain';
-import { apply_schema, read_sql } from '@svarness/sqlite';
 import type { Database } from '@svarness/sqlite';
+import { apply_schema, read_sql } from '@svarness/sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 
 const context_schema = read_sql(
@@ -136,7 +136,7 @@ export function open_context(db: Database) {
 	);
 
 	const find = db.prepare<
-		{ id: string; ordinal: number; title: string; snippet: string },
+		ReturnType<ContextStore['search']>[number],
 		[string, string, string, number]
 	>(`SELECT s.id, c.ordinal, c.title,
 			snippet(context_fts, 1, '[', ']', '…', 24) AS snippet
@@ -147,7 +147,7 @@ export function open_context(db: Database) {
 		ORDER BY rank LIMIT ?4`);
 
 	const fetch = db.prepare<
-		{ ordinal: number; title: string; content: string },
+		ReturnType<ContextStore['get']>[number],
 		[string, string, string, number, number]
 	>(`SELECT c.ordinal, c.title, c.content
 		FROM context_chunks c JOIN context_sources s ON s.id = c.source_id
