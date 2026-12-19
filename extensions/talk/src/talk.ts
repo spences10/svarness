@@ -1,6 +1,7 @@
 import type {
 	ExtensionContext,
 	ExtensionPrivateFile,
+	ExtensionSecrets,
 } from 'svarness';
 import { mic_level } from './level.ts';
 import {
@@ -14,7 +15,6 @@ import {
 import { talk_providers } from './providers/index.ts';
 import { pw_record, type Recorder } from './recorder.ts';
 import {
-	forget_keys,
 	parse_talk_file,
 	stored_choice,
 	type TalkFile,
@@ -47,6 +47,9 @@ const keep = (value: string | undefined, before?: string) =>
 
 export class Talk {
 	readonly #file: ExtensionPrivateFile;
+	readonly #secrets: ExtensionSecrets;
+	// Keys by provider id, loaded once so status stays synchronous.
+	readonly #keys = new Map<string, string>();
 	#cached?: TalkFile;
 	#error?: string;
 	readonly #env: Record<string, string | undefined>;
@@ -56,19 +59,32 @@ export class Talk {
 
 	constructor({
 		file,
+		secrets,
 		env = process.env,
 		providers = talk_providers,
 		recorder = pw_record,
 	}: {
 		file: ExtensionPrivateFile;
+		secrets: ExtensionSecrets;
 		env?: Record<string, string | undefined>;
 		providers?: readonly TalkProvider[];
 		recorder?: Recorder;
 	}) {
 		this.#file = file;
+		this.#secrets = secrets;
 		this.#env = env;
 		this.#providers = providers;
 		this.#recorder = recorder;
+	}
+
+	// Secret names are provider ids.
+	async load() {
+		for (const id of this.#key_ids()) {
+			const key = await this.#secrets.get(id);
+
+			if (key) this.#keys.set(id, key);
+			else this.#keys.delete(id);
+		}
 	}
 
 	get path() {
@@ -97,7 +113,7 @@ export class Talk {
 		return this.#resolve(file);
 	}
 
-	setup(choice: SetupChoice) {
+	async setup(choice: SetupChoice) {
 		const provider = this.#find(choice.provider);
 		this.#update((file) => {
 			if (provider.mode === 'dictation') {
@@ -110,13 +126,24 @@ export class Talk {
 					...before,
 					endpoint: keep(choice.endpoint, before?.endpoint),
 					model: keep(choice.model, before?.model),
-					key: keep(choice.key, before?.key),
 				};
 			}
 
 			file.provider = provider.id;
 			file.enabled = true;
 		});
+
+		if (provider.mode === 'dictation' && choice.key !== undefined) {
+			if (choice.key) {
+				await this.#secrets.set(provider.id, choice.key);
+				this.#keys.set(provider.id, choice.key);
+			} else {
+				await this.#secrets.delete(provider.id);
+				this.#keys.delete(provider.id);
+			}
+		}
+
+		this.#notify();
 
 		return this.status();
 	}
@@ -125,16 +152,24 @@ export class Talk {
 		this.#update((file) => {
 			file.enabled = on;
 		});
+		this.#notify();
 
 		return this.status();
 	}
 
-	forget() {
-		let had = false;
+	async forget() {
 		this.#update((file) => {
-			had = forget_keys(file);
 			file.enabled = false;
 		});
+
+		const had = this.#keys.size > 0;
+
+		for (const id of this.#key_ids()) {
+			await this.#secrets.delete(id);
+			this.#keys.delete(id);
+		}
+
+		this.#notify();
 
 		return had;
 	}
@@ -156,7 +191,7 @@ export class Talk {
 			);
 
 		const key =
-			stored_choice(file, r.provider.id)?.key ||
+			this.#keys.get(r.provider.id) ||
 			(r.key_source ? this.#env[r.key_source] : undefined);
 		return r.provider.open(
 			{ endpoint: r.endpoint, model: r.model, key },
@@ -218,10 +253,17 @@ export class Talk {
 			return JSON.stringify(file, null, '\t') + '\n';
 		};
 
-		if (this.#file.update) this.#file.update(edit);
-		else this.#file.write(edit(this.#file.read()));
+		this.#file.update(edit);
+	}
 
+	#notify() {
 		for (const update of this.#listeners) update();
+	}
+
+	#key_ids() {
+		return this.#providers
+			.filter((p) => p.mode === 'dictation')
+			.map((p) => p.id);
 	}
 
 	#find(id: string | undefined) {
@@ -251,7 +293,9 @@ export class Talk {
 			.env_keys(endpoint)
 			.find((name) => this.#env[name]);
 
-		const key_source = chosen?.key ? 'stored' : env_key;
+		const key_source = this.#keys.has(provider.id)
+			? 'stored'
+			: env_key;
 		const needs_key = provider.key === 'required' && !key_source;
 
 		return {

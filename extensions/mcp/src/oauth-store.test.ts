@@ -46,7 +46,6 @@ function refresh_fixture() {
 			servers: { [key]: expired, ...siblings },
 		}),
 	);
-	file.update = (change) => file.write(change(file.read()));
 	const fetch = vi
 		.spyOn(globalThis, 'fetch')
 		.mockImplementation(async () => Response.json(rotated));

@@ -12,7 +12,6 @@ const json_object = v.custom<Record<string, unknown>>(
 const choice_schema = v.object({
 	endpoint: v.optional(v.string()),
 	model: v.optional(v.string()),
-	key: v.optional(v.string()),
 });
 
 const file_schema = v.pipe(
@@ -32,9 +31,7 @@ export function talk_file(
 	config_dir: string,
 	helpers: Pick<HarnessApi['helpers'], 'private_file'>,
 ) {
-	return helpers.private_file(join(config_dir, 'talk.json'), {
-		redact: [['providers', '*', 'key']],
-	});
+	return helpers.private_file(join(config_dir, 'talk.json'));
 }
 
 export function parse_talk_file(json: string): TalkFile {
@@ -51,16 +48,4 @@ export function stored_choice(file: TalkFile, id: string) {
 
 	if (v.is(json_object, choice) && v.is(choice_schema, choice))
 		return choice;
-}
-
-export function forget_keys(file: TalkFile) {
-	let had = false;
-
-	for (const choice of Object.values(file.providers)) {
-		if (!v.is(json_object, choice)) continue;
-		had ||= !!choice.key;
-		delete choice.key;
-	}
-
-	return had;
 }

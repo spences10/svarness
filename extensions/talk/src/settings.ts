@@ -76,10 +76,10 @@ function provider_toggle(talk: Talk, s: TalkStatus): ExtensionToggle {
 		label: s.provider.name,
 		hint: `${provider_note(s)}. ${hint}`,
 		value: !s.enabled ? 'Off' : s.ready ? 'On' : 'Needs setup',
-		toggle() {
+		async toggle() {
 			if (talk.error) throw new Error(talk.error);
 			if (s.enabled) talk.enable(false);
-			else talk.setup({ provider: s.provider.id });
+			else await talk.setup({ provider: s.provider.id });
 		},
 	};
 }

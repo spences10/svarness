@@ -1,85 +1,53 @@
-import type { ExtensionPrivateFile } from 'svarness';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import * as v from 'valibot';
-
-const record = v.custom<Record<string, unknown>>(
-	(value) =>
-		value !== null &&
-		typeof value === 'object' &&
-		!Array.isArray(value),
-);
-
-const keys_file_schema = v.pipe(
-	v.string(),
-	v.parseJson(),
-	record,
-	v.looseObject({ keys: v.optional(record, () => ({})) }),
-);
+import type { ExtensionSecrets } from 'svarness';
 
 export type SandboxKeys = Readonly<Record<string, string>>;
 
-export const sandbox_keys_path = (config_dir: string) =>
-	join(config_dir, 'sandboxes.json');
+/**
+ * Provider keys live in the host's extension secrets, named by provider
+ * id. The store is async but the plan, status and probes read keys
+ * synchronously, so `load` copies the keys into memory and `save` and
+ * `forget` keep that copy current.
+ */
+export class SandboxKeyStore {
+	readonly #secrets: ExtensionSecrets;
+	#keys: SandboxKeys = {};
 
-export function read_sandbox_keys(
-	file: ExtensionPrivateFile,
-): SandboxKeys {
-	if (!existsSync(file.path)) return {};
-	const parsed = v.safeParse(keys_file_schema, file.read());
-	if (!parsed.success) return {};
-
-	return Object.fromEntries(
-		Object.entries(parsed.output.keys).filter(
-			(entry): entry is [string, string] =>
-				typeof entry[1] === 'string',
-		),
-	);
-}
-
-function change_key(
-	file: ExtensionPrivateFile,
-	id: string,
-	key?: string,
-) {
-	let changed = false;
-
-	function change(text: string) {
-		const parsed = v.safeParse(keys_file_schema, text);
-		if (!parsed.success)
-			throw new Error(`Cannot write ${file.path}.`);
-
-		const data = parsed.output;
-		if (key === undefined) {
-			if (!Object.hasOwn(data.keys, id)) return text;
-			delete data.keys[id];
-		} else data.keys = { ...data.keys, [id]: key };
-
-		changed = true;
-		return JSON.stringify(data, null, '\t') + '\n';
+	constructor(secrets: ExtensionSecrets) {
+		this.#secrets = secrets;
 	}
 
-	if (file.update) file.update(change);
-	else {
-		const text = existsSync(file.path) ? file.read() : '{}';
-		const next = change(text);
-		if (next !== text) file.write(next);
+	get keys(): SandboxKeys {
+		return this.#keys;
 	}
 
-	return changed;
-}
+	async load(ids: readonly string[]) {
+		const found = await Promise.all(
+			ids.map(async (id) => [id, await this.#secrets.get(id)]),
+		);
 
-export function save_sandbox_key(
-	file: ExtensionPrivateFile,
-	id: string,
-	key: string,
-) {
-	change_key(file, id, key);
-}
+		this.#keys = Object.fromEntries(
+			found.filter(
+				(entry): entry is [string, string] =>
+					entry[1] !== undefined,
+			),
+		);
+	}
 
-export function forget_sandbox_key(
-	file: ExtensionPrivateFile,
-	id: string,
-) {
-	return existsSync(file.path) && change_key(file, id);
+	async save(id: string, key: string) {
+		await this.#secrets.set(id, key);
+		this.#keys = { ...this.#keys, [id]: key };
+	}
+
+	/** Whether a key was stored. */
+	async forget(id: string) {
+		const stored = (await this.#secrets.get(id)) !== undefined;
+
+		await this.#secrets.delete(id);
+
+		const { [id]: _, ...rest } = this.#keys;
+
+		this.#keys = rest;
+
+		return stored;
+	}
 }

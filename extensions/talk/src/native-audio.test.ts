@@ -4,6 +4,7 @@ import { TalkInput } from './dictation.ts';
 import { talk_settings, talk_status_text } from './settings.ts';
 import { talk_setup } from './setup.ts';
 import { Talk, type TalkContext } from './talk.ts';
+import { memory_secrets } from './test/fakes.ts';
 
 function fixture() {
 	let saved = '{}';
@@ -19,9 +20,14 @@ function fixture() {
 		write: (text: string) => {
 			saved = text;
 		},
+		update: (change: (text: string) => string) => {
+			saved = change(saved);
+		},
 	};
+	const secrets = memory_secrets();
 	const talk = new Talk({
 		file,
+		secrets,
 		env: {},
 		recorder(on) {
 			on.data(new Uint8Array([1, 2]));
@@ -64,6 +70,7 @@ function fixture() {
 
 	return {
 		talk,
+		secrets,
 		input,
 		ctx,
 		file,
@@ -77,14 +84,14 @@ function fixture() {
 }
 
 test('setup, status and F2 share the saved provider without replacing dictation settings', async () => {
-	const { talk, ctx, file, panel } = fixture();
+	const { talk, ctx, file, panel, secrets } = fixture();
 	let rows: readonly ExtensionToggle[] = [];
 	onTestFinished(
 		talk_settings(talk).subscribe((next) => {
 			rows = next;
 		}),
 	);
-	talk.setup({
+	await talk.setup({
 		provider: 'deepgram',
 		key: 'stored-secret',
 		model: 'custom',
@@ -93,7 +100,7 @@ test('setup, status and F2 share the saved provider without replacing dictation 
 	expect(panel).toHaveBeenCalledTimes(1);
 	expect(status).toContain('openai-codex/gpt-6.3-astra');
 	expect(status).toContain('release sends');
-	expect(new Talk({ file }).status().mode).toBe('native');
+	expect(new Talk({ file, secrets }).status().mode).toBe('native');
 	expect(
 		rows.filter((row) => row.value === 'On').map((row) => row.key),
 	).toEqual(['native-audio']);
@@ -108,9 +115,9 @@ test('setup, status and F2 share the saved provider without replacing dictation 
 	expect(talk.status().enabled).toBe(false);
 });
 
-test('holding Space sends one WAV on release without sending or replacing the draft', () => {
+test('holding Space sends one WAV on release without sending or replacing the draft', async () => {
 	const { talk, ctx, key, send, stop } = fixture();
-	talk.setup({ provider: 'native-audio' });
+	await talk.setup({ provider: 'native-audio' });
 	const now = vi.spyOn(Date, 'now').mockReturnValue(0);
 	onTestFinished(() => {
 		now.mockRestore();
@@ -132,9 +139,9 @@ test('holding Space sends one WAV on release without sending or replacing the dr
 	expect([...wav.subarray(44)]).toEqual([1, 2, 3, 4]);
 });
 
-test('Escape and session cancellation discard native recordings', () => {
+test('Escape and session cancellation discard native recordings', async () => {
 	const { talk, input, ctx, key, send, stop, controller } = fixture();
-	talk.setup({ provider: 'native-audio' });
+	await talk.setup({ provider: 'native-audio' });
 	input.toggle(ctx);
 	key('press', 'escape');
 	input.toggle(ctx);
@@ -144,10 +151,10 @@ test('Escape and session cancellation discard native recordings', () => {
 	expect(send).not.toHaveBeenCalled();
 });
 
-test('unavailable native audio never starts the recorder or falls back to transcription', () => {
+test('unavailable native audio never starts the recorder or falls back to transcription', async () => {
 	const { talk, input, ctx, notify, stop } = fixture();
 	const unavailable = { ...ctx, audio: undefined };
-	const status = talk.setup({ provider: 'native-audio' });
+	const status = await talk.setup({ provider: 'native-audio' });
 	expect(talk_status_text(status, unavailable)).toContain(
 		'unavailable',
 	);
@@ -161,7 +168,7 @@ test('unavailable native audio never starts the recorder or falls back to transc
 
 test('a rejected voice note reports the host error and leaves the composer free', async () => {
 	const { talk, input, ctx, send, notify, key } = fixture();
-	talk.setup({ provider: 'native-audio' });
+	await talk.setup({ provider: 'native-audio' });
 	send.mockRejectedValueOnce(new Error('The conversation changed.'));
 	input.toggle(ctx);
 	key('press', 'return');

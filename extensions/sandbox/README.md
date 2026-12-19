@@ -47,16 +47,14 @@ manager through `api.provide('sandbox', …)`. The manager combines
 ## Provider keys
 
 [Key storage](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/setup/keys.ts)
-keeps one private `sandboxes.json` file. `/sandbox key` and
-`/sandbox forget` change only the named provider under `keys`. A
-non-string entry does not hide other providers' keys from
-`/sandbox clean`. If the JSON or key map is invalid, repair the file
-before saving or removing keys.
-
-The entry declares `keys.*` to the host for log masking, including
-when the extension is disabled or removed. Hosts without private file
-redaction support use their own masking rules. Key changes use the
-host's locked update when available.
+keeps each provider's key in the host's extension secrets (`api.secrets`), named by
+provider id (`daytona`, `docker-cloud`). The host keeps them in one
+owner-only file and masks the values in logs. `/sandbox key` and
+`/sandbox forget` change only the named provider. The extension loads
+the keys into memory at setup and at `ready`, so status and readiness
+read them without waiting. It does not read the older `sandboxes.json`
+file; enter keys again with `/sandbox key`. Secret values need at
+least 8 characters.
 
 ## Testing
 

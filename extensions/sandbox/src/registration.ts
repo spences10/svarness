@@ -11,7 +11,7 @@ import { sandbox_command, sandbox_command_info } from './commands.ts';
 import type { GitHelpers } from './git.ts';
 import { image_report } from './probe/report.ts';
 import { builtin_providers } from './providers/index.ts';
-import { sandbox_keys_path } from './setup/keys.ts';
+import { SandboxKeyStore } from './setup/keys.ts';
 import {
 	register_preferences,
 	type PreferenceApi,
@@ -29,14 +29,12 @@ type SandboxApi = Pick<
 	| 'cwd'
 	| 'config_dir'
 	| 'interactive'
+	| 'secrets'
 	| 'register_command'
 > &
 	PreferenceApi & {
 		helpers: GitHelpers &
-			Pick<
-				HarnessApi['helpers'],
-				'private_file' | 'fetch_no_idle_timeout'
-			>;
+			Pick<HarnessApi['helpers'], 'fetch_no_idle_timeout'>;
 		on(event: 'ready', handler: Ready): void;
 		provide(
 			key: 'sandbox',
@@ -52,20 +50,16 @@ type Preferences = ReturnType<typeof register_preferences>;
 function create_manager(
 	api: SandboxApi,
 	host: SandboxHost,
+	store: SandboxKeyStore,
+	builtins: ReturnType<typeof builtin_providers>,
 	preferences: () => Preferences,
 ) {
 	const setup = new SandboxSetup({
 		cwd: api.cwd,
-		file: api.helpers.private_file(
-			sandbox_keys_path(api.config_dir),
-			{
-				redact: [['keys', '*']],
-			},
-		),
+		store,
+		config_dir: api.config_dir,
 		helpers: api.helpers,
-		builtins: builtin_providers((url, init) =>
-			api.helpers.fetch_no_idle_timeout(url, init),
-		),
+		builtins,
 		session: () => host.session(),
 		sandbox: () => {
 			return parse_sandbox_settings(preferences().settings());
@@ -81,6 +75,9 @@ function create_manager(
 		api.provided('sandbox.provider');
 
 	api.on('ready', async ({ ui, signal }) => {
+		// Providers other extensions registered since setup may take keys too.
+		await setup.load_keys();
+
 		const session = setup.session();
 
 		if (signal.aborted) return;
@@ -125,12 +122,22 @@ function report(manager: SandboxSetup) {
 	];
 }
 
-export default function sandbox_registration(api: SandboxApi) {
+export default async function sandbox_registration(api: SandboxApi) {
 	let preferences: Preferences | undefined;
 	let setup: SandboxSetup | undefined;
+	const store = new SandboxKeyStore(api.secrets);
+
+	// Keys load before registration returns so readiness is known up front.
+	const builtins = builtin_providers((url, init) =>
+		api.helpers.fetch_no_idle_timeout(url, init),
+	);
+
+	await store.load(
+		builtins.filter((entry) => entry.key).map((entry) => entry.id),
+	);
 
 	api.provide('sandbox', (host): SandboxManager => {
-		const manager = create_manager(api, host, () => {
+		const manager = create_manager(api, host, store, builtins, () => {
 			if (!preferences)
 				throw new Error('Sandbox preferences are not registered');
 

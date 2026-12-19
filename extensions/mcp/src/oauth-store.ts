@@ -51,13 +51,7 @@ function update_sign_in(
 		return JSON.stringify(data, null, '\t') + '\n';
 	}
 
-	if (file.update) file.update(change);
-	else {
-		const before = file.read();
-		const after = change(before);
-
-		if (after !== before) file.write(after);
-	}
+	file.update(change);
 
 	return changed;
 }

@@ -2,15 +2,19 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { ProviderEntry } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
-import { save_sandbox_key } from './setup/keys.ts';
+import { SandboxKeyStore } from './setup/keys.ts';
 import { SandboxSetup } from './setup/session.ts';
 import { parse_sandbox_settings } from './setup/settings.ts';
 import {
 	create_offline_test_provider,
 	offline_test_entry,
 } from './testing/offline-provider.ts';
-import { test_key_file } from './testing/private-file.ts';
 import { git_helpers } from './testing/repo.ts';
+import {
+	test_config_dir,
+	test_key_store,
+	test_secrets,
+} from './testing/secrets.ts';
 import { stored_settings } from './testing/settings.ts';
 
 const probe = async (
@@ -26,7 +30,8 @@ const probe = async (
 function setup(text: Partial<typeof stored_settings> = {}) {
 	return new SandboxSetup({
 		helpers: git_helpers,
-		file: test_key_file(),
+		store: new SandboxKeyStore(test_secrets()),
+		config_dir: test_config_dir(),
 		cwd: '/work',
 		sandbox: () =>
 			parse_sandbox_settings({ ...stored_settings, ...text }),
@@ -42,21 +47,21 @@ const run = (
 	},
 ) => sandbox_command(args, s, panel, new AbortController().signal);
 
-test('/sandbox says which providers agents may use, never a key', () => {
+test('/sandbox says which providers agents may use, never a key', async () => {
 	const s = setup();
 
 	expect(run('', s)).toContain(
 		'Daytona (daytona) · no key: /sandbox key daytona',
 	);
 
-	s.save('daytona', 'dtn_secret');
+	await s.save('daytona', 'dtn_secret');
 
 	const status = run('status', s);
 
 	expect(status).toContain(
 		"Daytona (daytona) · ready · network: open (the provider's default access)",
 	);
-	expect(status).toContain(s.path);
+	expect(status).toContain('extension secrets file');
 	expect(status).not.toContain('dtn_secret');
 });
 
@@ -82,18 +87,20 @@ test('/sandbox key chooses a provider and retries without exposing the key', asy
 	await expect(run('key fake', s)).rejects.toThrow(
 		'No sandbox provider fake',
 	);
-	expect(() => s.save('daytona', '')).toThrow('Daytona needs a key.');
+	await expect(s.save('daytona', '')).rejects.toThrow(
+		'Daytona needs a key.',
+	);
 });
 
-test('/sandbox forget removes the stored key', () => {
+test('/sandbox forget removes the stored key', async () => {
 	const s = setup();
 
-	s.save('daytona', 'dtn_secret');
-	expect(run('forget daytona', s)).toMatch(
+	await s.save('daytona', 'dtn_secret');
+	expect(await run('forget daytona', s)).toMatch(
 		/^Removed the stored daytona key/,
 	);
 	expect(s.keys()).toEqual({});
-	expect(run('forget daytona', s)).toBe('No daytona key was stored.');
+	expect(await run('forget daytona', s)).toBe('No daytona key was stored.');
 });
 
 test('a network the provider cannot keep is shown as the reason', () => {
@@ -105,10 +112,10 @@ test('a network the provider cannot keep is shown as the reason', () => {
 	);
 });
 
-test('a provider id that no longer exists in the settings is ignored and named', () => {
+test('a provider id that no longer exists in the settings is ignored and named', async () => {
 	const s = setup({ providers: 'fake, daytona' });
 
-	s.save('daytona', 'dtn_secret');
+	await s.save('daytona', 'dtn_secret');
 
 	const status = run('', s);
 
@@ -120,10 +127,10 @@ test('a provider id that no longer exists in the settings is ignored and named',
 	expect(s.plan()?.ready.map((r) => r.entry.id)).toEqual(['daytona']);
 });
 
-test('a provider with no default image is shown as needing one', () => {
+test('a provider with no default image is shown as needing one', async () => {
 	const s = setup();
 
-	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
+	await s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
 	expect(run('', s)).toContain(
 		'Docker Cloud Sandboxes (docker-cloud) · no image: Sandbox images (F2)',
@@ -131,7 +138,7 @@ test('a provider with no default image is shown as needing one', () => {
 
 	const named = setup({ images: 'docker-cloud=node:22-alpine' });
 
-	named.save('docker-cloud', 'someone:dckr_pat_SECRET');
+	await named.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
 	expect(run('', named)).toContain(
 		'Docker Cloud Sandboxes (docker-cloud) · ready',
@@ -147,11 +154,13 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 		images: `${id}=base`,
 	});
 
-	const file = test_key_file();
+	const secrets = test_secrets({ [id]: 'stale' });
+	const store = await test_key_store(secrets, [id]);
 
 	const s = new SandboxSetup({
 		helpers: git_helpers,
-		file,
+		store,
+		config_dir: test_config_dir(),
 		cwd: '/work',
 		sandbox: () => settings,
 		probe: async (entry, options) => {
@@ -161,7 +170,6 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 		},
 	});
 
-	save_sandbox_key(file, id, 'stale');
 	s.registered_providers = () => [
 		{
 			...offline_test_entry,
@@ -191,11 +199,9 @@ test('only explicit selection enables a keyless provider, never an old stored ke
 	expect(seen).toEqual([undefined, undefined]);
 });
 
-test('recovery after restart uses an unselected provider key despite a malformed sibling', async () => {
-	const file = test_key_file();
-	file.write(
-		JSON.stringify({ keys: { former: 'saved', broken: null } }),
-	);
+test('recovery after restart uses an unselected provider key', async () => {
+	const config_dir = test_config_dir();
+	const secrets = test_secrets({ former: 'saved' });
 	const create = vi.fn(create_offline_test_provider);
 	const former: ProviderEntry = {
 		...offline_test_entry,
@@ -203,10 +209,11 @@ test('recovery after restart uses an unselected provider key despite a malformed
 		key: { format: 'test key' },
 		load: async () => create,
 	};
-	const restart = () =>
+	const restart = async () =>
 		new SandboxSetup({
 			helpers: git_helpers,
-			file,
+			store: await test_key_store(secrets, ['former']),
+			config_dir,
 			cwd: '/work',
 			sandbox: () =>
 				parse_sandbox_settings({
@@ -215,14 +222,14 @@ test('recovery after restart uses an unselected provider key despite a malformed
 				}),
 			builtins: [former],
 		});
-	const current = restart();
+	const current = await restart();
 	expect(current.places().providers()).toEqual([]);
 	await current.left_over();
 	expect(create).toHaveBeenCalledWith(
 		expect.objectContaining({ key: 'saved' }),
 	);
-	run('forget former', current);
-	await restart().left_over();
+	await run('forget former', current);
+	await (await restart()).left_over();
 	expect(create).toHaveBeenCalledOnce();
 });
 
@@ -252,7 +259,7 @@ test('/sandbox probe needs listed images, and saving a key probes them in the ba
 
 	const s = setup({ images: 'docker-cloud=bare, docker-cloud=good' });
 
-	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
+	await s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 	await idle(s);
 
 	const status = run('', s);
@@ -273,7 +280,7 @@ test('/sandbox probe needs listed images, and saving a key probes them in the ba
 test('/sandbox probe probes again what On change would leave', async () => {
 	const s = setup({ images: 'docker-cloud=good' });
 
-	s.save('docker-cloud', 'someone:dckr_pat_SECRET');
+	await s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 	await idle(s);
 
 	const before = s.probes.results['docker-cloud'].good.at;

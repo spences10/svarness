@@ -30,7 +30,7 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 	if (!selected || ctx.signal.aborted) return cancelled;
 	if (selected.mode === 'native')
 		return talk_status_text(
-			talk.setup({ provider: selected.provider.id }),
+			await talk.setup({ provider: selected.provider.id }),
 			ctx,
 		);
 
@@ -70,7 +70,7 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 			...frame,
 			kind: 'secret',
 			text: `Audio goes to ${where}.`,
-			detail: `The key is stored in ${talk.path} (0600), never in the conversation. ${keep_note(selected)}`,
+			detail: `The key is kept in the host's owner-only extension secrets file, never in the conversation. ${keep_note(selected)}`,
 			placeholder: 'paste or type',
 			error,
 		});
@@ -83,7 +83,7 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 		provider.key === 'required'
 	);
 
-	const status = talk.setup({
+	const status = await talk.setup({
 		provider: provider.id,
 		...fields,
 		key: key || undefined,

@@ -14,7 +14,7 @@ const talk_command_info = {
 const talk_usage =
 	'/talk starts recording · /talk setup · /talk on · /talk off · /talk forget · /talk status';
 
-function talk_command(
+async function talk_command(
 	args: string,
 	ctx: ExtensionContext,
 	talk: Talk,
@@ -42,8 +42,8 @@ function talk_command(
 
 			return 'Talk is off. Stored keys were kept.';
 		case 'forget':
-			return talk.forget()
-				? `Talk is off and its stored keys were removed from ${talk.path}.`
+			return (await talk.forget())
+				? 'Talk is off and its stored keys were removed.'
 				: 'Talk is off. No keys were stored.';
 		case 'status':
 			return talk_status_text(talk.status(), ctx, talk.error);
@@ -52,10 +52,13 @@ function talk_command(
 	}
 }
 
-export default function register_talk(api: HarnessApi) {
+export default async function register_talk(api: HarnessApi) {
 	const talk = new Talk({
 		file: talk_file(api.config_dir, api.helpers),
+		secrets: api.secrets,
 	});
+
+	await talk.load();
 
 	const input = new TalkInput(talk);
 

@@ -32,12 +32,14 @@ The package builds [commands.ts](https://github.com/spences10/svarness/blob/main
 JavaScript entry in `svarness.extensions`.
 
 [Talk](https://github.com/spences10/svarness/blob/main/extensions/talk/src/store.ts)
-keeps settings and keys together in `talk.json` under `api.config_dir`.
-At startup it declares `providers.*.key` to `api.helpers.private_file`
-without copying keys or rewriting the file. The
+keeps endpoints, models and the selected provider in `talk.json`
+under `api.config_dir`. Keys are not in that file: Talk stores each
+one with `api.secrets` under its provider id and loads them at
+startup. The
 [host](https://github.com/spences10/svarness/blob/main/packages/app/src/extensions/credentials.ts)
-masks stored keys, including inactive providers, even when Talk is
-disabled or removed.
+keeps them in its owner-only extension secrets file and masks them in
+logs. Keys from an older `talk.json` are not read; enter them again
+with `/talk setup`.
 
 [Switching providers](https://github.com/spences10/svarness/blob/main/extensions/talk/src/talk.ts)
 keeps other providers’ settings and keys. `/talk forget` turns Talk
