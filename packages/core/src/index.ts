@@ -45,7 +45,7 @@ export {
 
 export { run_change, type RevertSummary } from './change-run.ts';
 
-export { build_turns } from './turns.ts';
+export { build_turns, user_turn_index } from './turns.ts';
 
 export type { SideRequests } from './side-requests.ts';
 

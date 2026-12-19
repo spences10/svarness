@@ -7,6 +7,7 @@ import {
 	error_text,
 	composer_command,
 	transcript_text,
+	user_turn_index,
 	type Conversation,
 } from '@svarness/core';
 import type {
@@ -45,21 +46,15 @@ export type SessionStores = {
 	auto_name?: () => boolean;
 };
 
-const turn_ordinal = (
-	messages: readonly ChatMessage[],
-	index: number,
-) =>
-	Math.max(
-		0,
-		messages.slice(0, index + 1).filter((m) => m.role === 'user')
-			.length - 1,
-	);
-
 function turn_telemetry(messages: readonly ChatMessage[]) {
 	const turns = new Map<number, Required<Telemetry>>();
-	messages.forEach((message, index) => {
-		if (message.role !== 'assistant' || !message.telemetry) return;
-		const turn = turn_ordinal(messages, index);
+	let user = -1;
+
+	for (const message of messages) {
+		if (message.role === 'user') user++;
+
+		if (message.role !== 'assistant' || !message.telemetry) continue;
+		const turn = Math.max(0, user);
 
 		const merged = turns.get(turn) ?? {
 			requests: [],
@@ -71,7 +66,7 @@ function turn_telemetry(messages: readonly ChatMessage[]) {
 		merged.tools.push(...message.telemetry.tools);
 		merged.commands.push(...(message.telemetry.commands ?? []));
 		turns.set(turn, merged);
-	});
+	}
 
 	return turns;
 }
@@ -93,15 +88,20 @@ export function save_telemetry(
 	)
 		same++;
 
-	if (same < before.length)
+	if (same < before.length) {
+		const previous = user_turn_index(before, same + 1);
+
+		const next =
+			same < after.length
+				? user_turn_index(after, same + 1)
+				: previous;
+
 		telemetry.forget(
 			workspace,
 			id,
-			Math.min(
-				turn_ordinal(before, same),
-				same < after.length ? turn_ordinal(after, same) : Infinity,
-			),
+			Math.max(0, Math.min(previous, next)),
 		);
+	}
 
 	for (const [turn, merged] of turn_telemetry(after))
 		telemetry.record(workspace, id, turn, merged);

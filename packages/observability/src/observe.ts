@@ -1,3 +1,4 @@
+import { user_turn_index } from '@svarness/core';
 import type { ChatMessage, ChatModel } from '@svarness/domain';
 import type { ObservabilityStore } from './index.ts';
 import { response_ranges } from './response.ts';
@@ -31,12 +32,21 @@ export function observe_model(
 			const recorded = response_ranges(messages, store.redact);
 			const scripts = new Map<string, number>();
 
-			const turn_ordinal = () =>
-				ordinal_offset +
-				Math.max(
-					0,
-					messages().filter((m) => m.role === 'user').length - 1,
-				);
+			// Steering appends messages during a reply; text deltas don't change the turn.
+			let length = -1;
+			let ordinal = ordinal_offset;
+
+			function turn_ordinal() {
+				const history = messages();
+
+				if (history.length !== length) {
+					length = history.length;
+					ordinal =
+						ordinal_offset + Math.max(0, user_turn_index(history));
+				}
+
+				return ordinal;
+			}
 
 			try {
 				await model.reply({

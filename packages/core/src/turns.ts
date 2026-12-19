@@ -1,5 +1,17 @@
 import type { ChatMessage, Turn } from '@svarness/domain';
 
+export function user_turn_index(
+	messages: readonly ChatMessage[],
+	end = messages.length,
+) {
+	let turn = -1;
+
+	for (let i = 0; i < end; i++)
+		if (messages[i].role === 'user') turn++;
+
+	return turn;
+}
+
 export function build_turns(
 	messages: readonly ChatMessage[],
 ): Turn[] {
