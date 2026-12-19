@@ -90,11 +90,11 @@ export default function register_collaboration(api: HarnessApi) {
 	api.events.on('agents:activity', (event) => {
 		if (host) activity.receive(host, event);
 	});
-	api.register_messaging({ mentions, connect });
+	api.provide('messaging', { mentions, connect });
 	api.register_tool_source(plan_tool_names, () =>
 		host ? plan_tools(host, activity.reference) : [],
 	);
-	api.on_dispose(() => {
+	api.on('dispose', () => {
 		clearInterval(timer);
 		for (const listener of listeners) listener(undefined);
 		listeners.clear();

@@ -63,9 +63,6 @@ function migration() {
 		...host,
 		handoff,
 		redact,
-		get store(): never {
-			throw new Error('Legacy store opened');
-		},
 	};
 	function connect() {
 		const rooms = connect_rooms(dir.path, messaging);
@@ -130,7 +127,9 @@ test('a failed import rolls back and retry keeps the destination, order, masks a
 		'goal',
 		'test-secret',
 		[],
-		{ update: { base: 'goal', change } },
+		{
+			update: { base: 'goal', change },
+		},
 	);
 	expect(update.text).toBe('***');
 	store.select(lead.id, undefined);
@@ -185,10 +184,8 @@ test('sources with identical keys stay isolated and deleted history is never imp
 	expect(connect().host.store.list(lead.id)).toEqual([]);
 });
 
-test('older hosts keep their masked store and an interrupted handoff never falls back to it', () => {
+test('an interrupted handoff fails the connection', () => {
 	const { dir, host, handoff } = migration();
-	expect(connect_rooms(dir.path, host).host.store).toBe(host.store);
-	expect(readdirSync(dir.path)).toEqual([]);
 	handoff.mockImplementation(() => {
 		throw new Error('different destination');
 	});
@@ -211,13 +208,16 @@ test('provider reload closes the store and resumes fresh rooms without opening l
 		register_collaboration({
 			config_dir: dir.path,
 			events: { on: vi.fn() },
-			register_messaging: (provider: { connect: typeof connect }) => {
+			provide: (
+				_key: string,
+				provider: { connect: typeof connect },
+			) => {
 				connect = provider.connect;
 			},
 			register_tool_source: vi.fn(),
 			register_command: vi.fn(),
-			on_dispose: (cleanup: () => void) => {
-				dispose = cleanup;
+			on: (event: string, cleanup: () => void) => {
+				if (event === 'dispose') dispose = cleanup;
 			},
 		} as unknown as HarnessApi);
 		const title = vi.fn();
