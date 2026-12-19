@@ -8,7 +8,7 @@ import type { CaseStart, EvalCase } from './cases.ts';
 import type { CheckpointRecorder } from './replay/checkpoint.ts';
 import type { CheckOutcome, RunRecord } from './results.ts';
 import { strategy_turn, type ActiveStep } from './strategy/turn.ts';
-import { request_totals } from './turn.ts';
+import { error_text, request_totals } from '@svarness/core';
 
 export type ModelSource = {
 	name: string;
@@ -264,8 +264,7 @@ export async function run_case(
 			signal?.throwIfAborted();
 
 			if (!run_turn) throw thrown;
-			error =
-				thrown instanceof Error ? thrown.message : String(thrown);
+			error = error_text(thrown);
 		}
 
 		const duration_ms = Date.now() - started;

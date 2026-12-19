@@ -1,4 +1,8 @@
-import type { ReplyEvent } from '@svarness/domain';
+import type {
+	ReplyEvent,
+	TraceRawEvent,
+	TraceUsage,
+} from '@svarness/domain';
 import {
 	clip,
 	max_error_chars,
@@ -6,9 +10,9 @@ import {
 	type Redact,
 } from './payload.ts';
 
-export type EventSummary = {
+export type EventSummary = TraceUsage & {
 	ts: number;
-	type: 'tool_start' | 'tool_end' | 'request' | 'check' | 'revert';
+	type: TraceRawEvent['type'];
 	provider: string | null;
 	model: string | null;
 	call_id: string | null;
@@ -17,11 +21,6 @@ export type EventSummary = {
 	error_text: string | null;
 	exit_code: number | null;
 	duration_ms: number | null;
-	input_tokens: number | null;
-	output_tokens: number | null;
-	cache_read_tokens: number | null;
-	cache_write_tokens: number | null;
-	cost_usd: number | null;
 };
 
 export type EventColumns = EventSummary & {
@@ -56,8 +55,10 @@ export const no_values: Omit<
 export function event_columns(
 	event: ReplyEvent,
 	mask: Redact,
-	now = Date.now(),
+	clock: () => number,
 ): EventColumns | undefined {
+	const now = clock();
+
 	if (event.type === 'tool_start') {
 		const payload = stored_payload(
 			{ name: event.name, parent_call_id: event.parent_call_id },

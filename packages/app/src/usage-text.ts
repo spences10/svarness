@@ -4,7 +4,11 @@ import type {
 	UsageSummary,
 	UsageTotals,
 } from '@svarness/domain';
-import { context_meter, last_request } from '@svarness/rules';
+import {
+	context_meter,
+	last_request,
+	request_context,
+} from '@svarness/rules';
 import {
 	agent_usage_text,
 	compact,
@@ -28,16 +32,19 @@ const model_name = (
 ) => [provider, model].filter(Boolean).join('/') || 'Unknown model';
 
 export function usage_notice(
-	services: Pick<
-		AppServices,
-		'usage' | 'session_name' | 'usage_models'
-	>,
+	services: Pick<AppServices, 'usage' | 'session_name'>,
 	messages: readonly ChatMessage[] = [],
 ): NoticeLine[] {
-	const { totals, tools, side, agents } = services.usage('session');
-	const models = services.usage_models?.() ?? [];
+	const {
+		totals,
+		tools,
+		side,
+		agents,
+		models = [],
+	} = services.usage('session', 'by_model');
+
 	const last = last_request(messages);
-	const meter = context_meter(messages);
+	const meter = last && context_meter(messages, last);
 	const name = services.session_name?.();
 
 	const lines: NoticeLine[] = [
@@ -109,15 +116,18 @@ export function usage_notice(
 	return lines;
 }
 
-function token_charts(
-	{
+function token_charts(totals: UsageTotals, writes: number) {
+	const {
 		input_tokens: input,
 		output_tokens: output,
 		cache_read_tokens: reads,
-	}: UsageTotals,
-	writes: number,
-) {
-	const prompt = input + reads + writes;
+	} = totals;
+
+	const prompt = request_context({
+		...totals,
+		cache_write_tokens: writes,
+	});
+
 	const lines: NoticeLine[] = [];
 
 	if (prompt)

@@ -1,10 +1,13 @@
-import type { SessionTrace, TraceSpanDetail } from '@svarness/domain';
+import type { TraceSpanDetail } from '@svarness/domain';
+import {
+	trace_fixture,
+	trace_run,
+	trace_span,
+} from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
 import { open_dashboard } from '../dashboard/test.ts';
 
-const span = {
-	id: 7,
-	kind: 'tool',
+const span = trace_span(7, {
 	name: 'run_command',
 	started_at: 100,
 	ended_at: 250,
@@ -12,46 +15,10 @@ const span = {
 	failed: true,
 	error_text: 'Exit code 2.',
 	exit_code: 2,
-	provider: null,
-	model: null,
-	input_tokens: null,
-	output_tokens: null,
-	cache_read_tokens: null,
-	cache_write_tokens: null,
-	cost_usd: null,
-	child_sessions: [],
-} as const;
-
-const trace = (session_id: string): SessionTrace => ({
-	session_id,
-	workspace: '/w',
-	started_at: 100,
-	ended_at: 250,
-	failures: 1,
-	last_event: 8,
-	events: [],
-	capped: false,
-	prompts: [
-		{
-			ordinal: 0,
-			runs: [
-				{
-					turn_id: 't1',
-					started_at: 100,
-					ended_at: 250,
-					spans: [span],
-					requests: 0,
-					tools: 1,
-					failures: 1,
-					reverted: null,
-					input_tokens: 0,
-					output_tokens: 0,
-					cost_usd: 0,
-				},
-			],
-		},
-	],
 });
+
+const trace = (session_id: string) =>
+	trace_fixture(session_id, trace_run('t1', [span]));
 
 const detail: TraceSpanDetail = {
 	...span,
@@ -89,6 +56,36 @@ test('/api/trace returns the current session, or the one asked for', async () =>
 	expect(
 		(await s.get('/api/trace?session=' + 'x'.repeat(201))).status,
 	).toBe(400);
+});
+
+test('trace details use the same snapshot and optional session info can fail independently', async () => {
+	const saved = trace('saved');
+
+	const s = await open_dashboard({
+		trace: () => saved,
+		info(id, loaded) {
+			if (loaded !== saved) throw new Error('Missing snapshot');
+
+			return { workspace: '/w', title: id };
+		},
+	});
+
+	const response = await s.get('/api/trace?info&session=saved');
+	expect(await response.json()).toEqual({
+		...saved,
+		info: { workspace: '/w', title: 'saved' },
+	});
+
+	const broken = await open_dashboard({
+		trace: () => saved,
+		info() {
+			throw new Error('History unavailable');
+		},
+	});
+
+	expect(await (await broken.get('/api/trace?info')).json()).toEqual(
+		saved,
+	);
 });
 
 test('/api/trace/span returns one span with its record, and rejects bad ids', async () => {

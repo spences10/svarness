@@ -11,6 +11,10 @@ MIT licence (`LICENSE` in this folder), commit
 
 Changes from upstream:
 
+- The rules share `typeReferenceName` in
+  `shared/type-alias-resolution.ts` and `isNode` in
+  `shared/lexical-type-parameters.ts`.
+
 - Removed on 2026-11-11: the Effect plugin and the rules
   `no-module-mocking` and `no-shape-in-symbol-names`.
 - Formatted with this repository's `vp fmt` settings (single quotes,

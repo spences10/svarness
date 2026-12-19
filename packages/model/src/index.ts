@@ -32,13 +32,17 @@ export function split_model_id(id: string) {
 	return { provider: id.slice(0, at), model: id.slice(at + 1) };
 }
 
-export function env_selection(value = process.env.SVARNESS_MODEL) {
-	const id = value?.trim();
-
-	if (!id || /\s/.test(id)) return;
+export function parse_model_id(id: string) {
+	if (/\s/.test(id)) return;
 	const selection = split_model_id(id);
 
 	if (selection?.provider && selection.model) return selection;
+}
+
+export function env_selection(value = process.env.SVARNESS_MODEL) {
+	return value === undefined
+		? undefined
+		: parse_model_id(value.trim());
 }
 
 type LiveModelSettings = {

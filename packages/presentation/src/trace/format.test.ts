@@ -1,5 +1,9 @@
-import type { SessionTrace, TraceSpan } from '@svarness/domain';
-import { trace_span } from '@svarness/domain/testing';
+import type { TraceSpan } from '@svarness/domain';
+import {
+	trace_fixture,
+	trace_run,
+	trace_span,
+} from '@svarness/domain/testing';
 import { live_trace, trace_activity } from './activity.ts';
 import {
 	failure_after,
@@ -18,34 +22,15 @@ const span = (id: number, failed = false) =>
 		failed,
 	});
 
-const trace = (...prompts: TraceSpan[][]): SessionTrace => ({
-	session_id: 's',
-	workspace: '/w',
-	started_at: 0,
-	ended_at: 0,
-	failures: 0,
-	last_event: 0,
-	events: [],
-	capped: false,
-	prompts: prompts.map((spans, ordinal) => ({
-		ordinal,
-		runs: [
-			{
-				turn_id: `t${ordinal}`,
-				started_at: 0,
-				ended_at: 0,
-				spans,
-				requests: 0,
-				tools: spans.length,
-				failures: 0,
-				reverted: null,
-				input_tokens: 0,
-				output_tokens: 0,
-				cost_usd: 0,
-			},
-		],
-	})),
-});
+const trace = (...prompts: TraceSpan[][]) =>
+	trace_fixture(
+		's',
+		...prompts.map((spans, i) => ({
+			...trace_run(`t${i}`, spans),
+			started_at: 0,
+			ended_at: 0,
+		})),
+	);
 
 test('only the active run advances between events without changing recorded totals', () => {
 	const saved = trace([span(1)], [span(2)]);

@@ -1,3 +1,4 @@
+import { error_text } from './tool-failure.ts';
 import {
 	max_output_chars,
 	type ChatMessage,
@@ -151,8 +152,7 @@ export async function run_command({
 		};
 	} catch (error) {
 		run.status = signal.aborted ? 'stopped' : 'failed';
-		run.error =
-			error instanceof Error ? error.message : String(error);
+		run.error = error_text(error);
 
 		return {
 			text: `Running the command failed: ${run.error}`,

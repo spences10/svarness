@@ -1,3 +1,4 @@
+import { request_totals } from '@svarness/core';
 import type {
 	AgentUsage,
 	Compaction,
@@ -32,6 +33,20 @@ export function ago(from: number, at: number) {
 
 export const ago_short = (from: number, at: number) =>
 	ago(from, at).replace(' ago', '');
+
+export const cut_to = (text: string, room: number) =>
+	text.length <= room ? text : `${text.slice(0, room - 1)}…`;
+
+export function size_text(bytes: number) {
+	if (bytes < 1024) return `${bytes} B`;
+
+	if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
+
+	if (bytes < 1024 ** 3)
+		return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+
+	return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+}
 
 export function compact(n: number) {
 	if (n < 1000) return String(n);
@@ -90,15 +105,9 @@ export function seconds(ms: number) {
 export const scope_label = (scope: UsageScope) =>
 	scope === 'session' ? 'This session' : 'This workspace';
 
-export type ShownTotals = Pick<
+export type ShownTotals = Omit<
 	UsageTotals,
-	| 'turns'
-	| 'requests'
-	| 'tools'
-	| 'input_tokens'
-	| 'output_tokens'
-	| 'cost_usd'
-	| 'duration_ms'
+	'cache_read_tokens' | 'tool_errors'
 > &
 	Partial<Pick<UsageTotals, 'tool_errors'>>;
 
@@ -148,18 +157,14 @@ export function reply_ms({ requests, tools }: Telemetry) {
 export function usage_line(telemetry: Telemetry) {
 	const { requests } = telemetry;
 	const model = requests.findLast((r) => r.model)?.model;
-	const cost = requests.reduce((sum, r) => sum + r.cost_usd, 0);
-	const elapsed = reply_ms(telemetry);
-
-	const sum = (key: 'input_tokens' | 'output_tokens') =>
-		requests.reduce((total, r) => total + r[key], 0);
+	const totals = request_totals(requests);
 
 	return [
 		model,
-		requests_text(requests.length),
-		tokens_text(sum('input_tokens'), sum('output_tokens')),
-		cost > 0 ? money(cost) : undefined,
-		seconds(elapsed),
+		requests_text(totals.rounds),
+		tokens_text(totals.input_tokens, totals.output_tokens),
+		totals.cost_usd > 0 ? money(totals.cost_usd) : undefined,
+		seconds(reply_ms(telemetry)),
 	]
 		.filter(Boolean)
 		.join(' · ');

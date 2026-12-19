@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { AskOption, Questions } from './questions.ts';
 import {
 	decide_trust,
@@ -146,8 +147,7 @@ export class ProjectTrust {
 			choice?.save?.();
 			this.#error = undefined;
 		} catch (error) {
-			this.#error =
-				error instanceof Error ? error.message : String(error);
+			this.#error = error_text(error);
 		}
 
 		this.#answer = choice?.trusted ?? before ?? false;

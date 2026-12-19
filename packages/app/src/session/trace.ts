@@ -17,10 +17,10 @@ export function observability_services(
 		}),
 	);
 
-	const { overview, tools } = observability;
+	const { summary, tools } = observability;
 
 	return {
-		observability: { overview, tools },
+		observability: { summary, tools },
 		record_delivery: observability.record_delivery,
 		trace() {
 			follow();

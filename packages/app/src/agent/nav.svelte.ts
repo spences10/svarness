@@ -1,4 +1,4 @@
-import type { Conversation } from '@svarness/core';
+import { error_text, type Conversation } from '@svarness/core';
 import {
 	AgentPicker,
 	agent_finished_text,
@@ -158,7 +158,7 @@ export class AgentNav {
 
 			return undefined;
 		} catch (error) {
-			return error instanceof Error ? error.message : String(error);
+			return error_text(error);
 		}
 	}
 
@@ -180,9 +180,7 @@ export class AgentNav {
 					hide: (id) => this.#team()?.hide?.(id),
 				});
 			} catch (error) {
-				this.#failed(
-					error instanceof Error ? error.message : String(error),
-				);
+				this.#failed(error_text(error));
 
 				return true;
 			}

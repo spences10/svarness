@@ -149,7 +149,7 @@ async function verify_context(page: Page) {
 		input_tokens: 100,
 		output_tokens: 20,
 		cache_read_tokens: 30,
-		cache_write_tokens: 0,
+		cache_write_tokens: 20,
 		cost_usd: 0.05,
 	});
 	await trace.getByText('$0.05').waitFor();
@@ -176,6 +176,7 @@ async function verify_tool_report(page: Page) {
 		.getByRole('link', { name: 'Observability', exact: true })
 		.first()
 		.click();
+	await page.getByText('20% of input', { exact: true }).waitFor();
 	await page
 		.getByRole('link', { name: 'Tools', exact: true })
 		.first()

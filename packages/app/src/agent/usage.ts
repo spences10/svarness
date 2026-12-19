@@ -9,21 +9,16 @@ export function usage_services(
 	workspace: string,
 	current: () => string,
 	flush: () => void,
-): Pick<AppServices, 'usage' | 'usage_models'> {
-	function sessions() {
-		const id = current();
-		const agents = history.agents(workspace, id);
-
-		return { agents, ids: [id, ...agents.map((agent) => agent.id)] };
-	}
-
+): Pick<AppServices, 'usage'> {
 	return {
-		usage(scope) {
+		usage(scope, detail) {
 			flush();
 
 			if (scope === 'workspace') return telemetry.usage(workspace);
 
-			const { agents, ids } = sessions();
+			const id = current();
+			const agents = history.agents(workspace, id);
+			const ids = [id, ...agents.map((agent) => agent.id)];
 			const summary = telemetry.usage(workspace, ids);
 
 			if (agents.length)
@@ -36,8 +31,9 @@ export function usage_services(
 					return { name, ...totals };
 				});
 
-			return summary;
+			return detail === 'by_model'
+				? { ...summary, models: telemetry.by_model(workspace, ids) }
+				: summary;
 		},
-		usage_models: () => telemetry.by_model(workspace, sessions().ids),
 	};
 }

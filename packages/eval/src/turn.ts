@@ -1,4 +1,4 @@
-import { Conversation } from '@svarness/core';
+import { error_text, Conversation } from '@svarness/core';
 import type { ChatModel, ReplyEvent } from '@svarness/domain';
 import {
 	create_command_runner,
@@ -11,22 +11,6 @@ import {
 import type { ModelSource } from './run.ts';
 
 export type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
-
-const total = (
-	requests: readonly RequestReply[],
-	field: (request: RequestReply) => number,
-) => requests.reduce((sum, request) => sum + field(request), 0);
-
-export const request_totals = (
-	requests: readonly RequestReply[],
-) => ({
-	rounds: requests.length,
-	input_tokens: total(requests, (r) => r.input_tokens),
-	output_tokens: total(requests, (r) => r.output_tokens),
-	cache_read_tokens: total(requests, (r) => r.cache_read_tokens),
-	cache_write_tokens: total(requests, (r) => r.cache_write_tokens),
-	cost_usd: total(requests, (r) => r.cost_usd),
-});
 
 export type TurnOptions = {
 	signal?: AbortSignal;
@@ -68,10 +52,7 @@ function recording(
 
 						if (saved) notice(`Saved checkpoint: ${saved}`);
 					} catch (error) {
-						const message =
-							error instanceof Error ? error.message : String(error);
-
-						notice(`Checkpoint not saved: ${message}`);
+						notice(`Checkpoint not saved: ${error_text(error)}`);
 					}
 				},
 				on_event: (event) => {

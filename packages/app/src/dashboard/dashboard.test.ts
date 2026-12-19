@@ -1,3 +1,4 @@
+import { request_event } from '@svarness/observability/testing';
 import type { ObservabilityReports } from '@svarness/domain';
 import { redact_text } from '@svarness/local';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -20,17 +21,15 @@ test('dashboard searches masked titles, IDs, workspace paths and models before l
 		['/client', 'alpha', 'small', 10],
 		['/server', 'beta', 'large', 20],
 	] as const) {
-		log.record({ workspace, session_id }, 0, {
-			type: 'request',
-			model,
-			started_at: ended_at - 1,
-			ended_at,
-			input_tokens: 1,
-			output_tokens: 1,
-			cache_read_tokens: 0,
-			cache_write_tokens: 0,
-			cost_usd: 0,
-		});
+		log.record(
+			{ workspace, session_id },
+			0,
+			request_event(ended_at - 1, ended_at, {
+				model,
+				input_tokens: 1,
+				output_tokens: 1,
+			}),
+		);
 	}
 
 	log.flush();

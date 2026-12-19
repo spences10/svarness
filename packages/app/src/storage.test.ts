@@ -1,3 +1,4 @@
+import { request_record } from '@svarness/domain/testing';
 import type { ChatMessage, Telemetry } from '@svarness/domain';
 import { open_database, type Database } from '@svarness/sqlite';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
@@ -18,17 +19,15 @@ const month = { session_days: 30, undo_days: 30 };
 
 const telemetry: Telemetry = {
 	requests: [
-		{
+		request_record({
 			provider: 'p',
 			model: 'm',
 			started_at: 1,
 			ended_at: 2,
 			input_tokens: 1,
 			output_tokens: 1,
-			cache_read_tokens: 0,
-			cache_write_tokens: 0,
 			cost_usd: 0.1,
-		},
+		}),
 	],
 	tools: [
 		{
@@ -81,13 +80,8 @@ function setup(ages: Record<string, number>) {
 		]);
 		stores.telemetry.record(w, id, 0, telemetry);
 		stores.telemetry.record_side(w, id, {
+			...telemetry.requests[0],
 			kind: 'naming',
-			started_at: 1,
-			ended_at: 2,
-			input_tokens: 1,
-			output_tokens: 1,
-			cache_read_tokens: 0,
-			cache_write_tokens: 0,
 			cost_usd: 0.01,
 		});
 		updated.run(now - age * day, w, id);

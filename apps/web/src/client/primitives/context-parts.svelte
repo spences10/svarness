@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ContextBreakdown } from '@svarness/domain';
+	import { context_gauge } from '@svarness/rules';
 	import { compact, meter_text } from '@svarness/presentation';
 
 	let { context }: { context: ContextBreakdown } = $props();
@@ -9,12 +10,7 @@
 	<h2>Context</h2>
 	<p class="muted">
 		{context.window
-			? meter_text({
-					used: context.used,
-					window: context.window,
-					percent: Math.round((context.used / context.window) * 100),
-					warn: false,
-				})
+			? meter_text(context_gauge(context.used, context.window))
 			: `${compact(context.used)} tokens`} at the last request. The breakdown
 		scales the estimate ({compact(context.estimated)} tokens) to the actual
 		input count.

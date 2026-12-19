@@ -6,7 +6,12 @@ import type {
 } from '@svarness/domain';
 import { ansi_spans, log_tail } from '../ansi-spans.ts';
 import { clip_unbroken } from '../clip-unbroken.ts';
-import { duration_text, line_noun, seconds } from '../format.ts';
+import {
+	cut_to,
+	duration_text,
+	line_noun,
+	seconds,
+} from '../format.ts';
 import type { TextWidth } from '../markdown/text.ts';
 import type { ThemeColors } from '../theme/palettes.ts';
 
@@ -112,9 +117,6 @@ export function output_summary(
 
 export const command_one_line = (command: string) =>
 	command.replace(/\s*\n\s*/g, ' ');
-
-export const cut_to = (text: string, room: number) =>
-	text.length <= room ? text : `${text.slice(0, room - 1)}…`;
 
 export function fit_command(run: CommandRun, room?: number) {
 	const line = command_one_line(run.command);

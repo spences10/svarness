@@ -1,14 +1,28 @@
 export type UsageScope = 'session' | 'workspace';
 
-export type UsageTotals = {
+export const empty_request_usage = () => ({
+	input_tokens: 0,
+	output_tokens: 0,
+	cache_read_tokens: 0,
+	cache_write_tokens: 0,
+	cost_usd: 0,
+});
+
+export type RequestUsage = ReturnType<typeof empty_request_usage>;
+
+export type TokenTotals = Omit<
+	RequestUsage,
+	'cache_read_tokens' | 'cache_write_tokens'
+>;
+
+export type TraceUsage = { [K in keyof RequestUsage]: number | null };
+
+export type UsageTotals = TokenTotals & {
 	turns: number;
 	requests: number;
 	tools: number;
 	tool_errors: number;
-	input_tokens: number;
-	output_tokens: number;
 	cache_read_tokens: number;
-	cost_usd: number;
 	duration_ms: number;
 };
 
@@ -31,11 +45,7 @@ export type UsageSummary = {
 	agents?: AgentUsage[];
 };
 
-export type SideUsage = Pick<
-	UsageTotals,
-	| 'requests'
-	| 'input_tokens'
-	| 'output_tokens'
-	| 'cache_read_tokens'
-	| 'cost_usd'
-> & { kind: string };
+export type SideUsage = TokenTotals &
+	Pick<UsageTotals, 'requests' | 'cache_read_tokens'> & {
+		kind: string;
+	};

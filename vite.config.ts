@@ -130,7 +130,7 @@ export default defineConfig({
 					'packages/presentation/src/markdown/cells.ts',
 					'packages/ui/src/reply/content.svelte',
 					'apps/terminal/src/directives/view-host.svelte',
-					'packages/core/src/conversation.svelte.ts',
+					'packages/core/src/tool-failure.ts',
 					'packages/core/src/view.test.ts',
 					'packages/directives/src/specs.ts',
 					'packages/directives/src/validate.ts',

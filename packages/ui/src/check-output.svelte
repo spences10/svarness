@@ -2,7 +2,7 @@
 	import {
 		check_heading,
 		check_log,
-		clip_segments,
+		clip_text,
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
@@ -34,13 +34,12 @@
 	const fg = $derived(passed ? theme.success : theme.danger);
 	const heading = $derived(check_heading(exit_code));
 
-	const clip = (text: string, space: number) =>
-		clip_segments([{ text }], Math.max(1, space), text_width)
-			.map((s) => s.text)
-			.join('');
-
 	const brief = $derived(
-		clip(command, cells - text_width(heading) - 5),
+		clip_text(
+			command,
+			Math.max(1, cells - text_width(heading) - 5),
+			text_width,
+		),
 	);
 
 	const log = $derived(check_log(output, theme));

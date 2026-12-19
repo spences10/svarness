@@ -18,22 +18,28 @@ export const request_context = (
 	(r.cache_read_tokens ?? 0) +
 	(r.cache_write_tokens ?? 0);
 
-export function last_request(
-	messages: readonly ChatMessage[],
-): ChatMessage['saved_request'] {
-	for (let i = messages.length - 1; i >= 0; i--) {
-		const { telemetry, saved_request } = messages[i];
-
-		if (saved_request) return saved_request;
-		const requests = telemetry?.requests ?? [];
-
-		for (let j = requests.length - 1; j >= 0; j--)
-			if (!requests[j].error && request_context(requests[j]) > 0)
-				return requests[j];
-	}
-
-	return undefined;
+export function message_request({
+	telemetry,
+	saved_request,
+}: ChatMessage): ChatMessage['saved_request'] {
+	return (
+		saved_request ??
+		telemetry?.requests.findLast(
+			(request) => !request.error && request_context(request) > 0,
+		)
+	);
 }
+
+export function locate_request(messages: readonly ChatMessage[]) {
+	for (let index = messages.length - 1; index >= 0; index--) {
+		const request = message_request(messages[index]);
+
+		if (request) return { index, request };
+	}
+}
+
+export const last_request = (messages: readonly ChatMessage[]) =>
+	locate_request(messages)?.request;
 
 export function context_consumption(
 	request: RequestRecord | TraceSpan | undefined,
@@ -55,20 +61,31 @@ export function context_consumption(
 	};
 }
 
+export function context_gauge(
+	used: number,
+	window: number,
+	scale = 1,
+): ContextMeter {
+	const fraction = used / window;
+
+	return {
+		used,
+		window,
+		percent: Math.round(fraction * (100 * scale)) / scale,
+		warn: fraction * 100 >= warn_percent,
+	};
+}
+
 export function context_meter(
 	messages: readonly ChatMessage[],
+	request = last_request(messages),
 ): ContextMeter | undefined {
 	const { used, window } = context_consumption(
-		last_request(messages),
+		request,
 		messages.findLast((m) => m.compaction)?.compaction,
 	);
 
 	if (!window || used === undefined) return undefined;
 
-	return {
-		used,
-		window,
-		percent: Math.round((used / window) * 100),
-		warn: (used / window) * 100 >= warn_percent,
-	};
+	return context_gauge(used, window);
 }

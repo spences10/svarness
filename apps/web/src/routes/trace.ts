@@ -1,4 +1,8 @@
-import type { SessionTrace, TraceSpanDetail } from '@svarness/domain';
+import type {
+	DashboardContext,
+	SessionTrace,
+	TraceSpanDetail,
+} from '@svarness/domain';
 import { json, text } from '../server-http.ts';
 
 const trace_unavailable =
@@ -6,7 +10,13 @@ const trace_unavailable =
 
 export const max_session_id = 200;
 
+export type TraceReport = SessionTrace & { info?: DashboardContext };
+
 export type TraceServices = {
+	info(
+		session: string,
+		trace?: SessionTrace,
+	): DashboardContext | undefined;
 	trace(session: string | undefined): SessionTrace;
 	trace_span(
 		session: string | undefined,
@@ -21,8 +31,22 @@ export function trace_route(services: TraceServices, url: URL) {
 		return text('session is too long.', 400);
 
 	try {
-		if (url.pathname === '/api/trace')
-			return json(services.trace(session));
+		if (url.pathname === '/api/trace') {
+			const trace = services.trace(session);
+
+			if (!url.searchParams.has('info')) return json(trace);
+			let info: DashboardContext | undefined;
+
+			try {
+				info = services.info(trace.session_id, trace);
+			} catch {
+				// A session lookup failure must not hide the trace.
+			}
+
+			const report: TraceReport = { ...trace, info };
+
+			return json(report);
+		}
 
 		const raw = url.searchParams.get('id') ?? '';
 

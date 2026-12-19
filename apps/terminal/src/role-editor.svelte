@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { error_text } from '@svarness/core';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { default_role, save_role } from '@svarness/model';
@@ -26,7 +27,7 @@
 				save_role(path, editor.plainText, contents === undefined);
 				onclose();
 			} catch (e) {
-				error = e instanceof Error ? e.message : String(e);
+				error = error_text(e);
 			}
 		} else return;
 		key.preventDefault();

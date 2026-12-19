@@ -6,12 +6,13 @@ import type { ExtensionReplay } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
 import {
+	mkdirSync,
 	mkdtempDisposableSync,
 	readFileSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { testRender } from 'opentui-svelte';
 import { onTestFinished } from 'vite-plus/test';
 import App from '../app.svelte';
@@ -34,6 +35,22 @@ export function extension_workspace() {
 	onTestFinished(() => dir.remove());
 
 	return { cwd: dir.path, auth_path: join(dir.path, 'auth.json') };
+}
+
+export function user_extension_workspace() {
+	const { cwd: home } = extension_workspace();
+	const { cwd } = extension_workspace();
+
+	return {
+		home,
+		cwd,
+		auth_path: join(home, 'svarness', 'auth.json'),
+	};
+}
+
+export function write_fixture(path: string, text: string) {
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, text);
 }
 
 export const replay_binding = {

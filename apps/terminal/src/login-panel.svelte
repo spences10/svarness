@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { error_text } from '@svarness/core';
 	import { type Choice } from '@svarness/app/commands/commands';
 	import { provider_options } from '@svarness/app/models/choices';
 	import type { ModelServices } from '@svarness/app/services';
@@ -112,11 +113,8 @@
 		} catch (error) {
 			if (controller.signal.aborted) return;
 
-			const message =
-				error instanceof Error ? error.message : String(error);
-
 			onclose(
-				`${name} sign-in failed · ${redact(message, secrets)}`,
+				`${name} sign-in failed · ${redact(error_text(error), secrets)}`,
 				true,
 			);
 		}

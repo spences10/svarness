@@ -1,10 +1,10 @@
+import { cut_to } from '../format.ts';
 import type { CommandRun } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
 	change_label,
 	command_label,
 	command_one_line,
-	cut_to,
 	opens_failed,
 	output_line_count,
 	output_summary,

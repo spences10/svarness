@@ -24,6 +24,7 @@ const request = (end: number, duration: number, cost_usd: number) =>
 		input_tokens: 100,
 		output_tokens: 10,
 		cache_read_tokens: 5,
+		cache_write_tokens: 7,
 		cost_usd,
 	});
 
@@ -84,9 +85,26 @@ test('overview totals, error rate and latency percentiles', () => {
 		input_tokens: 300,
 		output_tokens: 30,
 		cache_read_tokens: 15,
+		cache_write_tokens: 21,
 	});
 	expect(totals.cost_usd).toBeCloseTo(1.75);
 	expect(latency).toEqual({ p50_ms: 2000, p95_ms: 3000 });
+});
+
+test('session totals distinguish the same ID in different workspaces', () => {
+	const store = open();
+
+	for (const workspace of ['/one', '/two']) {
+		store.record(
+			{ workspace, session_id: 'same' },
+			0,
+			request(base, 100, 0.5),
+		);
+		store.end_turn();
+	}
+
+	expect(store.overview(everything).totals.sessions).toBe(2);
+	expect(store.sessions(everything).sessions).toHaveLength(2);
 });
 
 test('overview buckets cost and turns per day, in the range offset', () => {

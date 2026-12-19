@@ -1,3 +1,4 @@
+import { request_totals } from '@svarness/core';
 import type { ObservabilityStore } from '@svarness/observability';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -199,10 +200,7 @@ async function propose(
 	return {
 		reply: turn.reply,
 		session_id,
-		cost_usd: turn.requests.reduce(
-			(sum, item) => sum + item.cost_usd,
-			0,
-		),
+		cost_usd: request_totals(turn.requests).cost_usd,
 		tool_errors: tool_errors_of(config.store, session_id),
 		...(turn.error !== undefined && { error: turn.error }),
 	};

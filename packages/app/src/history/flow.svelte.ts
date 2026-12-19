@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import type { Choice } from '../commands/commands.ts';
 import { history_options } from './options.ts';
 import type { AppServices } from '../services.ts';
@@ -19,10 +20,7 @@ export class HistoryFlow {
 		try {
 			this.sessions = history_options(this.#host.services(), query);
 		} catch (error) {
-			this.#host.close(
-				error instanceof Error ? error.message : String(error),
-				true,
-			);
+			this.#host.close(error_text(error), true);
 		}
 	}
 
@@ -33,10 +31,7 @@ export class HistoryFlow {
 			services?.resume_session(option.id);
 			this.#host.close('Resumed · ' + option.label);
 		} catch (error) {
-			this.#host.close(
-				error instanceof Error ? error.message : String(error),
-				true,
-			);
+			this.#host.close(error_text(error), true);
 		}
 	}
 }

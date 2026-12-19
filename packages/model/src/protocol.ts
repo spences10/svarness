@@ -7,6 +7,7 @@ import type {
 	TextContent,
 	ToolCall,
 } from '@earendil-works/pi-ai';
+import { user_turn_index } from '@svarness/core';
 import type {
 	ChatMessage,
 	ChatModel,
@@ -81,9 +82,7 @@ function request_audio(
 	messages: readonly ChatMessage[],
 	note: TurnAudio,
 ) {
-	const user = messages.filter((m) => m.role === 'user').length - 1;
-
-	return { ...note, user };
+	return { ...note, user: user_turn_index(messages) };
 }
 
 export type Request = (

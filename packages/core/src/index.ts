@@ -1,3 +1,5 @@
+export { request_totals } from './reply-telemetry.ts';
+
 export type { ChangeReporter } from './turn-checks.ts';
 
 export { change_report, report_container } from './change-report.ts';
@@ -39,11 +41,13 @@ export {
 	anchored,
 	report_text,
 	transcript_text,
+	widget_args_text,
+	widget_label,
 } from './transcript.ts';
 
 export { run_change, type RevertSummary } from './change-run.ts';
 
-export { build_turns } from './turns.ts';
+export { build_turns, user_turn_index } from './turns.ts';
 
 export type { SideRequests } from './side-requests.ts';
 
@@ -55,7 +59,9 @@ export {
 	widget_text_bytes,
 } from './widget.svelte.ts';
 
-export { ToolFailure } from './tool-failure.ts';
+export { no_live_widget_text } from './widget-port.ts';
+
+export { error_text, ToolFailure } from './tool-failure.ts';
 
 export {
 	chip_at_end,

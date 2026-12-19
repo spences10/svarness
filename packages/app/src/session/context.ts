@@ -4,7 +4,7 @@ import type {
 	JsonValue,
 	RequestRecord,
 } from '@svarness/domain';
-import { last_request } from '@svarness/rules';
+import { locate_request, message_request } from '@svarness/rules';
 import { redact_text } from '@svarness/local';
 import type { Redact } from '@svarness/observability';
 import * as v from 'valibot';
@@ -45,15 +45,19 @@ export function session_context(
 	chat: Conversation,
 	messages: readonly ChatMessage[],
 ) {
-	const latest = last_request(messages);
+	const latest = locate_request(messages);
 
-	return (message: ChatMessage) => {
+	return (message: ChatMessage, index: number) => {
 		const { tool_context } = message;
-		const request = last_request([message]);
+
+		const request =
+			index === latest?.index
+				? latest.request
+				: message_request(message);
 
 		if (
 			request &&
-			request === latest &&
+			index === latest?.index &&
 			!message.saved_request &&
 			!measured.has(request)
 		)

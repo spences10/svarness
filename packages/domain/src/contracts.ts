@@ -12,6 +12,7 @@ import type {
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
 import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type { RequestUsage } from './usage.ts';
 import type { TraceSubcall } from './workspace-contracts.ts';
 
 export type ConversationPhase =
@@ -53,18 +54,13 @@ export type FileChange = {
 	omitted?: boolean;
 };
 
-export type RequestRecord = {
+export type RequestRecord = RequestUsage & {
 	provider?: string;
 	model?: string;
 	response_model?: string;
 	started_at: number;
 	ended_at: number;
 	stop_reason?: string;
-	input_tokens: number;
-	output_tokens: number;
-	cache_read_tokens: number;
-	cache_write_tokens: number;
-	cost_usd: number;
 	error?: string;
 	context_window?: number;
 };

@@ -1,6 +1,6 @@
 {
 	"apps/terminal/src/smoke.ts#smoke": 103,
-	"packages/core/src/conversation.svelte.ts": 557,
+	"packages/core/src/conversation.svelte.ts": 555,
 	"packages/local/src/workspace-tools.ts#create_workspace_tools": 112,
 	"packages/model/src/protocol.ts#bind_model": 132
 }

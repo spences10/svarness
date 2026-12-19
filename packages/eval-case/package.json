@@ -8,6 +8,7 @@
 	},
 	"scripts": {},
 	"dependencies": {
+		"@svarness/rules": "workspace:*",
 		"valibot": "catalog:"
 	}
 }

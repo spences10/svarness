@@ -1,9 +1,5 @@
 <script lang="ts">
-	import type {
-		DashboardContext,
-		SessionTrace,
-		TraceSpanDetail,
-	} from '@svarness/domain';
+	import type { TraceSpanDetail } from '@svarness/domain';
 	import {
 		TraceExplorer,
 		failures_only_text,
@@ -25,6 +21,7 @@
 		type TraceRoute,
 	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
+	import type { TraceReport } from '../../routes/trace.ts';
 	import ListControls from '../primitives/list-controls.svelte';
 	import SessionContext from '../primitives/session-context.svelte';
 	import SessionHeading from '../primitives/session-heading.svelte';
@@ -52,11 +49,11 @@
 	const tab = $derived(route.tab ?? 'trace');
 	const session = $derived(route.session);
 	const refresh_ms = 400;
-	let trace = $state.raw<SessionTrace>();
+	let trace = $state.raw<TraceReport>();
 	let detail = $state.raw<TraceSpanDetail>();
 	let failed = $state(false);
 	let missing = $state(false);
-	let info = $state.raw<DashboardContext>();
+	const info = $derived(trace?.info);
 
 	const display = $derived.by(() => {
 		if (!trace?.active_turn) return trace;
@@ -104,10 +101,6 @@
 				const value = await trace_client.trace(session);
 
 				if (stopped) return;
-				const data = await trace_client.info(value.session_id);
-
-				if (stopped) return;
-				info = data ?? undefined;
 				trace = value;
 				failed = false;
 			} catch {

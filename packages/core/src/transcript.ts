@@ -47,20 +47,30 @@ const check_note = (check: CheckResult) =>
 const one_line = (text: string) =>
 	text.trim().split('\n')[0].replace(/\s+/g, ' ').trim();
 
-export const args_text = (args: Record<string, string>) =>
+export const widget_args_text = (
+	args: WidgetRecord['args'],
+	compact = false,
+) =>
 	Object.entries(args)
-		.map(([key, value]) =>
-			/^[\w./:@-]+$/.test(value)
-				? `${key}=${value}`
-				: `${key}=${JSON.stringify(value)}`,
-		)
+		.map(([key, value]) => {
+			if (!/^[\w./:@-]+$/.test(value))
+				return key + '=' + JSON.stringify(value);
+
+			return compact && key === 'path' ? value : key + '=' + value;
+		})
 		.join(' ');
+
+export const widget_label = ({
+	source,
+	args,
+}: Pick<WidgetRecord, 'source' | 'args'>) =>
+	[source, widget_args_text(args)].filter(Boolean).join(' ');
 
 const view_note = (view: ViewRecord) =>
 	`View "${view.name}" (template + data recorded)`;
 
 const widget_note = (widget: WidgetRecord) =>
-	`Watching ${[widget.source, args_text(widget.args)].filter(Boolean).join(' ')}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
+	`Watching ${widget_label(widget)}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
 
 function transcript_notes(message: ChatMessage) {
 	const notes = new Map<string, string>();

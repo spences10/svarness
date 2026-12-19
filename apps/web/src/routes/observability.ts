@@ -27,11 +27,7 @@ export function observability_route(
 			400,
 		);
 
-	const range = observability_range(
-		chosen,
-		now,
-		-new Date(now).getTimezoneOffset() * 60_000,
-	);
+	const range = observability_range(chosen, now);
 
 	try {
 		switch (view) {

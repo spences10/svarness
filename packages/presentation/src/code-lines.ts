@@ -32,6 +32,20 @@ export function code_lines(
 	return lines;
 }
 
+const graphemes = new Intl.Segmenter();
+
+export function clip_text(
+	text: string,
+	width: number,
+	measure: (text: string) => number,
+) {
+	if (width < 1) return '';
+
+	return clip_segments([{ text }], width, measure)
+		.map((part) => part.text)
+		.join('');
+}
+
 export function clip_segments<T extends Segment>(
 	segments: readonly T[],
 	width: number,
@@ -47,10 +61,12 @@ export function clip_segments<T extends Segment>(
 		const { text } = segment;
 		let kept = '';
 
-		for (const ch of text) {
-			if (used + measure(ch) > width - 1) break;
+		for (const { segment: ch } of graphemes.segment(text)) {
+			const cells = measure(ch);
+
+			if (used + cells > width - 1) break;
 			kept += ch;
-			used += measure(ch);
+			used += cells;
 		}
 
 		if (kept) out.push({ ...segment, text: kept });

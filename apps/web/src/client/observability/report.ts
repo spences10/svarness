@@ -41,8 +41,8 @@ export function report_days(
 	now: number,
 ) {
 	if (!rows.length) return rows;
-	const offset = -new Date(now).getTimezoneOffset() * 60_000;
-	const start = observability_range(range, now).from + offset;
+	const { from, offset_ms: offset } = observability_range(range, now);
+	const start = from + offset;
 	const first = Date.parse(rows[0].day);
 	const last = Math.max(now + offset, Date.parse(rows.at(-1)!.day));
 

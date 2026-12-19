@@ -1,15 +1,15 @@
 <script lang="ts">
+	import { widget_args_text } from '@svarness/core';
 	import type { WidgetRecord } from '@svarness/domain';
 	import {
 		ago_short,
 		check_widget_data,
-		clip_segments,
+		clip_text,
 		code_lines,
 		file_widget_data,
 		git_tone,
 		git_widget_data,
 		path_language,
-		widget_args_text,
 		widget_file_lines,
 		widget_git_entries,
 		widget_text_lines,
@@ -57,7 +57,7 @@
 		theme[widget_tone(live, widget.value.status, check?.exit_code)],
 	);
 
-	const args = $derived(widget_args_text(widget.args));
+	const args = $derived(widget_args_text(widget.args, true));
 
 	const updated = $derived(
 		live
@@ -76,13 +76,7 @@
 		const fixed = `● ${live ? 'live' : 'ended'} · ${widget.source}  · ${tail}`;
 		const space = room - controls - text_width(fixed);
 
-		return clip_segments(
-			[{ text: args }],
-			Math.max(3, space),
-			text_width,
-		)
-			.map((x) => x.text)
-			.join('');
+		return clip_text(args, Math.max(3, space), text_width);
 	});
 
 	const file = $derived(file_widget_data(widget.value.data));

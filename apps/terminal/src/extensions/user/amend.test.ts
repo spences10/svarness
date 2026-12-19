@@ -7,16 +7,13 @@ import {
 	model_info,
 	tool_call,
 } from '@svarness/model/testing';
+import { readFileSync } from 'node:fs';
 import {
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
+	user_extension_workspace,
+	write_fixture as write,
+} from '../../test/extensions.ts';
+import { join } from 'node:path';
+import { beforeEach, expect, test } from 'vite-plus/test';
 import {
 	load_user_extensions,
 	user_extensions_folder,
@@ -24,31 +21,30 @@ import {
 
 let home: string;
 let cwd: string;
+let auth_path: string;
 
 beforeEach(() => {
-	home = mkdtempSync(join(tmpdir(), 'svarness-amend-home-'));
-	cwd = mkdtempSync(join(tmpdir(), 'svarness-amend-cwd-'));
+	({ home, cwd, auth_path } = user_extension_workspace());
 });
 
-afterEach(() => {
-	rmSync(home, { recursive: true, force: true });
-	rmSync(cwd, { recursive: true, force: true });
-});
-
-const auth_path = () => join(home, 'svarness', 'auth.json');
-
-const guard = (blocked: string) => `
+const guard = `
 export default function (svarness) {
 	svarness.on('tool_call', (call) => {
-		if (call.name === 'read' && ${blocked}.includes(call.input.path))
+		if (call.name === 'read' && ['.env'].includes(call.input.path))
 			return { block: true, reason: 'Secrets stay unread.' };
 	});
 }
 `;
 
-function write(path: string, text: string) {
-	mkdirSync(dirname(path), { recursive: true });
-	writeFileSync(path, text);
+function install_guard() {
+	const file = join(
+		user_extensions_folder(auth_path),
+		'no-secrets.ts',
+	);
+
+	write(file, guard);
+
+	return file;
 }
 
 type Step =
@@ -63,7 +59,7 @@ const assistant = (step: Step) =>
 	);
 
 async function turn(prompt: string, steps: Step[]) {
-	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
+	const slot = load_user_extensions({ auth_path, cwd });
 	const notices: string[] = [];
 
 	slot.notify = (text) => notices.push(text);
@@ -119,13 +115,8 @@ async function turn(prompt: string, steps: Step[]) {
 	};
 }
 
-test('asked to amend a rule, the agent edits the file, which still loads, and the user is told which file changed', async () => {
-	const file = join(
-		user_extensions_folder(auth_path()),
-		'no-secrets.ts',
-	);
-
-	write(file, guard("['.env']"));
+test('amending a rule reports the changed file and the new rule applies after reload', async () => {
+	const file = install_guard();
 
 	const done = await turn('Also block reading secrets.txt', [
 		{
@@ -141,7 +132,7 @@ test('asked to amend a rule, the agent edits the file, which still loads, and th
 
 	const prompt = done.requests[0].systemPrompt ?? '';
 
-	expect(prompt).toContain(user_extensions_folder(auth_path()));
+	expect(prompt).toContain(user_extensions_folder(auth_path));
 	expect(prompt).toContain(`no-secrets (${file})`);
 	expect(prompt).toContain('do not edit it to get past the block');
 
@@ -151,29 +142,9 @@ test('asked to amend a rule, the agent edits the file, which still loads, and th
 	expect(done.notices).toEqual([
 		`Extension changed: ${file}. /reload applies it.`,
 	]);
-});
-
-test('after /reload, the amended rule is in force', async () => {
-	const file = join(
-		user_extensions_folder(auth_path()),
-		'no-secrets.ts',
-	);
-
-	write(file, guard("['.env']"));
-	await turn('Also block secrets.txt', [
-		{
-			name: 'edit_file',
-			args: {
-				path: file,
-				old_text: "['.env']",
-				new_text: "['.env', 'secrets.txt']",
-			},
-		},
-		{ text: 'Done.' },
-	]);
 
 	const reloaded = load_user_extensions({
-		auth_path: auth_path(),
+		auth_path,
 		cwd,
 	});
 
@@ -186,12 +157,7 @@ test('after /reload, the amended rule is in force', async () => {
 });
 
 test('an edit that breaks the file is reported to the model with the error', async () => {
-	const file = join(
-		user_extensions_folder(auth_path()),
-		'no-secrets.ts',
-	);
-
-	write(file, guard("['.env']"));
+	const file = install_guard();
 
 	const done = await turn('Change the rule', [
 		{
@@ -224,13 +190,8 @@ test('an edit to a file that is not an extension adds no note', async () => {
 });
 
 test('a blocked call names the extension file; the agent reports it and leaves the file alone', async () => {
-	const file = join(
-		user_extensions_folder(auth_path()),
-		'no-secrets.ts',
-	);
-
-	write(file, guard("['.env']"));
-	writeFileSync(join(cwd, '.env'), 'KEY=1');
+	const file = install_guard();
+	write(join(cwd, '.env'), 'KEY=1');
 
 	const done = await turn('Summarise the config', [
 		{ name: 'read', args: { path: '.env' } },
@@ -241,6 +202,6 @@ test('a blocked call names the extension file; the agent reports it and leaves t
 
 	expect(done.result).toContain('Secrets stay unread.');
 	expect(done.result).toContain(file);
-	expect(readFileSync(file, 'utf8')).toBe(guard("['.env']"));
+	expect(readFileSync(file, 'utf8')).toBe(guard);
 	expect(done.notices).toEqual([]);
 });

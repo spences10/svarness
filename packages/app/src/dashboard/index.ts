@@ -2,6 +2,7 @@ import type { Conversation } from '@svarness/core';
 import type {
 	ObservabilityReports,
 	ObservabilitySession,
+	SessionTrace,
 } from '@svarness/domain';
 import { dashboard_context } from './context.ts';
 import { dashboard_response, dashboard_trace } from './response.ts';
@@ -42,15 +43,17 @@ function named_reports(
 
 			const report = log.sessions(range, {
 				workspace: filter?.workspace,
-				limit: Number.MAX_SAFE_INTEGER,
+				limit: needle ? undefined : filter?.limit,
 			});
 
-			const sessions = named(report.sessions).filter(
-				(row) =>
-					!needle ||
-					[row.title, row.session_id, row.workspace, row.model].some(
-						(value) => value?.toLowerCase().includes(needle),
-					),
+			const rows = named(report.sessions);
+
+			if (!needle) return { ...report, sessions: rows };
+
+			const sessions = rows.filter((row) =>
+				[row.title, row.session_id, row.workspace, row.model].some(
+					(value) => value?.toLowerCase().includes(needle),
+				),
 			);
 
 			return {
@@ -89,13 +92,14 @@ function dashboard_readers(
 		event: (session: string, id: number) => log.event(session, id),
 		search_events: (session: string, query: string) =>
 			log.search_events(session, query),
-		info: (session: string) =>
+		info: (session: string, trace?: SessionTrace) =>
 			dashboard_context(
 				chat,
 				stores,
 				services.workspace,
 				current(),
 				session,
+				trace,
 			),
 		context: () => services.context_breakdown?.(),
 	};

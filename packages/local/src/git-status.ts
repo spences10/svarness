@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { debounced, watch_loader, watch_path } from './watch.ts';
-import { git_env } from './worktree.ts';
+import { git_env } from '@svarness/rules';
 
 export function parse_status(output: string) {
 	const lines = output.split('\n');
@@ -62,7 +62,7 @@ function read_git(cwd: string, signal: AbortSignal, args: string[]) {
 				cwd,
 				signal,
 				maxBuffer: 1_048_576,
-				env: { ...git_env(), LC_ALL: 'C' },
+				env: { ...git_env(process.env), LC_ALL: 'C' },
 			},
 			(error, output, stderr) => {
 				if (!error) return resolve({ output, truncated: false });

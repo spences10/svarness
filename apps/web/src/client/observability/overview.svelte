@@ -12,7 +12,10 @@
 		percent_text,
 		tokens_text,
 	} from '@svarness/presentation';
-	import { is_overview_empty } from '@svarness/rules';
+	import {
+		is_overview_empty,
+		request_context,
+	} from '@svarness/rules';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import ToolChart from '../primitives/tool-chart.svelte';
 	import DayBars from './day-bars.svelte';
@@ -26,7 +29,7 @@
 		$props();
 
 	const t = $derived(data.totals);
-	const input = $derived(t.input_tokens + t.cache_read_tokens);
+	const input = $derived(request_context(t));
 	const days = $derived(report_days(data.days, range, Date.now()));
 
 	const stats = $derived([

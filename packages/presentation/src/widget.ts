@@ -3,9 +3,6 @@ import * as v from 'valibot';
 
 export const pinned_widgets_text = 'Pinned widgets';
 
-export const no_live_widget_text = (id: number) =>
-	`No live widget ${id}.`;
-
 export const no_live_widgets_text =
 	'No live widgets. /watch <source> starts one.';
 
@@ -23,22 +20,6 @@ export function widget_tone(
 	if (exit_code !== undefined && exit_code !== 0) return 'danger';
 
 	return status === 'ok' ? 'success' : 'danger';
-}
-
-export function widget_args_text(
-	args: Readonly<Record<string, string>>,
-) {
-	return Object.entries(args)
-		.map(([key, value]) => {
-			const plain = /^[\w./:@-]+$/.test(value);
-
-			if (plain && key === 'path') return value;
-
-			return plain
-				? `${key}=${value}`
-				: `${key}=${JSON.stringify(value)}`;
-		})
-		.join(' ');
 }
 
 export function git_tone(

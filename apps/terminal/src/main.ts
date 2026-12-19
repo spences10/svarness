@@ -1,3 +1,4 @@
+import { error_text } from '@svarness/core';
 import { parse_launch, usage } from '@svarness/app/args';
 import { create_demo } from '@svarness/app/demo';
 import {
@@ -149,8 +150,6 @@ route_warnings();
 try {
 	await main();
 } catch (error) {
-	console.error(
-		error instanceof Error ? error.message : String(error),
-	);
+	console.error(error_text(error));
 	process.exitCode = 1;
 }

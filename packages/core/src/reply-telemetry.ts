@@ -1,14 +1,30 @@
 import {
+	empty_request_usage,
 	max_output_chars,
 	max_script_chars,
 	type ChatMessage,
 	type ReplyEvent,
 	type ToolDetail,
+	type TraceUsage,
 } from '@svarness/domain';
 import { append_command } from './command-run.ts';
 import type { Conversation } from './conversation.svelte.ts';
 import { record_read } from './markers.ts';
 import { end_thinking } from './thinking-time.ts';
+
+export function request_totals(requests: readonly TraceUsage[]) {
+	const totals = empty_request_usage();
+
+	for (const r of requests) {
+		totals.input_tokens += r.input_tokens ?? 0;
+		totals.output_tokens += r.output_tokens ?? 0;
+		totals.cache_read_tokens += r.cache_read_tokens ?? 0;
+		totals.cache_write_tokens += r.cache_write_tokens ?? 0;
+		totals.cost_usd += r.cost_usd ?? 0;
+	}
+
+	return { rounds: requests.length, ...totals };
+}
 
 export function record_reply_event(
 	chat: Conversation,

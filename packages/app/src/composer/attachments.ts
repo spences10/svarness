@@ -9,6 +9,7 @@ import {
 	max_images,
 	type ImageAttachment,
 } from '@svarness/domain';
+import { size_text } from '@svarness/presentation';
 import { expand_home, image_mime } from '@svarness/rules';
 import { open, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -176,9 +177,7 @@ export function restore_attachments(
 }
 
 export function format_size(bytes: number) {
-	return bytes >= 1024 * 1024
-		? (bytes / 1024 / 1024).toFixed(1) + ' MB'
-		: Math.max(1, Math.round(bytes / 1024)) + ' KB';
+	return size_text(Math.max(1024, bytes));
 }
 
 export function chip_line(

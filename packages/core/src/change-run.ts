@@ -1,3 +1,4 @@
+import { error_text } from './tool-failure.ts';
 import type {
 	ChangeRequest,
 	ChatMessage,
@@ -63,7 +64,7 @@ export async function run_change({
 		({ path } = await writer.resolve(path, signal));
 		before = await writer.snapshot(path, signal);
 	} catch (error) {
-		return `Cannot change ${path}: ${error instanceof Error ? error.message : String(error)}`;
+		return `Cannot change ${path}: ${error_text(error)}`;
 	}
 
 	const after = change_text(request, before, path);
@@ -95,8 +96,7 @@ export async function run_change({
 			return `${path} changed on disk before the write. Nothing was written; read it again.`;
 	} catch (error) {
 		change.status = 'failed';
-		change.error =
-			error instanceof Error ? error.message : String(error);
+		change.error = error_text(error);
 
 		return `Writing ${path} failed: ${change.error}`;
 	}

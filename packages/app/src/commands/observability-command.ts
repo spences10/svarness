@@ -223,7 +223,7 @@ function dashboard_links(
 function overview_lines({
 	totals: t,
 	latency,
-}: ObservabilityOverview) {
+}: Pick<ObservabilityOverview, 'totals' | 'latency'>) {
 	const failed = `Failed ${t.tool_errors} (${percent_text(t.error_rate)})`;
 
 	const lines = [
@@ -297,13 +297,9 @@ export function observability_notice(
 
 	if (!reports) return observability_unavailable;
 
-	const range = observability_range(
-		range_name,
-		now,
-		-new Date(now).getTimezoneOffset() * 60_000,
-	);
+	const range = observability_range(range_name, now);
 
-	const overview = reports.overview(range);
+	const overview = reports.summary(range);
 	const base = services.dashboard_url?.();
 
 	const tools_url =

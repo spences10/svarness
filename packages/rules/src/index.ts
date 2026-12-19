@@ -1,7 +1,10 @@
 export {
 	context_consumption,
+	context_gauge,
 	context_meter,
 	last_request,
+	locate_request,
+	message_request,
 	request_context,
 	warn_percent,
 } from './context-meter.ts';
@@ -20,6 +23,7 @@ export {
 
 export {
 	expand_home,
+	git_env,
 	is_home_path,
 	starts_with_parent_segment,
 } from './paths.ts';

@@ -7,7 +7,7 @@ import {
 	stored_payload,
 	type Redact,
 } from './payload.ts';
-import { row_writer, run_finder, type Where } from './rows.ts';
+import { type row_writer, run_finder, type Where } from './rows.ts';
 
 export function outcome_columns(
 	outcome: TurnOutcome,
@@ -64,9 +64,8 @@ export function outcome_recorder(
 	redact: Redact,
 	now: () => number,
 	flush: () => void,
-	fail?: (message: string) => void,
+	write: ReturnType<typeof row_writer>,
 ) {
-	const write = row_writer(db);
 	const find_run = run_finder(db);
 
 	return (
@@ -74,22 +73,18 @@ export function outcome_recorder(
 		turn_ordinal: number,
 		outcome: TurnOutcome,
 	) => {
-		try {
-			flush();
-			const run = find_run(where, turn_ordinal);
+		flush();
+		const run = find_run(where, turn_ordinal);
 
-			if (!run) return;
-			write([
-				{
-					...where,
-					...outcome_columns(outcome, redact, now()),
-					turn_id: run.turn_id,
-					turn_ordinal,
-					sequence: run.next,
-				},
-			]);
-		} catch (error) {
-			fail?.(error instanceof Error ? error.message : String(error));
-		}
+		if (!run) return;
+		write([
+			{
+				...where,
+				...outcome_columns(outcome, redact, now()),
+				turn_id: run.turn_id,
+				turn_ordinal,
+				sequence: run.next,
+			},
+		]);
 	};
 }

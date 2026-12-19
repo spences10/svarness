@@ -8,6 +8,7 @@ import type {
 	DeliverySource,
 } from '@svarness/domain';
 import * as v from 'valibot';
+import { cut_to } from './format.ts';
 
 const team_kind_titles = {
 	result: 'Result',
@@ -176,7 +177,7 @@ export function team_message_title(message: TeamMessage, max = 80) {
 
 	if (!first) return who;
 
-	return `${who}: ${first.length > max ? `${first.slice(0, max - 1)}…` : first}`;
+	return `${who}: ${cut_to(first, max)}`;
 }
 
 export function team_message_changes(message: TeamMessage) {

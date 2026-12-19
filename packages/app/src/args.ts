@@ -1,5 +1,5 @@
 import { thinking_values } from '@svarness/domain';
-import { env_selection } from '@svarness/model';
+import { parse_model_id } from '@svarness/model';
 import { resolve } from 'node:path';
 import { package_spec } from './extensions/package-spec.ts';
 
@@ -220,8 +220,7 @@ export function parse_launch(args: string[], cwd: string): Launch {
 }
 
 function launch_model(model: string) {
-	if (!env_selection(model) || model !== model.trim())
-		throw new Error(usage);
+	if (!parse_model_id(model)) throw new Error(usage);
 
 	return model;
 }

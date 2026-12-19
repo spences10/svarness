@@ -133,8 +133,10 @@ report or trace. `p` pauses or resumes updates.
 Dashboard reports:
 
 - `#/observability/overview`: cost, turns, tool calls, tool error
-  rate, tokens and model request latency (p50, p95); cost and turns
-  per day; tools by total time; recent sessions.
+  rate, tokens, [cache hits](usage.md) and model request latency (p50,
+  p95); cost and turns per day; tools by total time; recent sessions.
+  Session counts distinguish the same ID in different workspaces
+  ([queries.ts](../packages/observability/src/queries.ts)).
 - `#/observability/sessions`: each session with turns, tool errors,
   tokens and cost. `q` searches session IDs, workspace paths, assigned
   names and model IDs. `workspace` filters to one workspace.
@@ -341,8 +343,9 @@ On the Trace tab:
 
 Authenticated routes: `GET /api/trace?session=` and
 `GET /api/trace/span?session=&id=` (without `session`, the current
-one). The trace has no payloads; a span fetch returns one. A trace
-reads at most 5,000 events, newest kept. Sources:
-[trace.ts](../packages/observability/src/trace.ts),
+one). The trace has no event payloads; a span fetch returns one.
+`GET /api/trace?info` includes session context when available, using
+the same trace. A trace reads at most 5,000 events, newest kept.
+Sources: [trace.ts](../packages/observability/src/trace.ts),
 [trace.ts](../apps/web/src/routes/trace.ts),
 [trace-page.svelte](../apps/web/src/client/trace/page.svelte).

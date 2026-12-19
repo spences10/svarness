@@ -1,4 +1,5 @@
 import {
+	error_text,
 	Conversation,
 	report_text,
 	type ConversationOptions,
@@ -155,8 +156,7 @@ export class Agent {
 			const sent = await this.#conversation.send_batch(batch);
 			this.#conversation.queue.settled(batch, sent === true);
 		} catch (error) {
-			this.#conversation.error ??=
-				error instanceof Error ? error.message : String(error);
+			this.#conversation.error ??= error_text(error);
 		}
 
 		if (this.#state !== 'running') return;
@@ -203,8 +203,7 @@ export class Agent {
 		try {
 			await this.#drain?.();
 		} catch (error) {
-			this.error ??=
-				error instanceof Error ? error.message : String(error);
+			this.error ??= error_text(error);
 		}
 
 		await this.#turn;
@@ -213,8 +212,7 @@ export class Agent {
 			if (this.#workspace)
 				this.result = await this.#workspace.close();
 		} catch (error) {
-			this.workspace_error =
-				error instanceof Error ? error.message : String(error);
+			this.workspace_error = error_text(error);
 		}
 	}
 }

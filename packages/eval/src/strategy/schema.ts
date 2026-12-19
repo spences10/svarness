@@ -1,5 +1,5 @@
 import { thinking_values } from '@svarness/domain';
-import { env_selection } from '@svarness/model';
+import { parse_model_id } from '@svarness/model';
 import { readFile } from 'node:fs/promises';
 import * as v from 'valibot';
 
@@ -21,7 +21,7 @@ const slug = v.pipe(
 const model_schema = v.pipe(
 	v.string(),
 	v.check(
-		(value) => value === value.trim() && !!env_selection(value),
+		(value) => !!parse_model_id(value),
 		'Expected provider/model.',
 	),
 );
