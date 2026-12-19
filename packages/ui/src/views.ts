@@ -1,22 +1,5 @@
 import type { TreeEntry } from '@svarness/directives';
-import type { ThemeColors } from '@svarness/presentation';
 import { max_items } from '@svarness/views/runtime';
-import { getContext, setContext } from 'svelte';
-
-const view_theme_key = Symbol('view-theme');
-
-export const set_view_theme = (theme: () => ThemeColors) =>
-	setContext(view_theme_key, theme);
-
-export function view_theme(): () => ThemeColors {
-	const theme = getContext<(() => ThemeColors) | undefined>(
-		view_theme_key,
-	);
-
-	if (!theme) throw new Error('@svarness/ui: no view theme set.');
-
-	return theme;
-}
 
 export const text_of = (value: unknown) => {
 	if (typeof value === 'string') return value;

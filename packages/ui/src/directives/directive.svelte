@@ -1,34 +1,36 @@
 <script module lang="ts">
-	import type { DirectiveArgs } from '@svarness/directives';
-	import { read_directive, read_label } from '@svarness/presentation';
+	import {
+		chart_bars,
+		type DirectiveArgs,
+	} from '@svarness/directives';
+	import {
+		chart_rows,
+		nodes_of,
+		read_directive,
+		read_label,
+		tree_entries,
+	} from '@svarness/presentation';
 	import type { Component } from 'svelte';
-	import Callout from './callout.svelte';
+	import { Callout, Chart, Progress, Tree } from '../blocks.ts';
 	import ChangeView from '../change-view.svelte';
-	import Chart from './chart.svelte';
 	import CheckView from '../check-view.svelte';
+	import ClickRow from '../click-row.svelte';
 	import CommandView from '../commands/view.svelte';
-	import Details from './details.svelte';
 	import Markdown from '../markdown.svelte';
 	import {
 		get_primitives,
+		set_block_theme,
 		type DirectiveProps,
 	} from '../primitives.ts';
-	import Progress from '../progress.svelte';
 	import { reply_parts } from '../reply/parts.ts';
 	import SkillView from '../skill-view.svelte';
-	import Tree from './tree.svelte';
-	import Usage from './usage.svelte';
 	import WidgetView from '../widgets/view.svelte';
+	import Usage from './usage.svelte';
 
 	const directive_renderers = new Map<
 		string,
 		Component<DirectiveProps & { args: DirectiveArgs }>
 	>([
-		['callout', Callout],
-		['chart', Chart],
-		['tree', Tree],
-		['progress', Progress],
-		['details', Details],
 		['usage', Usage],
 		['change', ChangeView],
 		['check', CheckView],
@@ -44,6 +46,8 @@
 	const { Text, Link, View, link_href } = get_primitives();
 	const parts = reply_parts();
 
+	set_block_theme(() => theme);
+
 	const { name, spec, container, checked, record } = $derived(
 		read_directive(node),
 	);
@@ -52,19 +56,42 @@
 	const visible = $derived(!record || parts?.owns(node.id));
 </script>
 
-{#if checked.ok && visible && name === 'view'}
-	<View index={Number(checked.args.index)} {theme} />
-{:else if checked.ok && visible && name === 'read'}
-	{@const read = parts?.read?.(Number(checked.args.index))}
-	{#if read}
-		{@const href = read.failed ? '' : link_href(read.path, 'path')}
-		{@const label = read_label(read.path, read.failed)}
-		<Text fg={read.failed ? theme.danger : theme.muted} wrap>
-			{#if href}<Link {href}>{label}</Link>{:else}{label}{/if}
-		</Text>
+{#if checked.ok && visible}
+	{@const args = checked.args}
+	{#if Draw}
+		<Draw {node} {args} {theme} {streaming} />
+	{:else if name === 'callout'}
+		<Callout {...args}>
+			<Markdown {node} {theme} {streaming} />
+		</Callout>
+	{:else if name === 'details'}
+		<ClickRow summary={String(args.summary)} {theme}>
+			<Markdown {node} {theme} {streaming} />
+		</ClickRow>
+	{:else if name === 'progress'}
+		<Progress {...args} />
+	{:else if name === 'chart'}
+		<Chart
+			{...args}
+			parsed={chart_bars(chart_rows(node), streaming && !node.closed)}
+		/>
+	{:else if name === 'tree'}
+		<Tree
+			{...args}
+			entries={nodes_of(node, 'list').flatMap(tree_entries)}
+		/>
+	{:else if name === 'view'}
+		<View index={Number(args.index)} {theme} />
+	{:else if name === 'read'}
+		{@const read = parts?.read?.(Number(args.index))}
+		{#if read}
+			{@const href = read.failed ? '' : link_href(read.path, 'path')}
+			{@const label = read_label(read.path, read.failed)}
+			<Text fg={read.failed ? theme.danger : theme.muted} wrap>
+				{#if href}<Link {href}>{label}</Link>{:else}{label}{/if}
+			</Text>
+		{/if}
 	{/if}
-{:else if checked.ok && visible && Draw}
-	<Draw {node} args={checked.args} {theme} {streaming} />
 {:else if !spec?.internal}
 	<Text
 		fg={theme.muted}

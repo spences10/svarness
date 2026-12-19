@@ -1,27 +1,30 @@
 <script lang="ts">
-	import type { DirectiveArgs } from '@svarness/directives';
-	import { bar, type ThemeColors } from '@svarness/presentation';
+	import { bar } from '@svarness/presentation';
 	import { bar_cells, bar_label } from './bar-labels.ts';
-	import { get_primitives } from './primitives.ts';
+	import { block_theme, get_primitives } from './primitives.ts';
+	import { text_of, view_number } from './views.ts';
 
-	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =
-		$props();
+	let {
+		value,
+		max,
+		label,
+	}: { value?: number; max?: number; label?: string } = $props();
 
+	const current = block_theme();
+	const theme = $derived(current());
 	const { Text, Span } = get_primitives();
 	const padded = bar_label();
-
-	const value = $derived(Number(args.value));
-	const max = $derived(Number(args.max));
+	const total = $derived(view_number(max, 100));
 
 	const fraction = $derived(
-		max > 0 ? Math.min(1, Math.max(0, value / max)) : 0,
+		total > 0
+			? Math.min(1, Math.max(0, view_number(value, 0) / total))
+			: 0,
 	);
-
-	const label = $derived(args.label ? String(args.label) : '');
 </script>
 
 <Text fg={theme.text} pre>
-	<Span fg={theme.muted}>{padded(label)}</Span><Span
+	<Span fg={theme.muted}>{padded(text_of(label))}</Span><Span
 		fg={fraction >= 1 ? theme.success : theme.accent}
 	>
 		{bar(fraction, bar_cells)}

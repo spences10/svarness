@@ -5,10 +5,10 @@
 		type StartupNotice,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives, set_view_theme } from '@svarness/ui';
+	import { get_primitives, set_block_theme } from '@svarness/ui';
+	import { Callout } from '@svarness/ui/blocks';
 	import NoticeLines from '@svarness/ui/notice-box.svelte';
 	import PeerNotice from '@svarness/ui/peer-notice.svelte';
-	import Callout from '@svarness/ui/view-callout.svelte';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
@@ -27,7 +27,7 @@
 
 	get_primitives(terminal_primitives);
 
-	set_view_theme(() => theme);
+	set_block_theme(() => theme);
 
 	const restored = $derived(
 		notice === undefined ? startup_notice?.restored : undefined,

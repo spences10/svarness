@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { error_text } from '@svarness/core';
-	import { reply_parts, set_view_theme } from '@svarness/ui';
 	import {
 		view_not_available_text,
 		type CodeColors,
 	} from '@svarness/presentation';
+	import { reply_parts } from '@svarness/ui';
 	import { load_view } from '../views.ts';
 
 	let { index, theme }: { index: number; theme: CodeColors } =
@@ -18,8 +18,6 @@
 	const loading = $derived(
 		view && !view.error ? load_view(view.template) : undefined,
 	);
-
-	set_view_theme(() => theme);
 
 	const one_line = (error: unknown) =>
 		error_text(error).split('\n')[0].slice(0, 200);

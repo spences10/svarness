@@ -4,18 +4,14 @@ import type {
 	Keystroke,
 	ThemeColors,
 } from '@svarness/presentation';
-import {
-	getContext,
-	setContext,
-	type Component,
-	type Snippet,
-} from 'svelte';
+import { createContext, type Component, type Snippet } from 'svelte';
 
 export * from './directives/data.ts';
 
 export * from './reply/parts.ts';
 
-export { set_view_theme, view_theme } from './views.ts';
+export const [block_theme, set_block_theme] =
+	createContext<() => ThemeColors>();
 
 export { ticker } from './ticker.ts';
 
@@ -163,17 +159,15 @@ export type Primitives = {
 	on_key(handler: KeyHandler): void;
 };
 
-const primitives_key = Symbol('primitives');
+const [read_primitives, set_primitives, has_primitives] =
+	createContext<Primitives>();
 
-export const set_primitives = (primitives: Primitives) =>
-	setContext(primitives_key, primitives);
+export { set_primitives };
 
 export function get_primitives(
 	fallback?: () => Primitives,
 ): Primitives {
-	const primitives = getContext<Primitives | undefined>(
-		primitives_key,
-	);
+	const primitives = has_primitives() ? read_primitives() : undefined;
 
 	if (!primitives && fallback) return set_primitives(fallback());
 
