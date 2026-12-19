@@ -1,12 +1,14 @@
 import { log_redactor } from '@svarness/app/observe';
-import { workflow_tool_name } from '@svarness/domain';
 import type {
 	HarnessApi,
 	ExtensionSession,
 	ExtensionTool,
 } from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
-import { live_extension_session } from '../test/extensions.ts';
+import {
+	live_extension_session,
+	replay_binding,
+} from '../test/extensions.ts';
 
 async function command(setup?: (api: HarnessApi) => void) {
 	const { slot, services } = await live_extension_session();
@@ -153,7 +155,7 @@ test('script-only tools stay out of direct command calls', async () => {
 
 test('replay policy follows the registered descriptor, not its name', async () => {
 	const { caller, owner } = await command();
-	const name = workflow_tool_name;
+	const name = 'workflow';
 
 	const ordinary = {
 		...lookup(async () => ({ text: 'Ordinary tool' })),
@@ -163,7 +165,12 @@ test('replay policy follows the registered descriptor, not its name', async () =
 	owner.register_tool(ordinary);
 	await expect(caller.call_tool(name)).resolves.toBe('Ordinary tool');
 	owner.register_tools([]);
-	owner.register_tool(owner.replay!.tool);
+	owner.register_tool(
+		owner.replay!.bind({
+			...replay_binding,
+			tool: { ...replay_binding.tool, name },
+		}),
+	);
 	await expect(caller.call_tool(name)).rejects.toThrow(
 		'Only inspect, preview and verify',
 	);
@@ -185,7 +192,7 @@ test('commands cannot dispatch built-ins or bypass replay action checks', async 
 		api.register_tool_source(['other'], source);
 	});
 
-	const replay = owner.replay!.tool;
+	const replay = owner.replay!.bind(replay_binding);
 	owner.register_tool(replay);
 	const seen: string[] = [];
 	owner.on('tool_call', ({ name }) => {
@@ -213,6 +220,43 @@ test('commands cannot dispatch built-ins or bypass replay action checks', async 
 		caller.call_tool(replay.name, { action: 'inspect' }),
 	).rejects.toThrow('Stopped before execution');
 	expect(seen).toEqual([replay.name]);
+});
+
+test('every replay binding checks the requested action before and after mapping', async () => {
+	const { caller, found } = await command((api) => {
+		api.register_tool(api.replay!.bind(replay_binding));
+	});
+
+	const mapped = vi.fn(() => ({
+		action: 'run' as const,
+		case_name: 'fix',
+	}));
+
+	const name = 'another_trial';
+	await found.register((api) => {
+		api.register_tool(
+			api.replay!.bind({
+				...replay_binding,
+				tool: { ...replay_binding.tool, name },
+				parse: mapped,
+			}),
+		);
+		api.on('tool_call', ({ input }) => {
+			Reflect.set(input, 'action', 'run');
+		});
+	});
+	await expect(
+		caller.call_tool(name, { action: 'run' }),
+	).rejects.toThrow('Only inspect, preview and verify');
+	expect(mapped).not.toHaveBeenCalled();
+	await expect(
+		caller.call_tool(name, { action: 'preview' }),
+	).rejects.toThrow('Replay action changed');
+	expect(mapped).toHaveBeenCalledOnce();
+	found.dispose();
+	await expect(
+		caller.workflow!.replay({ action: 'inspect' }),
+	).rejects.toThrow();
 });
 
 test('hook listeners cannot change the call seen by other listeners or the tool', async () => {

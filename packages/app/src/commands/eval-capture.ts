@@ -99,6 +99,7 @@ export async function capture_turn(
 	chat: Conversation,
 	workspace: string,
 	options: NamedCase,
+	signal?: AbortSignal,
 ): Promise<string> {
 	if (chat.phase === 'replying' && chat.turns.at(-1)?.changes_applied)
 		throw new Error(
@@ -106,7 +107,14 @@ export async function capture_turn(
 		);
 
 	const selected = selected_turn(completed_turns(chat), options.turn);
-	const saved = await save_case(chat, selected, options, workspace);
+
+	const saved = await save_case(
+		chat,
+		selected,
+		options,
+		workspace,
+		signal,
+	);
 
 	return JSON.stringify({
 		...saved,

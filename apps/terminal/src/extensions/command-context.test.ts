@@ -14,6 +14,7 @@ import {
 	bind_live_services,
 	open_live_model,
 } from '../live-model.ts';
+import { replay_binding } from '../test/extensions.ts';
 import { test_models } from '../test/settings.ts';
 import { extension_ports } from './index.ts';
 
@@ -142,7 +143,7 @@ test('a live slash command gets the active session and audio, but model hooks ge
 test('model discovery reads current providers without leaking credentials or requesting a reply', async () => {
 	const { access, command, slot } = await command_fixture();
 	await slot.found.register((api) =>
-		api.register_tool(api.replay!.tool),
+		api.register_tool(api.replay!.bind(replay_binding)),
 	);
 	const session = (await command()).session!;
 
@@ -215,7 +216,7 @@ test('commands see only configured model details and workflow search preserves c
 		provider === 'z' ? [internal, other] : [plain];
 
 	await slot.found.register((api) =>
-		api.register_tool(api.replay!.tool),
+		api.register_tool(api.replay!.bind(replay_binding)),
 	);
 
 	const session = (await command()).session!;

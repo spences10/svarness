@@ -1,6 +1,7 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { Conversation } from '@svarness/core';
+import type { ExtensionReplay } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
 import {
@@ -33,6 +34,21 @@ export function extension_workspace() {
 
 	return { cwd: dir.path, auth_path: join(dir.path, 'auth.json') };
 }
+
+export const replay_binding = {
+	tool: {
+		name: 'trial',
+		description: 'Test a case',
+		parameters: { type: 'object' },
+	},
+	advice: 'recommend',
+	parse: ({ action, ...input }) =>
+		action === 'inspect' ||
+		action === 'preview' ||
+		action === 'verify'
+			? { action, ...input }
+			: { problem: 'Unknown test action.' },
+} satisfies Parameters<ExtensionReplay['bind']>[0];
 
 export async function live_extension_session() {
 	const { cwd } = extension_workspace();

@@ -14,6 +14,14 @@ Ask in the main conversation of a live session. The
 and `/eval`. To compare a team with a single model and keep the
 winning approach, see [Software factories](software-factories.md).
 
+Workflows 0.1.0 expects the host to define its replay tool. Upgrade
+Workflows before upgrading to a host that uses
+[replay bindings](custom-extensions.md#provide-workflows). Run
+`svarness update npm:@svarness/workflows` (add `--project` for a
+project installation), then `/reload` and `/eval help`. For a pinned
+version,
+[reinstall without the pin](custom-extensions.md#install-an-npm-extension).
+
 ## Could a cheaper model do this?
 
 Ask after a fix. Advice uses
@@ -59,10 +67,11 @@ the list:
 > Preview the migration replay with my current model and
 > `provider/fast`. Don't run it yet.
 
-The [chat tool](../packages/eval/src/workflow.ts) takes one case at a
-time, with one attempt per setup by default. Preview shows the plan
-without starting trials. Trials make extra paid requests, so the
-[model is told](../packages/model/src/prompt.ts) to run them only when
+The
+[chat tool](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/tool.ts)
+takes one case at a time, with one attempt per setup by default.
+Preview shows the plan without starting trials. Trials make extra paid
+requests. The tool description tells the model to run them only when
 you ask.
 
 > Run that comparison now. Which passed, at what cost and how fast?

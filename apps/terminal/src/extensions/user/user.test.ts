@@ -77,6 +77,23 @@ export default function (svarness) {
 
 const signal = () => new AbortController().signal;
 
+test('a missing tool descriptor reports how to upgrade without partial registration', async () => {
+	write(
+		join(user_extensions_folder(auth_path()), 'old.mjs'),
+		`export default api => {
+			api.register_command({name:'old', description:'Old', run(){}});
+			api.register_tool(api.removed_tool);
+		}`,
+	);
+	const slot = load_user_extensions({ auth_path: auth_path(), cwd });
+	await slot.ready;
+	expect(slot.found.failed[0]?.error).toContain(
+		'Update the extension and run /reload',
+	);
+	expect(slot.found.command('old')).toBeUndefined();
+	slot.found.dispose();
+});
+
 test('a file in the user folder loads, and its handlers block, ask and rewrite', async () => {
 	const questions = new Questions();
 

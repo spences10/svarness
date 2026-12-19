@@ -2,10 +2,14 @@ import * as capture from '@svarness/app/commands/eval-capture';
 import type {
 	ExtensionContext,
 	ExtensionSlashCommand,
+	ExtensionToolDescriptor,
 	HarnessApi,
 } from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
-import { live_extension_session } from '../test/extensions.ts';
+import {
+	live_extension_session,
+	replay_binding,
+} from '../test/extensions.ts';
 
 test('only the registered action can capture the original command arguments', async () => {
 	const { slot } = await live_extension_session();
@@ -108,6 +112,47 @@ test('invalid capture selections never fall back to the latest turn', async () =
 	expect(save).not.toHaveBeenCalled();
 });
 
+test('model replay masks service errors and keeps the explicit action and cancellation signal', async () => {
+	const { slot } = await live_extension_session();
+	Object.assign(slot.command_host!.chat, {
+		redact: (text: string) => text.replace('secret', 'hidden'),
+	});
+	using inspect = vi.spyOn(capture, 'replay_turns');
+	inspect.mockImplementationOnce(() => {
+		throw new Error('Service failed: secret');
+	});
+	await slot.found.register((api) => {
+		api.register_tool(
+			api.replay!.bind({
+				...replay_binding,
+				parse: (input) =>
+					input.action === 'preview'
+						? { action: 'run', case_name: 'fix' }
+						: replay_binding.parse(input),
+			}),
+		);
+	});
+	const [tool] = slot.found.tools;
+	expect(tool.inherit).toBe(false);
+	const signal = new AbortController().signal;
+	await expect(
+		tool.run({ action: 'inspect' }, signal),
+	).resolves.toEqual({
+		is_error: true,
+		text: 'Service failed: hidden',
+	});
+	await expect(
+		tool.run({ action: 'preview' }, signal),
+	).resolves.toMatchObject({
+		is_error: true,
+		text: 'Replay action changed.',
+	});
+	await expect(
+		tool.run({ action: 'inspect' }, AbortSignal.abort()),
+	).rejects.toThrow();
+	expect(inspect).toHaveBeenCalledOnce();
+});
+
 test('registered replay stays behind tool hooks, trust and the active session', async () => {
 	const { slot, services } = await live_extension_session();
 	using save = vi.spyOn(capture, 'save_requested_case');
@@ -128,11 +173,20 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 
 	let command!: ExtensionContext;
 	let owner!: HarnessApi;
+	let descriptor!: ExtensionToolDescriptor;
 	await slot.found.register((api) => {
 		owner = api;
-		expect(api.replay!.tool).not.toHaveProperty('run');
+		descriptor = api.replay!.bind(replay_binding);
+		expect(descriptor).not.toHaveProperty('run');
 		expect(api.replay).not.toHaveProperty('save_requested_case');
-		api.register_tool(api.replay!.tool);
+		api.register_tool(descriptor);
+		api.register_tool({
+			...replay_binding.tool,
+			name: replay_binding.advice,
+			async run({ case_name }) {
+				return { text: 'Advice: ' + api.helpers.text(case_name) };
+			},
+		});
 		api.register_command({
 			name: 'check',
 			description: 'Check a case',
@@ -153,7 +207,7 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 	});
 	await expect(
 		slot.found.register((api) => {
-			api.register_tool(owner.replay!.tool);
+			api.register_tool(descriptor);
 		}),
 	).rejects.toThrow('Unknown tool descriptor');
 	await slot.run('check', 'keep');
@@ -161,6 +215,7 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 		{ turn: 1, preview: 'Fix hidden' },
 	]);
 	const workflow = command.session!.workflow!;
+	await expect(workflow.advice('fix')).resolves.toBe('Advice: fix');
 	await expect(workflow.replay({ action: 'inspect' })).resolves.toBe(
 		'Inspected',
 	);
@@ -174,7 +229,7 @@ test('registered replay stays behind tool hooks, trust and the active session', 
 	await expect(
 		workflow.replay({ action: 'inspect' }),
 	).rejects.toThrow('unavailable');
-	owner.register_tool(owner.replay!.tool);
+	owner.register_tool(descriptor);
 	services.new_session();
 	await expect(
 		workflow.replay({ action: 'inspect' }),

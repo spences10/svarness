@@ -5,9 +5,6 @@ import type {
 	ExtensionToolResult,
 } from './harness-api.ts';
 
-export const workflow_advice_name = 'workflow_advice';
-export const workflow_tool_name = 'workflow';
-
 export type ExtraTool = ExtensionTool;
 
 export type JsonValue = ExtensionJson;

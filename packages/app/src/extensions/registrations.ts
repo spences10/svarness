@@ -96,17 +96,14 @@ export class FileRegistrations {
 	}
 
 	get workflows() {
-		return this.#replay && this.tools.registered(this.#replay.tool);
+		return this.tools.workflows;
 	}
 
 	replay(open?: () => ReturnType<typeof create_workflow>) {
 		if (this.#replay) return this.#replay;
-		const service = open?.();
+		const create = open?.();
 
-		if (!service) return;
-		const { replay, run } = service;
-		this.tools.host(Object.freeze(replay.tool), run);
-		this.#replay = Object.freeze(replay);
+		if (create) this.#replay = Object.freeze(create(this.tools));
 
 		return this.#replay;
 	}

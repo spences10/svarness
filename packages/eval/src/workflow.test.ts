@@ -1,4 +1,3 @@
-import type { JsonObject } from '@svarness/domain';
 import { cases_folder } from '@svarness/eval-case';
 import {
 	eval_workspace,
@@ -11,7 +10,7 @@ import { project_advice, project_results } from './project-advice.ts';
 import { repo_tokens } from './run.ts';
 import { scripted_source } from './scripted.ts';
 import { done, writes } from './solutions.ts';
-import { experiment_tool, type WorkflowHost } from './workflow.ts';
+import { replay_service, type WorkflowHost } from './workflow.ts';
 
 const { scratch } = await eval_workspace();
 const signal = new AbortController().signal;
@@ -23,7 +22,7 @@ const edit = {
 };
 
 async function session(trusted = true) {
-	const workspace = await mkdtemp(join(scratch, 'tool-'));
+	const workspace = await mkdtemp(join(scratch, 'replay-'));
 	const allow = vi.fn(async () => trusted);
 	const capture = vi.fn(async () => 'saved');
 
@@ -58,40 +57,39 @@ async function session(trusted = true) {
 		),
 	);
 
-	const tool = experiment_tool(host, {
+	const replay = replay_service(host, {
 		cases: cases_folder,
 		results: project_results,
 		tokens: () => repo_tokens,
 		sources,
 	});
 
-	return { tool, allow, capture, sources, workspace };
+	return { replay, allow, capture, sources, workspace };
 }
 
 test('inspect, capture and preview never start checks, request trust or open a model', async () => {
-	const { tool, capture, allow, sources } = await session(false);
+	const { replay, capture, allow, sources } = await session(false);
 
-	const info = await tool.run(
+	const info = await replay(
 		{ action: 'inspect', turn: 3, model_query: 'private' },
 		signal,
 	);
 
-	expect(info.text).toContain('failure in 3');
-	expect(info.text).toContain('Cases: fix');
-	expect(info.text).toContain('Strategies: team');
-	expect(info.text).toContain('Matches masked');
+	expect(info).toContain('failure in 3');
+	expect(info).toContain('Cases: fix');
+	expect(info).toContain('Strategies: team');
+	expect(info).toContain('Matches masked');
 	const check = ['node', '--test', 'spec with spaces.ts'];
-	await tool.run(
+	await replay(
 		{ action: 'capture', turn: 3, case_name: 'again', check },
 		signal,
 	);
-	expect(capture).toHaveBeenCalledWith({
-		name: 'again',
-		turn: 3,
-		argv: check,
-	});
+	expect(capture).toHaveBeenCalledWith(
+		{ name: 'again', turn: 3, argv: check },
+		signal,
+	);
 
-	const result = await tool.run(
+	const result = await replay(
 		{
 			action: 'preview',
 			case_name: 'fix',
@@ -100,14 +98,14 @@ test('inspect, capture and preview never start checks, request trust or open a m
 		signal,
 	);
 
-	expect(result.text).toContain('2 attempts');
-	expect(result.text).toContain('script/fast');
+	expect(result).toContain('2 attempts');
+	expect(result).toContain('script/fast');
 	expect(allow).not.toHaveBeenCalled();
 	expect(sources).not.toHaveBeenCalled();
 });
 
 test('an existing checkpoint can be selected by name instead of a live turn', async () => {
-	const { tool, workspace, sources } = await session();
+	const { replay, workspace, sources } = await session();
 	const checkpoint = 'failed';
 	const case_name = 'checkpoint-0001';
 
@@ -129,73 +127,62 @@ test('an existing checkpoint can be selected by name instead of a live turn', as
 		'fixture/other': 'before',
 	});
 
-	const info = await tool.run(
+	const info = await replay(
 		{ action: 'inspect', checkpoint },
 		signal,
 	);
 
-	expect(info.text).toContain('Cases: checkpoint-0001');
+	expect(info).toContain('Cases: checkpoint-0001');
 
-	const result = await tool.run(
+	const result = await replay(
 		{ action: 'verify', case_name, checkpoint },
 		signal,
 	);
 
-	expect(result.text).toContain('fails at start: has answer');
+	expect(result).toContain('fails at start: has answer');
 	expect(sources).not.toHaveBeenCalled();
 });
 
 test('denied or cancelled experiments do not invoke providers or start project checks', async () => {
-	const { tool, sources, allow } = await session(false);
+	const { replay, sources, allow, capture } = await session(false);
 
-	for (const action of ['verify', 'run']) {
-		const result = await tool.run(
-			{ action, case_name: 'fix' },
-			signal,
-		);
+	for (const action of ['verify', 'run'] as const)
+		await expect(
+			replay({ action, case_name: 'fix' }, signal),
+		).rejects.toThrow('/trust');
 
-		expect(result.is_error).toBe(true);
-		expect(result.text).toContain('/trust');
-	}
-
-	await expect(
-		tool.run(
-			{ action: 'run', case_name: 'fix' },
-			AbortSignal.abort(),
-		),
-	).rejects.toThrow();
+	for (const action of ['run', 'capture'] as const)
+		await expect(
+			replay({ action, case_name: 'fix' }, AbortSignal.abort()),
+		).rejects.toThrow();
+	expect(capture).not.toHaveBeenCalled();
 	expect(allow).toHaveBeenCalledTimes(2);
 	expect(sources).not.toHaveBeenCalled();
 });
 
-test('model arguments cannot change workspace, override trust or supply flags instead of case names', async () => {
-	const { tool, allow } = await session();
+test('invalid replay requests cannot change workspace, override trust or start trials', async () => {
+	const { replay, allow, sources } = await session();
 
-	const invalid: JsonObject[] = [
+	for (const args of [
 		{ workspace: '/other' },
 		{ approve: true },
 		{ case_name: '--approve' },
 		{ strategy: '../other' },
 		{ checkpoint: '../other' },
 		{ attempts: 0 },
-	];
-
-	for (const args of invalid) {
-		expect(
-			(
-				await tool.run(
-					{ action: 'run', case_name: 'fix', ...args },
-					signal,
-				)
-			).is_error,
-		).toBe(true);
-	}
+		{ models: ['missing-provider'] },
+		{ cheaper: 'missing-provider' },
+	])
+		await expect(
+			replay({ action: 'run', case_name: 'fix', ...args }, signal),
+		).rejects.toThrow('Invalid replay request');
 
 	expect(allow).not.toHaveBeenCalled();
+	expect(sources).not.toHaveBeenCalled();
 });
 
 test('verify and optimize in chat use the project runner, report in chat and leave the fixture alone', async () => {
-	const { tool, workspace, sources } = await session();
+	const { replay, workspace, sources } = await session();
 	vi.stubEnv('SVARNESS_DB_PATH', ':memory:');
 	const log = vi.spyOn(console, 'log');
 	const error = vi.spyOn(console, 'error');
@@ -204,15 +191,15 @@ test('verify and optimize in chat use the project runner, report in chat and lea
 		vi.restoreAllMocks();
 	});
 
-	const before = await tool.run(
+	const before = await replay(
 		{ action: 'verify', case_name: 'fix' },
 		signal,
 	);
 
-	expect(before.text).toContain('fails at start: updated');
+	expect(before).toContain('fails at start: updated');
 	expect(sources).not.toHaveBeenCalled();
 
-	const result = await tool.run(
+	const result = await replay(
 		{
 			action: 'run',
 			case_name: 'fix',
@@ -223,8 +210,7 @@ test('verify and optimize in chat use the project runner, report in chat and lea
 		signal,
 	);
 
-	expect(result.is_error).toBeFalsy();
-	expect(result.text).toContain('Saved team-no-review as');
+	expect(result).toContain('Saved team-no-review as');
 	expect(await readdir(join(workspace, '.agents/skills'))).toEqual([
 		'cheaper',
 	]);

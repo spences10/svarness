@@ -1,4 +1,7 @@
-import { workflow_tool_name, type ExtraTool } from '@svarness/domain';
+import type {
+	ExtensionCaptureOptions,
+	ExtensionReplayRequest,
+} from '@svarness/domain/harness-api';
 import {
 	argv_schema,
 	case_name_pattern,
@@ -15,11 +18,10 @@ export type WorkflowHost = {
 	current(): string | undefined;
 	models(query: string): Promise<string>;
 	inspect(turn?: number): string;
-	capture(options: {
-		name: string;
-		turn?: number;
-		argv?: string[];
-	}): Promise<string>;
+	capture(
+		options: ExtensionCaptureOptions & { name: string },
+		signal: AbortSignal,
+	): Promise<string>;
 	allow(signal: AbortSignal): Promise<boolean>;
 	redact(text: string): string;
 };
@@ -40,7 +42,7 @@ const model_id = v.pipe(
 	v.check((value) => value === 'current' || !!env_selection(value)),
 );
 
-const workflow_input = v.strictObject({
+const replay_request = v.strictObject({
 	action: v.picklist(actions),
 	case_name: v.nullish(identifier),
 	turn: v.nullish(positive),
@@ -55,74 +57,7 @@ const workflow_input = v.strictObject({
 	save_best: v.nullish(identifier),
 	checkpoint: v.nullish(identifier),
 	record_checkpoints: v.nullish(identifier),
-});
-
-type WorkflowInput = v.InferOutput<typeof workflow_input>;
-
-const named = (description: string) => ({
-	type: 'string',
-	pattern: case_name_pattern.source,
-	description,
-});
-
-const properties = {
-	action: { type: 'string', enum: actions },
-	case_name: named(
-		'One case. Required except for inspect. Choose a new name for capture.',
-	),
-	turn: {
-		type: 'integer',
-		minimum: 1,
-		description:
-			'Earlier user turn for inspect or capture. Default: latest eligible edit.',
-	},
-	check: {
-		type: 'array',
-		items: { type: 'string' },
-		description:
-			'Capture only: acceptance command as argv, not a shell string. Choose a check that fails before the fix.',
-	},
-	model_query: {
-		type: 'string',
-		description: 'Inspect: find configured models by ID or name.',
-	},
-	models: {
-		type: 'array',
-		items: { type: 'string' },
-		description:
-			'Provider/model IDs or current. Repeat for a comparison.',
-	},
-	strategy: named(
-		'Name of a .svarness/strategies/<name>.json file, without extension.',
-	),
-	skill: named(
-		'Apply a visible skill to plain models. For a team set it inside the strategy.',
-	),
-	attempts: {
-		type: 'integer',
-		minimum: 1,
-		description: 'Attempts per setup; default 1.',
-	},
-	optimize: {
-		type: 'boolean',
-		description:
-			'Requires strategy. Also try removing one step, skill, instruction or shell tool at a time.',
-	},
-	cheaper: {
-		type: 'string',
-		description:
-			'Try this replacement provider/model for each role when optimizing.',
-	},
-	save_best: named(
-		'Only if requested: export a clear winner as a new project skill.',
-	),
-	checkpoint: named(
-		'Read the selected case from this saved checkpoint set instead.',
-	),
-	record_checkpoints: named(
-		'Only if requested: new set for first failed tool rounds.',
-	),
-};
+}) satisfies v.GenericSchema<unknown, ExtensionReplayRequest>;
 
 async function inventory(dir: string, kind: 'directory' | 'json') {
 	const entries = await readdir(dir, { withFileTypes: true }).catch(
@@ -162,7 +97,7 @@ const strategy_root = (workspace: string) =>
 
 async function inspect_workflow(
 	host: WorkflowHost,
-	input: WorkflowInput,
+	input: ExtensionReplayRequest,
 ) {
 	const { workspace } = host;
 	const root = checkpoint_root(workspace);
@@ -186,7 +121,7 @@ async function inspect_workflow(
 
 function trial_args(
 	host: WorkflowHost,
-	input: WorkflowInput,
+	input: ExtensionReplayRequest,
 	name: string,
 ) {
 	const args = [`--case=${name}`];
@@ -239,24 +174,24 @@ function trial_args(
 async function perform(
 	host: WorkflowHost,
 	defaults: EvalDefaults,
-	input: WorkflowInput,
+	input: ExtensionReplayRequest,
 	signal: AbortSignal,
 ) {
 	if (input.action === 'inspect')
 		return inspect_workflow(host, input);
 	const name = input.case_name;
 
-	if (!name)
-		throw new Error(
-			'Choose one case_name. Use inspect to find saved cases.',
-		);
+	if (!name) throw new Error('A case name is required.');
 
 	if (input.action === 'capture')
-		return host.capture({
-			name,
-			turn: input.turn ?? undefined,
-			argv: input.check ?? undefined,
-		});
+		return host.capture(
+			{
+				name,
+				turn: input.turn ?? undefined,
+				argv: input.check ?? undefined,
+			},
+			signal,
+		);
 	const args = trial_args(host, input, name);
 
 	if (input.action !== 'preview' && !(await host.allow(signal)))
@@ -275,64 +210,34 @@ async function perform(
 		args,
 		host.workspace,
 		{ ...defaults, signal, report: (text) => lines.push(text) },
-		'Check the case and models, or inspect available workflows.',
+		'Check the case and models.',
 		input.action === 'verify' ? 'verify' : 'run',
 	);
 
 	return lines.join('\n');
 }
 
-export function experiment_tool(
+export function replay_service(
 	host: WorkflowHost,
 	defaults: EvalDefaults,
-): ExtraTool {
-	return {
-		name: workflow_tool_name,
-		description:
-			'Inspect session failures, earlier turns and project cases. Capture an earlier edit as a replay. Verify runs checks only. Preview compares plans without execution. Only run makes paid model calls; use it only when the user requests a run.',
-		parameters: {
-			type: 'object',
-			properties,
-			required: ['action'],
-			additionalProperties: false,
-		},
-		async run(args, signal) {
-			signal.throwIfAborted();
-			const parsed = v.safeParse(workflow_input, args);
+) {
+	return async (
+		request: ExtensionReplayRequest,
+		signal: AbortSignal,
+	) => {
+		signal.throwIfAborted();
+		const parsed = v.safeParse(replay_request, request);
 
-			if (!parsed.success)
-				return {
-					text:
-						'Invalid workflow arguments: ' +
-						parsed.issues
-							.map((issue) => v.getDotPath(issue) ?? 'action')
-							.join(', '),
-					is_error: true,
-				};
+		if (!parsed.success)
+			throw new Error(
+				'Invalid replay request: ' +
+					parsed.issues
+						.map((issue) => v.getDotPath(issue) ?? 'action')
+						.join(', '),
+			);
 
-			try {
-				const input = parsed.output;
-
-				const text = host.redact(
-					await perform(host, defaults, input, signal),
-				);
-
-				return {
-					text,
-					...(input.action === 'run' && {
-						shown: `Workflow trial · ${input.case_name} · results in .svarness/eval-results/`,
-					}),
-				};
-			} catch (error) {
-				signal.throwIfAborted();
-
-				return {
-					is_error: true,
-					text: host.redact(
-						error instanceof Error ? error.message : String(error),
-					),
-				};
-			}
-		},
+		return host.redact(
+			await perform(host, defaults, parsed.output, signal),
+		);
 	};
 }

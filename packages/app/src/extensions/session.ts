@@ -3,12 +3,7 @@ import {
 	type Conversation,
 	type ConversationOptions,
 } from '@svarness/core';
-import {
-	workflow_advice_name,
-	workflow_tool_name,
-	type ExtraTool,
-	type UsageTotals,
-} from '@svarness/domain';
+import type { ExtraTool, UsageTotals } from '@svarness/domain';
 import type {
 	ExtensionContext,
 	ExtensionSession,
@@ -23,6 +18,10 @@ import type { Redact } from '@svarness/observability';
 import { agent_clients } from '../agent/bindings.ts';
 import type { TeamSlot } from '../agent/slot.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
+import {
+	is_replay,
+	type RegisteredTools,
+} from './registered-tools.ts';
 
 export type CommandSession = {
 	session(): string | undefined;
@@ -31,7 +30,7 @@ export type CommandSession = {
 	access: Pick<ModelAccess, 'configured' | 'models'>;
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
 	team?: TeamSlot;
-	workflows?: { bound: ExtraTool; tools: readonly ExtraTool[] };
+	workflows?: RegisteredTools['workflows'];
 	tools?(name: string): readonly ExtraTool[];
 	hooks?: ConversationOptions['hooks'];
 	run_call: typeof run_call;
@@ -54,7 +53,7 @@ function command_calls(
 
 		if (!tool) throw new Error(`${name} is unavailable.`);
 
-		if (tool === host.workflows?.bound) {
+		if (is_replay(tool)) {
 			const { action } = args;
 
 			if (
@@ -223,7 +222,13 @@ export function extension_session(
 		output === 'structured',
 	);
 
-	const workflows = () => host.workflows?.tools;
+	const workflow = host.workflows;
+
+	const workflows = () => {
+		const current = host.workflows;
+
+		if (current?.bound === workflow?.bound) return current?.tools;
+	};
 
 	return {
 		call_tool: (name, input = {}) => call(() => ({ name, input })),
@@ -259,11 +264,11 @@ export function extension_session(
 			}
 		},
 		...agent_clients(() => host.team, check, call),
-		workflow: host.workflows && {
+		workflow: workflow && {
 			advice: (case_name) =>
 				call(
 					(): ExtensionToolCall => ({
-						name: workflow_advice_name,
+						name: workflow.advice,
 						input: case_name === undefined ? {} : { case_name },
 					}),
 					check,
@@ -271,7 +276,7 @@ export function extension_session(
 				),
 			replay: (input) =>
 				call(
-					() => ({ name: workflow_tool_name, input }),
+					() => ({ name: workflow.bound.name, input }),
 					check,
 					workflows,
 				),

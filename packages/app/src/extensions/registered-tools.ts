@@ -15,6 +15,11 @@ const offered_tool = (tool: ExtensionTool): ExtensionTool => ({
 	run: tool.run.bind(tool),
 });
 
+// Commands can target any file's replay binding, not just the typed client's.
+const replays = new WeakMap<ExtensionTool, { advice: string }>();
+
+export const is_replay = (tool: ExtensionTool) => replays.has(tool);
+
 const duplicate_tool = (name: string) =>
 	new Error(`Tool name "${name}" is already taken.`);
 
@@ -55,21 +60,25 @@ export class RegisteredTools {
 		return !this.#fixed.length && !this.#sources.length;
 	}
 
-	host(
-		descriptor: ExtensionToolDescriptor,
+	bind_replay(
+		tool: ExtensionToolDescriptor,
+		advice: string,
 		run: ExtensionTool['run'],
 	) {
-		this.#descriptors.set(descriptor, {
-			...structuredClone(descriptor),
-			run,
-		});
+		const descriptor = Object.freeze({ ...tool, inherit: false });
+		const bound = { ...structuredClone(descriptor), run };
+		this.#descriptors.set(descriptor, bound);
+		replays.set(bound, { advice });
+
+		return descriptor;
 	}
 
-	registered(descriptor: ExtensionToolDescriptor) {
-		const bound = this.#descriptors.get(descriptor);
+	get workflows() {
+		for (const bound of this.#fixed) {
+			const binding = replays.get(bound);
 
-		if (bound && this.#fixed.includes(bound))
-			return { bound, tools: this.#fixed };
+			if (binding) return { bound, tools: this.#fixed, ...binding };
+		}
 	}
 
 	update(
@@ -79,6 +88,11 @@ export class RegisteredTools {
 		const next = append ? [...this.#fixed] : [];
 
 		for (const tool of tools) {
+			if (!tool)
+				throw new Error(
+					'Missing tool descriptor. Update the extension and run /reload.',
+				);
+
 			const entry = tool.run
 				? offered_tool(tool)
 				: this.#descriptors.get(tool);

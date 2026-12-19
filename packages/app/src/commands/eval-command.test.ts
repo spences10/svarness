@@ -288,16 +288,24 @@ test('an invalid request never falls back to saving the latest change', async ()
 	expect(await readdir(root)).not.toContain('.svarness');
 });
 
-test('ending the session during reconstruction cancels the case before it is written', async () => {
-	const root = await project();
-	const chat = session(['Fix it', [change('old', 'new')]]);
-	const controller = new AbortController();
-	const pending = run({}, chat, at(root), controller.signal);
-	controller.abort();
+test.each(['command', 'model'])(
+	'ending the session during reconstruction cancels %s capture before writing',
+	async (caller) => {
+		const root = await project();
+		const chat = session(['Fix it', [change('old', 'new')]]);
+		const controller = new AbortController();
+		const { signal } = controller;
 
-	await expect(pending).rejects.toBe(controller.signal.reason);
-	expect(await readdir(root)).not.toContain('.svarness');
-});
+		const pending =
+			caller === 'command'
+				? run({}, chat, at(root), signal)
+				: capture_turn(chat, root, { name: 'fix' }, signal);
+
+		controller.abort();
+		await expect(pending).rejects.toBe(signal.reason);
+		expect(await readdir(root)).not.toContain('.svarness');
+	},
+);
 
 test('a reverted change still counts as written, and an undone turn is not saved', async () => {
 	const root = await project();

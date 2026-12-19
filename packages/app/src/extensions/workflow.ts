@@ -5,6 +5,7 @@ import type {
 	ExtensionCaptureToken,
 	ExtensionContext,
 	ExtensionReplay,
+	ExtensionReplayRequest,
 	ExtensionSlashCommand,
 	ExtensionTool,
 } from '@svarness/domain/harness-api';
@@ -20,6 +21,7 @@ import {
 } from '../commands/eval-capture.ts';
 import { workflow_trace } from '../commands/workflow-trace.ts';
 import type { AppServices } from '../services.ts';
+import type { RegisteredTools } from './registered-tools.ts';
 import { configured_models } from './session.ts';
 import type { LiveContext } from './types.ts';
 
@@ -66,11 +68,14 @@ function workflow_host(
 				.filter(Boolean)
 				.join('\n');
 		},
-		async capture(options: Parameters<typeof capture_turn>[2]) {
+		async capture(
+			options: Parameters<typeof capture_turn>[2],
+			signal: AbortSignal,
+		) {
 			if (!session.chat?.can_write)
 				throw new Error('Cannot capture changes in this session.');
 
-			return capture_turn(session.chat, cwd, options);
+			return capture_turn(session.chat, cwd, options, signal);
 		},
 		async allow(signal: AbortSignal) {
 			if (!session.chat?.can_run || !trust) return false;
@@ -90,22 +95,53 @@ export function create_workflow(
 		session_workflow(
 			host: ReturnType<typeof workflow_host>,
 			access: ModelAccess,
-		): ExtensionTool;
+		): (
+			request: ExtensionReplayRequest,
+			signal: AbortSignal,
+		) => Promise<string>;
 	},
 	live: LiveContext,
 ) {
 	if (!live.workflow) return;
 	const session = live.workflow;
 	const host = workflow_host(live, session);
-	const tool = evals.session_workflow(host, session.access);
-	const { name, description, parameters } = tool;
+	const perform = evals.session_workflow(host, session.access);
 
-	const replay: ExtensionReplay = {
-		tool: {
-			name,
-			description,
-			parameters: structuredClone(parameters),
-			inherit: false,
+	return (tools: RegisteredTools): ExtensionReplay => ({
+		bind({ tool, advice, parse, shown }) {
+			const run: ExtensionTool['run'] = async (input, signal) => {
+				signal.throwIfAborted();
+
+				try {
+					const args = structuredClone(input);
+					const { action } = args;
+					const request = structuredClone(parse(args));
+
+					if ('problem' in request) throw new Error(request.problem);
+
+					// The requested action is what the command checks and hooks saw.
+					if (request.action !== action)
+						throw new Error('Replay action changed.');
+
+					const text = await perform(request, signal);
+					signal.throwIfAborted();
+					const label = shown?.(request);
+
+					return {
+						text,
+						...(label && { shown: host.redact(label) }),
+					};
+				} catch (error) {
+					signal.throwIfAborted();
+
+					const text =
+						error instanceof Error ? error.message : String(error);
+
+					return { is_error: true, text: host.redact(text) };
+				}
+			};
+
+			return tools.bind_replay(tool, advice, run);
 		},
 		case_name_pattern: case_name_pattern.source,
 		get model_history() {
@@ -130,9 +166,7 @@ export function create_workflow(
 				);
 			}
 		},
-	};
-
-	return { replay, run: tool.run.bind(tool) };
+	});
 }
 
 function capture_tokens(text: string) {

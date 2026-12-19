@@ -9,7 +9,7 @@ import {
 } from './eval-command.ts';
 import { live_sources } from './live.ts';
 import { project_results } from './project-advice.ts';
-import { experiment_tool, type WorkflowHost } from './workflow.ts';
+import { replay_service, type WorkflowHost } from './workflow.ts';
 
 export { project_advice } from './project-advice.ts';
 
@@ -57,7 +57,7 @@ export function session_workflow(
 	host: WorkflowHost,
 	access: ModelAccess,
 ) {
-	return experiment_tool(host, {
+	return replay_service(host, {
 		...project_defaults(),
 		sources: (ids, thinking) => live_sources(ids, thinking, access),
 	});
