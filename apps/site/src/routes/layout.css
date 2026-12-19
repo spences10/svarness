@@ -79,8 +79,7 @@
 		@apply font-mono;
 		font-size: 0.875em;
 	}
-	button:not(:disabled),
-	summary {
+	button:not(:disabled) {
 		cursor: pointer;
 	}
 	:focus-visible {
@@ -230,16 +229,6 @@ html:active-view-transition {
 		border-radius: var(--radius);
 		background: var(--surface);
 		line-height: 1.6;
-	}
-
-	.prose summary {
-		cursor: pointer;
-		font: 500 0.9375rem/2 var(--font-mono);
-		color: var(--secondary);
-	}
-
-	.prose summary:hover {
-		color: var(--link);
 	}
 
 	.prose blockquote {

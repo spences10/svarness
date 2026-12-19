@@ -2,6 +2,7 @@
 	import DocOutline from '#lib/components/docs/outline.svelte';
 	import DocPager from '#lib/components/docs/pager.svelte';
 	import DocSidebar from '#lib/components/docs/sidebar.svelte';
+	import SourceFiles from '#lib/components/docs/source-files.svelte';
 	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
@@ -20,6 +21,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { mount, unmount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -48,27 +50,33 @@
 	function fold_sources(article: HTMLElement) {
 		if (page.url.searchParams.has(find_parameter)) return;
 
-		const folded: HTMLDetailsElement[] = [];
+		const restore: (() => void)[] = [];
 
-		for (const paragraph of article.querySelectorAll(':scope > p')) {
+		for (const paragraph of article.querySelectorAll<HTMLParagraphElement>(
+			':scope > p',
+		)) {
 			if (
 				!/^Sources?:/.test(paragraph.textContent.trimStart()) ||
 				!paragraph.querySelector('a')
 			)
 				continue;
 
-			const details = document.createElement('details');
-			const summary = document.createElement('summary');
+			const target = document.createElement('div');
+			paragraph.replaceWith(target);
 
-			summary.textContent = 'Source files';
-			paragraph.replaceWith(details);
-			details.append(summary, paragraph);
-			folded.push(details);
+			const accordion = mount(SourceFiles, {
+				target,
+				props: { paragraph },
+			});
+
+			restore.push(() => {
+				target.replaceWith(paragraph);
+				void unmount(accordion);
+			});
 		}
 
 		return () => {
-			for (const details of folded)
-				details.replaceWith(details.lastElementChild!);
+			for (const reset of restore) reset();
 		};
 	}
 

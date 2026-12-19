@@ -7,6 +7,7 @@
 	import QuickStart from '#lib/components/landing/quick-start.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
+	import * as Accordion from '#lib/components/ui/accordion/index.ts';
 	import { doc_path } from '#lib/docs/links.ts';
 	import {
 		install_prompt,
@@ -181,14 +182,23 @@
 			<div>
 				<div class="rounded-lg border bg-card/40 font-mono text-sm">
 					<div class="border-b p-4 text-foreground"><Reply /></div>
-					<details class="p-4">
-						<summary class="cursor-pointer text-link hover:underline">
-							Show the Markdown
-						</summary>
-						<pre class="mt-3 whitespace-pre-wrap break-words"><code
-								>{markdown.trim()}</code
-							></pre>
-					</details>
+					<Accordion.Root type="single">
+						<Accordion.Item value="markdown" class="border-0">
+							<Accordion.Trigger
+								class="px-4 text-sm font-normal text-link hover:underline"
+							>
+								Show the Markdown
+							</Accordion.Trigger>
+							<Accordion.Content
+								hiddenUntilFound
+								class="px-4 pb-4 text-sm"
+							>
+								<pre class="whitespace-pre-wrap break-words"><code
+										>{markdown.trim()}</code
+									></pre>
+							</Accordion.Content>
+						</Accordion.Item>
+					</Accordion.Root>
 				</div>
 				<p class="mt-4">
 					<a href="?demo=components#showcase">Open a failing test</a>

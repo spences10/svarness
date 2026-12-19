@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Accordion from '#lib/components/ui/accordion/index.ts';
 	import { doc_path } from '#lib/docs/links.ts';
 	import type { DocGroup } from '#lib/docs/types.ts';
 	import { docs_copy } from '#lib/messaging.ts';
@@ -39,34 +40,46 @@
 		>
 			{group.title}
 		</h2>
-		{#each group.topics as topic (topic.title)}
-			<details
-				open={topic.docs.some((doc) => doc.slug === current) ||
-					group.topics.length === 1}
-			>
-				<summary
-					class="cursor-pointer py-2 text-sm font-medium text-secondary-foreground hover:text-link max-[52rem]:py-3 max-[52rem]:text-base"
-				>
-					{topic.title}
-				</summary>
-				<ul class="border-s border-border">
-					{#each topic.docs as doc (doc.slug)}
-						<li>
-							<a
-								class="-ms-px block border-s-2 border-transparent px-3 py-1.5 text-sm/[1.4] text-foreground no-underline hover:bg-primary/7 hover:text-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/7 aria-[current=page]:font-semibold aria-[current=page]:text-primary max-[52rem]:py-3 max-[52rem]:text-base/[1.4]"
-								href={doc_path(doc.slug)}
-								aria-current={current === doc.slug
-									? 'page'
-									: undefined}
-								{@attach current === doc.slug ? reveal : undefined}
-							>
-								{doc.title}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</details>
-		{/each}
+		<Accordion.Root
+			type="multiple"
+			value={group.topics
+				.filter(
+					(topic) =>
+						group.topics.length === 1 ||
+						topic.docs.some((doc) => doc.slug === current),
+				)
+				.map((topic) => topic.title)}
+		>
+			{#each group.topics as topic (topic.title)}
+				<Accordion.Item value={topic.title} class="border-0">
+					<Accordion.Trigger
+						class="gap-2 py-2 text-sm font-medium text-secondary-foreground max-[52rem]:py-3 max-[52rem]:text-base [&_svg]:size-4"
+					>
+						{topic.title}
+					</Accordion.Trigger>
+					<Accordion.Content class="pb-1" hiddenUntilFound>
+						<ul class="border-s border-border">
+							{#each topic.docs as doc (doc.slug)}
+								<li>
+									<a
+										class="-ms-px block border-s-2 border-transparent px-3 py-1.5 text-sm/[1.4] text-foreground no-underline hover:bg-primary/7 hover:text-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/7 aria-[current=page]:font-semibold aria-[current=page]:text-primary max-[52rem]:py-3 max-[52rem]:text-base/[1.4]"
+										href={doc_path(doc.slug)}
+										aria-current={current === doc.slug
+											? 'page'
+											: undefined}
+										{@attach current === doc.slug
+											? reveal
+											: undefined}
+									>
+										{doc.title}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</Accordion.Content>
+				</Accordion.Item>
+			{/each}
+		</Accordion.Root>
 		<a
 			class="mt-1 inline-block py-1.5 font-mono text-[0.8125rem]"
 			href={group.action.href}
