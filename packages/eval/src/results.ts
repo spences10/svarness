@@ -125,13 +125,7 @@ function summarize_model(
 export function summarize_runs(
 	runs: readonly RunRecord[],
 ): ModelSummary[] {
-	const by_model = new Map<string, RunRecord[]>();
-
-	for (const run of runs)
-		by_model.set(run.model, [
-			...(by_model.get(run.model) ?? []),
-			run,
-		]);
+	const by_model = Map.groupBy(runs, (run) => run.model);
 
 	return [...by_model].map(([model, group]) =>
 		summarize_model(model, group),
