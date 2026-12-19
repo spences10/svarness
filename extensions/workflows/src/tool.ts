@@ -1,14 +1,16 @@
 import type {
 	ExtensionJsonObject,
-	ExtensionReplay,
 	ExtensionReplayRequest,
+	HarnessApi,
 } from 'svarness';
 import * as v from 'valibot';
+
+type Replay = NonNullable<HarnessApi['replay']>;
 
 const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const strings = v.pipe(v.array(v.string()), v.minLength(1));
 
-function properties({ case_name_pattern: pattern, actions }: ExtensionReplay) {
+function properties({ case_name_pattern: pattern, actions }: Replay) {
 	const named = (description: string) => ({
 		type: 'string',
 		pattern,
@@ -75,10 +77,7 @@ function properties({ case_name_pattern: pattern, actions }: ExtensionReplay) {
 	} satisfies Record<keyof ExtensionReplayRequest, ExtensionJsonObject>;
 }
 
-export function workflow_tool(
-	replay: ExtensionReplay,
-	advice: string,
-) {
+export function workflow_tool(replay: Replay, advice: string) {
 	const identifier = v.pipe(
 		v.string(),
 		v.regex(new RegExp(replay.case_name_pattern)),
