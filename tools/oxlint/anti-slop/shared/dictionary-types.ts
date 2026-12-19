@@ -188,11 +188,15 @@ function resolvedSubstitutionArgument(
 	);
 }
 
-function aliasSubstitution(
-	alias: ESTree.TSTypeAliasDeclaration,
+function resolveAlias(
+	name: string,
 	type: ESTree.TSTypeReference,
-	base: TypeAliasEnvironment,
-): TypeAliasEnvironment | null {
+	environment: TypeEnvironment,
+	base: TypeAliasEnvironment = new Map(),
+	resolvingAliases: ReadonlySet<string> = new Set(),
+) {
+	const alias = visibleTypeAlias(name, type, environment.typeAliases);
+	if (alias === null || resolvingAliases.has(name)) return null;
 	const parameters = alias.typeParameters?.params ?? [];
 	const arguments_ = type.typeArguments?.params ?? [];
 	const next = new Map(base);
@@ -204,7 +208,12 @@ function aliasSubstitution(
 			resolvedSubstitutionArgument(argument, next),
 		);
 	}
-	return next;
+	return {
+		type: alias.typeAnnotation,
+		generic: parameters.length > 0,
+		substitutions: next,
+		resolving: new Set(resolvingAliases).add(name),
+	};
 }
 
 function unsafeDirectValue(
@@ -284,25 +293,19 @@ function unsafeDirectValue(
 			? 'empty-object'
 			: null;
 	}
-	const alias = visibleTypeAlias(
+	const alias = resolveAlias(
 		name,
 		unwrapped,
-		environment.typeAliases,
-	);
-	if (alias === null || resolvingAliases.has(name)) return null;
-	const nextSubstitutions = aliasSubstitution(
-		alias,
-		unwrapped,
-		substitutions,
-	);
-	if (nextSubstitutions === null) return null;
-	const nextResolving = new Set(resolvingAliases);
-	nextResolving.add(name);
-	return unsafeDirectValue(
-		alias.typeAnnotation,
 		environment,
-		nextSubstitutions,
-		nextResolving,
+		substitutions,
+		resolvingAliases,
+	);
+	if (!alias) return null;
+	return unsafeDirectValue(
+		alias.type,
+		environment,
+		alias.substitutions,
+		alias.resolving,
 	);
 }
 
@@ -386,25 +389,19 @@ function dictionaryValueTypes(
 				);
 	}
 
-	const alias = visibleTypeAlias(
+	const alias = resolveAlias(
 		name,
 		unwrapped,
-		environment.typeAliases,
-	);
-	if (alias === null || resolvingAliases.has(name)) return [];
-	const nextSubstitutions = aliasSubstitution(
-		alias,
-		unwrapped,
-		substitutions,
-	);
-	if (nextSubstitutions === null) return [];
-	const nextResolving = new Set(resolvingAliases);
-	nextResolving.add(name);
-	return dictionaryValueTypes(
-		alias.typeAnnotation,
 		environment,
-		nextSubstitutions,
-		nextResolving,
+		substitutions,
+		resolvingAliases,
+	);
+	if (!alias) return [];
+	return dictionaryValueTypes(
+		alias.type,
+		environment,
+		alias.substitutions,
+		alias.resolving,
 	);
 }
 
@@ -481,44 +478,18 @@ export function classifyWideningTarget(
 			? { kind: 'open dictionary' }
 			: null;
 	}
-	const alias = visibleTypeAlias(
-		name,
-		unwrapped,
-		environment.typeAliases,
-	);
-	if (alias === null) return null;
-	if ((alias.typeParameters?.params.length ?? 0) > 0) {
-		const substitutions = aliasSubstitution(
-			alias,
-			unwrapped,
-			new Map(),
-		);
-		const resolved =
-			substitutions === null
-				? null
-				: classifyAliasBroadTarget(
-						alias.typeAnnotation,
-						environment,
-						substitutions,
-						new Set([name]),
-					);
-		return resolved?.kind === 'open dictionary'
-			? { kind: 'generic container' }
-			: null;
-	}
-	const substitutions = aliasSubstitution(
-		alias,
-		unwrapped,
-		new Map(),
-	);
-	if (substitutions === null) return null;
+	const alias = resolveAlias(name, unwrapped, environment);
+	if (!alias) return null;
 	const resolved = classifyAliasBroadTarget(
-		alias.typeAnnotation,
+		alias.type,
 		environment,
-		substitutions,
-		new Set([name]),
+		alias.substitutions,
+		alias.resolving,
 	);
-	return resolved;
+	if (!alias.generic) return resolved;
+	return resolved?.kind === 'open dictionary'
+		? { kind: 'generic container' }
+		: null;
 }
 
 function hasBroadRecordKey(
@@ -658,25 +629,19 @@ function classifyAliasBroadTarget(
 			? { kind: 'open dictionary' }
 			: null;
 	}
-	const alias = visibleTypeAlias(
+	const alias = resolveAlias(
 		name,
 		unwrapped,
-		environment.typeAliases,
-	);
-	if (alias === null || resolvingAliases.has(name)) return null;
-	const nextSubstitutions = aliasSubstitution(
-		alias,
-		unwrapped,
-		substitutions,
-	);
-	if (nextSubstitutions === null) return null;
-	const nextResolving = new Set(resolvingAliases);
-	nextResolving.add(name);
-	return classifyAliasBroadTarget(
-		alias.typeAnnotation,
 		environment,
-		nextSubstitutions,
-		nextResolving,
+		substitutions,
+		resolvingAliases,
+	);
+	if (!alias) return null;
+	return classifyAliasBroadTarget(
+		alias.type,
+		environment,
+		alias.substitutions,
+		alias.resolving,
 	);
 }
 

@@ -1,6 +1,6 @@
 import type { History, SavedModel } from '@svarness/history';
 import type { SettingsStore } from '@svarness/settings';
-import { thinking_levels } from '../models/catalog.ts';
+import { thinking_values } from '@svarness/domain';
 
 export const is_model_field = (
 	key: string,
@@ -25,8 +25,7 @@ export class SessionModel {
 			provider: this.#store?.getSetting('provider') ?? '',
 			model: this.#store?.getSetting('model') ?? '',
 			thinking:
-				thinking_levels.find((level) => level.value === thinking)
-					?.value ?? 'off',
+				thinking_values.find((level) => level === thinking) ?? 'off',
 		};
 	}
 

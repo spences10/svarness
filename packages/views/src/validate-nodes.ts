@@ -73,7 +73,7 @@ const binding_name = /^[a-z][a-zA-Z0-9]{0,31}$/;
 export type Walk = {
 	errors: string[];
 	wrapped: boolean;
-	each_ranges: [number, number][];
+	each_ranges: [start: number, end: number, depth: number][];
 };
 
 type FragmentContext = {
@@ -85,11 +85,11 @@ type FragmentContext = {
 
 function check_each_expression(
 	node: AST.EachBlock['expression'],
-	scope: ExpressionScope,
+	{ scope, each_depth }: FragmentContext,
 	walk: Walk,
 ) {
 	if (!walk.wrapped) {
-		walk.each_ranges.push(span(node));
+		walk.each_ranges.push([...span(node), each_depth]);
 
 		return check_expression(node, scope, walk.errors);
 	}
@@ -171,7 +171,7 @@ function check_each(
 		return walk.errors.push(
 			`{#each} may be nested at most ${max_each_depth} deep.`,
 		);
-	check_each_expression(node.expression, scope, walk);
+	check_each_expression(node.expression, context, walk);
 	const names = new Set(scope.names);
 	const indexes = new Set(scope.indexes);
 

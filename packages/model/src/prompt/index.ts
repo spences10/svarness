@@ -179,35 +179,6 @@ function script_groups_text(groups: readonly ScriptGroup[]) {
 	return `These tool groups have tools not declared to you; call those from codemode as tools.<group>__<tool>(args), after finding them with ALL_TOOLS or await describeTool(name):\n${lines.join('\n')}\n`;
 }
 
-function script_groups(tools: readonly ExtraTool[]): ScriptGroup[] {
-	const groups = new Map<string, ScriptGroup>();
-
-	for (const { codemode, group } of tools)
-		if (codemode === 'only' && group && !groups.has(group.name))
-			groups.set(group.name, group);
-
-	return [...groups.values()];
-}
-
-function declared_groups(
-	tools: readonly ExtraTool[],
-	scripted: readonly ScriptGroup[],
-): ScriptGroup[] {
-	const groups = new Map<string, ScriptGroup>();
-
-	for (const { codemode, group } of tools)
-		if (
-			codemode === 'also' &&
-			group?.summary &&
-			!groups.has(group.name)
-		)
-			groups.set(group.name, group);
-
-	for (const { name } of scripted) groups.delete(name);
-
-	return [...groups.values()];
-}
-
 export function system_prompt(parts: PromptParts) {
 	return (
 		prompt_sections(parts)
@@ -221,7 +192,18 @@ export function reply_prompt_parts(
 	app: { tools: boolean; capabilities?: string; docs: boolean },
 	loaded?: AgentContext,
 ): PromptParts {
-	const scripted = script_groups(input.extra_tools ?? []);
+	const scripted = new Map<string, ScriptGroup>();
+	const declared = new Map<string, ScriptGroup>();
+
+	for (const { codemode, group } of input.extra_tools ?? []) {
+		if (!group || scripted.has(group.name)) continue;
+
+		if (codemode === 'only') {
+			scripted.set(group.name, group);
+			declared.delete(group.name);
+		} else if (codemode === 'also' && group.summary)
+			declared.getOrInsert(group.name, group);
+	}
 
 	return {
 		...app,
@@ -238,11 +220,8 @@ export function reply_prompt_parts(
 		widgets: !!input.widgets,
 		views: !!input.views,
 		recall: !!input.recall,
-		script_groups: scripted,
-		declared_groups: declared_groups(
-			input.extra_tools ?? [],
-			scripted,
-		),
+		script_groups: [...scripted.values()],
+		declared_groups: [...declared.values()],
 		extensions: extensions_text(loaded?.extensions, app),
 		agent: loaded && agent_prompt(loaded, app.tools),
 	};

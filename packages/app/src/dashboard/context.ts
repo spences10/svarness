@@ -1,7 +1,8 @@
 import type { Conversation } from '@svarness/core';
-import type {
-	DashboardContext,
-	SessionTrace,
+import {
+	thinking_values,
+	type DashboardContext,
+	type SessionTrace,
 } from '@svarness/domain';
 import {
 	context_consumption,
@@ -14,7 +15,6 @@ import {
 	max_error_chars,
 	prompt_preview_limit,
 } from '@svarness/observability';
-import { thinking_levels } from '../models/catalog.ts';
 import type { SessionStores } from '../session/services.svelte.ts';
 
 function retained_request(trace: SessionTrace) {
@@ -88,9 +88,9 @@ export function dashboard_context(
 			title: name ? clean_title(name) : undefined,
 			provider: label(model?.provider || request?.provider),
 			model: label(model?.model || request?.model),
-			reasoning: thinking_levels.find(
-				(level) => level.value === model?.thinking,
-			)?.value,
+			reasoning: thinking_values.find(
+				(level) => level === model?.thinking,
+			),
 			prompt: masked?.slice(0, prompt_preview_limit),
 			system_preview: observability.prompt_preview(selected),
 			truncated: !!masked && masked.length > prompt_preview_limit,

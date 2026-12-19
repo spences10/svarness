@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { run_command } from '../commands/run.ts';
 import { Settings } from '../settings/settings.svelte.ts';
+import { test_services } from '../test/services.ts';
 import { watch_sources as sources } from '../test/watch-sources.ts';
 import { create_usage_source } from './usage-source.svelte.ts';
 import { parse_watch } from './watch-completion.ts';
@@ -91,21 +92,15 @@ test('the usage source emits now and again after each turn, and stops with its w
 		},
 	});
 
+	const services = test_services();
+
 	const source = create_usage_source(chat, {
-		usage: () => ({
-			totals: {
-				turns: turns++,
-				requests: 0,
-				tools: 0,
-				tool_errors: 0,
-				input_tokens: 0,
-				output_tokens: 0,
-				cache_read_tokens: 0,
-				cost_usd: 0,
-				duration_ms: 0,
-			},
-			tools: [],
-		}),
+		usage(scope) {
+			const summary = services.usage(scope);
+			summary.totals.turns = turns++;
+
+			return summary;
+		},
 	});
 
 	const texts: string[] = [];

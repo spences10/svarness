@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import * as v from 'valibot';
 import { role_schema } from './strategy/schema.ts';
 
@@ -61,6 +62,13 @@ export type RunRecord = v.InferOutput<typeof run_record>;
 
 export type Results = v.InferOutput<typeof results_schema>;
 
+export async function read_results(path: string): Promise<Results> {
+	return v.parse(
+		results_schema,
+		JSON.parse(await readFile(path, 'utf8')),
+	);
+}
+
 export type ModelSummary = {
 	model: string;
 	runs: number;
@@ -117,13 +125,7 @@ function summarize_model(
 export function summarize_runs(
 	runs: readonly RunRecord[],
 ): ModelSummary[] {
-	const by_model = new Map<string, RunRecord[]>();
-
-	for (const run of runs)
-		by_model.set(run.model, [
-			...(by_model.get(run.model) ?? []),
-			run,
-		]);
+	const by_model = Map.groupBy(runs, (run) => run.model);
 
 	return [...by_model].map(([model, group]) =>
 		summarize_model(model, group),

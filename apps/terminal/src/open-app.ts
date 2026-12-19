@@ -4,7 +4,7 @@ import type { LiveLaunch } from '@svarness/app/args';
 import { bind_dashboard } from '@svarness/app/dashboard';
 import type { create_demo } from '@svarness/app/demo';
 import {
-	local_ports,
+	command_options,
 	local_sources,
 } from '@svarness/app/local-ports';
 import { log_redactor, prune_events } from '@svarness/app/observe';
@@ -30,7 +30,10 @@ import {
 } from '@svarness/app/storage';
 import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
 import type { ContextStore } from '@svarness/domain';
-import { create_workspace_tools } from '@svarness/local';
+import {
+	create_command_ports,
+	create_workspace_tools,
+} from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { database_location, open_database } from '@svarness/sqlite';
@@ -212,7 +215,7 @@ function start_app(built: Built) {
 			model: input.demo?.model ?? live!.model,
 			redact: built.redact,
 			writer: tools.writer,
-			...local_ports(input.cwd, settings),
+			...create_command_ports(input.cwd, command_options(settings)),
 			...settings.turn_options,
 			context: gated_context(settings, () => sidecar?.()),
 			sources,

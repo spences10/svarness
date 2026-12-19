@@ -1,7 +1,7 @@
 import type { AST } from 'svelte/compiler';
-import { each_blocks, view_shape, span } from './plan.ts';
+import { view_shape, span } from './plan.ts';
 import type { ViewShape } from './runtime.ts';
-import { parse_checked, size_errors } from './validate.ts';
+import { parse_checked } from './validate.ts';
 
 const cut_note = '\n<Cut cut={__plan.cut} />\n';
 
@@ -57,21 +57,16 @@ const script_of = (lines: string[]) =>
 	[...script_head, ...lines, '</script>', ''].join('\n');
 
 export function component_source(template: string): string {
-	const sized = size_errors(template);
-
-	if (sized.length) throw new Error(sized.join(' '));
-	const { root, errors } = parse_checked(template, false);
+	const { root, errors, each_ranges } = parse_checked(
+		template,
+		false,
+	);
 
 	if (errors.length || !root)
 		throw new Error(`Invalid view template: ${errors[0]}`);
-	const blocks = each_blocks(root.fragment.nodes);
 	let body = template;
 
-	for (const { block, depth } of [...blocks].sort(
-		(a, b) =>
-			span(b.block.expression)[0] - span(a.block.expression)[0],
-	)) {
-		const [start, end] = span(block.expression);
+	for (const [start, end, depth] of each_ranges.reverse()) {
 		body = `${body.slice(0, start)}__list(${body.slice(start, end)}, ${depth === 0 ? '__plan.top' : '__plan.nested'})${body.slice(end)}`;
 	}
 
