@@ -1,3 +1,4 @@
+import { has_code } from '@svarness/core';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import lockfile from 'proper-lockfile';
@@ -9,13 +10,7 @@ export function lock_config(file: string) {
 		try {
 			return lockfile.lockSync(file, { realpath: false });
 		} catch (error) {
-			if (
-				!(error instanceof Error) ||
-				!('code' in error) ||
-				error.code !== 'ELOCKED' ||
-				attempt === 10
-			)
-				throw error;
+			if (!has_code(error, 'ELOCKED') || attempt === 10) throw error;
 			Atomics.wait(
 				new Int32Array(new SharedArrayBuffer(4)),
 				0,

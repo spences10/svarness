@@ -61,7 +61,7 @@ export {
 
 export { no_live_widget_text } from './widget-port.ts';
 
-export { error_text, ToolFailure } from './tool-failure.ts';
+export { error_text, has_code, ToolFailure } from './tool-failure.ts';
 
 export {
 	chip_at_end,

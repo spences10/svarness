@@ -1,3 +1,4 @@
+import { has_code } from '@svarness/core';
 import { spawn, type ChildProcessEventMap } from 'node:child_process';
 
 export function spawn_child(
@@ -29,12 +30,7 @@ export function spawn_child(
 		} catch (error) {
 			if (stop_errors === 'ignore') return;
 
-			if (
-				error instanceof Error &&
-				'code' in error &&
-				error.code === 'ESRCH'
-			)
-				return;
+			if (has_code(error, 'ESRCH')) return;
 			throw error;
 		}
 	};

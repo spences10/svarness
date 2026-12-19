@@ -1,13 +1,13 @@
-import { error_text } from '@svarness/core';
+import { error_text, has_code } from '@svarness/core';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { lock_config } from './file-lock.ts';
 import * as v from 'valibot';
 import {
 	canonical_path,
 	folder_chain,
 	path_key,
 } from './context/paths.ts';
+import { lock_config } from './file-lock.ts';
 
 export type SavedTrust = { path: string; trusted: boolean };
 
@@ -28,12 +28,7 @@ function trust_entries(file: string): TrustEntries {
 			readFileSync(file, 'utf8').replace(/^\uFEFF/, ''),
 		);
 	} catch (error) {
-		if (
-			error instanceof Error &&
-			'code' in error &&
-			error.code === 'ENOENT'
-		)
-			return new Map();
+		if (has_code(error, 'ENOENT')) return new Map();
 
 		throw new Error(
 			`Failed to read trust store ${file}: ${error_text(error)}`,
