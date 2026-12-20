@@ -7,7 +7,7 @@ import type {
 export type ReplyParts = readonly ExtensionReplyPart[];
 
 export type RoomParticipant = SessionPeer & {
-	kind: 'session' | 'agent';
+	kind: 'session' | 'agent' | 'human';
 	owner?: string;
 	status?: string;
 };
@@ -27,6 +27,9 @@ export type ChannelPost<Data = unknown> = {
 	id: string;
 	room: string;
 	sender: string;
+	/** The session carrying a human post, used to verify peer messages. */
+	via?: string;
+	role?: 'user' | 'assistant';
 	author: string;
 	target: string;
 	text: string;
@@ -40,6 +43,11 @@ export type ChannelOutcome = {
 	recipient: string;
 	state: 'pending' | 'claimed' | 'queued' | 'delivered' | 'failed';
 };
+
+export type PostOptions = Pick<
+	RoomPost,
+	'reply_to' | 'role' | 'parts'
+>;
 
 export type RoomStore = {
 	unread(self: string): Unread;
@@ -65,11 +73,9 @@ export type RoomStore = {
 		target: string,
 		text: string,
 		recipients: readonly string[],
-		options?: {
-			reply_to?: string;
+		options?: PostOptions & {
 			online?: ReadonlySet<string>;
 			update?: PlanEdit;
-			parts?: ReplyParts;
 		},
 	): RoomPost;
 	history(

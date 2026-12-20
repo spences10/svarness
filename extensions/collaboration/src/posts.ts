@@ -23,7 +23,8 @@ export function init_posts(db: DatabaseSync) {
 			text TEXT NOT NULL,
 			time INTEGER NOT NULL,
 			reply_to TEXT,
-			plan_json TEXT
+			plan_json TEXT,
+			role TEXT
 		);
 		CREATE INDEX IF NOT EXISTS room_posts_by_room ON room_posts(room);
 		CREATE TABLE IF NOT EXISTS room_post_parts (
@@ -46,6 +47,14 @@ export function init_posts(db: DatabaseSync) {
 			AND post IN (SELECT id FROM room_posts WHERE room = OLD.room);
 		END;
 	`);
+	if (
+		!db
+			.prepare(
+				"SELECT 1 FROM pragma_table_info('room_posts') WHERE name = 'role'",
+			)
+			.get()
+	)
+		db.exec('ALTER TABLE room_posts ADD COLUMN role TEXT');
 }
 
 // Keep the text fallback in room_posts. Only the room renderer loads the
@@ -89,17 +98,29 @@ function decode_parts(json: string): ReplyParts | undefined {
 	}
 }
 
-type PostRow = Omit<RoomPost, 'reply_to' | 'metadata' | 'parts'> & {
+type PostRow = Omit<
+	RoomPost,
+	'reply_to' | 'metadata' | 'parts' | 'role'
+> & {
+	role: RoomPost['role'] | null;
 	parts_json?: string | null;
 	reply_to: string | null;
 	plan_json: string | null;
 };
 
 function read_post(row: Record<string, SQLOutputValue>): RoomPost {
-	const { reply_to, plan_json, parts_json, ...post } = row as PostRow;
+	const { reply_to, plan_json, parts_json, role, ...post } =
+		row as PostRow;
+	// Before roles, typed replies targeted a member. Passive tool replies targeted all.
+	const origin =
+		role ??
+		(reply_to && !plan_json && post.target === everyone
+			? 'assistant'
+			: undefined);
 	const parts = parts_json && decode_parts(parts_json);
 	return {
 		...post,
+		...(origin && { role: origin }),
 		...(parts && { parts }),
 		...(reply_to && { reply_to }),
 		...(plan_json && { metadata: JSON.parse(plan_json) }),
@@ -124,9 +145,9 @@ export function insert_post(
 	const plan =
 		metadata === undefined ? null : JSON.stringify(metadata);
 	const row = sql.get`INSERT INTO room_posts
-		(id, room, sender, author, target, text, time, reply_to, plan_json)
+		(id, room, sender, author, target, text, time, reply_to, plan_json, role)
 		VALUES (${id}, ${room}, ${sender}, ${author}, ${target},
-			${mask(post.text)}, ${time}, ${reply_to ?? null}, ${plan}) RETURNING *`!;
+			${mask(post.text)}, ${time}, ${reply_to ?? null}, ${plan}, ${post.role ?? null}) RETURNING *`!;
 	return read_post(row);
 }
 
@@ -176,6 +197,7 @@ function post_writer(
 					room,
 					sender,
 					author: author as string,
+					role: options.role,
 					target,
 					text,
 					time: Date.now(),
@@ -214,22 +236,44 @@ export function open_posts(
 	mask: (text: string) => string,
 	reopen: () => DatabaseSync,
 ): Posts {
+	// SQLite keeps the originating session for peer verification. In the room,
+	// the same human writes through any of their sessions.
+	const people = new Map<string, { id: string; alias: string }>();
+	function attributed(post: RoomPost): RoomPost {
+		if (post.role !== 'user') return post;
+		let person = people.get(post.room);
+		if (!person) {
+			const row = sql.get`SELECT id, alias FROM room_members WHERE room = ${post.room} AND kind = 'human'`;
+			if (!row) return post;
+			person = { id: String(row.id), alias: String(row.alias) };
+			people.set(post.room, person);
+		}
+		return {
+			...post,
+			via: post.sender,
+			sender: person.id,
+			author: person.alias,
+		};
+	}
+	const read = (row: Record<string, SQLOutputValue>) =>
+		attributed(read_post(row));
+	const publish = post_writer(sql, mask);
 	return {
-		post: post_writer(sql, mask),
+		post: (...args) => attributed(publish(...args)),
 		history(room, options) {
 			if (options?.structured)
 				return sql.all`SELECT p.*, r.parts_json FROM room_posts p
 					LEFT JOIN room_post_parts r ON r.post = p.id
-					WHERE p.room = ${room} ORDER BY p.rowid`.map(read_post);
+					WHERE p.room = ${room} ORDER BY p.rowid`.map(read);
 			return sql.all`SELECT * FROM room_posts WHERE room = ${room} ORDER BY rowid`.map(
-				read_post,
+				read,
 			);
 		},
 		lookup(session, post) {
 			const row = sql.get`SELECT p.* FROM room_posts p
 				JOIN room_members m ON p.room = m.room
 				WHERE m.id = ${session} AND p.id = ${post}`;
-			return row && read_post(row);
+			return row && read(row);
 		},
 		outcomes(post) {
 			return sql.all`SELECT recipient, state FROM room_deliveries
@@ -248,7 +292,7 @@ export function open_posts(
 			return sql.all`SELECT p.* FROM room_deliveries d
 				JOIN room_posts p ON d.post = p.id
 				WHERE d.recipient = ${recipient} AND d.state = 'pending'
-				ORDER BY p.rowid`.map(read_post);
+				ORDER BY p.rowid`.map(read);
 		},
 		claim(recipient, post) {
 			const result = sql.run`UPDATE room_deliveries SET state = 'claimed'

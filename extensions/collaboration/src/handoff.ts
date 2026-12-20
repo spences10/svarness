@@ -1,3 +1,4 @@
+import { userInfo } from 'node:os';
 import { coordinator, everyone, open_db, write } from './store/db.ts';
 import { open_store } from './store/index.ts';
 import type { RoomHost, RoomMessaging } from './types.ts';
@@ -24,7 +25,12 @@ export function connect_rooms(
 ): { host: RoomHost; close?: () => void } {
 	const { handoff, redact } = messaging;
 	const id = destination(config_dir);
-	const local = open_store(config_dir, redact, () => handoff(id));
+	const local = open_store(config_dir, redact, () => handoff(id), {
+		id: 'human:' + id,
+		name: userInfo().username,
+		kind: 'human',
+		workspace: '',
+	});
 
 	// Copy only the transport the rooms need.
 	const host: RoomHost = {

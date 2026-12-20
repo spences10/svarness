@@ -76,9 +76,18 @@ function navigation(
 		const indent = 4;
 		const space = width - indent - 3;
 		const available = space - badge.length;
-		const value = fit(name, available - suffix.length) + suffix;
+		const stacked =
+			name.length + suffix.length > available &&
+			suffix.startsWith(' · ');
+		const value = stacked
+			? name
+			: fit(name, available - suffix.length) + suffix;
 		const label = fit(value, available) + badge;
 		const lines = [button(id, label, press, !!detail)];
+		if (stacked)
+			lines.push(
+				text('    ' + fit(suffix.slice(3), space - 2), 'muted'),
+			);
 		if (detail)
 			lines.push(text('    ' + fit(detail, space - 2), 'muted'));
 		return {
@@ -86,7 +95,10 @@ function navigation(
 			id: 'row:' + id,
 			children: [
 				{
-					...text(detail ? '  │\n  │' : '', 'accent'),
+					...text(
+						detail ? lines.map(() => '  │').join('\n') : '',
+						'accent',
+					),
 					width: indent,
 				},
 				{ type: 'column', grow: 1, width: 0, children: lines },
@@ -126,19 +138,27 @@ function navigation(
 
 	if (room) {
 		const roster = section('members', 'Members', 'Filter posts');
-		for (const { id, alias, presence, agent_status } of members) {
+		const ordered = members.toSorted(
+			(a, b) =>
+				Number(b.kind === 'human') - Number(a.kind === 'human'),
+		);
+		for (const {
+			id,
+			alias,
+			kind,
+			presence,
+			agent_status,
+		} of ordered) {
 			const dot =
 				presence === 'online'
 					? '●'
 					: presence === 'unknown'
 						? '·'
 						: '○';
+			const role =
+				id === room.coordinator ? 'coordinator' : agent_status;
 			const suffix =
-				id === self
-					? ' (you)'
-					: agent_status
-						? ' · ' + agent_status
-						: '';
+				kind === 'human' ? ' (you)' : role ? ' · ' + role : '';
 			roster.push(
 				choice(
 					'member:' + id,

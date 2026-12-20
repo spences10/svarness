@@ -12,6 +12,7 @@ import {
 	type Directory,
 } from './channel.ts';
 import { error_text, send_room } from './delivery.ts';
+import { room_sender } from './identity.ts';
 import {
 	create_room,
 	directory,
@@ -226,6 +227,19 @@ export class Workspace {
 		} else this.view.focus(this.input_id);
 	}
 
+	refresh_names() {
+		const room = this.room;
+		if (!room) {
+			this.names.clear();
+			return;
+		}
+		const coordinator =
+			room.coordinator === this.self
+				? this.host.self()
+				: this.live?.get(room.coordinator);
+		this.names = room_names(room, coordinator?.name);
+	}
+
 	read() {
 		if (this.view.signal.aborted) return;
 
@@ -235,7 +249,7 @@ export class Workspace {
 		this.unread = this.host.store.unread(this.self);
 		this.rooms = rooms;
 		this.room = current;
-		this.names = current ? room_names(current) : new Map();
+		this.refresh_names();
 		this.channel =
 			current && channel_snapshot(this.host.store, current);
 
@@ -372,7 +386,11 @@ export class Workspace {
 			};
 		}
 
-		if (this.member && this.member.id !== this.self)
+		if (
+			this.room &&
+			this.member &&
+			this.member.id !== room_sender(this.room, this.self)
+		)
 			return { alias: this.member.alias, body: value.trim() };
 		const match = leading_address.exec(value);
 
@@ -443,7 +461,7 @@ export class Workspace {
 							{ alias },
 							body,
 							view.signal,
-							this.thread,
+							{ reply_to: this.thread },
 						)
 					: post_quiet(host, room, body);
 			} else return;
@@ -505,6 +523,7 @@ export function room_workspace(
 			state.focus_page();
 			watch_directory(host, view.signal, (live) => {
 				state.live = live;
+				state.refresh_names();
 				view.refresh();
 			});
 

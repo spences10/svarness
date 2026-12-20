@@ -2,6 +2,17 @@ import { expect, test } from 'vite-plus/test';
 import { coordinator, everyone } from './db.ts';
 import { store_fixture } from './fixture.ts';
 
+test('a human keeps the same ID when an existing alias is taken', () => {
+	const { first, lead, human } = store_fixture();
+	const other = first.create('collision', {
+		...lead,
+		alias: human.alias,
+	});
+	expect(other.members.find((m) => m.id === human.id)?.alias).toBe(
+		human.alias + '-2',
+	);
+});
+
 test('two connections edit the latest roster, not their earlier snapshots', () => {
 	const { first, open, room, lead, peer, agent } = store_fixture();
 	const second = open();
@@ -21,7 +32,11 @@ test('two connections edit the latest roster, not their earlier snapshots', () =
 		second.invite(room.id, { ...agent, alias: 'new' }),
 	).toThrow();
 	expect(first.list(agent.id)).toEqual([
-		{ ...room, name: 'ship', members: [lead, peer, agent] },
+		{
+			...room,
+			name: 'ship',
+			members: [...room.members, peer, agent],
+		},
 	]);
 	expect(second.list(lead.id)).toEqual(first.list(agent.id));
 });
@@ -39,7 +54,7 @@ test('equal room and participant names keep distinct identities and selections a
 	first.close();
 
 	const reopened = open();
-	const shared = { ...room, members: [lead, peer] };
+	const shared = { ...room, members: [...room.members, peer] };
 	expect(reopened.selection(peer.id)).toEqual({
 		rooms: [shared, other],
 		current: other,

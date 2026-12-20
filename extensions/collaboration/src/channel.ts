@@ -129,7 +129,9 @@ export function post_quiet(
 	body: string,
 ) {
 	// A room-wide post with no recipients is visible but never enqueued.
-	host.store.post(room.id, host.self().id, host.everyone, body, []);
+	host.store.post(room.id, host.self().id, host.everyone, body, [], {
+		role: 'user',
+	});
 
 	return `Posted to ${room.name} · nobody notified`;
 }

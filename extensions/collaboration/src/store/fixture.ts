@@ -9,15 +9,26 @@ import { open_store } from './index.ts';
 export function store_fixture(mask = (text: string) => text) {
 	const dir = mkdtempDisposableSync(join(tmpdir(), 'collaboration-'));
 	onTestFinished(() => dir.remove());
+	const human = {
+		id: 'human:local',
+		name: 'alex',
+		kind: 'human' as const,
+		workspace: '',
+	};
 	function open() {
-		const store = open_store(dir.path, mask, () => ({
-			format: 1,
-			source: 'fresh',
-			rooms: [],
-			selections: [],
-			posts: [],
-			deliveries: [],
-		}));
+		const store = open_store(
+			dir.path,
+			mask,
+			() => ({
+				format: 1,
+				source: 'fresh',
+				rooms: [],
+				selections: [],
+				posts: [],
+				deliveries: [],
+			}),
+			human,
+		);
 		onTestFinished(store.close);
 		return store;
 	}
@@ -38,5 +49,13 @@ export function store_fixture(mask = (text: string) => text) {
 	};
 	const first = open();
 	const room = first.create('release', lead);
-	return { open, first, room, lead, peer, agent };
+	return {
+		open,
+		first,
+		room,
+		lead,
+		peer,
+		agent,
+		human: room.members[1],
+	};
 }

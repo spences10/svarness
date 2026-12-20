@@ -89,6 +89,7 @@ export function worker_activity() {
 			return;
 		}
 		store.post(room, owner, host.everyone, text, [], {
+			role: 'assistant',
 			reply_to: task.latest.id,
 		});
 		runs.set(run, state === 'started' ? 'started' : 'ended');

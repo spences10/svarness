@@ -1,15 +1,16 @@
 import type { MailOutcome, PeerLetter } from 'svarness';
+import { human_member, room_sender } from './identity.ts';
 import { directory } from './participants.ts';
 import {
 	append_base,
 	plan_recipients,
 	room_plan,
 } from './plan/index.ts';
-import { post_text } from './room/view.ts';
+import { post_text, preview } from './room/view.ts';
 import type {
 	PlanChange,
 	PlanEdit,
-	ReplyParts,
+	PostOptions,
 	RoomHost,
 	RoomMember,
 	RoomPost,
@@ -72,7 +73,12 @@ export function room_presentation(host: RoomHost, mail: PeerLetter) {
 	const id = /^Room post ([^\s]+)\n/.exec(mail.text)?.[1];
 	if (!id || mail.to !== host.self().id) return;
 	const post = host.store.lookup(mail.to, id);
-	if (!post || post.metadata || post.sender !== mail.from.id) return;
+	if (
+		!post ||
+		post.metadata ||
+		(post.via ?? post.sender) !== mail.from.id
+	)
+		return;
 	const room = host.store
 		.list(mail.to)
 		.find((r) => r.id === post.room);
@@ -125,6 +131,7 @@ function request_reply(
 			)
 				return;
 			store.post(post.room, id, host.everyone, answer.trim(), [], {
+				role: 'assistant',
 				parts,
 				reply_to: post.id,
 			});
@@ -152,7 +159,7 @@ async function deliver_post(
 	const body = room_notice(host, room, post, recipient);
 
 	const remote =
-		post.sender !== self.id &&
+		(post.via ?? post.sender) !== self.id &&
 		(id === self.id || recipient.kind === 'agent');
 
 	let text = remote
@@ -178,6 +185,13 @@ async function deliver_post(
 	};
 
 	try {
+		if (recipient.kind === 'human') {
+			host.notify(
+				'#' + room.name + ' · @' + post.author + ': ' + preview(post),
+			);
+			receipt('inbox');
+			return `@${alias}: notified`;
+		}
 		if (recipient.kind === 'agent' && host.request) {
 			request_reply(host, host.request, post, id, text, receipt);
 			return `@${alias}: sent`;
@@ -202,13 +216,19 @@ export function publish_plan(
 		change,
 		text,
 		reply_to,
-	}: { change: PlanChange; text: string; reply_to?: string },
+		role,
+	}: {
+		change: PlanChange;
+		text: string;
+		reply_to?: string;
+		role?: RoomPost['role'];
+	},
 	signal: AbortSignal,
 ) {
 	const recipients = plan_recipients(
 		plan.items,
 		change,
-		host.self().id,
+		room_sender(room, host.self().id, role),
 	);
 	return publish_room(
 		host,
@@ -216,7 +236,7 @@ export function publish_plan(
 		{ base: plan.base, change, recipients },
 		text,
 		signal,
-		reply_to,
+		{ reply_to, role },
 	);
 }
 
@@ -226,8 +246,7 @@ export async function send_room(
 	address: { alias: string },
 	body: string,
 	signal: AbortSignal,
-	reply_to?: string,
-	parts?: ReplyParts,
+	options?: PostOptions,
 ) {
 	if (!body) return `Use /room @${address.alias} <message>.`;
 	if (
@@ -236,15 +255,7 @@ export async function send_room(
 	)
 		return `No @${address.alias} in ${room.name}. Use /room members.`;
 	return (
-		await publish_room(
-			host,
-			room,
-			address,
-			body,
-			signal,
-			reply_to,
-			parts,
-		)
+		await publish_room(host, room, address, body, signal, options)
 	).delivery;
 }
 
@@ -256,25 +267,28 @@ async function publish_room(
 		| (PlanEdit & { recipients: ReadonlySet<string> }),
 	body: string,
 	signal: AbortSignal,
-	reply_to?: string,
-	parts?: ReplyParts,
+	options?: PostOptions,
 ) {
 	const plan = 'change' in address ? address : undefined;
 
 	const alias =
 		'alias' in address ? address.alias : address.change.kind;
 
-	const recipients = room.members.filter((member) =>
-		plan
-			? plan.recipients.has(member.id)
-			: alias === host.everyone || member.alias === alias,
-	);
-
 	const self = host.self();
+	const role = options?.role ?? 'user';
+	const human = human_member(room);
+	const sender = room_sender(room, self.id, role);
+	const recipients = room.members.filter((member) => {
+		if (plan) return plan.recipients.has(member.id);
+		if (alias !== host.everyone) return member.alias === alias;
+		return member.id !== sender;
+	});
+
 	const child = 'kind' in self && self.kind === 'agent';
 	const online = new Set([self.id]);
+	if (human) online.add(human.id);
 
-	if (recipients.length) {
+	if (recipients.some((member) => !online.has(member.id))) {
 		const live = await directory(host, signal);
 
 		// A peer socket identifies its owning session, not the child. Use
@@ -283,13 +297,13 @@ async function publish_room(
 			if (child && member.kind === 'session') continue;
 			online.add(member.id);
 		}
-
-		if (
-			plan?.change.kind === 'task' &&
-			(!plan.change.item || plan.change.report)
-		)
-			plan.base = append_base(host.store.history(room.id), plan);
 	}
+
+	if (
+		plan?.change.kind === 'task' &&
+		(!plan.change.item || plan.change.report)
+	)
+		plan.base = append_base(host.store.history(room.id), plan);
 
 	signal.throwIfAborted();
 
@@ -299,7 +313,7 @@ async function publish_room(
 		alias,
 		body,
 		recipients.map((member) => member.id),
-		{ reply_to, online, update: plan, parts },
+		{ ...options, role, online, update: plan },
 	);
 
 	const results = await Promise.all(

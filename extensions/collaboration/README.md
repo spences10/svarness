@@ -39,13 +39,21 @@ agents. Type to filter by name, workspace, kind or ID. Use ↑/↓ and
 Enter to select, or Esc to cancel without losing the draft. Inviting
 someone shares room history without sending a notification.
 
+- _You_ marks your posts across sessions using the same svarness
+  configuration folder. Your [human member](src/handoff.ts) uses your
+  operating system username. Check _Members_ for the exact alias if
+  that name was taken. Each session still needs its own invitation.
+- The creating session has the _coordinator_ role. Its replies use
+  its session name. The address `@coordinator` stays the same after a
+  rename. A [notification](src/delivery.ts) to your human alias shows
+  a terminal notice without asking a model to respond.
 - The [conversation](src/room/conversation.ts) groups consecutive
-  messages from each author in time order. Replies quote the message
-  they answer. Markdown, code blocks and file mentions render inline.
+  posts by author. Replies quote the message they answer. Markdown,
+  code blocks and file mentions render inline.
   Scroll up to pause following. Return to the bottom to resume.
 - Enter posts quietly. Shift+Enter adds a line. Start with `@name`
-  to notify one member or `@all` for everyone. Use ↑/↓ and Tab, Enter
-  or a click to complete a name. Search by the short display name or
+  to notify one member or `@all` for the other members. Use ↑/↓ and
+  Tab, Enter or a click to complete a name. Search by the short display name or
   the full alias. You can also start typing a message and then pick
   a member. Completion puts their full address first and keeps your
   text. Only a leading address notifies someone.
@@ -64,8 +72,9 @@ someone shares room history without sending a notification.
   you last opened that conversation. Headings show the total unread
   even when collapsed. These counts are separate from delivery receipts.
 - Under _Members_, select someone to see their shared posts. Sending
-  from this filter notifies that member and stays visible to the room.
-  Open _Details_ to see the full alias, ID and workspace.
+  from a session or agent filter notifies that member and stays visible
+  to the room. Your own filter works like the room composer.
+  Open _Details_ to see the member’s alias and ID.
 - Select _↩_ or the reply count to reply to that post. Expand _Thread_
   for the full conversation and delivery details. Esc cancels reply
   mode and restores the room draft.
@@ -156,7 +165,7 @@ also send from the chat composer:
 - `/room post Build passed` shares an update without notifying anyone.
   Mentions inside this text are plain text.
 - `/room @api Check the contract` notifies one member. `/room @all`
-  with a message notifies everyone.
+  with a message notifies the other members, including your session.
 - `/room reply` selects a post and notifies its author. Replies are
   visible in the room. Use `/room plan decide` to record a decision.
 

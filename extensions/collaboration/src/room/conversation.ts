@@ -1,4 +1,5 @@
 import type { ViewNode } from 'svarness';
+import { human_member } from '../identity.ts';
 import type { RoomPost } from '../types.ts';
 import type { Channel, Workspace } from '../workspace.ts';
 import {
@@ -12,7 +13,7 @@ import {
 import { compact_id, preview } from './view.ts';
 
 type Entry = Channel['entries'][number];
-const author_tones: Tone[] = ['accent', 'success', 'warning', 'user'];
+const author_tones: Tone[] = ['accent', 'success', 'warning'];
 
 function byline(
 	lead: ViewNode,
@@ -79,9 +80,12 @@ function plan_event(
 	);
 }
 
+const assistant = (post: RoomPost) => post.role === 'assistant';
+
 function same_group(previous: RoomPost | undefined, post: RoomPost) {
 	return (
 		previous?.sender === post.sender &&
+		assistant(previous) === assistant(post) &&
 		!post.reply_to &&
 		!post.metadata &&
 		!previous.metadata
@@ -197,18 +201,24 @@ export function conversation(
 	if (page.kind === 'plan') return shared_plan(state, channel);
 	const rows: ViewNode[] = [];
 	const tones = new Map(
-		room.members
-			.filter((m) => m.id !== self)
-			.map((m, i) => [m.id, author_tones[i % author_tones.length]]),
+		room.members.map((m, i) => [
+			m.id,
+			author_tones[i % author_tones.length],
+		]),
 	);
+	const human = human_member(room);
+	const mine = (post: RoomPost) =>
+		post.sender === human?.id ||
+		(post.sender === self && !assistant(post));
 	const author = (post: RoomPost) =>
-		post.sender === self
+		mine(post)
 			? 'You'
 			: (names.get(post.sender) ?? display_name(post.author));
 	let previous: RoomPost | undefined;
 	for (const entry of channel.entries) {
 		const { post, results, thread, open } = entry;
-		if (member && post.sender !== member.id) continue;
+		const sender = mine(post) && human ? human.id : post.sender;
+		if (member && sender !== member.id) continue;
 		const selected = state.thread === post.id;
 		const parent =
 			post.reply_to && thread.find((p) => p.id === post.reply_to);
@@ -234,7 +244,11 @@ export function conversation(
 				),
 			);
 		let mention: string | undefined;
-		if (!post.metadata && !parent && results.length) {
+		if (
+			!post.metadata &&
+			results.length &&
+			(!parent || results.some((r) => r.recipient === human?.id))
+		) {
 			mention =
 				post.target === state.host.everyone
 					? post.target
@@ -258,10 +272,9 @@ export function conversation(
 		if (selected) body.push(thread_details(state, entry));
 		if (previous && !grouped)
 			rows.push({ ...text(''), id: 'gap:' + post.id });
-		const tone =
-			post.sender === self
-				? 'user'
-				: (tones.get(post.sender) ?? 'muted');
+		const tone = mine(post)
+			? 'user'
+			: (tones.get(post.sender) ?? 'muted');
 		const name = fit(
 			author(post),
 			Math.max(1, width - label.length - 12),
