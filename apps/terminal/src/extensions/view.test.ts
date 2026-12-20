@@ -322,6 +322,11 @@ test.each([38, 108])(
 			/first\s+second\s+third[\s\S]*Add note[\s\S]*next/,
 		);
 		expect(title(saved)).toBe(title(first));
+		keys.pressEnter();
+		await keys.typeText('/');
+		expect(await frame('/')).toContain('Checklist');
+		keys.pressTab();
+		await frame('- [ ]');
 		keys.pressEscape();
 		await done;
 		await gone('Add note');
