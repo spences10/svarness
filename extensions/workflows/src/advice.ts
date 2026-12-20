@@ -1,8 +1,13 @@
-import type {
-	ExtensionCheckedTool,
-	ExtensionWorkflowAdvice,
-	ExtensionWorkflowSources,
-} from 'svarness';
+import type { ExtensionCheckedTool } from 'svarness';
+
+export type WorkflowAdvice = {
+	eval_advice?(case_name?: string): Promise<string>;
+	model_history?(): string | undefined;
+};
+
+export type WorkflowSources = WorkflowAdvice & {
+	readonly case_name_pattern: string;
+};
 
 const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
@@ -21,12 +26,12 @@ async function advice_text(
 }
 
 export const project_text = (
-	services: ExtensionWorkflowAdvice,
+	services: WorkflowAdvice,
 	name?: string,
 ) => advice_text('Project evals', () => services.eval_advice?.(name));
 
 export async function recommendation(
-	services: ExtensionWorkflowAdvice,
+	services: WorkflowAdvice,
 	name?: string,
 ) {
 	const project = await project_text(services, name);
@@ -38,7 +43,10 @@ export async function recommendation(
 	return [project, history];
 }
 
-export function workflow_advice(services: ExtensionWorkflowSources) {
+export function workflow_advice(
+	services: WorkflowSources,
+	for_call?: (signal: AbortSignal) => WorkflowAdvice,
+) {
 	// An empty case_name or null means no case, as before.
 	const parameters = {
 		type: 'object',
@@ -63,7 +71,7 @@ export function workflow_advice(services: ExtensionWorkflowSources) {
 			signal.throwIfAborted();
 
 			const text = await recommendation(
-				services,
+				for_call?.(signal) ?? services,
 				typeof args.case_name === 'string' && args.case_name
 					? args.case_name
 					: undefined,

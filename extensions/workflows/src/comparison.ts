@@ -111,8 +111,7 @@ async function run_attempt(
 	};
 }
 
-// The public replay service has no scripted team factory. Integration
-// callers supply one fresh offline host per attempt, never a live chat.
+// Integration callers supply one fresh offline host per attempt, never a live chat.
 export async function compare_offline(options: Comparison) {
 	const { attempts = 1 } = options;
 	attempt_count(attempts);

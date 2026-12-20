@@ -15,10 +15,8 @@ provides the replay tools and `/eval`. To compare a team with a single
 model and keep the winning approach, see
 [Software factories](software-factories.md).
 
-Workflows 0.1.0 expects the host to define its replay tool. Upgrade
-Workflows before upgrading to a host that uses
-[replay bindings](custom-extensions.md#provide-workflows). Run
-`svarness update npm:@svarness/workflows` (add `--project` for a
+[Update Workflows with the CLI](custom-extensions.md#upgrade-or-roll-back).
+Run `svarness update npm:@svarness/workflows` (add `--project` for a
 project installation), then `/reload` and `/eval help`. For a pinned
 version,
 [reinstall without the pin](custom-extensions.md#install-an-npm-extension).
@@ -36,7 +34,8 @@ would do on this task.
 > What went wrong with the migration? Show the first failure and what
 > happened next. Don't change anything.
 
-The [session trace](../packages/app/src/commands/workflow-trace.ts)
+The
+[session trace](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/trace.ts)
 can show failed calls. A later successful call doesn't prove the
 problem was fixed. You can't resume a live chat at a failed tool call.
 

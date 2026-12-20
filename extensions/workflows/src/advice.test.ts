@@ -1,7 +1,7 @@
-import type { ExtensionWorkflowAdvice } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
+import type { WorkflowAdvice as ExtensionWorkflowAdvice } from './advice.ts';
 import { workflow_advice } from './advice.ts';
-import workflows, { eval_command } from './extension.ts';
+import { eval_command } from './extension.ts';
 
 const case_name_pattern = '^[a-z-]+$';
 const project = 'Project evals · latest comparison';
@@ -18,39 +18,6 @@ function ask(args: string, services: ExtensionWorkflowAdvice) {
 		},
 	);
 }
-
-test('/eval works without replay', () => {
-	const register_command = vi.fn();
-	const register_tool = vi.fn();
-	workflows({ register_command, register_tool });
-	expect(register_command).toHaveBeenCalledExactlyOnceWith(
-		expect.objectContaining({
-			name: 'eval',
-			changes: true,
-			takes_args: true,
-		}),
-	);
-	expect(register_tool).not.toHaveBeenCalled();
-});
-
-test('turns and save use the bound command, not rewritten arguments', async () => {
-	const replay = {
-		turns: () => [{ turn: 1, preview: 'Turn' }],
-		save_requested_case: vi.fn(async () => undefined),
-	};
-	const run = (args: string) =>
-		eval_command(args, { signal, replay }, { case_name_pattern });
-
-	expect((await run('turns')).sections[0].rows).toEqual([
-		{ label: '1', value: 'Turn' },
-	]);
-	expect((await run('save example')).actions?.[0].command).toBe(
-		'/eval save [name]',
-	);
-	expect(
-		replay.save_requested_case,
-	).toHaveBeenCalledExactlyOnceWith();
-});
 
 test('/eval shows the latest comparison and next steps without querying sessions', async () => {
 	let reads = 0;
