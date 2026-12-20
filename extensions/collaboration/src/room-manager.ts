@@ -12,11 +12,12 @@ import {
 	message_option,
 	room_actions,
 	room_menu,
+	room_name_prompt,
 	room_option,
 	room_roster,
 } from './room-view.ts';
 import type { RoomHost, RoomRecord } from './types.ts';
-import { room_workspace } from './workspace.ts';
+import { open_workspace } from './workspace.ts';
 
 function room_request(input: string) {
 	const [action] = input.split(/\s+/, 1);
@@ -105,20 +106,6 @@ async function select_room(
 	return room;
 }
 
-async function prompt_room_name(
-	ui: ExtensionContext['ui'],
-	current?: RoomRecord,
-) {
-	return (
-		await ui.panel({
-			kind: 'input',
-			title: current ? 'Rename room' : 'Create room',
-			placeholder: 'Room name',
-			value: current?.name,
-		})
-	)?.trim();
-}
-
 function close_room(
 	host: RoomHost,
 	current: RoomRecord,
@@ -151,8 +138,7 @@ export async function manage_rooms(
 	const { rooms, current } = store.selection(self.id);
 	let { action, rest } = room_request(args.trim());
 
-	const open = () =>
-		ui.view?.(room_workspace(host, watch), host.lifetime());
+	const open = () => open_workspace(host, watch, ctx);
 
 	if (!args.trim() && ui.view) return open();
 
@@ -185,10 +171,11 @@ export async function manage_rooms(
 		!rest &&
 		(action === 'create' || (action === 'rename' && current))
 	) {
-		const name = await prompt_room_name(
-			ui,
-			action === 'rename' ? current : undefined,
-		);
+		const name = (
+			await ui.panel(
+				room_name_prompt(action === 'rename' ? current : undefined),
+			)
+		)?.trim();
 
 		if (!name || signal.aborted) return;
 		rest = name;

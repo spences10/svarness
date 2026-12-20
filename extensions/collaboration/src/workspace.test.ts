@@ -2,7 +2,7 @@ import type { ViewContext, ViewNode } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { room_fixture } from './room-fixture.ts';
 import { store_fixture } from './store-fixture.ts';
-import { room_workspace } from './workspace.ts';
+import { room_workspace, Workspace } from './workspace.ts';
 
 function flatten(node: ViewNode): ViewNode[] {
 	return 'children' in node ? node.children.flatMap(flatten) : [node];
@@ -23,7 +23,7 @@ async function workspace(width = 100) {
 	host.agents = () => [agent];
 	let update!: () => void;
 
-	const spec = room_workspace(host, (listener) => {
+	const spec = room_workspace(new Workspace(host), (listener) => {
 		update = () => listener(first.selection(lead.id).current);
 		update();
 
@@ -32,7 +32,11 @@ async function workspace(width = 100) {
 
 	let focused: string | undefined;
 
+	const panel = vi.fn<NonNullable<ViewContext['panel']>>(
+		async () => undefined,
+	);
 	const view: ViewContext = {
+		panel,
 		width,
 		height: 24,
 		signal: life.signal,
@@ -98,6 +102,8 @@ async function workspace(width = 100) {
 		other,
 		update,
 		view,
+		panel,
+		spec,
 		nodes,
 		click,
 		field,
@@ -206,7 +212,7 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 		key,
 		content,
 		field,
-		send,
+		panel,
 		update,
 		host,
 	} = await workspace(40);
@@ -223,15 +229,64 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 	first.delete(room.id);
 	update();
 	expect(content()).not.toContain(room.name);
+	panel
+		.mockResolvedValueOnce(' support ')
+		.mockResolvedValueOnce(agent.id);
 	await click('new');
-	await send('support');
+	expect(first.selection(lead.id).current?.name).toBe('support');
 	key('g', true);
 	await click('invite');
-	await click('add:' + agent.id);
+	expect(panel.mock.calls.map(([prompt]) => prompt.kind)).toEqual([
+		'input',
+		'pick',
+	]);
 	expect(
 		first.selection(lead.id).current?.members.map((m) => m.id),
 	).toEqual([lead.id, agent.id]);
 	expect(host.deliver).not.toHaveBeenCalled();
+});
+
+test('opening and cancelling either dialog keeps the conversation and its draft visible', async () => {
+	const { first, lead, room, field, panel, click, spec, host } =
+		await workspace();
+	await field().on_input!('unsent message');
+	for (const action of ['new', 'invite']) {
+		const pending = Promise.withResolvers<string | undefined>();
+		panel.mockReturnValueOnce(pending.promise);
+		const opened = click(action);
+		expect(field().value).toBe('unsent message');
+		pending.resolve(undefined);
+		await opened;
+		expect(field().value).toBe('unsent message');
+		expect(first.active(lead.id)).toBe(room.id);
+		expect(spec.tab_title).toBe('#release');
+	}
+	expect(panel.mock.calls[0][0]).toMatchObject({
+		kind: 'input',
+		title: 'Create room',
+		placeholder: 'Room name',
+	});
+	expect(panel.mock.calls[1][0]).toMatchObject({
+		kind: 'pick',
+		title: 'Invite to #release',
+		options: [{ search: expect.stringContaining('/project') }],
+	});
+	expect(host.deliver).not.toHaveBeenCalled();
+});
+
+test('an invitation cannot land in a different room while the filter is open', async () => {
+	const { first, room, agent, other, lead, click, panel } =
+		await workspace();
+	panel.mockImplementationOnce(async () => {
+		first.select(lead.id, other.id);
+		return agent.id;
+	});
+	await click('invite');
+	expect(first.list(agent.id)).toEqual([]);
+	expect(first.list(lead.id).map((r) => r.id)).toEqual([
+		room.id,
+		other.id,
+	]);
 });
 
 test('mentions, inline replies and selection keep messages in chronological order', async () => {

@@ -32,9 +32,11 @@ The package owns [room storage](src/store.ts),
 ### Workspace
 
 Open `/room` or use `/room release` to open or create a named room.
-Select a room on the left for the full conversation. Use _New room_
-or _Invite_ to add a room or share its history with a live session or
-agent. Neither action sends a message.
+Select a room on the left for the full conversation. _New room_ opens
+a name prompt. _Invite_ opens a searchable list of live sessions and
+agents. Type to filter by name, workspace, kind or ID. Use ↑/↓ and
+Enter to select, or Esc to cancel without losing the draft. Inviting
+someone shares room history without sending a notification.
 
 - The workspace shows posts in time order and follows new messages
   until you scroll up. Return to the bottom to resume following.

@@ -1,6 +1,7 @@
 import type { ExtensionContext, MentionTarget } from 'svarness';
 import {
 	alias_base,
+	invite_prompt,
 	member_detail,
 	member_label,
 	room_roster,
@@ -95,14 +96,18 @@ export async function edit_members(
 
 	const selected =
 		name ||
-		(await ctx.ui.panel({
-			kind: 'pick',
-			title: (adding ? 'Invite to ' : 'Remove from ') + room.name,
-			options: choices.map((item) => ({
-				id: item.id,
-				label: member_label(item),
-			})),
-		}));
+		(await ctx.ui.panel(
+			adding
+				? invite_prompt(room, choices)
+				: {
+						kind: 'pick',
+						title: 'Remove from ' + room.name,
+						options: choices.map((item) => ({
+							id: item.id,
+							label: member_label(item),
+						})),
+					},
+		));
 
 	if (!selected || ctx.signal.aborted) return;
 

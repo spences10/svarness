@@ -59,6 +59,48 @@ export function member_detail(
 export const member_label = (member: RoomMember) =>
 	`@${member.alias} · ${member_detail(member, member.alias)}`;
 
+export function room_name_prompt(current?: RoomRecord) {
+	return {
+		kind: 'input' as const,
+		title: current ? 'Rename room' : 'Create room',
+		placeholder: 'Room name',
+		value: current?.name,
+		footer: current
+			? 'Enter rename · Esc cancel'
+			: 'Enter create · Esc cancel',
+	};
+}
+
+export function invite_prompt(
+	room: RoomRecord,
+	choices: RoomMember[],
+) {
+	const names = Map.groupBy(choices, (item) => item.name);
+	return {
+		kind: 'pick' as const,
+		title: 'Invite to #' + room.name,
+		text: 'Shares room history without notifying the member.',
+		empty: choices.length
+			? 'No matches'
+			: 'No other live sessions or agents.',
+		options: choices.map((item) => ({
+			id: item.id,
+			label: '@' + item.alias,
+			description: [
+				item.alias !== alias_base(item.name) && item.name,
+				item.kind === 'agent' ? 'Agent' : 'Session',
+				basename(item.workspace),
+				names.get(item.name)!.length > 1 && compact_id(item.id),
+			]
+				.filter(Boolean)
+				.join(' · '),
+			search: [item.name, item.workspace, item.kind, item.id].join(
+				' ',
+			),
+		})),
+	};
+}
+
 const roster_actions = [
 	{ command: '/room list', description: 'Manage rooms' },
 	{ command: '/room post', description: 'Post a silent update' },
