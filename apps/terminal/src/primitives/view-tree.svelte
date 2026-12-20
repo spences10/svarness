@@ -93,7 +93,7 @@
 		gap={node.gap}
 		padding={node.padding}
 		{...node.border
-			? { border: true, borderColor: theme.border }
+			? { border: node.border, borderColor: theme.border }
 			: {}}
 		overflow="hidden"
 	>

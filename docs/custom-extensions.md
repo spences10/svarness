@@ -635,7 +635,8 @@ abort signal to close just this panel, even while queued.
 
 In a `pick` panel, type to
 [filter labels](../packages/presentation/src/commands/picker.ts), move
-with ↑ and ↓, and press Enter to select. Each
+with ↑ and ↓, and press Enter to select. An option's optional `search`
+string adds filter terms without showing them in the list. Each
 [panel](../apps/terminal/src/extensions/prompt.svelte) starts with a
 fresh filter. For example, inside an async command handler:
 
@@ -687,7 +688,17 @@ cancel a queued or open view.
   fill remaining space, or size a node in cells or percentages.
 - Set `frame: false` on the view to use the entire terminal without
   the title, Esc hint or outer border. Esc still works. Rows, columns
-  and boxes have no border unless you set `border: true` on the node.
+  and boxes have no border by default. Use `border: true` for all
+  sides or `border: ['right']` for a single separator.
+- Set `tab_title` on the view for a temporary terminal tab label. A
+  getter can return the current selection on each refresh. This does
+  not rename the session or override the
+  [tab title setting](settings.md).
+- In a view action, use `await view.panel?.(prompt)` to open a
+  [panel](#single-step-panels) over the view. Esc dismisses the panel
+  and restores focus. Closing the view cancels open and queued panels
+  belonging to it. A top-level `ctx.ui.panel()` waits for the view to
+  close instead.
 - Set `follow: true` on a scroll area to start at the bottom and
   follow new entries. Scrolling up pauses following. Return to the
   bottom with End while the scroll area has focus to resume.

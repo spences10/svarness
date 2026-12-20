@@ -150,6 +150,8 @@ export type ExtensionPrompt = {
 				id: string;
 				label: string;
 				description?: string;
+				/** Additional filter text that isn't displayed in the picker. */
+				search?: string;
 			}[];
 			empty?: string;
 	  }

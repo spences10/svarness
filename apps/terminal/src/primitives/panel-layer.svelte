@@ -11,7 +11,7 @@
 	let {
 		children,
 		onclosed,
-	}: { children: Snippet; onclosed: () => void } = $props();
+	}: { children: Snippet; onclosed?: () => void } = $props();
 
 	const renderer = getRenderer();
 

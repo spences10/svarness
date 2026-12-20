@@ -1,8 +1,8 @@
 import type { AppServices } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Conversation } from '@svarness/core';
-import { get_primitives, ticker } from '@svarness/ui';
 import { tab_state, tab_title } from '@svarness/presentation';
+import { get_primitives, ticker } from '@svarness/ui';
 import { getRenderer } from 'opentui-svelte';
 import type { MountedExtensions } from './extensions/index.ts';
 
@@ -19,7 +19,13 @@ export function app_tab_state(
 	);
 }
 
+/** Owned by a queued view, visible only while its panel is current. */
+export class ViewTab {
+	title = $state<string>();
+}
+
 type App = {
+	view?: ViewTab;
 	chat: Chat;
 	settings: Pick<
 		Settings,
@@ -49,8 +55,9 @@ export function sync_tab_title(app: () => App) {
 
 	$effect(() => {
 		if (!on) return;
-		const { chat, settings, services, mounted, busy } = app();
-		const state = app_tab_state(chat, mounted, busy);
+		const { chat, settings, services, mounted, busy, view } = app();
+		// A command awaiting its view is not background work.
+		const state = app_tab_state(chat, mounted, view ? '' : busy);
 
 		set(
 			tab_title({
@@ -58,7 +65,7 @@ export function sync_tab_title(app: () => App) {
 				tick,
 				reduced_motion: primitives.reduced_motion(),
 				spinner: settings.title_spinner,
-				name: services?.session_name?.() ?? '',
+				name: view?.title ?? services?.session_name?.() ?? '',
 				project: settings.project,
 			}),
 		);

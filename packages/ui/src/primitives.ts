@@ -1,3 +1,4 @@
+import type { ViewEdge } from '@svarness/domain/harness-api';
 import type { MarkdownNode } from '@svarness/markdown';
 import type {
 	CodeColors,
@@ -15,7 +16,7 @@ export const [block_theme, set_block_theme] =
 
 export { ticker } from './ticker.ts';
 
-export type Side = 'left' | 'right' | 'top' | 'bottom';
+export type Side = ViewEdge;
 
 export type BoxProps = {
 	flexDirection?: 'row' | 'column';

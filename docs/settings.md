@@ -144,7 +144,10 @@ question or another question waits for you, and `○` when idle
 ([packages/presentation/src/tab-title.ts](../packages/presentation/src/tab-title.ts)).
 The terminal sets it with OSC 0
 ([apps/terminal/src/tab-title.svelte.ts](../apps/terminal/src/tab-title.svelte.ts))
-and clears it on exit or when turned off.
+and clears it on exit or when turned off. An
+[interactive view](custom-extensions.md#interactive-views) can
+temporarily replace the session name in the tab. Keeping a view open
+does not spin the glyph while the model is idle.
 
 Sign-in and credentials: see providers; sandbox keys: see sandboxes.
 Built-in themes are defined in

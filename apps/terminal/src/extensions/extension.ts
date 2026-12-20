@@ -9,6 +9,7 @@ import type {
 import type { Theme } from '@svarness/presentation';
 import type { Component } from 'svelte';
 import * as v from 'valibot';
+import { ViewTab } from '../tab-title.svelte.ts';
 import Feed from './feed.svelte';
 import Prompt from './prompt.svelte';
 import View from './view.svelte';
@@ -31,6 +32,7 @@ export type PanelProps = {
 };
 
 export type ExtensionPanel = {
+	readonly view?: ViewTab;
 	readonly component: Component<PanelProps>;
 	readonly props: object;
 };
@@ -80,6 +82,7 @@ const prompt_spec = v.variant('kind', [
 				id: v.string(),
 				label: v.string(),
 				description: optional_text,
+				search: optional_text,
 			}),
 		),
 	}),
@@ -140,6 +143,17 @@ export async function show_view(
 		if (!v.is(view_spec, spec))
 			throw new Error('Invalid extension view.');
 
-		return extension_panel(View, { spec, answer, signal });
+		const view = new ViewTab();
+
+		return {
+			...extension_panel(View, {
+				spec,
+				answer,
+				signal,
+				tab: view,
+				prompt: prompt_user,
+			}),
+			view,
+		};
 	});
 }
