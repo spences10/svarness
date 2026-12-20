@@ -51,11 +51,12 @@ Regular prompts still go to your own conversation.
   `invite` to choose a shorter mention. The picker shows short IDs;
   delivery uses the complete saved session ID. An invite adds the room
   to the recipient's list without starting a turn.
-- `/room listen on` lets unaddressed teammates
+- By default, unaddressed teammates
   [read along](https://github.com/spences10/svarness/tree/main/extensions/collaboration#let-teammates-read-along)
   and flag impacts on their work. This can start paid turns. Use
   `/room responsibility` to describe each member’s work and
-  `/room listen off` to stop listening.
+  `/room listen off` to stop listening in that room. Use
+  `/room listen on` to resume.
 - `/room members` shows the roster. `@coordinator` addresses the
   session that created the room, not necessarily yours. `@all`
   notifies the other members. Use the [@ picker](mentions.md) to send

@@ -125,14 +125,13 @@ from another model return to that model automatically.
 
 ### Let teammates read along
 
-Listening is off until you enable it for a room. In chat, select the
-room and set each member’s area of work using the alias in
+Listening is on by default for new and existing rooms. In chat, select
+the room and set each member’s area of work using the alias in
 `/room members`. For example:
 
 ```text
 /room release
 /room responsibility @client Maintains the SDK and response decoder
-/room listen on
 /room @api Can we rename the response field?
 ```
 
@@ -153,8 +152,9 @@ when nothing appears in the room.
   0.3 skips the turn. Without a classifier, on error or after ten
   seconds, the member gets the listening turn instead.
 - Use `/room listen off` to stop new reads and discard pending checks.
-  This doesn’t stop turns already delivered. The [room store](src/store/listening.ts)
-  keeps the setting and responsibilities across restarts. Use
+  This doesn’t stop turns already delivered. Use `/room listen on` to
+  resume. The [room store](src/store/listening.ts) keeps the setting
+  and responsibilities across restarts. Use
   `/room responsibility` to edit a member’s description or clear it
   with a blank entry. Both controls are also in `/room list`.
 

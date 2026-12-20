@@ -60,8 +60,10 @@ test('read-along is per room; quiet posts, direct recipients and human notices n
 		request,
 		open,
 	} = team();
-	await send('before opting in');
-	first.listen(room.id, true);
+	expect(room.listening).toBe(true);
+	first.listen(room.id, false);
+	await send('while listening is off');
+	expect(first.waiting(agent.id)).toEqual([]);
 	first.responsibility(room.id, agent.id, 'Client SDK compatibility');
 	const other = first.create('other', lead);
 	first.invite(other.id, agent);
@@ -69,7 +71,8 @@ test('read-along is per room; quiet posts, direct recipients and human notices n
 		open()
 			.list(agent.id)
 			.map((r) => !!r.listening),
-	).toEqual([true, false]);
+	).toEqual([false, true]);
+	first.listen(room.id, true);
 	post_quiet(root, read(), 'quiet note');
 	await send('user notice', human.alias);
 	await send('everyone', 'all');
@@ -98,6 +101,7 @@ test('an unaddressed agent sees a teammate’s ask and flags a cross-task impact
 		remote,
 		open,
 	} = team();
+	first.listen(room.id, false);
 	first.responsibility(room.id, agent.id, 'Maintain SDK');
 	const assigned = await tools(root, 'room_assign').run(
 		{ room: room.id, owner: agent.id, task: 'Generate client types' },
@@ -167,7 +171,6 @@ test('a session can listen without a ping, see shared decisions and reported fil
 		signal,
 		request,
 	} = team();
-	first.listen(room.id, true);
 	first.responsibility(room.id, peer.id, 'Check the schema');
 	first.save_direct(lead.id, peer.id, 'private draft');
 	const task = await tools(root, 'room_assign').run(
@@ -220,7 +223,6 @@ test('a session can listen without a ping, see shared decisions and reported fil
 test('only a clear negative skips a listening turn; missing, uncertain and failed classification fall back to quiet-capable reads', async () => {
 	const { first, root, request, room, agent, send, peer, lead } =
 		team();
-	first.listen(room.id, true);
 	first.responsibility(room.id, agent.id, 'UI tests');
 	const classify = vi
 		.fn<ListenClassifier>()
@@ -266,7 +268,6 @@ test('an untagged session contributes to a human post without notifying the room
 		send,
 		signal,
 	} = team();
-	first.listen(room.id, true);
 	await send('Does this affect the client?');
 	const [post] = first.history(room.id);
 	vi.mocked(remote.deliver).mockClear();
@@ -291,7 +292,6 @@ test('an untagged session contributes to a human post without notifying the room
 
 test('a cancelled classifier leaves the read for the next connection and never calls a stopped agent', async () => {
 	const { first, root, request, room, agent, send, life } = team();
-	first.listen(room.id, true);
 	root.classify = () => new Promise(() => {});
 	await send('Does this affect your work?');
 	const pending = receive_pending(root);
@@ -315,7 +315,6 @@ test('a cancelled classifier leaves the read for the next connection and never c
 
 test('disabling a room or removing a listener while classification is pending cancels their read', async () => {
 	const { first, root, room, agent, send, request } = team();
-	first.listen(room.id, true);
 	for (const remove of [false, true]) {
 		const done = Promise.withResolvers<undefined>();
 		root.classify = () => done.promise;

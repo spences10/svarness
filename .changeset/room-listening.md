@@ -2,5 +2,5 @@
 '@svarness/collaboration': minor
 ---
 
-Enable `/room listen on` so untagged teammates can flag changes that
-affect their work. An optional classifier skips unrelated turns.
+Teammates listen by default, which can start paid turns. Use
+`/room listen off` to opt out per room.

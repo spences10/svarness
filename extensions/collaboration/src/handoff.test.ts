@@ -105,6 +105,27 @@ test('the same profile joins existing and new rooms once across restarts', () =>
 	);
 });
 
+test('the upgrade enables existing rooms once and never replays old messages', () => {
+	const { connect, dir, lead, room } = migration();
+	const first = connect();
+	first.close!();
+	const folder = join(dir.path, 'collaboration');
+	const file = readdirSync(folder).find(
+		(name) => name.startsWith('rooms-') && name.endsWith('.db'),
+	)!;
+	using db = new DatabaseSync(join(folder, file));
+	db.exec(
+		'DROP TRIGGER listen_on_create; DELETE FROM room_listening',
+	);
+	const upgraded = connect().host.store;
+	expect(upgraded.selection(lead.id).current?.listening).toBe(true);
+	expect(upgraded.waiting(lead.id)).toEqual([]);
+	upgraded.listen(room.id, false);
+	expect(
+		connect().host.store.selection(lead.id).current?.listening,
+	).toBeFalsy();
+});
+
 test('upgrading a room recognizes old passive replies without relabelling typed replies', () => {
 	const { connect, dir, lead, peer, room } = migration();
 	const first = connect();
@@ -171,6 +192,7 @@ test('a failed import rolls back and retry keeps the destination, order, masks a
 	const current = store.selection(lead.id).current!;
 	expect(current).toEqual({
 		...room,
+		listening: true,
 		members: [
 			...room.members,
 			expect.objectContaining({ kind: 'human' }),
@@ -273,7 +295,9 @@ test('the listener uses its own session classifier and only queues a turn for re
 		migration();
 	snapshot.deliveries = [];
 	const sender = connect().host;
-	sender.store.listen(room.id, true);
+	expect(sender.store.selection(lead.id).current?.listening).toBe(
+		true,
+	);
 	sender.store.responsibility(room.id, peer.id, 'API owner');
 	const enqueue = vi.fn();
 	const classify = vi

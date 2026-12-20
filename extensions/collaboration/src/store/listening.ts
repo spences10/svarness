@@ -1,7 +1,7 @@
 import type { SQLTagStore } from 'node:sqlite';
 import type { ListeningStore, RoomPost } from '../types.ts';
 
-export const listening_schema = `
+const listening_schema = `
 	CREATE TABLE IF NOT EXISTS room_listening (
 		room TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE
 	);
@@ -20,6 +20,23 @@ export const listening_schema = `
 		FOREIGN KEY(room, member) REFERENCES room_members(room, id) ON DELETE CASCADE
 	);
 `;
+
+// Backfill once, before installing the default for new and imported rooms.
+// Repeating the backfill on startup would undo /room listen off.
+export function init_listening(sql: SQLTagStore) {
+	sql.db.exec(listening_schema);
+	if (
+		sql.get`SELECT 1 FROM sqlite_schema WHERE type = 'trigger' AND name = 'listen_on_create'`
+	)
+		return;
+	sql.db.exec(`
+		INSERT OR IGNORE INTO room_listening (room) SELECT id FROM rooms;
+		CREATE TRIGGER listen_on_create AFTER INSERT ON rooms
+		BEGIN
+			INSERT INTO room_listening (room) VALUES (NEW.id);
+		END;
+	`);
+}
 
 // Snapshot listeners in the same transaction as the post. They aren't
 // recipients: a quiet read must not produce a delivery receipt or a reply.

@@ -11,7 +11,7 @@ import type {
 	RoomStore,
 } from '../types.ts';
 import { everyone, open_db, write } from './db.ts';
-import { listening_schema, listening_store } from './listening.ts';
+import { init_listening, listening_store } from './listening.ts';
 
 const schema = `
 	CREATE TABLE IF NOT EXISTS read_marks (
@@ -179,7 +179,7 @@ export function open_store(
 		write(db, () => {
 			db.exec(schema);
 			init_posts(db);
-			db.exec(listening_schema);
+			init_listening(sql);
 			import_snapshot(sql, snapshot, mask);
 			const missing = sql.all`SELECT id FROM rooms r WHERE NOT EXISTS
 					(SELECT 1 FROM room_members WHERE room = r.id AND kind = 'human')`;
@@ -267,6 +267,7 @@ export function open_store(
 						id: crypto.randomUUID(),
 						name,
 						coordinator: member.id,
+						listening: true,
 						members: [member],
 					};
 					insert_room(sql, room);

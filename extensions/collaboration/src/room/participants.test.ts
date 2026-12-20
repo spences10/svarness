@@ -60,7 +60,12 @@ test('a delegated answer reaches the coordinator once, without another user turn
 		signal,
 	);
 	const [question] = first.history(room.id);
-	expect(request).not.toHaveBeenCalled();
+	await receive_pending(root);
+	expect(request).toHaveBeenCalledOnce();
+	const [, listening] = request.mock.calls[0];
+	expect(listening.input()).toContain('Review the release');
+	listening.reply('(quiet)');
+	request.mockClear();
 	const ask = await reply.run(
 		{
 			post: question.id,
