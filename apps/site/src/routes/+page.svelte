@@ -132,7 +132,8 @@
 					JavaScript or TypeScript file you can edit and commit.
 				</p>
 				<p>
-					Extensions run with your permissions. Review the code, run <code>
+					Extensions run with your permissions. Review the code, run <code
+					>
 						/reload
 					</code>, then try <code>/review</code>.
 				</p>
@@ -202,7 +203,7 @@
 								hiddenUntilFound
 								class="px-4 pb-4 text-sm"
 							>
-								<pre class="whitespace-pre-wrap break-words"><code
+								<pre class="whitespace-pre-wrap wrap-break-word"><code
 										>{markdown.trim()}</code
 									></pre>
 							</Accordion.Content>
