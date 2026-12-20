@@ -189,6 +189,49 @@ test('leading members take precedence and file references stay in the message', 
 	expect(host.deliver).not.toHaveBeenCalled();
 });
 
+test('picking a short name after prose addresses the message without losing the draft', async () => {
+	const { first, room, peer, field, update, send, host } =
+		await workspace();
+	const alias = 'collaboration-session-context-transcripts';
+	const writer = { ...peer, id: 'transcripts', alias };
+	first.invite(room.id, writer);
+	host.peers = async () => [peer, writer];
+	update();
+	const complete = field().get_completions!;
+	const draft = 'sweet! @transc';
+	const choice = complete(draft, draft.length)!;
+	expect(choice).toMatchObject({
+		start: 0,
+		end: draft.length,
+		options: [
+			{ label: '@Transcripts', id: '@' + alias + ' sweet! ' },
+		],
+	});
+	const addressed = choice.options[0].id;
+	await field().on_input!(addressed);
+	expect(field().title).toContain('notify @Transcripts');
+	await send(addressed);
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		target: alias,
+		text: 'sweet!',
+	});
+	expect(
+		vi.mocked(host.deliver).mock.calls.map(([to]) => to.id),
+	).toEqual([writer.id]);
+	const middle = '👋 @pe check @src/index.ts';
+	const edit = complete(middle, '👋 @pe'.length)!;
+	expect(edit.options[0].id + middle.slice(edit.end)).toBe(
+		'@peer 👋 check @src/index.ts',
+	);
+	for (const text of [
+		'email me@peer',
+		'read @src/index.ts',
+		'@peer see @transc',
+		'see @"docs @pe',
+	])
+		expect(complete(text, text.length)).toBeUndefined();
+});
+
 test('a direct message is private to the pair, masked at rest and never shared or replayed', async () => {
 	const {
 		peer,

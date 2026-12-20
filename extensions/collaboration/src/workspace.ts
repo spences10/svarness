@@ -35,6 +35,23 @@ import { workspace_layout } from './workspace-layout.ts';
 
 const leading_address = /^\s*@(\S*)/;
 
+function member_query(text: string, caret: number) {
+	// Consume quoted paths as one reference, including spaces and @ signs.
+	for (const match of text.matchAll(
+		/(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"]*)/gu,
+	)) {
+		const end = match.index + match[0].length;
+		const at = end - match[1].length - 1;
+		if (caret <= at) return;
+		if (caret <= end && !match[1].startsWith('"'))
+			return {
+				at,
+				end,
+				prefix: text.slice(at + 1, caret).toLowerCase(),
+			};
+	}
+}
+
 type Page =
 	| { kind: 'channel'; member?: string }
 	| { kind: 'direct'; peer: RoomParticipant }
@@ -119,13 +136,23 @@ export class Workspace {
 	): ViewCompletions | undefined {
 		const { room, page, member, thread, host } = this;
 		if (!room || page.kind !== 'channel' || member || thread) return;
-		const match = leading_address.exec(text);
-		if (!match) return;
-		const end = match[0].length;
-		const start = end - match[1].length - 1;
-		if (caret <= start || caret > end) return;
-		const prefix = text.slice(start + 1, caret).toLowerCase();
-		const suffix = end === text.length ? ' ' : '';
+		const mention = member_query(text, caret);
+		if (!mention) return;
+		const { at, end, prefix } = mention;
+		const head = text.slice(0, at);
+		const inline = !!head.trim();
+		// Like chat, move a selected address to the front, never over another recipient.
+		if (inline && this.address(head).alias) return;
+		const start = inline ? 0 : at;
+		const body =
+			text[end] === ' ' && head.endsWith(' ')
+				? head.slice(0, -1)
+				: head;
+		const suffix = inline
+			? ' ' + body
+			: end === text.length
+				? ' '
+				: '';
 		const options: {
 			id: string;
 			label: string;

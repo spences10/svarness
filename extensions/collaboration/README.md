@@ -46,11 +46,13 @@ someone shares room history without sending a notification.
 - Enter posts quietly. Shift+Enter adds a line. Start with `@name`
   to notify one member or `@all` for everyone. Use ↑/↓ and Tab, Enter
   or a click to complete a name. Search by the short display name or
-  the full alias. Completion inserts the full address. Only the first
-  address routes a post.
-- Type `@` in the message body to pick a workspace file. For example,
+  the full alias. You can also start typing a message and then pick
+  a member. Completion puts their full address first and keeps your
+  text. Only a leading address notifies someone.
+- Type `@` and a path to pick a workspace file. For example,
   `@api review @src/index.ts` notifies api and shares the path, not
-  the file contents. At the start, matching member names take priority.
+  the file contents. Matching members take priority until you have
+  a recipient. Keep typing a path to narrow the search to files.
 - Up and Down recall your own messages for the current destination
   while the workspace is open. Rooms, member filters, replies and
   private messages keep separate drafts and histories. The composer
