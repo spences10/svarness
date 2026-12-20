@@ -1,9 +1,15 @@
-import { afterAll, beforeAll, expect, test } from 'vite-plus/test';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+	afterAll,
+	beforeAll,
+	expect,
+	test,
+	vi,
+} from 'vite-plus/test';
 import { git_probe, max_checked_paths } from './git-state.ts';
 import { destructive_reason } from './rules.ts';
 import {
@@ -189,6 +195,25 @@ test('an absolute path in the temp folder, outside the repository, may be delete
 	expect(
 		await destructive_reason(`rm -rf ${base}`, repo),
 	).toStartWith('rm deletes the repository');
+});
+
+test('inspection uses the requested checkout, not an inherited clean repository', async () => {
+	const dir = join(clean_repo, '.git');
+
+	try {
+		vi.stubEnv('GIT_DIR', dir);
+		vi.stubEnv('GIT_COMMON_DIR', dir);
+		vi.stubEnv('GIT_WORK_TREE', clean_repo);
+		vi.stubEnv('GIT_INDEX_FILE', join(dir, 'index'));
+		const probe = git_probe(repo);
+		expect(await probe.dirty()).toBe(true);
+		expect(await probe.states(['tracked.txt', 'dirty.txt'])).toEqual([
+			'clean',
+			'dirty',
+		]);
+	} finally {
+		vi.unstubAllEnvs();
+	}
 });
 
 test('hard resets and discards are not flagged when nothing is uncommitted', async () => {

@@ -1,5 +1,12 @@
 import { has_code } from '@svarness/core';
+import { process_env } from '@svarness/rules';
 import { spawn, type ChildProcessEventMap } from 'node:child_process';
+
+export function workspace_env(
+	set?: Readonly<Record<string, string>>,
+) {
+	return process_env(process.env, { base: 'workspace', set });
+}
 
 export function spawn_child(
 	command: string,

@@ -1,7 +1,9 @@
 import { Conversation } from '@svarness/core';
-import { readFile } from 'node:fs/promises';
+import { fixture_git as git } from '@svarness/eval-case/testing';
+import { temp_folder } from '@svarness/test-support';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { parse_launch, usage } from './args.ts';
 import { create_demo, tour } from './demo/index.ts';
 import { package_spec } from './extensions/package-spec.ts';
@@ -259,6 +261,21 @@ async function demo_chat() {
 
 	return { chat, read, welcome: demo.welcome };
 }
+
+test('demo setup commits only in its temporary checkout', async () => {
+	const other = temp_folder();
+	git(other, 'init', '-q');
+	await writeFile(join(other, 'pending'), 'not part of the demo');
+	vi.stubEnv('GIT_DIR', join(other, '.git'));
+	vi.stubEnv('GIT_WORK_TREE', other);
+	const demo = await create_demo().finally(() => vi.unstubAllEnvs());
+	onTestFinished(demo.cleanup);
+
+	expect(git(demo.cwd, 'ls-tree', '--name-only', 'HEAD')).toContain(
+		'greet.ts',
+	);
+	expect(git(other, 'status', '--porcelain')).toBe('?? pending');
+});
 
 test('demo recalls a turn, then edits a real file', async () => {
 	const { chat, read } = await demo_chat();

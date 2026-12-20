@@ -1,4 +1,7 @@
-import { create_workspace_tools } from '@svarness/local';
+import {
+	create_workspace_tools,
+	workspace_env,
+} from '@svarness/local';
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -29,11 +32,10 @@ function demo_git(cwd: string, ...args: string[]) {
 		],
 		{
 			cwd,
-			env: {
-				...process.env,
+			env: workspace_env({
 				GIT_CONFIG_GLOBAL: '/dev/null',
 				GIT_CONFIG_NOSYSTEM: '1',
-			},
+			}),
 		},
 	);
 }
