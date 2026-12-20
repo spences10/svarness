@@ -4,6 +4,7 @@
 	import { MarkdownDocument } from '@svarness/markdown';
 	import type { Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
+	import ClickRow from '@svarness/ui/click-row.svelte';
 	import Code from '@svarness/ui/code.svelte';
 	import Markdown from '@svarness/ui/markdown.svelte';
 	import {
@@ -48,11 +49,13 @@
 	function select(event: MouseEvent) {
 		if (event.button !== MouseButton.LEFT) return;
 		event.stopPropagation();
+
+		if (item.hidden_by !== undefined) return event.preventDefault();
 		focus(item.id);
 
-		if (node.type === 'button') {
+		if (item.press) {
 			event.preventDefault();
-			void interact(node.on_press);
+			void interact(item.press);
 		}
 	}
 
@@ -99,6 +102,22 @@
 		overflow="hidden"
 	>
 		{@render children()}
+	</Box>
+{:else if node.type === 'section'}
+	{@const section = node}
+	<Box {...layout} overflow="hidden">
+		<ClickRow {theme} open={section.open} brief>
+			{#snippet header(_shown, _toggle, marker)}
+				<box onMouseDown={select} {@attach reveal}>
+					<Text
+						fg={active ? theme.accent : theme.text}
+						bold={active}
+						content={(active ? '› ' : '  ') + marker + section.label}
+					/>
+				</box>
+			{/snippet}
+			{@render children()}
+		</ClickRow>
 	</Box>
 {:else if node.type === 'divider'}
 	<Box {...layout} border={['top']} borderColor={theme.border} />

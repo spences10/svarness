@@ -109,9 +109,14 @@
 
 	const controls = $derived(frame?.controls ?? []);
 
-	const current = $derived(
-		controls.find((item) => item.id === selected) ?? controls[0],
-	);
+	const current = $derived.by(() => {
+		const target =
+			selected === undefined
+				? undefined
+				: (frame?.collapsed.get(selected) ?? selected);
+
+		return controls.find((item) => item.id === target) ?? controls[0];
+	});
 
 	onMount(() => {
 		if (context.signal.aborted) return;
@@ -197,10 +202,10 @@
 				),
 			);
 		} else if (
-			current.node.type === 'button' &&
+			current.press &&
 			['return', 'kpenter', 'space'].includes(input.name)
 		) {
-			void interact(current.node.on_press);
+			void interact(current.press);
 		} else return;
 		event.preventDefault();
 	}
