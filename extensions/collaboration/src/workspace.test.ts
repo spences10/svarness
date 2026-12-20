@@ -6,6 +6,10 @@ import { store_fixture } from './store/fixture.ts';
 import { room_workspace, Workspace } from './workspace.ts';
 
 function flatten(node: ViewNode): ViewNode[] {
+	if (node.type === 'section')
+		return node.open
+			? [node, ...node.children.flatMap(flatten)]
+			: [node];
 	return 'children' in node ? node.children.flatMap(flatten) : [node];
 }
 
@@ -64,7 +68,7 @@ async function workspace(width = 100) {
 			.flatMap((n) =>
 				n.type === 'text' || n.type === 'markdown'
 					? n.content
-					: n.type === 'button'
+					: n.type === 'button' || n.type === 'section'
 						? n.label
 						: [],
 			)
@@ -73,6 +77,8 @@ async function workspace(width = 100) {
 	function click(id: string) {
 		const action = nodes().find((n) => n.id === id);
 
+		if (action?.type === 'section')
+			return action.on_toggle(!action.open);
 		if (action?.type !== 'button')
 			throw new Error('No button: ' + id);
 
@@ -433,6 +439,23 @@ test('an invitation cannot land in a different room while the filter is open', a
 	]);
 });
 
+test('folding the sidebar keeps rows for the closing animation without losing the selection or draft', async () => {
+	const { room, nodes, click, field, update } = await workspace();
+	const id = 'room:' + room.id;
+	await field().on_input!('draft');
+	await click('section:rooms');
+	update();
+	const header = nodes().find((node) => node.id === 'section:rooms');
+	if (header?.type !== 'section') throw new Error('No Rooms section');
+	expect(header.open).toBe(false);
+	const selected = expect.objectContaining({ id, selected: true });
+	expect(header.children.flatMap(flatten)).toContainEqual(selected);
+	expect(nodes().some((node) => node.id === id)).toBe(false);
+	await click('section:rooms');
+	expect(nodes()).toContainEqual(selected);
+	expect(field().value).toBe('draft');
+});
+
 test('mentions, inline replies and selection keep messages in chronological order', async () => {
 	const {
 		room,
@@ -479,8 +502,15 @@ test('mentions, inline replies and selection keep messages in chronological orde
 	expect(field().title).toContain('reply to @peer');
 	expect(field().get_completions!('@', 1)).toBeUndefined();
 	expect(content()).toContain('Cancel reply');
-	await click('details:' + initial.id);
+	const details = 'details:' + initial.id;
+	expect(nodes().find((node) => node.id === details)).toMatchObject({
+		type: 'section',
+		open: false,
+	});
+	await click(details);
 	expect(content()).toContain('[Room release · Passive]');
+	await click(details);
+	expect(content()).not.toContain('[Room release · Passive]');
 	key('escape');
 	expect(content().indexOf('Initial question?')).toBeLessThan(
 		content().indexOf('Follow-up'),
@@ -629,8 +659,15 @@ test('badges count incoming posts and direct messages separately without consumi
 	expect(badge('room:' + other.id)).toMatchObject({
 		label: expect.stringContaining('(1)'),
 	});
+	await click('section:rooms');
+	expect(badge('section:rooms')).toMatchObject({
+		label: expect.stringContaining('1 new'),
+	});
+	await click('section:rooms');
 	expect(badge('direct:' + peer.id)).toBeUndefined();
 	expect(badge('section:direct')).toMatchObject({
+		type: 'section',
+		open: false,
 		label: expect.stringContaining('1 new'),
 	});
 	await click('section:direct');

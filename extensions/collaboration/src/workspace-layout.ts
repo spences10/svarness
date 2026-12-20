@@ -27,56 +27,105 @@ function navigation(
 ): ViewNode {
 	const { rooms, room, page, self, live, collapsed } = state;
 	const items: ViewNode[] = [heading('  Collaboration')];
-	function section(id: string, name: string) {
-		const closed = collapsed.has(id);
-		items.push(
-			text(''),
-			button('section:' + id, (closed ? '▸ ' : '▾ ') + name, () => {
-				if (closed) collapsed.delete(id);
-				else collapsed.add(id);
-			}),
-		);
-		return !closed;
+	let room_unread = 0;
+	let direct_unread = 0;
+	for (const [id, badge] of state.unread) {
+		if (id.startsWith('room:')) room_unread += badge.count;
+		if (id.startsWith('direct:')) direct_unread += badge.count;
 	}
+
+	// Leave space for the scrollbar and the host's focus and disclosure markers.
+	const label_width = width - 5;
+	function section(
+		id: string,
+		title: string,
+		summary: string,
+		unread = 0,
+	) {
+		const open = !collapsed.has(id);
+		const children: ViewNode[] = [];
+		const hint = title + ' · ' + summary;
+		let label = open || hint.length > label_width ? title : hint;
+		if (unread) {
+			const badge = ' · ' + unread + ' new';
+			label = fit(title, label_width - badge.length) + badge;
+		}
+		items.push(text(''), {
+			type: 'section',
+			id: 'section:' + id,
+			label,
+			open,
+			on_toggle(next) {
+				if (next) collapsed.delete(id);
+				else collapsed.add(id);
+			},
+			children,
+		});
+		return children;
+	}
+
 	function choice(
 		id: string,
 		name: string,
-		selected: boolean,
 		press: ViewAction,
+		detail?: string,
 		suffix = '',
-	) {
+	): ViewNode {
 		const unseen = state.unread.get(id)?.count;
-		if (unseen) suffix += `  (${unseen})`;
-		items.push(
-			button(
-				id,
-				fit(name, width - suffix.length - 4) + suffix,
-				press,
-				selected,
-			),
-		);
+		const badge = unseen ? ' (' + unseen + ')' : '';
+		const indent = 4;
+		const space = width - indent - 3;
+		const available = space - badge.length;
+		const value = fit(name, available - suffix.length) + suffix;
+		const label = fit(value, available) + badge;
+		const lines = [button(id, label, press, !!detail)];
+		if (detail)
+			lines.push(text('    ' + fit(detail, space - 2), 'muted'));
+		return {
+			type: 'row',
+			id: 'row:' + id,
+			children: [
+				{
+					...text(detail ? '  │\n  │' : '', 'accent'),
+					width: indent,
+				},
+				{ type: 'column', grow: 1, width: 0, children: lines },
+			],
+		};
 	}
-	if (section('rooms', 'Rooms')) {
-		const names = Map.groupBy(rooms, (r) => r.name);
-		for (const item of rooms) {
-			const duplicate = names.get(item.name)!.length > 1;
+
+	const channels = section(
+		'rooms',
+		'Rooms',
+		'Shared posts',
+		room_unread,
+	);
+	const room_names = Map.groupBy(rooms, (r) => r.name);
+	for (const item of rooms) {
+		const duplicate = room_names.get(item.name)!.length > 1;
+		const selected =
+			item.id === room?.id && page.kind !== 'direct' && !state.member;
+		const count = item.members.length;
+		channels.push(
 			choice(
 				'room:' + item.id,
 				'# ' + item.name,
-				item.id === room?.id &&
-					page.kind !== 'direct' &&
-					!state.member,
 				() => state.select(item.id),
+				selected
+					? count + (count === 1 ? ' member' : ' members')
+					: undefined,
 				duplicate ? ' · ' + compact_id(item.id) : '',
-			);
-		}
-		items.push(
-			button('new', '+ New room', () =>
-				state.dialog({ kind: 'create' }),
 			),
 		);
 	}
-	if (room && section('members', 'Members')) {
+	channels.push(
+		choice('new', '+ New room', () =>
+			state.dialog({ kind: 'create' }),
+		),
+	);
+
+	if (room) {
+		const roster = section('members', 'Members', 'Filter posts');
 		for (const { id, alias, presence, agent_status } of members) {
 			const dot =
 				presence === 'online'
@@ -90,52 +139,59 @@ function navigation(
 					: agent_status
 						? ' · ' + agent_status
 						: '';
-			choice(
-				'member:' + id,
-				`${dot} ${state.names.get(id) ?? alias}`,
-				state.member?.id === id,
-				() => state.go({ kind: 'channel', member: id }),
-				suffix,
+			roster.push(
+				choice(
+					'member:' + id,
+					dot + ' ' + (state.names.get(id) ?? alias),
+					() => state.go({ kind: 'channel', member: id }),
+					state.member?.id === id
+						? 'Posts in #' + room.name
+						: undefined,
+					suffix,
+				),
 			);
 		}
-		items.push(
-			button('invite', '+ Invite', () =>
+		roster.push(
+			choice('invite', '+ Invite', () =>
 				state.dialog({ kind: 'invite', room }),
 			),
 		);
 	}
+
 	const peers = [...(live?.values() ?? [])].filter(
 		(peer) => peer.id !== self,
 	);
-	let unread = 0;
-	for (const [id, badge] of state.unread)
-		if (id.startsWith('direct:')) unread += badge.count;
-	const direct =
-		'Direct messages (' +
-		peers.length +
-		')' +
-		(unread ? ' · ' + unread + ' new' : '');
-	if (section('direct', direct)) {
-		const name_of = (peer: RoomParticipant) =>
-			state.names.get(peer.id) ??
-			display_name(peer_name(state, peer));
-		const names = Map.groupBy(peers, name_of);
-		for (const peer of peers) {
-			const name = name_of(peer);
-			const duplicate = names.get(name)!.length > 1;
+	const direct = section(
+		'direct',
+		'Direct messages',
+		live ? peers.length + ' live' : 'Finding…',
+		direct_unread,
+	);
+	const name_of = (peer: RoomParticipant) =>
+		state.names.get(peer.id) ?? display_name(peer_name(state, peer));
+	const names = Map.groupBy(peers, name_of);
+	for (const peer of peers) {
+		const name = name_of(peer);
+		const duplicate = names.get(name)!.length > 1;
+		direct.push(
 			choice(
 				'direct:' + peer.id,
 				'● ' + name,
-				page.kind === 'direct' && page.peer.id === peer.id,
 				() => state.go({ kind: 'direct', peer }),
+				page.kind === 'direct' && page.peer.id === peer.id
+					? 'Private · ' + peer.kind
+					: undefined,
 				duplicate ? ' · ' + compact_id(peer.id) : '',
-			);
-		}
-		if (!peers.length)
-			items.push(
-				text(live ? '  No live peers' : '  Finding peers…', 'muted'),
-			);
+			),
+		);
 	}
+	if (!peers.length)
+		direct.push(
+			text(
+				live ? '      No live peers' : '      Finding peers…',
+				'muted',
+			),
+		);
 	return {
 		type: 'scroll',
 		id: 'rooms',
@@ -260,15 +316,16 @@ function header(
 		]
 			.filter(Boolean)
 			.join(' · ');
-		result.push(
-			button(
-				'identity',
-				state.show_identity ? '▾ ' + details : '▸ Details',
-				() => {
-					state.show_identity = !state.show_identity;
-				},
-			),
-		);
+		result.push({
+			type: 'section',
+			id: 'identity',
+			label: 'Details',
+			open: state.show_identity,
+			on_toggle(open) {
+				state.show_identity = open;
+			},
+			children: [text(details, 'muted')],
+		});
 	} else if (channel?.plan.items.size && page.kind === 'channel') {
 		const tasks = Map.groupBy(
 			channel.tasks.values(),

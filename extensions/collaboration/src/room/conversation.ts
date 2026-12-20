@@ -157,22 +157,19 @@ function reply_label(
 	return grouped ? '↩' : '↩ Reply';
 }
 
-function thread_details(state: Workspace, entry: Entry): ViewNode[] {
+function thread_details(state: Workspace, entry: Entry): ViewNode {
 	const { post } = entry;
-	return [
-		button(
-			'details:' + post.id,
-			(state.show_thread ? '▾ ' : '▸ ') +
-				'Thread · @' +
-				post.author +
-				' · ' +
-				compact_id(post.sender),
-			() => {
-				state.show_thread = !state.show_thread;
-			},
-		),
-		...(state.show_thread ? [text(entry.detail, 'muted')] : []),
-	];
+	return {
+		type: 'section',
+		id: 'details:' + post.id,
+		label:
+			'Thread · @' + post.author + ' · ' + compact_id(post.sender),
+		open: state.show_thread,
+		on_toggle(open) {
+			state.show_thread = open;
+		},
+		children: [text(entry.detail, 'muted')],
+	};
 }
 
 export function conversation(
@@ -258,7 +255,7 @@ export function conversation(
 			);
 		} else body.push(message(post.text, mention));
 		if (open) body.push(text('Open question', 'warning'));
-		if (selected) body.push(...thread_details(state, entry));
+		if (selected) body.push(thread_details(state, entry));
 		if (previous && !grouped)
 			rows.push({ ...text(''), id: 'gap:' + post.id });
 		const tone =
