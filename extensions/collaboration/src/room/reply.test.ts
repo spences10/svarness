@@ -130,6 +130,52 @@ test('a human writes through either session and addressed replies notify the ter
 	expect(first.unread(peer.id).get('room:' + room.id)?.count).toBe(1);
 });
 
+test('only the invited respondent returns an answer, and shared context stays in the originating room', async () => {
+	const { first, open, room, lead, peer, agent } = store_fixture();
+	const { host } = room_fixture();
+	first.invite(room.id, peer);
+	first.invite(room.id, agent);
+	const before = first.post(
+		room.id,
+		lead.id,
+		'all',
+		'Earlier update',
+		[],
+	);
+	const request = first.post(
+		room.id,
+		lead.id,
+		peer.alias,
+		'Check the plan',
+		[peer.id],
+		{ role: 'assistant', reply_to: before.id },
+	);
+	const other = first.create('other', lead);
+	first.post(other.id, lead.id, 'all', 'Other room text', []);
+	const responder = open();
+	const tools = (self: typeof peer) =>
+		plan_tools({ ...host, self: () => self, store: responder });
+	const respond = (self: typeof peer) =>
+		tools(self)
+			.find((t) => t.name === 'room_reply')!
+			.run({ post: request.id, text: 'Checked' }, signal);
+	await respond(agent);
+	expect(first.pending(lead.id)).toEqual([]);
+	const result = await respond(peer);
+	expect(result.is_error).toBeFalsy();
+	const [answer] = first.pending(lead.id);
+	expect(answer).toMatchObject({
+		reply_to: request.id,
+		sender: peer.id,
+	});
+	const plan = await tools(lead)
+		.find((t) => t.name === 'room_plan')!
+		.run({ room: room.id }, signal);
+	expect(plan.text).toContain('Checked');
+	expect(plan.text).not.toContain('Other room text');
+	expect(first.pending(lead.id)).toEqual([answer]);
+});
+
 test('teammates can read shared context and a nested thread without switching rooms or draining mail', async () => {
 	const { first, open, room, lead, peer } = store_fixture();
 	const { host } = room_fixture();

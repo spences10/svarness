@@ -6,11 +6,7 @@ import type {
 	ViewCompletions,
 	ViewContext,
 } from 'svarness';
-import {
-	post_quiet,
-	watch_directory,
-	type Directory,
-} from './channel.ts';
+import { watch_directory, type Directory } from './channel.ts';
 import { error_text, send_room } from './delivery.ts';
 import { room_sender } from './identity.ts';
 import {
@@ -91,6 +87,14 @@ export class Workspace {
 	constructor(host: RoomHost) {
 		this.host = host;
 		this.self = host.self().id;
+	}
+
+	get coordinator_alias() {
+		const room = this.room;
+		return (
+			room?.members.find((m) => m.id === room.coordinator)?.alias ??
+			this.host.coordinator
+		);
 	}
 
 	get member() {
@@ -454,16 +458,14 @@ export class Workspace {
 					throw new Error(
 						'Choose a current member and enter a message.',
 					);
-				notice = alias
-					? await send_room(
-							host,
-							room,
-							{ alias },
-							body,
-							view.signal,
-							{ reply_to: this.thread },
-						)
-					: post_quiet(host, room, body);
+				notice = await send_room(
+					host,
+					room,
+					{ alias: alias ?? this.coordinator_alias },
+					body,
+					view.signal,
+					{ reply_to: this.thread },
+				);
 			} else return;
 
 			const history = this.history.get(id) ?? [];

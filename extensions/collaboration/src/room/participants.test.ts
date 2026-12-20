@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vite-plus/test';
 import { receive_pending, send_room } from '../delivery.ts';
-import { participant_tools } from '../plan/tools.ts';
+import { participant_tools, plan_tools } from '../plan/tools.ts';
 import { store_fixture } from '../store/fixture.ts';
 import type { RoomHost } from '../types.ts';
 import { room_fixture } from './fixture.ts';
@@ -42,6 +42,70 @@ function participants() {
 			.run(args, signal);
 	return { ...db, worker, root, request, run, signal, life, room };
 }
+
+test('a delegated answer reaches the coordinator once, without another user turn or a reply loop', async () => {
+	const { first, room, lead, agent, root, request, signal, open } =
+		participants();
+	first.invite(room.id, agent);
+	first.save_direct(lead.id, agent.id, 'private note');
+	const current = first.selection(lead.id).current!;
+	const reply = plan_tools(root).find(
+		(tool) => tool.name === 'room_reply',
+	)!;
+	await send_room(
+		root,
+		current,
+		{ alias: lead.alias },
+		'Review the release',
+		signal,
+	);
+	const [question] = first.history(room.id);
+	expect(request).not.toHaveBeenCalled();
+	const ask = await reply.run(
+		{
+			post: question.id,
+			text: 'Check compatibility',
+			notify: agent.id,
+		},
+		signal,
+	);
+	expect(ask.is_error).toBeFalsy();
+	const [, turn] = request.mock.calls[0];
+	first.post(
+		room.id,
+		lead.id,
+		'all',
+		'New release notes available',
+		[],
+	);
+	const input = turn.input();
+	expect(input).toContain('New release notes available');
+	expect(input).toContain('Review the release');
+	expect(input).toContain('Check compatibility');
+	expect(input).not.toContain('private note');
+	turn.receipt('steer');
+	turn.reply('No breaking changes');
+	const receiver = { ...root, store: open() };
+	await Promise.all([
+		receive_pending(root),
+		receive_pending(receiver),
+	]);
+	expect(root.deliver).toHaveBeenCalledTimes(2);
+	const [recipient, result] = vi.mocked(root.deliver).mock.calls[1];
+	expect(recipient.id).toBe(lead.id);
+	expect(result).toContain('No breaking changes');
+	expect(result).toContain('Check compatibility');
+	expect(result).toContain('returned answer');
+	const answer = first.history(room.id).at(-1)!;
+	await reply.run(
+		{ post: answer.id, text: 'Ready to release' },
+		signal,
+	);
+	await receive_pending(root);
+	expect(request).toHaveBeenCalledTimes(1);
+	expect(first.pending(lead.id)).toEqual([]);
+	expect(first.history(room.id)).toHaveLength(5);
+});
 
 test('only an invited child can read or reply; its research worker needs its own invitation', async () => {
 	const { first, room, lead, agent, worker, root, run, request } =

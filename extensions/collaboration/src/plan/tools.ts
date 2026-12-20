@@ -2,6 +2,11 @@ import type { ExtensionTool, ExtensionToolArguments } from 'svarness';
 import { error_text, publish_plan, send_room } from '../delivery.ts';
 import { recruitment_definitions } from '../recruitment.ts';
 import { report_fields, shared_report } from '../report.ts';
+import {
+	discussion,
+	room_members,
+	share_answer,
+} from '../room/discussion.ts';
 import { threads } from '../room/feed.ts';
 import {
 	field,
@@ -35,16 +40,19 @@ function inspect_plan(
 ) {
 	const posts = host.store.history(room.id);
 	const { items, review } = room_plan(posts);
+	const caller = host.self().id;
 	const info = {
 		room: room.id,
 		name: room.name,
-		caller: host.self().id,
+		caller,
+		context: discussion(
+			posts,
+			host.store.room_outcomes(room.id),
+			caller,
+		),
 		coordinator: room.coordinator,
-		members: room.members.map(({ id, alias, kind }) => ({
-			id,
-			alias,
-			kind,
-		})),
+		listening: !!room.listening,
+		members: room_members(room),
 	};
 
 	if (item !== undefined) {
@@ -336,7 +344,7 @@ const plan_definitions: RoomToolDefinition[] = [
 	{
 		name: 'room_plan',
 		description:
-			'List your rooms, or supply a room ID for its shared plan, owners, dependencies and changes requiring review. Add an item ID for history and proposals. On your own task, optionally pass the returned activity_ref to agent_spawn to share only worker start and outcome in this thread.',
+			'List your rooms, or supply a room ID for recent discussion, its shared plan, owners, dependencies and changes requiring review. Add an item ID for history and proposals. On your own task, optionally pass the returned activity_ref to agent_spawn to share only worker start and outcome in this thread.',
 		parameters: room_plan_parameters,
 		checked: true,
 		run: read_room_plan,
@@ -352,7 +360,7 @@ const plan_definitions: RoomToolDefinition[] = [
 	{
 		name: 'room_report',
 		description:
-			'Share a consolidated report for your assigned task. Passive unless notify specifies a member to wake. A verified report clears review. Do not copy private worker messages.',
+			'Share a consolidated report for your assigned task. Blocked, handoff and verified reports return to the assigner. Progress is quiet unless sharing files with listeners. Set notify to direct a report to a specific member. A verified report clears review. Do not copy private worker messages.',
 		parameters: room_report_parameters,
 		checked: true,
 		run: report_task,
@@ -398,7 +406,7 @@ const plan_definitions: RoomToolDefinition[] = [
 	room_tool({
 		name: 'room_reply',
 		description:
-			'Reply in a shared thread. Visible to all members. Passive unless notify names a member. Attach a create_view result by its exact name with view. A room-addressed agent’s final answer already includes its views.',
+			'Reply in a shared thread. Visible to all members. An answer to a teammate’s directed request returns to them automatically. Set notify to request input from a member. Attach a create_view result by its exact name with view. A room-addressed agent’s final answer already includes its views.',
 		parameters: {
 			type: 'object',
 			properties: {
@@ -455,13 +463,12 @@ const plan_definitions: RoomToolDefinition[] = [
 					options,
 				);
 			}
-			const reply = host.store.post(
-				parent.room,
+			const reply = share_answer(
+				host,
+				parent,
 				session,
-				host.everyone,
 				args.text.trim(),
-				[],
-				options,
+				parts,
 			);
 			return {
 				room: parent.room,

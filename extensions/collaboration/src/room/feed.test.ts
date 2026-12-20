@@ -152,7 +152,9 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 	expect(store.post).toHaveBeenCalledTimes(3);
 	expect(store.pending).not.toHaveBeenCalled();
 	expect(store.claim).not.toHaveBeenCalled();
-	expect(host.deliver).toHaveBeenCalledTimes(2);
+	expect(
+		vi.mocked(host.deliver).mock.calls.map(([member]) => member.id),
+	).toEqual([api.id, client.id, room.coordinator]);
 });
 
 test('removal and a reused alias do not transfer work or delivery to the replacement', () => {

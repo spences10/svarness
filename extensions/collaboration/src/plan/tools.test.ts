@@ -105,7 +105,7 @@ test('inspection follows the saved decision, not a proposal, without selecting t
 	await expect(read.run({}, signal)).rejects.toThrow();
 });
 
-test('assignment uses the saved member and plan delivery; reports stay quiet unless addressed', async () => {
+test('progress is quiet, results return to the assigner and explicit handoffs go only to the named member', async () => {
 	const { tools, store, room, host, posts } = plan_fixture();
 	const [, assign] = tools('lead');
 	const [read, , report] = tools('api');
@@ -146,12 +146,21 @@ test('assignment uses the saved member and plan delivery; reports stay quiet unl
 		summary: 'Identity checked',
 	};
 	expect((await report.run(update, signal)).is_error).toBe(true);
+	const progress = await run(report, {
+		...update,
+		status: 'progress',
+	});
+	expect(host.deliver).toHaveBeenCalledTimes(1);
+	update.version = progress.version;
 	const accepted = await report.run(
 		{ ...update, evidence: 'Contract test passed' },
 		signal,
 	);
 	expect(accepted.is_error).toBeFalsy();
-	expect(host.deliver).toHaveBeenCalledTimes(1);
+	expect(host.deliver).toHaveBeenCalledTimes(2);
+	expect(vi.mocked(host.deliver).mock.calls.at(-1)?.[0].id).toBe(
+		'lead',
+	);
 	expect(plan_rows(room, posts)[0].label).toBe(
 		'verified · @api · Verify identity',
 	);
@@ -168,7 +177,7 @@ test('assignment uses the saved member and plan delivery; reports stay quiet unl
 		signal,
 	);
 	expect(directed.is_error).toBeFalsy();
-	expect(host.deliver).toHaveBeenCalledTimes(2);
+	expect(host.deliver).toHaveBeenCalledTimes(3);
 	expect(store.post).toHaveBeenLastCalledWith(
 		room.id,
 		'api',

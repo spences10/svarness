@@ -3,6 +3,7 @@ import type { CommandReport } from 'svarness';
 import { room_activity, type TaskActivity } from '../activity.ts';
 import { alias_base } from '../identity.ts';
 import { shared_report_detail } from '../report.ts';
+import { everyone } from '../store/db.ts';
 import type {
 	ChannelOutcome,
 	RoomMember,
@@ -16,7 +17,9 @@ export const compact_id = (id: string) => id.slice(0, 8);
 const post_target = (post: RoomPost) =>
 	post.metadata
 		? 'Plan · ' + (post.metadata.report ?? post.metadata.kind)
-		: '@' + post.target;
+		: post.reply_to && post.target === everyone
+			? 'Reply'
+			: '@' + post.target;
 
 export function post_text(
 	room: RoomRecord,
@@ -296,7 +299,10 @@ export function channel_label(
 		post.reply_to && !post.metadata && 'Reply',
 		post.metadata && post_target(post),
 		delivery,
-		!post.metadata && results.length > 0 && post_target(post),
+		!post.metadata &&
+			results.length > 0 &&
+			!(post.reply_to && post.target === everyone) &&
+			post_target(post),
 		preview(post),
 	]
 		.filter(Boolean)

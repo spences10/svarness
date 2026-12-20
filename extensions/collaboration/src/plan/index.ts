@@ -111,11 +111,18 @@ export function plan_recipients(
 	change: PlanChange,
 	sender: string,
 ) {
-	if (change.report)
-		return new Set(change.notify ? [change.notify] : []);
-
+	const previous = change.item ? items.get(change.item) : undefined;
 	const recipients = new Set<string>();
-	const previous = change.item && items.get(change.item);
+	if (change.report) {
+		if (change.notify) recipients.add(change.notify);
+		else if (
+			change.report !== 'progress' &&
+			previous &&
+			previous.latest.sender !== sender
+		)
+			recipients.add(previous.latest.sender);
+		return recipients;
+	}
 
 	if (change.owner) recipients.add(change.owner);
 
