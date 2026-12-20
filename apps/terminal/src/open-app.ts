@@ -37,7 +37,7 @@ import {
 import type { ModelAccess } from '@svarness/model';
 import { open_settings } from '@svarness/settings';
 import { database_location, open_database } from '@svarness/sqlite';
-import { render } from 'opentui-svelte';
+import { render, type RenderOptions } from 'opentui-svelte';
 import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
 import {
@@ -72,11 +72,22 @@ export async function draw_cover(
 	return { unmount: () => drawn.unmount() };
 }
 
-const terminal_options = {
+export const terminal_options = {
 	useKittyKeyboard: { events: true },
 	kittyImageTransport: 'zlib',
 	exitOnCtrlC: false,
-} as const;
+	// Keep OpenTUI's exit signals except SIGPIPE: a peer disconnecting
+	// before we answer a socket request shouldn't close the terminal.
+	exitSignals: [
+		'SIGINT',
+		'SIGTERM',
+		'SIGQUIT',
+		'SIGABRT',
+		'SIGHUP',
+		'SIGBREAK',
+		'SIGBUS',
+	],
+} satisfies RenderOptions<AppProps>['renderer'];
 
 export type OpenInput = {
 	cwd: string;
