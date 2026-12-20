@@ -9,6 +9,7 @@ import { post_text } from './room/view.ts';
 import type {
 	PlanChange,
 	PlanEdit,
+	ReplyParts,
 	RoomHost,
 	RoomMember,
 	RoomPost,
@@ -60,7 +61,7 @@ function room_notice(
 }
 
 const reply_hint = (id: string) =>
-	`Shared room message. Use room_history or room_reply with post ${id} to read or reply in this thread. session_send is private.`;
+	`Shared room message. Use room_history or room_reply with post ${id} to read or reply in this thread. To share a generated view, call create_view first, then supply its name in room_reply.view. session_send is private.`;
 
 function shared_notice(room: RoomRecord, post: RoomPost) {
 	return 'Room post ' + post.id + '\n' + post_text(room, post);
@@ -109,12 +110,12 @@ function request_reply(
 		input() {
 			if (!current()) return;
 			return [
-				'Shared room request. Your final answer will be posted in this thread under your own name. Share only your answer, not private messages or worker conversations. Wait for any delegated research and summarize it yourself.',
+				'Shared room request. Your final answer will be posted in this thread under your own name. Share only your answer, not private messages or worker conversations. Wait for any delegated research and summarize it yourself. Views you create with create_view in this answer are displayed in the room, including their data. Use only shareable data.',
 				`Room ${post.room} · post ${post.id}. Use room_history for context. Use room_reply only for a separate reply or to notify another member.`,
 				text,
 			].join('\n');
 		},
-		reply(answer) {
+		reply(answer, parts) {
 			if (!current()) return;
 			// An explicit reply or task report has already answered this request.
 			if (
@@ -124,6 +125,7 @@ function request_reply(
 			)
 				return;
 			store.post(post.room, id, host.everyone, answer.trim(), [], {
+				parts,
 				reply_to: post.id,
 			});
 		},
@@ -225,6 +227,7 @@ export async function send_room(
 	body: string,
 	signal: AbortSignal,
 	reply_to?: string,
+	parts?: ReplyParts,
 ) {
 	if (!body) return `Use /room @${address.alias} <message>.`;
 	if (
@@ -233,7 +236,15 @@ export async function send_room(
 	)
 		return `No @${address.alias} in ${room.name}. Use /room members.`;
 	return (
-		await publish_room(host, room, address, body, signal, reply_to)
+		await publish_room(
+			host,
+			room,
+			address,
+			body,
+			signal,
+			reply_to,
+			parts,
+		)
 	).delivery;
 }
 
@@ -246,6 +257,7 @@ async function publish_room(
 	body: string,
 	signal: AbortSignal,
 	reply_to?: string,
+	parts?: ReplyParts,
 ) {
 	const plan = 'change' in address ? address : undefined;
 
@@ -287,7 +299,7 @@ async function publish_room(
 		alias,
 		body,
 		recipients.map((member) => member.id),
-		{ reply_to, online, update: plan },
+		{ reply_to, online, update: plan, parts },
 	);
 
 	const results = await Promise.all(

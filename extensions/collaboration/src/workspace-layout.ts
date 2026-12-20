@@ -298,6 +298,29 @@ function header(
 
 export function workspace_layout(state: Workspace): ViewNode {
 	const { room, page, view, narrow } = state;
+	const preview =
+		state.preview &&
+		state.channel?.entries.find(
+			(entry) => entry.post.id === state.preview,
+		)?.post.parts;
+	if (preview)
+		return {
+			type: 'column',
+			id: 'full-screen',
+			height: '100%',
+			children: [
+				button('back', '← Back · Esc', () => {
+					state.back();
+				}),
+				{
+					type: 'scroll',
+					id: 'preview',
+					grow: 1,
+					height: 0,
+					children: preview,
+				},
+			],
+		};
 	const sidebar = narrow
 		? view.width
 		: Math.min(32, Math.floor(view.width / 3));

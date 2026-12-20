@@ -7,6 +7,7 @@ import { everyone, write } from './store/db.ts';
 import type {
 	ChannelOutcome,
 	ChannelPost,
+	ReplyParts,
 	RoomPost,
 	RoomStore,
 } from './types.ts';
@@ -25,6 +26,10 @@ export function init_posts(db: DatabaseSync) {
 			plan_json TEXT
 		);
 		CREATE INDEX IF NOT EXISTS room_posts_by_room ON room_posts(room);
+		CREATE TABLE IF NOT EXISTS room_post_parts (
+			post TEXT PRIMARY KEY REFERENCES room_posts(id) ON DELETE CASCADE,
+			parts_json TEXT NOT NULL
+		);
 		CREATE TABLE IF NOT EXISTS room_deliveries (
 			post TEXT NOT NULL REFERENCES room_posts(id) ON DELETE CASCADE,
 			recipient TEXT NOT NULL,
@@ -43,15 +48,59 @@ export function init_posts(db: DatabaseSync) {
 	`);
 }
 
-type PostRow = Omit<RoomPost, 'reply_to' | 'metadata'> & {
+// Keep the text fallback in room_posts. Only the room renderer loads the
+// snapshots; notifications, plans and model history do not need pixel data.
+function encode_parts(
+	parts: ReplyParts,
+	mask: (text: string) => string,
+) {
+	const saved = parts.map((part) => {
+		if (part.type === 'markdown')
+			return { type: part.type, content: mask(part.content) };
+		const { type, name, template, data, error } = part;
+		return {
+			type,
+			name: mask(name),
+			template: mask(template),
+			data,
+			error: error && mask(error),
+		};
+	});
+	return mask(JSON.stringify(saved));
+}
+
+function decode_parts(json: string): ReplyParts | undefined {
+	try {
+		const parts: ReplyParts = JSON.parse(json);
+		if (
+			Array.isArray(parts) &&
+			parts.every((part) =>
+				part.type === 'markdown'
+					? typeof part.content === 'string'
+					: part.type === 'view' &&
+						typeof part.name === 'string' &&
+						typeof part.template === 'string' &&
+						'data' in part,
+			)
+		)
+			return parts;
+	} catch {
+		// Fall back to the saved text if the snapshot cannot be read.
+	}
+}
+
+type PostRow = Omit<RoomPost, 'reply_to' | 'metadata' | 'parts'> & {
+	parts_json?: string | null;
 	reply_to: string | null;
 	plan_json: string | null;
 };
 
 function read_post(row: Record<string, SQLOutputValue>): RoomPost {
-	const { reply_to, plan_json, ...post } = row as PostRow;
+	const { reply_to, plan_json, parts_json, ...post } = row as PostRow;
+	const parts = parts_json && decode_parts(parts_json);
 	return {
 		...post,
+		...(parts && { parts }),
 		...(reply_to && { reply_to }),
 		...(plan_json && { metadata: JSON.parse(plan_json) }),
 	};
@@ -135,6 +184,10 @@ function post_writer(
 				},
 				mask,
 			);
+			if (options.parts?.length) {
+				const json = encode_parts(options.parts, mask);
+				sql.run`INSERT INTO room_post_parts (post, parts_json) VALUES (${row.id}, ${json})`;
+			}
 			for (const id of ids) {
 				const state = online?.has(id) ? 'claimed' : 'pending';
 				sql.run`INSERT INTO room_deliveries (post, recipient, state)
@@ -163,7 +216,11 @@ export function open_posts(
 ): Posts {
 	return {
 		post: post_writer(sql, mask),
-		history(room) {
+		history(room, options) {
+			if (options?.structured)
+				return sql.all`SELECT p.*, r.parts_json FROM room_posts p
+					LEFT JOIN room_post_parts r ON r.post = p.id
+					WHERE p.room = ${room} ORDER BY p.rowid`.map(read_post);
 			return sql.all`SELECT * FROM room_posts WHERE room = ${room} ORDER BY rowid`.map(
 				read_post,
 			);

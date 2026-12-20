@@ -243,7 +243,20 @@ export function conversation(
 					? post.target
 					: (names.get(results[0].recipient) ?? post.target);
 		}
-		body.push(message(post.text, mention));
+		if (post.parts?.length) {
+			for (const part of post.parts) {
+				if (part.type === 'markdown')
+					body.push(message(part.content, mention));
+				else body.push(part);
+				mention = undefined;
+			}
+			body.push(
+				button('expand:' + post.id, 'Full screen', () => {
+					state.preview = post.id;
+					state.view.focus('preview');
+				}),
+			);
+		} else body.push(message(post.text, mention));
 		if (open) body.push(text('Open question', 'warning'));
 		if (selected) body.push(...thread_details(state, entry));
 		if (previous && !grouped)

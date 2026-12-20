@@ -118,7 +118,7 @@ export function channel_snapshot(
 	store: ChannelStore,
 	current: RoomRecord,
 ) {
-	const posts = store.history(current.id);
+	const posts = store.history(current.id, { structured: true });
 	const outcomes = store.room_outcomes(current.id);
 	const plan = room_plan(posts);
 	const tasks = task_activity(current, plan, outcomes);

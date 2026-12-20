@@ -5,6 +5,7 @@ type Agents = {
 	self(): SessionPeer;
 	agents(parent?: string): (SessionPeer & { status?: string })[];
 	request?: RoomMessaging['request'];
+	parts?: RoomMessaging['parts'];
 	local_ids?: RoomMessaging['local_ids'];
 	peers(signal: AbortSignal): Promise<SessionPeer[]>;
 	send(
@@ -45,13 +46,16 @@ export function room_messaging(
 				session.rename(peer.name);
 		},
 		agents: (parent) =>
-			agents
-				.agents(parent)
-				.map((agent) => ({
-					...agent,
-					kind: 'agent',
-					owner: parent ?? owner,
-				})),
+			agents.agents(parent).map((agent) => ({
+				...agent,
+				kind: 'agent',
+				owner: parent ?? owner,
+			})),
+		parts(id) {
+			if (id !== owner) return agents.parts?.(id);
+			const reply = session.history({ structured: true }).at(-1);
+			return reply?.role === 'assistant' ? reply.parts : undefined;
+		},
 		request: agents.request,
 		local_ids: agents.local_ids,
 		peers: (signal) => agents.peers(signal),
