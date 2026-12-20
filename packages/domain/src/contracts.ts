@@ -199,25 +199,6 @@ export type ChangeRequest =
 	| ({ path: string } & TextEdit)
 	| { path: string; edits: readonly TextEdit[] };
 
-export type WorkspaceWriter = {
-	resolve(
-		path: string,
-		signal: AbortSignal,
-	): Promise<{ path: string }>;
-	snapshot(path: string, signal: AbortSignal): Promise<string | null>;
-	write(
-		path: string,
-		before: string | null,
-		after: string,
-		signal: AbortSignal,
-	): Promise<'applied' | 'stale'>;
-	remove(
-		path: string,
-		expected: string,
-		signal: AbortSignal,
-	): Promise<'applied' | 'stale'>;
-};
-
 export type ContextStore = {
 	capture(input: { tool: string; summary: string; text: string }): {
 		id: string;
@@ -335,10 +316,6 @@ export type ViewPort = {
 		template: string,
 		script: string,
 	): Promise<string>;
-};
-
-export type ViewRunner = {
-	run(script: string, signal: AbortSignal): Promise<unknown>;
 };
 
 export type WidgetPort = {

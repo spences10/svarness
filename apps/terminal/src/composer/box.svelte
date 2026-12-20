@@ -5,7 +5,7 @@
 	} from '@svarness/app/composer';
 	import type { AppServices } from '@svarness/app/services';
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
-	import type { AgentSource } from '@svarness/presentation';
+	import type { ConversationView } from '@svarness/domain/harness-api';
 	import type {
 		PasteEvent,
 		TextareaRenderable,
@@ -16,7 +16,7 @@
 
 	let {
 		services,
-		agent,
+		view,
 		settings,
 		status,
 		mention_title,
@@ -33,7 +33,7 @@
 			AppServices,
 			'session_name' | 'workspace' | 'saved_agent_name'
 		>;
-		agent?: Pick<AgentSource, 'name' | 'branch'>;
+		view?: ConversationView;
 		settings: Pick<
 			Settings,
 			'active_theme' | 'git_status' | 'git_diff'
@@ -52,8 +52,8 @@
 
 	const theme = $derived(settings.active_theme);
 
-	const agent_name = $derived(
-		agent?.name ?? services?.saved_agent_name?.(),
+	const child_name = $derived(
+		view?.child.name ?? services?.saved_agent_name?.(),
 	);
 
 	const dimensions = use_dimensions();
@@ -81,10 +81,10 @@
 >
 	{#snippet children(title)}
 		<ComposerBorder
-			name={agent_name ?? services?.session_name?.() ?? ''}
-			tinted={!!agent_name}
+			name={child_name ?? services?.session_name?.() ?? ''}
+			tinted={!!child_name}
 			workspace={services?.workspace}
-			agent_branch={agent?.branch}
+			view_branch={view?.branch}
 			{title}
 			{settings}
 		/>

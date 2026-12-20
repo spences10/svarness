@@ -1,15 +1,11 @@
 <script lang="ts">
-	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { clip_label } from '@svarness/app/status';
 	import { string_width } from '@svarness/app/string-width';
 	import type { ChatMessage } from '@svarness/domain';
+	import type { ExtensionFooter } from '@svarness/domain/harness-api';
+	import { meter_text, type Theme } from '@svarness/presentation';
 	import { context_meter } from '@svarness/rules';
-	import {
-		agents_status_text,
-		meter_text,
-		type Theme,
-	} from '@svarness/presentation';
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';
@@ -20,13 +16,13 @@
 		theme,
 		hint,
 		messages,
-		agents,
+		item,
 		clipboard_notice,
 	}: {
 		theme: Theme;
 		hint: string;
 		messages: readonly ChatMessage[];
-		agents?: AgentNav;
+		item?: ExtensionFooter;
 		clipboard_notice?: string;
 	} = $props();
 
@@ -53,13 +49,9 @@
 		dimensions.width - string_width(shown) - (shown ? 5 : 4),
 	);
 
-	const status = $derived(
-		agents && !agents.viewed && !agents.picking && !notice
-			? agents_status_text(agents.rows)
-			: '',
-	);
+	const status = $derived(!notice && item ? item.text : '');
 
-	const rest = $derived(notice || (agents?.keys(hint) ?? hint));
+	const rest = $derived(notice || hint);
 
 	const keys = $derived(
 		clip_label(
@@ -75,7 +67,7 @@
 			<Text
 				fg={theme.accent}
 				content={clip_label(status, room)}
-				onclick={() => agents?.show_picker()}
+				onclick={() => item?.click()}
 			/>
 		{/if}
 		<Text fg={theme.muted} content={keys} />

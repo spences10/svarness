@@ -1,5 +1,4 @@
 import { cases_folder } from '@svarness/eval-case';
-import type { ModelAccess } from '@svarness/model';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -7,14 +6,7 @@ import {
 	run_eval,
 	run_help,
 } from './eval-command.ts';
-import { live_sources } from './live.ts';
 import { project_results } from './replay/advice.ts';
-import {
-	replay_service,
-	type WorkflowHost,
-} from './replay/service.ts';
-
-export { project_advice } from './replay/advice.ts';
 
 export const eval_usage = `Usage:
   svarness eval verify [--case name] [--cases dir]
@@ -55,16 +47,6 @@ export const project_defaults = () => ({
 		return { checks, bin: join(workspace, 'node_modules', '.bin') };
 	},
 });
-
-export function session_workflow(
-	host: WorkflowHost,
-	access: ModelAccess,
-) {
-	return replay_service(host, {
-		...project_defaults(),
-		sources: (ids, thinking) => live_sources(ids, thinking, access),
-	});
-}
 
 export async function eval_main(
 	args: string[],

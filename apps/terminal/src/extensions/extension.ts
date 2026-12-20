@@ -1,7 +1,6 @@
-import type { AppServices } from '@svarness/app/services';
-import type { Conversation } from '@svarness/core';
 import type {
 	ExtensionComposer,
+	ExtensionContext,
 	ExtensionFeed,
 	ExtensionPrompt,
 	ExtensionView,
@@ -14,12 +13,21 @@ import Feed from './feed.svelte';
 import Prompt from './prompt.svelte';
 import View from './view.svelte';
 
-export type ExtensionHost = {
+export type ExtensionHost = Partial<
+	Pick<
+		ExtensionContext['ui'],
+		| 'saved_conversations'
+		| 'parent_conversation'
+		| 'resume_conversation'
+	>
+> & {
+	view_conversation?(
+		view?: Parameters<ExtensionContext['ui']['view_conversation']>[0],
+		signal?: AbortSignal,
+	): void;
 	draft?(signal?: AbortSignal): ExtensionComposer | undefined;
 	main?(): boolean;
 	report: (message: string) => void;
-	open_agents?: (name?: string) => void;
-	conversation?: () => { chat: Conversation; services?: AppServices };
 	open_panel: (panel: ExtensionPanel) => {
 		close(): void;
 		waiting(): boolean;

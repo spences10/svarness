@@ -3,7 +3,7 @@ import { lstat, opendir, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative } from 'node:path';
 import { has_control } from './file-checks.ts';
 import { read_file } from './file-read.ts';
-import { git_in } from './worktree.ts';
+import { git_in } from './git.ts';
 
 const max_paths = 50_000;
 

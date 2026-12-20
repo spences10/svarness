@@ -1,9 +1,9 @@
 import type { ChatMessage, ChatModel, Mail } from '@svarness/domain';
 import { coordinator as coordinator_name } from '@svarness/domain';
-import type { ExtensionAgent } from '@svarness/domain/harness-api';
+import type { ChildConversation } from '@svarness/domain/harness-api';
 import type { SavedModel } from '@svarness/history';
 import { observe_mail, observe_model } from '@svarness/observability';
-import { randomUUID } from 'node:crypto';
+import { hash, randomUUID } from 'node:crypto';
 import {
 	save_telemetry,
 	snapshot_messages,
@@ -13,24 +13,25 @@ import { agent_chat } from './agent.svelte.ts';
 import type { ModelFor } from './ports.ts';
 
 export type AgentRecording = {
+	owner?: string;
 	stores: SessionStores;
 	workspace: string;
 	session: () => string | undefined;
 };
 
-type RecordedAgent = {
+type RecordedChild = {
 	id: string;
 	coordinator?: string;
 	selection?: SavedModel;
 };
 
-type OpenAgentModel = (
+type OpenChildModel = (
 	agent: Parameters<ModelFor>[0],
 	session: () => string,
 ) => { model: ChatModel; selection: SavedModel };
 
 function recording_mail(
-	{ stores, workspace, session }: AgentRecording,
+	{ stores, workspace, session, owner }: AgentRecording,
 	session_of: (name: string) => string | undefined,
 ) {
 	const record = observe_mail(
@@ -45,22 +46,47 @@ function recording_mail(
 	const pending = new Map<string, Mail>();
 	const { mailbox } = stores.history;
 
+	// Keep extension paths out of delivery logs and use the same key for replies.
+	const prefix =
+		owner === undefined ? '' : '@' + hash('sha256', owner) + ':';
+
 	function save(mail: Mail, delivery?: Mail['deliveries'][number]) {
 		const id = session();
 
-		if (id && mailbox.save(workspace, id, mail))
+		const scoped = prefix ? { ...mail, id: prefix + mail.id } : mail;
+
+		if (id && mailbox.save(workspace, id, scoped))
 			pending.delete(mail.id);
 		else pending.set(mail.id, mail);
 
 		if (id && delivery)
-			record(id, mail, delivery.recipient, delivery.outcome);
+			record(
+				id,
+				mail.reply_to
+					? { ...scoped, reply_to: prefix + mail.reply_to }
+					: scoped,
+				delivery.recipient,
+				delivery.outcome,
+			);
 	}
 
 	return {
-		load() {
+		load(options?: { include_legacy?: boolean }) {
 			const id = session();
 
-			return id ? mailbox.load(workspace, id) : [];
+			if (!id) return [];
+			const entries = mailbox.load(workspace, id);
+
+			if (!prefix) return entries;
+
+			return entries.flatMap((entry) => {
+				if (entry.id.startsWith(prefix))
+					return [{ ...entry, id: entry.id.slice(prefix.length) }];
+
+				return options?.include_legacy && !entry.id.startsWith('@')
+					? [entry]
+					: [];
+			});
 		},
 		save,
 		flush() {
@@ -69,8 +95,8 @@ function recording_mail(
 	};
 }
 
-function agent_entries(session: AgentRecording['session']) {
-	const entries = new Map<string, RecordedAgent>();
+function child_entries(session: AgentRecording['session']) {
+	const entries = new Map<string, RecordedChild>();
 
 	const entry = (name: string) => {
 		let found = entries.get(name);
@@ -87,12 +113,12 @@ function agent_entries(session: AgentRecording['session']) {
 	return { entry, entries };
 }
 
-export function create_agent_sessions(
+export function create_child_sessions(
 	record: AgentRecording,
-	find: (name: string) => ExtensionAgent | undefined,
+	find: (name: string) => ChildConversation | undefined,
 ) {
 	const { stores, workspace, session } = record;
-	const { entry, entries } = agent_entries(session);
+	const { entry, entries } = child_entries(session);
 
 	const saved = new Map<string, ChatMessage[]>();
 	const waiting = new Set<string>();
@@ -151,7 +177,7 @@ export function create_agent_sessions(
 	return {
 		mail_history,
 		model_for:
-			(open: OpenAgentModel): ModelFor =>
+			(open: OpenChildModel): ModelFor =>
 			(agent) => {
 				const found = entry(agent.name);
 				const session_id = () => found.id;

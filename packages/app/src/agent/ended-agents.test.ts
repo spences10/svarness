@@ -1,19 +1,10 @@
-import { Conversation } from '@svarness/core';
 import { open_history } from '@svarness/history';
-import { agent_ended_text, with_ended } from '@svarness/presentation';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import {
 	load_ended_agents,
 	track_ended_agents,
 } from './ended-agents.svelte.ts';
-import { AgentNav, type NavKey } from './nav.svelte.ts';
-
-const key = (name: string): NavKey => ({
-	name,
-	ctrl: false,
-	meta: false,
-});
 
 function saved_session() {
 	const history = open_history(open_database(':memory:'));
@@ -30,16 +21,14 @@ function saved_session() {
 	return history;
 }
 
-test('saved agents become ended, read-only agents with their transcripts', () => {
+test('saved conversations have a name and resumable session ID', () => {
 	const history = saved_session();
 	const [agent, ...rest] = load_ended_agents(history, 'w', 'c');
 
 	expect(rest).toEqual([]);
 	expect(agent).toMatchObject({
 		name: 'reviewer',
-		status: 'ended',
-		finished: true,
-		ended: true,
+		id: 'a1',
 	});
 	expect(load_ended_agents(history, 'w', 'none')).toEqual([]);
 });
@@ -75,7 +64,7 @@ test('resuming lists the ended agents, and a new session or branch clears them',
 	expect(calls).toEqual(['resume c', 'new', 'resume c', 'branch 0']);
 });
 
-test('h survives resume without hiding a sibling or removing the agent from recall and history', () => {
+test('hiding survives resume without hiding a sibling or removing the agent from recall and history', () => {
 	const history = saved_session();
 	history.save('w', 'other', [
 		{ role: 'user', text: 'second coordinator' },
@@ -93,71 +82,20 @@ test('h survives resume without hiding a sibling or removing the agent from reca
 	track_ended_agents(services, history, 'w');
 	services.resume_session('c');
 
-	const nav = new AgentNav(() =>
-		with_ended(undefined, () => services.ended_agents!()),
-	);
-
-	nav.show_picker();
-	expect(nav.key(key('h'), '')).toBe(true);
-	expect(nav.rows).toEqual([]);
+	expect(services.ended_agents!()[0].hide()).toBe(true);
+	expect(services.ended_agents!()).toEqual([]);
 	services.resume_session('other');
-	expect(nav.rows.map((row) => row.name)).toEqual(['reviewer']);
+	expect(services.ended_agents!().map((row) => row.name)).toEqual([
+		'reviewer',
+	]);
 	services.resume_session('c');
-	expect(nav.rows).toEqual([]);
+	expect(services.ended_agents!()).toEqual([]);
 	expect(
 		history.search_messages('w', 'other', 'looks', 10)[0],
 	).toMatchObject({ session_id: 'a1', agent: 'reviewer' });
 	expect(services.agent_archive!.list('c')).toEqual([
 		{ id: 'a1', name: 'reviewer', status: 'ended' },
 	]);
-});
-
-test('Enter on an ended row resumes its session, and x does nothing', () => {
-	const ended = load_ended_agents(saved_session(), 'w', 'c');
-	const resumed: string[] = [];
-	const failed: string[] = [];
-	let refuse = false;
-
-	const nav = new AgentNav(
-		() => with_ended(undefined, () => ended),
-		() => {},
-		() => ({
-			resume_session(id) {
-				if (refuse)
-					throw new Error('Agent reviewer is still running.');
-				resumed.push(id);
-			},
-		}),
-		(message) => void failed.push(message),
-	);
-
-	expect(nav.rows).toEqual([
-		{
-			name: 'reviewer',
-			status: 'ended',
-			detail: '',
-			finished: true,
-			ended: true,
-			saved_id: 'a1',
-		},
-	]);
-
-	nav.show_picker();
-	expect(nav.hint).not.toContain('x stop');
-	expect(nav.hint).toContain('Enter resume');
-	expect(nav.key(key('x'), '')).toBe(true);
-
-	refuse = true;
-	nav.key(key('return'), '');
-	expect(failed).toEqual(['Agent reviewer is still running.']);
-	refuse = false;
-	nav.key(key('return'), '');
-	expect(resumed).toEqual(['a1']);
-	expect(nav.viewed).toBeUndefined();
-	expect(nav.send('hello', () => {})).toBeDefined();
-	expect(() =>
-		with_ended(undefined, () => ended).send('a1', 'hi'),
-	).toThrow(agent_ended_text('reviewer'));
 });
 
 test('an agent resumes as a session, unless it is still running', () => {
@@ -199,40 +137,4 @@ test('history reports an idle agent without treating it as ended', () => {
 	expect(services.ended_agents?.()).toEqual([]);
 	expect(services.agent_archive?.list('c')[0]?.status).toBe('idle');
 	expect(history.agents('w', 'c')[0]?.panel_hidden).toBe(0);
-});
-
-test('a live agent of the same name hides the ended one; ended agents stay when the user sends', () => {
-	const ended = load_ended_agents(saved_session(), 'w', 'c');
-	const sent: string[] = [];
-
-	const live = {
-		name: 'reviewer',
-		status: 'running' as const,
-		finished: false,
-		conversation: new Conversation({
-			model: { reply: async () => {} },
-		}),
-	};
-
-	const team = {
-		listed: [live],
-		agent: (name: string) => (name === 'reviewer' ? live : undefined),
-		send: (name: string, text: string) =>
-			void sent.push(`${name}: ${text}`),
-		stop: () => {},
-		user_sent: () => {},
-		branch_review: () => undefined,
-	};
-
-	const port = with_ended(team, () => ended);
-
-	expect(port.listed).toEqual([live]);
-	port.send('reviewer', 'hi');
-	expect(sent).toEqual(['reviewer: hi']);
-
-	const alone = with_ended(undefined, () => ended);
-
-	alone.user_sent();
-	expect(alone.listed).toHaveLength(1);
-	expect(() => alone.stop('reviewer')).toThrow('resume its session');
 });

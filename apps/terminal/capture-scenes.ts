@@ -4,13 +4,12 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
 	ci_timings,
-	pixel_art,
 	koi,
 	orbit,
+	pixel_art,
 	suite_breakdown,
 } from './capture-views.ts';
 import type { ScriptedReply } from './capture.ts';
-import { team_of } from './src/extensions/index.ts';
 import { frame_with } from './src/test/frames.ts';
 
 type ReelTurn = {
@@ -422,15 +421,23 @@ async function investigation_scope({
 async function agent_reports(reply: ScriptedReply) {
 	const { input, stream, ui, hold, click, actors } = reply;
 	await investigation_scope(reply);
-	const team = team_of(actors.slots);
+
+	const spawn = actors.slots.user.found
+		.read_tools('agent_spawn')
+		.find((tool) => tool.name === 'agent_spawn');
+
 	assert.ok(
-		team,
+		spawn,
 		'Pass the entry file of an agent extension to reels:capture.',
 	);
-	team.spawn({ name: 'review', task: 'Review the cart total' });
-	team.spawn({ name: 'tests', task: 'Reproduce the failure' });
-	team.post('review', { kind: 'status', text: 'Reading total.mjs' });
-	team.post('tests', { kind: 'status', text: 'Running node --test' });
+	await spawn.run(
+		{ name: 'review', task: 'Review the cart total' },
+		input.signal,
+	);
+	await spawn.run(
+		{ name: 'tests', task: 'Reproduce the failure' },
+		input.signal,
+	);
 	await stream('Two agents are checking cart totals.\n\n');
 	await click('2 running', '› review');
 	await hold(26);

@@ -24,10 +24,7 @@ import { testRender } from 'opentui-svelte';
 import { scenes } from './capture-scenes.ts';
 import { capture_tape } from './capture-tape.ts';
 import App from './src/app.svelte';
-import {
-	bind_team,
-	start_extensions,
-} from './src/extensions/index.ts';
+import { start_extensions } from './src/extensions/index.ts';
 import { frame_with } from './src/test/frames.ts';
 
 type Scene = (typeof scenes)[number];
@@ -69,18 +66,45 @@ function offline_team(coordinator: Conversation, cwd: string) {
 			.map((file) => resolve(file)),
 	});
 
+	slots.user.found.session = () => ({
+		id: 'demo',
+		workspace: cwd,
+		signal: slots.user.found.signal,
+		reason: 'new',
+	});
+
 	const review = Promise.withResolvers<string>();
 	const tests = Promise.withResolvers<string>();
-	bind_team(slots, {
-		coordinator,
-		parent: { model: { async reply() {} } },
-		model_for: ({ name }) => ({
-			async reply(input) {
-				const result = name === 'review' ? review : tests;
-				input.on_event({ type: 'text', delta: await result.promise });
-			},
-		}),
-	});
+	slots.user.found.start_conversations = (scopes, excluded) =>
+		scopes.bind({
+			excluded,
+			coordinator,
+			parent: { model: { async reply() {} } },
+			model_for: ({ name }) => ({
+				async reply(input) {
+					const post = input.extra_tools?.find(
+						(tool) => tool.name === 'post',
+					);
+
+					assert.ok(post, 'The child needs a status tool.');
+					await post.run(
+						{
+							kind: 'status',
+							text:
+								name === 'review'
+									? 'Reading total.mjs'
+									: 'Running node --test',
+						},
+						input.signal,
+					);
+					const result = name === 'review' ? review : tests;
+					input.on_event({
+						type: 'text',
+						delta: await result.promise,
+					});
+				},
+			}),
+		});
 
 	return { slots, review, tests, coordinator };
 }

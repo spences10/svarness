@@ -36,7 +36,6 @@ export async function print_reply(
 ) {
 	const { user, questions } = extensions;
 	user.notify = console.error;
-	user.host = { conversation: () => ({ chat, services }) };
 	let blocked = false;
 
 	const dismiss = () => {

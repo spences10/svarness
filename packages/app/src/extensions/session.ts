@@ -15,23 +15,33 @@ import {
 	type ModelAccess,
 	type run_call,
 } from '@svarness/model';
-import type { Redact } from '@svarness/observability';
-import { agent_clients } from '../agent/bindings.ts';
-import type { TeamSlot } from '../agent/slot.ts';
+import type { ObservabilityStore } from '@svarness/observability';
+import { observe_mail, type Redact } from '@svarness/observability';
+import { QueuedMail } from '../agent/queued-mail.svelte.ts';
+import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
-import {
-	is_replay,
-	type RegisteredTools,
-} from './registered-tools.ts';
+import { session_records } from './session-records.ts';
 
 export type CommandSession = {
 	session(): string | undefined;
 	chat: Conversation;
 	usage?(): UsageTotals;
+	services?: Pick<
+		AppServices,
+		| 'session_name'
+		| 'session_title'
+		| 'rename_session'
+		| 'workspace'
+		| 'record_delivery'
+		| 'session_signal'
+	>;
+	legacy?: ExtensionSession['legacy'];
 	access: Pick<ModelAccess, 'configured' | 'models'>;
 	settings: Pick<Settings, 'model_override' | 'session_model'>;
-	team?: TeamSlot;
-	workflows?: RegisteredTools['workflows'];
+	cwd?: string;
+	log?: Pick<ObservabilityStore, 'model_history'>;
+	trace?: AppServices['trace'];
+	trust?: AppServices['trust'];
 	tools?(name: string): readonly ExtraTool[];
 	hooks?: ConversationOptions['hooks'];
 	run_call: typeof run_call;
@@ -41,34 +51,19 @@ function command_calls(
 	host: CommandSession,
 	signal: AbortSignal,
 	check: () => void,
-	full_text: boolean,
-) {
+): ExtensionSession['call_tool'] {
 	const invoke = async (
 		{ name, input: args }: ExtensionToolCall,
-		active: () => void,
-		tools: (name: string) => readonly ExtraTool[] | undefined,
+		full_text: boolean,
 	) => {
-		const tool = tools(name)?.find(
-			(candidate) => candidate.name === name,
-		);
+		const tool = host
+			.tools?.(name)
+			?.find((candidate) => candidate.name === name);
 
 		if (!tool) throw new Error(`${name} is unavailable.`);
 
-		if (is_replay(tool)) {
-			const { action } = args;
-
-			if (
-				action !== 'inspect' &&
-				action !== 'preview' &&
-				action !== 'verify'
-			)
-				throw new Error(
-					'Only inspect, preview and verify are available.',
-				);
-			args = { ...args, action };
-		}
-
 		const input = Object.freeze(structuredClone({ ...args }));
+		tool.check_command?.(structuredClone(input));
 
 		const { result } = await host.run_call(
 			{
@@ -85,7 +80,7 @@ function command_calls(
 				extra_tools: [tool],
 				full_text,
 			},
-			active,
+			check,
 		);
 
 		const block = result.content[0];
@@ -96,21 +91,20 @@ function command_calls(
 		return text;
 	};
 
-	return async (
-		resolve: () => ExtensionToolCall,
-		active = check,
-		tools = (name: string) => host.tools?.(name),
-	) => {
-		active();
+	return async (name, input = {}, options) => {
+		check();
 
 		try {
-			const text = await invoke(resolve(), active, tools);
-			active();
+			const text = await invoke(
+				{ name, input },
+				options?.structured === true,
+			);
+
+			check();
 
 			return text;
 		} catch (error) {
-			active();
-
+			check();
 			const text = error_text(error);
 
 			throw new Error(host.chat.redact?.(text) ?? text);
@@ -205,9 +199,10 @@ export function extension_audio(
 export function extension_session(
 	host: CommandSession,
 	signal: AbortSignal,
-	output: 'text' | 'structured' = 'text',
 ): ExtensionSession {
 	const id = host.session();
+
+	let queue: QueuedMail<string> | undefined;
 
 	function check() {
 		signal.throwIfAborted();
@@ -215,27 +210,67 @@ export function extension_session(
 		if (host.session() !== id) throw new Error('Session changed.');
 	}
 
-	const call = command_calls(
-		host,
-		signal,
-		check,
-		output === 'structured',
-	);
-
-	const workflow = host.workflows;
-
-	const workflows = () => {
-		const current = host.workflows;
-
-		if (current?.bound === workflow?.bound) return current?.tools;
-	};
-
 	return {
-		call_tool: (name, input = {}) => call(() => ({ name, input })),
+		call_tool: command_calls(host, signal, check),
 		id() {
 			check();
 
 			return id;
+		},
+		identity() {
+			check();
+
+			if (!host.services || !id)
+				throw new Error('No active session.');
+
+			return {
+				id,
+				workspace: host.services.workspace,
+				name: host.services.session_name?.() || 'Untitled',
+			};
+		},
+		title() {
+			check();
+
+			return host.services?.session_title()?.title;
+		},
+		rename(title) {
+			check();
+
+			if (!host.services) throw new Error('No active session.');
+
+			return host.services.rename_session(title);
+		},
+		enqueue(text, receipt) {
+			check();
+
+			if (!queue) {
+				queue = new QueuedMail(host.chat);
+				const lifetime = host.services?.session_signal?.() ?? signal;
+				lifetime.addEventListener('abort', queue.interrupt, {
+					once: true,
+				});
+			}
+
+			queue.deliver(text, text, undefined, receipt);
+		},
+		record_delivery(channel, post, recipient, outcome) {
+			// A queued message may settle after the initiating call has ended.
+			if (host.services && id)
+				observe_mail(host.services, channel)(
+					id,
+					post,
+					recipient,
+					outcome,
+				);
+		},
+		legacy(key, destination) {
+			check();
+
+			if (!host.legacy)
+				throw new Error('Legacy data is unavailable.');
+
+			return host.legacy(key, destination);
 		},
 		usage() {
 			check();
@@ -263,23 +298,6 @@ export function extension_session(
 				check();
 			}
 		},
-		...agent_clients(() => host.team, check, call),
-		workflow: workflow && {
-			advice: (case_name) =>
-				call(
-					(): ExtensionToolCall => ({
-						name: workflow.advice,
-						input: case_name === undefined ? {} : { case_name },
-					}),
-					check,
-					workflows,
-				),
-			replay: (input) =>
-				call(
-					() => ({ name: workflow.bound.name, input }),
-					check,
-					workflows,
-				),
-		},
+		...session_records(host, signal, check),
 	};
 }

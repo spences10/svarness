@@ -21,6 +21,8 @@ export type ExtensionTool = {
 	group?: { name: string; summary: string };
 	/** The host checks each call against `parameters` before `run` and answers a call that does not match. */
 	checked?: boolean;
+	/** Throw to decline a command's call before hooks or execution. */
+	check_command?(input: ExtensionJsonObject): void;
 	run(
 		args: ExtensionJsonObject,
 		signal: AbortSignal,

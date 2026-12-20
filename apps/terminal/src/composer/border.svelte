@@ -13,14 +13,14 @@
 		tinted,
 		title,
 		workspace,
-		agent_branch,
+		view_branch,
 		settings,
 	}: {
 		name: string;
 		tinted: boolean;
 		title: string;
 		workspace?: string;
-		agent_branch?: string;
+		view_branch?: string;
 		settings: Pick<
 			Settings,
 			'active_theme' | 'git_status' | 'git_diff'
@@ -34,7 +34,7 @@
 	const checkout = $derived(composer_git(workspace, status, diff));
 
 	const summary = $derived(
-		agent_branch ? { branch: agent_branch } : checkout(),
+		view_branch ? { branch: view_branch } : checkout(),
 	);
 
 	const parts = $derived(

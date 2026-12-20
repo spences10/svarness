@@ -1,29 +1,9 @@
-import type { DiagnosticCounts } from '@svarness/domain/harness-api';
 import { change_report } from './change-report.ts';
 import { transcript_lines } from './markers.ts';
 
 const title = 'Language server diagnostics for the changed files';
 const detail_fence = /^`{3,}text\n(.*)\n`{3,}$/s;
 const warning_fence = /^`{3,}lsp-warning\n(.*)\n`{3,}$/s;
-
-export function legacy_diagnostics_summary({
-	files,
-	found,
-	clean,
-	failed,
-	incomplete,
-}: DiagnosticCounts) {
-	return [
-		'Diagnostics',
-		`${files} ${files === 1 ? 'file' : 'files'}`,
-		found && `${found} with diagnostics`,
-		clean && `${clean} clean`,
-		failed && `${failed} failed`,
-		incomplete && `${incomplete} incomplete`,
-	]
-		.filter(Boolean)
-		.join(' · ');
-}
 
 function saved_summary(heading: string, details?: string) {
 	const checked = heading === `${title}:`;
@@ -42,13 +22,16 @@ function saved_summary(heading: string, details?: string) {
 		.slice(1)
 		.map((n) => Number(n ?? 0));
 
-	const summary = legacy_diagnostics_summary({
-		files,
-		found,
-		clean,
-		failed,
-		incomplete,
-	});
+	const summary = [
+		'Diagnostics',
+		`${files} ${files === 1 ? 'file' : 'files'}`,
+		found && `${found} with diagnostics`,
+		clean && `${clean} clean`,
+		failed && `${failed} failed`,
+		incomplete && `${incomplete} incomplete`,
+	]
+		.filter(Boolean)
+		.join(' · ');
 
 	if (
 		checked ||

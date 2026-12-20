@@ -1,18 +1,10 @@
-import type {
-	ChangeReport,
-	DiagnosticCounts,
-	DiagnosticSections,
-} from './change-report.js';
+import type { ChangeReport } from './change-report.js';
 import type { CommandReport } from './command-report.js';
 import type {
-	ExtensionAgentProvider,
-	ExtensionAgentSupport,
-} from './extension-agents.js';
-import type {
-	ExtensionSandboxProvider,
-	SandboxHost,
-	SandboxManager,
-} from './extension-sandbox.js';
+	ChildConversation,
+	ConversationScope,
+	ExtensionInbox,
+} from './extension-conversations.js';
 import type {
 	ExtensionSession,
 	ExtensionSessionEnd,
@@ -25,24 +17,24 @@ import type {
 	ExtensionSettingsGroup,
 } from './extension-settings.js';
 import type { ExtensionView } from './extension-view.js';
-import type { ExtensionTool } from './extra-tools.js';
-import type { ExtensionMessagingProvider } from './peer-mail.js';
 import type {
-	ExtensionReplayRequest,
-	replay_actions,
-} from './replay.js';
+	WorkspaceAdapter,
+	WorkspaceOperations,
+} from './extension-workspace.js';
+import type { ExtensionTool } from './extra-tools.js';
+import type { MentionProvider } from './peer-mail.js';
 import type { ExtensionTheme } from './theme.js';
 
 export type * from './command-report.js';
 
-export type { ExtensionReplayRequest, ExtensionTheme };
+export type { ExtensionTheme };
 
 export type * from './change-report.js';
 
-export type * from './extension-agents.js';
+export type * from './extension-conversations.js';
 
 export type {
-	AgentStatus,
+	AgentStatus as ChildStatus,
 	Mail,
 	MailKind,
 	MailOutcome,
@@ -50,7 +42,7 @@ export type {
 
 export type * from './peer-mail.js';
 
-export type * from './extension-sandbox.js';
+export type * from './extension-workspace.js';
 
 export type * from './extension-session.js';
 
@@ -212,6 +204,22 @@ export type ProcessEnvOptions = {
 	set?: Readonly<Record<string, string>>;
 };
 
+export type ConversationView = {
+	child: ChildConversation;
+	branch?: string;
+	hint?: string;
+	send(text: string): void;
+	back(): void;
+};
+
+export type SavedConversation = {
+	id: string;
+	name: string;
+	hide(): boolean;
+};
+
+export type ExtensionFooter = { text: string; click(): void };
+
 export type ExtensionContext = {
 	readonly call_token?: object;
 	cwd: string;
@@ -219,12 +227,6 @@ export type ExtensionContext = {
 	readonly storage: ExtensionStorage;
 	readonly secrets: ExtensionSecrets;
 	readonly session?: ExtensionSession;
-	readonly replay?: {
-		turns(): { turn: number; preview: string }[];
-		save_requested_case(): Promise<
-			ExtensionCaptureResult | undefined
-		>;
-	};
 	readonly composer?: ExtensionComposer;
 	readonly audio?: {
 		send(wav: Uint8Array, text?: string): Promise<void>;
@@ -251,7 +253,10 @@ export type ExtensionContext = {
 			view: ExtensionView,
 			signal?: AbortSignal,
 		) => Promise<void>;
-		open_agents(name?: string): void;
+		view_conversation(view?: ConversationView): void;
+		saved_conversations(): readonly SavedConversation[];
+		parent_conversation(): string | undefined;
+		resume_conversation(id: string): void;
 		form(
 			questions: readonly ExtensionQuestion[],
 			options?: { queue?: boolean },
@@ -289,22 +294,13 @@ export type ExtensionSlashCommand = {
 	description: string;
 	takes_args?: boolean;
 	changes?: boolean;
-	capture?: {
-		action: string;
-		/** Select original tokens after the action. Return undefined for no capture. */
-		parse(
-			tokens: readonly ExtensionCaptureToken[],
-		): ExtensionCaptureIndices | undefined;
-	};
-	/** Return matches for the full argument prefix. Each id replaces that prefix. */
 	get_argument_completions?(
 		prefix: string,
 		context?: {
-			agent_rows(): readonly {
-				readonly name: string;
-				readonly status: string;
-				readonly detail: string;
-			}[];
+			saved_conversations(): readonly Pick<
+				SavedConversation,
+				'id' | 'name'
+			>[];
 		},
 	): Extract<ExtensionPrompt, { kind: 'pick' }>['options'];
 	run(
@@ -313,71 +309,12 @@ export type ExtensionSlashCommand = {
 	): ExtensionAnswer<string | CommandReport>;
 };
 
-export type ExtensionCaptureToken = {
-	readonly raw: string;
-	readonly value: string;
-};
-
-export type ExtensionCaptureIndices = {
-	name_index?: number;
-	turn_index?: number;
-	/** First check argument; includes all following tokens. */
-	argv_index?: number;
-};
-
-export type ExtensionCaptureOptions = {
-	name?: string;
-	turn?: number;
-	argv?: string[];
-};
-
-export type ExtensionCaptureResult = {
-	name: string;
-	dir: string;
-	turn: number;
-	commit: string;
-	files: number;
-	patch: boolean;
-	commands: number;
-	compacted: boolean;
-	images: number;
-	excluded: number;
-	untracked: string[];
-	outside: string[];
-	check: boolean;
-};
-
-export type ExtensionWorkflowAdvice = {
-	eval_advice?(case_name?: string): Promise<string>;
-	model_history?(): string;
-};
-
-export type ExtensionWorkflowSources = ExtensionWorkflowAdvice & {
-	readonly case_name_pattern: string;
-};
-
-export type ExtensionToolDescriptor = Readonly<
-	Omit<ExtensionTool, 'run'>
-> & {
-	readonly run?: never;
-};
-
-export type ExtensionReplay = ExtensionWorkflowSources & {
-	bind(binding: {
-		tool: ExtensionToolDescriptor;
-		advice: string;
-		parse: (
-			input: ExtensionJsonObject,
-		) => ExtensionReplayRequest | { problem: string };
-		shown?: (request: ExtensionReplayRequest) => string | undefined;
-	}): ExtensionToolDescriptor;
-};
-
 /** Host events and the handler each one takes. `dispose` runs on unload. */
 export type ExtensionEvents = {
 	ready: (ctx: ExtensionContext) => void | Promise<void>;
 	session_start: ExtensionSessionHandler<ExtensionSessionStart>;
 	session_end: ExtensionSessionHandler<ExtensionSessionEnd>;
+	user_sent: () => void;
 	blur: () => void;
 	project_trust: (trusted: boolean) => void;
 	key: ExtensionKeyHandler;
@@ -387,20 +324,25 @@ export type ExtensionEvents = {
 	dispose: () => void;
 };
 
-/** Keys the host consumes. Any other key is read only by other extensions. */
-export type ExtensionProvisions = {
-	agents: (support: ExtensionAgentSupport) => ExtensionAgentProvider;
-	messaging: ExtensionMessagingProvider;
-	sandbox: (host: SandboxHost) => SandboxManager;
-	'sandbox.provider': ExtensionSandboxProvider;
-};
-
-export type ExtensionProvision<K extends string> =
-	K extends keyof ExtensionProvisions
-		? ExtensionProvisions[K]
-		: unknown;
-
 export type HarnessApi = {
+	/** Resolve optional libraries shipped alongside the running CLI. */
+	readonly runtime_url: string;
+	/** A handle to the current session, invalidated on switch or unload. */
+	session(signal: AbortSignal): ExtensionSession | undefined;
+	/** Refresh consumers after a dynamic contribution changes. */
+	invalidate(): void;
+	/** The current session's child conversations for this extension. */
+	conversations(): ConversationScope | undefined;
+	/** A queue attached to the active conversation. */
+	inbox<T>(): ExtensionInbox<T>;
+	register_footer(read: () => ExtensionFooter | undefined): void;
+	register_notice(read: () => string): void;
+	register_usage_detail(
+		read: (name: string) => string | undefined,
+	): void;
+	register_mentions(
+		provider: MentionProvider,
+	): (indicator?: string) => void;
 	readonly interactive: boolean;
 	readonly cwd: string;
 	readonly config_dir: string;
@@ -422,26 +364,18 @@ export type HarnessApi = {
 	request_trust(why: string): void;
 	notify(text: string): void;
 	/** Offer a value under a key during setup. */
-	provide<K extends string>(
-		key: K,
-		value: ExtensionProvision<K>,
-	): void;
-	/** Values that loaded extensions offered under a key. */
-	provided<K extends string>(
-		key: K,
-	): readonly ExtensionProvision<K>[];
+	provide<T>(key: string, value: T): void;
+	/** Values are owned and validated by the consuming extension. */
+	provided(key: string): readonly unknown[];
 	register_redactions(read: () => readonly string[]): () => void;
 	register_command(command: ExtensionSlashCommand): void;
-	readonly replay?: ExtensionReplay & {
-		readonly actions: typeof replay_actions;
-	};
 	register_setting(setting: ExtensionInput<number>): () => number;
 	register_setting(
 		setting: ExtensionSetting | ExtensionInput<string>,
 	): () => string;
 	register_settings_group(group: ExtensionSettingsGroup): void;
 	open_url(url: string): Promise<boolean>;
-	register_tool(tool: ExtensionTool | ExtensionToolDescriptor): void;
+	register_tool(tool: ExtensionTool): void;
 	register_tools(tools: readonly ExtensionTool[]): void;
 	register_tool_source(
 		names: readonly string[],
@@ -477,10 +411,7 @@ export type HarnessApi = {
 			note?: string;
 		}>;
 		change_report(report: ChangeReport): string;
-		diagnostics_report(
-			counts: DiagnosticCounts,
-			sections: DiagnosticSections,
-		): string;
+		workspace(adapter: WorkspaceAdapter): WorkspaceOperations;
 		text(value: ExtensionJson | undefined): string;
 		/** The message of a thrown value. */
 		error_text(cause: unknown): string;

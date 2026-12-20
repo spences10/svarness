@@ -11,8 +11,6 @@ export {
 	commands_summary,
 } from './command-run.ts';
 
-export { legacy_diagnostics_summary } from './diagnostics-report.ts';
-
 export {
 	loaded_skills,
 	skill_marker,

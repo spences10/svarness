@@ -58,7 +58,7 @@ class RecipientDraft {
 
 export class RecipientDrafts {
 	readonly #main: RecipientDraft;
-	readonly #agents = new WeakMap<Conversation, RecipientDraft>();
+	readonly #children = new WeakMap<Conversation, RecipientDraft>();
 	readonly #editor: ComposerEditor;
 	current: RecipientDraft;
 
@@ -68,14 +68,14 @@ export class RecipientDrafts {
 		this.current = $state.raw(this.#main);
 	}
 
-	switch_to(agent?: Conversation) {
-		const next = agent
-			? (this.#agents.get(agent) ?? new RecipientDraft())
+	switch_to(child?: Conversation) {
+		const next = child
+			? (this.#children.get(child) ?? new RecipientDraft())
 			: this.#main;
 
 		if (next === this.current) return false;
 
-		if (agent) this.#agents.set(agent, next);
+		if (child) this.#children.set(child, next);
 		this.current.park(this.#editor.caret_index());
 		this.current = next;
 		next.edit(this.#editor);

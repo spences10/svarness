@@ -14,7 +14,6 @@ import {
 	type CommandSession,
 } from '@svarness/app/extensions/session';
 import type { LiveContext } from '@svarness/app/extensions/types';
-import { command_replay } from '@svarness/app/extensions/workflow';
 import type { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import type {
@@ -96,6 +95,20 @@ export class UserSlot {
 			dirname(live.auth_path),
 			live.interactive,
 		);
+		this.found.current_session = (signal) => {
+			if (!this.command_host) return;
+			const session = this.session_signal?.();
+
+			return extension_session(
+				this.command_host,
+				AbortSignal.any([
+					this.found.signal,
+					signal,
+					...(session ? [session] : []),
+				]),
+			);
+		};
+
 		this.found.ui = (source, signal) =>
 			this.context(signal, source).ui;
 		this.found.secrets = (source, signal) =>
@@ -177,6 +190,30 @@ export class UserSlot {
 				...extension_ui(this.#questions, signal, (text) =>
 					this.found.notify(text),
 				),
+				view_conversation: (view) => {
+					signal.throwIfAborted();
+
+					if (!this.host?.view_conversation)
+						throw new Error('Conversation view unavailable.');
+					this.host.view_conversation(view, signal);
+				},
+				saved_conversations: () => {
+					signal.throwIfAborted();
+
+					return this.host?.saved_conversations?.() ?? [];
+				},
+				parent_conversation: () => {
+					signal.throwIfAborted();
+
+					return this.host?.parent_conversation?.();
+				},
+				resume_conversation: (id) => {
+					signal.throwIfAborted();
+
+					if (!this.host?.resume_conversation)
+						throw new Error('Conversation unavailable.');
+					this.host.resume_conversation(id);
+				},
 				panel: async (spec, cancel) => {
 					if (!this.host?.open_panel) return;
 
@@ -189,13 +226,6 @@ export class UserSlot {
 				view:
 					open &&
 					((spec, cancel) => show_view(open, spec, lifetime(cancel))),
-				open_agents: (name) => {
-					signal.throwIfAborted();
-
-					if (!after || !this.host?.open_agents)
-						throw new Error('Agents are unavailable.');
-					this.host.open_agents(name);
-				},
 			},
 			set_status: (text) => {
 				if (signal.aborted) return;
@@ -450,19 +480,7 @@ export class UserSlot {
 			await this.ready;
 
 			if (ctx.signal.aborted) return { kind: 'done' };
-			const session = this.host?.conversation?.();
-
-			const output = await entry.command.run(args, {
-				...ctx,
-				replay:
-					session &&
-					command_replay(
-						entry.command.capture,
-						args,
-						ctx.signal,
-						session,
-					),
-			});
+			const output = await entry.command.run(args, ctx);
 
 			if (ctx.signal.aborted) return { kind: 'done' };
 

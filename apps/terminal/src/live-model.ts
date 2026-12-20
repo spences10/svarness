@@ -1,25 +1,22 @@
+import type { ReadTools } from '@svarness/app/agent/ports';
+import { QueuedMail } from '@svarness/app/agent/queued-mail.svelte';
 import type { AgentRecording } from '@svarness/app/agent/sessions';
 import type { LiveLaunch } from '@svarness/app/args';
-import { agent_sandboxes, context_at } from '@svarness/app/box-agent';
 import { capabilities_summary } from '@svarness/app/commands/commands';
-import type { LiveContext } from '@svarness/app/extensions/types';
+import { Questions } from '@svarness/app/questions';
 import type { bind_session_services } from '@svarness/app/session/services.svelte';
 import { image_policy } from '@svarness/app/settings/image-fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import { caching_of } from '@svarness/app/settings/turn-settings';
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/app/questions';
 import {
 	Conversation,
 	type ConversationOptions,
 } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
+import type { WorkspacePlace } from '@svarness/domain/harness-api';
 import type { ModelAccess, Selection } from '@svarness/model';
 import { observe_model } from '@svarness/observability';
-import type {
-	ReadTools,
-	SandboxPlace,
-} from '@svarness/app/agent/ports';
 import {
 	session_commands,
 	start_extensions,
@@ -48,11 +45,6 @@ function start_session(
 		setting: () => settings.project_trust,
 	});
 
-	const workflow: NonNullable<LiveContext['workflow']> = {
-		access,
-		settings,
-	};
-
 	const extensions = start_extensions({
 		auth_path: access.auth_path,
 		cwd,
@@ -61,7 +53,6 @@ function start_session(
 		trust,
 		extensions: settings.extensions,
 		extension_files: flags?.extensions,
-		workflow,
 		interactive: !flags?.print,
 		add_themes: (registered) => settings.add_themes(registered),
 	});
@@ -73,7 +64,7 @@ function start_session(
 		() => extensions.user.info(),
 	);
 
-	return { extensions, questions, trust, agent, workflow };
+	return { extensions, trust, agent };
 }
 
 export function open_live_model(
@@ -87,8 +78,14 @@ export function open_live_model(
 	let current: AgentRecording['session'] = () => undefined;
 	const session = () => current();
 
-	const { extensions, questions, trust, agent, workflow } =
-		start_session(live, cwd, settings, access, session, flags);
+	const { extensions, trust, agent } = start_session(
+		live,
+		cwd,
+		settings,
+		access,
+		session,
+		flags,
+	);
 
 	const registry = extensions.user;
 
@@ -97,14 +94,16 @@ export function open_live_model(
 		suggesting: () => boolean,
 		own: ReadTools = tools,
 		cache_key = session,
-		place?: SandboxPlace,
+		place?: WorkspacePlace,
 	) =>
 		live.create_live_model(
 			{ ...own, images: () => image_policy(settings) },
 			selection,
 			Promise.resolve(access),
 			() => capabilities_summary(session_commands(extensions)),
-			place ? context_at(agent.context, place) : agent.context,
+			place
+				? () => live.workspace_context(agent.context(), place).context
+				: agent.context,
 			{
 				env_override: !flags?.model,
 				suggesting,
@@ -122,10 +121,6 @@ export function open_live_model(
 		agent,
 		extensions,
 		trust,
-		get team() {
-			return extensions.team;
-		},
-		workflow,
 		bind(
 			chat: Conversation,
 			parent: ConversationOptions,
@@ -137,33 +132,35 @@ export function open_live_model(
 				access,
 				chat,
 				settings,
-				get team() {
-					return extensions.team;
-				},
-				get workflows() {
-					return registry.found.workflows;
-				},
+				cwd,
+				trust,
+				log: record.stores.observability,
+				legacy: record.stores.legacy,
 				tools: (name) => registry.found.read_tools(name),
 				hooks: parent.hooks,
 				run_call: live.run_call,
 			};
 
-			workflow.chat = chat;
-			workflow.log = record.stores.observability;
-			registry.found.on_team((team) =>
-				team.start(record, {
-					open,
-					settings,
-					access,
-					questions,
-					parent,
-					coordinator: chat,
-					sandboxes: agent_sandboxes(
-						() => registry.found.sandbox,
-						agent.context,
-					),
-				}),
-			);
+			registry.found.create_inbox = <T>() => new QueuedMail<T>(chat);
+			registry.found.start_conversations = (
+				scopes,
+				excluded,
+				owner,
+			) => {
+				scopes.start(
+					{ ...record, owner },
+					{
+						open,
+						settings,
+						access,
+						parent,
+						coordinator: chat,
+						excluded,
+						workspace_files: (place) =>
+							live.workspace_context(agent.context(), place).copies,
+					},
+				);
+			};
 		},
 	};
 }
@@ -181,32 +178,26 @@ export function bind_live_services(
 	registry.session_signal = () =>
 		services.session_signal?.() ?? registry.found.signal;
 
-	registry.found.on_team((team) => {
-		team.attach(services);
-		on_saved(() => team.saves?.saved_coordinator());
-	});
-
+	on_saved(() => registry.found.saved());
 	services.agent_info = opened.agent.info;
 	services.trust = opened.trust;
-	opened.workflow.trace = services.trace?.bind(services);
-
 	const usage = services.usage.bind(services);
 
-	if (registry.command_host)
+	if (registry.command_host) {
+		registry.command_host.services = services;
+		registry.command_host.trace = services.trace?.bind(services);
 		registry.command_host.usage = () =>
 			usage('session', 'totals').totals;
+	}
 
 	services.usage = (...args) => {
 		const summary = usage(...args);
 
-		const sandbox = registry.found.sandbox;
+		for (const row of summary.agents ?? []) {
+			const detail = registry.found.usage_detail(row.name);
 
-		if (sandbox && summary.agents)
-			for (const agent of summary.agents) {
-				const ms = sandbox.time_of(agent.name);
-
-				if (ms !== undefined) agent.sandbox_ms = ms;
-			}
+			if (detail) row.detail = detail;
+		}
 
 		return summary;
 	};

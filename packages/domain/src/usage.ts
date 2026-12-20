@@ -37,7 +37,7 @@ export type ToolUsage = {
 
 export type AgentUsage = Omit<UsageTotals, 'tool_errors'> & {
 	name: string;
-	sandbox_ms?: number;
+	detail?: string;
 };
 
 export type UsageSummary = {

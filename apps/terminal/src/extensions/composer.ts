@@ -38,7 +38,7 @@ function composer_keys(
 export function use_composer(
 	input: () => TextareaRenderable,
 	blocked: () => boolean,
-	viewing_agent: () => boolean,
+	viewing_child: () => boolean,
 	slots: ExtensionRuntime,
 	host: ExtensionHost & { theme: () => Theme },
 ) {
@@ -81,7 +81,7 @@ export function use_composer(
 	const mounted = new MountedExtensions(slots, {
 		...host,
 		draft,
-		main: () => focused() && !viewing_agent(),
+		main: () => focused() && !viewing_child(),
 	});
 
 	const key = composer_keys(mounted, focused);

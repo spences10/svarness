@@ -1,4 +1,4 @@
-import type { TeamSlot } from '@svarness/app/agent/slot';
+import { ConversationScopes } from '@svarness/app/agent/slot';
 import { extension_event_bus } from '@svarness/app/extensions/event-bus';
 import { extension_helpers } from '@svarness/app/extensions/helpers';
 import { ExtensionKeys } from '@svarness/app/extensions/keys';
@@ -12,19 +12,16 @@ import {
 	type ToolHookContext,
 } from '@svarness/app/extensions/tool-hooks';
 import type { LiveContext } from '@svarness/app/extensions/types';
-import type { create_workflow } from '@svarness/app/extensions/workflow';
 import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
 import { open_url } from '@svarness/app/system';
-import type { SandboxHost } from '@svarness/domain/extension-sandbox';
 import type {
 	ExtensionContext,
+	ExtensionInbox,
 	ExtensionKeyEvent,
-	ExtensionMessaging,
-	ExtensionProvisions,
 	ExtensionSecrets,
+	ExtensionSession,
 	ExtensionSessionStart,
 	HarnessApi,
-	MentionProvider,
 } from '@svarness/domain/harness-api';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
@@ -41,6 +38,7 @@ export class UserExtensions {
 	readonly #settings: ExtensionSettings;
 	readonly #trust: LiveContext['trust'];
 	readonly #keys = new ExtensionKeys();
+	readonly #draining = new Set<Promise<void>>();
 	readonly #lifetime = new AbortController();
 	readonly #events = extension_event_bus(this.signal, (message) =>
 		this.notify(message),
@@ -60,14 +58,16 @@ export class UserExtensions {
 		};
 	});
 	add_themes?: (registered: readonly Theme[]) => void;
-	sandbox_host?: Omit<SandboxHost, 'changed'>;
-
-	get sandbox() {
-		this.#subscribe();
-
-		return this.#files.find((file) => file.sandbox)?.sandbox;
-	}
-	replays?: () => ReturnType<typeof create_workflow>;
+	readonly #scopes = new Map<FileRegistrations, ConversationScopes>();
+	start_conversations?: (
+		scopes: ConversationScopes,
+		excluded: readonly string[],
+		owner: string,
+	) => void;
+	create_inbox?: <T>() => ExtensionInbox<T>;
+	current_session?: (
+		signal: AbortSignal,
+	) => ExtensionSession | undefined;
 	ui?: (
 		source: string,
 		signal: AbortSignal,
@@ -121,43 +121,111 @@ export class UserExtensions {
 		return this.#files.flatMap(get);
 	}
 
-	#mentions?: MentionProvider;
-	#title?: () => string | undefined;
+	#conversations(file: FileRegistrations) {
+		if (!this.start_conversations || !this.#files.includes(file))
+			return;
+		let scopes = this.#scopes.get(file);
+
+		if (!scopes) {
+			scopes = new ConversationScopes();
+			this.start_conversations(
+				scopes,
+				file.tools.names,
+				this.identity(file.file),
+			);
+			this.#scopes.set(file, scopes);
+		}
+
+		return scopes.scope;
+	}
+
+	saved() {
+		for (const scopes of this.#scopes.values())
+			scopes.saves?.saved_coordinator();
+	}
+
+	saved_status(id: string, name: string) {
+		for (const scopes of this.#scopes.values()) {
+			const status = scopes.saves?.saved_status(id, name);
+
+			if (status) return status;
+		}
+
+		return undefined;
+	}
+
+	#display<T>(file: FileRegistrations, label: string, read: () => T) {
+		try {
+			return read();
+		} catch {
+			// Report outside the render that requested the contribution.
+			queueMicrotask(() =>
+				this.notify('Extension ' + label + ' failed: ' + file.file),
+			);
+
+			return undefined;
+		}
+	}
+
+	get footer() {
+		this.#subscribe();
+
+		for (const file of this.#files) {
+			const item = this.#display(file, 'footer', () =>
+				file.footer?.(),
+			);
+
+			if (item)
+				return {
+					text: item.text,
+					click: () => {
+						void this.#deliver(file.file, 'footer action', () =>
+							item.click(),
+						);
+					},
+				};
+		}
+
+		return undefined;
+	}
+
+	get notice() {
+		return this.#registered((file) => {
+			const text = this.#display(file, 'notice', () =>
+				file.notice?.(),
+			);
+
+			return text ? [text] : [];
+		}).join('\n');
+	}
 
 	get mentions() {
 		this.#subscribe();
 
-		return this.#mentions;
+		return this.#files.find((file) => file.mentions)?.mentions;
 	}
 
 	get mention_title() {
 		this.#subscribe();
 
-		return this.#title?.();
+		const indicator = this.#files.find(
+			(file) => file.mentions,
+		)?.indicator;
+
+		if (indicator?.session === this.session?.().id)
+			return indicator?.text;
+
+		return undefined;
 	}
 
-	connect_messaging(open: () => ExtensionMessaging) {
-		const file = this.#files.find((f) => f.messaging);
+	usage_detail(name: string) {
+		return this.#registered((file) => {
+			const text = this.#display(file, 'usage detail', () =>
+				file.usage_detail?.(name),
+			);
 
-		if (!file?.messaging || this.signal.aborted) return;
-		const provider = file.messaging;
-		const messaging = open();
-
-		function display(text?: string) {
-			const id = messaging.self().id;
-
-			return () => (messaging.self().id === id ? text : undefined);
-		}
-
-		void this.#deliver(file.file, 'messaging', () => {
-			provider.connect(messaging, (text) => {
-				if (this.signal.aborted) return;
-				this.#title = display(text);
-				this.#update?.();
-			});
-			this.#mentions = provider.mentions;
-			this.#update?.();
-		});
+			return text ? [text] : [];
+		}).join(' · ');
 	}
 
 	get redactions() {
@@ -184,27 +252,6 @@ export class UserExtensions {
 				name,
 			),
 		);
-	}
-
-	readonly #waiting = new Set<(slot: TeamSlot) => void>();
-
-	get team() {
-		this.#subscribe();
-
-		return this.#files.find((file) => file.team)?.team;
-	}
-
-	on_team(start: (team: TeamSlot) => void) {
-		const team = this.team;
-
-		if (team) start(team);
-		else if (!this.signal.aborted) this.#waiting.add(start);
-
-		return () => this.#waiting.delete(start);
-	}
-
-	get workflows() {
-		return this.#files.find((file) => file.workflows)?.workflows;
 	}
 
 	get commands() {
@@ -238,23 +285,35 @@ export class UserExtensions {
 	#release({ file, cleanup, redactions }: FileRegistrations) {
 		redactions.clear();
 
-		for (const stop of cleanup.splice(0))
-			void this.#deliver(file, 'cleanup', stop);
+		for (const stop of cleanup.splice(0)) {
+			const pending = this.#deliver(file, 'cleanup', stop);
+			this.#draining.add(pending);
+			void pending.finally(() => this.#draining.delete(pending));
+		}
+	}
+
+	async drain() {
+		this.dispose();
+		await Promise.all(this.#draining);
 	}
 
 	dispose() {
 		if (this.signal.aborted) return;
 		this.#lifetime.abort();
-		this.#waiting.clear();
 		this.session = undefined;
-		this.#mentions = undefined;
-		this.#title = undefined;
+		this.current_session = undefined;
+		this.create_inbox = undefined;
+		this.start_conversations = undefined;
 		this.ui = undefined;
 		this.blur();
 
 		for (const file of this.#starting) this.#release(file);
 
 		for (const file of this.#files.splice(0)) this.#release(file);
+
+		for (const scope of this.#scopes.values())
+			this.#draining.add(scope.dispose());
+		this.#scopes.clear();
 		this.#update?.();
 		this.notify = () => {};
 	}
@@ -297,12 +356,6 @@ export class UserExtensions {
 				);
 			choices.publish();
 			this.#files.push(file);
-			const { team } = file;
-
-			if (team) {
-				for (const start of this.#waiting) start(team);
-				this.#waiting.clear();
-			}
 
 			if (file.discoverable) this.#update?.();
 		} finally {
@@ -318,19 +371,6 @@ export class UserExtensions {
 		this.#lifecycle.publish(file);
 	}
 
-	#manage(
-		file: FileRegistrations,
-		create: ExtensionProvisions['sandbox'],
-	) {
-		if (!this.#starting.has(file) || !this.sandbox_host) return;
-		file.sandbox = create({
-			...this.sandbox_host,
-			changed: () => {
-				if (this.#files.includes(file)) this.#update?.();
-			},
-		});
-	}
-
 	#secrets({ file }: FileRegistrations) {
 		if (!this.secrets)
 			throw new Error('Extension secrets are unavailable.');
@@ -344,9 +384,7 @@ export class UserExtensions {
 	): HarnessApi {
 		const starting = () => this.#starting.has(file);
 
-		const resources = file.resources(starting, (create) =>
-			this.#manage(file, create),
-		);
+		const resources = file.resources(starting);
 
 		const on: HarnessApi['on'] = (event, handler) => {
 			if (event === 'dispose') {
@@ -368,7 +406,6 @@ export class UserExtensions {
 				this.#lifecycle.start(file, file.session_start.slice(-1));
 		};
 
-		const open_replay = this.replays;
 		const published = () => this.#files.includes(file);
 
 		const secrets = () => this.#secrets(file);
@@ -386,7 +423,42 @@ export class UserExtensions {
 		};
 
 		return {
+			runtime_url: import.meta.url.endsWith('.ts')
+				? new URL('../../main.ts', import.meta.url).href
+				: import.meta.url,
 			cwd: this.#cwd,
+			session: (signal) => {
+				signal.throwIfAborted();
+
+				if (published() && !this.signal.aborted)
+					return this.current_session?.(signal);
+
+				return undefined;
+			},
+			conversations: () => this.#conversations(file),
+			inbox: <T>() => {
+				if (!published() || !this.create_inbox)
+					throw new Error('No active conversation.');
+
+				return this.create_inbox<T>();
+			},
+			invalidate: () => {
+				if (published()) this.#update?.();
+			},
+			register_mentions: (provider) => {
+				if (!starting())
+					throw new Error('Register mentions during setup.');
+				file.mentions = provider;
+
+				return (text) => {
+					if (!active()) return;
+					file.indicator = text
+						? { text, session: this.session?.().id }
+						: undefined;
+
+					if (published()) this.#update?.();
+				};
+			},
 			config_dir: this.#config_dir,
 			events: this.#events(file, published),
 			interactive: this.#interactive,
@@ -416,9 +488,6 @@ export class UserExtensions {
 			get secrets() {
 				return secrets();
 			},
-			get replay() {
-				return active() ? file.replay(open_replay) : undefined;
-			},
 			provided: (key) =>
 				active() ? this.#registered((f) => [...f.provided(key)]) : [],
 			register_setting,
@@ -436,6 +505,12 @@ export class UserExtensions {
 			void this.#deliver(file, 'trust handler', () =>
 				handler(trusted),
 			);
+	}
+
+	user_sent() {
+		for (const { file, user_sent } of this.#files)
+			for (const handler of user_sent.slice())
+				void this.#deliver(file, 'user submission handler', handler);
 	}
 
 	blur() {

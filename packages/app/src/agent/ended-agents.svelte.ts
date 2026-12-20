@@ -1,10 +1,6 @@
 import type { AgentStatus } from '@svarness/domain';
+import type { SavedConversation } from '@svarness/domain/harness-api';
 import type { AgentSummary, History } from '@svarness/history';
-import {
-	agent_ended_status_text,
-	ended_agent,
-	type EndedAgent,
-} from '@svarness/presentation';
 import type { AppServices } from '../services.ts';
 
 type LiveStatus = (
@@ -17,27 +13,26 @@ export function load_ended_agents(
 	workspace: string,
 	coordinator: string,
 	live?: LiveStatus,
-	hidden?: (agent: EndedAgent) => void,
-): EndedAgent[] {
+	hidden?: (agent: SavedConversation) => void,
+): SavedConversation[] {
 	return history.agents(workspace, coordinator).flatMap((saved) => {
 		if (saved.panel_hidden || live?.(saved.id, saved.name)) return [];
 
 		if (!history.load(workspace, saved.id)) return [];
 
-		const agent: EndedAgent = {
-			...ended_agent(saved.name),
-			saved_id: saved.id,
-		};
+		const agent: SavedConversation = {
+			name: saved.name,
+			id: saved.id,
+			hide() {
+				if (
+					live?.(saved.id, saved.name) ||
+					!history.hide_agent(workspace, coordinator, saved.id)
+				)
+					return false;
+				hidden?.(agent);
 
-		agent.hide = () => {
-			if (
-				live?.(saved.id, saved.name) ||
-				!history.hide_agent(workspace, coordinator, saved.id)
-			)
-				return false;
-			hidden?.(agent);
-
-			return true;
+				return true;
+			},
 		};
 
 		return [agent];
@@ -57,13 +52,13 @@ export function track_ended_agents(
 	workspace: string,
 	live?: LiveStatus,
 ) {
-	let ended = $state.raw<EndedAgent[]>([]);
+	let ended = $state.raw<SavedConversation[]>([]);
 	const resume = services.resume_session.bind(services);
 	const start = services.new_session.bind(services);
 	const branch = services.branch_session.bind(services);
 
-	const status = (a: AgentSummary) =>
-		live?.(a.id, a.name) ?? agent_ended_status_text;
+	const status = (a: AgentSummary): AgentStatus | 'ended' =>
+		live?.(a.id, a.name) ?? 'ended';
 
 	services.agent_archive = {
 		list: (parent) =>

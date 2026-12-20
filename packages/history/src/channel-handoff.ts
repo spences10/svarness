@@ -1,4 +1,3 @@
-import type { ChannelSnapshot } from '@svarness/domain';
 import { apply_schema, type Database } from '@svarness/sqlite';
 import { plan_schema, read_channel_snapshot } from './channels.ts';
 
@@ -35,14 +34,11 @@ const migration_guards = legacy_tables
 	)
 	.join('\n');
 
-export function handoff_channels(
-	db: Database,
-	destination: string,
-): ChannelSnapshot {
+export function handoff_channels(db: Database, destination: string) {
 	if (!destination.trim())
 		throw new Error('Channel handoff needs a nonblank destination.');
 
-	return db.transaction((): ChannelSnapshot => {
+	return db.transaction(() => {
 		const legacy = db
 			.prepare(
 				"SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'rooms'",
@@ -76,7 +72,7 @@ export function handoff_channels(
 			).run(source, destination);
 
 		return {
-			format: 1,
+			format: 1 as const,
 			source,
 			...(legacy
 				? read_channel_snapshot(db)

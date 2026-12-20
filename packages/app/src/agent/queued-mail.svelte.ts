@@ -31,9 +31,11 @@ type QueuedLetter<T> = {
 
 export class QueuedMail<T> {
 	#chat?: MailPort;
+	readonly #current?: () => boolean;
 	#entries = $state.raw<QueuedLetter<T>[]>([]);
 
-	constructor(chat?: MailPort) {
+	constructor(chat?: MailPort, current?: () => boolean) {
+		this.#current = current;
 		this.#chat = chat;
 	}
 
@@ -58,6 +60,12 @@ export class QueuedMail<T> {
 		source?: QueueMail,
 		on_delivery?: OnDelivery,
 	) {
+		if (this.#current && !this.#current()) {
+			on_delivery?.('failed');
+
+			return;
+		}
+
 		const id =
 			this.#chat &&
 			enqueue_mail(this.#chat, text, source, on_delivery)?.id;

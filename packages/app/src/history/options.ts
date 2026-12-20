@@ -1,4 +1,3 @@
-import { untitled_session_text } from '@svarness/presentation';
 import type { Choice } from '../commands/commands.ts';
 import type { AppServices } from '../services.ts';
 
@@ -34,7 +33,7 @@ export function history_options(
 		id,
 		label:
 			(nested ? '↳ ' : '') +
-			(title || untitled_session_text) +
+			(title || 'Untitled session') +
 			origin(parent_id, parent_turn),
 		description:
 			new Date(updated).toLocaleString() +

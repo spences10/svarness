@@ -1,10 +1,7 @@
+import type { SavedConversation } from '@svarness/domain/harness-api';
 import type { SessionSummary, TitleSource } from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
 import type { ObservabilityStore } from '@svarness/observability';
-import type {
-	AgentArchive,
-	EndedAgent,
-} from '@svarness/presentation';
 import type { UsageReport } from '@svarness/telemetry';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
@@ -26,6 +23,7 @@ export type ModelServices = Pick<
 
 import type {
 	AgentInfo,
+	AgentStatus,
 	ContextBreakdown,
 	ImageAttachment,
 	SessionTrace,
@@ -56,8 +54,12 @@ export type AppServices = {
 	resume_session(id: string): void;
 	agent_parent?(): string | undefined;
 	saved_agent_name?(): string | undefined;
-	ended_agents?(): readonly EndedAgent[];
-	agent_archive?: AgentArchive;
+	ended_agents?(): readonly SavedConversation[];
+	agent_archive?: {
+		list(
+			parent: string,
+		): { id: string; name: string; status: AgentStatus | 'ended' }[];
+	};
 	new_session(): void;
 	list_files(
 		directory: string,

@@ -1,81 +1,56 @@
 import {
-	error_text,
 	Conversation,
+	error_text,
 	report_text,
+	transcript_text,
 	type ConversationOptions,
 } from '@svarness/core';
 import type { AgentStatus, Mail } from '@svarness/domain';
 import type {
-	AgentWorkspace,
-	BranchState,
-	ExtensionAgent,
+	ChildConversation,
+	ChildSpec,
 	ExtensionDelivery as OnDelivery,
-	WorkspaceResult,
 } from '@svarness/domain/harness-api';
 import { enqueue_mail } from './queued-mail.svelte.ts';
 
-const conversations = new WeakMap<
-	Pick<ExtensionAgent, 'name'>,
-	Conversation
->();
+const conversations = new WeakMap<ChildConversation, Conversation>();
 
-export const agent_chat = (agent: Pick<ExtensionAgent, 'name'>) =>
-	conversations.get(agent);
+export const agent_chat = (child: ChildConversation) =>
+	conversations.get(child);
 
 const finished = new Set<AgentStatus>(['done', 'failed', 'stopped']);
 
-export class Agent {
+export class Child implements ChildConversation {
 	readonly name: string;
 	readonly task: string;
 	readonly model?: string;
 	readonly thinking?: string;
 	readonly call?: string;
 	readonly #conversation: Conversation;
-	readonly branch?: string;
-	readonly sandbox?: string;
-	readonly notes: readonly string[];
+	readonly #on_turn_end?: (child: ChildConversation) => void;
 	error = $state<string>();
-	latest_status = $state<string>();
-	result = $state<WorkspaceResult>();
-	branch_state = $state<BranchState>();
-	landed = $state<string>();
-	prompt_branch = true;
-	dismissed = $state(false);
-	workspace_error = $state<string>();
 	#state = $state<AgentStatus>('queued');
-	#stop_requested = false;
-	#workspace?: AgentWorkspace;
+	#stop_requested = $state(false);
 	#turn?: Promise<void>;
 	#closing = false;
 	#drain?: () => Promise<void>;
 	#closed = Promise.withResolvers<void>();
 
 	constructor(
-		spec: {
-			name: string;
-			task: string;
-			model?: string;
-			thinking?: string;
-			call?: string;
-			sandbox?: string;
-		},
+		spec: ChildSpec,
 		options: ConversationOptions,
-		workspace?: AgentWorkspace,
-		notes: readonly string[] = [],
+		on_turn_end?: (child: ChildConversation) => void,
 	) {
+		this.#on_turn_end = on_turn_end;
 		this.name = spec.name;
 		this.task = spec.task;
 		this.model = spec.model;
 		this.thinking = spec.thinking;
 		this.call = spec.call;
-		this.sandbox = spec.sandbox;
 		this.#conversation = new Conversation(options);
 		conversations.set(this, this.#conversation);
 		this.#conversation.queue_paused = () => true;
 		this.#conversation.queue.add(spec.task);
-		this.#workspace = workspace;
-		this.branch = workspace?.branch;
-		this.notes = notes;
 	}
 
 	bind_children(drain: () => Promise<void>) {
@@ -87,8 +62,7 @@ export class Agent {
 	}
 
 	get status(): AgentStatus {
-		// A child team's inbox also writes to this conversation. Only
-		// unconsumed mail should make an idle parent runnable again.
+		// The nested scope's queue can wake an idle conversation.
 		if (
 			this.#state === 'idle' &&
 			this.#conversation.queue.items.length
@@ -112,17 +86,24 @@ export class Agent {
 		return finished.has(this.#state);
 	}
 
+	get transcript() {
+		return this.#conversation.messages.map((message) => ({
+			role: message.role,
+			text:
+				message.role === 'user'
+					? message.text
+					: transcript_text(message),
+		}));
+	}
+
 	get report() {
 		const reply = this.#conversation.messages.findLast(
 			(m) => m.role === 'assistant',
 		);
 
 		return {
-			text:
-				(reply && report_text(reply)) || '(The reply has no text.)',
-			commands: reply?.commands
-				?.filter((c) => c.tool !== 'codemode')
-				.map((c) => ({ ...c })),
+			text: reply ? report_text(reply) : '',
+			commands: reply?.commands?.map((command) => ({ ...command })),
 		};
 	}
 
@@ -144,6 +125,7 @@ export class Agent {
 
 		return this.#turn.then(() => {
 			if (this.finished) this.#close();
+			this.#on_turn_end?.(this);
 		});
 	}
 
@@ -207,12 +189,5 @@ export class Agent {
 		}
 
 		await this.#turn;
-
-		try {
-			if (this.#workspace)
-				this.result = await this.#workspace.close();
-		} catch (error) {
-			this.workspace_error = error_text(error);
-		}
 	}
 }

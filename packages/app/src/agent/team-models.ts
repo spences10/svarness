@@ -5,19 +5,19 @@ import {
 	type Selection,
 } from '@svarness/model';
 import type { Settings } from '../settings/settings.svelte.ts';
-import type { ModelFor, ReadTools, SandboxPlace } from './ports.ts';
+import type { ModelFor, ReadTools, WorkspacePlace } from './ports.ts';
 
 type Open = (
 	selection: () => Selection,
 	suggesting: () => boolean,
 	tools?: ReadTools,
 	session?: () => string | undefined,
-	place?: SandboxPlace,
+	place?: WorkspacePlace,
 ) => ChatModel;
 
 const levels: readonly string[] = thinking_values;
 
-export function team_models(
+export function child_models(
 	open: Open,
 	settings: Pick<Settings, 'provider' | 'model' | 'thinking'>,
 	access: Pick<ModelAccess, 'configured' | 'model'>,
@@ -85,11 +85,16 @@ export function team_models(
 		return { model: chat_model, selection };
 	};
 
-	const describe = (defaults = settings) => {
+	const choices = (defaults = settings) => {
 		refresh();
 
-		return `model: provider/model of a provider the user is signed in to (${signed_in.join(', ') || 'none found yet'}); default ${defaults.provider || 'the first signed in'}/${defaults.model || 'unset'}. thinking: ${levels.join(', ')}; a model clamps it to a level it accepts. Default: yours.`;
+		return {
+			providers: signed_in,
+			thinking: levels,
+			provider: defaults.provider,
+			model: defaults.model,
+		};
 	};
 
-	return { model_for, describe };
+	return { model_for, choices };
 }

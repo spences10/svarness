@@ -138,9 +138,7 @@ export const side_usage_text = (side: readonly SideUsage[]) =>
 export const agent_usage_text = (agent: AgentUsage) =>
 	`${agent.name} · ${requests_text(agent.requests)} · ${tokens_text(agent.input_tokens, agent.output_tokens)}` +
 	(agent.cost_usd ? ` · ${money(agent.cost_usd)}` : '') +
-	(agent.sandbox_ms !== undefined
-		? ` · sandbox ${seconds(agent.sandbox_ms)}`
-		: '');
+	(agent.detail ? ` · ${agent.detail}` : '');
 
 export const tokens_text = (input: number, output: number) =>
 	`${compact(input)} in / ${compact(output)} out`;

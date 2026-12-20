@@ -1,7 +1,4 @@
-import type {
-	ExtensionTool,
-	ExtensionToolDescriptor,
-} from '@svarness/domain/harness-api';
+import type { ExtensionTool } from '@svarness/domain/harness-api';
 import { built_in_tool_names, checked_tool } from '@svarness/model';
 
 type ToolSource = {
@@ -16,21 +13,12 @@ const offered_tool = (tool: ExtensionTool): ExtensionTool =>
 		run: tool.run.bind(tool),
 	});
 
-// Commands can target any file's replay binding, not just the typed client's.
-const replays = new WeakMap<ExtensionTool, { advice: string }>();
-
-export const is_replay = (tool: ExtensionTool) => replays.has(tool);
-
 const duplicate_tool = (name: string) =>
 	new Error(`Tool name "${name}" is already taken.`);
 
 export class RegisteredTools {
 	readonly #files: readonly { tools: RegisteredTools }[];
 	#fixed: ExtensionTool[] = [];
-	readonly #descriptors = new WeakMap<
-		ExtensionToolDescriptor,
-		ExtensionTool
-	>();
 	#sources: ToolSource[] = [];
 
 	constructor(files: readonly { tools: RegisteredTools }[]) {
@@ -57,35 +45,15 @@ export class RegisteredTools {
 		}
 	}
 
+	get names() {
+		return this.#names();
+	}
+
 	get empty() {
 		return !this.#fixed.length && !this.#sources.length;
 	}
 
-	bind_replay(
-		tool: ExtensionToolDescriptor,
-		advice: string,
-		run: ExtensionTool['run'],
-	) {
-		const descriptor = Object.freeze({ ...tool, inherit: false });
-		const bound = { ...structuredClone(descriptor), run };
-		this.#descriptors.set(descriptor, bound);
-		replays.set(bound, { advice });
-
-		return descriptor;
-	}
-
-	get workflows() {
-		for (const bound of this.#fixed) {
-			const binding = replays.get(bound);
-
-			if (binding) return { bound, tools: this.#fixed, ...binding };
-		}
-	}
-
-	update(
-		tools: readonly (ExtensionTool | ExtensionToolDescriptor)[],
-		append = false,
-	) {
+	update(tools: readonly ExtensionTool[], append = false) {
 		const next = append ? [...this.#fixed] : [];
 
 		for (const tool of tools) {
@@ -93,13 +61,7 @@ export class RegisteredTools {
 				throw new Error(
 					'Missing tool descriptor. Update the extension and run /reload.',
 				);
-
-			const entry = tool.run
-				? offered_tool(tool)
-				: this.#descriptors.get(tool);
-
-			if (!entry) throw new Error('Unknown tool descriptor.');
-			next.push(entry);
+			next.push(offered_tool(tool));
 		}
 
 		this.check(next);

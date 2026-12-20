@@ -1,11 +1,6 @@
-import type { Conversation } from '@svarness/core';
-import type { ObservabilityStore } from '@svarness/observability';
-import type { AppServices } from '../services.ts';
-import type { Questions } from '../questions.ts';
-import type { ModelAccess } from '@svarness/model';
 import type { Theme } from '@svarness/presentation';
+import type { Questions } from '../questions.ts';
 import type { ExtensionSettings } from '../settings/extension-settings.svelte.ts';
-import type { Settings } from '../settings/settings.svelte.ts';
 import type { ProjectTrust } from '../trust.ts';
 
 export type LiveContext = {
@@ -13,13 +8,6 @@ export type LiveContext = {
 	auth_path: string;
 	session?: () => string | undefined;
 	cwd: string;
-	workflow?: {
-		access: ModelAccess;
-		settings: Settings;
-		chat?: Conversation;
-		log?: ObservabilityStore;
-		trace?: AppServices['trace'];
-	};
 	questions?: Questions;
 	interactive?: boolean;
 	trust?: ProjectTrust;

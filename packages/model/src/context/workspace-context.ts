@@ -1,17 +1,17 @@
 import type {
-	SandboxCopy,
-	SandboxPlace,
-} from '@svarness/domain/extension-sandbox';
+	WorkspaceCopy,
+	WorkspacePlace,
+} from '@svarness/domain/harness-api';
 import { createHash } from 'node:crypto';
 import { basename, join, posix, relative } from 'node:path';
+import { read_role } from '../role-file.ts';
 import type { AgentContext } from './agent-context.ts';
 import type { AgentSkill } from './agent-skills.ts';
 import { within_folder } from './paths.ts';
-import { read_role } from '../role-file.ts';
 
-export type BoxContext = {
+export type MappedContext = {
 	context: AgentContext;
-	copies: SandboxCopy[];
+	copies: WorkspaceCopy[];
 };
 
 const host_only = (context: AgentContext): Partial<AgentContext> => ({
@@ -21,15 +21,15 @@ const host_only = (context: AgentContext): Partial<AgentContext> => ({
 	extensions: undefined,
 });
 
-export function box_context(
+export function workspace_context(
 	context: AgentContext,
-	place: SandboxPlace,
-): BoxContext {
-	const copies: SandboxCopy[] = [];
+	place: WorkspacePlace,
+): MappedContext {
+	const copies: WorkspaceCopy[] = [];
 	const { user_folder } = place;
 	const user = join(context.home, '.agents');
 
-	const in_box = (relative_path: string) =>
+	const in_workspace = (relative_path: string) =>
 		posix.join(place.root, relative_path);
 
 	const arrived = (main: string) => place.copied?.has(main) ?? true;
@@ -43,7 +43,7 @@ export function box_context(
 		if (within_folder(place.repo, file.path))
 			return {
 				...file,
-				path: in_box(relative(place.repo, file.path)),
+				path: in_workspace(relative(place.repo, file.path)),
 			};
 
 		const to = within_folder(user, file.path)
@@ -65,7 +65,7 @@ export function box_context(
 			label: shown(file.path),
 		});
 
-		return { ...file, path: arrived(to) ? in_box(to) : '' };
+		return { ...file, path: arrived(to) ? in_workspace(to) : '' };
 	});
 
 	const skills = context.skills.flatMap((skill): AgentSkill[] => {
@@ -73,8 +73,10 @@ export function box_context(
 			return [
 				{
 					...skill,
-					filePath: in_box(relative(place.repo, skill.filePath)),
-					baseDir: in_box(relative(place.repo, skill.baseDir)),
+					filePath: in_workspace(
+						relative(place.repo, skill.filePath),
+					),
+					baseDir: in_workspace(relative(place.repo, skill.baseDir)),
 				},
 			];
 
@@ -95,7 +97,13 @@ export function box_context(
 		});
 
 		return arrived(main)
-			? [{ ...skill, filePath: in_box(main), baseDir: in_box(dir) }]
+			? [
+					{
+						...skill,
+						filePath: in_workspace(main),
+						baseDir: in_workspace(dir),
+					},
+				]
 			: [];
 	});
 

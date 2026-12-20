@@ -86,25 +86,13 @@ test('a slash command reads frozen session totals, including agents and side cos
 		kind: 'suggestion',
 	});
 
-	const time_of = vi.fn((name: string): number => {
-		throw new Error(`Timing failed for ${name}`);
+	const detail = vi.fn((name: string): string => {
+		throw new Error(`Unexpected lookup for ${name}`);
 	});
 
-	await slot.found.register((api) => {
-		api.provide('sandbox', () => ({
-			workspaces: {
-				providers: () => [],
-				text: () => '',
-				async open() {
-					throw new Error('Unexpected sandbox');
-				},
-			},
-			time_of,
-			validate_images() {},
-			probe() {},
-			report: () => [],
-		}));
-	});
+	await slot.found.register((api) =>
+		api.register_usage_detail(detail),
+	);
 	expect(context.usage()).toStrictEqual({
 		turns: 2,
 		requests: 2,
@@ -117,9 +105,9 @@ test('a slash command reads frozen session totals, including agents and side cos
 		duration_ms: 70,
 	});
 	expect(initial.cost_usd).toBe(0.25);
-	expect(time_of).not.toHaveBeenCalled();
+	expect(detail).not.toHaveBeenCalled();
 
-	time_of.mockReturnValue(25);
+	detail.mockReturnValue('external 25ms');
 	const summary = services.usage('session', 'by_model');
 	expect(summary.totals).toEqual(context.usage());
 	expect(summary.tools).toEqual([
@@ -129,7 +117,12 @@ test('a slash command reads frozen session totals, including agents and side cos
 		{ kind: 'naming', requests: 2, cost_usd: 0.5 },
 	]);
 	expect(summary.agents).toMatchObject([
-		{ name: 'reviewer', requests: 1, cost_usd: 0.5, sandbox_ms: 25 },
+		{
+			name: 'reviewer',
+			requests: 1,
+			cost_usd: 0.5,
+			detail: 'external 25ms',
+		},
 	]);
 	expect(summary.models).toMatchObject([{ cost_usd: 1 }]);
 	expect(services.usage('workspace').totals.cost_usd).toBe(1.25);

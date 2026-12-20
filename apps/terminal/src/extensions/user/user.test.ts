@@ -539,7 +539,7 @@ test('the published declarations only refer to types shipped beside them', () =>
 	}
 
 	expect(files).toContain(
-		new URL('./extension-sandbox.ts', entry).href,
+		new URL('./extension-workspace.ts', entry).href,
 	);
 });
 

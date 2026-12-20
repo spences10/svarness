@@ -1,4 +1,6 @@
+import type { MailOutcome } from './agents.js';
 import type { ExtensionJsonObject } from './harness-api.js';
+import type { SessionPeer } from './peer-mail.js';
 import type { UsageTotals } from './usage.js';
 
 type SessionEvent = {
@@ -22,11 +24,54 @@ export type ExtensionSessionHandler<T> = (
 /** A local export handle. It contains no readable prompt or file contents. */
 export type ExtensionTurnExport = { readonly turn: number };
 
+export type ExtensionTraceSpan = {
+	id: number;
+	kind: 'request' | 'tool' | 'check';
+	name: string;
+	model: string | null;
+	started_at: number;
+	ended_at: number | null;
+	duration: string | null;
+	failed: boolean;
+	interrupted?: boolean;
+	exit_code: number | null;
+};
+
+export type ExtensionTrace = {
+	capped: boolean;
+	turns: readonly {
+		turn: number;
+		label: string;
+		running: boolean;
+		started_at: number;
+		reverted: 'undo' | 'rewind' | null;
+		failures: number;
+		spans: readonly ExtensionTraceSpan[];
+	}[];
+};
+
 export type ExtensionSession = {
 	id(): string | undefined;
+	identity(): SessionPeer;
+	title(): string | undefined;
+	rename(title: string): string;
+	/** Queue a steering message and optionally follow its delivery. */
+	enqueue(
+		text: string,
+		receipt?: (outcome: MailOutcome) => void,
+	): void;
+	record_delivery(
+		channel: string,
+		post: { id: string; sender: string; reply_to?: string },
+		recipient: string,
+		outcome: MailOutcome,
+	): void;
+	/** Import retired storage. Retries must use the same durable destination ID. */
+	legacy(key: string, destination: string): ExtensionJsonObject;
 	call_tool(
 		name: string,
 		input?: ExtensionJsonObject,
+		options?: { structured?: boolean },
 	): Promise<string>;
 	usage(): Readonly<UsageTotals>;
 	history(): readonly { role: 'user' | 'assistant'; text: string }[];
@@ -40,39 +85,20 @@ export type ExtensionSession = {
 			readonly context_window?: number;
 		}[]
 	>;
-	agents?: {
-		list(): readonly {
-			name: string;
-			status: string;
-			latest_status?: string;
+	/** Detached summaries. Prompts and titles are masked; turn numbers start at one. */
+	turns(): {
+		phase: string;
+		title?: string;
+		turns: readonly {
+			turn: number;
+			prompt: string;
+			changes_applied: number;
 		}[];
-		spawn(input: {
-			name: string;
-			task: string;
-			model?: string;
-			thinking?: string;
-			workspace?: string;
-			tools?: readonly string[];
-		}): Promise<string>;
-		send(to: string, message: string): Promise<string>;
-		wait(
-			names?: readonly string[],
-			timeout_seconds?: number,
-		): Promise<string>;
-		stop(name: string): Promise<string>;
-		read(id: string): Promise<string>;
 	};
-	peers?: {
-		list(): Promise<string>;
-		send(to: string, text: string): Promise<string>;
-		inbox(): Promise<string>;
-	};
-	workflow?: {
-		advice(case_name?: string): Promise<string>;
-		replay(
-			input: {
-				action: 'inspect' | 'verify' | 'preview';
-			} & ExtensionJsonObject,
-		): Promise<string>;
-	};
+	export_turn(turn: number): ExtensionTurnExport;
+	trace(): ExtensionTrace | undefined;
+	model_history(): string | undefined;
+	redact(text: string): string;
+	can_write(): boolean;
+	allow_run(reason: string): Promise<boolean>;
 };

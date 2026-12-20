@@ -61,28 +61,10 @@ export {
 export { coded, for_model } from './read-failure.ts';
 
 export {
-	create_branch_lander,
-	merge_branch,
-	publish_branch,
-	type BranchDone,
-	type ReviewedBranch,
-} from './branch-review.ts';
-
-export { peer_identity, peer_letter } from './peer-identity.ts';
-
-export {
-	open_worktree,
-	type Worktree,
-	type WorktreeResult,
-} from './worktree.ts';
-
-export {
 	create_command_ports,
 	create_workspace_ports,
-	create_worktree_opener,
 	type CheckoutPorts,
 	type WorkspacePortsOptions,
-	type WorktreeWorkspace,
 } from './workspace-ports.ts';
 
 export {

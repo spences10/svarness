@@ -1,9 +1,4 @@
-import {
-	change_report,
-	error_text,
-	has_code,
-	legacy_diagnostics_summary,
-} from '@svarness/core';
+import { change_report, error_text, has_code } from '@svarness/core';
 import type { HarnessApi } from '@svarness/domain/harness-api';
 import {
 	destructive_reason,
@@ -20,6 +15,7 @@ import * as v from 'valibot';
 import { private_file } from './credentials.ts';
 import { form_helpers } from './forms.ts';
 import { declare_private_redactions } from './private-redactions.ts';
+import { workspace } from './workspace.ts';
 
 export function extension_helpers(
 	config_dir = process.cwd(),
@@ -27,11 +23,7 @@ export function extension_helpers(
 	return {
 		process_env: (options) => process_env(process.env, options),
 		change_report,
-		diagnostics_report: (counts, sections) =>
-			change_report({
-				...sections,
-				summary: legacy_diagnostics_summary(counts),
-			}),
+		workspace,
 		private_file(path, options) {
 			if (!options) return private_file(path);
 			const file = resolve(path);

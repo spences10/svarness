@@ -1,50 +1,32 @@
-import type { Conversation } from '@svarness/core';
 import type {
-	ExtensionAgentProvider,
-	ExtensionAgentTeam as Team,
+	ConversationScope,
+	WorkspaceUserFiles,
 } from '@svarness/domain/harness-api';
-import {
-	create_branch_lander,
-	create_worktree_opener,
-} from '@svarness/local';
-import type { ModelAccess } from '@svarness/model';
+import { create_workspace_ports } from '@svarness/local';
 import { command_options } from '../local-ports.ts';
-import { merge_asker } from '../merge-question.ts';
-import type { Questions } from '../questions.ts';
-import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
-import { bind_provider } from './bindings.ts';
-import { create_team } from './host.svelte.ts';
-import type { TeamOptions } from './ports.ts';
+import { conversation_scope, dispose_scope } from './host.svelte.ts';
+import type { ScopeOptions } from './ports.ts';
 import { recorded_host } from './recorded-host.ts';
-import { connect_session_peers } from './session-peers.ts';
 import type { AgentRecording } from './sessions.ts';
-import { team_models } from './team-models.ts';
+import { child_models } from './team-models.ts';
 
-type RecordedTeam = {
-	team: Team;
+type RecordedScope = {
+	scope: ConversationScope;
 	saves: ReturnType<typeof recorded_host>['saves'];
 };
 
-export class TeamSlot {
-	readonly #provider: ExtensionAgentProvider;
-	readonly tool_names: readonly string[];
-	readonly bindings;
+type ScopeSettings = Parameters<typeof child_models>[1] &
+	Pick<Settings, 'hidden_env'>;
 
-	constructor(create: Parameters<typeof bind_provider>[0]) {
-		const { provider, bindings } = bind_provider(create);
-		this.#provider = provider;
-		this.tool_names = [...provider.tool_names];
-		this.bindings = bindings;
-	}
-	#stop_listening?: () => void;
-	#bound?: Team;
-	#teams = new Map<string, RecordedTeam>();
-	#current?: () => RecordedTeam | undefined;
-	peers?: ReturnType<typeof connect_session_peers>;
+/** One extension file owns a distinct scope for each session it visits. */
+export class ConversationScopes {
+	#bound?: ConversationScope;
+	#sessions = new Map<string, RecordedScope>();
+	#current?: () => RecordedScope | undefined;
 
-	get team() {
-		return this.#current?.()?.team ?? this.#bound;
+	get scope() {
+		return this.#current?.()?.scope ?? this.#bound;
 	}
 
 	get saves() {
@@ -55,7 +37,7 @@ export class TeamSlot {
 		return {
 			...selected.saves,
 			saved_status: (id: string, name: string) => {
-				for (const { saves } of this.#teams.values()) {
+				for (const { saves } of this.#sessions.values()) {
 					const status = saves.saved_status(id, name);
 
 					if (status) return status;
@@ -64,155 +46,71 @@ export class TeamSlot {
 		};
 	}
 
-	attach(
-		services: Pick<AppServices, 'current_session' | 'session_signal'>,
-	) {
-		this.#stop_listening?.();
-
-		const listen = () => {
-			const signal = services.session_signal?.();
-
-			if (!signal || signal.aborted) return;
-			const id = services.current_session();
-
-			const switched = () => {
-				this.#teams.get(id)?.team.detach();
-				listen();
-			};
-
-			signal.addEventListener('abort', switched, { once: true });
-			this.#stop_listening = () =>
-				signal.removeEventListener('abort', switched);
-		};
-
-		listen();
-	}
-
 	start(
 		record: AgentRecording,
 		session: {
-			open: Parameters<typeof team_models>[0];
-			settings: Settings;
-			access: ModelAccess;
-			questions: Questions;
-			parent: TeamOptions['parent'];
-			coordinator: TeamOptions['coordinator'];
-			sandboxes: TeamOptions['sandboxes'];
+			open: Parameters<typeof child_models>[0];
+			settings: ScopeSettings;
+			access: Parameters<typeof child_models>[2];
+			parent: ScopeOptions['parent'];
+			coordinator: ScopeOptions['coordinator'];
+			workspace_files?: WorkspaceUserFiles;
+			excluded?: readonly string[];
 		},
 	) {
-		const {
-			open,
-			settings,
-			access,
-			questions,
-			parent,
-			coordinator,
-			sandboxes,
-		} = session;
+		void this.dispose();
+		const { open, settings, access } = session;
+		const models = child_models(open, settings, access);
+		const cwd = record.workspace;
 
-		const { workspace } = record;
-		const models = team_models(open, settings, access);
-
-		const checkout = (root: string) => ({
-			open_workspace: create_worktree_opener(
-				root,
-				command_options(settings),
-			),
-			branches: create_branch_lander(root),
-		});
-
-		this.#reset_teams();
-		this.models = models.describe;
 		this.#current = () => {
 			const id = record.session();
 
 			if (!id) return;
-			const prior = this.#teams.get(id);
+			const prior = this.#sessions.get(id);
 
 			if (prior) return prior;
 
-			const session = () => id;
-
 			const { saves, options } = recorded_host(
-				{ ...record, session },
-				(name) => team.agent(name),
+				{ ...record, session: () => id },
+				(name) => scope.children.find((child) => child.name === name),
 				models,
 			);
 
-			const team: Team = create_team(this.#provider, {
-				parent,
-				coordinator,
+			const scope: ConversationScope = conversation_scope({
+				cwd,
+				parent: session.parent,
+				coordinator: session.coordinator,
+				workspace_files: session.workspace_files,
+				excluded: session.excluded,
 				current: () => record.session() === id,
 				...options,
-				checkout,
-				...checkout(workspace),
-				ask_merge: merge_asker(questions),
-				sandboxes,
+				checkout: (root) =>
+					create_workspace_ports(root, command_options(settings)),
 			});
 
-			const selected = { team, saves };
-			this.#teams.set(id, selected);
+			const selected = { scope, saves };
+			this.#sessions.set(id, selected);
 
 			return selected;
 		};
 	}
 
-	connect(chat: Conversation, services: AppServices) {
-		const peers = connect_session_peers(
-			chat,
-			services,
-			this.#provider,
+	bind(options: ScopeOptions) {
+		void this.dispose();
+		this.#bound = conversation_scope(options);
+	}
+
+	async dispose() {
+		this.#current = undefined;
+
+		const closing = Array.from(this.#sessions.values(), ({ scope }) =>
+			dispose_scope(scope),
 		);
 
-		this.peers = peers;
-
-		return () => {
-			if (this.peers !== peers) return;
-			this.peers = undefined;
-			peers.close();
-		};
-	}
-
-	live_sandboxes() {
-		const names = this.#bound?.live_sandboxes() ?? new Set<string>();
-
-		for (const { team } of this.#teams.values())
-			for (const name of team.live_sandboxes()) names.add(name);
-
-		return names;
-	}
-
-	tools() {
-		const team = this.team;
-
-		return [
-			...(team ? team.tools(this.models) : []),
-			...(this.peers?.tools() ?? []),
-		];
-	}
-
-	models?: () => string;
-
-	bind(options: TeamOptions, models?: () => string) {
-		this.#reset_teams();
-		this.#bound = create_team(this.#provider, { ...options, models });
-		this.models = models;
-	}
-
-	dispose() {
-		this.peers?.close();
-		this.peers = undefined;
-		this.#stop_listening?.();
-		this.#stop_listening = undefined;
-		this.#reset_teams();
-	}
-
-	#reset_teams() {
-		this.#current = undefined;
-		this.#bound?.dispose();
+		if (this.#bound) closing.push(dispose_scope(this.#bound));
 		this.#bound = undefined;
-
-		for (const { team } of this.#teams.values()) team.dispose();
-		this.#teams.clear();
+		this.#sessions.clear();
+		await Promise.all(closing);
 	}
 }

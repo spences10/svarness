@@ -6,10 +6,6 @@ export * from './mention-search.ts';
 
 export * from './reply-activity.ts';
 
-export { AgentPicker } from './agents/picker.svelte.ts';
-
-export * from './agents/rows.ts';
-
 export * from './commands/format.ts';
 
 export { check_heading, check_log } from './check-log.ts';

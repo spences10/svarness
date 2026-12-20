@@ -41,8 +41,6 @@ import { render } from 'opentui-svelte';
 import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
 import {
-	connect_messaging,
-	connect_peers,
 	extension_ports,
 	offline_extensions,
 } from './extensions/index.ts';
@@ -245,7 +243,7 @@ function start_app(built: Built) {
 		services,
 		stores.history,
 		workspace,
-		(id, name) => live?.team?.saves?.saved_status(id, name),
+		(id, name) => slots.user.found.saved_status(id, name),
 	);
 	sources.push(create_usage_source(conversation, services));
 
@@ -268,12 +266,7 @@ function start_app(built: Built) {
 			stores.history.prompts(workspace, services.current_session()),
 	} satisfies AppProps;
 
-	const disconnect = input.flags?.print
-		? undefined
-		: connect_peers(slots, conversation, services);
-
-	if (!input.flags?.print)
-		connect_messaging(slots, services, stores.messaging);
+	services.peer_notice = () => slots.user.found.notice;
 
 	return {
 		props,
@@ -291,7 +284,7 @@ function start_app(built: Built) {
 				session.dispose();
 			} finally {
 				conversation.dispose();
-				disconnect?.();
+				slots.user.found.dispose();
 			}
 		},
 	};
@@ -360,7 +353,7 @@ export async function open_runtime(input: OpenInput) {
 				input.flags,
 			);
 
-		if (live) opened.push(() => live.extensions.user.found.dispose());
+		if (live) opened.push(() => live.extensions.user.found.drain());
 
 		const storage = memory
 			? { ...location, path: memory.filename }

@@ -58,21 +58,15 @@ test('the bundled docs are found from source and have descriptions', () => {
 	for (const p of pages) expect(p.description).toBeTruthy();
 });
 
-test('the docs tool lists and returns the running Harness API and sandbox types', () => {
+test('the docs tool lists and returns the running Harness API and capability types', () => {
 	const dir = bundled_docs_dir();
 	expect(text(run_docs(call(''), dir))).toContain('harness-api ·');
 	const result = run_docs(call('harness-api'), dir);
 	expect(result.isError).toBe(false);
 	expect(text(result)).toContain('export type HarnessApi =');
-	expect(text(result)).toContain(
-		'export type ExtensionAgentProvider =',
-	);
-	expect(text(result)).toContain(
-		'export type ExtensionMessagingProvider',
-	);
-	expect(text(result)).toContain(
-		'export type ExtensionSandboxProvider =',
-	);
+	expect(text(result)).toContain('export type ConversationScope =');
+	expect(text(result)).toContain('export type MentionProvider');
+	expect(text(result)).toContain('export type WorkspaceAdapter =');
 	expect(text(result)).toContain('export type ExtensionSession =');
 	expect(text(result)).toContain('export type UsageTotals =');
 	expect(text(result)).not.toContain('[truncated]');
