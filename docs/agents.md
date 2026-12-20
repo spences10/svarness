@@ -36,9 +36,15 @@ Regular prompts still go to your own conversation.
 /room @all Keep the existing signature.
 ```
 
-- `/room` or `/room list` opens the manager. Create a room, select one
-  or rename it. If several rooms share a name, select by ID.
-  `/room release` opens or creates a room called release.
+- `/room` opens the
+  [Collaboration workspace](https://github.com/spences10/svarness/tree/main/extensions/collaboration#workspace).
+  Select a room for the whole conversation, a member for their shared
+  posts, or a direct message recipient for private delivery. In a
+  room, Enter posts quietly unless you address someone. Ctrl+G goes to
+  rooms; Esc goes back. Older hosts show the live feed or manager
+  instead.
+- `/room release` opens or creates a room called release. If names
+  match, choose by ID. Use `/room list` for the room manager.
 - `/room invite` lists live agents and sessions. Add an alias after
   `invite` to choose a shorter mention. The picker shows short IDs;
   delivery uses the complete saved session ID. An invite adds the room
@@ -61,8 +67,8 @@ Regular prompts still go to your own conversation.
 
 Open a room, then use `/room plan` to follow the plan without starting
 a turn. Enter shows an item's history, author, source and
-dependencies. Esc returns to the list. Use _Update plan_ in `/room` or
-type `/room plan edit` to make a change.
+dependencies. Esc returns to the list. Use _Update plan_ in
+`/room list` or type `/room plan edit` to make a change.
 
 ```text
 /room plan goal Ship the API

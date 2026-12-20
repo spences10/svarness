@@ -30,7 +30,16 @@ export type RoomHost = Omit<
 	everyone: string;
 };
 
-export type RoomStore = ExtensionChannels<PlanChange>;
+export type DirectMessage = {
+	sender: string;
+	time: number;
+	text: string;
+};
+
+export type RoomStore = ExtensionChannels<PlanChange> & {
+	direct_history(self: string, peer: string): DirectMessage[];
+	save_direct(sender: string, recipient: string, text: string): void;
+};
 
 export type RoomPost = ChannelPost<PlanChange>;
 

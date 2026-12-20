@@ -10,7 +10,7 @@ import { worker_activity } from './worker-activity.ts';
 const room_command_info = {
 	name: 'room',
 	description:
-		'Open the channel · list to manage · post quietly · @name or @all to notify · plan for tasks',
+		'Open rooms and direct messages · list to manage · @name or @all to notify · plan for tasks',
 };
 
 export default function register_collaboration(api: HarnessApi) {

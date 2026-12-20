@@ -32,8 +32,26 @@ function channel_fixture() {
 	};
 	const command = (args: string) =>
 		manage_rooms(host, args, ctx, vi.fn());
-	return { ...fixture, panel, command };
+	return { ...fixture, ctx, panel, command };
 }
+
+test('the room command and a named room open the workspace, list and history keep their panels', async () => {
+	const { ctx, room, panel, command, store } = channel_fixture();
+	const view = vi.fn<NonNullable<ExtensionContext['ui']['view']>>(
+		async () => {},
+	);
+	ctx.ui.view = view;
+	await command('');
+	await command(room.name);
+	expect(view).toHaveBeenCalledTimes(2);
+	expect(store.select).toHaveBeenCalledWith('lead', room.id);
+	await command('list');
+	await command('history');
+	expect(panel.mock.calls.map(([spec]) => spec.kind)).toEqual([
+		'pick',
+		'feed',
+	]);
+});
 
 test('the member report identifies this session and reachable peers', async () => {
 	const { command } = channel_fixture();

@@ -29,17 +29,36 @@ The package owns [room storage](src/store.ts),
 [delivery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/delivery.ts), [threads](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/room-feed.ts) and the
 [plan format](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/types.ts).
 
-Use `/room release` to create a room and `/room invite` to choose another
-session. [Rooms](https://github.com/spences10/svarness/blob/main/docs/agents.md#rooms) use saved session IDs and
-a shared state database.
+### Workspace
 
-For a private message, select a Session or Agent in the
-[@ picker](https://github.com/spences10/svarness/blob/main/docs/mentions.md#message-a-session-or-agent)
-and check the `To` line before sending. Typing `@name` alone leaves the
-message in your conversation, even with a room open.
+Open `/room` or use `/room release` to open or create a named room.
+Select a room on the left for the full conversation. Use _New room_
+or _Invite_ to add a room or share its history with a live session or
+agent. Neither action sends a message.
 
-With a room selected, `/room` or `/room history` opens the channel.
-Use `/room list` to manage rooms. The [channel](src/room-feed.ts)
+- In a room, Enter posts a quiet update. Start with `@name ` to notify
+  one member or `@all ` for everyone. Tab completes a leading alias.
+  Mentions later in the text are plain text.
+- Under _Members_, select someone to see their shared posts. Sending
+  from this filter notifies that member and stays visible to the room.
+  Select a post header to read the thread and reply to its author.
+  Select the online and task summary to see the room overview.
+- Under _Direct messages_, choose a live session or local agent to
+  send privately. Check the destination above the input. Only messages
+  sent through this view appear in its private history, not model
+  replies, the agent mailbox or the [@ picker](https://github.com/spences10/svarness/blob/main/docs/mentions.md#message-a-session-or-agent).
+  The [store](src/store.ts) saves masked text by sender and recipient
+  ID in the local Collaboration database, separately from room posts.
+  Both sessions need the same database to see the same history.
+- Click or use Tab and Shift+Tab to move, Enter to select or send,
+  and Ctrl+G to reach the room list. On narrow terminals the list
+  occupies its own screen. Esc goes back or closes the workspace.
+  Drafts stay separate by destination while the workspace is open.
+
+The [workspace](src/workspace.ts) uses `ctx.ui.view`. On hosts without
+it, `/room` opens the selected room's live feed or the room manager.
+Use `/room list` to manage rooms and `/room history` for the feed.
+The [channel](src/room-feed.ts)
 updates existing assignment rows without posting new messages. It
 shows each owner, the delivery of their assignment or review notice,
 and the status they reported. A changed dependency puts the task in
@@ -54,8 +73,9 @@ mail are not shared. A worker finishing a turn does not verify the
 assignment. Only an owner’s verified report clears its review flag
 without revising the task.
 
-Posts appear newest first. Enter expands the thread; Esc returns to
-the list and Home returns to the top. Close the feed to compose:
+Posts appear newest first. In the feed, Enter expands the thread;
+Esc returns to the list and Home returns to the top. You can also
+send from the chat composer:
 
 - `/room post Build passed` shares an update without notifying anyone.
   Mentions inside this text are plain text.
@@ -67,8 +87,8 @@ the list and Home returns to the top. Close the feed to compose:
 ## Upgrade and recovery
 
 [Collaboration](src/handoff.ts) uses snapshot format 1 on hosts that
-provide both `messaging.handoff` and `messaging.redact`. Older hosts
-with a channel store continue to use that store until migration.
+provide both `messaging.handoff` and `messaging.redact`. If either is
+missing, update svarness before connecting.
 Update all sessions before switching. Once a host hands off its
 history, older versions cannot post or claim new deliveries there.
 
