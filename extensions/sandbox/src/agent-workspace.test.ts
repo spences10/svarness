@@ -8,10 +8,9 @@ import {
 	open_sandbox_workspace,
 	recover_sandbox,
 } from './agent-workspace.ts';
-import { run_git } from './git.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
-import { git_helpers, init_repo } from './testing/repo.ts';
+import { git_helpers, init_repo, run_git } from './testing/repo.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-agent-sandbox-'));
 const repo = join(base, 'repo');

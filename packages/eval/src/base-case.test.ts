@@ -5,7 +5,7 @@ import {
 } from '@svarness/eval-case/testing';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { load_cases } from './cases.ts';
 import { repo_tokens, run_attempt } from './run.ts';
 import { scripted_source } from './scripted.ts';
@@ -73,13 +73,15 @@ test('a base case starts from the commit, passes when the model changes the file
 	});
 
 	const [eval_case] = await load_cases(root);
+	const other = await create_repo({ 'answer.txt': 'other' });
+	vi.stubEnv('GIT_DIR', join(other, '.git'));
 
 	const good = await run_attempt(
 		eval_case!,
 		1,
 		writer('new'),
 		options,
-	);
+	).finally(() => vi.unstubAllEnvs());
 
 	const bare = await run_attempt(
 		eval_case!,

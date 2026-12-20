@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Sandbox } from 'svarness';
 import { error_text, quote } from './files.ts';
-import { ref_commit, run_git } from './git.ts';
+import { ref_commit, run_git, type Checkout } from './git.ts';
 import { shell_step, write_sandbox_file } from './transfer.ts';
 
 const max_bundle_bytes = 32 * 1024 * 1024;
@@ -11,7 +11,7 @@ const max_shell_bundle_bytes = 4 * 1024 * 1024;
 
 const bundle_slack = 4;
 
-async function stored_bytes(top: string) {
+async function stored_bytes(top: Checkout) {
 	const lines = await run_git(top, ['count-objects', '-v']);
 
 	return lines
@@ -38,7 +38,7 @@ type RepoHistory =
 const bundle_path = (sandbox: Pick<Sandbox, 'root'>) =>
 	`${sandbox.root}/.git/svarness-history.bundle`;
 
-async function default_branch(top: string) {
+async function default_branch(top: Checkout) {
 	const origin = await run_git(top, [
 		'symbolic-ref',
 		'-q',
@@ -66,7 +66,7 @@ const bundle_failure = (message: string) =>
 	message.split('\n')[0]?.trim() ?? '';
 
 async function make_bundle(
-	top: string,
+	top: Checkout,
 	revs: readonly string[],
 	limit: number,
 	signal?: AbortSignal,
@@ -93,7 +93,7 @@ async function make_bundle(
 }
 
 export async function plan_history(input: {
-	top: string;
+	top: Checkout;
 	head: string;
 	upload: boolean;
 	signal?: AbortSignal;
@@ -163,7 +163,7 @@ export async function plan_history(input: {
 	}
 }
 
-async function caveats(top: string, head: string) {
+async function caveats(top: Checkout, head: string) {
 	const found: string[] = [];
 
 	const tracked = await run_git(top, ['ls-tree', '-r', head]).catch(
@@ -253,7 +253,7 @@ export async function remove_paths(
 }
 
 export async function changed_paths(
-	top: string,
+	top: Checkout,
 	head: string,
 	base: string,
 ) {

@@ -10,6 +10,7 @@ import {
 	expect,
 	onTestFinished,
 	test,
+	vi,
 } from 'vite-plus/test';
 import {
 	merge_branch,
@@ -170,9 +171,18 @@ function with_remote(answer: string) {
 
 test('publishing pushes the branch and opens a pull request', async () => {
 	const reviewed = await agent_branch();
-	const pushed = with_remote('echo https://example.test/pr/1');
 
-	expect(await publish_branch(repo, reviewed)).toEqual({
+	const pushed = with_remote(
+		'git rev-parse --verify agents/x >/dev/null || exit 1; echo https://example.test/pr/1',
+	);
+
+	vi.stubEnv('GIT_DIR', join(data, 'remote.git'));
+
+	const result = await publish_branch(repo, reviewed).finally(() =>
+		vi.unstubAllEnvs(),
+	);
+
+	expect(result).toEqual({
 		ok: true,
 		text: 'https://example.test/pr/1',
 	});

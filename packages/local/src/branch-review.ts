@@ -1,5 +1,6 @@
 import { error_text } from '@svarness/core';
 import { execFile } from 'node:child_process';
+import { workspace_env } from './child-process.ts';
 import {
 	git_identity,
 	identity_args,
@@ -160,7 +161,7 @@ const gh = (cwd: string, ...args: string[]) =>
 		execFile(
 			'gh',
 			args,
-			{ cwd, env: { ...process.env, GH_PROMPT_DISABLED: '1' } },
+			{ cwd, env: workspace_env({ GH_PROMPT_DISABLED: '1' }) },
 			(error, stdout, stderr) => {
 				if (error) reject(new Error(stderr.trim() || error.message));
 				else resolve(stdout.trim());

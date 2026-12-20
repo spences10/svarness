@@ -10,6 +10,7 @@ import {
 	resolve,
 	sep,
 } from 'node:path';
+import { workspace_env } from '../child-process.ts';
 
 export type PathState =
 	| 'clean'
@@ -50,7 +51,7 @@ function git(cwd: string, args: readonly string[]) {
 			{
 				timeout: timeout_ms,
 				maxBuffer: max_buffer,
-				env: { ...process.env, LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' },
+				env: workspace_env({ LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' }),
 			},
 			(error, stdout) => done(error ? undefined : stdout),
 		);

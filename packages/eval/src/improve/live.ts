@@ -1,10 +1,14 @@
 import { request_totals } from '@svarness/core';
+import { workspace_env } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
 import { spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
+import { read_results } from '../results.ts';
+import type { ModelSource } from '../run.ts';
+import { headless_turn } from '../turn.ts';
 import type { EvalFailure } from './gate.ts';
 import type {
 	ArgvResult,
@@ -12,9 +16,6 @@ import type {
 	ProposerTurn,
 	Suite,
 } from './index.ts';
-import { read_results } from '../results.ts';
-import type { ModelSource } from '../run.ts';
-import { headless_turn } from '../turn.ts';
 
 const max_output = 20_000;
 
@@ -29,7 +30,7 @@ export async function run_argv(
 	const child = spawn(argv[0]!, argv.slice(1), {
 		cwd: dir,
 		stdio: ['ignore', 'pipe', 'pipe'],
-		...(env && { env: { ...process.env, ...env } }),
+		env: workspace_env(env),
 	});
 
 	const text = (stream: Readable) =>

@@ -1,5 +1,5 @@
 import type { CheckResult } from '@svarness/domain';
-import { spawn_child } from './child-process.ts';
+import { spawn_child, workspace_env } from './child-process.ts';
 
 export function describe_command(argv: readonly string[]) {
 	return argv
@@ -21,7 +21,7 @@ export async function run_check(
 
 	const { streams, closed } = spawn_child(argv[0], argv.slice(1), {
 		cwd,
-		env: env && { ...process.env, ...env },
+		env: workspace_env(env),
 		signal,
 		stop_errors: 'report',
 	});
