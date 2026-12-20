@@ -35,14 +35,13 @@ function composer_keys(
 	return key;
 }
 
-export function use_composer(
+export function use_editor(
 	input: () => TextareaRenderable,
 	blocked: () => boolean,
-	viewing_child: () => boolean,
-	slots: ExtensionRuntime,
-	host: ExtensionHost & { theme: () => Theme },
+	theme: () => Theme,
+	onblur: () => void,
 ) {
-	const meter = cursor_meter(getRenderer(), input, host.theme);
+	const meter = cursor_meter(getRenderer(), input, theme);
 	let active = false;
 	let edits = 0;
 
@@ -78,17 +77,9 @@ export function use_composer(
 		};
 	}
 
-	const mounted = new MountedExtensions(slots, {
-		...host,
-		draft,
-		main: () => focused() && !viewing_child(),
-	});
-
-	const key = composer_keys(mounted, focused);
-
 	const blur = () => {
 		meter.stop();
-		mounted.blur();
+		onblur();
 	};
 
 	onBlur(() => {
@@ -102,19 +93,19 @@ export function use_composer(
 		active = true;
 		field.on(RenderableEvents.BLURRED, blur);
 
-		return () => field.off(RenderableEvents.BLURRED, blur);
-	});
+		return () => {
+			field.off(RenderableEvents.BLURRED, blur);
 
-	onDestroy(() => {
-		active = false;
-		meter.stop();
-		mounted.dispose();
+			if (field.focused) blur();
+			active = false;
+			meter.stop();
+		};
 	});
 
 	return {
 		editor: { input, caret_index, insert },
-		mounted,
-		key,
+		draft,
+		focused,
 		command(original: string) {
 			const before = edits;
 
@@ -123,5 +114,31 @@ export function use_composer(
 					input().clear();
 			};
 		},
+	};
+}
+
+export function use_composer(
+	input: () => TextareaRenderable,
+	blocked: () => boolean,
+	viewing_child: () => boolean,
+	slots: ExtensionRuntime,
+	host: ExtensionHost & { theme: () => Theme },
+) {
+	const editor = use_editor(input, blocked, host.theme, () =>
+		mounted.blur(),
+	);
+
+	const mounted: MountedExtensions = new MountedExtensions(slots, {
+		...host,
+		draft: editor.draft,
+		main: () => editor.focused() && !viewing_child(),
+	});
+
+	onDestroy(() => mounted.dispose());
+
+	return {
+		...editor,
+		mounted,
+		key: composer_keys(mounted, editor.focused),
 	};
 }

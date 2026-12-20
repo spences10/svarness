@@ -28,6 +28,7 @@
 		oncursor,
 		onready,
 		onsubmit,
+		enter_newline = false,
 		onpaste,
 		children,
 	}: {
@@ -42,6 +43,7 @@
 		oncursor?: () => void;
 		onready?: (input: TextareaRenderable) => void;
 		onsubmit: () => void;
+		enter_newline?: boolean;
 		onpaste?: (event: PasteEvent) => void;
 		children?: Snippet<[string]>;
 	} = $props();
@@ -159,9 +161,15 @@
 			selectionFg={theme.background}
 			{placeholder}
 			keyBindings={[
-				{ name: 'return', action: 'submit' },
+				{
+					name: 'return',
+					action: enter_newline ? 'newline' : 'submit',
+				},
 				{ name: 'return', shift: true, action: 'newline' },
-				{ name: 'kpenter', action: 'submit' },
+				{
+					name: 'kpenter',
+					action: enter_newline ? 'newline' : 'submit',
+				},
 				{ name: 'kpenter', shift: true, action: 'newline' },
 			]}
 			{onsubmit}
