@@ -196,6 +196,20 @@ export type ExtensionKeyHandler = (
 	ctx: ExtensionContext,
 ) => boolean | void;
 
+/** How to build the environment for one child process. */
+export type ProcessEnvOptions = {
+	/**
+	 * 'inherit' copies the current environment. 'empty' starts with no variables.
+	 * 'workspace' copies everything except GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE
+	 * and GIT_INDEX_FILE. Other variables, including credentials, are inherited.
+	 */
+	base: 'inherit' | 'workspace' | 'empty';
+	/** Exact variable names to remove from the base, not patterns. */
+	unset?: readonly string[];
+	/** Applied last, even for names removed by the base or unset. */
+	set?: Readonly<Record<string, string>>;
+};
+
 export type ExtensionContext = {
 	readonly call_token?: object;
 	cwd: string;
@@ -435,6 +449,16 @@ export type HarnessApi = {
 	register_skills(path: string): void;
 	helpers: {
 		form: ExtensionForm;
+		/**
+		 * Build a fresh env for spawn or execFile. Does not run a command,
+		 * change process.env, select a working directory or disable prompts.
+		 * @example
+		 * const env = api.helpers.process_env({ base: 'workspace', set: { LC_ALL: 'C' } });
+		 * spawn('git', ['status'], { cwd: api.cwd, env });
+		 */
+		process_env(
+			options: ProcessEnvOptions,
+		): Record<string, string | undefined>;
 		private_file(
 			path: string,
 			options?: { redact: PrivateRedactions },

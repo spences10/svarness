@@ -1138,6 +1138,34 @@ conflicts within each file and against reserved names. With a
 registered manager, it also checks across files. Without a manager,
 the list includes all registrations, even repeated IDs.
 
+## Prepare a child process environment
+
+Use `api.helpers.process_env(options)` to build a fresh environment
+for `spawn` or `execFile`. It does not start a process or change
+`process.env`. For example, to read the checkout in `api.cwd`:
+
+```ts
+import { spawn } from 'node:child_process';
+
+const env = api.helpers.process_env({
+	base: 'workspace',
+	unset: ['DEBUG'],
+	set: { LC_ALL: 'C' },
+});
+const child = spawn('git', ['status', '--short'], {
+	cwd: api.cwd,
+	env,
+});
+```
+
+Choose `inherit` for a copy of the current environment, `empty` to
+start with no variables, or `workspace` to remove inherited Git
+checkout and index selectors from the copy. The
+[environment builder](../packages/rules/src/paths.ts) preserves other
+variables, including credentials and prompt settings. It removes the
+exact names in `unset`, then applies `set`. For example, an explicit
+`GIT_INDEX_FILE` in `set` selects your temporary index.
+
 ## Manage sandbox workspaces
 
 Call `api.provide('sandbox', create)` during setup. In a live session

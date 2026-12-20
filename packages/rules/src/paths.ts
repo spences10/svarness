@@ -1,14 +1,30 @@
-export function git_env(
-	source: Readonly<Record<string, string | undefined>>,
-) {
-	const env = { ...source };
-	delete env.GIT_DIR;
-	delete env.GIT_WORK_TREE;
-	delete env.GIT_INDEX_FILE;
-	delete env.GIT_COMMON_DIR;
-	env.GIT_TERMINAL_PROMPT = '0';
+import type { ProcessEnvOptions } from '@svarness/domain/harness-api';
 
-	return env;
+type Environment = Record<string, string | undefined>;
+
+export function process_env(
+	source: Readonly<Environment>,
+	{ base, unset, set }: ProcessEnvOptions,
+): Environment {
+	const env: Environment = base === 'empty' ? {} : { ...source };
+
+	if (base === 'workspace') {
+		delete env.GIT_DIR;
+		delete env.GIT_WORK_TREE;
+		delete env.GIT_INDEX_FILE;
+		delete env.GIT_COMMON_DIR;
+	}
+
+	for (const name of unset ?? []) delete env[name];
+
+	return set ? { ...env, ...set } : env;
+}
+
+export function git_env(source: Readonly<Environment>) {
+	return process_env(source, {
+		base: 'workspace',
+		set: { GIT_TERMINAL_PROMPT: '0' },
+	});
 }
 
 export function config_dir_parts(

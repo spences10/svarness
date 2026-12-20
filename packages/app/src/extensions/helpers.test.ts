@@ -1,9 +1,61 @@
 import { temp_folder } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
+import { existsSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { expect, test } from 'vite-plus/test';
+import { join } from 'node:path';
+import { expect, test, vi } from 'vite-plus/test';
 import { extension_helpers } from './helpers.ts';
+
+test('workspace processes target cwd and can use a private index without changing either repository index', () => {
+	const here = realpathSync(temp_folder('process-here-'));
+	const other = realpathSync(temp_folder('process-other-'));
+	const helpers = extension_helpers();
+	const base = helpers.process_env({ base: 'workspace' });
+
+	for (const cwd of [here, other])
+		execFileSync('git', ['init', '-q'], { cwd, env: base });
+
+	const git = join(other, '.git');
+
+	try {
+		vi.stubEnv('GIT_DIR', git);
+		vi.stubEnv('GIT_COMMON_DIR', git);
+		vi.stubEnv('GIT_WORK_TREE', other);
+		vi.stubEnv('GIT_INDEX_FILE', join(git, 'index'));
+		vi.stubEnv('GIT_TERMINAL_PROMPT', '1');
+		const inherited = helpers.process_env({ base: 'inherit' });
+		const workspace = helpers.process_env({ base: 'workspace' });
+
+		const root = (env: NodeJS.ProcessEnv) =>
+			execFileSync('git', ['rev-parse', '--show-toplevel'], {
+				cwd: here,
+				env,
+				encoding: 'utf8',
+			}).trim();
+
+		expect(root(inherited)).toBe(other);
+		expect(root(workspace)).toBe(here);
+		expect(workspace.GIT_TERMINAL_PROMPT).toBe('1');
+		const index = join(here, 'private-index');
+
+		const env = helpers.process_env({
+			base: 'workspace',
+			unset: ['GIT_INDEX_FILE', 'GIT_TERMINAL_PROMPT'],
+			set: { GIT_INDEX_FILE: index },
+		});
+
+		expect(env.GIT_TERMINAL_PROMPT).toBeUndefined();
+		execFileSync('git', ['read-tree', '--empty'], { cwd: here, env });
+		expect(existsSync(index)).toBe(true);
+
+		for (const cwd of [here, other])
+			expect(existsSync(join(cwd, '.git', 'index'))).toBe(false);
+		expect(process.env.GIT_INDEX_FILE).toBe(join(git, 'index'));
+	} finally {
+		vi.unstubAllEnvs();
+	}
+});
 
 test('extension git identity supplies usable commit arguments when local settings are empty', async () => {
 	const repo = temp_folder('sandbox-author-');

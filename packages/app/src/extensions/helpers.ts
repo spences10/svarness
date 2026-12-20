@@ -1,7 +1,3 @@
-import { resolve } from 'node:path';
-import { private_file } from './credentials.ts';
-import { declare_private_redactions } from './private-redactions.ts';
-import { form_helpers } from './forms.ts';
 import {
 	change_report,
 	error_text,
@@ -18,12 +14,18 @@ import {
 	placeholder_note,
 	redact_text,
 } from '@svarness/local';
+import { process_env } from '@svarness/rules';
+import { resolve } from 'node:path';
 import * as v from 'valibot';
+import { private_file } from './credentials.ts';
+import { form_helpers } from './forms.ts';
+import { declare_private_redactions } from './private-redactions.ts';
 
 export function extension_helpers(
 	config_dir = process.cwd(),
 ): HarnessApi['helpers'] {
 	return {
+		process_env: (options) => process_env(process.env, options),
 		change_report,
 		diagnostics_report: (counts, sections) =>
 			change_report({
