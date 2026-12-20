@@ -42,12 +42,14 @@ switches.
 
 ## Terminal integration
 
-The [live session](../apps/terminal/src/live-model.ts) connects the
-team, settings, conversation and evaluation services.
-[UserSlot](../apps/terminal/src/extensions/user/index.ts) builds each
-handler's context, including
-[session access](../packages/app/src/extensions/session.ts) for
-commands.
+The [live session](../apps/terminal/src/live-model.ts) connects
+settings, conversations and tools. The
+[registry](../apps/terminal/src/extensions/user/registry.ts) exposes
+[session handles](custom-extensions.md#use-the-current-session) and
+[child conversations](custom-extensions.md#child-conversations).
+Extensions register their own tools and UI and
+[share values](custom-extensions.md#share-values-between-extensions)
+without a host registry of feature names.
 
 Extensions describe prompts and use
 [composer methods](../apps/terminal/src/extensions/composer.ts). The
@@ -57,7 +59,8 @@ terminal
 and owns the renderer.
 
 The [tool runner](../packages/model/src/tools/extra.ts) passes the
-model's arguments to `run` without checking the tool's schema. It
-sends up to 32,000 characters of result text. For tools that return
+model’s arguments to `run`. To opt into schema validation, use a
+[checked tool](custom-extensions.md#handle-tools-and-results). Model
+results include up to 32,000 characters of text. For tools that return
 images, it skips any image over 7 million base64 characters and adds a
 note to the result.
