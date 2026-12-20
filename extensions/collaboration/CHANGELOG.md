@@ -1,5 +1,21 @@
 # @svarness/collaboration
 
+## 0.4.0
+
+### Minor Changes
+
+- f61db05: Room messages now reach the coordinator by default. Teammates get
+  answers and task results back automatically.
+- 87c78ec: You have one room identity across sessions. Mentions notify you
+  without waking a model.
+- 3562e34: Teammates listen by default, which can start paid turns. Use
+  `/room listen off` to opt out per room.
+
+### Patch Changes
+
+- 86223d6: Room sections animate when toggled. The sidebar highlights the current
+  conversation and shows unread totals on collapsed headings.
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # svarness
 
+## 0.19.0
+
+### Minor Changes
+
+- 3acaabb: Choose a classifier in F2 so extensions can ask structured
+  questions without changing your chat model.
+
+### Patch Changes
+
+- 533ea00: Extension section headings show one chevron and toggle
+  without selecting text on repeated clicks.
+
 ## 0.18.0
 
 ### Minor Changes
