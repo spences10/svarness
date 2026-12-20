@@ -13,7 +13,7 @@ import { Readable } from 'node:stream';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import App from './app.svelte';
-import { open_runtime } from './open-app.ts';
+import { open_runtime, terminal_options } from './open-app.ts';
 import { print_reply, prompt_input } from './print.ts';
 import { frame_with } from './test/frames.ts';
 
@@ -81,6 +81,7 @@ function workspace() {
 		onTestFinished(app.close);
 
 		const ui = await testRender(App, {
+			...terminal_options,
 			width,
 			height: 36,
 			props: app.props,
@@ -215,6 +216,13 @@ test('print fails instead of waiting for a trust decision or loading untrusted p
 	expect(
 		(await print(['--no-approve', ...choose], 'check')).output,
 	).toBe('Done');
+});
+
+test('a broken peer connection does not close the terminal', async () => {
+	const { interactive } = workspace();
+	const { ui } = await interactive(choose, 80);
+	process.emit('SIGPIPE', 'SIGPIPE');
+	expect(ui.renderer.isDestroyed).toBe(false);
 });
 
 for (const width of [48, 120]) {
