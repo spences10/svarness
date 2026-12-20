@@ -19,7 +19,7 @@ import type {
 import {
 	read_receipt,
 	type AgentContext,
-} from './context/agent-context.ts';
+} from './context/agent/context.ts';
 import { create_context_view } from './context/breakdown.ts';
 import { without_images } from './images/index.ts';
 import { reply_prompt_parts, system_prompt } from './prompt/index.ts';
@@ -27,7 +27,7 @@ import {
 	failed_request,
 	finished_request,
 	finished_tool,
-} from './request-events.ts';
+} from './request/events.ts';
 import { tool_messages, type RoundMessage } from './tool-rounds.ts';
 import { offered_tools, run_call } from './tools/dispatch.ts';
 import { bundled_docs_dir } from './tools/docs.ts';

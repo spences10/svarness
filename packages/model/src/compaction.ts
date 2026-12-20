@@ -12,12 +12,12 @@ import type {
 	SummarizeInput,
 } from '@svarness/domain';
 import type { ModelAccess } from './access/index.ts';
+import { summary_context } from './prompt/summary.ts';
 import { replay, replay_message } from './protocol.ts';
 import {
 	failed_request,
 	finished_request,
-} from './request-events.ts';
-import { summary_context } from './prompt/summary.ts';
+} from './request/events.ts';
 import { content_tokens, text_tokens } from './token-estimates.ts';
 
 const any_model = {

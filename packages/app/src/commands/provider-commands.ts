@@ -1,5 +1,5 @@
 import { model_options } from '../models/choices.ts';
-import { pick_titles } from '../pick-panel/pick-titles.ts';
+import { pick_titles } from '../pick-panel/titles.ts';
 import type { ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { message } from './commands.ts';

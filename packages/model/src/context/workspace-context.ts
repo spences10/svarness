@@ -5,8 +5,8 @@ import type {
 import { createHash } from 'node:crypto';
 import { basename, join, posix, relative } from 'node:path';
 import { read_role } from '../role-file.ts';
-import type { AgentContext } from './agent-context.ts';
-import type { AgentSkill } from './agent-skills.ts';
+import type { AgentContext } from './agent/context.ts';
+import type { AgentSkill } from './agent/skills.ts';
 import { within_folder } from './paths.ts';
 
 export type MappedContext = {

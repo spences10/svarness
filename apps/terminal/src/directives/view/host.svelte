@@ -1,0 +1,55 @@
+<script lang="ts">
+	import { error_text } from '@svarness/core';
+	import {
+		view_not_available_text,
+		type CodeColors,
+	} from '@svarness/presentation';
+	import { reply_parts } from '@svarness/ui';
+	import { load_view } from '../../views.ts';
+
+	let { index, theme }: { index: number; theme: CodeColors } =
+		$props();
+
+	const parts = reply_parts();
+	const view = $derived(parts?.view(index));
+
+	const data = $derived(view && $state.snapshot(view.data));
+
+	const loading = $derived(
+		view && !view.error ? load_view(view.template) : undefined,
+	);
+
+	const one_line = (error: unknown) =>
+		error_text(error).split('\n')[0].slice(0, 200);
+</script>
+
+{#snippet warning(message: string)}
+	<text flexShrink={0} fg={theme.warning} wrapMode="word">
+		{`⚠ view "${view?.name ?? ''}": ${message}`}
+	</text>
+{/snippet}
+
+{#if view}
+	{#if view.error || !loading}
+		{@render warning(view.error ?? view_not_available_text)}
+	{:else}
+		{#await loading then View}
+			<svelte:boundary>
+				<box
+					flexShrink={0}
+					border={['left']}
+					borderColor={theme.border}
+					paddingX={1}
+				>
+					<text fg={theme.muted} flexShrink={0}>{view.name}</text>
+					<View {data} />
+				</box>
+				{#snippet failed(error)}
+					{@render warning(one_line(error))}
+				{/snippet}
+			</svelte:boundary>
+		{:catch error}
+			{@render warning(one_line(error))}
+		{/await}
+	{/if}
+{/if}

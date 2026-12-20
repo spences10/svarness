@@ -22,7 +22,7 @@ import {
 	project_home,
 	read_installation,
 	type InstalledExtension,
-} from './package-store.ts';
+} from './package/store.ts';
 
 function storage(launch: PackageLaunch) {
 	const home = launch.project

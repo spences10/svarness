@@ -1,7 +1,7 @@
 import type { ViewContext, ViewNode } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { room_fixture } from './room-fixture.ts';
-import { store_fixture } from './store-fixture.ts';
+import { room_fixture } from './room/fixture.ts';
+import { store_fixture } from './store/fixture.ts';
 import { room_workspace, Workspace } from './workspace.ts';
 
 function flatten(node: ViewNode): ViewNode[] {

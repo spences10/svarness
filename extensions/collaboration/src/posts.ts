@@ -3,7 +3,7 @@ import type {
 	SQLOutputValue,
 	SQLTagStore,
 } from 'node:sqlite';
-import { everyone, write } from './store-db.ts';
+import { everyone, write } from './store/db.ts';
 import type {
 	ChannelOutcome,
 	ChannelPost,

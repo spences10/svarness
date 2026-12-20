@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vite-plus/test';
-import { plan_tools } from './plan-tools.ts';
-import { room_fixture } from './room-fixture.ts';
+import { plan_tools } from './plan/tools.ts';
+import { room_fixture } from './room/fixture.ts';
 import type { RoomRecord } from './types.ts';
 
 const signal = new AbortController().signal;

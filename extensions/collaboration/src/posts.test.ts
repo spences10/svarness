@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vite-plus/test';
 import { receive_pending } from './delivery.ts';
-import { room_plan } from './plan.ts';
-import { room_fixture } from './room-fixture.ts';
-import { everyone } from './store-db.ts';
-import { store_fixture } from './store-fixture.ts';
+import { room_plan } from './plan/index.ts';
+import { room_fixture } from './room/fixture.ts';
+import { everyone } from './store/db.ts';
+import { store_fixture } from './store/fixture.ts';
 import type { PlanChange } from './types.ts';
 
 function posts_fixture() {

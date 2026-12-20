@@ -5,7 +5,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./command": "./src/command.ts",
-		"./library": "./src/library.ts"
+		"./library": "./src/library/index.ts"
 	},
 	"scripts": {},
 	"dependencies": {

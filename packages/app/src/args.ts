@@ -1,7 +1,7 @@
 import { thinking_values } from '@svarness/domain';
 import { parse_model_id } from '@svarness/model';
 import { resolve } from 'node:path';
-import { package_spec } from './extensions/package-spec.ts';
+import { package_spec } from './extensions/package/spec.ts';
 
 export const usage = `Usage:
   svarness [options] [--] [prompt ...]

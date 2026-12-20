@@ -28,12 +28,12 @@ import {
 	widest,
 	type McpExposure,
 } from './exposure.ts';
-import { forget_mcp_sign_in } from './oauth-store.ts';
 import {
 	mcp_auth_provider,
 	sign_in_mcp,
 	type McpSignInUi,
-} from './oauth.ts';
+} from './oauth/index.ts';
+import { forget_mcp_sign_in } from './oauth/store.ts';
 import { resource_tools } from './resources.ts';
 import { save_mcp_enabled } from './save.ts';
 import { mcp_tool } from './tools.ts';

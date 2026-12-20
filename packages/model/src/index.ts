@@ -6,7 +6,7 @@ import {
 } from './access/index.ts';
 import { audio_options, prepare_audio } from './audio.ts';
 import { compaction_plan } from './compaction.ts';
-import type { AgentContext } from './context/agent-context.ts';
+import type { AgentContext } from './context/agent/context.ts';
 import {
 	with_resized_images,
 	type ResizeCache,
@@ -21,7 +21,7 @@ import {
 	with_request_settings,
 	type Caching,
 	type RequestSettings,
-} from './request-options.ts';
+} from './request/options.ts';
 import { side_methods } from './side-request.ts';
 
 export function split_model_id(id: string) {
@@ -149,7 +149,7 @@ export { create_live_model };
 
 export { supports_audio } from './audio.ts';
 
-export type { Caching, RequestSettings } from './request-options.ts';
+export type { Caching, RequestSettings } from './request/options.ts';
 
 export {
 	default_role,
@@ -182,7 +182,7 @@ export {
 	create_agent_source,
 	load_agent_context,
 	type AgentContext,
-} from './context/agent-context.ts';
+} from './context/agent/context.ts';
 
 export {
 	bind_model,

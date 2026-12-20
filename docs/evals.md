@@ -93,7 +93,7 @@ means the command stops and says so, as it has no question to ask.
 From the project root, `--cases tests` checks trust. The root itself
 (`--cases .`), directories outside it and relative paths beginning
 with `..` (even `--cases ..notes`) need no decision. See
-[the CLI check](../packages/eval/src/eval-trust.ts) and
+[the CLI check](../packages/eval/src/eval/trust.ts) and
 [eval paths](../packages/eval-case/src/paths.ts).
 
 ## Try a skill
@@ -354,7 +354,7 @@ name, one is made from the session name, or from the prompt. Workflows
 [parses the save arguments](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts)
 and
 [exports the selected turn](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/save.ts)
-to the [evaluation library](../packages/eval/src/library.ts).
+to the [evaluation library](../packages/eval/src/library/index.ts).
 [Case files](../packages/eval-case/src/write-case.ts) use the same
 format as the replay runner.
 

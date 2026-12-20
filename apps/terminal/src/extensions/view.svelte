@@ -20,7 +20,7 @@
 		prompt_user,
 	} from './extension.ts';
 	import { PanelQueue } from './panel-queue.svelte.ts';
-	import { view_frame } from './view-frame.ts';
+	import { view_frame } from './view/frame.ts';
 
 	let {
 		spec,

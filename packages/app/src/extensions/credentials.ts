@@ -1,7 +1,7 @@
 import type {
-	HarnessApi,
 	ExtensionPrivateFile,
 	ExtensionSecrets,
+	HarnessApi,
 } from '@svarness/domain/harness-api';
 import { min_known_length } from '@svarness/local';
 import {
@@ -14,7 +14,7 @@ import {
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as v from 'valibot';
-import { secrets_exist } from './private-file-check.ts';
+import { secrets_exist } from './private/file-check.ts';
 
 export function private_file(path: string): ExtensionPrivateFile {
 	function access<T>(action: 'read' | 'write', run: () => T) {

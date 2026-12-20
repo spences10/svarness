@@ -83,6 +83,6 @@ changed file that has a server shows nothing.
 - The extension uses the [public API](custom-extensions.md) to
   register tools, report changed files and stop servers on unload.
 - The turn-end hook:
-  [packages/core/src/turn-checks.ts](../packages/core/src/turn-checks.ts).
+  [packages/core/src/turn/checks.ts](../packages/core/src/turn/checks.ts).
 - Transcript display:
   [packages/presentation/src/reply-activity.ts](../packages/presentation/src/reply-activity.ts).

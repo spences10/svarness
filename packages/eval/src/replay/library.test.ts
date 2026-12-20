@@ -6,7 +6,7 @@ import {
 import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { evaluation } from '../library.ts';
+import { evaluation } from '../library/index.ts';
 import * as live from '../live.ts';
 import { scripted_source } from '../scripted.ts';
 import { done, writes } from '../solutions.ts';

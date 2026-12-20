@@ -34,7 +34,7 @@ export default defineConfig({
 		mdsvex({
 			extensions: ['.md'],
 			heading_ids: true,
-			components: ['#lib/markdown-components.ts'],
+			components: ['#lib/markdown/components.ts'],
 			rewrite: (url, { filename }) =>
 				filename?.startsWith(docs_folder)
 					? doc_href(

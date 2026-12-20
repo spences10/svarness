@@ -3,7 +3,7 @@ import {
 	compare_command,
 	run_eval,
 	run_help,
-} from './eval-command.ts';
+} from './eval/command.ts';
 import { improve_command } from './improve/command.ts';
 import { repo_tokens } from './run.ts';
 

@@ -25,9 +25,9 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 The [entry](src/index.ts) registers `/room`, mention targets and plan
 tools. [Messaging](src/messaging.ts) checks the `agents.messaging`
 value supplied by Agents for discovery and delivery.
-The package owns [room storage](src/store.ts),
+The package owns [room storage](src/store/index.ts),
 [recipient discovery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/participants.ts),
-[delivery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/delivery.ts), [threads](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/room-feed.ts) and the
+[delivery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/delivery.ts), [threads](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/room/feed.ts) and the
 [plan format](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/types.ts).
 
 ### Workspace
@@ -56,7 +56,7 @@ someone shares room history without sending a notification.
   Check the composer title before sending. Only messages
   sent through this view appear in its private history, not model
   replies, the agent mailbox or the [@ picker](https://github.com/spences10/svarness/blob/main/docs/mentions.md#message-a-session-or-agent).
-  The [store](src/store.ts) saves masked text by sender and recipient
+  The [store](src/store/index.ts) saves masked text by sender and recipient
   ID in the local Collaboration database, separately from room posts.
   Both sessions need the same database to see the same history.
 - Click or use Tab and Shift+Tab to move, Enter to select or send,
@@ -67,7 +67,7 @@ someone shares room history without sending a notification.
 The [workspace](src/workspace.ts) uses `ctx.ui.view`. Without that
 view, `/room` opens the selected room’s live feed or the room manager.
 Use `/room list` to manage rooms and `/room history` for the feed.
-The [channel](src/room-feed.ts)
+The [channel](src/room/feed.ts)
 updates existing assignment rows without posting new messages. It
 shows each owner, the delivery of their assignment or review notice,
 and the status they reported. A changed dependency puts the task in
@@ -110,7 +110,7 @@ handoff, older versions cannot post or claim deliveries there.
 On first connection the [package](src/handoff.ts) saves its destination ID in
 `collaboration/destination.db` under the svarness configuration
 folder. Each host database has a separate `rooms-<source hash>.db`
-in that directory. The [import](src/store.ts) commits the complete
+in that directory. The [import](src/store/index.ts) commits the complete
 snapshot and its completion marker together before checking mail.
 The store uses `api.helpers.redact` to mask imported and new post text. Legacy claims stay
 claimed until the old session reports an outcome.
@@ -131,7 +131,7 @@ You can start without a room. For example:
 > API check to backend and the client review to frontend, with the
 > API task as a dependency. Collect both owners' findings and evidence.
 
-The [plan tools](src/plan-tools.ts) use the same posts as `/room plan`:
+The [plan tools](src/plan/tools.ts) use the same posts as `/room plan`:
 
 - `room_create` creates a room and returns its ID without leaving it
   selected in your composer.

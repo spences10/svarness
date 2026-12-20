@@ -2,7 +2,7 @@ import { redact_text } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
 import { stored_extension_secrets } from './extensions/credentials.ts';
-import { stored_private_redactions } from './extensions/private-redactions.ts';
+import { stored_private_redactions } from './extensions/private/redactions.ts';
 import type { SessionStores } from './session/services.svelte.ts';
 
 export const known_secrets = (

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { brand } from '#lib/brand.ts';
-	import SiteFrame from '#lib/components/site-frame.svelte';
+	import SiteFrame from '#lib/components/site/frame.svelte';
 	import { chrome_copy } from '#lib/messaging.ts';
 	import { swipe } from '#lib/swipe.ts';
 	import { onNavigate } from '$app/navigation';

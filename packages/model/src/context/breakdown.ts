@@ -11,11 +11,6 @@ import type {
 } from '@svarness/domain';
 import { locate_request, request_context } from '@svarness/rules';
 import {
-	file_block,
-	skills_block,
-	type AgentContext,
-} from './agent-context.ts';
-import {
 	prompt_sections,
 	type PromptParts,
 } from '../prompt/index.ts';
@@ -25,6 +20,11 @@ import {
 	text_tokens,
 } from '../token-estimates.ts';
 import { round_tokens } from '../tool-rounds.ts';
+import {
+	file_block,
+	skills_block,
+	type AgentContext,
+} from './agent/context.ts';
 
 export type PromptSnapshot = {
 	parts: PromptParts;

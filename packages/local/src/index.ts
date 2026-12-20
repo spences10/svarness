@@ -15,13 +15,13 @@ export {
 	identity_args,
 	placeholder_note,
 	type GitIdentity,
-} from './git-identity.ts';
+} from './git/identity.ts';
 
 export {
 	parse_status,
 	watch_git_status,
 	type GitSummary,
-} from './git-status.ts';
+} from './git/status.ts';
 
 export {
 	create_local_sources,
@@ -37,7 +37,7 @@ export { destructive_reason } from './destructive/rules.ts';
 export {
 	create_workspace_tools,
 	type WorkspaceToolsOptions,
-} from './workspace-tools.ts';
+} from './workspace/tools.ts';
 
 export {
 	file_error,
@@ -49,14 +49,14 @@ export {
 	read_bytes,
 	resolve_path,
 	writable_bytes,
-} from './file-checks.ts';
+} from './file/checks.ts';
 
 export {
 	image_from_bytes,
 	list_page,
 	read_page,
 	utf8_text,
-} from './file-read.ts';
+} from './file/read.ts';
 
 export { coded, for_model } from './read-failure.ts';
 
@@ -65,7 +65,7 @@ export {
 	create_workspace_ports,
 	type CheckoutPorts,
 	type WorkspacePortsOptions,
-} from './workspace-ports.ts';
+} from './workspace/ports.ts';
 
 export {
 	command_env,

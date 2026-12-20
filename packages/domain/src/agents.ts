@@ -1,4 +1,4 @@
-import type { CommandRun } from './command-contracts.js';
+import type { CommandRun } from './command/contracts.js';
 
 export const coordinator = 'coordinator';
 

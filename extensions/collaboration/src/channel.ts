@@ -1,6 +1,6 @@
 import type { ExtensionContext } from 'svarness';
 import { directory } from './participants.ts';
-import { room_feed, type RoomWatch } from './room-feed.ts';
+import { room_feed, type RoomWatch } from './room/feed.ts';
 import type {
 	RoomHost,
 	RoomParticipant,

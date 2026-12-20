@@ -1,6 +1,6 @@
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
-import type { HarnessApi } from '@svarness/domain/harness-api';
+import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
+import type { HarnessApi } from '@svarness/domain/harness-api';
 import {
 	open_settings,
 	type SettingsStore,

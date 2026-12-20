@@ -21,8 +21,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { testRender } from 'opentui-svelte';
-import { scenes } from './capture-scenes.ts';
-import { capture_tape } from './capture-tape.ts';
+import { scenes } from './capture/scenes.ts';
+import { capture_tape } from './capture/tape.ts';
 import App from './src/app.svelte';
 import { start_extensions } from './src/extensions/index.ts';
 import { frame_with } from './src/test/frames.ts';

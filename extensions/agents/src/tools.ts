@@ -9,7 +9,7 @@ import {
 	checked_tool,
 	string_parameter as string,
 } from './checked-tool.ts';
-import { peer_id } from './peer-sockets.ts';
+import { peer_id } from './peer/sockets.ts';
 import type { ExtensionAgentSupport } from './support.ts';
 import type { Team } from './team.ts';
 

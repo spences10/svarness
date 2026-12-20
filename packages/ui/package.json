@@ -13,6 +13,9 @@
 		"./reveal-rows": "./src/reveal-rows.svelte.ts",
 		"./usage.svelte": "./src/directives/usage.svelte",
 		"./widget-*.svelte": "./src/widgets/*.svelte",
+		"./check-*.svelte": "./src/check/*.svelte",
+		"./notice-*.svelte": "./src/notice/*.svelte",
+		"./view-*.svelte": "./src/view/*.svelte",
 		"./*.svelte": "./src/*.svelte"
 	},
 	"scripts": {

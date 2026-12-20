@@ -37,4 +37,4 @@ that need judgment. Put deterministic checks in `tools/checks/`. Match
 `name` to the folder. Write a one-line `description` starting with
 “Use when” and put `# prettier-ignore` immediately above it. Svarness
 builds the catalogue from this metadata
-(`packages/model/src/context/agent-context.ts`).
+(`packages/model/src/context/agent/context.ts`).

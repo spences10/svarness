@@ -104,7 +104,7 @@ complete JSON result. Errors open automatically. Calls inside a
 codemode script share the script’s output row.
 
 Source:
-[packages/core/src/reply-telemetry.ts](../packages/core/src/reply-telemetry.ts),
+[packages/core/src/reply/telemetry.ts](../packages/core/src/reply/telemetry.ts),
 [packages/presentation/src/commands/source.ts](../packages/presentation/src/commands/source.ts),
 [packages/presentation/src/commands/fold.svelte.ts](../packages/presentation/src/commands/fold.svelte.ts).
 
@@ -193,7 +193,7 @@ Tokens are stored in `mcp-auth.json` beside `auth.json`, one entry per
 server name and URL, so a trusted project server that reuses a user
 server's name keeps its own sign-in. The file follows the same rules
 (directory 0700, file 0600, owned by you, not a symlink). The
-[log redactor](../packages/app/src/extensions/private-redactions.ts)
+[log redactor](../packages/app/src/extensions/private/redactions.ts)
 masks stored access and refresh tokens even when MCP is disabled or
 absent. Tokens are refreshed when they expire; a refresh takes the
 lock file `mcp-auth.json.lock` so two svarness processes do not

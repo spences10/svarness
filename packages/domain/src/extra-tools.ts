@@ -1,7 +1,7 @@
 import type {
 	ExtensionJson,
 	ExtensionJsonObject,
-} from './harness-api.js';
+} from './harness-api/index.js';
 
 export type ExtensionToolResult = {
 	text: string;

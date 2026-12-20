@@ -7,7 +7,7 @@ description:
 
 # Project context and skills
 
-[Project context](../packages/model/src/context/agent-context.ts) is
+[Project context](../packages/model/src/context/agent/context.ts) is
 read from disk at each reply. Turn Project context off in F2 to skip
 project instructions and project `.agents/skills` folders. The default
 is On. [Project trust](trust.md) controls project extensions, not
@@ -69,7 +69,7 @@ After a successful migration, ask “Always use that approach for
 migrations in this project.” Ask to see the skill it saved. Its
 `description` tells the model when to use it; the body gives the steps
 and checks. The
-[preference](../packages/model/src/context/agent-context.ts) guides
+[preference](../packages/model/src/context/agent/context.ts) guides
 future replies without changing your default model.
 
 To narrow it, say “Use this only for database migrations.” To remove
@@ -92,7 +92,7 @@ filesystem root for a workspace outside home.
   worktree's instructions replace a file of the same name in the main
   checkout.
 
-[Skill discovery](../packages/model/src/context/agent-context.ts)
+[Skill discovery](../packages/model/src/context/agent/context.ts)
 checks these locations in order. The first skill with a given name
 wins. `/skills` reports name conflicts.
 

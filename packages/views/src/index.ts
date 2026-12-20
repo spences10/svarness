@@ -26,4 +26,4 @@ export {
 	view_methods,
 	view_name_problem,
 	type Validation,
-} from './validate.ts';
+} from './validate/index.ts';

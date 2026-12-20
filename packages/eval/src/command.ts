@@ -5,7 +5,7 @@ import {
 	compare_command,
 	run_eval,
 	run_help,
-} from './eval-command.ts';
+} from './eval/command.ts';
 import { project_results } from './replay/advice.ts';
 
 export const eval_usage = `Usage:

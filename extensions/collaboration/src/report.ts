@@ -1,4 +1,4 @@
-import { required_text, text, text_field } from './room-tool.ts';
+import { required_text, text, text_field } from './room/tool.ts';
 import type { PlanChange, RoomPost } from './types.ts';
 
 const check_results = ['passed', 'failed', 'not_run'] as const;

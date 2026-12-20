@@ -5,7 +5,7 @@ import type {
 	WorkspaceManager,
 } from 'svarness';
 import { register_agent_ui } from './agent-ui.ts';
-import { ask_merge } from './branch-review.ts';
+import { ask_merge } from './branch/review.ts';
 import { checkout } from './checkout.ts';
 import { delegation_feed } from './delegation-feed.ts';
 import { register_messaging } from './messaging.ts';

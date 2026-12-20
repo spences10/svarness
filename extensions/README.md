@@ -16,10 +16,10 @@ packed=$(mktemp -d)
 pnpm run build
 (cd apps/terminal && pnpm pack --pack-destination "$packed")
 pnpm run check:boundaries
-node tools/checks/extension-ci.ts extensions "$packed"
+node tools/checks/extension/ci.ts extensions "$packed"
 ```
 
-The [CI runner](../tools/checks/extension-ci.ts) copies each package to
+The [CI runner](../tools/checks/extension/ci.ts) copies each package to
 a temporary directory, installs its development dependencies and the
 packed CLI, then runs `check:api`, `build` and `test` in that order.
 

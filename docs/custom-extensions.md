@@ -107,7 +107,7 @@ extensions, [install the ones you use](#official-extensions).
    `svarness list --project`. Check the
    [CLI release notes](https://github.com/spences10/svarness/blob/main/apps/terminal/CHANGELOG.md)
    for API changes. The
-   [installer](../packages/app/src/extensions/package-store.ts) checks
+   [installer](../packages/app/src/extensions/package/store.ts) checks
    package names, versions and entry files, not API compatibility.
 2. Back up [room history](agents.md#return-to-a-room). Update the CLI
    and the extensions you use together. Restart and check
@@ -130,11 +130,12 @@ package name.
 Write an extension in JavaScript or TypeScript. For the exact
 signatures in the running version, ask the agent to read `harness-api`
 with `svarness_docs`. It returns the
-[public API](../packages/domain/src/harness-api.ts) and the types it
-references. No package download or source checkout is needed. A user
-extension describes its UI with data and callbacks. The terminal
-renders it. Use an [interactive view](#interactive-views) for a custom
-layout and keyboard controls without importing Svelte or OpenTUI.
+[public API](../packages/domain/src/harness-api/index.ts) and the
+types it references. No package download or source checkout is needed.
+A user extension describes its UI with data and callbacks. The
+terminal renders it. Use an [interactive view](#interactive-views) for
+a custom layout and keyboard controls without importing Svelte or
+OpenTUI.
 
 ### Ask before a shell command
 
@@ -218,7 +219,7 @@ files:
 }
 ```
 
-The [loader](../packages/app/src/extensions/package-store.ts) reads
+The [loader](../packages/app/src/extensions/package/store.ts) reads
 `svarness.extensions`, not `main` or the optional keyword. Use one or
 more distinct `.js`, `.mjs` or `.cjs` files inside the package. Test
 with `svarness -e ./dist/index.js` and check `npm pack --dry-run`
@@ -277,7 +278,7 @@ For a JSON file directly under `api.config_dir`, declare string fields
 to mask in logs. For example,
 `api.helpers.private_file(path, { redact: [['accounts', '*', 'token']] })`
 selects each account’s token. The
-[host](../packages/app/src/extensions/private-redactions.ts) stores
+[host](../packages/app/src/extensions/private/redactions.ts) stores
 field paths, not secret values, in `.extension-redactions.json`. It
 reads the current values even when the extension is disabled or
 removed. Keep the declarations with the file when backing up
@@ -451,8 +452,8 @@ export default function (api: HarnessApi) {
   argument.
 - The optional second argument supplies
   `context.saved_conversations()`. Combine the
-  [saved IDs and names](../packages/domain/src/harness-api.ts) with
-  your own live entries for completions.
+  [saved IDs and names](../packages/domain/src/harness-api/index.ts)
+  with your own live entries for completions.
 - `ctx.after_command(callback)` runs after the command returns and the
   terminal clears the unchanged command text. For example, use
   `ctx.after_command(() => ctx.ui.resume_conversation(id))` to open a
@@ -460,7 +461,7 @@ export default function (api: HarnessApi) {
 
 ### Command reports
 
-Return a [CommandReport](../packages/domain/src/command-report.ts) to
+Return a [CommandReport](../packages/domain/src/command/report.ts) to
 show grouped results above the composer. Numbers align in columns.
 Click a collapsed section title to show its rows. Actions are hints,
 not buttons. The [terminal renderer](../packages/ui/src/report.svelte)
@@ -519,7 +520,7 @@ an optional `placeholder` and a synchronous `validate(value)`. Return
 `undefined` to accept the value or an error message to keep the editor
 open without saving. An invalid default fails registration. If a saved
 value fails validation, the
-[settings reader](../packages/app/src/settings/extension-choices.svelte.ts)
+[settings reader](../packages/app/src/settings/extension/choices.svelte.ts)
 uses the default without overwriting the saved value.
 
 ## Live settings groups
@@ -530,7 +531,7 @@ under F2 → Extensions. Supply a `key` unique within the extension, a
 choice, text or number field to that key. F2 finds the field by label
 both inside the group and from the main search.
 
-The [host](../packages/app/src/settings/extension-settings.svelte.ts)
+The [host](../packages/app/src/settings/extension/settings.svelte.ts)
 calls `subscribe(publish)` after setup. Call `publish(toggles, lines)`
 with the full list of toggles and optional report lines. Use
 `publish([], lines)` for a report with only editable fields. Return an
@@ -569,7 +570,7 @@ api.register_settings_group({
 
 Moving a field into a group keeps its saved value if the extension
 identity and field key stay the same. The
-[settings reader](../packages/app/src/settings/extension-choices.svelte.ts)
+[settings reader](../packages/app/src/settings/extension/choices.svelte.ts)
 looks up only extension-scoped keys, and edits save only to that
 extension's key.
 
@@ -713,7 +714,7 @@ editing the chat draft and resolves on close. The optional signal can
 cancel a queued or open view.
 
 - Supply a `title` and a synchronous `render(view)` that returns a
-  [node tree](../packages/domain/src/extension-view.ts). Use
+  [node tree](../packages/domain/src/harness-api/view.ts). Use
   `view.width` and `view.height` for the space inside the frame in
   terminal cells. The host renders again on resize. Use `grow: 1` to
   fill remaining space, or size a node in cells or percentages.
@@ -779,7 +780,7 @@ needs Agents.
 A slash command can read `ctx.session`. In a tool's `run` method or a
 `session_start` handler, pass its signal to `api.session(signal)`.
 Both return an optional
-[session handle](../packages/domain/src/extension-session.ts). Check
+[session handle](../packages/domain/src/harness-api/session.ts). Check
 for `undefined` and get a new handle when the session changes.
 
 `id()` reads the session ID. `identity()` returns the live session's
@@ -839,7 +840,7 @@ makes no model request. Switching sessions invalidates the handle.
 ## Child conversations
 
 `api.conversations()` returns a
-[scope](../packages/domain/src/extension-conversations.ts) for this
+[scope](../packages/domain/src/harness-api/conversations.ts) for this
 extension and the current parent conversation, or `undefined`. It is
 not a roster of another extension's children.
 
@@ -905,8 +906,8 @@ provides data, not a replay runner:
 
 [Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
 resolves the CLI's
-[evaluation library](../packages/eval/src/library.ts) relative to
-`api.runtime_url`. It registers `/eval`, `workflow` and
+[evaluation library](../packages/eval/src/library/index.ts) relative
+to `api.runtime_url`. It registers `/eval`, `workflow` and
 `workflow_advice` directly. The extension
 [parses save arguments](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts)
 and
@@ -1040,7 +1041,7 @@ the reader. This masks logs, not what the model receives.
   Markdown to append to the reply, or nothing. Shell commands don't
   report changed paths.
 - Return `api.helpers.change_report({ summary, details, warnings })`
-  for a [foldable report](../packages/core/src/change-report.ts).
+  for a [foldable report](../packages/core/src/change/report.ts).
   Compact activity shows the summary. Expand it to see optional detail
   text and a warning box for each string in `warnings`. All three
   fields are literal text, not Markdown. The helper returns a string
@@ -1066,7 +1067,7 @@ the reader. This masks logs, not what the model receives.
   (`codemode: 'only'`). Set `inherit: false` to keep the tool out of
   child conversations in the same checkout.
 - Set `expandable: true` on the tool to show a direct call’s result in
-  an [expandable row](../packages/core/src/reply-telemetry.ts). The
+  an [expandable row](../packages/core/src/reply/telemetry.ts). The
   row masks and clips the text after result hooks. Set `label` for a
   short name on the row and in
   [tool reports](../packages/observability/src/queries.ts). Both
@@ -1097,7 +1098,7 @@ For tools that vary by turn, call
 names even when `read()` returns `[]`. Return a synchronous list of
 tools using only those names, each at most once. If `read()` fails or
 breaks these conditions, the
-[registry](../packages/app/src/extensions/registered-tools.ts) skips
+[registry](../packages/app/src/extensions/registered/tools.ts) skips
 that source for this read and reports the error. `register_tools` does
 not replace sources.
 
@@ -1149,8 +1150,8 @@ exact names in `unset`, then applies `set`. For example, an explicit
 ## Workspace adapters
 
 Implement
-[`WorkspaceAdapter`](../packages/domain/src/extension-workspace.ts) to
-run a child conversation's file operations and commands in another
+[`WorkspaceAdapter`](../packages/domain/src/harness-api/workspace.ts)
+to run a child conversation's file operations and commands in another
 workspace. File methods receive absolute paths. Report filesystem
 errors with codes such as `ENOENT`. For a write, compare the expected
 contents and return `'stale'` if they changed.
@@ -1209,6 +1210,6 @@ Source:
 [extension folders and confirmations](../apps/terminal/src/extensions/user/index.ts),
 [loader](../apps/terminal/src/extensions/user/load.ts),
 [handlers](../apps/terminal/src/extensions/user/registry.ts),
-[settings](../packages/app/src/settings/extension-choices.svelte.ts)
+[settings](../packages/app/src/settings/extension/choices.svelte.ts)
 and
 [theme validation](../packages/app/src/settings/registered-theme.ts).

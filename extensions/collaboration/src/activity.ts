@@ -1,4 +1,4 @@
-import type { PlanItem, room_plan } from './plan.ts';
+import type { PlanItem, room_plan } from './plan/index.ts';
 import type {
 	ChannelOutcome,
 	RoomMember,

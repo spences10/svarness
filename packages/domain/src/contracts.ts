@@ -3,8 +3,8 @@ import type {
 	CommandRecord,
 	CommandRequest,
 	CommandRun,
-} from './command-contracts.ts';
-import type { CommandReport } from './command-report.ts';
+} from './command/contracts.ts';
+import type { CommandReport } from './command/report.ts';
 import type {
 	Compaction,
 	CompactionPlan,

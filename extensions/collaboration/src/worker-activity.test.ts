@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { ExtensionFeedRow, ExtensionJson } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
-import { plan_tools } from './plan-tools.ts';
-import { room_feed } from './room-feed.ts';
-import { room_fixture } from './room-fixture.ts';
+import { plan_tools } from './plan/tools.ts';
+import { room_feed } from './room/feed.ts';
+import { room_fixture } from './room/fixture.ts';
 import { worker_activity } from './worker-activity.ts';
 
 async function setup() {

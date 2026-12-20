@@ -7,7 +7,7 @@ import {
 	sep,
 } from 'node:path';
 import * as v from 'valibot';
-import { extension_issues } from './extension-boundaries.ts';
+import { extension_issues } from './extension/boundaries.ts';
 import {
 	external_violation,
 	is_runtime_builtin,

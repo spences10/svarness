@@ -2,7 +2,7 @@ import type { WidgetSourceInfo } from '@svarness/domain';
 import {
 	registered_completion,
 	type CompletionHost,
-} from '../extensions/registered-command.ts';
+} from '../extensions/registered/command.ts';
 import { watch_completion } from '../widgets/watch-completion.ts';
 import type { Choice } from './commands.ts';
 import { range_completion } from './observability-command.ts';

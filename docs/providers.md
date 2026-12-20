@@ -118,4 +118,4 @@ Source: [login panel](../apps/terminal/src/login-panel.svelte),
 [model selection](../packages/model/src/index.ts),
 [credential file](../packages/model/src/access/auth-file.ts),
 [key resolution](../packages/model/src/access/credentials.ts) and
-[request options](../packages/model/src/request-options.ts).
+[request options](../packages/model/src/request/options.ts).

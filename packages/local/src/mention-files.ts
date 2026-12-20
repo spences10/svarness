@@ -1,9 +1,9 @@
 import ignore from 'ignore';
 import { lstat, opendir, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative } from 'node:path';
-import { has_control } from './file-checks.ts';
-import { read_file } from './file-read.ts';
-import { git_in } from './git.ts';
+import { has_control } from './file/checks.ts';
+import { read_file } from './file/read.ts';
+import { git_in } from './git/index.ts';
 
 const max_paths = 50_000;
 

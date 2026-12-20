@@ -24,8 +24,8 @@
 	import type { TraceReport } from '../../routes/trace.ts';
 	import { typing_in_field } from '../browser.ts';
 	import ListControls from '../primitives/list-controls.svelte';
-	import SessionContext from '../primitives/session-context.svelte';
-	import SessionHeading from '../primitives/session-heading.svelte';
+	import SessionContext from '../primitives/session/context.svelte';
+	import SessionHeading from '../primitives/session/heading.svelte';
 	import Sheet from '../primitives/sheet.svelte';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import Tabs from '../primitives/tabs.svelte';

@@ -56,7 +56,7 @@ commands "after the reply". The rest run at once.
 ## /tools
 
 `/tools` lists the tools available to the model.
-[Local file tools](../packages/local/src/workspace-tools.ts) use your
+[Local file tools](../packages/local/src/workspace/tools.ts) use your
 account's permissions and follow symlinks. `read` accepts a one-based
 line `offset` and a `limit` for paging through text. `list` accepts an
 entry `limit`. See [file edits](file-edits.md) for writes and
@@ -79,7 +79,7 @@ highlighted JavaScript, then the result with JSON highlighting when
 applicable. Failed calls open automatically. The script and result are
 masked for secrets before being shown and saved. See
 [commands/view.svelte](../packages/ui/src/commands/view.svelte) and
-[reply-telemetry.ts](../packages/core/src/reply-telemetry.ts).
+[reply/telemetry.ts](../packages/core/src/reply/telemetry.ts).
 
 ## Unknown commands
 

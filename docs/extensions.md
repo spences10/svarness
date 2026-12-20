@@ -6,7 +6,7 @@ tags: [extensions, contributing]
 # Extensions in the terminal app
 
 Extension files and installed packages use the same
-[HarnessApi](../packages/domain/src/harness-api.ts) and
+[HarnessApi](../packages/domain/src/harness-api/index.ts) and
 [registry](../apps/terminal/src/extensions/user/registry.ts). The
 [build](../apps/terminal/build.ts) publishes the types with
 `svarness`. See [Custom extensions](custom-extensions.md) for the API
@@ -29,7 +29,7 @@ collects each file's contributions. The terminal registry publishes
 those contributions together when setup succeeds. `UserSlot.info()`
 passes
 [registered skill directories](custom-extensions.md#ship-skills-with-an-extension)
-to [skill discovery](../packages/model/src/context/agent-context.ts).
+to [skill discovery](../packages/model/src/context/agent/context.ts).
 `session_commands` combines core commands with the registered
 commands. The host
 [provides /extensions](../apps/terminal/src/extensions/index.ts).

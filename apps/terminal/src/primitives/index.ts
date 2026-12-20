@@ -3,7 +3,7 @@ import { link_href } from '@svarness/app/transcript/link-href';
 import type { Primitives } from '@svarness/ui';
 import { onKeyPress } from 'opentui-svelte';
 import { use_chat_width } from '../dimensions.ts';
-import View from '../directives/view-host.svelte';
+import View from '../directives/view/host.svelte';
 import Box from './box.svelte';
 import Input from './input.svelte';
 import Link from './link.svelte';

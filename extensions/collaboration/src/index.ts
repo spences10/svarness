@@ -7,8 +7,8 @@ import { receive_pending, room_presentation } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import { room_messaging } from './messaging.ts';
 import { participant_targets } from './participants.ts';
-import { plan_tool_names, plan_tools } from './plan-tools.ts';
-import { manage_rooms } from './room-manager.ts';
+import { plan_tool_names, plan_tools } from './plan/tools.ts';
+import { manage_rooms } from './room/manager.ts';
 import type { RoomHost, RoomRecord } from './types.ts';
 import { worker_activity } from './worker-activity.ts';
 

@@ -1,9 +1,9 @@
 import { themes, view_cut_text } from '@svarness/presentation';
 import { max_items, type ViewData } from '@svarness/views';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
-import Host from './test/view-test-host.svelte';
-import { ShownData } from './test/view-test-store.svelte.ts';
+import { expect, test } from 'vite-plus/test';
+import Host from './test/view/host.svelte';
+import { ShownData } from './test/view/store.svelte.ts';
 import { load_view } from './views.ts';
 
 const nested = `<Box>

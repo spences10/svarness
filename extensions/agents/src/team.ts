@@ -11,11 +11,11 @@ import {
 	type AgentWorkspace,
 	type MergeQuestion,
 } from './agent.ts';
-import { BranchDesk } from './branch-desk.ts';
+import { BranchDesk } from './branch/desk.ts';
 import type { Checkout } from './checkout.ts';
 import { CoordinatorInbox } from './coordinator-inbox.ts';
-import { FailureNotices } from './failure-notices.ts';
-import { finished_text } from './failure-text.ts';
+import { FailureNotices } from './failure/notices.ts';
+import { finished_text } from './failure/text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { Mailbox, notify_coordinator } from './mailbox.ts';
 import type { AgentPreferences } from './preferences.ts';

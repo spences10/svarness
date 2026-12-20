@@ -1,7 +1,7 @@
 import { expect, test } from 'vite-plus/test';
-import { plan_tools } from './plan-tools.ts';
+import { plan_tools } from './plan/tools.ts';
 import { shared_report_detail } from './report.ts';
-import { room_fixture } from './room-fixture.ts';
+import { room_fixture } from './room/fixture.ts';
 
 const signal = new AbortController().signal;
 

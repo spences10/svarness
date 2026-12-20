@@ -1,6 +1,6 @@
 import type { ViewAction, ViewNode } from 'svarness';
 import { room_activity } from './activity.ts';
-import { compact_id } from './room-view.ts';
+import { compact_id } from './room/view.ts';
 import type { RoomParticipant } from './types.ts';
 import type { Channel, Workspace } from './workspace.ts';
 
