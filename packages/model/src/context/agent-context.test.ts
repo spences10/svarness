@@ -8,7 +8,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { tool_call, tool_reply } from '../test/tool-reply.ts';
 import {
 	agent_info,
 	agent_prompt,
@@ -16,7 +17,6 @@ import {
 	load_agent_context,
 	workflow_preference_hint,
 } from './agent-context.ts';
-import { tool_call, tool_reply } from '../test/tool-reply.ts';
 
 function write(path: string, text: string) {
 	mkdirSync(dirname(path), { recursive: true });
@@ -27,6 +27,10 @@ const skill = (name: string, description: string, body = 'Do it.') =>
 	`---\nname: ${name}\ndescription: ${description}\n---\n${body}\n`;
 
 function project_fixture(folder = 'work') {
+	vi.stubEnv('XDG_CONFIG_HOME', undefined);
+	onTestFinished(() => {
+		vi.unstubAllEnvs();
+	});
 	const root = mkdtempSync(join(tmpdir(), 'svarness-agent-'));
 	onTestFinished(() =>
 		rmSync(root, { recursive: true, force: true }),
@@ -173,24 +177,58 @@ test('skills are found in the project and the user folder with their frontmatter
 	);
 });
 
-test('a project skill replaces a user skill of the same name', () => {
-	const { skills, user_skills, load } = project_fixture();
-	write(
-		join(user_skills, 'release', 'SKILL.md'),
-		skill('release', 'User version.'),
-	);
-	write(
-		join(skills, 'release', 'SKILL.md'),
-		skill('release', 'Project version.'),
-	);
+test('svarness skills override shared skills but not the project', () => {
+	const { home, skills, user_skills, load } = project_fixture();
+	const personal = join(home, '.config/svarness/skills/ship.md');
+	const shared = join(user_skills, 'ship.md');
+	const local = join(skills, 'ship.md');
+	write(shared, skill('ship', 'Shared.'));
+	write(personal, skill('ship', 'For svarness.'));
+	write(local, skill('ship', 'For this project.'));
 
-	const loaded = load();
-	expect(loaded.skills).toHaveLength(1);
-	expect(loaded.skills[0].description).toBe('Project version.');
-	expect(loaded.skills[0].sourceInfo.scope).toBe('project');
-	expect(loaded.warnings.join('\n')).toContain(
-		'replaces the user skill',
+	const project = load();
+	expect(agent_info(project).skills).toMatchObject([
+		{
+			path: local,
+			scope: 'project',
+			description: 'For this project.',
+		},
+	]);
+	expect(project.warnings).toEqual([
+		`${local}: replaces the svarness skill ship (${personal})`,
+		`${local}: replaces the user skill ship (${shared})`,
+	]);
+
+	const personal_only = load(false);
+	expect(agent_info(personal_only).skills).toMatchObject([
+		{ path: personal, scope: 'svarness' },
+	]);
+	expect(personal_only.warnings).toEqual([
+		`${personal}: replaces the user skill ship (${shared})`,
+	]);
+});
+
+test('XDG personal skills appear on the next turn without a reload', async () => {
+	const { home, cwd } = project_fixture();
+	const config = join(home, 'xdg');
+	vi.stubEnv('XDG_CONFIG_HOME', config);
+	const agent = create_agent_source(cwd, () => false, home);
+	const dir = join(config, 'svarness', 'skills');
+	const path = join(dir, 'review', 'SKILL.md');
+	write(
+		join(home, '.config/svarness/skills/other.md'),
+		skill('other', 'Wrong root.'),
 	);
+	expect(agent.info().skills).toEqual([]);
+	write(path, skill('review', 'Review changes.'));
+	const { requests, events } = await read_turn(agent, path);
+	expect(requests[0].systemPrompt).toContain(
+		`Save new personal skills in "${dir}"`,
+	);
+	expect(requests[0].systemPrompt).toContain(
+		`<location>${path}</location>`,
+	);
+	expect(skill_names(events)).toEqual(['review']);
 });
 
 test.each(['folder', 'file'])(
@@ -444,6 +482,8 @@ function read_turn(
 ) {
 	return tool_reply('Done.', {
 		agent: agent.context,
+		capabilities: 'Local session.',
+		on_change: async () => 'ok',
 		calls: [tool_call('c1', 'read', { path })],
 		tools: {
 			async read(file) {

@@ -1,15 +1,15 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
 import type { AgentInfo, ReplyEvent } from '@svarness/domain';
-import { expand_home } from '@svarness/rules';
+import { config_dir_parts, expand_home } from '@svarness/rules';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { discover_skills, type AgentSkill } from './agent-skills.ts';
-import { folder_chain, path_key } from './paths.ts';
 import type { ExtensionsInfo } from '../prompt/extensions.ts';
-import { instruction_files } from './instruction-files.ts';
 import { role_path } from '../role-file.ts';
 import { workspace_input } from '../tools/workspace.ts';
+import { discover_skills, type AgentSkill } from './agent-skills.ts';
+import { instruction_files } from './instruction-files.ts';
+import { folder_chain, path_key } from './paths.ts';
 
 export type AgentContext = {
 	role_file?: string;
@@ -23,6 +23,9 @@ export type AgentContext = {
 	cwd: string;
 	home: string;
 };
+
+export const svarness_skills = (home: string) =>
+	resolve(...config_dir_parts(home, process.env), 'skills');
 
 const project_skills = (cwd: string) =>
 	resolve(cwd, '.agents', 'skills');
@@ -51,11 +54,12 @@ export function load_agent_context(options: {
 	return {
 		...options,
 		files: instruction_files(agent_dir, cwd, home, project),
-		...discover_skills(
-			join(agent_dir, 'skills'),
-			project ? project_skill_dirs(cwd) : [],
-			extensions?.skill_dirs,
-		),
+		...discover_skills({
+			project: project ? project_skill_dirs(cwd) : [],
+			svarness: svarness_skills(home),
+			user: join(agent_dir, 'skills'),
+			extension: extensions?.skill_dirs,
+		}),
 	};
 }
 

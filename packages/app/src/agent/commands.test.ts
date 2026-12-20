@@ -22,6 +22,13 @@ const info: AgentInfo = {
 			hidden: false,
 		},
 		{
+			name: 'review',
+			description: 'Check the diff.',
+			path: '/home/u/.config/svarness/skills/review/SKILL.md',
+			scope: 'svarness',
+			hidden: false,
+		},
+		{
 			name: 'deploy',
 			description: 'Ship it.',
 			path: '/home/u/.agents/skills/deploy/SKILL.md',
@@ -58,10 +65,11 @@ test('/skills lists skills, their source and which were loaded this session', as
 	expect(await ask('/skills', chat)).toContain('0 loaded');
 	await chat.send('go');
 	const text = await ask('/skills', chat);
-	expect(text).toContain('2 found, 1 loaded this session');
+	expect(text).toContain('3 found, 1 loaded this session');
 	expect(text).toContain('simplify the skill release');
 	expect(text).toContain('project\nrelease · loaded\nCut a release.');
-	expect(text).toContain('user\ndeploy · not offered to the model');
+	expect(text).toContain('svarness\nreview\nCheck the diff.');
+	expect(text).toContain('shared\ndeploy · not offered to the model');
 	expect(text).toContain('Warnings\nbad.md');
 	chat.dispose();
 });

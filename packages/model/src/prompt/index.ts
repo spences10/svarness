@@ -4,13 +4,14 @@ import { pfm_prompt } from '@svarness/markdown/prompt';
 import { views_prompt } from '@svarness/views';
 import {
 	agent_prompt,
+	svarness_skills,
 	workflow_preference_hint,
 	type AgentContext,
 } from '../context/agent-context.ts';
-import { extensions_text } from './extensions.ts';
 import { default_role, read_role } from '../role-file.ts';
 import { docs_tool_name } from '../tools/docs.ts';
 import { recall_tool_name } from '../tools/recall.ts';
+import { extensions_text } from './extensions.ts';
 
 export type PromptParts = {
 	redirected?: boolean;
@@ -25,6 +26,7 @@ export type PromptParts = {
 	views: boolean;
 	recall: boolean;
 	capabilities?: string;
+	personal_skills?: string;
 	preference_hint?: string;
 	docs: boolean;
 	script_groups?: readonly ScriptGroup[];
@@ -46,11 +48,15 @@ function workflow_hint(parts: PromptParts) {
 	)
 		return '';
 
+	const personal = parts.personal_skills
+		? ` Save new personal skills in ${JSON.stringify(parts.personal_skills)} unless the user explicitly wants to share them across harnesses (~/.agents/skills/).`
+		: '';
+
 	const preference = parts.preference_hint
 		? ` ${parts.preference_hint}`
 		: '';
 
-	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${preference} `;
+	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${personal}${preference} `;
 }
 
 const resume_hint =
@@ -214,6 +220,7 @@ export function reply_prompt_parts(
 			loaded?.role ??
 			(loaded?.role_file ? read_role(loaded.role_file) : undefined),
 		change: !!input.on_change,
+		personal_skills: loaded && svarness_skills(loaded.home),
 		preference_hint: loaded && workflow_preference_hint(loaded),
 		command: !!input.on_command,
 		context: !!input.context,

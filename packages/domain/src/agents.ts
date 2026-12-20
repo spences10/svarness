@@ -61,7 +61,7 @@ export type AgentInfo = {
 		name: string;
 		description: string;
 		path: string;
-		scope: 'project' | 'user' | 'extension';
+		scope: 'project' | 'svarness' | 'user' | 'extension';
 		hidden: boolean;
 	}[];
 	warnings: string[];

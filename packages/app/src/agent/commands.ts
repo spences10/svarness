@@ -24,7 +24,7 @@ export function skills_report(
 	)) {
 		if (!skills) continue;
 		sections.push({
-			title: scope,
+			title: scope === 'user' ? 'shared' : scope,
 			rows: skills.map((s) => ({
 				label: s.name,
 				value:
@@ -42,7 +42,7 @@ export function skills_report(
 
 	if (!info.skills.length)
 		sections.push({
-			text: 'No skills found. Add .agents/skills/<name>/SKILL.md here or in ~/.agents.',
+			text: 'No skills found. Add .agents/skills/<name>/SKILL.md here or ask to save a personal skill.',
 		});
 
 	if (info.warnings.length)

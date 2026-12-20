@@ -118,13 +118,13 @@ numbers. New files also record a hash of the case prompts, setup,
 starting commits and check arguments. Changes inside fixtures, patch
 files and external scripts are not detected.
 
-The runner reads the named skill once from the current workspace or
-`~/.agents/skills`, with project skills taking precedence. A missing
-or hidden skill stops the run before model access. It sends the file
-text to each model, even for a case based on an older commit. The
-results identify the skill by name and SHA-256, not its contents. Only
-the selected file is added: no support files, chat history, extensions
-or team tools. Use a self-contained skill for this comparison
+The runner reads the named skill once from the project and personal
+folders in [discovery order](skills.md#where-it-reads). A missing or
+hidden skill stops the run before model access. It sends the file text
+to each model, even for a case based on an older commit. The results
+identify the skill by name and SHA-256, not its contents. Only the
+selected file is added: no support files, chat history, extensions or
+team tools. Use a self-contained skill for this comparison
 (`packages/eval/src/skill.ts`).
 
 ## Compare workflows

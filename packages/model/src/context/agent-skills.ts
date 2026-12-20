@@ -215,11 +215,12 @@ function read_skill(
 
 export type AgentSkill = NonNullable<ReturnType<typeof read_skill>>;
 
-export function discover_skills(
-	user_dir: string,
-	project_dirs: string[],
-	extension_dirs: string[] = [],
-) {
+export function discover_skills(dirs: {
+	project: string[];
+	svarness: string;
+	user: string;
+	extension?: string[];
+}) {
 	const warnings: string[] = [];
 	const found = new Map<string, AgentSkill>();
 	const seen = new Set<string>();
@@ -243,11 +244,12 @@ export function discover_skills(
 		}
 	}
 
-	for (const dir of project_dirs)
-		if (path_key(dir) !== path_key(user_dir)) add(dir, 'project');
-	add(user_dir, 'user');
+	for (const dir of dirs.project)
+		if (path_key(dir) !== path_key(dirs.user)) add(dir, 'project');
+	add(dirs.svarness, 'svarness');
+	add(dirs.user, 'user');
 
-	for (const dir of extension_dirs) add(dir, 'extension');
+	for (const dir of dirs.extension ?? []) add(dir, 'extension');
 
 	return { skills: [...found.values()], warnings };
 }

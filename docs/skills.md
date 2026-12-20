@@ -31,9 +31,10 @@ reply the command waits its turn.
 
 After a useful turn, ask “Save what we just did as a workflow called
 check-fix.” The model writes a project skill in
-`.agents/skills/check-fix/SKILL.md`. Ask for a personal skill instead
-for use across projects. Check `/skills` on the next turn; no reload
-is needed. With Project context off, project skills won't appear.
+`.agents/skills/check-fix/SKILL.md`. Ask for a personal skill to use
+it across projects in svarness. To share it with other harnesses, ask
+for a shared personal skill in `~/.agents/skills/`. Check `/skills` on
+the next turn; no reload is needed.
 
 A skill describes when to use the procedure, what varies between runs,
 the steps that worked and how to check the result. For example:
@@ -57,9 +58,10 @@ opinion or use a tool supplied by an
 [extension](custom-extensions.md). See
 [Software factories](software-factories.md) for a team example.
 
-When saving, reuse an existing matching skill rather than creating a
-second one. Leave out transcripts, credentials, one-off paths and
-unverified steps. Saving does not require running the workflow again.
+When saving, reuse an existing matching skill in the requested scope
+rather than creating a second one. Leave out transcripts, credentials,
+one-off paths and unverified steps. Saving does not require running
+the workflow again.
 
 ## Set a project preference
 
@@ -96,10 +98,14 @@ wins. `/skills` reports name conflicts.
 
 1. `.agents/skills/` in the workspace and each parent up to and
    including the nearest Git root. Outside Git, only the workspace.
-2. `~/.agents/skills/` for personal skills.
-3. Directories registered by [loaded extensions](custom-extensions.md)
-   with `api.register_skills`. These remain available with Project
-   context off.
+2. `~/.config/svarness/skills/` for personal skills specific to
+   svarness. If `XDG_CONFIG_HOME` is set, the directory is
+   `$XDG_CONFIG_HOME/svarness/skills/` instead.
+3. `~/.agents/skills/` for personal skills shared across harnesses.
+4. Directories registered by [loaded extensions](custom-extensions.md)
+   with `api.register_skills`.
+
+With Project context off, only the first location is skipped.
 
 - A folder with `SKILL.md` is one skill. Its other files are not
   searched. Loose `.md` files directly in a skills folder also count
