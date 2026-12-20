@@ -24,6 +24,45 @@ intercept `!` or `!!` commands you type. Rules for one tool do not
 restrict what another tool, agent or program can do. For isolation,
 see [sandboxes](sandboxes.md).
 
+## Interactive view
+
+Run `/tally`. Press Enter or click Add. Esc returns to the composer.
+
+```ts
+// tally.ts
+import type { HarnessApi } from 'svarness';
+
+export default function (api: HarnessApi) {
+	api.register_command({
+		name: 'tally',
+		description: 'Count selections',
+		async run(_, ctx) {
+			if (!ctx.ui.view) return 'Tally needs an interactive view.';
+			let count = 0;
+			await ctx.ui.view({
+				title: 'Tally',
+				render() {
+					return {
+						type: 'column',
+						gap: 1,
+						children: [
+							{ type: 'text', content: 'Count: ' + count },
+							{
+								type: 'button',
+								label: 'Add',
+								on_press() {
+									count++;
+								},
+							},
+						],
+					};
+				},
+			});
+		},
+	});
+}
+```
+
 ## Live feed
 
 Run `/ticks` and expand the row to see the count change.

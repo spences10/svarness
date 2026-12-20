@@ -24,6 +24,7 @@ import type {
 	ExtensionSetting,
 	ExtensionSettingsGroup,
 } from './extension-settings.js';
+import type { ExtensionView } from './extension-view.js';
 import type { ExtensionTool } from './extra-tools.js';
 import type { ExtensionMessagingProvider } from './peer-mail.js';
 import type {
@@ -54,6 +55,8 @@ export type * from './extension-sandbox.js';
 export type * from './extension-session.js';
 
 export type * from './extension-settings.js';
+
+export type * from './extension-view.js';
 
 export type {
 	ExtensionCheckedTool,
@@ -217,6 +220,21 @@ export type ExtensionContext = {
 			prompt: ExtensionPrompt,
 			signal?: AbortSignal,
 		): Promise<string | undefined>;
+		/**
+		 * Queue a full-screen view without replacing the chat draft. Only
+		 * available with a mounted terminal. Resolves when the view closes.
+		 * Esc closes by default. The optional signal cancels a queued or
+		 * open view, as do session changes and extension unload.
+		 * @example
+		 * await ctx.ui.view?.({
+		 *   title: 'Preview',
+		 *   render: ({ width }) => ({ type: 'text', content: width + ' columns' }),
+		 * });
+		 */
+		view?: (
+			view: ExtensionView,
+			signal?: AbortSignal,
+		) => Promise<void>;
 		open_agents(name?: string): void;
 		form(
 			questions: readonly ExtensionQuestion[],

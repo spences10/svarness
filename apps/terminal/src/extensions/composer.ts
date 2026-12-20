@@ -13,6 +13,7 @@ import {
 	type TextareaRenderable,
 } from 'opentui-svelte/core';
 import { onDestroy, onMount } from 'svelte';
+import { extension_key } from '../primitives/extension-key.ts';
 import type { ExtensionHost } from './extension.ts';
 import { MountedExtensions, type ExtensionRuntime } from './index.ts';
 import { cursor_meter } from './meter.ts';
@@ -23,12 +24,8 @@ function composer_keys(
 ) {
 	function key(event: KeyEvent) {
 		if (!focused()) return false;
-		const { name, ctrl, meta, shift } = event;
-		let kind = event.eventType;
 
-		if (kind === 'press' && event.repeated) kind = 'repeat';
-
-		return mounted.key({ name, ctrl, meta, shift, kind });
+		return mounted.key(extension_key(event));
 	}
 
 	onKeyRelease((event) => {

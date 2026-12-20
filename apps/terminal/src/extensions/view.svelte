@@ -1,0 +1,187 @@
+<script lang="ts">
+	import { error_text } from '@svarness/core';
+	import type {
+		ExtensionView,
+		ViewAction,
+		ViewContext,
+	} from '@svarness/domain/harness-api';
+	import { get_primitives } from '@svarness/ui';
+	import { onKeyPress, onKeyRelease, onResize } from 'opentui-svelte';
+	import { onMount, untrack } from 'svelte';
+	import { use_dimensions } from '../dimensions.ts';
+	import { extension_key } from '../primitives/extension-key.ts';
+	import ViewTree from '../primitives/view-tree.svelte';
+	import type { PanelProps } from './extension.ts';
+	import { view_frame } from './view-frame.ts';
+
+	let {
+		spec,
+		signal,
+		answer,
+		theme,
+	}: PanelProps & {
+		spec: ExtensionView;
+		signal: AbortSignal;
+		answer: () => void;
+	} = $props();
+
+	const { Box, Text } = get_primitives();
+	const size = use_dimensions();
+	const lifetime = new AbortController();
+	let frame = $state.raw<ReturnType<typeof view_frame>>();
+	let selected = $state<string>();
+	let failure = $state<string>();
+
+	const context: ViewContext = {
+		get width() {
+			return Math.max(1, size.width - 2);
+		},
+		get height() {
+			return Math.max(1, size.height - 2);
+		},
+		signal: AbortSignal.any([untrack(() => signal), lifetime.signal]),
+		get focused() {
+			return selected;
+		},
+		refresh() {
+			if (context.signal.aborted || failure !== undefined) return;
+
+			try {
+				frame = view_frame(spec.render(context));
+				selected = current?.id;
+			} catch (cause) {
+				failure = error_text(cause);
+			}
+		},
+		focus(id) {
+			if (!context.signal.aborted) selected = id;
+		},
+		close() {
+			if (context.signal.aborted) return;
+			lifetime.abort();
+			answer();
+		},
+	};
+
+	const controls = $derived(frame?.controls ?? []);
+
+	const current = $derived(
+		controls.find((item) => item.id === selected) ?? controls[0],
+	);
+
+	onMount(() => {
+		if (context.signal.aborted) return;
+		let cleanup: void | (() => void);
+
+		try {
+			cleanup = spec.mount?.(context);
+			context.refresh();
+		} catch (cause) {
+			failure = error_text(cause);
+		}
+
+		return () => {
+			lifetime.abort();
+
+			try {
+				cleanup?.();
+			} catch (cause) {
+				console.error(cause);
+			}
+		};
+	});
+
+	async function interact(action: ViewAction) {
+		if (context.signal.aborted) return;
+
+		try {
+			const result = action();
+			context.refresh();
+
+			if (result instanceof Promise) {
+				await result;
+				context.refresh();
+			}
+		} catch (cause) {
+			if (!context.signal.aborted) failure = error_text(cause);
+		}
+	}
+
+	function key(event: Parameters<typeof extension_key>[0]) {
+		if (event.defaultPrevented || context.signal.aborted) return;
+		const input = extension_key(event);
+
+		if (failure === undefined && spec.on_key) {
+			try {
+				if (spec.on_key(input, context) || context.signal.aborted) {
+					context.refresh();
+					event.preventDefault();
+
+					return;
+				}
+			} catch (cause) {
+				failure = error_text(cause);
+				event.preventDefault();
+
+				return;
+			}
+		}
+
+		if (input.kind === 'release') return;
+
+		if (input.name === 'escape') context.close();
+		else if (failure !== undefined || !current) return;
+		else if (input.name === 'tab') {
+			const next = controls.indexOf(current) + (input.shift ? -1 : 1);
+			context.focus(
+				controls[(next + controls.length) % controls.length].id,
+			);
+		} else if (
+			current.node.type === 'button' &&
+			['return', 'kpenter', 'space'].includes(input.name)
+		) {
+			void interact(current.node.on_press);
+		} else return;
+		event.preventDefault();
+	}
+
+	onResize(context.refresh);
+
+	onKeyPress(key);
+
+	onKeyRelease(key);
+</script>
+
+<Box
+	width="100%"
+	height="100%"
+	border
+	rounded
+	title={' ' + spec.title + ' · Esc close '}
+	titleColor={theme.accent}
+	borderColor={theme.border}
+	backgroundColor={theme.surface}
+	overflow="hidden"
+>
+	{#if failure !== undefined}
+		<Text fg={theme.danger} wrap content={failure} />
+	{:else}
+		<svelte:boundary
+			onerror={(cause) => {
+				failure = error_text(cause);
+			}}
+		>
+			{#if frame}
+				{#key frame.root.id}
+					<ViewTree
+						item={frame.root}
+						{theme}
+						focused={current?.id}
+						focus={context.focus}
+						{interact}
+					/>
+				{/key}
+			{/if}
+		</svelte:boundary>
+	{/if}
+</Box>
