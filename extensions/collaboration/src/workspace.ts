@@ -18,6 +18,7 @@ import {
 	invitation_choices,
 } from './participants.ts';
 import { channel_snapshot, type RoomWatch } from './room/feed.ts';
+import { room_names } from './room/layout.ts';
 import {
 	invite_prompt,
 	member_detail,
@@ -37,7 +38,7 @@ const leading_address = /^\s*@(\S*)/;
 type Page =
 	| { kind: 'channel'; member?: string }
 	| { kind: 'direct'; peer: RoomParticipant }
-	| { kind: 'overview' };
+	| { kind: 'overview' | 'plan' };
 
 type Dialog =
 	| { kind: 'create' }
@@ -58,10 +59,12 @@ export class Workspace {
 	page: Page = { kind: 'channel' };
 	thread?: string;
 	navigation = false;
-	readonly collapsed = new Set<string>();
+	readonly collapsed = new Set(['direct']);
 	unread: Unread = new Map();
 	readonly history = new Map<string, string[]>();
+	names = new Map<string, string>();
 	show_identity = false;
+	show_thread = false;
 	notice = '';
 	view!: ViewContext;
 	pending?: Dialog;
@@ -116,27 +119,36 @@ export class Workspace {
 	): ViewCompletions | undefined {
 		const { room, page, member, thread, host } = this;
 		if (!room || page.kind !== 'channel' || member || thread) return;
-		const token = leading_address.exec(text);
-		if (!token) return;
-		const end = token[0].length;
-		const start = end - token[1].length - 1;
+		const match = leading_address.exec(text);
+		if (!match) return;
+		const end = match[0].length;
+		const start = end - match[1].length - 1;
 		if (caret <= start || caret > end) return;
-		const prefix = text.slice(start + 1, caret);
-		const targets = room.members.map((m) => ({
-			alias: m.alias,
-			description: member_detail(m, m.alias),
-		}));
-		targets.push({
-			alias: host.everyone,
-			description: 'Everyone in #' + room.name,
-		});
-		const options = targets
-			.filter(({ alias }) => alias.startsWith(prefix))
-			.map(({ alias, description }) => ({
-				id: '@' + alias + (end === text.length ? ' ' : ''),
-				label: '@' + alias,
+		const prefix = text.slice(start + 1, caret).toLowerCase();
+		const suffix = end === text.length ? ' ' : '';
+		const options: {
+			id: string;
+			label: string;
+			description: string;
+		}[] = [];
+		function add(alias: string, description: string, name?: string) {
+			options.push({
+				id: '@' + alias + suffix,
+				label:
+					'@' + (name && name.length < alias.length ? name : alias),
 				description,
-			}));
+			});
+		}
+		for (const m of room.members) {
+			const name = this.names.get(m.id);
+			if (
+				m.alias.toLowerCase().startsWith(prefix) ||
+				name?.toLowerCase().startsWith(prefix)
+			)
+				add(m.alias, member_detail(m, m.alias), name);
+		}
+		if (host.everyone.startsWith(prefix))
+			add(host.everyone, 'Everyone in #' + room.name);
 		if (options.length)
 			return { title: 'Room members', start, end, options };
 	}
@@ -177,7 +189,10 @@ export class Workspace {
 		if (this.page.kind === 'channel' && !this.room) {
 			const first = this.rooms[0];
 			this.view.focus(first ? 'room:' + first.id : 'new');
-		} else if (this.page.kind === 'overview') {
+		} else if (
+			this.page.kind === 'overview' ||
+			this.page.kind === 'plan'
+		) {
 			this.view.focus(this.timeline_id);
 		} else this.view.focus(this.input_id);
 	}
@@ -191,6 +206,7 @@ export class Workspace {
 		this.unread = this.host.store.unread(this.self);
 		this.rooms = rooms;
 		this.room = current;
+		this.names = current ? room_names(current) : new Map();
 		this.channel =
 			current && channel_snapshot(this.host.store, current);
 
@@ -216,6 +232,7 @@ export class Workspace {
 		this.navigation = false;
 		this.page = page;
 		this.show_identity = false;
+		this.show_thread = false;
 		this.thread = thread;
 		this.notice = '';
 

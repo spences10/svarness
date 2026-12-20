@@ -20,7 +20,7 @@ async function workspace(width = 100) {
 	host.self = () => lead;
 	host.store = first;
 	host.peers = async () => [peer];
-	host.agents = () => [agent];
+	host.agents = () => [{ ...agent, status: 'running' }];
 	let update!: () => void;
 
 	const spec = room_workspace(new Workspace(host), (listener) => {
@@ -61,7 +61,7 @@ async function workspace(width = 100) {
 	const content = () =>
 		nodes()
 			.flatMap((n) =>
-				n.type === 'text'
+				n.type === 'text' || n.type === 'markdown'
 					? n.content
 					: n.type === 'button'
 						? n.label
@@ -131,7 +131,7 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 	const second = open();
 	const post = second.post(room.id, peer.id, 'all', 'Ready?', []);
 	update();
-	expect(content()).toContain('Open questions: 1');
+	expect(content()).toContain('1 question');
 	await send('Ready for @peer');
 	expect(host.deliver).not.toHaveBeenCalled();
 	const peer_choice = field().get_completions!('@pe', 3)?.options[0];
@@ -155,7 +155,7 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 	});
 	key('escape');
 	key('escape');
-	expect(content()).toContain('Open questions: 0');
+	expect(content()).not.toContain('1 question');
 	await send('@all shipping');
 	expect(
 		first
@@ -206,6 +206,7 @@ test('a direct message is private to the pair, masked at rest and never shared o
 		key,
 	} = await workspace();
 	await field().on_input!('room draft');
+	await click('section:direct');
 	await click('direct:' + peer.id);
 	expect(field().value).toBe('');
 	expect(field().get_completions!('@', 1)).toBeUndefined();
@@ -359,11 +360,15 @@ test('mentions, inline replies and selection keep messages in chronological orde
 		'@peer ',
 		'@all ',
 	]);
+	expect(content()).toContain('1 reply');
+	expect(content()).toContain('┊ Peer: Initial question?');
 	await field().on_input!('@peer ');
 	await click('thread:' + initial.id);
 	expect(field().title).toContain('reply to @peer');
 	expect(field().get_completions!('@', 1)).toBeUndefined();
-	expect(content()).toContain('1 reply');
+	expect(content()).toContain('Cancel reply');
+	await click('details:' + initial.id);
+	expect(content()).toContain('[Room release · Passive]');
 	key('escape');
 	expect(content().indexOf('Initial question?')).toBeLessThan(
 		content().indexOf('Follow-up'),
@@ -377,6 +382,116 @@ test('mentions, inline replies and selection keep messages in chronological orde
 	expect(nodes().some((n) => n.id === 'member:' + peer.id)).toBe(
 		true,
 	);
+});
+
+test('short names complete to real aliases and grouped posts keep their own reply actions', async () => {
+	const {
+		first,
+		room,
+		peer,
+		lead,
+		field,
+		update,
+		nodes,
+		click,
+		content,
+		send,
+		host,
+	} = await workspace();
+	const alias = 'collaboration-session-context-transcripts';
+	const writer = { ...peer, id: 'other-session', alias };
+	first.invite(room.id, writer);
+	const intro = first.post(
+		room.id,
+		writer.id,
+		'all',
+		'Review @src/index.ts with @peer',
+		[],
+	);
+	const code = '```ts\n// email @peer\n```';
+	const follow = first.post(room.id, writer.id, 'all', code, []);
+	update();
+	const names = nodes().filter(
+		(n) => n.type === 'text' && n.content === 'Transcripts',
+	);
+	expect(names).toHaveLength(1);
+	expect(content()).not.toContain(alias);
+	expect(content()).toContain('Review `@src/index.ts` with `@peer`');
+	expect(content()).toContain(code);
+	expect(field().get_completions!('@Trans', 6)?.options[0].id).toBe(
+		'@' + alias + ' ',
+	);
+	await click('thread:' + follow.id);
+	expect(content()).toContain('@' + alias);
+	await send('Agreed');
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		sender: lead.id,
+		target: alias,
+		reply_to: follow.id,
+	});
+	await click('thread:' + intro.id);
+	expect(host.deliver).not.toHaveBeenCalled();
+	expect(field().title).toContain('reply to @Transcripts');
+});
+
+test('only running local agents in the selected room appear above the composer', async () => {
+	const { agent, first, room, other, update, click, content } =
+		await workspace();
+	expect(content()).not.toContain('working…');
+	first.invite(room.id, agent);
+	update();
+	expect(content()).toContain('Api is working…');
+	await click('room:' + other.id);
+	expect(content()).not.toContain('working…');
+});
+
+test('the plan shows reported progress separately from presence and preserves the chat draft', async () => {
+	const {
+		first,
+		room,
+		lead,
+		peer,
+		field,
+		content,
+		update,
+		click,
+		key,
+	} = await workspace(42);
+	const task = first.post(
+		room.id,
+		lead.id,
+		'task',
+		'Review the contract',
+		[],
+		{
+			update: {
+				change: { kind: 'task', owner: peer.id, depends: [] },
+			},
+		},
+	);
+	first.post(room.id, peer.id, 'task', 'Waiting on types', [], {
+		reply_to: task.id,
+		update: {
+			base: task.id,
+			change: {
+				kind: 'task',
+				item: task.id,
+				report: 'blocked',
+				depends: [],
+			},
+		},
+	});
+	update();
+	expect(content()).toContain(
+		'Shared plan · 0/1 verified · 1 blocked',
+	);
+	expect(content()).not.toContain('working…');
+	await field().on_input!('my draft');
+	await click('shared-plan');
+	expect(content()).toContain('Task · Peer · blocked');
+	expect(content()).toContain('Last report: Waiting on types');
+	key('escape');
+	expect(field().value).toBe('my draft');
 });
 
 test('badges count incoming posts and direct messages separately without consuming deliveries', async () => {
@@ -402,6 +517,11 @@ test('badges count incoming posts and direct messages separately without consumi
 	expect(badge('room:' + other.id)).toMatchObject({
 		label: expect.stringContaining('(1)'),
 	});
+	expect(badge('direct:' + peer.id)).toBeUndefined();
+	expect(badge('section:direct')).toMatchObject({
+		label: expect.stringContaining('1 new'),
+	});
+	await click('section:direct');
 	expect(badge('direct:' + peer.id)).toMatchObject({
 		label: expect.stringContaining('(1)'),
 	});
@@ -420,6 +540,7 @@ test('a pending send cannot double-submit or clear a newer draft', async () => {
 		await workspace();
 	const pending = Promise.withResolvers<string>();
 	vi.mocked(host.deliver).mockReturnValueOnce(pending.promise);
+	await click('section:direct');
 	await click('direct:' + peer.id);
 	const first = send('one');
 	await send('one');
