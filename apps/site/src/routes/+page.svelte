@@ -99,8 +99,12 @@
 				class="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm"
 			>
 				<a href={doc_path('getting-started')}>Getting started</a>
-				<a href="#extensions">Build an extension ↓</a>
-				<a href="#replies">Visual replies ↓</a>
+				<a href="#extensions">
+					Build an extension <Icon name="arrow-down" size={14} />
+				</a>
+				<a href="#replies">
+					Visual replies <Icon name="arrow-down" size={14} />
+				</a>
 			</div>
 		</div>
 		<QuickStart node={data.minimum_node} />
@@ -151,7 +155,12 @@
 					and svarness can install it for you.
 				</p>
 				<p>
-					<a href={resolve('/extensions')}>Browse all extensions →</a>
+					<a href={resolve('/extensions')}>
+						Browse all extensions <Icon
+							name="arrow-right"
+							size={16}
+						/>
+					</a>
 				</p>
 			</div>
 			<div class="grid gap-5">

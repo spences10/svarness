@@ -41,7 +41,10 @@
 <nav aria-label={docs_copy.nav_label} class="divide-y">
 	<div class="flex flex-wrap gap-x-5 gap-y-3 pb-5 font-mono text-sm">
 		{#each data.groups as group (group.id)}
-			<a href={'#' + group.id}>{group.title} ↓</a>
+			<a href={'#' + group.id}>
+				{group.title}
+				<Icon name="arrow-down" size={14} />
+			</a>
 		{/each}
 	</div>
 	{#each data.groups as group (group.title)}

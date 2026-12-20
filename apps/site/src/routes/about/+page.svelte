@@ -1,5 +1,6 @@
 <script lang="ts">
 	import HarnessHeadline from '#lib/components/harness-headline.svelte';
+	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
 	import { chrome_copy } from '#lib/messaging.ts';
@@ -123,7 +124,7 @@
 		<p>
 			Turn installed extensions on or off in
 			<a href={doc_path('settings') + '#extensions'}>
-				F2 → Extensions
+				F2 <Icon name="arrow-right" size={16} /> Extensions
 			</a>. Run <code>/reload</code> to apply the changes without leaving
 			your session.
 		</p>

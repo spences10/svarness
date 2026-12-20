@@ -99,7 +99,8 @@
 						>
 							<Marked text={section.title} {query} />
 							{#if section.heading}
-								› <Marked text={section.heading} {query} />
+								<Icon name="next" size={16} />
+								<Marked text={section.heading} {query} />
 							{/if}
 						</strong>
 						<Marked text={excerpt} {query} />

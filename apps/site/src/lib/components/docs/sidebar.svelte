@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/icon.svelte';
 	import * as Accordion from '#lib/components/ui/accordion/index.ts';
 	import { doc_path } from '#lib/docs/links.ts';
 	import type { DocGroup } from '#lib/docs/types.ts';
@@ -84,7 +85,8 @@
 			class="mt-1 inline-block py-1.5 font-mono text-[0.8125rem]"
 			href={group.action.href}
 		>
-			{group.action.label} →
+			{group.action.label}
+			<Icon name="arrow-right" size={14} />
 		</a>
 	{/each}
 </nav>

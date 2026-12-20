@@ -1,4 +1,6 @@
 <script lang="ts" module>
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Book from '@lucide/svelte/icons/book-open';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -18,6 +20,8 @@
 	import Terminal from '@lucide/svelte/icons/square-terminal';
 
 	const icons = {
+		'arrow-down': ArrowDown,
+		'arrow-right': ArrowRight,
 		book: Book,
 		check: Check,
 		disclose: ChevronDown,

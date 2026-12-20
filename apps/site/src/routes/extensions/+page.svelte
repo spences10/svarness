@@ -78,7 +78,7 @@
 				<code>/extensions</code>
 				to see what loaded. Turn packages on or off in
 				<a href={doc_path('settings') + '#extensions'}>
-					F2 → Extensions
+					F2 <Icon name="arrow-right" size={16} /> Extensions
 				</a>.
 			</p>
 		</div>
