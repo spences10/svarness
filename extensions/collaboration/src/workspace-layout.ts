@@ -1,6 +1,6 @@
 import type { ViewAction, ViewNode } from 'svarness';
 import { room_activity } from './activity.ts';
-import { compact_id, member_label } from './room-view.ts';
+import { compact_id } from './room-view.ts';
 import type { RoomParticipant } from './types.ts';
 import type { Channel, Workspace } from './workspace.ts';
 
@@ -81,7 +81,9 @@ function navigation(state: Workspace, width: number): ViewNode {
 			);
 		}
 		items.push(
-			button('new', '+ New room', () => state.go({ kind: 'create' })),
+			button('new', '+ New room', () =>
+				state.dialog({ kind: 'create' }),
+			),
 		);
 	}
 	if (room && section('members', 'Members')) {
@@ -112,7 +114,7 @@ function navigation(state: Workspace, width: number): ViewNode {
 		}
 		items.push(
 			button('invite', '+ Invite', () =>
-				state.go({ kind: 'invite' }),
+				state.dialog({ kind: 'invite', room }),
 			),
 		);
 	}
@@ -199,10 +201,6 @@ function post_row(
 
 function channel(state: Workspace): ViewNode[] {
 	const { page, room, live, member, self, channel } = state;
-	if (page.kind === 'create')
-		return [
-			text('Enter a name below to create a shared room.', 'muted'),
-		];
 	if (page.kind === 'direct') {
 		const items: ViewNode[] = [];
 		for (const message of state.messages) {
@@ -229,31 +227,6 @@ function channel(state: Workspace): ViewNode[] {
 				'muted',
 			),
 		];
-	if (page.kind === 'invite') {
-		const candidates = state.candidates;
-		const items = [
-			text(
-				'Shares room history without notifying the member.',
-				'muted',
-			),
-		];
-		for (const m of candidates)
-			items.push(
-				button('add:' + m.id, member_label(m), () =>
-					state.invite(room, m),
-				),
-			);
-		if (!candidates.length)
-			items.push(
-				text(
-					live
-						? 'No other live sessions or agents.'
-						: 'Finding peers…',
-					'muted',
-				),
-			);
-		return items;
-	}
 	if (page.kind === 'overview')
 		return [
 			text(channel.overview({ self, live: () => live }).detail),
@@ -285,14 +258,9 @@ function destination(state: Workspace, value: string) {
 
 function composer(state: Workspace, width: number): ViewNode[] {
 	const { page, room, draft_id: id } = state;
-	if (
-		page.kind !== 'direct' &&
-		page.kind !== 'create' &&
-		!(page.kind === 'channel' && room)
-	)
+	if (page.kind !== 'direct' && !(page.kind === 'channel' && room))
 		return [];
 	const value = state.drafts.get(id) ?? '';
-	const naming = page.kind === 'create';
 	const direct = page.kind === 'direct';
 	const suggestions = state.suggestions;
 	const nodes: ViewNode[] = [];
@@ -317,18 +285,16 @@ function composer(state: Workspace, width: number): ViewNode[] {
 		type: 'input',
 		id: state.input_id,
 		value,
-		multiline: !naming,
+		multiline: true,
 		title: fit(destination(state, value), width - 8),
 		tone: direct ? 'warning' : 'accent',
-		placeholder: naming
-			? 'Name the room'
-			: direct
-				? 'Send a private message'
-				: state.thread
-					? 'Write a reply'
-					: width < 48
-						? 'Post or @name to notify'
-						: 'Post an update · @name or @all to notify',
+		placeholder: direct
+			? 'Send a private message'
+			: state.thread
+				? 'Write a reply'
+				: width < 48
+					? 'Post or @name to notify'
+					: 'Post an update · @name or @all to notify',
 		on_input: (next) => state.edit(id, next),
 		on_submit: (next) => state.submit(id, next),
 	});
@@ -340,11 +306,9 @@ function header(state: Workspace, width: number) {
 	const title =
 		page.kind === 'direct'
 			? 'Private · ' + peer_name(state, page.peer)
-			: page.kind === 'create'
-				? 'New room'
-				: room
-					? '#' + room.name + (member ? ' · @' + member.alias : '')
-					: 'Choose a room';
+			: room
+				? '#' + room.name + (member ? ' · @' + member.alias : '')
+				: 'Choose a room';
 	const result: ViewNode[] = [];
 	if (member || page.kind !== 'channel')
 		result.push(
@@ -441,6 +405,15 @@ export function workspace_layout(state: Workspace): ViewNode {
 				width: '100%',
 				height: '100%',
 				gap: 2,
-				children: [navigation(state, sidebar), content],
+				children: [
+					{
+						type: 'column',
+						width: sidebar,
+						height: '100%',
+						border: view.panel ? ['right'] : false,
+						children: [navigation(state, sidebar - 1)],
+					},
+					content,
+				],
 			};
 }

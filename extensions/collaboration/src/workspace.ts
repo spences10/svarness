@@ -1,16 +1,24 @@
-import type { ExtensionView, ViewContext } from 'svarness';
+import type {
+	ExtensionContext,
+	ExtensionView,
+	ViewContext,
+} from 'svarness';
 import {
 	post_quiet,
 	watch_directory,
 	type Directory,
 } from './channel.ts';
 import { error_text, send_room } from './delivery.ts';
-import { create_room, invitation_choices } from './participants.ts';
+import {
+	create_room,
+	directory,
+	invitation_choices,
+} from './participants.ts';
 import { channel_snapshot, type RoomWatch } from './room-feed.ts';
+import { invite_prompt, room_name_prompt } from './room-view.ts';
 import type {
 	DirectMessage,
 	RoomHost,
-	RoomMember,
 	RoomParticipant,
 	RoomRecord,
 	Unread,
@@ -20,7 +28,11 @@ import { workspace_layout } from './workspace-layout.ts';
 type Page =
 	| { kind: 'channel'; member?: string }
 	| { kind: 'direct'; peer: RoomParticipant }
-	| { kind: 'invite' | 'create' | 'overview' };
+	| { kind: 'overview' };
+
+type Dialog =
+	| { kind: 'create' }
+	| { kind: 'invite'; room: RoomRecord };
 
 export type Channel = ReturnType<typeof channel_snapshot>;
 
@@ -43,6 +55,7 @@ export class Workspace {
 	show_identity = false;
 	notice = '';
 	view!: ViewContext;
+	pending?: Dialog;
 
 	constructor(host: RoomHost) {
 		this.host = host;
@@ -66,8 +79,6 @@ export class Workspace {
 	get draft_id() {
 		if (this.page.kind === 'direct')
 			return 'direct:' + this.page.peer.id;
-
-		if (this.page.kind === 'create') return 'create';
 
 		if (this.thread) return 'reply:' + this.thread;
 
@@ -151,18 +162,9 @@ export class Workspace {
 		if (this.page.kind === 'channel' && !this.room) {
 			const first = this.rooms[0];
 			this.view.focus(first ? 'room:' + first.id : 'new');
-		} else if (
-			this.page.kind === 'invite' ||
-			this.page.kind === 'overview'
-		) {
+		} else if (this.page.kind === 'overview') {
 			this.view.focus(this.timeline_id);
 		} else this.view.focus(this.input_id);
-	}
-
-	get candidates() {
-		return this.room && this.live
-			? invitation_choices(this.room, this.live, this.host.everyone)
-			: [];
 	}
 
 	read() {
@@ -183,11 +185,10 @@ export class Workspace {
 				this.page.peer.id,
 			);
 		} else if (
-			this.page.kind !== 'create' &&
-			(changed ||
-				(this.page.kind === 'channel' &&
-					this.page.member &&
-					!this.member))
+			changed ||
+			(this.page.kind === 'channel' &&
+				this.page.member &&
+				!this.member)
 		) {
 			this.go({ kind: 'channel' });
 		}
@@ -236,15 +237,52 @@ export class Workspace {
 		}
 	}
 
-	invite(room: RoomRecord, member: RoomMember) {
+	dialog(action: Dialog) {
+		const { panel, signal } = this.view;
+		if (panel) return this.prompt(action, panel, signal);
+		// A top-level panel waits for the view to close on older hosts.
+		this.pending = action;
+		this.view.close();
+	}
+
+	async prompt(
+		action: Dialog,
+		panel: ExtensionContext['ui']['panel'],
+		signal: AbortSignal,
+	) {
+		const { host, self } = this;
+		const current = () => !signal.aborted && host.self().id === self;
 		try {
+			if (action.kind === 'create') {
+				const name = (
+					await panel(room_name_prompt(), signal)
+				)?.trim();
+				if (!name || !current()) return;
+				const existing = host.store
+					.list(self)
+					.find((r) => r.coordinator === self && r.name === name);
+				if (existing) host.store.select(self, existing.id);
+				else create_room(host, name);
+				this.go({ kind: 'channel' });
+				this.read();
+				return;
+			}
+			const { room } = action;
+			const live = this.live ?? (await directory(host, signal));
+			if (!current()) return;
 			this.check_room(room);
-			this.host.store.invite(room.id, member);
+			const choices = invitation_choices(room, live, host.everyone);
+			const id = await panel(invite_prompt(room, choices), signal);
+			if (!id || !current()) return;
+			this.check_room(room);
+			const member = choices.find((m) => m.id === id);
+			if (!member) return;
+			host.store.invite(room.id, member);
 			this.go({ kind: 'channel' });
 			this.read();
 			this.notice = `Invited @${member.alias}`;
 		} catch (error) {
-			this.notice = error_text(error);
+			if (current()) this.notice = error_text(error);
 		}
 	}
 
@@ -304,10 +342,7 @@ export class Workspace {
 		try {
 			let notice = '';
 
-			if (page.kind === 'create') {
-				create_room(host, text);
-				this.go({ kind: 'channel' });
-			} else if (page.kind === 'direct') {
+			if (page.kind === 'direct') {
 				await host.deliver(page.peer, text, view.signal);
 
 				if (view.signal.aborted) return;
@@ -351,14 +386,36 @@ export class Workspace {
 	}
 }
 
-export function room_workspace(
+export async function open_workspace(
 	host: RoomHost,
 	watch: RoomWatch,
-): ExtensionView {
+	ctx: ExtensionContext,
+) {
 	const state = new Workspace(host);
+	const signal = AbortSignal.any([ctx.signal, host.lifetime()]);
+	const spec = room_workspace(state, watch);
+	while (!signal.aborted && ctx.ui.view) {
+		await ctx.ui.view(spec, signal);
+		const action = state.pending;
+		if (!action || signal.aborted) return;
+		state.pending = undefined;
+		await state.prompt(action, ctx.ui.panel, signal);
+	}
+}
+
+export function room_workspace(
+	state: Workspace,
+	watch: RoomWatch,
+): ExtensionView {
+	const { host } = state;
 
 	return {
 		title: 'Collaboration',
+		get tab_title() {
+			if (state.page.kind === 'direct')
+				return '@' + state.page.peer.name;
+			return state.room ? '#' + state.room.name : 'Collaboration';
+		},
 		frame: false,
 		mount(view) {
 			state.view = view;
