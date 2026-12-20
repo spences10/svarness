@@ -12,7 +12,9 @@
 		type MouseEvent,
 		type Renderable,
 	} from 'opentui-svelte/core';
+	import { flushSync } from 'svelte';
 	import type { ViewItem } from '../extensions/view-frame.ts';
+	import ComposerField from './composer-field.svelte';
 	import ViewTree from './view-tree.svelte';
 
 	let {
@@ -40,7 +42,7 @@
 		flexShrink: node.grow || node.type === 'scroll' ? 1 : 0,
 	});
 
-	let draft = $state('');
+	let draft = $state<string>();
 
 	function select(event: MouseEvent) {
 		if (event.button !== MouseButton.LEFT) return;
@@ -76,6 +78,8 @@
 	<scrollbox
 		{...layout}
 		scrollX={false}
+		stickyScroll={node.follow ?? false}
+		stickyStart={node.follow ? 'bottom' : undefined}
 		focused={active}
 		onMouseDown={select}
 		scrollbarOptions={scroll_options(theme)}
@@ -88,8 +92,9 @@
 		flexDirection={node.type === 'row' ? 'row' : 'column'}
 		gap={node.gap}
 		padding={node.padding}
-		border={node.border}
-		borderColor={theme.border}
+		{...node.border
+			? { border: true, borderColor: theme.border }
+			: {}}
 		overflow="hidden"
 	>
 		{@render children()}
@@ -97,34 +102,61 @@
 {:else if node.type === 'divider'}
 	<Box {...layout} border={['top']} borderColor={theme.border} />
 {:else if node.type === 'button' || node.type === 'input'}
-	<box {...layout} onMouseDown={select} {@attach reveal}>
+	<box
+		{...layout}
+		backgroundColor={node.type === 'button' && node.selected
+			? theme.background
+			: undefined}
+		onMouseDown={select}
+		{@attach reveal}
+	>
 		{#if node.type === 'button'}
 			<Text
-				fg={active ? theme.accent : theme.text}
-				bold={active}
+				fg={active || node.selected ? theme.accent : theme.text}
+				bold={active || node.selected}
 				content={(active ? '› ' : '  ') + node.label}
 			/>
 		{:else}
 			{@const field = node}
-			<Input
-				focused={active}
-				value={field.value ?? draft}
-				placeholder={field.placeholder}
-				fg={theme.text}
-				bg={theme.background}
-				placeholder_color={theme.muted}
-				cursor_color={theme.accent}
-				oninput={(value) => {
-					draft = value;
-					// OpenTUI also emits input when applying the rendered value.
-					if (field.on_input && value !== field.value)
-						void interact(() => field.on_input?.(value));
-				}}
-				onsubmit={() =>
-					void interact(() =>
-						field.on_submit?.(field.value ?? draft),
-					)}
-			/>
+			{@const value = field.value ?? draft ?? ''}
+			{@const change = (next: string) => {
+				// OpenTUI also emits input when applying a rendered value.
+				if (next === draft) return;
+				draft = next;
+				if (field.on_input && next !== field.value)
+					void interact(() => field.on_input?.(next));
+			}}
+			{@const submit = () =>
+				void interact(() =>
+					field.on_submit?.(field.value ?? draft ?? ''),
+				)}
+			{#if field.multiline}
+				<ComposerField
+					{theme}
+					{value}
+					focused={active}
+					label={() => field.title ?? ''}
+					tint={field.tone && theme[field.tone]}
+					placeholder={field.placeholder ?? ''}
+					onchange={(input) => change(input.plainText)}
+					onsubmit={() => {
+						// Apply a cleared draft before the next key reaches the editor.
+						flushSync(submit);
+					}}
+				/>
+			{:else}
+				<Input
+					focused={active}
+					{value}
+					placeholder={field.placeholder}
+					fg={theme.text}
+					bg={theme.background}
+					placeholder_color={theme.muted}
+					cursor_color={theme.accent}
+					oninput={change}
+					onsubmit={submit}
+				/>
+			{/if}
 		{/if}
 	</box>
 {:else}

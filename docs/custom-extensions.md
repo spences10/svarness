@@ -685,11 +685,21 @@ cancel a queued or open view.
   `view.width` and `view.height` for the space inside the frame in
   terminal cells. The host renders again on resize. Use `grow: 1` to
   fill remaining space, or size a node in cells or percentages.
+- Set `frame: false` on the view to use the entire terminal without
+  the title, Esc hint or outer border. Esc still works. Rows, columns
+  and boxes have no border unless you set `border: true` on the node.
+- Set `follow: true` on a scroll area to start at the bottom and
+  follow new entries. Scrolling up pauses following. Return to the
+  bottom with End while the scroll area has focus to resume.
 - Give controls unique, stable `id`s. With the same parent and ID,
   reordering siblings preserves input drafts and scroll positions.
-  Without an ID, identity follows position. A single-line input can
-  manage its own text or take a `value` you update in
-  `on_input(text)`.
+  Without an ID, identity follows position. A button with
+  `selected: true` stays highlighted when focus moves elsewhere.
+- Inputs manage their own drafts unless you supply a `value` and
+  update it in `on_input(text)`. Set `multiline: true` for a growing
+  editor with Shift+Enter for newlines. Its optional `title` and
+  `tone` label and colour the border. The editor never sends text to
+  the model.
 - Tab and Shift+Tab move between buttons, inputs and scroll areas.
   Click or press Enter on a button to call `on_press()`. Enter in an
   input calls `on_submit(text)`. Actions redraw the view, including
@@ -702,7 +712,8 @@ cancel a queued or open view.
   `view.close()`, cancellation, session switch or unload aborts
   `view.signal` and unmounts the view.
 
-[Example](extension-examples.md#interactive-view) ·
+[Counter](extension-examples.md#interactive-view) ·
+[Multiline notes](extension-examples.md#multiline-notes) ·
 [Renderer](../apps/terminal/src/extensions/view.svelte)
 
 ## Observe session changes
