@@ -13,9 +13,12 @@ import type {
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
 import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type { ViewRecord } from './harness-api/view.ts';
 import type { ImageAttachment } from './image.ts';
 import type { RequestUsage } from './usage.ts';
 import type { TraceSubcall } from './workspace-contracts.ts';
+
+export type { ViewRecord } from './harness-api/view.ts';
 
 export type { ImageAttachment } from './image.ts';
 
@@ -137,13 +140,6 @@ export type PinnedWidget = {
 	source: string;
 	args: Record<string, string>;
 	reply_id?: number;
-};
-
-export type ViewRecord = {
-	name: string;
-	template: string;
-	data: unknown;
-	error?: string;
 };
 
 export const thinking_values = [

@@ -11,6 +11,7 @@ import type {
 	ChildSpec,
 	ExtensionDelivery as OnDelivery,
 } from '@svarness/domain/harness-api';
+import { extension_parts } from '../extensions/reply.ts';
 import { enqueue_mail } from './queued-mail.svelte.ts';
 
 const conversations = new WeakMap<ChildConversation, Conversation>();
@@ -93,6 +94,7 @@ export class Child implements ChildConversation {
 				message.role === 'user'
 					? message.text
 					: transcript_text(message),
+			...extension_parts(message, this.#conversation.redact),
 		}));
 	}
 
@@ -103,6 +105,11 @@ export class Child implements ChildConversation {
 
 		return {
 			text: reply ? report_text(reply) : '',
+			...(reply &&
+				extension_parts(
+					{ ...reply, commands: undefined },
+					this.#conversation.redact,
+				)),
 			commands: reply?.commands?.map((command) => ({ ...command })),
 		};
 	}

@@ -37,6 +37,7 @@ export type { ConversationOptions } from './conversation-options.ts';
 
 export {
 	anchored,
+	reply_content,
 	report_text,
 	transcript_text,
 	widget_args_text,

@@ -3,11 +3,32 @@ import type { palette_colors } from '../theme.js';
 import type {
 	ExtensionComposer,
 	ExtensionContext,
+	ExtensionJson,
 	ExtensionKeyEvent,
 	ExtensionPrompt,
 } from './index.js';
 
 export type { ImageAttachment } from '../image.js';
+
+/** A saved create_view result. Only the restricted template and its JSON snapshot travel. */
+export type ViewRecord = {
+	name: string;
+	template: string;
+	data: ExtensionJson;
+	error?: string;
+};
+
+/** Ordered reply content that can be rendered directly as view children. */
+export type ExtensionReplyPart =
+	| { type: 'markdown'; content: string }
+	| ({ type: 'view' } & ViewRecord);
+
+export type ExtensionMessage = {
+	role: 'user' | 'assistant';
+	text: string;
+	/** Present for structured assistant messages containing views. Use instead of text. */
+	parts?: readonly ExtensionReplyPart[];
+};
 
 /** Live controls shared by mount, render and on_key for one view. */
 export type ViewContext = {

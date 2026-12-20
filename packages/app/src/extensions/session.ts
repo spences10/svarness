@@ -20,6 +20,7 @@ import { observe_mail, type Redact } from '@svarness/observability';
 import { QueuedMail } from '../agent/queued-mail.svelte.ts';
 import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
+import { extension_parts } from './reply.ts';
 import { session_records } from './session-records.ts';
 
 export type CommandSession = {
@@ -112,7 +113,7 @@ function command_calls(
 	};
 }
 
-function command_history(chat: Conversation) {
+function command_history(chat: Conversation, structured = false) {
 	const redact: Redact | undefined = chat.redact;
 	const mask = redact?.snapshot?.() ?? redact;
 
@@ -123,6 +124,7 @@ function command_history(chat: Conversation) {
 			return Object.freeze({
 				role: message.role,
 				text: mask?.(text) ?? text,
+				...(structured && extension_parts(message, mask)),
 			});
 		}),
 	);
@@ -279,10 +281,10 @@ export function extension_session(
 
 			return Object.freeze({ ...host.usage() });
 		},
-		history() {
+		history(options) {
 			check();
 
-			return command_history(host.chat);
+			return command_history(host.chat, options?.structured);
 		},
 		model() {
 			check();

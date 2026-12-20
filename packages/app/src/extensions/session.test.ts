@@ -61,6 +61,85 @@ test('a command reads detached, masked transcript text and the effective selecti
 	expect(chat.messages[0].text).toBe('secret');
 });
 
+test('structured history preserves view positions, masks snapshots and leaves the plain transcript alone', () => {
+	const chat = new Conversation({
+		model: { async reply() {} },
+		redact: (text) => text.replaceAll('secret', 'masked'),
+	});
+
+	onTestFinished(() => chat.dispose());
+
+	const record = {
+		name: 'secret',
+		template: '<Text>secret {data.label}</Text>',
+		data: { label: 'secret' },
+		script: 'private script',
+	};
+
+	const quoted = ['```text', '::view(index=0)', '```'].join('\n');
+	chat.restore([
+		{
+			role: 'assistant',
+			text: [
+				quoted,
+				'_View "secret" (template + data recorded)_',
+				'secret text',
+				'_View "Missing" (template + data recorded)_',
+			].join('\n\n'),
+			views: [
+				record,
+				{
+					name: 'Missing',
+					template: '',
+					data: null,
+					error: 'secret error',
+				},
+			],
+			thinking: { text: 'hidden', started_at: 0 },
+		},
+	]);
+
+	const session = extension_session(
+		{
+			chat,
+			settings: new Settings(),
+			session: () => 'active',
+			run_call,
+			access: { configured: async () => [], models: () => [] },
+		},
+		new AbortController().signal,
+	);
+
+	const [plain] = session.history();
+	expect(plain).not.toHaveProperty('parts');
+	const [rich] = session.history({ structured: true });
+	expect(rich.text).toBe(plain.text);
+	expect(rich.parts).toEqual([
+		{ type: 'markdown', content: quoted },
+		{
+			type: 'view',
+			name: 'masked',
+			template: '<Text>masked {data.label}</Text>',
+			data: { label: 'masked' },
+		},
+		{ type: 'markdown', content: 'masked text' },
+		{
+			type: 'view',
+			name: 'Missing',
+			template: '',
+			data: null,
+			error: 'masked error',
+		},
+	]);
+	const part = rich.parts![1];
+
+	if (part.type !== 'view') throw new Error('Missing view');
+	Object.assign(part.data!, { label: 'changed' });
+	expect(chat.messages[0].views![0].data).toEqual({
+		label: 'secret',
+	});
+});
+
 test('switching away and back cannot revive an earlier command; disposal ends the latest one', async () => {
 	const {
 		chat,

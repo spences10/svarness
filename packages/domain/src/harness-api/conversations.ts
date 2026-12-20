@@ -5,6 +5,7 @@ import type {
 	child_tools,
 } from '../agents.js';
 import type { ExtensionTool } from '../extra-tools.js';
+import type { ExtensionMessage } from './view.js';
 import type {
 	ProvidedWorkspace,
 	WorkspaceOperations,
@@ -73,11 +74,10 @@ export type ChildConversation = {
 	readonly finished: boolean;
 	readonly tool?: string;
 	readonly accepts_messages: boolean;
-	readonly report: Pick<Mail, 'text' | 'commands'>;
-	readonly transcript: readonly {
-		role: 'user' | 'assistant';
-		text: string;
-	}[];
+	/** The latest answer, with ordered parts when it contains generated views. */
+	readonly report: Pick<Mail, 'commands'> &
+		Omit<ExtensionMessage, 'role'>;
+	readonly transcript: readonly ExtensionMessage[];
 	readonly error?: string;
 	/** Resolves after the last turn and any nested conversations have drained. */
 	readonly closed: Promise<void>;
