@@ -14,8 +14,8 @@ import {
 	directory,
 	invitation_choices,
 } from './participants.ts';
-import { channel_snapshot, type RoomWatch } from './room-feed.ts';
-import { invite_prompt, room_name_prompt } from './room-view.ts';
+import { channel_snapshot, type RoomWatch } from './room/feed.ts';
+import { invite_prompt, room_name_prompt } from './room/view.ts';
 import type {
 	DirectMessage,
 	RoomHost,

@@ -1,7 +1,7 @@
 import type { MailOutcome, PeerLetter } from 'svarness';
 import { directory } from './participants.ts';
-import { append_base, plan_recipients, room_plan } from './plan.ts';
-import { post_text } from './room-view.ts';
+import { append_base, plan_recipients, room_plan } from './plan/index.ts';
+import { post_text } from './room/view.ts';
 import type {
 	PlanChange,
 	PlanEdit,

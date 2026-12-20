@@ -1,8 +1,8 @@
 import type { ExtensionContext, ExtensionFeedRow } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { room_channel } from './channel.ts';
-import { room_fixture } from './room-fixture.ts';
-import { manage_rooms } from './room-manager.ts';
+import { room_fixture } from './room/fixture.ts';
+import { manage_rooms } from './room/manager.ts';
 
 function channel_fixture() {
 	const fixture = room_fixture();

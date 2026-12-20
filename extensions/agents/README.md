@@ -42,8 +42,8 @@ to create children, schedules turns, routes [mail](src/mailbox.ts) and
 handles worktree and sandbox results. It looks for a workspace manager
 under `api.provided('workspace')`.
 
-[Messaging](src/messaging.ts) connects the [peer inbox](src/peer-inbox.ts)
-to `api.inbox()` and [local Unix sockets](src/peer-sockets.ts). It
+[Messaging](src/messaging.ts) connects the [peer inbox](src/peer/inbox.ts)
+to `api.inbox()` and [local Unix sockets](src/peer/sockets.ts). It
 validates incoming mail, keeps pending letters with their original
 session and supplies `agents.messaging` for Collaboration.
 
@@ -55,7 +55,7 @@ An extension can provide a synchronous formatter with
 letter, return `undefined` or a record with `sender` (display name),
 `text` and `reply` (one line of reply instructions). Check the letter
 against local state before supplying a route. The first matching
-formatter wins. The [inbox](src/peer-inbox.ts) keeps the sender and
+formatter wins. The [inbox](src/peer/inbox.ts) keeps the sender and
 recipient IDs and skips formatters for delegated agent mail.
 
 Run `/agents` to open the picker or `/agents name` to open a direct agent.

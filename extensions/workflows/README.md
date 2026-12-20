@@ -98,7 +98,7 @@ tells the model to run trials only when you ask.
 [The replay tool](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/replay.ts)
 requests workspace trust before checks or trials. Calls from other
 commands can only inspect, preview or verify. The extension loads the
-[evaluation library](https://github.com/spences10/svarness/blob/main/packages/eval/src/library.ts)
+[evaluation library](https://github.com/spences10/svarness/blob/main/packages/eval/src/library/index.ts)
 shipped with the CLI, resolving it relative to `api.runtime_url`.
 
 ## Save a turn

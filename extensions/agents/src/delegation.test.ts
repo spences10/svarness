@@ -17,10 +17,10 @@ import type {
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { Agent } from './agent.ts';
-import { BranchDesk } from './branch-desk.ts';
+import { BranchDesk } from './branch/desk.ts';
 import * as git from './checkout.ts';
 import register from './extension.ts';
-import * as channel from './peer-channel.ts';
+import * as channel from './peer/channel.ts';
 import { support } from './support.ts';
 import { Team } from './team.ts';
 import { bindings } from './tools.ts';

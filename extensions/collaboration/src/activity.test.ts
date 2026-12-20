@@ -1,7 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import { room_activity, task_activity } from './activity.ts';
-import { room_plan } from './plan.ts';
-import { room_fixture } from './room-fixture.ts';
+import { room_plan } from './plan/index.ts';
+import { room_fixture } from './room/fixture.ts';
 import type { PlanChange, RoomParticipant } from './types.ts';
 
 test('same-name sessions appear without posts and reconnect by ID, not by name', () => {

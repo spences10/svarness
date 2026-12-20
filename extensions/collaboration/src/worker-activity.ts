@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ExtensionJson } from 'svarness';
-import { room_plan, type PlanItem } from './plan.ts';
+import { room_plan, type PlanItem } from './plan/index.ts';
 import type { RoomHost } from './types.ts';
 
 const notices = new Map([

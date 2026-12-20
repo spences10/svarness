@@ -1,5 +1,5 @@
-import { coordinator, everyone, open_db, write } from './store-db.ts';
-import { open_store } from './store.ts';
+import { coordinator, everyone, open_db, write } from './store/db.ts';
+import { open_store } from './store/index.ts';
 import type { RoomHost, RoomMessaging } from './types.ts';
 
 // The host binds to this ID even if the process exits before import.

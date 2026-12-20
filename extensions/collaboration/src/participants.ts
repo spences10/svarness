@@ -5,7 +5,7 @@ import {
 	member_detail,
 	member_label,
 	room_roster,
-} from './room-view.ts';
+} from './room/view.ts';
 import type {
 	RoomHost,
 	RoomMember,

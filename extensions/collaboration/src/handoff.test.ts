@@ -11,7 +11,7 @@ import { receive_pending } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import register_collaboration from './index.ts';
 import { room_messaging } from './messaging.ts';
-import { room_fixture } from './room-fixture.ts';
+import { room_fixture } from './room/fixture.ts';
 import type { RoomMessaging, RoomSnapshot } from './types.ts';
 
 function migration() {

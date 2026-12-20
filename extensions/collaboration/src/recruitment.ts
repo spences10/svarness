@@ -10,7 +10,7 @@ import {
 	room_tool,
 	text_field,
 	type RoomToolDefinition,
-} from './room-tool.ts';
+} from './room/tool.ts';
 
 const room_create_parameters = {
 	type: 'object',

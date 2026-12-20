@@ -4,8 +4,8 @@ import type {
 	PeerLetter,
 } from 'svarness';
 import * as v from 'valibot';
-import { peer_identity, peer_letter } from './peer-host.ts';
-import { PeerInbox } from './peer-inbox.ts';
+import { peer_identity, peer_letter } from './peer/host.ts';
+import { PeerInbox } from './peer/inbox.ts';
 import { support } from './support.ts';
 import type { Team } from './team.ts';
 import { bindings } from './tools.ts';

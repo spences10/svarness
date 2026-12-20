@@ -30,7 +30,7 @@ status in F2. `/mcp` lists servers and available commands.
 have expandable results. Their labels omit the `mcp__` prefix; the
 model still uses the full tool name.
 
-[OAuth](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/oauth-store.ts) keeps sign-ins in `mcp-auth.json` by
+[OAuth](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/oauth/store.ts) keeps sign-ins in `mcp-auth.json` by
 server name and URL. On hosts that support private file redaction,
 [registration](https://github.com/spences10/svarness/blob/main/extensions/mcp/src/registration.ts) declares which fields to mask in logs, even after
 MCP is disabled or removed. No sign-in data is copied. Logout waits
