@@ -1,4 +1,10 @@
-import type { MailOutcome, SessionPeer } from 'svarness';
+import type {
+	ExtensionReplyPart,
+	MailOutcome,
+	SessionPeer,
+} from 'svarness';
+
+export type ReplyParts = readonly ExtensionReplyPart[];
 
 export type RoomParticipant = SessionPeer & {
 	kind: 'session' | 'agent';
@@ -27,6 +33,7 @@ export type ChannelPost<Data = unknown> = {
 	time: number;
 	reply_to?: string;
 	metadata?: Data;
+	parts?: ReplyParts;
 };
 
 export type ChannelOutcome = {
@@ -62,9 +69,13 @@ export type RoomStore = {
 			reply_to?: string;
 			online?: ReadonlySet<string>;
 			update?: PlanEdit;
+			parts?: ReplyParts;
 		},
 	): RoomPost;
-	history(channel: string): RoomPost[];
+	history(
+		channel: string,
+		options?: { structured?: boolean },
+	): RoomPost[];
 	lookup(session: string, post: string): RoomPost | undefined;
 	outcomes(post: string): ChannelOutcome[];
 	room_outcomes(channel: string): Map<string, ChannelOutcome[]>;
@@ -95,11 +106,12 @@ export type RoomMessaging = {
 	retain(peer: SessionPeer): void;
 	agents(parent?: string): RoomParticipant[];
 	local_ids?(): string[];
+	parts?(id: string): ReplyParts | undefined;
 	request?(
 		id: string,
 		request: {
 			input(): string | undefined;
-			reply(text: string): void;
+			reply(text: string, parts?: ReplyParts): void;
 			receipt(outcome: MailOutcome): void;
 		},
 	): void;

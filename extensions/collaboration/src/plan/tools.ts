@@ -15,6 +15,7 @@ import {
 import {
 	report_kinds,
 	type PlanChange,
+	type ReplyParts,
 	type RoomHost,
 	type RoomRecord,
 } from '../types.ts';
@@ -392,11 +393,14 @@ const plan_definitions: RoomToolDefinition[] = [
 	room_tool({
 		name: 'room_reply',
 		description:
-			'Reply in a shared thread. Visible to all members. Passive unless notify names a member to wake. A room-addressed agent’s final answer already goes to that thread.',
+			'Reply in a shared thread. Visible to all members. Passive unless notify names a member to wake. Attach a create_view result by its exact name with view. A room-addressed agent’s final answer already includes its views.',
 		parameters: {
 			type: 'object',
 			properties: {
 				post: text_field('Full post ID from the room message.'),
+				view: text_field(
+					'Exact name of a create_view result from this turn. Shares its template and JSON data alongside text.',
+				),
 				notify: field(
 					'Optional full member ID from room_plan for a directed question.',
 				),
@@ -410,6 +414,23 @@ const plan_definitions: RoomToolDefinition[] = [
 		run(host, session, args, signal) {
 			const parent = host.store.lookup(session, args.post);
 			if (!parent) throw new Error('Room post unavailable.');
+			let parts: ReplyParts | undefined;
+			if (args.view !== undefined) {
+				const view = host
+					.parts?.(session)
+					?.findLast(
+						(part) =>
+							part.type === 'view' && part.name === args.view?.trim(),
+					);
+				if (!view)
+					throw new Error(
+						'No matching view in this reply. Call create_view first.',
+					);
+				parts = [
+					{ type: 'markdown', content: args.text.trim() },
+					view,
+				];
+			}
 			if (args.notify !== undefined) {
 				const room = member_room(host, session, parent.room);
 				const member = room.members.find((m) => m.id === args.notify);
@@ -422,6 +443,7 @@ const plan_definitions: RoomToolDefinition[] = [
 					args.text.trim(),
 					signal,
 					parent.id,
+					parts,
 				);
 			}
 			const reply = host.store.post(
@@ -430,7 +452,7 @@ const plan_definitions: RoomToolDefinition[] = [
 				host.everyone,
 				args.text.trim(),
 				[],
-				{ reply_to: parent.id },
+				{ reply_to: parent.id, parts },
 			);
 			return {
 				room: parent.room,

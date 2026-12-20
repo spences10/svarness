@@ -75,6 +75,7 @@ export class Workspace {
 	messages: DirectMessage[] = [];
 	page: Page = { kind: 'channel' };
 	thread?: string;
+	preview?: string;
 	navigation = false;
 	readonly collapsed = new Set(['direct']);
 	unread: Unread = new Map();
@@ -186,7 +187,7 @@ export class Workspace {
 	}
 
 	mark_read() {
-		if (this.narrow && this.navigation) return;
+		if (this.preview || (this.narrow && this.navigation)) return;
 		const key =
 			this.page.kind === 'direct'
 				? 'direct:' + this.page.peer.id
@@ -201,6 +202,7 @@ export class Workspace {
 	}
 
 	browse() {
+		this.preview = undefined;
 		this.navigation = true;
 		const target = this.room ?? this.rooms[0];
 		this.view.focus(
@@ -258,6 +260,7 @@ export class Workspace {
 	go(page: Page, thread?: string) {
 		this.navigation = false;
 		this.page = page;
+		this.preview = undefined;
 		this.show_identity = false;
 		this.show_thread = false;
 		this.thread = thread;
@@ -273,7 +276,11 @@ export class Workspace {
 	}
 
 	back() {
-		if (this.navigation) {
+		if (this.preview) {
+			this.preview = undefined;
+			this.mark_read();
+			this.focus_page();
+		} else if (this.navigation) {
 			this.navigation = false;
 			this.mark_read();
 			this.focus_page();

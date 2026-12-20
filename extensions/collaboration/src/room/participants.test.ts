@@ -130,7 +130,17 @@ test('cross-session mentions and broadcasts return once to the originating threa
 	const [, one] = request.mock.calls[0];
 	expect(one.input()).toContain(mention.id);
 	one.receipt('steer');
-	one.reply('Hi');
+	const parts = [
+		{ type: 'markdown', content: 'Hello' },
+		{
+			type: 'view',
+			name: 'Sky',
+			template: '<Text fg={data}>▀</Text>',
+			data: '#dd8866',
+		},
+		{ type: 'markdown', content: 'Goodnight' },
+	] as const;
+	one.reply('Hi', parts);
 	const [, two] = request.mock.calls[1];
 	expect(two.input()).toContain(broadcast.id);
 	two.receipt('steer');
@@ -145,6 +155,9 @@ test('cross-session mentions and broadcasts return once to the originating threa
 		{ sender: agent.id, reply_to: mention.id, text: 'Hi' },
 		{ sender: agent.id, reply_to: broadcast.id, text: 'Hello' },
 	]);
+	expect(
+		open().history(room.id, { structured: true })[2].parts,
+	).toEqual(parts);
 	expect(first.history(other.id)).toEqual([]);
 	expect(first.pending(peer.id)).toEqual([]);
 });

@@ -35,6 +35,7 @@ export function connect_rooms(
 		retain: messaging.retain,
 		agents: messaging.agents,
 		request: messaging.request,
+		parts: messaging.parts,
 		local_ids: messaging.local_ids,
 		peers: messaging.peers,
 		lifetime: messaging.lifetime,

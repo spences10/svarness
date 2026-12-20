@@ -578,6 +578,39 @@ test('routed answers wait for their own turn and never consume private assignmen
 	).toEqual(['answer: private task', 'answer: private follow-up']);
 });
 
+test('only the routed turn forwards generated views, in order, with its text fallback', async () => {
+	const team = setup_team(async (_, _tools, _signal, input) => input);
+	const agent = team.spawn({ name: 'artist', task: 'private' });
+	await team.wait(undefined, 1000, signal);
+	const parts = [
+		{ type: 'markdown', content: 'Boarding' },
+		{
+			type: 'view',
+			name: 'Ticket',
+			template: '<Text>{data}</Text>',
+			data: 'A7',
+		},
+	] as const;
+	vi.spyOn(agent.child, 'report', 'get').mockReturnValue({
+		text: 'Ticket fallback',
+		parts,
+	});
+	const reply = vi.fn();
+	team.request('artist', {
+		input: () => 'ticket',
+		reply,
+		receipt: vi.fn(),
+	});
+	await team.wait(undefined, 1000, signal);
+	expect(reply).toHaveBeenCalledExactlyOnceWith(
+		'Ticket fallback',
+		parts,
+	);
+	expect(team.mailbox.messages.map((m) => m.text)).toEqual([
+		'private',
+	]);
+});
+
 test('a cancelled destination cannot claim the next private result', async () => {
 	const team = setup_team(async (_, _tools, _signal, input) => input);
 	team.spawn({ name: 'lead', task: 'first' });

@@ -1,5 +1,6 @@
 import type { ViewContext, ViewNode } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { plan_tools } from './plan/tools.ts';
 import { room_fixture } from './room/fixture.ts';
 import { store_fixture } from './store/fixture.ts';
 import { room_workspace, Workspace } from './workspace.ts';
@@ -113,6 +114,74 @@ async function workspace(width = 100) {
 		send,
 	};
 }
+
+test('a named view crosses connections with its caption, not the other views or private text', async () => {
+	const {
+		first,
+		room,
+		peer,
+		lead,
+		host,
+		open,
+		update,
+		nodes,
+		content,
+		click,
+		key,
+		field,
+	} = await workspace();
+	const question = first.post(
+		room.id,
+		lead.id,
+		peer.alias,
+		'Show the ticket',
+		[peer.id],
+	);
+	const ticket = {
+		type: 'view',
+		name: 'Ticket',
+		template: '<Text>{data.seat}</Text>',
+		data: { seat: '7A', note: 'secret' },
+	} as const;
+	const parts = vi.fn(
+		() =>
+			[
+				{ type: 'markdown', content: 'private text' },
+				{ ...ticket, name: 'Private' },
+				{ ...ticket, script: 'private source' },
+			] as const,
+	);
+	const writer = open();
+	const reply = plan_tools({
+		...host,
+		store: writer,
+		self: () => peer,
+		parts,
+	}).find((tool) => tool.name === 'room_reply')!;
+	const post = (view: string) =>
+		reply.run(
+			{ post: question.id, text: 'Boarding', view },
+			host.lifetime(),
+		);
+	expect((await post('Missing')).is_error).toBe(true);
+	expect((await post('Ticket')).is_error).toBeFalsy();
+	expect(parts).toHaveBeenCalledWith(peer.id);
+	writer.close();
+	update();
+	expect(first.history(room.id)).toHaveLength(2);
+	expect(first.history(room.id)[1]).not.toHaveProperty('parts');
+	expect(content()).toContain('Boarding');
+	expect(content()).not.toContain('private text');
+	expect(nodes().filter((node) => node.type === 'view')).toEqual([
+		{ ...ticket, data: { seat: '7A', note: '[masked]' } },
+	]);
+	await field().on_input!('unsent');
+	await click('expand:' + first.history(room.id)[1].id);
+	expect(content()).not.toContain('Show the ticket');
+	expect(nodes().some((node) => node.type === 'view')).toBe(true);
+	key('escape');
+	expect(field().value).toBe('unsent');
+});
 
 test('the live channel distinguishes quiet updates, addressed messages and threaded replies', async () => {
 	const {
