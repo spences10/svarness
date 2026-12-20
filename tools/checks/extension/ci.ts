@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { extension_directories } from './files.ts';
+import { extension_directories } from '../files.ts';
 
 export function check_installed_host(directory: string) {
 	const tree = execFileSync(

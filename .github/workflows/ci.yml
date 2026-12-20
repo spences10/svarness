@@ -66,7 +66,7 @@ jobs:
           cd "$install_dir"
           npm init -y > /dev/null
           npm install "$tarball_dir"/svarness-*.tgz
-          node "$GITHUB_WORKSPACE/tools/checks/extension-ci.ts" host "$install_dir"
+          node "$GITHUB_WORKSPACE/tools/checks/extension/ci.ts" host "$install_dir"
           npx svarness --help 2> "$install_dir/stderr.txt" > /dev/null
           test ! -s "$install_dir/stderr.txt"
           npx svarness --smoke
@@ -99,7 +99,7 @@ jobs:
             /.node-version
             /extensions/
             /tools/checks/files.ts
-            /tools/checks/extension-ci.ts
+            /tools/checks/extension/ci.ts
 
       - uses: actions/setup-node@v7
         with:
@@ -112,5 +112,5 @@ jobs:
 
       - name: Typecheck, build and test independent packages
         run:
-          node tools/checks/extension-ci.ts extensions
+          node tools/checks/extension/ci.ts extensions
           "$RUNNER_TEMP/packed-cli"

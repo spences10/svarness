@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { parse } from 'yaml';
-import { check_installed_host } from './extension-ci.ts';
+import { check_installed_host } from './ci.ts';
 
 function sandbox_files() {
 	const dir = mkdtempDisposableSync(join(tmpdir(), 'extension-ci-'));
@@ -45,7 +45,7 @@ test('the installed CLI cannot pull in an extension through its dependency tree'
 
 test('the isolated checkout handles zero packages and runs all three scripts against the tarball', () => {
 	using root = sandbox_files();
-	const repo = join(import.meta.dirname, '../..');
+	const repo = join(import.meta.dirname, '../../..');
 
 	const workflow = parse(
 		readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8'),
@@ -82,7 +82,7 @@ test('the isolated checkout handles zero packages and runs all three scripts aga
 	const run = () =>
 		execFileSync(
 			process.execPath,
-			['tools/checks/extension-ci.ts', 'extensions', '.'],
+			['tools/checks/extension/ci.ts', 'extensions', '.'],
 			options,
 		);
 

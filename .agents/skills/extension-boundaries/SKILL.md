@@ -20,7 +20,7 @@ description: Use when adding, changing or locally linking an extension, changing
    installs, disables, upgrades or removes the package.
 4. Run `pnpm run check:boundaries` with both trees present. Verify the
    host builds, tests and packs without `extensions/`. Run
-   `node tools/checks/extension-ci.ts extensions <tarball-directory>`
+   `node tools/checks/extension/ci.ts extensions <tarball-directory>`
    against the packed CLI. Each package supplies `check:api`, `build`
    and `test`. See [CI](../../../.github/workflows/ci.yml).
 

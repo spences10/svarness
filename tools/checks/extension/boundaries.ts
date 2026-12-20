@@ -8,24 +8,24 @@ import {
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as v from 'valibot';
-import { package_of } from './externals.ts';
+import { package_of } from '../externals.ts';
 import {
 	boundary_files,
 	extension_directories,
 	extension_package,
 	test_file,
 	type BoundaryIssue,
-} from './files.ts';
+} from '../files.ts';
 import {
 	config_references,
 	manifest_references,
-} from './manifests.ts';
+} from '../manifests.ts';
 import {
 	region_imports,
 	script_regions,
 	type ScriptRegion,
 	type SourceImport,
-} from './source.ts';
+} from '../source.ts';
 
 function violation(
 	root: string,

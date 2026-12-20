@@ -80,7 +80,7 @@ export const projects: TestProjectInlineConfiguration[] = [
 		test: {
 			name: 'tools/checks',
 			root: 'tools/checks',
-			include: ['*.test.ts'],
+			include: ['**/*.test.ts'],
 			setupFiles: setup,
 		},
 	},
