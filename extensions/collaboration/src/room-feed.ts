@@ -112,8 +112,72 @@ function overview(
 	};
 }
 
+type ChannelStore = Pick<RoomStore, 'history' | 'room_outcomes'>;
+
+export function channel_snapshot(
+	store: ChannelStore,
+	current: RoomRecord,
+) {
+	const posts = store.history(current.id);
+	const outcomes = store.room_outcomes(current.id);
+	const plan = room_plan(posts);
+	const tasks = task_activity(current, plan, outcomes);
+	const answered = new Set(posts.map((post) => post.reply_to));
+
+	const open = new Set(
+		posts.filter((post) =>
+			post.metadata
+				? plan.items.get(post.id)?.kind === 'question'
+				: post.text.trimEnd().endsWith('?') && !answered.has(post.id),
+		),
+	);
+
+	// Share one expansion per thread, even when its posts are interleaved.
+	const details = new Map<string, string>();
+
+	for (const thread of threads(posts)) {
+		const linked = new Set<TaskActivity>();
+
+		const history = thread.map((post) => {
+			const activity = tasks.get(post.metadata?.item ?? post.id);
+
+			if (activity) linked.add(activity);
+
+			return post_detail(current, post, outcomes.get(post.id) ?? []);
+		});
+
+		const detail = [
+			...Array.from(linked, (activity) =>
+				task_summary(activity, 'thread'),
+			),
+			...history,
+		].join('\n\n');
+
+		for (const post of thread) details.set(post.id, detail);
+	}
+
+	const entries = posts.toReversed().map((post) => {
+		const activity = tasks.get(post.metadata?.item ?? post.id);
+		const results = outcomes.get(post.id) ?? [];
+
+		return {
+			post,
+			results,
+			activity,
+			open: open.has(post),
+			detail: details.get(post.id)!,
+		};
+	});
+
+	return {
+		entries,
+		overview: (presence: Presence) =>
+			overview(current, tasks, [...open], presence),
+	};
+}
+
 export function room_feed(
-	store: Pick<RoomStore, 'history' | 'room_outcomes'>,
+	store: ChannelStore,
 	room: RoomRecord,
 	watch: RoomWatch,
 	presence?: Presence,
@@ -124,56 +188,24 @@ export function room_feed(
 		'Channel',
 		'Waiting for posts…',
 		(current) => {
-			const posts = store.history(current.id);
-			const outcomes = store.room_outcomes(current.id);
-			const plan = room_plan(posts);
-			const tasks = task_activity(current, plan, outcomes);
-			const answered = new Set(posts.map((post) => post.reply_to));
-			const open = new Set(
-				posts.filter((post) =>
-					post.metadata
-						? plan.items.get(post.id)?.kind === 'question'
-						: post.text.trimEnd().endsWith('?') &&
-							!answered.has(post.id),
-				),
-			);
+			const snapshot = channel_snapshot(store, current);
 
-			// Share one expansion per thread, even when its posts are interleaved.
-			const details = new Map<string, string>();
-			for (const thread of threads(posts)) {
-				const linked = new Set<TaskActivity>();
-				const history = thread.map((post) => {
-					const activity = tasks.get(post.metadata?.item ?? post.id);
-					if (activity) linked.add(activity);
-					return post_detail(
+			const rows = snapshot.entries.map(
+				({ post, results, activity, open, detail }) => ({
+					id: post.id,
+					label: channel_label(
 						current,
 						post,
-						outcomes.get(post.id) ?? [],
-					);
-				});
-				const detail = [
-					...Array.from(linked, (activity) =>
-						task_summary(activity, 'thread'),
+						results,
+						open,
+						activity,
 					),
-					...history,
-				].join('\n\n');
-				for (const post of thread) details.set(post.id, detail);
-			}
+					detail,
+				}),
+			);
 
-			// The public feed follows the first row; Home returns to the newest posts.
-			const rows = posts.toReversed().map((post) => ({
-				id: post.id,
-				label: channel_label(
-					current,
-					post,
-					outcomes.get(post.id) ?? [],
-					open.has(post),
-					tasks.get(post.metadata?.item ?? post.id),
-				),
-				detail: details.get(post.id)!,
-			}));
-			if (presence)
-				rows.unshift(overview(current, tasks, [...open], presence));
+			if (presence) rows.unshift(snapshot.overview(presence));
+
 			return rows;
 		},
 	);

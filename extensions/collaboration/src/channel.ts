@@ -7,6 +7,43 @@ import type {
 	RoomRecord,
 } from './types.ts';
 
+export type Directory = ReadonlyMap<string, RoomParticipant>;
+
+// Reachability can change without a write to the room database.
+export function watch_directory(
+	host: RoomHost,
+	signal: AbortSignal,
+	publish: (live?: Directory) => void,
+) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let snapshot: string | undefined;
+
+	async function refresh() {
+		const live = await directory(host, signal).catch(() => undefined);
+
+		if (signal.aborted) return;
+		const next = live && JSON.stringify([...live.values()]);
+
+		if (next !== snapshot) {
+			snapshot = next;
+			publish(live);
+		}
+
+		if (!signal.aborted) timer = setTimeout(poll, 1000);
+	}
+
+	function poll() {
+		void refresh().catch((error) => {
+			if (!signal.aborted) host.notify(String(error));
+		});
+	}
+
+	signal.addEventListener('abort', () => clearTimeout(timer), {
+		once: true,
+	});
+	poll();
+}
+
 export function room_channel(
 	host: RoomHost,
 	room: RoomRecord,
@@ -15,69 +52,40 @@ export function room_channel(
 ) {
 	const self = host.self().id;
 	const lifetime = host.lifetime();
-	let live: ReadonlyMap<string, RoomParticipant> | undefined;
+	let live: Directory | undefined;
 
-	// Peer connections can change without a write to the channel store.
 	const observe: RoomWatch = (publish) => {
 		const controller = new AbortController();
+
 		const active = AbortSignal.any([
 			signal,
 			lifetime,
 			controller.signal,
 		]);
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		let snapshot: string | undefined;
 
-		const stop = watch((current) => {
+		function update(current?: RoomRecord) {
 			if (current?.id !== room.id || host.self().id !== self)
 				controller.abort();
+
 			if (!active.aborted) publish(current);
-		});
+		}
+
+		const stop = watch(update);
 
 		function close() {
-			clearTimeout(timer);
 			stop();
 			publish(undefined);
-		}
-
-		async function refresh_presence() {
-			const next = await directory(host, active).catch(
-				() => undefined,
-			);
-			if (active.aborted) return;
-			const current = host.store.selection(self).current;
-			if (current?.id !== room.id || host.self().id !== self) {
-				controller.abort();
-				return;
-			}
-			const state =
-				next &&
-				JSON.stringify(
-					current.members.map(({ id }) => [
-						id,
-						next.has(id),
-						next.get(id)?.status,
-					]),
-				);
-			live = next;
-			if (state !== snapshot) {
-				snapshot = state;
-				publish(current);
-			}
-			if (!active.aborted) timer = setTimeout(poll, 1000);
-		}
-
-		function poll() {
-			void refresh_presence().catch((error) => {
-				if (!active.aborted) host.notify(String(error));
-			});
 		}
 
 		if (active.aborted) close();
 		else {
 			active.addEventListener('abort', close, { once: true });
-			poll();
+			watch_directory(host, active, (next) => {
+				live = next;
+				update(host.store.selection(self).current);
+			});
 		}
+
 		return () => controller.abort();
 	};
 
@@ -95,6 +103,7 @@ export async function post_update(
 ) {
 	const self = host.self().id;
 	const lifetime = host.lifetime();
+
 	const body =
 		text ||
 		(
@@ -105,11 +114,22 @@ export async function post_update(
 					'Shared with room members. Mentions here are plain text.',
 			})
 		)?.trim();
+
 	if (!body || signal.aborted || lifetime.aborted) return;
+
 	if (host.self().id !== self || host.store.active(self) !== room.id)
 		return 'Room changed. Open the room and post again.';
 
+	return post_quiet(host, room, body);
+}
+
+export function post_quiet(
+	host: RoomHost,
+	room: RoomRecord,
+	body: string,
+) {
 	// A room-wide post with no recipients is visible but never enqueued.
-	host.store.post(room.id, self, host.everyone, body, []);
+	host.store.post(room.id, host.self().id, host.everyone, body, []);
+
 	return `Posted to ${room.name} · nobody notified`;
 }
