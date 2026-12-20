@@ -124,6 +124,7 @@ export function prompt_user(
 }
 
 const view_spec = v.object({
+	frame: v.optional(v.boolean()),
 	title: v.string(),
 	render: v.function(),
 	mount: v.optional(v.function()),

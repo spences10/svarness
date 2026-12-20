@@ -27,6 +27,7 @@
 
 	const { Box, Text } = get_primitives();
 	const size = use_dimensions();
+	const inset = $derived(spec.frame === false ? 0 : 2);
 	const lifetime = new AbortController();
 	let frame = $state.raw<ReturnType<typeof view_frame>>();
 	let selected = $state<string>();
@@ -34,10 +35,10 @@
 
 	const context: ViewContext = {
 		get width() {
-			return Math.max(1, size.width - 2);
+			return Math.max(1, size.width - inset);
 		},
 		get height() {
-			return Math.max(1, size.height - 2);
+			return Math.max(1, size.height - inset);
 		},
 		signal: AbortSignal.any([untrack(() => signal), lifetime.signal]),
 		get focused() {
@@ -155,11 +156,15 @@
 <Box
 	width="100%"
 	height="100%"
-	border
-	rounded
-	title={' ' + spec.title + ' · Esc close '}
-	titleColor={theme.accent}
-	borderColor={theme.border}
+	{...spec.frame === false
+		? {}
+		: {
+				border: true,
+				rounded: true,
+				title: ' ' + spec.title + ' · Esc close ',
+				titleColor: theme.accent,
+				borderColor: theme.border,
+			}}
 	backgroundColor={theme.surface}
 	overflow="hidden"
 >

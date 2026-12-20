@@ -63,6 +63,70 @@ export default function (api: HarnessApi) {
 }
 ```
 
+## Multiline notes
+
+Run `/notes`. Shift+Enter adds a line, Enter appends the note and Esc
+closes the view. Notes last only while the view is open.
+
+```ts
+// notes.ts
+import type { HarnessApi } from 'svarness';
+
+export default function (api: HarnessApi) {
+	api.register_command({
+		name: 'notes',
+		description: 'Open a scratchpad',
+		async run(_, ctx) {
+			if (!ctx.ui.view)
+				return 'The scratchpad needs an interactive view.';
+			const notes: string[] = [];
+			let draft = '';
+			await ctx.ui.view({
+				title: 'Notes',
+				frame: false,
+				mount(view) {
+					view.focus('draft');
+				},
+				render: () => ({
+					type: 'column',
+					height: '100%',
+					children: [
+						{
+							type: 'scroll',
+							grow: 1,
+							follow: true,
+							children: notes.map((content) => ({
+								type: 'text',
+								content,
+							})),
+						},
+						{
+							type: 'input',
+							id: 'draft',
+							multiline: true,
+							title: 'Add note',
+							value: draft,
+							on_input(text) {
+								draft = text;
+							},
+							on_submit(text) {
+								notes.push(text);
+								draft = '';
+							},
+						},
+						{
+							type: 'text',
+							tone: 'muted',
+							content: 'Enter save · Esc close',
+						},
+					],
+				}),
+			});
+		},
+	});
+}
+```
+
 ## Live feed
 
 Run `/ticks` and expand the row to see the count change.

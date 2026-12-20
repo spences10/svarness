@@ -367,7 +367,6 @@
 				mention_title={agents.viewed
 					? undefined
 					: extensions.user.found.mention_title}
-				terminal_height={dimensions.height}
 				agent={agents.viewed}
 				focused={!blocked()}
 				active={ready}

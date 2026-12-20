@@ -21,6 +21,8 @@ export type ViewContext = {
 
 /** A full-screen terminal view. Keep application state in the extension. */
 export type ExtensionView = {
+	/** Set false to use the whole terminal without a border, title or Esc hint. */
+	frame?: boolean;
 	/** Shown in the frame alongside the Esc hint. */
 	title: string;
 	/** Return the current tree synchronously. Called after mount, on resize, on refresh and after handled actions. */
@@ -64,12 +66,15 @@ export type ViewNode = {
 			gap?: number;
 			/** Cells between the edge and the content on each side. */
 			padding?: number;
+			/** Draw a border around this container. Off by default. */
 			border?: boolean;
 			children: readonly ViewNode[];
 	  }
 	| {
 			/** Vertical scrolling by mouse wheel or keyboard when focused. */
 			type: 'scroll';
+			/** Start at the bottom and follow new content until the user scrolls up. */
+			follow?: boolean;
 			children: readonly ViewNode[];
 	  }
 	| {
@@ -91,15 +96,23 @@ export type ViewNode = {
 	| {
 			type: 'button';
 			label: string;
+			/** Highlight a choice independently of keyboard focus. */
+			selected?: boolean;
 			/** Called on click, or Enter or Space when focused. */
 			on_press: ViewAction;
 	  }
 	| {
 			type: 'input';
+			/** Auto-growing editor with Enter to submit and Shift+Enter for a newline. */
+			multiline?: boolean;
+			/** Label in the multiline editor's border. */
+			title?: string;
+			/** Theme colour for the multiline editor's border, title and cursor. */
+			tone?: Tone;
 			placeholder?: string;
 			/** Omit for a host-managed draft, or supply the text and update it in on_input. */
 			value?: string;
-			/** Receives the full single-line text after a user edit. */
+			/** Receives the full text after a user edit. */
 			on_input?: Edit;
 			/** Receives the text on Enter. Set value to an empty string to clear it. */
 			on_submit?: Edit;
