@@ -175,6 +175,9 @@ export function channel_snapshot(
 
 	return {
 		entries,
+		tasks,
+		plan,
+		questions: open.size,
 		overview: (presence: Presence) =>
 			overview(current, tasks, [...open], presence),
 	};

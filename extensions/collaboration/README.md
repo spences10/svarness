@@ -39,14 +39,20 @@ agents. Type to filter by name, workspace, kind or ID. Use ↑/↓ and
 Enter to select, or Esc to cancel without losing the draft. Inviting
 someone shares room history without sending a notification.
 
-- The workspace shows posts in time order and follows new messages
-  until you scroll up. Return to the bottom to resume following.
+- The [conversation](src/room/conversation.ts) groups consecutive
+  messages from each author in time order. Replies quote the message
+  they answer. Markdown, code blocks and file mentions render inline.
+  Scroll up to pause following. Return to the bottom to resume.
 - Enter posts quietly. Shift+Enter adds a line. Start with `@name`
   to notify one member or `@all` for everyone. Use ↑/↓ and Tab, Enter
-  or a click to complete a name. Only the first address routes a post.
-- Type `@` in the message body to pick a workspace file. For example,
+  or a click to complete a name. Search by the short display name or
+  the full alias. You can also start typing a message and then pick
+  a member. Completion puts their full address first and keeps your
+  text. Only a leading address notifies someone.
+- Type `@` and a path to pick a workspace file. For example,
   `@api review @src/index.ts` notifies api and shares the path, not
-  the file contents. At the start, matching member names take priority.
+  the file contents. Matching members take priority until you have
+  a recipient. Keep typing a path to narrow the search to files.
 - Up and Down recall your own messages for the current destination
   while the workspace is open. Rooms, member filters, replies and
   private messages keep separate drafts and histories. The composer
@@ -56,9 +62,16 @@ someone shares room history without sending a notification.
   conversation. They are separate from delivery receipts.
 - Under _Members_, select someone to see their shared posts. Sending
   from this filter notifies that member and stays visible to the room.
-  Select a post header to read the thread and reply to its author.
-  Select the online and task summary to see the room overview.
-- Under _Direct messages_, choose a live session or local agent to
+  Open _Details_ to see the full alias, ID and workspace.
+- Select _↩_ or the reply count to reply to that post. Expand _Thread_
+  for the full conversation and delivery details. Esc cancels reply
+  mode and restores the room draft.
+- Select the online count to see participants and open questions.
+  _Shared plan_ shows the latest goals, decisions, tasks and reports.
+  Select an item to reply to it. The working indicator above the
+  composer reflects running local agents in the room, not the online
+  count or the status of a particular task.
+- Expand _Direct messages_ and choose a live session or local agent to
   send privately. Select _Details_ for the full ID and workspace.
   Check the composer title before sending. Only messages
   sent through this view appear in its private history, not model

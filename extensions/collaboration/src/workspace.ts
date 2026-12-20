@@ -18,6 +18,7 @@ import {
 	invitation_choices,
 } from './participants.ts';
 import { channel_snapshot, type RoomWatch } from './room/feed.ts';
+import { room_names } from './room/layout.ts';
 import {
 	invite_prompt,
 	member_detail,
@@ -34,10 +35,27 @@ import { workspace_layout } from './workspace-layout.ts';
 
 const leading_address = /^\s*@(\S*)/;
 
+function member_query(text: string, caret: number) {
+	// Consume quoted paths as one reference, including spaces and @ signs.
+	for (const match of text.matchAll(
+		/(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"]*)/gu,
+	)) {
+		const end = match.index + match[0].length;
+		const at = end - match[1].length - 1;
+		if (caret <= at) return;
+		if (caret <= end && !match[1].startsWith('"'))
+			return {
+				at,
+				end,
+				prefix: text.slice(at + 1, caret).toLowerCase(),
+			};
+	}
+}
+
 type Page =
 	| { kind: 'channel'; member?: string }
 	| { kind: 'direct'; peer: RoomParticipant }
-	| { kind: 'overview' };
+	| { kind: 'overview' | 'plan' };
 
 type Dialog =
 	| { kind: 'create' }
@@ -58,10 +76,12 @@ export class Workspace {
 	page: Page = { kind: 'channel' };
 	thread?: string;
 	navigation = false;
-	readonly collapsed = new Set<string>();
+	readonly collapsed = new Set(['direct']);
 	unread: Unread = new Map();
 	readonly history = new Map<string, string[]>();
+	names = new Map<string, string>();
 	show_identity = false;
+	show_thread = false;
 	notice = '';
 	view!: ViewContext;
 	pending?: Dialog;
@@ -116,27 +136,46 @@ export class Workspace {
 	): ViewCompletions | undefined {
 		const { room, page, member, thread, host } = this;
 		if (!room || page.kind !== 'channel' || member || thread) return;
-		const token = leading_address.exec(text);
-		if (!token) return;
-		const end = token[0].length;
-		const start = end - token[1].length - 1;
-		if (caret <= start || caret > end) return;
-		const prefix = text.slice(start + 1, caret);
-		const targets = room.members.map((m) => ({
-			alias: m.alias,
-			description: member_detail(m, m.alias),
-		}));
-		targets.push({
-			alias: host.everyone,
-			description: 'Everyone in #' + room.name,
-		});
-		const options = targets
-			.filter(({ alias }) => alias.startsWith(prefix))
-			.map(({ alias, description }) => ({
-				id: '@' + alias + (end === text.length ? ' ' : ''),
-				label: '@' + alias,
+		const mention = member_query(text, caret);
+		if (!mention) return;
+		const { at, end, prefix } = mention;
+		const head = text.slice(0, at);
+		const inline = !!head.trim();
+		// Like chat, move a selected address to the front, never over another recipient.
+		if (inline && this.address(head).alias) return;
+		const start = inline ? 0 : at;
+		const body =
+			text[end] === ' ' && head.endsWith(' ')
+				? head.slice(0, -1)
+				: head;
+		const suffix = inline
+			? ' ' + body
+			: end === text.length
+				? ' '
+				: '';
+		const options: {
+			id: string;
+			label: string;
+			description: string;
+		}[] = [];
+		function add(alias: string, description: string, name?: string) {
+			options.push({
+				id: '@' + alias + suffix,
+				label:
+					'@' + (name && name.length < alias.length ? name : alias),
 				description,
-			}));
+			});
+		}
+		for (const m of room.members) {
+			const name = this.names.get(m.id);
+			if (
+				m.alias.toLowerCase().startsWith(prefix) ||
+				name?.toLowerCase().startsWith(prefix)
+			)
+				add(m.alias, member_detail(m, m.alias), name);
+		}
+		if (host.everyone.startsWith(prefix))
+			add(host.everyone, 'Everyone in #' + room.name);
 		if (options.length)
 			return { title: 'Room members', start, end, options };
 	}
@@ -177,7 +216,10 @@ export class Workspace {
 		if (this.page.kind === 'channel' && !this.room) {
 			const first = this.rooms[0];
 			this.view.focus(first ? 'room:' + first.id : 'new');
-		} else if (this.page.kind === 'overview') {
+		} else if (
+			this.page.kind === 'overview' ||
+			this.page.kind === 'plan'
+		) {
 			this.view.focus(this.timeline_id);
 		} else this.view.focus(this.input_id);
 	}
@@ -191,6 +233,7 @@ export class Workspace {
 		this.unread = this.host.store.unread(this.self);
 		this.rooms = rooms;
 		this.room = current;
+		this.names = current ? room_names(current) : new Map();
 		this.channel =
 			current && channel_snapshot(this.host.store, current);
 
@@ -216,6 +259,7 @@ export class Workspace {
 		this.navigation = false;
 		this.page = page;
 		this.show_identity = false;
+		this.show_thread = false;
 		this.thread = thread;
 		this.notice = '';
 
