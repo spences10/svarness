@@ -19,6 +19,7 @@ import { finished_text } from './failure/text.ts';
 import { hand_back_text } from './hand-back-notice.ts';
 import { Mailbox, notify_coordinator } from './mailbox.ts';
 import type { AgentPreferences } from './preferences.ts';
+import { Requests, type AgentRequest } from './requests.ts';
 import { Scheduler, type TurnActivity } from './scheduler.ts';
 import { support } from './support.ts';
 import {
@@ -37,6 +38,7 @@ type TeamConfig = {
 	workspace?(): WorkspaceManager | undefined;
 	invalidate?(): void;
 	intro?: string;
+	child_tools?(identity: () => string | undefined): ExtensionTool[];
 	prompt?(
 		branch: MergeQuestion,
 		signal: AbortSignal,
@@ -49,6 +51,7 @@ export class Team {
 	readonly #manager?: Manager;
 	readonly #scheduler: Scheduler;
 	readonly #children = new Map<string, Team>();
+	readonly #requests = new WeakMap<Agent, Requests>();
 	readonly #opening = new Map<
 		AbortController,
 		{ name: string; done: Promise<void> }
@@ -247,6 +250,18 @@ export class Team {
 		const name = spec.name.trim();
 
 		const tools = this.child_tools(name);
+		if (
+			!workspace &&
+			(!spec.tools || spec.tools.includes('extensions'))
+		) {
+			const identity = () =>
+				!this.#disposed &&
+				this.scope.current() &&
+				this.agent(name)?.accepts_messages
+					? this.scope.session_of(name)
+					: undefined;
+			tools.push(...(this.#config.child_tools?.(identity) ?? []));
+		}
 
 		if (send) tools.push(send);
 
@@ -261,7 +276,12 @@ export class Team {
 			workspace?.ports,
 			(scope) => {
 				const config = workspace
-					? { ...this.#config, intro, workspace: undefined }
+					? {
+							...this.#config,
+							intro,
+							workspace: undefined,
+							child_tools: undefined,
+						}
 					: this.#config;
 				const workers = new Team(scope, config, { team: this, name });
 				this.#children.set(name, workers);
@@ -292,6 +312,22 @@ export class Team {
 		this.#start(agent, activity);
 
 		return agent;
+	}
+
+	request(name: string, request: AgentRequest) {
+		const agent = this.#named(name);
+		if (!agent.accepts_messages || this.#disposed)
+			throw new Error(finished_text(agent));
+		let requests = this.#requests.get(agent);
+		if (!requests) {
+			requests = new Requests();
+			this.#requests.set(agent, requests);
+			void agent.closed.then(() =>
+				this.#requests.get(agent)?.close(),
+			);
+		}
+		requests.add(request);
+		this.#start();
 	}
 
 	send(to: string | undefined, text: string, reply_to?: string) {
@@ -393,6 +429,11 @@ export class Team {
 				? mail.text
 				: mail_preview(this, mail, 'parent');
 
+		if (
+			agent?.accepts_messages &&
+			this.#requests.get(agent)?.defer(text, mail, receipt)
+		)
+			return;
 		if (agent?.deliver(text, mail, receipt)) return;
 		receipt('failed');
 
@@ -416,6 +457,8 @@ export class Team {
 			const workers = this.#children.get(agent.name);
 			return (
 				agent.active ||
+				(agent.accepts_messages &&
+					this.#requests.get(agent)?.waiting) ||
 				this.#scheduler.finishing(agent) ||
 				agent.status === 'queued' ||
 				this.#failures.awaiting(agent) ||
@@ -502,15 +545,30 @@ export class Team {
 	}
 
 	#queue(agent: Agent, activity?: TurnActivity) {
-		if (!this.#disposed)
-			this.#scheduler.queue(agent, () => this.#ran(agent), activity);
+		if (this.#disposed) return;
+		const requests = this.#requests.get(agent);
+		const workers = this.workers(agent.name);
+		const prepare =
+			requests?.waiting && !(workers && workers.#busy())
+				? () => requests.start(agent)
+				: undefined;
+		this.#scheduler.queue(
+			agent,
+			() => this.#ran(agent),
+			activity,
+			prepare,
+		);
 	}
 
 	#ran(agent: Agent) {
 		if (this.#disposed) return;
 
+		const routed = this.#requests.get(agent)?.finish(agent);
 		if (agent.status === 'failed') this.#failures.watch(agent);
-		else if (agent.status === 'idle' || agent.status === 'queued')
+		else if (
+			!routed &&
+			(agent.status === 'idle' || agent.status === 'queued')
+		)
 			this.post(agent.name, { kind: 'result', ...agent.report });
 		this.#start();
 	}

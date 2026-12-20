@@ -20,14 +20,21 @@ export class Scheduler {
 		return this.#running.has(agent);
 	}
 
-	queue(agent: Agent, ended: () => void, activity?: TurnActivity) {
+	queue(
+		agent: Agent,
+		ended: () => void,
+		activity?: TurnActivity,
+		prepare?: () => void,
+	) {
 		if (
-			agent.status !== 'queued' ||
+			(agent.status !== 'queued' &&
+				!(prepare && agent.status === 'idle')) ||
 			this.#ready.has(agent) ||
 			this.#running.has(agent)
 		)
 			return;
 		this.#ready.set(agent, () => {
+			if (agent.status === 'idle') prepare?.();
 			if (agent.status !== 'queued') return;
 			this.#running.add(agent);
 			const turn = agent.run();

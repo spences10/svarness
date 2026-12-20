@@ -421,7 +421,7 @@ export function agent_own_tools(
 	return [
 		checked_tool(
 			'post',
-			`You are agent ${JSON.stringify(name)}. Your final reply goes to your immediate coordinator. Use post with that team, ${team_tool_names.send} with your own workers. Summarise worker findings for your coordinator. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
+			`You are agent ${JSON.stringify(name)}. Your final reply goes to your immediate coordinator unless the current request specifies a different reply destination. Use post with that team, ${team_tool_names.send} with your own workers. Summarise worker findings for your coordinator. Use message for a handoff, message with reply_to to answer a specific question, question to ask for a reply. Both wake the recipient. For quiet progress use status without to. An addressed status is sent as a message.`,
 			{
 				properties: {
 					kind: {

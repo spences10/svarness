@@ -58,6 +58,14 @@ against local state before supplying a route. The first matching
 formatter wins. The [inbox](src/peer/inbox.ts) keeps the sender and
 recipient IDs and skips formatters for delegated agent mail.
 
+The [messaging provider](src/messaging.ts) also accepts
+`agents.child-tools` factories. A factory receives a function that
+returns the live child's session ID, not the parent's. Each local child
+with extension tools gets its own bindings. The provider's `request`
+method queues a separate turn for that ID. Only that turn's final text
+returns to the caller. [Private team messages](src/requests.ts) wait
+until the routed turn finishes.
+
 Run `/agents` to open the picker or `/agents name` to open a direct agent.
 
 Run `/agent-tree` to follow the [live team](https://github.com/spences10/svarness/blob/main/extensions/agents/src/delegation-feed.ts).

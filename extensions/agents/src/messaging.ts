@@ -1,14 +1,31 @@
 import type {
 	ExtensionSession,
+	ExtensionTool,
 	HarnessApi,
 	PeerLetter,
 } from 'svarness';
 import * as v from 'valibot';
 import { peer_identity, peer_letter } from './peer/host.ts';
 import { PeerInbox } from './peer/inbox.ts';
+import type { AgentRequest } from './requests.ts';
 import { support } from './support.ts';
 import type { Team } from './team.ts';
 import { bindings } from './tools.ts';
+
+type ToolFactory = (
+	identity: () => string | undefined,
+) => ExtensionTool[];
+
+export function child_tools(
+	api: Pick<HarnessApi, 'provided'>,
+	identity: () => string | undefined,
+) {
+	return api.provided('agents.child-tools').flatMap((factory) => {
+		if (typeof factory !== 'function') return [];
+		const tools = (factory as ToolFactory)(identity);
+		return Array.isArray(tools) ? tools : [];
+	});
+}
 
 export type MessagingApi = Pick<
 	HarnessApi,
@@ -38,24 +55,51 @@ export function register_messaging(
 		return handle;
 	}
 
-	function agents() {
-		const scope = api.conversations();
-		const team = current();
-		if (!scope || !team) return [];
+	function* roster(
+		team: Team | undefined = current(),
+		parent?: string,
+	): Generator<{
+		team: Team;
+		id: string;
+		parent?: string;
+		name: string;
+		status: string;
+	}> {
+		if (!team) return;
+		for (const agent of team.agents) {
+			if (!agent.accepts_messages) continue;
+			const id = team.scope.session_of(agent.name);
+			if (!id) continue;
+			yield {
+				team,
+				id,
+				parent,
+				name: agent.name,
+				status: agent.status,
+			};
+			const workers = team.workers(agent.name);
+			if (workers) yield* roster(workers, id);
+		}
+	}
+
+	function agents(parent?: string) {
 		const workspace = session().identity().workspace;
-		return team.agents.flatMap((agent) => {
-			if (!agent.accepts_messages) return [];
-			const id = scope.session_of(agent.name);
-			return id
-				? [{ id, name: agent.name, status: agent.status, workspace }]
-				: [];
-		});
+		return Array.from(
+			roster().filter((agent) => agent.parent === parent),
+			({ id, name, status }) => ({ id, name, status, workspace }),
+		);
 	}
 
 	api.register_notice(() => inbox?.notice ?? '');
 	api.provide('agents.messaging', {
 		self: () => session().identity(),
 		agents,
+		local_ids: () => Array.from(roster(), (agent) => agent.id),
+		request(id: string, request: AgentRequest) {
+			const agent = roster().find((item) => item.id === id);
+			if (!agent) throw new Error('Agent is no longer available.');
+			agent.team.request(agent.name, request);
+		},
 		async peers(signal: AbortSignal) {
 			const { name, input } = bindings.peers.list();
 			const result = await session(signal).call_tool(name, input, {
