@@ -1,7 +1,7 @@
 ---
 name: drift-audit
 # prettier-ignore
-description: Use after a large feature or when asked to check svarness for drift, to find rules, limits, text and logic kept in more than one place, and report them before fixing.
+description: Use when reviewing a large feature for drift or when asked to find duplicated or conflicting rules, limits, text or logic in svarness.
 ---
 
 # Finding drift

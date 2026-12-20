@@ -20,18 +20,12 @@ description: Use when proposing, changing or reviewing a svarness feature, tool,
 
 ## Decisions are the user's
 
-- Do not add, restore or tighten a built-in restriction without the
-  user's explicit agreement. A previous implementation or a Pi limit
-  is not permission. Distinguish recorded decisions from assumptions.
-- Before proposing a restriction, apply
-  [edge-cases](../edge-cases/SKILL.md). Show the user-visible failure,
-  how Pi handles the same action and why the ordinary path or an
-  opt-in extension cannot address it. Without evidence, omit the
-  restriction. Without agreement, do not implement it or weaken tests
-  to accommodate it.
-- Keep optional policy in
-  [user extensions](../../../docs/extension-examples.md). Check tool
-  descriptions and docs against the selected behaviour.
+- For built-in restrictions, follow the
+  [harness policy](../../../AGENTS.md#harness-policy) and use
+  [edge-cases](../edge-cases/SKILL.md) to establish the failure.
+  Explain why the ordinary path or an
+  [opt-in extension](../../../docs/extension-examples.md) cannot
+  address it. A previous implementation or a Pi limit is not consent.
 - Offer the sign-in methods provided by `pi-ai` without a separate
   provider allowlist (`packages/model/src/access/index.ts`).
 - Run `pnpm run test:tool-parity` before and after changing tool

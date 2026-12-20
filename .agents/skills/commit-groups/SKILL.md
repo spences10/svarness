@@ -6,9 +6,10 @@ description: Use when asked to commit svarness work, to split it into logical co
 
 # Commits in logical groups
 
-Commit only when the user says so. On `main` the user pushes; do not
-push unless asked. Subagent PR branches are pushed (`subagent-prs`).
-Never rewrite pushed history or touch a stash you did not make.
+Commit only when asked. On `main`, leave the push to the user unless
+asked to push. For delegated work, see
+[subagent-prs](../subagent-prs/SKILL.md). Never rewrite pushed history
+or touch a stash you did not make.
 
 ## Before each commit
 
@@ -23,14 +24,7 @@ Never rewrite pushed history or touch a stash you did not make.
 
 - Group by change, not by folder: one feature, one rename, one fix
   each. Messages follow `git log` style: plain sentences, no prefixes.
-- A file with hunks for two changes can be staged one change at a
-  time.
+- Keep unrelated work out of the commit, including other agents'
+  edits.
 
-## Traps
-
-- What is already staged goes in. Look at the staged diff before every
-  commit; a subagent's `git mv` rides along.
-- `.claude/` holds subagent worktrees. Never add it.
-- New files are not in `git diff --stat`; count them when reporting.
-
-Finish with a clean tree and report hashes and subjects.
+Report commit hashes and subjects.

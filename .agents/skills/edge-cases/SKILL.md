@@ -20,9 +20,8 @@ proposing or adding one, give the user a one-line receipt:
   situation occurs.
 - Without a receipt, leave the exception out of the proposal, code and
   tests. Don't ask the user to rule out imagined scenarios.
-- Evidence is not permission. For a built-in restriction, follow
-  [harness-design](../harness-design/SKILL.md) and get explicit user
-  agreement before changing behaviour.
+- For a built-in restriction, follow the
+  [harness policy](../../../AGENTS.md#harness-policy).
 - With a receipt, check whether the ordinary path can handle it first.
   If extra handling is necessary, verify the user-visible outcome.
   Reuse existing coverage where it already proves that outcome.

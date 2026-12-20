@@ -1,7 +1,7 @@
 ---
 name: docs-not-rules
 # prettier-ignore
-description: Use when reading a svarness doc to answer or plan, or when writing or editing one, so docs are treated as descriptions that may be stale and written as dry facts with sources.
+description: Use when reading or writing svarness documentation or maintaining repository skills.
 ---
 
 # Docs describe; the code and the user decide
@@ -29,3 +29,12 @@ wrong. The code and the user's answers are what is true.
   code (denylists, allowlists) point to the file instead of copying
   it.
 - Check every name, path, number and default against the code.
+
+## Repository skills
+
+Skills in `.agents/skills/<name>/SKILL.md` cover project decisions
+that need judgment. Put deterministic checks in `tools/checks/`. Match
+`name` to the folder. Write a one-line `description` starting with
+“Use when” and put `# prettier-ignore` immediately above it. Svarness
+builds the catalogue from this metadata
+(`packages/model/src/context/agent-context.ts`).
