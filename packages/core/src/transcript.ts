@@ -2,9 +2,9 @@ import type {
 	ChatMessage,
 	CheckResult,
 	FileChange,
-	ViewRecord,
 	WidgetRecord,
 } from '@svarness/domain';
+import type { ExtensionReplyPart as Piece } from '@svarness/domain/harness-api';
 import { untrack } from 'svelte';
 import {
 	command_marker,
@@ -66,17 +66,24 @@ export const widget_label = ({
 }: Pick<WidgetRecord, 'source' | 'args'>) =>
 	[source, widget_args_text(args)].filter(Boolean).join(' ');
 
-const view_note = (view: ViewRecord) =>
-	`View "${view.name}" (template + data recorded)`;
+const markdown = (content: string): Piece => ({
+	type: 'markdown',
+	content,
+});
+
+const note_text = (piece: Piece) =>
+	piece.type === 'markdown'
+		? piece.content
+		: `_View "${piece.name}" (template + data recorded)_`;
 
 const widget_note = (widget: WidgetRecord) =>
 	`Watching ${widget_label(widget)}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
 
 function transcript_notes(message: ChatMessage) {
-	const notes = new Map<string, string>();
+	const notes = new Map<string, Piece>();
 
 	const add = (marker: string, note: string) =>
-		notes.set(marker.trim(), `_${note}_`);
+		notes.set(marker.trim(), markdown(`_${note}_`));
 
 	message.commands?.forEach((run, i) =>
 		add(command_marker(i), command_note(run)),
@@ -90,7 +97,7 @@ function transcript_notes(message: ChatMessage) {
 	for (const widget of message.widgets ?? [])
 		add(widget_marker(widget.id), widget_note(widget));
 	message.views?.forEach((view, i) =>
-		add(view_marker(i), view_note(view)),
+		notes.set(view_marker(i).trim(), { ...view, type: 'view' }),
 	);
 
 	return notes;
@@ -120,11 +127,26 @@ export function transcript_text(message: ChatMessage) {
 			? `${text}\n\n[${commands_summary(commands)} by the sender; the list is not included.]`
 			: text;
 
+	const { pieces, notes } = assistant_pieces(message);
+
+	return [
+		pieces.map(note_text).join('\n\n'),
+		Array.from(notes, note_text).join('\n'),
+	]
+		.filter(Boolean)
+		.join('\n\n');
+}
+
+// Keep the actual records until the caller chooses rich or plain output.
+// Only markers outside code fences consume a record, and only once.
+function assistant_pieces(message: ChatMessage) {
 	const notes = transcript_notes(message);
-	const lines = transcript_lines(text);
-	const pieces: string[] = [];
+	const lines = transcript_lines(message.text);
+	const pieces: Piece[] = [];
 	let start = 0;
-	const add = (piece: string) => piece && pieces.push(piece);
+
+	const add = (content: string) =>
+		content && pieces.push(markdown(content));
 
 	const flush = (end: number) => {
 		let stop = end;
@@ -142,22 +164,28 @@ export function transcript_text(message: ChatMessage) {
 
 		if (!match) continue;
 		const key = match[1].replace(/=0+(?=\d)/, '=');
-		const note = notes.get(key) ?? '';
+		const note = notes.get(key);
 		notes.delete(key);
 
-		if (key.startsWith('::command')) lines[i] = note + match[2];
+		if (key.startsWith('::command'))
+			lines[i] = (note ? note_text(note) : '') + match[2];
 		else {
 			flush(i);
-			add(note);
+
+			if (note) pieces.push(note);
 		}
 	}
 
 	if (start) flush(lines.length);
-	const body = start ? pieces.join('\n\n') : lines.join('\n');
+	else add(lines.join('\n'));
 
-	return [body, [...notes.values()].join('\n')]
-		.filter(Boolean)
-		.join('\n\n');
+	return { pieces, notes: notes.values() };
+}
+
+export function reply_content(message: ChatMessage) {
+	const { pieces, notes } = assistant_pieces(message);
+
+	return pieces.concat([...notes]);
 }
 
 export const report_text = (message: ChatMessage) =>
@@ -182,7 +210,7 @@ function marker_text(message: ChatMessage) {
 	const notes = transcript_notes(message);
 
 	if (!notes.size) return message.text;
-	const by_note = Map.groupBy(notes, ([, note]) => note);
+	const by_note = Map.groupBy(notes, ([, note]) => note_text(note));
 
 	const lines = transcript_lines(message.text).map((line) => {
 		const entry = by_note.get(line)?.shift();

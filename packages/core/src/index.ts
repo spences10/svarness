@@ -31,12 +31,15 @@ export {
 	shell_prefix,
 } from './composer-shell.svelte.ts';
 
+export { view_data } from './view-run.ts';
+
 export { Conversation } from './conversation.svelte.ts';
 
 export type { ConversationOptions } from './conversation-options.ts';
 
 export {
 	anchored,
+	reply_content,
 	report_text,
 	transcript_text,
 	widget_args_text,

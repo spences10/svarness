@@ -14,6 +14,7 @@
 		type Renderable,
 	} from 'opentui-svelte/core';
 	import { flushSync } from 'svelte';
+	import RenderedView from '../directives/view/host.svelte';
 	import type { ViewItem } from '../extensions/view/frame.ts';
 	import ComposerField from './composer-field.svelte';
 	import ViewComposer from './view-composer.svelte';
@@ -199,6 +200,8 @@
 			/>
 		{:else if node.type === 'code'}
 			<Code code={node.content} info={node.language} {theme} />
+		{:else if node.type === 'view'}
+			<RenderedView record={node} {theme} />
 		{:else if node.type === 'markdown'}
 			{@const doc = MarkdownDocument.parse(node.content)}
 			<Markdown node={doc.root} {theme} />

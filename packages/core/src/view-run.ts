@@ -17,6 +17,18 @@ import { error_text } from './tool-failure.ts';
 
 export const max_views = 8;
 
+export function view_data(json: string) {
+	const bytes = new TextEncoder().encode(json).length;
+
+	if (bytes > max_view_data_bytes)
+		return {
+			error: `View data is ${bytes} bytes; the limit is ${max_view_data_bytes}. Return less.`,
+		};
+	const kept: ViewData = JSON.parse(json);
+
+	return { bytes, kept };
+}
+
 export async function create_view(
 	runner: ViewRunner,
 	reply: ChatMessage,
@@ -48,6 +60,7 @@ export async function create_view(
 	}
 
 	signal.throwIfAborted();
+
 	let json: string | undefined;
 
 	try {
@@ -58,14 +71,14 @@ export async function create_view(
 
 	if (json === undefined)
 		return 'The view script must return a JSON value. Nothing was shown.';
-	const bytes = new TextEncoder().encode(json).length;
+	const snapshot = view_data(json);
 
-	if (bytes > max_view_data_bytes)
-		return `View data is ${bytes} bytes; the limit is ${max_view_data_bytes}. Return less. Nothing was shown.`;
+	if ('error' in snapshot)
+		return snapshot.error + ' Nothing was shown.';
+	const { bytes, kept } = snapshot;
 
 	if (!current()) throw new Error('This reply has ended.');
 	reply.views ??= [];
-	const kept: ViewData = JSON.parse(json);
 	reply.views.push({ name: label, template, data: kept });
 	reply.text += view_marker(reply.views.length - 1);
 

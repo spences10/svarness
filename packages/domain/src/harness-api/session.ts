@@ -2,6 +2,7 @@ import type { MailOutcome } from '../agents.js';
 import type { SessionPeer } from '../peer-mail.js';
 import type { UsageTotals } from '../usage.js';
 import type { ExtensionJsonObject } from './index.js';
+import type { ExtensionMessage } from './view.js';
 
 type SessionEvent = {
 	readonly id: string;
@@ -74,7 +75,10 @@ export type ExtensionSession = {
 		options?: { structured?: boolean },
 	): Promise<string>;
 	usage(): Readonly<UsageTotals>;
-	history(): readonly { role: 'user' | 'assistant'; text: string }[];
+	/** Opt in to masked Markdown and view parts alongside the text fallback. */
+	history(options?: {
+		structured?: boolean;
+	}): readonly ExtensionMessage[];
 	model(): { provider?: string; model?: string; thinking?: string };
 	models(): Promise<
 		readonly {
