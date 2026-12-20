@@ -1,0 +1,8 @@
+{
+	"talk.json": [["providers", "*", "key"]],
+	"sandboxes.json": [["keys", "*"]],
+	"mcp-auth.json": [
+		["servers", "*", "tokens", "access_token"],
+		["servers", "*", "tokens", "refresh_token"]
+	]
+}

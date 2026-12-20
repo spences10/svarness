@@ -11,6 +11,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import * as v from 'valibot';
+import legacy_fields from './legacy-private-redactions.json' with { type: 'json' };
 import { secrets_exist } from './private-file-check.ts';
 
 const sidecar = '.extension-redactions.json';
@@ -18,19 +19,11 @@ const field_path = v.array(v.string());
 const field_paths = v.array(field_path);
 const registry_json = v.pipe(v.string(), v.parseJson());
 
-// A disabled or removed package may never have published declarations.
-// These paths always apply, even if the sidecar names the same file.
-const legacy = new Map<string, PrivateRedactions>([
-	['talk.json', [['providers', '*', 'key']]],
-	['sandboxes.json', [['keys', '*']]],
-	[
-		'mcp-auth.json',
-		[
-			['servers', '*', 'tokens', 'access_token'],
-			['servers', '*', 'tokens', 'refresh_token'],
-		],
-	],
-]);
+// Files predating the sidecar still need masking with no extension installed.
+// A declaration can add fields but never replace these saved formats.
+const legacy = new Map<string, PrivateRedactions>(
+	Object.entries(legacy_fields),
+);
 
 function valid_redaction_file(name: string) {
 	return (
