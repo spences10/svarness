@@ -1,6 +1,10 @@
 import type { MailOutcome, PeerLetter } from 'svarness';
 import { directory } from './participants.ts';
-import { append_base, plan_recipients, room_plan } from './plan/index.ts';
+import {
+	append_base,
+	plan_recipients,
+	room_plan,
+} from './plan/index.ts';
 import { post_text } from './room/view.ts';
 import type {
 	PlanChange,
@@ -56,9 +60,7 @@ function room_notice(
 }
 
 const reply_hint = (id: string) =>
-	'Shared room message. To reply in this thread, use room_reply with post ' +
-	id +
-	'. session_send is private.';
+	`Shared room message. Use room_history or room_reply with post ${id} to read or reply in this thread. session_send is private.`;
 
 function shared_notice(room: RoomRecord, post: RoomPost) {
 	return 'Room post ' + post.id + '\n' + post_text(room, post);

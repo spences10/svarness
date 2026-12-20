@@ -45,6 +45,7 @@ test('an addressed post carries a verified room sender and a public reply route 
 		text: 'hello from the room',
 		reply: expect.stringContaining('room_reply with post ' + post.id),
 	});
+	expect(notice?.reply).toContain('room_history');
 	expect(
 		room_presentation(receiver, { from: lead, to: peer.id, text }),
 	).toBeUndefined();
@@ -69,6 +70,71 @@ test('an addressed post carries a verified room sender and a public reply route 
 			.is_error,
 	).toBe(true);
 	expect(first.history(room.id)).toHaveLength(2);
+});
+
+test('teammates can read shared context and a nested thread without switching rooms or draining mail', async () => {
+	const { first, open, room, lead, peer } = store_fixture();
+	const { host } = room_fixture();
+	first.invite(room.id, peer);
+	const store = open();
+	const other = store.create('another', peer);
+	const reader = plan_tools({
+		...host,
+		self: () => peer,
+		store,
+	}).find((t) => t.name === 'room_history')!;
+	const start = first.post(
+		room.id,
+		lead.id,
+		'peer',
+		'Review @api.ts?',
+		[peer.id],
+	);
+	const note = first.post(
+		room.id,
+		lead.id,
+		'all',
+		'Build passed',
+		[],
+	);
+	const answer = store.post(
+		room.id,
+		peer.id,
+		'all',
+		'Found a mismatch',
+		[],
+		{ reply_to: start.id },
+	);
+	const follow = first.post(room.id, lead.id, 'all', 'Fixed', [], {
+		reply_to: answer.id,
+	});
+	first.save_direct(lead.id, peer.id, 'Private');
+	const before = store.unread(peer.id);
+	const all = await reader.run({ room: room.id }, signal);
+	expect(JSON.parse(all.text)).toEqual({
+		room: room.id,
+		posts: [start, note, answer, follow],
+	});
+	const thread = await reader.run({ post: answer.id }, signal);
+	expect(JSON.parse(thread.text)).toEqual({
+		room: room.id,
+		posts: [start, answer, follow],
+	});
+	expect(
+		(await reader.run({ room: other.id, post: start.id }, signal))
+			.is_error,
+	).toBe(true);
+	expect(store.active(peer.id)).toBe(other.id);
+	expect(store.unread(peer.id)).toEqual(before);
+	expect(store.pending(peer.id)).toEqual([start]);
+	expect(host.deliver).not.toHaveBeenCalled();
+	first.remove(room.id, peer.id);
+	expect((await reader.run({ room: room.id }, signal)).is_error).toBe(
+		true,
+	);
+	expect(
+		(await reader.run({ post: answer.id }, signal)).is_error,
+	).toBe(true);
 });
 
 test('ordinary private text and unverified references do not acquire room reply instructions', () => {

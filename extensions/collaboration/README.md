@@ -150,6 +150,12 @@ The [plan tools](src/plan/tools.ts) use the same posts as `/room plan`:
   and version from `room_plan`. Changes flag affected tasks for review.
 - `room_plan` lists rooms, reads one by ID, or follows an item's history.
   Reading doesn't select a room or consume messages.
+- `room_history` reads shared posts in time order. Pass a room ID
+  for the discussion or a post ID for its thread, including replies.
+  Reading leaves the selected room, unread counts and pending mail
+  unchanged. Private messages are separate.
+- `room_reply` adds a visible reply to that thread without waking
+  anyone. Use `session_send` for a private message.
 - `room_assign` creates a task and notifies the assigned member. A dependency
   flags a task for review when the plan changes; it doesn't delay delivery.
   Sessions receive a reference to the task in `room_plan`. Agents in the
