@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
 import type { EvalCase } from './cases.ts';
@@ -149,6 +151,35 @@ test('drop-unused-import: tests pass but the old import is left', async () => {
 
 	expect(result['tests pass']).toBe(true);
 	expect(only_failing(result, 'lint clean')).toBe(true);
+});
+
+test('fix-failing-test rejects a weakened assertion or missing test file', async () => {
+	const fixture = named('fix-failing-test');
+	const path = 'slug.test.ts';
+
+	const original = await readFile(
+		join(fixture.dir, 'fixture', path),
+		'utf8',
+	);
+
+	const check = {
+		...fixture,
+		checks: fixture.checks.filter(
+			({ name }) => name === 'tests unchanged',
+		),
+	};
+
+	const weakened = original.replace("'a   b'", "'a b'");
+	expect(
+		await outcomes(check, [writes([path, weakened]), done]),
+	).toEqual({
+		'tests unchanged': false,
+	});
+	expect(
+		await outcomes({ ...check, setup: [['rm', path]] }, [done]),
+	).toEqual({
+		'tests unchanged': false,
+	});
 });
 
 const scratch = (checks: EvalCase['checks']): EvalCase => ({
