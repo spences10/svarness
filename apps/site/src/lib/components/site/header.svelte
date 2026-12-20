@@ -12,11 +12,11 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import CommandPalette from './command-palette.svelte';
-	import Icon from './icon.svelte';
-	import Logo from './logo.svelte';
-	import ThemePicker from './theme-picker.svelte';
-	import Button from './ui/button/button.svelte';
+	import CommandPalette from '../command-palette.svelte';
+	import Icon from '../icon.svelte';
+	import Logo from '../logo.svelte';
+	import ThemePicker from '../theme-picker.svelte';
+	import Button from '../ui/button/button.svelte';
 
 	const sections = [
 		{ path: '/docs', label: chrome_copy.docs, current: 'location' },

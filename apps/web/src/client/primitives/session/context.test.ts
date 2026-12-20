@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { expect, test } from 'vite-plus/test';
-import SessionContext from './session-context.svelte';
+import SessionContext from './context.svelte';
 
 test('session context shows the recorded estimate and highlights prompt text without executing markup', () => {
 	const info = {

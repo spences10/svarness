@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { TraceRawEvent } from '@svarness/domain';
 	import { clock_text } from '@svarness/presentation';
-	import HighlightedCode from '../highlighted-code.svelte';
+	import HighlightedCode from '../../highlighted-code.svelte';
 
 	let { event }: { event: TraceRawEvent } = $props();
 </script>

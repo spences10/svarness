@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { DashboardContext } from '@svarness/domain';
-	import HighlightedCode from '../highlighted-code.svelte';
+	import HighlightedCode from '../../highlighted-code.svelte';
 
 	let { info }: { info?: DashboardContext } = $props();
 	let feedback = $state('');

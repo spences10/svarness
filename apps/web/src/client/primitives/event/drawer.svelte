@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { TraceRawEvent } from '@svarness/domain';
 	import { getAbortSignal } from 'svelte';
-	import { fetch_json } from '../browser.ts';
-	import EventJson from './event-json.svelte';
-	import Sheet from './sheet.svelte';
+	import { fetch_json } from '../../browser.ts';
+	import Sheet from '../sheet.svelte';
+	import EventJson from './json.svelte';
 
 	let {
 		session,

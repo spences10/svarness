@@ -13,7 +13,7 @@
 	import { fetch_json } from '../browser.ts';
 	import ActivityTable from '../primitives/activity-table.svelte';
 	import ContextParts from '../primitives/context-parts.svelte';
-	import EventDrawer from '../primitives/event-drawer.svelte';
+	import EventDrawer from '../primitives/event/drawer.svelte';
 	import { trace_client } from './client.ts';
 
 	let {
