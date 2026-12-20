@@ -1,4 +1,4 @@
-import type { Sandbox, SandboxProvider } from 'svarness';
+import type { Sandbox, SandboxProvider } from '../contracts.ts';
 
 export type SandboxTime = {
 	provider: string;

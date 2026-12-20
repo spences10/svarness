@@ -39,10 +39,15 @@ Existing choices carry over.
 
 ## Providers
 
-The [entry](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/registration.ts) registers `/sandbox` and a workspace
-manager through `api.provide('sandbox', …)`. The manager combines
-[Docker Cloud and Daytona](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/providers/index.ts) with providers from
-`api.provided('sandbox.provider')`.
+The [entry](src/registration.ts) registers `/sandbox` and offers
+Agents a workspace manager with `api.provide('workspace', manager)`.
+It turns each remote adapter into file, shell and view operations
+with `api.helpers.workspace(adapter)`.
+
+To add a provider alongside [Docker Cloud and Daytona](src/providers/index.ts),
+call `api.provide('sandbox.provider', entry)` during setup. Follow the
+[entry contract](src/contracts.ts). [Sandboxes](src/providers/registered.ts)
+validates these values and skips invalid entries and duplicate IDs.
 
 ## Provider keys
 

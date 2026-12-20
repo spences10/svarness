@@ -1,5 +1,5 @@
-import type { Sandbox } from 'svarness';
 import { posix } from 'node:path';
+import type { Sandbox } from './contracts.ts';
 import {
 	check_script,
 	guest_file_script,

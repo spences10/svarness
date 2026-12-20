@@ -2,8 +2,8 @@ import type {
 	ExtensionInput,
 	ExtensionSetting,
 	HarnessApi,
-	SandboxSettingsText,
 } from 'svarness';
+import type { SandboxSettingsText } from '../contracts.ts';
 import { error_text } from '../files.ts';
 import {
 	probe_schedules,
@@ -13,7 +13,7 @@ import { parse_sandbox_images, sizes } from './settings.ts';
 
 export type PreferenceApi = Pick<
 	HarnessApi,
-	'register_settings_group'
+	'register_settings_group' | 'invalidate'
 > & {
 	register_setting(
 		field: ExtensionSetting | ExtensionInput<string>,
@@ -193,6 +193,7 @@ export function register_preferences(
 			};
 		},
 		on_change(key) {
+			api.invalidate();
 			if (
 				key === 'sandbox_providers' ||
 				key === 'sandbox_images' ||

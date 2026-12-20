@@ -1,4 +1,4 @@
-import type { SandboxNetwork } from 'svarness';
+import type { SandboxNetwork } from '../../contracts.ts';
 import { error_text } from '../../files.ts';
 import { listed_session, session_label } from '../session-label.ts';
 import type { DockerCloudApi, DockerJson } from './api.ts';

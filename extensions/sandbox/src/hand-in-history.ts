@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Sandbox } from 'svarness';
+import type { Sandbox } from './contracts.ts';
 import { error_text, quote } from './files.ts';
 import { ref_commit, run_git, type Checkout } from './git.ts';
 import { shell_step, write_sandbox_file } from './transfer.ts';

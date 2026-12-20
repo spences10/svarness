@@ -1,4 +1,4 @@
-import type { ProviderEntry } from 'svarness';
+import type { ProviderEntry } from '../contracts.ts';
 import type { SandboxKeys } from '../setup/keys.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
 import { read_probe_results, type ProbeResults } from './results.ts';

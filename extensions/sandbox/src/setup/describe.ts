@@ -1,4 +1,4 @@
-import type { SandboxNetwork } from 'svarness';
+import type { SandboxNetwork } from '../contracts.ts';
 import type { ReadyProvider } from './plan.ts';
 
 export function network_text(

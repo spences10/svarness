@@ -1,38 +1,21 @@
+import type { WorkspaceUserFiles } from 'svarness';
 import type {
-	Sandbox,
 	SandboxProvider,
-	SandboxRemote,
-	SandboxUserFiles,
 	SandboxWorkspace,
-} from 'svarness';
-import { error_text, run_script, script_command } from './files.ts';
+} from './contracts.ts';
+import { error_text } from './files.ts';
 import type { Checkout, GitHelpers } from './git.ts';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
+import { sandbox_adapter } from './remote/adapter.ts';
 import { sandbox_name } from './setup/workspace.ts';
-import { write_sandbox_file } from './transfer.ts';
 import { copy_user_context, user_folder } from './user-context.ts';
 
 type SandboxOpenOptions = {
-	user_files?: SandboxUserFiles;
+	user_files?: WorkspaceUserFiles;
 	image?: { name: string; contents?: string };
 };
-
-function sandbox_remote(sandbox: Sandbox): SandboxRemote {
-	return {
-		root: sandbox.root,
-		shell: (command, options) => sandbox.shell(command, options),
-		read_file: (path, max, signal) =>
-			sandbox.read_file(path, max, signal),
-		script: (script, args, options) =>
-			sandbox.shell(script_command(script, args), options),
-		file_script: (script, args, signal, problems) =>
-			run_script(sandbox, script, args, signal, problems),
-		write_file: (path, data, signal) =>
-			write_sandbox_file(sandbox, path, data, signal),
-	};
-}
 
 type SandboxResult = Awaited<ReturnType<SandboxWorkspace['close']>>;
 
@@ -169,10 +152,12 @@ export async function open_sandbox_workspace(
 	};
 
 	return {
-		remote: sandbox_remote(sandbox),
+		adapter: sandbox_adapter(sandbox, {
+			...place,
+			copied: user.copied,
+		}),
 		intro: `Your tools run in a sandbox at ${sandbox.root}, not in the user's checkout. Relative paths and commands start there. Any repository changes left when you are stopped come back as one commit on ${branch}, even if you have not committed them.`,
 		branch,
-		place: { ...place, copied: user.copied },
 		notes,
 		close: () => (closing ??= close()),
 	};

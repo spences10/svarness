@@ -3,7 +3,7 @@ import type {
 	Sandbox,
 	SandboxProvider,
 	SandboxSize,
-} from 'svarness';
+} from '../../contracts.ts';
 import { shell_read_file } from '../../transfer.ts';
 import {
 	docker_cloud_api,

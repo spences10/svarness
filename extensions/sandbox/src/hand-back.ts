@@ -1,4 +1,4 @@
-import type { Sandbox } from 'svarness';
+import type { Sandbox } from './contracts.ts';
 import { error_text } from './files.ts';
 import {
 	commit_index,

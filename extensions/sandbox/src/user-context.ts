@@ -1,7 +1,8 @@
-import type { Sandbox, SandboxCopy } from 'svarness';
 import { constants } from 'node:fs';
 import { lstat, open, readdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { WorkspaceCopy } from 'svarness';
+import type { Sandbox } from './contracts.ts';
 import { quote } from './files.ts';
 import { tar_archive, type TarEntry } from './tar.ts';
 import { shell_step, write_sandbox_file } from './transfer.ts';
@@ -81,7 +82,7 @@ async function walk(path: string, to: string, into: Walked) {
 
 export async function copy_user_context(
 	sandbox: Sandbox,
-	copies: readonly SandboxCopy[],
+	copies: readonly WorkspaceCopy[],
 	options: { signal?: AbortSignal } = {},
 ): Promise<UserCopied> {
 	const found: Walked = {
@@ -134,7 +135,7 @@ const plural_of = (n: number, noun: string) =>
 	`${n} ${noun}${n === 1 ? '' : 's'}`;
 
 function user_context_notes(
-	copies: readonly Pick<SandboxCopy, 'main' | 'label' | 'skill'>[],
+	copies: readonly Pick<WorkspaceCopy, 'main' | 'label' | 'skill'>[],
 	result: Pick<UserCopied, 'copied' | 'left_out'>,
 ) {
 	const arrived = copies.filter((copy) =>

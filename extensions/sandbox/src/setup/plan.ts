@@ -4,7 +4,7 @@ import type {
 	ProviderOptions,
 	SandboxNetwork,
 	SandboxProvider,
-} from 'svarness';
+} from '../contracts.ts';
 import { error_text } from '../files.ts';
 import {
 	image_status,

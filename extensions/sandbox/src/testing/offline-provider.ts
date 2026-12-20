@@ -1,11 +1,3 @@
-import type {
-	ExtensionSandboxProvider,
-	ProviderOptions,
-	Sandbox,
-	SandboxProvider,
-	ShellOptions,
-	ShellResult,
-} from 'svarness';
 import { spawn } from 'node:child_process';
 import {
 	mkdir,
@@ -17,6 +9,14 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
+import type {
+	ExtensionSandboxProvider,
+	ProviderOptions,
+	Sandbox,
+	SandboxProvider,
+	ShellOptions,
+	ShellResult,
+} from '../contracts.ts';
 import { shell_read_file } from '../transfer.ts';
 
 type OfflineTestOptions = ProviderOptions & {

@@ -2,7 +2,7 @@ import type {
 	ProviderOptions,
 	Sandbox,
 	SandboxProvider,
-} from 'svarness';
+} from '../../contracts.ts';
 import { shell_read_file } from '../../transfer.ts';
 import { listed_session, session_label } from '../session-label.ts';
 import {

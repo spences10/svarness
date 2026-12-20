@@ -44,10 +44,12 @@ afterAll(() => rm(base, { recursive: true, force: true }));
 test('an agent works in its sandbox, and its changes come back on a branch before it is deleted', async () => {
 	const before = await refs();
 	const workspace = await open('ada');
-	const { remote } = workspace;
+	const { adapter } = workspace;
 
 	expect(workspace.branch).toBe('agents/ada');
-	expect(workspace.intro).toContain(`sandbox at ${remote.root}`);
+	expect(workspace.intro).toContain(
+		`sandbox at ${adapter.place.root}`,
+	);
 	expect(workspace.intro).toContain(
 		'Relative paths and commands start there',
 	);
@@ -55,11 +57,20 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	expect(workspace.intro).toContain(
 		`one commit on ${workspace.branch}`,
 	);
-	const read = await remote.read_file('README.md', 100, signal);
-	expect(Buffer.from(read.content).toString()).toBe('readme\n');
-	await remote.write_file('src/new.ts', Buffer.from('new\n'), signal);
+	const read = await adapter.read(
+		join(adapter.place.root, 'README.md'),
+		signal,
+	);
+	expect(Buffer.from(read).toString()).toBe('readme\n');
+	await adapter.write(
+		join(adapter.place.root, 'src/new.ts'),
+		null,
+		Buffer.from('new\n'),
+		signal,
+	);
 
-	const ran = await remote.shell('echo more >> README.md', {
+	const ran = await adapter.run('echo more >> README.md', {
+		on_output() {},
 		signal,
 	});
 
@@ -90,20 +101,19 @@ test('an image in the sandbox home is readable but leaves no branch', async () =
 	const workspace = await open('bo');
 	const data = 'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 
-	await workspace.remote.shell(
+	await workspace.adapter.run(
 		`echo ${data} | base64 -d > ~/pixel.gif`,
 		{ timeout_ms: 10_000, signal, on_output: () => {} },
 	);
 
-	const home = await workspace.remote.shell('printf %s "$HOME"');
+	const home = await workspace.adapter.home(signal);
 
-	const image = await workspace.remote.read_file(
-		join(home.stdout, 'pixel.gif'),
-		100,
+	const image = await workspace.adapter.read(
+		join(home, 'pixel.gif'),
 		signal,
 	);
 
-	expect(Buffer.from(image.content).toString('base64')).toBe(data);
+	expect(Buffer.from(image).toString('base64')).toBe(data);
 	const result = await workspace.close();
 
 	expect(result).toEqual({
@@ -119,8 +129,9 @@ test('an image in the sandbox home is readable but leaves no branch', async () =
 test('when the changes cannot come back the sandbox is kept, and clean-up brings them back later', async () => {
 	const workspace = await open('cy');
 
-	await workspace.remote.write_file(
-		'cy.txt',
+	await workspace.adapter.write(
+		join(workspace.adapter.place.root, 'cy.txt'),
+		null,
 		Buffer.from('cy\n'),
 		signal,
 	);

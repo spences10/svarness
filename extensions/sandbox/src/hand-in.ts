@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { lstat, open, readlink, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Sandbox } from 'svarness';
+import type { Sandbox } from './contracts.ts';
 import { quote } from './files.ts';
 import {
 	commit_index,

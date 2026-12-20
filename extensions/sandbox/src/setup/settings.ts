@@ -2,7 +2,7 @@ import type {
 	SandboxNetwork,
 	SandboxSettingsText,
 	SandboxSize,
-} from 'svarness';
+} from '../contracts.ts';
 import {
 	probe_schedules,
 	type ProbeSchedule,

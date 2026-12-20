@@ -1,4 +1,4 @@
-import type { Sandbox, ShellResult } from 'svarness';
+import type { Sandbox, ShellResult } from './contracts.ts';
 
 export const quote = (value: string) =>
 	`'${value.replaceAll("'", `'\\''`)}'`;

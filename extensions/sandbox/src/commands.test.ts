@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { ProviderEntry } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
+import type { ProviderEntry } from './contracts.ts';
 import { SandboxKeyStore } from './setup/keys.ts';
 import { SandboxSetup } from './setup/session.ts';
 import { parse_sandbox_settings } from './setup/settings.ts';

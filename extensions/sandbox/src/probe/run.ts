@@ -4,7 +4,7 @@ import type {
 	Sandbox,
 	SandboxNetwork,
 	SandboxProvider,
-} from 'svarness';
+} from '../contracts.ts';
 import { error_text } from '../files.ts';
 import { sandbox_providers } from '../providers/index.ts';
 import type { SandboxKeys } from '../setup/keys.ts';
