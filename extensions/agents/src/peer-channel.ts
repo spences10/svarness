@@ -6,13 +6,13 @@ import {
 } from 'node:http';
 import type {
 	ExtensionJson,
-	ExtensionPeerHost,
 	MailOutcome,
 	PeerLetter,
 	SessionPeer,
 } from 'svarness';
 import * as v from 'valibot';
 import { error_text } from './checked-tool.ts';
+import type { ExtensionPeerHost } from './peer-host.ts';
 import { peer_id, peer_sockets } from './peer-sockets.ts';
 import { name_schema } from './tools.ts';
 
@@ -104,7 +104,6 @@ export type AgentLetter = PeerLetter & { agent?: string };
 
 type Receive = (mail: AgentLetter, id: string) => void;
 
-// Keep the host's strict PeerLetter parser responsible for every original field.
 function parse_mail(
 	host: PeerHost,
 	value: ExtensionJson,

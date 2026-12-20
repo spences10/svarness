@@ -1,13 +1,11 @@
-import type {
-	ExtensionAgentHost,
-	ExtensionSetting,
-	HarnessApi,
-} from 'svarness';
+import type { ExtensionSetting, HarnessApi } from 'svarness';
 
-export type AgentPreferences = Pick<
-	ExtensionAgentHost,
-	'limit' | 'branch_prompt'
->;
+const default_agent_limit = 4;
+
+export type AgentPreferences = {
+	limit(): number;
+	branch_prompt(): boolean;
+};
 
 export type PreferenceApi = Pick<
 	HarnessApi,
@@ -37,7 +35,7 @@ export function register_preferences(
 			value,
 			label: value === '1' ? '1 agent' : value + ' agents',
 		})),
-		default: '4',
+		default: String(default_agent_limit),
 	});
 	const branch = api.register_setting({
 		group,
@@ -52,7 +50,10 @@ export function register_preferences(
 	});
 
 	return {
-		limit: () => Number(limit()),
+		limit: () => {
+			const slots = Math.floor(Number(limit()));
+			return slots >= 1 ? slots : default_agent_limit;
+		},
 		branch_prompt: () => branch() === 'on',
 	};
 }

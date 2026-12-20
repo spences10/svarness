@@ -1,4 +1,5 @@
-import type { ExtensionAgent as Agent, Mail } from 'svarness';
+import type { Mail } from 'svarness';
+import type { Agent } from './agent.ts';
 import { agent_failure_text } from './failure-text.ts';
 
 const failure_wait_ms = 30_000;

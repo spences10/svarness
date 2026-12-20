@@ -1,4 +1,5 @@
-import type { ExtensionAgent as Agent, Mail } from 'svarness';
+import type { Mail } from 'svarness';
+import type { Agent } from './agent.ts';
 
 export function hand_back_text(
 	agent: Agent,

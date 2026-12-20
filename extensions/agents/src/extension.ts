@@ -1,85 +1,121 @@
 import { randomUUID } from 'node:crypto';
 import type {
-	ExtensionAgentHost,
-	ExtensionContext,
-	ExtensionProvisions,
-	ExtensionSlashCommand,
+	ConversationScope,
 	HarnessApi,
+	WorkspaceManager,
 } from 'svarness';
+import { register_agent_ui } from './agent-ui.ts';
 import { ask_merge } from './branch-review.ts';
+import { checkout } from './checkout.ts';
 import { delegation_feed } from './delegation-feed.ts';
-import { PeerInbox } from './peer-inbox.ts';
-import {
-	type PreferenceApi,
-	register_preferences,
-} from './preferences.ts';
+import { register_messaging } from './messaging.ts';
+import { register_preferences } from './preferences.ts';
 import { Team } from './team.ts';
-import { bindings, tool_names } from './tools.ts';
+import { tool_names } from './tools.ts';
 
-export function agent_argument(args: string) {
-	const name = args.trim();
-
-	if (/\s/.test(name)) throw new Error('Usage: /agents [name]');
-
-	return name || undefined;
+function workspace_manager(
+	value: unknown,
+): value is WorkspaceManager {
+	return (
+		!!value &&
+		typeof value === 'object' &&
+		'providers' in value &&
+		typeof value.providers === 'function' &&
+		'text' in value &&
+		typeof value.text === 'function' &&
+		'open' in value &&
+		typeof value.open === 'function'
+	);
 }
 
-export const agents_command: ExtensionSlashCommand = {
-	name: 'agents',
-	description: 'Browse agents, or open one by name',
-	get_argument_completions(prefix, context) {
-		const query = prefix.toLowerCase();
-
-		return (context?.agent_rows() ?? [])
-			.filter(
-				({ name }) =>
-					name !== prefix && name.toLowerCase().startsWith(query),
-			)
-			.map(({ name, status, detail }) => ({
-				id: name,
-				label: name,
-				description: detail ? `${status} · ${detail}` : status,
-			}));
-	},
-	run(args, ctx) {
-		const name = agent_argument(args);
-		ctx.after_command(() => ctx.ui.open_agents(name));
-	},
-};
-
-export default function register(
-	api: Pick<
-		HarnessApi,
-		'register_command' | 'on' | 'events' | 'provided'
-	> &
-		PreferenceApi & {
-			provide(
-				key: 'agents',
-				create: ExtensionProvisions['agents'],
-			): void;
-			helpers: Pick<HarnessApi['helpers'], 'redact'>;
-			ui(signal: AbortSignal): Pick<ExtensionContext['ui'], 'select'>;
-		},
-) {
-	const roots = new Map<ExtensionAgentHost, Team>();
-	let inbox: PeerInbox | undefined;
+export default function register(api: HarnessApi) {
+	const roots = new Map<ConversationScope, Team>();
 	const lifetime = new AbortController();
+	const preferences = register_preferences(api);
 	let session: AbortSignal | undefined;
+	let active: Team | undefined;
+
+	function current() {
+		if (lifetime.signal.aborted) return;
+		const scope = api.conversations();
+		if (!scope) return;
+		active = roots.get(scope) ?? create(scope);
+		return active;
+	}
+
+	function create(scope: ConversationScope) {
+		const team = new Team(scope, {
+			preferences,
+			checkout: (scope) => checkout(scope, api.helpers),
+			workspace: () =>
+				api.provided('workspace').find(workspace_manager),
+			invalidate: () => {
+				if (lifetime.signal.aborted || !scope.current()) return;
+				api.invalidate();
+				refresh_picker();
+			},
+			async prompt(branch, closed) {
+				const signal = AbortSignal.any([
+					closed,
+					lifetime.signal,
+					...(session ? [session] : []),
+				]);
+				if (signal.aborted || !scope.current()) return false;
+				const merge = await ask_merge(api.ui(signal), branch);
+				return merge && !signal.aborted;
+			},
+		});
+		roots.set(scope, team);
+		team.on_dispose = () => roots.delete(scope);
+		team.activity = (ref) => {
+			const owner = session;
+			const run = randomUUID();
+			let started = false;
+			return (state) => {
+				if (
+					!owner ||
+					owner.aborted ||
+					lifetime.signal.aborted ||
+					!scope.current()
+				)
+					return;
+				if (state === 'started') started = true;
+				if (started)
+					api.events.emit('agents:activity', { ref, run, state });
+			};
+		};
+		team.delegate = (agent, to) => {
+			const inbox = peers();
+			if (!inbox || !scope.current())
+				throw new Error('No active session for peer messaging.');
+			return inbox.delegate(agent, to);
+		};
+		return team;
+	}
 
 	api.on('session_start', ({ signal }) => {
 		session = signal;
 	});
-
-	function current() {
-		for (const [host, team] of roots)
-			if (host.current?.()) return team;
-	}
-
-	api.on('dispose', () => {
+	api.on('session_end', () => {
+		active?.detach();
+		active = undefined;
+		session = undefined;
+	});
+	api.on('user_sent', () => current()?.user_sent());
+	api.on('dispose', async () => {
 		lifetime.abort();
-		roots.clear();
+		active = undefined;
+		await Promise.all(
+			Array.from(roots.values(), (team) => team.dispose()),
+		);
 	});
 
+	const peers = register_messaging(api, current);
+	api.register_tool_source(tool_names, () =>
+		lifetime.signal.aborted
+			? []
+			: [...(current()?.tools() ?? []), ...(peers()?.tools() ?? [])],
+	);
 	api.register_command({
 		name: 'agent-tree',
 		description: 'Follow this team’s agents, workers and their tasks',
@@ -91,63 +127,6 @@ export default function register(
 			);
 		},
 	});
-
-	api.register_command(agents_command);
-	api.provide('agents', (support) => ({
-		tool_names,
-		bindings,
-		create(host) {
-			const team = new Team(host, support, {
-				preferences,
-				async prompt(branch, closed) {
-					const signal = AbortSignal.any([
-						closed,
-						lifetime.signal,
-						...(session ? [session] : []),
-					]);
-					if (signal.aborted || host.current?.() === false)
-						return false;
-
-					const merge = await ask_merge(api.ui(signal), branch);
-					return merge && !signal.aborted;
-				},
-			});
-			roots.set(host, team);
-			team.on_dispose = () => roots.delete(host);
-			team.activity = (ref) => {
-				const active = session;
-				const run = randomUUID();
-				let started = false;
-
-				return (state) => {
-					if (
-						!active ||
-						active.aborted ||
-						lifetime.signal.aborted ||
-						!host.current?.()
-					)
-						return;
-					if (state === 'started') started = true;
-					if (started)
-						api.events.emit('agents:activity', { ref, run, state });
-				};
-			};
-			team.delegate = (agent, to) => {
-				if (!inbox || !host.current?.())
-					throw new Error('No active session for peer messaging.');
-
-				return inbox.delegate(agent, to);
-			};
-
-			return team;
-		},
-		peers(host) {
-			inbox = new PeerInbox(host, support, () =>
-				api.provided('agents.peer-format'),
-			);
-			return inbox;
-		},
-	}));
-	// The host migrates saved choices only for a registered provider.
-	const preferences = register_preferences(api);
+	const refresh_picker = register_agent_ui(api, current);
+	return current;
 }

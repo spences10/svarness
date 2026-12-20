@@ -4,8 +4,9 @@ import { readdir, unlink } from 'node:fs/promises';
 import { request, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
-import type { ExtensionJson, ExtensionPeerHost } from 'svarness';
+import type { ExtensionJson } from 'svarness';
 import * as v from 'valibot';
+import type { ExtensionPeerHost } from './peer-host.ts';
 
 export const peer_id = v.pipe(v.string(), v.uuid());
 

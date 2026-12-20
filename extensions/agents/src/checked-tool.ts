@@ -28,6 +28,7 @@ export function checked_tool<
 ): ExtraTool {
 	return {
 		name,
+		inherit: false,
 		description,
 		parameters: {
 			type: 'object',

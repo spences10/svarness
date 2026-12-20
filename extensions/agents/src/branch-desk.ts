@@ -1,18 +1,14 @@
-import type {
-	ExtensionAgent as Agent,
-	BranchLanding,
-	BranchOutcome,
-	BranchPort,
-	MergeQuestion,
-} from 'svarness';
+import type { Agent, BranchLanding, MergeQuestion } from './agent.ts';
 import { branch_outcome_text } from './branch-review.ts';
 import { error_text } from './checked-tool.ts';
+import type { BranchOutcome, BranchPort } from './checkout.ts';
 
 export class BranchDesk {
 	readonly #in_flight = new Set<Promise<BranchOutcome>>();
 	readonly #port?: BranchPort;
 	readonly #tell: (text: string) => void;
 	readonly #open: () => boolean;
+	readonly #invalidate?: () => void;
 	readonly #ask?: (branch: MergeQuestion) => Promise<boolean>;
 
 	constructor(
@@ -20,11 +16,13 @@ export class BranchDesk {
 		tell: (text: string) => void,
 		open: () => boolean,
 		ask?: (branch: MergeQuestion) => Promise<boolean>,
+		invalidate?: () => void,
 	) {
 		this.#port = port;
 		this.#tell = tell;
 		this.#open = open;
 		this.#ask = ask;
+		this.#invalidate = invalidate;
 	}
 
 	// Keep the parent checkout alive for Git operations, not pending UI prompts.
@@ -61,6 +59,7 @@ export class BranchDesk {
 			return;
 
 		agent.branch_state = { phase: 'publishing' };
+		this.#invalidate?.();
 		const published = await this.#run(port.publish(result));
 
 		if (published.ok)
@@ -70,6 +69,7 @@ export class BranchDesk {
 			return this.#landed(agent, 'kept');
 
 		agent.branch_state = { phase: 'asking' };
+		this.#invalidate?.();
 		let merge: boolean;
 
 		try {
@@ -86,6 +86,7 @@ export class BranchDesk {
 		if (!merge || !this.#open()) return this.#landed(agent, 'kept');
 
 		agent.branch_state = { phase: 'merging' };
+		this.#invalidate?.();
 		const merged = await this.#run(port.merge(result));
 
 		if (merged.ok) this.#landed(agent, 'merged', merged.text);
@@ -98,6 +99,7 @@ export class BranchDesk {
 		if (!result) return;
 		agent.branch_state = { phase: landing };
 		agent.landed = detail;
+		this.#invalidate?.();
 
 		if (this.#open())
 			this.#tell(

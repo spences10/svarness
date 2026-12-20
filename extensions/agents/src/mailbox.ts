@@ -1,8 +1,8 @@
 import type {
+	ConversationScope,
 	Mail,
 	MailKind,
 	MailOutcome,
-	ExtensionAgentHost,
 } from 'svarness';
 
 export function notify_coordinator(
@@ -18,11 +18,11 @@ export function notify_coordinator(
 export class Mailbox {
 	messages: Mail[];
 	#next = 1;
-	#history?: ExtensionAgentHost['mail_history'];
+	#history?: ConversationScope['mail_history'];
 
-	constructor(history?: ExtensionAgentHost['mail_history']) {
+	constructor(history?: ConversationScope['mail_history']) {
 		this.#history = history;
-		this.messages = history?.load() ?? [];
+		this.messages = history?.load({ include_legacy: true }) ?? [];
 
 		for (const mail of this.messages) {
 			this.#next = Math.max(this.#next, Number(mail.id.slice(1)) + 1);

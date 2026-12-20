@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import type { ExtensionPeerHost, PeerLetter } from 'svarness';
+import type { PeerLetter } from 'svarness';
 import * as v from 'valibot';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { open_peer_channel } from './peer-channel.ts';
+import type { ExtensionPeerHost } from './peer-host.ts';
 import { PeerInbox } from './peer-inbox.ts';
 import { peer_id, peer_sockets } from './peer-sockets.ts';
 
