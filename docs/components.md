@@ -66,7 +66,7 @@ Command results can use the same public block directives as replies. A
 [notice](../packages/presentation/src/notice.ts) can mix text lines
 with blocks containing `directive`, `args` and an optional `body`
 (literal text or a list of strings).
-[The renderer](../packages/ui/src/notice-node.ts) does not parse names
+[The renderer](../packages/ui/src/notice/node.ts) does not parse names
 or command output as Markdown. See
 [`/usage`](../packages/app/src/usage-text.ts) for charts, progress
 bars and expandable details.

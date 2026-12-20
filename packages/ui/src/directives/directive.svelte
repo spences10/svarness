@@ -13,7 +13,7 @@
 	import type { Component } from 'svelte';
 	import { Callout, Chart, Progress, Tree } from '../blocks.ts';
 	import ChangeView from '../change-view.svelte';
-	import CheckView from '../check-view.svelte';
+	import CheckView from '../check/view.svelte';
 	import ClickRow from '../click-row.svelte';
 	import CommandView from '../commands/view.svelte';
 	import Markdown from '../markdown.svelte';

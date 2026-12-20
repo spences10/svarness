@@ -13,7 +13,7 @@ import { consume_stream } from './protocol.ts';
 import {
 	failed_request,
 	finished_request,
-} from './request-events.ts';
+} from './request/events.ts';
 import {
 	clean_suggestion,
 	max_suggestion_tokens,

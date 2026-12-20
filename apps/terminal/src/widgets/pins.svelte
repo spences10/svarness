@@ -2,16 +2,16 @@
 	import type { AppServices } from '@svarness/app/services';
 	import { pin_column_width } from '@svarness/app/widgets/pins';
 	import type { Widget } from '@svarness/core';
-	import { get_primitives } from '@svarness/ui';
 	import type { Theme } from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
 	import type { Snippet } from 'svelte';
 	import {
 		reserve_pin_space,
 		use_dimensions,
 	} from '../dimensions.ts';
 	import PinnedTrace from '../trace/pinned.svelte';
-	import PinnedColumn from './pinned-column.svelte';
-	import PinnedStrip from './pinned-strip.svelte';
+	import PinnedColumn from './pinned/column.svelte';
+	import PinnedStrip from './pinned/strip.svelte';
 
 	let {
 		children,

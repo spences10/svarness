@@ -1,6 +1,5 @@
-import { notice_text } from '@svarness/presentation';
 import { Questions } from '@svarness/app/questions';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
 import type { HookedCall } from '@svarness/domain';
 import { create_workspace_tools } from '@svarness/local';
@@ -9,6 +8,7 @@ import {
 	open_trust_store,
 	run_call,
 } from '@svarness/model';
+import { notice_text } from '@svarness/presentation';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { existsSync, readFileSync, utimesSync } from 'node:fs';
@@ -522,6 +522,7 @@ test('the published declarations only refer to types shipped beside them', () =>
 		import.meta.resolve('@svarness/domain/harness-api'),
 	);
 
+	const root = new URL('../', entry).href;
 	const files = new Set([entry.href]);
 
 	for (const file of files) {
@@ -533,14 +534,14 @@ test('the published declarations only refer to types shipped beside them', () =>
 		for (const [, path] of source.matchAll(
 			/^(?:import|export) [^;]*?\bfrom ['"]([^'"]+)['"]/gm,
 		)) {
-			expect(path).toMatch(/^\.\/[\w-]+\.js$/);
-			files.add(new URL(path.replace(/\.js$/, '.ts'), entry).href);
+			expect(path).toMatch(/^\.{1,2}\/[\w./-]+\.js$/);
+			const dependency = new URL(path.replace(/\.js$/, '.ts'), file);
+			expect(dependency.href.startsWith(root)).toBe(true);
+			files.add(dependency.href);
 		}
 	}
 
-	expect(files).toContain(
-		new URL('./extension-workspace.ts', entry).href,
-	);
+	expect(files).toContain(new URL('./workspace.ts', entry).href);
 });
 
 test('an edited file loads as edited the next time, in the same process (/reload)', async () => {

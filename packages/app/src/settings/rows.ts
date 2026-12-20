@@ -1,7 +1,7 @@
 import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import { path_language, type Segment } from '@svarness/presentation';
-import type { ExtensionRow } from './extension-choices.svelte.ts';
-import type { SettingsGroup } from './extension-settings.svelte.ts';
+import type { ExtensionRow } from './extension/choices.svelte.ts';
+import type { SettingsGroup } from './extension/settings.svelte.ts';
 import {
 	extensions_section,
 	section_of,

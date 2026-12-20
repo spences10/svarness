@@ -1,7 +1,7 @@
 import type { WidgetSource, WidgetValue } from '@svarness/domain';
 import { basename, dirname } from 'node:path';
-import { resolve_path } from './file-checks.ts';
-import { read_git_status } from './git-status.ts';
+import { resolve_path } from './file/checks.ts';
+import { read_git_status } from './git/status.ts';
 import { debounced, watch_loader, watch_path } from './watch.ts';
 
 export type LocalSourceOptions = {

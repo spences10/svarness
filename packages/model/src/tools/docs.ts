@@ -1,7 +1,7 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
 import { parse_doc } from '@svarness/rules';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { define_tool } from './definition.ts';
 import { invalid_args, tool_result } from './result.ts';
 
@@ -16,23 +16,23 @@ const extension_reference = {
 
 function extension_declarations() {
 	const here = import.meta.dirname;
-	const source = join(here, '../../../domain/src');
-
 	const built = existsSync(join(here, 'extension.d.ts'));
-	const files = new Set(['harness-api']);
+	const root = built ? here : join(here, '../../../domain/src');
+	const suffix = built ? '.d.ts' : '.ts';
+
+	const files = new Set([
+		join(root, 'harness-api', 'index' + suffix),
+	]);
+
 	const declarations: string[] = [];
 
-	for (const name of files) {
-		const file = built
-			? join(here, name + '.d.ts')
-			: join(source, name + '.ts');
-
+	for (const file of files) {
 		const code = readFileSync(file, 'utf8').trimEnd();
 
 		for (const [, dependency] of code.matchAll(
-			/from ['"]\.\/([\w-]+)\.js['"]/g,
+			/from ['"](\.{1,2}\/[\w./-]+)\.js['"]/g,
 		))
-			files.add(dependency);
+			files.add(join(dirname(file), dependency + suffix));
 
 		declarations.push('```ts\n' + code + '\n```');
 	}

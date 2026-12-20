@@ -182,18 +182,18 @@ execFileSync(
 		'nodenext',
 		'--outDir',
 		dist,
-		join(here, '../../packages/domain/src/harness-api.ts'),
+		join(here, '../../packages/domain/src/harness-api/index.ts'),
 	],
 	{ stdio: 'inherit' },
 );
 
 await writeFile(
 	join(dist, 'extension.d.ts'),
-	"export type * from './harness-api.js';\nexport type { Evaluation, SavedCase } from './eval.js';\n",
+	"export type * from './harness-api/index.js';\nexport type { Evaluation, SavedCase } from './eval.js';\n",
 );
 
 await copyFile(
-	join(here, '../../packages/eval/src/library-api.ts'),
+	join(here, '../../packages/eval/src/library/api.ts'),
 	join(dist, 'eval.d.ts'),
 );
 

@@ -12,8 +12,8 @@ import { ExtensionRedactions } from './credentials.ts';
 import {
 	duplicate_command,
 	registered_command,
-} from './registered-command.ts';
-import { RegisteredTools } from './registered-tools.ts';
+} from './registered/command.ts';
+import { RegisteredTools } from './registered/tools.ts';
 
 type Handlers = {
 	[E in keyof ExtensionEvents]: ExtensionEvents[E][];

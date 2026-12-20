@@ -1,4 +1,4 @@
-import { folder_package } from '@svarness/app/extensions/package-store';
+import { folder_package } from '@svarness/app/extensions/package/store';
 import { error_text } from '@svarness/core';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

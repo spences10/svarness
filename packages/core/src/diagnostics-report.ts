@@ -1,4 +1,4 @@
-import { change_report } from './change-report.ts';
+import { change_report } from './change/report.ts';
 import { transcript_lines } from './markers.ts';
 
 const title = 'Language server diagnostics for the changed files';

@@ -6,8 +6,8 @@ import {
 	package_records,
 	personal_home,
 	project_home,
-} from '@svarness/app/extensions/package-store';
-import { command_output } from '@svarness/app/extensions/registered-command';
+} from '@svarness/app/extensions/package/store';
+import { command_output } from '@svarness/app/extensions/registered/command';
 import {
 	extension_audio,
 	extension_session,
@@ -15,7 +15,7 @@ import {
 } from '@svarness/app/extensions/session';
 import type { LiveContext } from '@svarness/app/extensions/types';
 import type { Questions } from '@svarness/app/questions';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import type {
 	CommandReport,
 	ExtensionResult,

@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import type { AgentContext } from './agent-context.ts';
+import type { AgentContext } from './agent/context.ts';
 import { workspace_context } from './workspace-context.ts';
 
 const source: AgentContext = {

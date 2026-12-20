@@ -1,8 +1,8 @@
-export { request_totals } from './reply-telemetry.ts';
+export { request_totals } from './reply/telemetry.ts';
 
-export type { ChangeReporter } from './turn-checks.ts';
+export type { ChangeReporter } from './turn/checks.ts';
 
-export { change_report, report_container } from './change-report.ts';
+export { change_report, report_container } from './change/report.ts';
 
 export {
 	command_failed,
@@ -43,11 +43,11 @@ export {
 	widget_label,
 } from './transcript.ts';
 
-export { run_change, type RevertSummary } from './change-run.ts';
+export { run_change, type RevertSummary } from './change/run.ts';
 
 export { build_turns, user_turn_index } from './turns.ts';
 
-export { export_turn, turn_data } from './turn-export.ts';
+export { export_turn, turn_data } from './turn/export.ts';
 
 export type { SideRequests } from './side-requests.ts';
 

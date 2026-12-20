@@ -13,7 +13,7 @@
 		type Renderable,
 	} from 'opentui-svelte/core';
 	import { flushSync } from 'svelte';
-	import type { ViewItem } from '../extensions/view-frame.ts';
+	import type { ViewItem } from '../extensions/view/frame.ts';
 	import ComposerField from './composer-field.svelte';
 	import ViewTree from './view-tree.svelte';
 

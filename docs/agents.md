@@ -112,7 +112,7 @@ interrupted dispatch with an unknown outcome is not replayed. Separate
 database files and in-memory sessions do not share room storage.
 
 The
-[Collaboration store](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/store.ts)
+[Collaboration store](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/store/index.ts)
 imports saved rooms using the
 [history import](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/handoff.ts).
 Back up the collaboration directory under the configuration folder
@@ -141,7 +141,7 @@ with the session database.
   - `here` (default): this checkout.
   - `worktree`: a git worktree of its own on branch `agents/<name>`,
     opened with this checkout's shell settings
-    ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
+    ([packages/local/src/workspace/ports.ts](../packages/local/src/workspace/ports.ts)).
   - a sandbox provider id, e.g. `daytona`: its tools run in a sandbox
     at that provider ([sandboxes](sandboxes.md)). Only providers that
     are ready (a key, allowed in Sandbox providers, able to keep the
@@ -226,7 +226,7 @@ its branch `agents/<name>`:
    `gh` is missing, not signed in or the remote is not GitHub),
    nothing is pushed and you are asked once whether to merge it, with
    its diffstat, labelled with the agent. The
-   [merge prompt](https://github.com/spences10/svarness/blob/main/extensions/agents/src/branch-review.ts)
+   [merge prompt](https://github.com/spences10/svarness/blob/main/extensions/agents/src/branch/review.ts)
    waits its turn if another question is open. The choices are Merge,
    which merges into the checkout’s current branch, and Not now, which
    leaves the branch as it is; ↑ and ↓ choose, Enter answers, and Esc
@@ -247,7 +247,7 @@ ancestor with your checkout.
 - Commits svarness makes for you, the merge commit and what an agent
   leaves uncommitted in its worktree, are by your
   `git config user.name` and `user.email`
-  ([packages/local/src/git-identity.ts](../packages/local/src/git-identity.ts)).
+  ([packages/local/src/git/identity.ts](../packages/local/src/git/identity.ts)).
   Only a part you have not set becomes `svarness` or
   `svarness@localhost`, and the result says so.
 - Once the branch has landed the coordinator gets a `result` message

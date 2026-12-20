@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import * as v from 'valibot';
 import { private_file } from './credentials.ts';
 import { form_helpers } from './forms.ts';
-import { declare_private_redactions } from './private-redactions.ts';
+import { declare_private_redactions } from './private/redactions.ts';
 import { workspace } from './workspace.ts';
 
 export function extension_helpers(

@@ -1,4 +1,4 @@
-import type { CommandRun } from './command-contracts.ts';
+import type { CommandRun } from './command/contracts.ts';
 import type {
 	ChatMessage,
 	DeliverySource,

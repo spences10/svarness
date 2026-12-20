@@ -7,7 +7,7 @@ import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import TestHost from '../directives/test-host.svelte';
 import { retry_frame_waits } from '../test/frames.ts';
-import PinnedColumn from '../widgets/pinned-column.svelte';
+import PinnedColumn from '../widgets/pinned/column.svelte';
 
 const theme = themes[0];
 const rgb = (hex: string) => RGBA.fromHex(hex).toInts();

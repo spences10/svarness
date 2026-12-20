@@ -7,7 +7,7 @@ import {
 	svarness_skills,
 	workflow_preference_hint,
 	type AgentContext,
-} from '../context/agent-context.ts';
+} from '../context/agent/context.ts';
 import { default_role, read_role } from '../role-file.ts';
 import { docs_tool_name } from '../tools/docs.ts';
 import { recall_tool_name } from '../tools/recall.ts';

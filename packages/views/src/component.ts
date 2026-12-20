@@ -1,7 +1,7 @@
 import type { AST } from 'svelte/compiler';
 import { span, view_shape } from './plan.ts';
 import type { ViewShape } from './runtime.ts';
-import { parse_checked } from './validate.ts';
+import { parse_checked } from './validate/index.ts';
 
 const cut_note = '\n<Cut cut={__plan.cut} />\n';
 

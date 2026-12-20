@@ -12,18 +12,18 @@ import {
 	type ModelCatalog,
 } from '../models/catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
-import { on_off } from './options.ts';
 import { approval_fields } from './approval-fields.ts';
 import { compaction_fields } from './compaction-fields.ts';
 import { context_windows } from './context-window.ts';
 import { display_fields, theme_field } from './display-fields.ts';
-import { ExtensionSettings } from './extension-settings.svelte.ts';
+import { ExtensionSettings } from './extension/settings.svelte.ts';
 import { image_fields } from './image-fields.ts';
 import {
 	default_retention_days,
 	default_retention_events,
 	observability_fields,
 } from './observability-fields.ts';
+import { on_off } from './options.ts';
 import { queue_fields } from './queue-fields.ts';
 import { request_fields } from './request-fields.ts';
 import {

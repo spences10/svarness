@@ -1,5 +1,5 @@
 import { ToolFailure } from '@svarness/core';
-import { missing_error } from './file-checks.ts';
+import { missing_error } from './file/checks.ts';
 
 export const coded = (code: string) =>
 	Object.assign(new Error(code), { code });

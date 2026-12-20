@@ -1,7 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import { view_is_cut } from './cut.ts';
 import { max_items } from './runtime.ts';
-import { validate_template } from './validate.ts';
+import { validate_template } from './validate/index.ts';
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
 

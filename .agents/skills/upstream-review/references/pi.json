@@ -59,8 +59,8 @@
 			],
 			"local": [
 				"packages/model/src/context/instruction-files.ts",
-				"packages/model/src/context/agent-skills.ts",
-				"packages/model/src/context/agent-context.ts",
+				"packages/model/src/context/agent/skills.ts",
+				"packages/model/src/context/agent/context.ts",
 				"packages/model/src/context/box-context.ts"
 			],
 			"check": "Check parent order, symlinks, worktrees, ignore rules, hidden skills and sandbox paths. Svarness reads .agents and uses its Project context setting."

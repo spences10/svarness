@@ -84,6 +84,6 @@ Project trust does not control these:
   `decide_trust` in
   [packages/model/src/trust.ts](../packages/model/src/trust.ts).
 - The eval cases' check:
-  [packages/eval/src/eval-trust.ts](../packages/eval/src/eval-trust.ts).
+  [packages/eval/src/eval/trust.ts](../packages/eval/src/eval/trust.ts).
 - What a trusted project file may add:
   [extension loading](../apps/terminal/src/extensions/user/index.ts).

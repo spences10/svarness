@@ -1,7 +1,7 @@
 import { parse_launch } from '@svarness/app/args';
 import { run_package_command } from '@svarness/app/extensions/packages';
 import { Questions } from '@svarness/app/questions';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
 import { default_auth_path, open_trust_store } from '@svarness/model';
 import { notice_text } from '@svarness/presentation';

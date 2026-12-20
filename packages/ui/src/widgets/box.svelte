@@ -16,7 +16,7 @@
 		widget_tone,
 		type CodeColors,
 	} from '@svarness/presentation';
-	import CheckOutput from '../check-output.svelte';
+	import CheckOutput from '../check/output.svelte';
 	import CodeText from '../code-text.svelte';
 	import { directive_data } from '../directives/data.ts';
 	import { bordered_frame, get_primitives } from '../primitives.ts';

@@ -85,7 +85,7 @@ delivery receipts. The offline demo does not connect to peers.
   unstaged changes `±`, staged changes `●`, untracked files `?` and
   commits ahead `↑` or behind `↓` the local upstream reference. Zero
   counts are hidden.
-  [Git status and diff](../packages/local/src/git-status.ts) refresh
+  [Git status and diff](../packages/local/src/git/status.ts) refresh
   locally without fetching. The diff compares tracked files to `HEAD`,
   including staged changes. An agent with its own checkout shows only
   its branch. Style or hide each label in

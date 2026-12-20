@@ -4,7 +4,7 @@ import {
 	provider_options,
 } from '../models/choices.ts';
 import type { ModelServices } from '../services.ts';
-import { pick_titles } from './pick-titles.ts';
+import { pick_titles } from './titles.ts';
 
 export type SettingsPick = {
 	kind: 'model' | 'provider';

@@ -12,7 +12,7 @@ that lays `data` out. The view shows in the reply where the call was
 made. The "Model-written view" step of `svarness --demo` builds one.
 
 Template rules
-([packages/views/src/validate.ts](../packages/views/src/validate.ts)):
+([packages/views/src/validate/index.ts](../packages/views/src/validate/index.ts)):
 
 - Components: `Box`, `Text`, `Span`, `Link`, `Callout`, `Chart`,
   `Tree`, `Progress`, each with a fixed prop list.

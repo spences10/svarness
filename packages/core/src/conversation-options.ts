@@ -11,7 +11,7 @@ import type {
 	WidgetSource,
 	WorkspaceWriter,
 } from '@svarness/domain';
-import type { ChangeReporter } from './turn-checks.ts';
+import type { ChangeReporter } from './turn/checks.ts';
 
 export type ConversationOptions = {
 	model: ChatModel;

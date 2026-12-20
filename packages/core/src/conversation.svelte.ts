@@ -13,7 +13,7 @@ import type {
 	WidgetSource,
 } from '@svarness/domain';
 import { last_request } from '@svarness/rules';
-import { revert_all, type RevertSummary } from './change-run.ts';
+import { revert_all, type RevertSummary } from './change/run.ts';
 import {
 	apply_compaction,
 	model_message,
@@ -25,7 +25,7 @@ import {
 import { ComposerShell } from './composer-shell.svelte.ts';
 import type { ConversationOptions } from './conversation-options.ts';
 import { MessageQueue } from './queue.svelte.ts';
-import { reply_ports } from './reply-ports.ts';
+import { reply_ports } from './reply/ports.ts';
 import { SideRequests } from './side-requests.ts';
 import {
 	empty_reply,
@@ -34,10 +34,10 @@ import {
 } from './steering.ts';
 import { Suggestion } from './suggest.svelte.ts';
 import { end_thinking } from './thinking-time.ts';
-import { restore_transcript } from './transcript.ts';
-import { append_report, applied_paths } from './turn-checks.ts';
 import { error_text } from './tool-failure.ts';
-import { report_revert } from './turn-outcomes.ts';
+import { restore_transcript } from './transcript.ts';
+import { append_report, applied_paths } from './turn/checks.ts';
+import { report_revert } from './turn/outcomes.ts';
 import { build_turns } from './turns.ts';
 import {
 	add_reply_widget,

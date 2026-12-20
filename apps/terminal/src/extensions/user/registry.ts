@@ -12,7 +12,7 @@ import {
 	type ToolHookContext,
 } from '@svarness/app/extensions/tool-hooks';
 import type { LiveContext } from '@svarness/app/extensions/types';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { open_url } from '@svarness/app/system';
 import type {
 	ExtensionContext,

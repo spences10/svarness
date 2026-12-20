@@ -5,7 +5,7 @@ import {
 	max_pad,
 	view_components,
 	view_methods,
-} from './validate.ts';
+} from './validate/index.ts';
 
 const props = Object.entries(view_components)
 	.map(([name, spec]) => `${name}(${spec.props.join(', ')})`)

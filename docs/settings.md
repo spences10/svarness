@@ -42,7 +42,7 @@ This runs the same save as [`/model default`](providers.md) in
 [session-model.svelte.ts](../packages/app/src/settings/session-model.svelte.ts).
 Personal role and Codex speed are shared across sessions and projects.
 Codex speed saves immediately. Fast
-[requests priority processing](../packages/model/src/request-options.ts)
+[requests priority processing](../packages/model/src/request/options.ts)
 for all `openai-codex` requests, including agent replies, suggestions,
 session names and summaries.
 [Fast uses more of your allowance](https://developers.openai.com/codex/speed)
@@ -136,7 +136,7 @@ Request timeout, Request retries, Max reply length and HTTP proxy
 apply to every model request: replies, agents' replies, suggestions,
 names and compaction summaries. A side request keeps its own short
 reply length
-([request-options.ts](../packages/model/src/request-options.ts)).
+([request/options.ts](../packages/model/src/request/options.ts)).
 
 The tab title is `<glyph> <session name> - <project>`. The glyph is
 the spinner while the model or a command runs, `◉` while an `ask_user`
@@ -189,7 +189,7 @@ startup, including the extension's commands and tools. `/extensions`
 shows both the current and pending states.
 
 Source:
-[switches](../packages/app/src/settings/extension-settings.svelte.ts),
+[switches](../packages/app/src/settings/extension/settings.svelte.ts),
 [rows](../packages/app/src/settings/rows.ts) and
 [startup](../apps/terminal/src/extensions/index.ts).
 

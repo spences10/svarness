@@ -249,7 +249,7 @@ No limit for days skips the age step. The defaults are
 passes the settings to `open_observability` through
 [open-stores.ts](../packages/app/src/open-stores.ts).
 [Terminal startup](../apps/terminal/src/open-app.ts) calls
-`prune_events`. [Eval runs](../packages/eval/src/eval-command.ts)
+`prune_events`. [Eval runs](../packages/eval/src/eval/command.ts)
 write events without pruning the log.
 
 ## Eval runs

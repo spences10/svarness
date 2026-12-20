@@ -1,6 +1,6 @@
 import { commands } from '@svarness/app/commands/commands';
 import { Questions } from '@svarness/app/questions';
-import { ExtensionSettings } from '@svarness/app/settings/extension-settings.svelte';
+import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { expect, test } from 'vite-plus/test';
 import { UserSlot } from './index.ts';
 

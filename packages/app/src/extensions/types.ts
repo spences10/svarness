@@ -1,6 +1,6 @@
 import type { Theme } from '@svarness/presentation';
 import type { Questions } from '../questions.ts';
-import type { ExtensionSettings } from '../settings/extension-settings.svelte.ts';
+import type { ExtensionSettings } from '../settings/extension/settings.svelte.ts';
 import type { ProjectTrust } from '../trust.ts';
 
 export type LiveContext = {

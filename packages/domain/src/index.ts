@@ -1,8 +1,8 @@
 export * from './agents.ts';
 
-export * from './command-contracts.ts';
+export * from './command/contracts.ts';
 
-export * from './command-report.ts';
+export * from './command/report.ts';
 
 export * from './compaction.ts';
 
