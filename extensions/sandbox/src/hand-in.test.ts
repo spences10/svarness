@@ -1,4 +1,3 @@
-import type { Sandbox } from 'svarness';
 import { execFileSync } from 'node:child_process';
 import {
 	link,
@@ -14,18 +13,25 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import type { Sandbox } from 'svarness';
 import {
 	afterAll,
 	beforeAll,
 	describe,
 	expect,
 	test,
+	vi,
 } from 'vite-plus/test';
-import { commit_index, run_git } from './git.ts';
+import { commit_index } from './git.ts';
 import { hand_back, return_changes } from './hand-back.ts';
 import { hand_in, type HandIn } from './hand-in.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
-import { git_helpers, init_repo, put } from './testing/repo.ts';
+import {
+	git_helpers,
+	init_repo,
+	put,
+	run_git,
+} from './testing/repo.ts';
 import { write_sandbox_file } from './transfer.ts';
 
 const env_text = 'KEY=in-the-repository\n';
@@ -253,7 +259,7 @@ describe('hand-back', () => {
 
 		await expect(
 			commit_index(
-				repo,
+				{ cwd: repo, process_env: git_helpers.process_env },
 				before.head.trim(),
 				'bad patch',
 				[],
@@ -319,8 +325,22 @@ describe('hand-back', () => {
 
 		expect(result.exit_code).toBe(0);
 
-		const back = await hand_back(input);
+		const other = await checkout();
+		const other_before = await user_state(other);
+		const dir = join(other, '.git');
+		vi.stubEnv('GIT_DIR', dir);
+		vi.stubEnv('GIT_COMMON_DIR', dir);
+		vi.stubEnv('GIT_WORK_TREE', other);
+		vi.stubEnv('GIT_INDEX_FILE', join(dir, 'index'));
 
+		const back = await hand_back(input).finally(() =>
+			vi.unstubAllEnvs(),
+		);
+
+		expect(await user_state(other)).toEqual(other_before);
+		expect(
+			await run_git(other, ['branch', '--list', 'agents/*']),
+		).toBe('');
 		expect(back.branch).toBe('agents/alpha');
 		expect(back.changed).toBe(true);
 		expect(

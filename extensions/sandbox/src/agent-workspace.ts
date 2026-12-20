@@ -6,7 +6,7 @@ import type {
 	SandboxWorkspace,
 } from 'svarness';
 import { error_text, run_script, script_command } from './files.ts';
-import type { GitHelpers } from './git.ts';
+import type { Checkout, GitHelpers } from './git.ts';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand-back.ts';
 import { baseline_ref, hand_in, type HandIn } from './hand-in.ts';
@@ -41,9 +41,9 @@ const base_ref = (name: string) => `refs/svarness/sandboxes/${name}`;
 const returned_ref = (name: string) =>
 	`refs/svarness/returned/${name}`;
 
-async function repository(cwd: string) {
+async function repository(cwd: string, helpers: GitHelpers) {
 	try {
-		return await repository_top(cwd);
+		return await repository_top(cwd, helpers);
 	} catch {
 		throw new Error(
 			'A sandbox needs a git repository, and this folder is not in one.',
@@ -52,7 +52,7 @@ async function repository(cwd: string) {
 }
 
 async function settle(
-	top: string,
+	top: Checkout,
 	name: string,
 	base: string,
 	returned: HandBack & { delete_error?: string },
@@ -94,7 +94,7 @@ export async function open_sandbox_workspace(
 	helpers: GitHelpers,
 	options: SandboxOpenOptions = {},
 ): Promise<SandboxWorkspace> {
-	const top = await repository(cwd);
+	const top = await repository(cwd, helpers);
 	const branch = `agents/${agent}`;
 	const name = sandbox_name(cwd, agent);
 
@@ -110,7 +110,7 @@ export async function open_sandbox_workspace(
 			`Sandbox ${name} of an earlier agent ${agent} is still at ${provider.id}. /sandbox clean brings its changes back and deletes it.`,
 		);
 	const sandbox = await provider.open(name);
-	const place = { repo: top, root: sandbox.root, user_folder };
+	const place = { repo: top.cwd, root: sandbox.root, user_folder };
 	let handed: HandIn;
 	let user: Awaited<ReturnType<typeof copy_user_context>>;
 
@@ -154,7 +154,7 @@ export async function open_sandbox_workspace(
 	const close = async () => {
 		const returned = await return_changes({
 			helpers,
-			repo: top,
+			repo: top.cwd,
 			sandbox,
 			hand_in: handed,
 			name: agent,
@@ -194,7 +194,7 @@ export async function recover_sandbox(
 	const { name, agent } = left;
 
 	try {
-		const top = await repository(cwd);
+		const top = await repository(cwd, helpers);
 
 		if (await ref_commit(top, returned_ref(name))) {
 			await provider.remove(name);
@@ -224,7 +224,7 @@ export async function recover_sandbox(
 
 		const returned = await return_changes({
 			helpers,
-			repo: top,
+			repo: top.cwd,
 			sandbox,
 			hand_in: { base, baseline: found.stdout.trim() },
 			name: agent,

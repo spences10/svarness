@@ -5,6 +5,7 @@ import {
 	repository_top,
 	run_git,
 	sandbox_git,
+	type Checkout,
 	type GitHelpers,
 } from './git.ts';
 import type { HandIn } from './hand-in.ts';
@@ -54,11 +55,11 @@ async function download_patch(
 }
 
 async function commit_patch(
-	top: string,
+	top: Checkout,
 	patch: Uint8Array,
 	{ helpers, hand_in, name, signal }: HandBackInput,
 ) {
-	const identity = await helpers.git_identity(top);
+	const identity = await helpers.git_identity(top.cwd);
 
 	return commit_index(
 		top,
@@ -93,7 +94,7 @@ export async function hand_back(
 	input: HandBackInput,
 ): Promise<HandBack> {
 	const { sandbox, hand_in, name, signal } = input;
-	const top = await repository_top(input.repo);
+	const top = await repository_top(input.repo, input.helpers);
 	const branch = `agents/${name}`;
 
 	await run_git(top, ['check-ref-format', '--branch', branch]);

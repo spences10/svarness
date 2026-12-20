@@ -1,32 +1,37 @@
 import { spawn } from 'node:child_process';
-import { mkdtempDisposable } from 'node:fs/promises';
+import { mkdtempDisposable, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { HarnessApi } from 'svarness';
 
 export type GitHelpers = Pick<
 	HarnessApi['helpers'],
-	'git_identity' | 'inside'
+	'git_identity' | 'inside' | 'process_env'
 >;
 
 export const sandbox_git =
 	'git -c commit.gpgsign=false -c core.hooksPath=/dev/null';
 
-type GitOptions = {
+export type Checkout = {
+	cwd: string;
+	process_env: GitHelpers['process_env'];
+};
+
+export type GitOptions = {
 	input?: Uint8Array | string;
 	env?: Record<string, string>;
 	signal?: AbortSignal;
 };
 
 export function run_git(
-	cwd: string,
+	{ cwd, process_env }: Checkout,
 	args: readonly string[],
 	options: GitOptions = {},
 ): Promise<string> {
 	return new Promise((resolve, reject) => {
 		const child = spawn('git', args, {
 			cwd,
-			env: { ...process.env, ...options.env },
+			env: process_env({ base: 'workspace', set: options.env }),
 			stdio: ['pipe', 'pipe', 'pipe'],
 			signal: options.signal,
 		});
@@ -50,7 +55,7 @@ export function run_git(
 	});
 }
 
-export function ref_commit(top: string, ref: string) {
+export function ref_commit(top: Checkout, ref: string) {
 	return run_git(top, [
 		'rev-parse',
 		'--verify',
@@ -63,7 +68,7 @@ export function ref_commit(top: string, ref: string) {
 }
 
 export async function commit_index(
-	top: string,
+	top: Checkout,
 	parent: string,
 	message: string,
 	author: readonly string[],
@@ -97,8 +102,14 @@ export async function commit_index(
 	return commit.trim();
 }
 
-export async function repository_top(cwd: string) {
-	return (
-		await run_git(cwd, ['rev-parse', '--show-toplevel'])
-	).trim();
+export async function repository_top(
+	cwd: string,
+	{ process_env }: GitHelpers,
+): Promise<Checkout> {
+	const root = await run_git({ cwd, process_env }, [
+		'rev-parse',
+		'--show-toplevel',
+	]);
+
+	return { cwd: await realpath(root.trim()), process_env };
 }

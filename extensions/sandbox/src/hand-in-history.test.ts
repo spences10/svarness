@@ -11,11 +11,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vite-plus/test';
-import { run_git } from './git.ts';
 import { hand_back } from './hand-back.ts';
 import { hand_in } from './hand-in.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
-import { git_helpers, init_repo, put } from './testing/repo.ts';
+import {
+	git_helpers,
+	init_repo,
+	put,
+	run_git,
+} from './testing/repo.ts';
 import { shell_step } from './transfer.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-history-'));

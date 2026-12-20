@@ -1,7 +1,7 @@
-import type { Sandbox } from 'svarness';
 import { constants } from 'node:fs';
 import { lstat, open, readlink, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Sandbox } from 'svarness';
 import { quote } from './files.ts';
 import {
 	commit_index,
@@ -9,6 +9,7 @@ import {
 	repository_top,
 	run_git,
 	sandbox_git,
+	type Checkout,
 	type GitHelpers,
 } from './git.ts';
 import {
@@ -104,7 +105,7 @@ async function collect_one(
 }
 
 async function collect(
-	top: string,
+	top: Checkout,
 	head: string,
 	inside: GitHelpers['inside'],
 	signal?: AbortSignal,
@@ -137,7 +138,7 @@ async function collect(
 
 	for (const path of paths) {
 		signal?.throwIfAborted();
-		const found = await collect_one(top, path, inside);
+		const found = await collect_one(top.cwd, path, inside);
 
 		if (found.kind === 'deleted') collected.deleted.push(path);
 		else if (found.kind === 'skipped')
@@ -149,7 +150,7 @@ async function collect(
 }
 
 function base_commit(
-	top: string,
+	top: Checkout,
 	head: string,
 	paths: readonly string[],
 	name: string,
@@ -226,7 +227,7 @@ async function commit_baseline(
 
 export async function hand_in(input: HandInInput): Promise<HandIn> {
 	const { helpers, sandbox, signal } = input;
-	const top = await realpath(await repository_top(input.repo));
+	const top = await repository_top(input.repo, helpers);
 	const head = await ref_commit(top, 'HEAD');
 
 	if (!head)
@@ -248,7 +249,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 		signal,
 	});
 
-	const identity = await helpers.git_identity(top);
+	const identity = await helpers.git_identity(top.cwd);
 
 	const base = await base_commit(
 		top,
