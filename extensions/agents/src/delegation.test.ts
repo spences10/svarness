@@ -294,7 +294,7 @@ test('the tool source follows the active scope and restores its team on resume',
 	provider.leave();
 	expect(provider.create(first)).toBe(team);
 	provider.begin();
-	team.finish('docs');
+	team.stop('docs');
 	provider.sent();
 	expect(team.listed).toEqual([]);
 	expect(provider.invalidate).toHaveBeenCalled();
@@ -1165,9 +1165,9 @@ test('nested worktree tools open and publish only in their parent checkout', asy
 		{ name: 'check', task: 'review', workspace: 'worktree' },
 		signal,
 	);
-	workers.finish('check');
+	workers.stop('check');
 	await workers.agent('check')!.closed;
-	team.finish('lead');
+	team.stop('lead');
 	await lead.closed;
 	expect(opened).toEqual(['/project', '/project/lead']);
 	expect(published).toEqual(['/project/lead', '/project']);
@@ -1270,7 +1270,7 @@ async function branch_team(
 		session,
 		ui,
 		finish() {
-			team.finish(agent.name);
+			team.stop(agent.name);
 			return notice.promise;
 		},
 	};

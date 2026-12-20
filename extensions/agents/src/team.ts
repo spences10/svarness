@@ -497,17 +497,6 @@ export class Team {
 		this.#start();
 	}
 
-	stop_all() {
-		for (const controller of this.#opening.keys()) controller.abort();
-		for (const agent of this.agents) agent.stop();
-		this.#start();
-	}
-
-	finish(name: string) {
-		this.#named(name).finish();
-		this.#start();
-	}
-
 	dispose(): Promise<void> {
 		if (this.#closing) return this.#closing;
 		this.#lifetime.abort();
