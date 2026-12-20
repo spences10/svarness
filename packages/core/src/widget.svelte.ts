@@ -5,16 +5,20 @@ const data_bytes = 65_536;
 const ready_ms = 3000;
 const truncated_note = '\n[truncated]';
 
-export function bound_text(text: string) {
-	if (Buffer.byteLength(text) <= widget_text_bytes) return text;
-	const room = widget_text_bytes - Buffer.byteLength(truncated_note);
+const encoder = new TextEncoder();
+const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 
-	return (
-		Buffer.from(text)
-			.subarray(0, room)
-			.toString()
-			.replace(/�+$/, '') + truncated_note
-	);
+const room =
+	widget_text_bytes - encoder.encode(truncated_note).length;
+
+export function bound_text(text: string) {
+	const bytes = encoder.encode(text);
+
+	if (bytes.length <= widget_text_bytes) return text;
+
+	const head = decoder.decode(bytes.subarray(0, room));
+
+	return head.replace(/�+$/, '') + truncated_note;
 }
 
 function bounded_value(value: WidgetValue): WidgetValue {

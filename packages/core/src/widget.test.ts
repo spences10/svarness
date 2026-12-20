@@ -6,11 +6,21 @@ import type {
 import { tick } from '@svarness/test-support';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
+	bound_text,
 	Conversation,
 	transcript_text,
 	Widget,
 	widget_text_bytes,
 } from './index.ts';
+
+test('widget text fits by UTF-8 bytes without splitting a character', () => {
+	const exact = '😀'.repeat(widget_text_bytes / 4);
+	expect(bound_text(exact)).toBe(exact);
+
+	const note = '\n[truncated]';
+	const prefix = 'x'.repeat(widget_text_bytes - note.length - 1);
+	expect(bound_text(prefix + '😀'.repeat(4))).toBe(prefix + note);
+});
 
 function manual() {
 	const state: {
