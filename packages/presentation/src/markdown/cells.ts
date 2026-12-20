@@ -5,7 +5,10 @@ import {
 	type MarkdownChild,
 } from '@svarness/markdown';
 import { read_directive } from '../directive-data.ts';
+import { status_badge } from '../status-badge.ts';
+import type { ThemeColors } from '../theme/palettes.ts';
 import {
+	file_references,
 	fit_widths,
 	has_scheme,
 	href_of,
@@ -14,8 +17,6 @@ import {
 	type LinkResolver,
 	type TextWidth,
 } from './text.ts';
-import { status_badge } from '../status-badge.ts';
-import type { ThemeColors } from '../theme/palettes.ts';
 
 export type CellStyle = {
 	fg?: string;
@@ -68,6 +69,33 @@ export function inline_directive(
 	return { text, style: {} };
 }
 
+export function text_pieces(
+	text: string,
+	resolve: LinkResolver,
+	style: CellStyle = {},
+): Piece[] {
+	const pieces: Piece[] = [];
+	let start = 0;
+
+	if ('href' in style) return [{ text, style }];
+
+	for (const { index, label } of file_references(text)) {
+		const href = resolve(label);
+
+		if (!href) continue;
+
+		if (index > start)
+			pieces.push({ text: text.slice(start, index), style });
+		pieces.push({ text: label, style: { ...style, href } });
+		start = index + label.length;
+	}
+
+	if (start < text.length)
+		pieces.push({ text: text.slice(start), style });
+
+	return pieces;
+}
+
 export function cell_pieces(
 	children: MarkdownChild[],
 	parent: MarkdownNode,
@@ -78,7 +106,7 @@ export function cell_pieces(
 ): Piece[] {
 	for (const child of children) {
 		if (!(child instanceof MarkdownNode)) {
-			out.push({ text: child, style });
+			out.push(...text_pieces(child, resolve, style));
 			continue;
 		}
 
@@ -112,10 +140,12 @@ export function cell_pieces(
 			}
 
 			case 'code':
-				out.push({
-					text: plain_text(child),
-					style: { ...style, fg: colors.code },
-				});
+				out.push(
+					...text_pieces(plain_text(child), resolve, {
+						...style,
+						fg: colors.code,
+					}),
+				);
 				break;
 			case 'link': {
 				const href = resolve(href_of(child)) || undefined;

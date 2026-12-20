@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { preview_path } from '@svarness/app/transcript/link-href';
+	import {
+		preview_line,
+		preview_path,
+	} from '@svarness/app/transcript/link-href';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { path_language } from '@svarness/presentation';
 	import {
@@ -29,7 +32,8 @@
 
 	const language = $derived(path_language(href.split(/[?#]/, 1)[0]));
 	const markdown = $derived(language === 'markdown');
-	let source = $state(false);
+	const line = $derived(preview_line(href));
+	let source = $derived(line !== undefined);
 	const toggle = $derived(source ? 'Tab render' : 'Tab source');
 
 	onKeyPress((key) => {
@@ -52,7 +56,7 @@
 	title="File preview"
 	footer={`Read only · ${markdown ? toggle : 'PgUp/PgDn'} · Esc close`}
 >
-	{#snippet children(width)}
+	{#snippet children(width, center_line)}
 		{#await preview}
 			<Text fg={theme.muted} content="Reading file…" />
 		{:then file}
@@ -63,7 +67,13 @@
 				{@const doc = MarkdownDocument.parse(file.text)}
 				<Markdown node={doc.root} {theme} {width} />
 			{:else}
-				<SourceText text={file.text} {language} {theme} />
+				<SourceText
+					text={file.text}
+					{language}
+					{theme}
+					{line}
+					{center_line}
+				/>
 			{/if}
 		{:catch error}
 			<Text

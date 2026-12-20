@@ -15,6 +15,7 @@
 		nodes_of,
 		table_layout,
 		table_rule,
+		text_pieces,
 		type CodeColors,
 	} from '@svarness/presentation';
 	import ClickRow from './click-row.svelte';
@@ -80,16 +81,38 @@
 	}
 </script>
 
+{#snippet inline_text(text: string, linked: boolean)}
+	{#if linked || !text.includes(':')}
+		{text}
+	{:else}
+		{#each text_pieces(text, link_href) as piece, i (i)}
+			{#if piece.style.href}
+				<Link href={piece.style.href} fg={colors.link}>
+					{piece.text}
+				</Link>
+			{:else}
+				{piece.text}
+			{/if}
+		{/each}
+	{/if}
+{/snippet}
+
 {#snippet inline(
 	items: MarkdownChild[],
 	parent: MarkdownNode,
 	flat = false,
+	linked = false,
 )}
 	{#each items as child, i (typeof child === 'string' ? 's' + i : child.id)}
 		{#if typeof child === 'string'}
-			{child}
+			{@render inline_text(child, linked)}
 		{:else}
-			{@render inline_node(child, inline_role(child, parent), flat)}
+			{@render inline_node(
+				child,
+				inline_role(child, parent),
+				flat,
+				linked,
+			)}
 		{/if}
 	{/each}
 {/snippet}
@@ -98,9 +121,10 @@
 	n: MarkdownNode,
 	role: InlineRole,
 	flat: boolean,
+	linked: boolean,
 )}
 	{#if role === 'strong' || role === 'emphasis' || role === 'strikethrough'}
-		{@render styled_text(n, role, flat)}
+		{@render styled_text(n, role, flat, linked)}
 	{:else if role === 'link'}
 		{@render inline_link(n, flat)}
 	{:else if role === 'directive'}
@@ -113,7 +137,9 @@
 			</Span>
 		{/if}
 	{:else if role === 'code'}
-		<Span fg={colors.code}>{plain_text(n)}</Span>
+		<Span fg={colors.code}>
+			{@render inline_text(plain_text(n), linked)}
+		</Span>
 	{:else if role === 'image'}
 		<Span fg={theme.muted}>{'[image: ' + plain_text(n) + ']'}</Span>
 	{:else if role === 'break' || role === 'soft_break'}
@@ -123,7 +149,7 @@
 	{:else if n.kind === 'footnote_reference'}
 		<Span fg={theme.muted}>{'[^' + n.attrs.label + ']'}</Span>
 	{:else if n.kind !== 'html_comment'}
-		{@render inline(n.children, n, flat)}
+		{@render inline(n.children, n, flat, linked)}
 	{/if}
 {/snippet}
 
@@ -131,20 +157,21 @@
 	n: MarkdownNode,
 	role: InlineRole,
 	flat: boolean,
+	linked: boolean,
 )}
 	<Span
 		bold={role === 'strong'}
 		italic={role === 'emphasis'}
 		strike={role === 'strikethrough'}
 	>
-		{@render inline(n.children, n, flat)}
+		{@render inline(n.children, n, flat, linked)}
 	</Span>
 {/snippet}
 
 {#snippet inline_link(n: MarkdownNode, flat: boolean)}
 	{@const target = link_target(n, link_href)}
 	<Link href={link_href(href_of(n))} fg={colors.link}>
-		{@render inline(n.children, n, flat)}{#if target}
+		{@render inline(n.children, n, flat, true)}{#if target}
 			<Span fg={theme.muted}>{' (' + target + ')'}</Span>
 		{/if}
 	</Link>

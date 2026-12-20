@@ -1,5 +1,5 @@
 import { resolve_path } from '@svarness/local';
-import { linked_path } from '@svarness/presentation';
+import { file_references, linked_path } from '@svarness/presentation';
 import { realpath } from 'node:fs/promises';
 import { relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,7 +12,9 @@ export function set_link_root(root: string) {
 }
 
 export function link_href(href: string, kind?: 'path'): string {
-	const path = linked_path(href, kind);
+	const ref = !kind && file_references(href).next().value;
+	const location = ref && ref.label === href ? ref : undefined;
+	const path = location?.path ?? linked_path(href, kind);
 
 	if (!path) {
 		if (/^file:/i.test(href)) return URL.parse(href)?.href ?? '';
@@ -21,10 +23,21 @@ export function link_href(href: string, kind?: 'path'): string {
 	}
 
 	try {
-		return pathToFileURL(resolve_path(path, link_root)).href;
+		const url = pathToFileURL(resolve_path(path, link_root));
+		const line = location?.line ?? (!kind && preview_line(href));
+
+		if (line) url.hash = 'L' + line;
+
+		return url.href;
 	} catch {
 		return '';
 	}
+}
+
+export function preview_line(href: string) {
+	const match = href.match(/#L([1-9]\d*)$/);
+
+	return match ? Number(match[1]) : undefined;
 }
 
 export async function preview_path(href: string) {

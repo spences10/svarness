@@ -173,6 +173,59 @@ test.each([48, 120])(
 
 const preview_open = /╭─+ File preview ─+╮/;
 
+test.each([
+	[48, 'See (README.md:89).'],
+	[120, '`README.md:89`'],
+] as const)(
+	'file references center and highlight the source line at %i columns',
+	async (width, text) => {
+		set_link_root(process.cwd());
+		onTestFinished(() => set_link_root(''));
+		const chat = new Conversation({ model: answer });
+		const label = 'README.md:89';
+		chat.restore([{ role: 'assistant', text }]);
+
+		const ui = await mount(chat, {
+			width,
+			services: services({
+				async read_file() {
+					return [
+						'wrapped text '.repeat(120),
+						...Array(87).fill('before'),
+						'# Target',
+						...Array(30).fill('after'),
+					].join('\n');
+				},
+			}),
+		});
+
+		await click_on(ui, await frame_with(ui, label), label);
+
+		const frame = await ui.waitForFrame(
+			(s) => preview_open.test(s) && s.includes('# Target'),
+		);
+
+		const rows = frame.split('\n');
+		const row = rows.findIndex((s) => s.includes('# Target'));
+		expect(rows[row]).toMatch(/89\s+# Target/);
+		expect(Math.abs(row - rows.length / 2)).toBeLessThan(3);
+		const { lines } = ui.captureSpans();
+
+		const background = (i: number, text: string) =>
+			lines[i].spans.find((s) => s.text.includes(text))?.bg.toInts();
+
+		expect(background(row - 1, 'before')).toBeDefined();
+		expect(background(row, 'Target')).toBeDefined();
+		expect(background(row, 'Target')).not.toEqual(
+			background(row - 1, 'before'),
+		);
+		ui.mockInput.pressTab();
+		await frame_with(ui, 'Tab source');
+		ui.mockInput.pressTab();
+		await frame_with(ui, '# Target');
+	},
+);
+
 test.each([48, 120])(
 	'links and read rows preview external files at %i columns',
 	async (width) => {

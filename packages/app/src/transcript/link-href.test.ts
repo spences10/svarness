@@ -21,6 +21,19 @@ test('paths become absolute file URLs, handler links keep their target', () => {
 	expect(link_href('/work/project/x.ts')).toBe(
 		'file:///work/project/x.ts',
 	);
+	expect(link_href('AGENTS.md:89')).toBe(
+		'file:///work/project/AGENTS.md#L89',
+	);
+	expect(link_href('src/lib.ts:7:2')).toBe(
+		'file:///work/project/src/lib.ts#L7',
+	);
+	expect(link_href('docs/a%20b.md#L42')).toBe(
+		'file:///work/project/docs/a%20b.md#L42',
+	);
+	expect(link_href('a.md:89', 'path')).toBe(
+		'file:///work/project/a.md:89',
+	);
+	expect(link_href('https://x.y:8000')).toBe('https://x.y:8000');
 	expect(link_href('https://x.y/z')).toBe('https://x.y/z');
 	expect(link_href('#top')).toBe('');
 	expect(link_href('docs/a%20b#c.md', 'path')).toBe(

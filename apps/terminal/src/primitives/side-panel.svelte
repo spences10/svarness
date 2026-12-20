@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { scroll_options } from '@svarness/app/scroll-bar';
 	import { pin_layout } from '@svarness/app/widgets/pins';
+	import type { Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import type { Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		MouseEvent,
 		ScrollBoxRenderable,
+		TextRenderable,
 	} from 'opentui-svelte/core';
 	import { onMount, type Snippet } from 'svelte';
 	import { cubicIn, cubicOut } from 'svelte/easing';
@@ -30,7 +31,9 @@
 		footer?: string;
 		onmove?: (delta: number) => void;
 		onback?: () => boolean;
-		children: Snippet<[number]>;
+		children: Snippet<
+			[number, (target: TextRenderable, line: number) => void]
+		>;
 	} = $props();
 
 	const dimensions = use_dimensions();
@@ -70,6 +73,22 @@
 		onclose();
 	}
 
+	function center_line(target: TextRenderable, line: number) {
+		const box = scroll;
+		box?.afterLayout(() => {
+			if (target.isDestroyed) return;
+			const row = target.lineInfo.lineSources.indexOf(line - 1);
+
+			if (row < 0) return;
+			box.scrollBy(
+				target.screenY -
+					box.viewport.screenY +
+					row -
+					Math.floor(box.viewport.height / 2),
+			);
+		});
+	}
+
 	function move_selection(event: MouseEvent) {
 		const delta = vertical_tick(event);
 
@@ -102,7 +121,7 @@
 	<PickerFrame {title} {theme} {width} height="100%" {footer}>
 		{#if onmove}
 			<box flexGrow={1} minHeight={1} onMouseScroll={move_selection}>
-				{@render children(Math.max(1, width - 6))}
+				{@render children(Math.max(1, width - 6), center_line)}
 			</box>
 		{:else}
 			<scrollbox
@@ -116,7 +135,7 @@
 				}}
 			>
 				<box flexShrink={0}>
-					{@render children(Math.max(1, width - 7))}
+					{@render children(Math.max(1, width - 7), center_line)}
 				</box>
 			</scrollbox>
 		{/if}

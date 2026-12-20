@@ -1,8 +1,8 @@
 import { MarkdownDocument, MarkdownNode } from '@svarness/markdown';
 import { expect, test } from 'vite-plus/test';
+import { markup_colors, themes } from '../theme/palettes.ts';
 import { cell_pieces } from './cells.ts';
 import { fit_widths, link_target } from './text.ts';
-import { markup_colors, themes } from '../theme/palettes.ts';
 
 function link(source: string): MarkdownNode {
 	const [paragraph] = MarkdownDocument.parse(source).blocks;
@@ -52,6 +52,31 @@ test('cell text includes the link target and the selected badge decoration', () 
 	expect(pieces.map((piece) => piece.text).join('')).toBe(
 		'a b (https://x.y) c ✓ Done',
 	);
+});
+
+test('cell references keep punctuation, URLs and explicit link targets intact', () => {
+	const [paragraph] = MarkdownDocument.parse(
+		'See (src/a.ts:7), `b.md:9`, [c.md:2](other.md) and `https://x.y:8080`.',
+	).blocks;
+
+	const colors = { ...themes[0], ...markup_colors(themes[0]) };
+
+	const pieces = cell_pieces(
+		paragraph.children,
+		paragraph,
+		colors,
+		(href) => 'file:///work/' + href,
+	);
+
+	expect(
+		pieces
+			.filter((p) => p.style.href)
+			.map((p) => [p.text, p.style.href]),
+	).toEqual([
+		['src/a.ts:7', 'file:///work/src/a.ts:7'],
+		['b.md:9', 'file:///work/b.md:9'],
+		['c.md:2', 'file:///work/other.md'],
+	]);
 });
 
 test('fit_widths shrinks the widest column first and stops at the minimum', () => {

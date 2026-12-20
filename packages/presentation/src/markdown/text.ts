@@ -17,6 +17,21 @@ export function href_of(node: MarkdownNode): string {
 	return typeof href === 'string' ? href : '';
 }
 
+// Match whole file references, not the host and port inside a URL.
+const location =
+	/(?<=^|[\s(["'`])([\p{L}\p{N}_@~./+-]+):([1-9]\d*)(?::\d+)?(?=$|[\s)\]"'`,.:;!?])/gu;
+
+export function* file_references(text: string) {
+	if (!text.includes(':')) return;
+
+	for (const match of text.matchAll(location)) {
+		const [label, path, line] = match;
+
+		if (!path.includes('/') && !/\.\p{L}/u.test(path)) continue;
+		yield { label, path, line, index: match.index };
+	}
+}
+
 const scheme = /^[a-z][a-z0-9+.-]*:/i;
 
 export const has_scheme = (href: string) => scheme.test(href);
@@ -42,9 +57,7 @@ export function link_target(
 
 	if (!href) return '';
 
-	const file = href.startsWith('file:') || !has_scheme(href);
-
-	if (file && resolve(href)) return '';
+	if (resolve(href).startsWith('file:')) return '';
 
 	const text = plain_text(node).trim();
 

@@ -64,6 +64,10 @@ with the wheel, arrows or PgUp/PgDn. Files use syntax colours by
 extension. Markdown opens rendered; Tab switches between the rendered
 view and highlighted source.
 
+Click a reference such as `AGENTS.md:89` in prose or inline code to
+open the source with line 89 highlighted. Markdown links such as
+`[line 89](AGENTS.md#L89)` open the same view.
+
 [Right-click](../apps/terminal/src/clipboard.svelte.ts) reads text
 from the desktop running svarness through OpenTUI. In a remote
 session, use the terminal’s paste shortcut to paste from the local
