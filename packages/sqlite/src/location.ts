@@ -1,3 +1,4 @@
+import { config_dir_parts } from '@svarness/rules';
 import {
 	chmodSync,
 	mkdirSync,
@@ -17,11 +18,7 @@ export const state_dir = (env: Environment = process.env) =>
 	);
 
 export const config_file = (env: Environment = process.env) =>
-	join(
-		env.XDG_CONFIG_HOME || join(homedir(), '.config'),
-		'svarness',
-		'config.json',
-	);
+	join(...config_dir_parts(homedir(), env), 'config.json');
 
 export type DatabaseSource = 'environment' | 'saved' | 'default';
 

@@ -1,15 +1,16 @@
+import { config_dir_parts } from '@svarness/rules';
 import { randomUUID } from 'node:crypto';
 import {
 	chmodSync,
 	closeSync,
 	constants,
 	fsyncSync,
-	openSync,
-	renameSync,
-	rmSync,
 	lstatSync,
 	mkdirSync,
+	openSync,
 	readFileSync,
+	renameSync,
+	rmSync,
 	writeFileSync,
 	type Stats,
 } from 'node:fs';
@@ -23,9 +24,7 @@ export class AuthFileError extends Error {}
 export function default_auth_path(
 	env: Record<string, string | undefined> = process.env,
 ) {
-	const base = env.XDG_CONFIG_HOME || join(homedir(), '.config');
-
-	return join(base, 'svarness', 'auth.json');
+	return join(...config_dir_parts(homedir(), env), 'auth.json');
 }
 
 const stat = (path: string) =>

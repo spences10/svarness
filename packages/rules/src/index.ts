@@ -22,6 +22,7 @@ export {
 } from './observability-range.ts';
 
 export {
+	config_dir_parts,
 	expand_home,
 	git_env,
 	is_home_path,

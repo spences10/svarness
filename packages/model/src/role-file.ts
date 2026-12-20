@@ -1,13 +1,14 @@
 import { has_code } from '@svarness/core';
+import { config_dir_parts } from '@svarness/rules';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { default_auth_path } from './access/auth-file.ts';
 
 export const default_role =
 	"You are a coding assistant working in the user's project.";
 
 export const role_path = () =>
-	join(dirname(default_auth_path()), 'role.md');
+	join(...config_dir_parts(homedir(), process.env), 'role.md');
 
 export function read_role(path: string): string | undefined {
 	try {

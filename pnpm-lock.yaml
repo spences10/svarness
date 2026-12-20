@@ -1117,6 +1117,9 @@ importers:
 
   packages/sqlite:
     dependencies:
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../rules
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.0.2)

@@ -11,6 +11,17 @@ export function git_env(
 	return env;
 }
 
+export function config_dir_parts(
+	home: string,
+	env: Readonly<Record<string, string | undefined>>,
+) {
+	const base = env.XDG_CONFIG_HOME
+		? [env.XDG_CONFIG_HOME]
+		: [home, '.config'];
+
+	return [...base, 'svarness'];
+}
+
 export function is_home_path(path: string) {
 	return path === '~' || path.startsWith('~/');
 }

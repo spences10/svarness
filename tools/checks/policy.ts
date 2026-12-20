@@ -29,7 +29,7 @@ export const package_policy = {
 	},
 	'@svarness/directives': { packages: [], runtime_agnostic: true },
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
-	'@svarness/sqlite': { packages: [] },
+	'@svarness/sqlite': { packages: ['@svarness/rules'] },
 	'@svarness/http': { packages: [] },
 	'@svarness/test-support': { packages: [] },
 	'@svarness/views': { packages: ['@svarness/domain'] },
