@@ -75,12 +75,17 @@ is a starting folder, not a sandbox.
 
 ### Choose a provider and model
 
-1. Run `/login` in the terminal. Choose your provider and follow the
-   sign-in or API key prompt. If you already set a provider key in the
-   environment, go straight to `/model`.
-2. Run `/model` and pick a model. Check its name in the header.
-3. To use this selection for new sessions, run `/model default`. See
-   [providers and login](providers.md) for other options.
+A live terminal session opens the
+[pickers you need](../packages/app/src/commands/provider-commands.ts):
+
+1. Without credentials, `/login` opens. Choose a provider and sign in
+   or paste its API key. An environment key skips this step.
+2. Without a model, `/model` opens. Pick a model and check its name in
+   the header. Run `/model default` to use it in new sessions.
+
+Press Esc to skip setup. You can run either command later. A
+[command-line prompt](#command-line-prompts) waits for setup and isn’t
+sent if you cancel. See [providers and login](providers.md).
 
 ### Make your first edit and run a test
 

@@ -48,6 +48,27 @@ export function login_command(models?: ModelServices) {
 	return { kind: 'login' as const };
 }
 
+export async function setup_command(
+	settings: Settings,
+	models: ModelServices,
+	signed_in: boolean,
+) {
+	const selection =
+		settings.model_override ?? settings.session_model.value;
+
+	const checked = await models.check_selection(selection);
+
+	if (!checked.missing) return;
+
+	if (checked.missing === 'credentials' && !signed_in)
+		return login_command(models);
+
+	if (settings.model_override)
+		throw new Error(`Check SVARNESS_MODEL. ${checked.message}`);
+
+	return model_command('', settings, models);
+}
+
 export async function logout_command(
 	args: string,
 	models?: ModelServices,

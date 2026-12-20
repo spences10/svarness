@@ -1,3 +1,4 @@
+import type { LiveLaunch } from '@svarness/app/args';
 import type { SlashResult } from '@svarness/app/commands/run';
 import type {
 	AppServices,
@@ -20,6 +21,7 @@ export type AppProps = {
 	mode: string;
 	services?: AppServices;
 	models?: ModelServices;
+	launch?: LiveLaunch;
 	startup_notice?: StartupNotice;
 	settings?: Settings;
 	earlier_prompts?: () => readonly string[];

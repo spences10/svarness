@@ -10,6 +10,7 @@ export type PickList = {
 	title: string;
 	options: Choice[];
 	back: boolean;
+	selected?: () => void;
 };
 
 export type PickHost = {
@@ -78,6 +79,7 @@ export class PickFlow {
 				this.close();
 
 				if (!current.back) this.#host.notice(text);
+				current.selected?.();
 			} else if (current.kind === 'provider') {
 				settings.set('provider', option.id);
 				this.settings_focus = 'model';

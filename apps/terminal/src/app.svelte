@@ -26,7 +26,7 @@
 		ScrollBoxRenderable,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
 	import { TerminalCommands } from './commands/flow.svelte.ts';
@@ -64,6 +64,7 @@
 		now = Date.now,
 		models,
 		startup_notice,
+		launch,
 		extensions = offline_extensions(),
 	}: AppProps = $props();
 
@@ -193,6 +194,10 @@
 		mentions: () => extensions.user.found.mentions,
 		run,
 		scroll_bottom: () => scroll.bottom(),
+	});
+
+	onMount(() => {
+		if (launch) void commands.start(launch, extensions);
 	});
 
 	const escape_tap = new EscapeTap();

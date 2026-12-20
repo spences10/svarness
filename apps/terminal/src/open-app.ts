@@ -1,4 +1,3 @@
-import { error_text } from '@svarness/core';
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import type { LiveLaunch } from '@svarness/app/args';
 import { bind_dashboard } from '@svarness/app/dashboard';
@@ -29,6 +28,7 @@ import {
 	type StorageServices,
 } from '@svarness/app/storage';
 import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
+import { error_text } from '@svarness/core';
 import type { ContextStore } from '@svarness/domain';
 import {
 	create_command_ports,
@@ -41,8 +41,8 @@ import { render } from 'opentui-svelte';
 import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
 import {
-	connect_peers,
 	connect_messaging,
+	connect_peers,
 	extension_ports,
 	offline_extensions,
 } from './extensions/index.ts';
@@ -259,6 +259,8 @@ function start_app(built: Built) {
 		cwd: input.cwd,
 		mode: run_label,
 		models: access,
+		launch:
+			input.resume || input.flags?.print ? undefined : input.flags,
 		extensions: slots,
 		startup_notice: startup_message(carried, access),
 		welcome: input.demo?.welcome,
@@ -392,33 +394,6 @@ export async function open_runtime(input: OpenInput) {
 	}
 }
 
-export async function initial_input(
-	{
-		conversation,
-		extensions,
-	}: Awaited<ReturnType<typeof open_runtime>>['props'],
-	{ resume, prompt }: LiveLaunch,
-) {
-	if (resume !== true && !prompt) return;
-	const { questions, user } = extensions;
-
-	while (questions.pending) {
-		await new Promise<void>((resolve) => {
-			const stop = questions.listen(() => {
-				stop();
-				resolve();
-			});
-		});
-	}
-
-	await user.ready;
-
-	if (user.found.signal.aborted) return;
-
-	if (resume === true) conversation.enqueue('/resume', [], 'command');
-	else if (prompt) conversation.enqueue(prompt);
-}
-
 export async function open_app(input: OpenInput): Promise<OpenApp> {
 	const opened: (() => void | Promise<void>)[] = [];
 	const close = () => close_all(opened);
@@ -442,9 +417,6 @@ export async function open_app(input: OpenInput): Promise<OpenApp> {
 					app.props.settings,
 				),
 			);
-
-		if (!input.resume && input.flags)
-			void initial_input(app.props, input.flags);
 
 		return {
 			renderer: mounted.renderer,

@@ -45,9 +45,10 @@ npx svarness@latest --help
 ```
 
 The workspace is the current directory; pass `--workspace DIR` to work
-elsewhere. Add a provider with `/login`, pick this session's model
-with `/model`, and save it for new sessions with `/model default` or
-F2 → Model → Save as default ([providers](docs/providers.md)).
+elsewhere. In a live session, svarness opens `/login` if you need
+credentials, then `/model` if you need a model. Press Esc to skip. Use
+`/model default` to save your choice for new sessions
+([providers](docs/providers.md)).
 
 Start with `svarness "Explain this project"`, print one reply with
 `svarness -p "Review my changes"`, or pick a saved chat with

@@ -15,9 +15,9 @@ import {
 	type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
+import { ConfigurationError } from '../protocol.ts';
 import { AuthFileError, default_auth_path } from './auth-file.ts';
 import { file_credentials } from './credentials.ts';
-import { ConfigurationError } from '../protocol.ts';
 
 export type LoginMethod = { type: AuthType; label: string };
 
@@ -267,31 +267,46 @@ export async function open_model_access({
 
 			return model && model_info(model);
 		},
-		async resolve(selection: Selection) {
+		async check_selection(selection: Selection) {
 			const provider =
-				selection.provider || (await this.configured())[0]?.provider;
+				selection.provider ||
+				(await providers.configured())[0]?.provider;
 
 			if (!provider)
-				throw new ConfigurationError(
-					'No model provider is set up. Use /login, or set a provider API key such as OPENAI_API_KEY.',
-				);
-			const name = this.provider_name(provider);
+				return {
+					missing: 'credentials' as const,
+					message:
+						'No model provider is set up. Use /login, or set a provider API key such as OPENAI_API_KEY.',
+				};
+			const name = providers.provider_name(provider);
 
 			if (!(await providers.source(provider)))
-				throw new ConfigurationError(
-					`No credentials for ${name}. Use /login or set its API key environment variable.`,
-				);
+				return {
+					missing: 'credentials' as const,
+					message: `No credentials for ${name}. Use /login or set its API key environment variable.`,
+				};
 
 			if (!selection.model)
-				throw new ConfigurationError(
-					`Choose a model for ${name} with /model.`,
-				);
+				return {
+					missing: 'model' as const,
+					message: `Choose a model for ${name} with /model.`,
+				};
 			const model = runtime.getModel(provider, selection.model);
 
 			if (!model)
-				throw new ConfigurationError(
-					`${name} has no model ${selection.model}. Choose one with /model.`,
-				);
+				return {
+					missing: 'model' as const,
+					message: `${name} has no model ${selection.model}. Choose one with /model.`,
+				};
+
+			return { model };
+		},
+		async resolve(selection: Selection) {
+			const result = await this.check_selection(selection);
+
+			if (result.missing)
+				throw new ConfigurationError(result.message);
+			const { model } = result;
 
 			const level = clampThinkingLevel(
 				model,

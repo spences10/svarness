@@ -18,6 +18,7 @@ export type ModelServices = Pick<
 	| 'models'
 	| 'model'
 	| 'configured'
+	| 'check_selection'
 	| 'stored'
 	| 'login'
 	| 'logout'

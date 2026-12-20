@@ -1,8 +1,10 @@
+import type { LiveLaunch } from '@svarness/app/args';
 import {
 	command_of,
 	commands_now,
 	type Choice,
 } from '@svarness/app/commands/commands';
+import { setup_command } from '@svarness/app/commands/provider-commands';
 import { rewind_flow } from '@svarness/app/commands/rewind-flow';
 import {
 	run_command,
@@ -17,6 +19,7 @@ import type { RewindChoice } from '@svarness/presentation';
 import type { TextareaRenderable } from 'opentui-svelte/core';
 import type { AppPanel, AppProps } from '../app-props.ts';
 import type { use_composer } from '../extensions/composer.ts';
+import type { ExtensionRuntime } from '../extensions/index.ts';
 import type { ScrollWatch } from '../scroll-watch.svelte.ts';
 
 type CommandHost = {
@@ -36,6 +39,7 @@ export class TerminalCommands {
 	readonly history: HistoryFlow;
 	readonly pick: PickFlow;
 	panel = $state.raw<AppPanel>();
+	#after_login?: () => void;
 
 	constructor(host: CommandHost) {
 		this.#host = host;
@@ -57,8 +61,61 @@ export class TerminalCommands {
 	report = (message: string) => this.feedback.fail(message);
 
 	close = (message?: string, failed?: boolean) => {
+		this.#after_login = undefined;
 		this.show();
 		this.feedback.closed(message, failed);
+	};
+
+	async start(
+		{ resume, prompt }: LiveLaunch,
+		{ questions, user }: ExtensionRuntime,
+	) {
+		while (questions.pending) {
+			await new Promise<void>((resolve) => {
+				const stop = questions.listen(() => {
+					stop();
+					resolve();
+				});
+			});
+		}
+
+		await user.ready;
+
+		if (user.found.signal.aborted) return;
+
+		if (resume === true)
+			this.#host.chat().enqueue('/resume', [], 'command');
+		else await this.#setup(prompt);
+	}
+
+	#setup(prompt?: string, signed_in = false) {
+		const models = this.#host.models();
+		const settings = this.#host.settings();
+
+		const send = () => {
+			if (prompt) this.#host.chat().enqueue(prompt);
+		};
+
+		if (!models) return;
+
+		return this.feedback.working('Checking model', async () => {
+			const result = await setup_command(settings, models, signed_in);
+
+			if (this.#host.input().isDestroyed) return;
+
+			if (!result) return send();
+
+			if (result.kind === 'login')
+				this.#after_login = () => void this.#setup(prompt, true);
+
+			await this.#present(result, send);
+		});
+	}
+
+	logged_in = (message: string) => {
+		const next = this.#after_login;
+		this.close(message);
+		next?.();
 	};
 
 	readonly #skills = $derived.by(() => {
@@ -127,7 +184,7 @@ export class TerminalCommands {
 		);
 	};
 
-	#present(result: SlashResult) {
+	#present(result: SlashResult, selected?: () => void) {
 		if ('after' in result) result.after?.();
 
 		switch (result.kind) {
@@ -139,7 +196,13 @@ export class TerminalCommands {
 				return this.#host.scroll.show_notice(result.text);
 			case 'pick': {
 				const { pick: kind, title, options } = result;
-				this.pick.open({ kind, title, options, back: false });
+				this.pick.open({
+					kind,
+					title,
+					options,
+					back: false,
+					selected,
+				});
 
 				return;
 			}

@@ -2,7 +2,6 @@
 	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { Theme } from '@svarness/presentation';
-	import AgentsPanel from './agents-panel.svelte';
 	import type { AppProps } from '../app-props.ts';
 	import CommandPicker from '../composer/command-picker.svelte';
 	import HistoryPanel from '../history-panel.svelte';
@@ -11,6 +10,7 @@
 	import SettingsPanel from '../settings/panel.svelte';
 	import ThemeSelector from '../theme-selector.svelte';
 	import TracePanel from '../trace/panel.svelte';
+	import AgentsPanel from './agents-panel.svelte';
 	import type { TerminalCommands } from './flow.svelte.ts';
 
 	let {
@@ -44,6 +44,7 @@
 		{models}
 		{theme}
 		open_url={services?.open_url}
+		onlogin={commands.logged_in}
 		onclose={close}
 	/>
 {:else if typeof panel === 'object'}

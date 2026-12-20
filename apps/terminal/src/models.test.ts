@@ -11,10 +11,20 @@ import {
 	test_models,
 } from './test/settings.ts';
 
-async function mount(models: ModelAccess) {
+async function mount(models: ModelAccess, launch_width?: number) {
 	const store = settings_store();
 	const settings = new Settings(store, '/w', models);
-	const ui = await render_settings(settings, 100, 30, models);
+
+	const ui = await render_settings(
+		settings,
+		launch_width ?? 100,
+		30,
+		models,
+		launch_width
+			? { kind: 'live', cwd: '/w', extensions: [] }
+			: undefined,
+	);
+
 	const keys = ui.mockInput;
 
 	async function frame(text: string) {
@@ -32,7 +42,10 @@ async function mount(models: ModelAccess) {
 	}
 
 	async function login(prompt: string) {
-		await command('/login', 'Log in · choose a provider');
+		const title = 'Log in · choose a provider';
+
+		if (launch_width) await frame(title);
+		else await command('/login', title);
 		await keys.typeText('OpenAI');
 		await frame('› OpenAI ·');
 		keys.pressEnter();
@@ -43,8 +56,36 @@ async function mount(models: ModelAccess) {
 		return frame(prompt);
 	}
 
-	return { keys, frame, command, login, store };
+	return { ui, keys, frame, command, login, store };
 }
+
+test.each([48, 120])(
+	'first launch goes from login to the model picker at %i columns',
+	async (width) => {
+		const access = await test_models();
+		const { keys, login, frame } = await mount(access, width);
+		await login('OpenAI API key');
+		await keys.pasteBracketedText('sk-test-secret');
+		keys.pressEnter();
+		await frame(`› ${access.models('openai')[0].name}`);
+		keys.pressEnter();
+		await frame('Model · openai/');
+	},
+);
+
+test('Esc skips launch setup without reopening it', async () => {
+	const { ui, keys, frame, command } = await mount(
+		await test_models(),
+		100,
+	);
+
+	await frame('Log in · choose a provider');
+	keys.pressEscape();
+	await ui.waitForFrame(
+		(s) => !s.includes('Log in · choose a provider'),
+	);
+	await command('/model', 'No provider is set up');
+});
 
 test('/login preserves instruction lines and redacts a provider error', async () => {
 	const { login, keys, frame } = await mount({

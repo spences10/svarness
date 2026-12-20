@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { error_text } from '@svarness/core';
 	import { type Choice } from '@svarness/app/commands/commands';
 	import { provider_options } from '@svarness/app/models/choices';
 	import type { ModelServices } from '@svarness/app/services';
+	import { error_text } from '@svarness/core';
 	import type {
 		AuthEvent,
 		AuthInteraction,
@@ -10,9 +10,9 @@
 		AuthType,
 	} from '@svarness/model';
 	import { redact } from '@svarness/model/secrets';
+	import type { Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import type { Theme } from '@svarness/presentation';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onMount } from 'svelte';
 	import CommandPicker from './composer/command-picker.svelte';
@@ -21,11 +21,13 @@
 		models,
 		theme,
 		open_url,
+		onlogin,
 		onclose,
 	}: {
 		models: ModelServices;
 		theme: Theme;
 		open_url?: (url: string) => Promise<boolean>;
+		onlogin: (message: string) => void;
 		onclose: (message?: string, error?: boolean) => void;
 	} = $props();
 
@@ -107,7 +109,9 @@
 
 		try {
 			await models.login(provider, type, interaction);
-			onclose(
+
+			if (controller.signal.aborted) return;
+			onlogin(
 				`${type === 'oauth' ? 'Signed in to' : 'Saved the API key for'} ${name} · stored in ${models.auth_path}. /model picks a model.`,
 			);
 		} catch (error) {

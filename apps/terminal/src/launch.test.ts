@@ -13,7 +13,7 @@ import { Readable } from 'node:stream';
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import App from './app.svelte';
-import { initial_input, open_runtime } from './open-app.ts';
+import { open_runtime } from './open-app.ts';
 import { print_reply, prompt_input } from './print.ts';
 import { frame_with } from './test/frames.ts';
 
@@ -76,7 +76,22 @@ function workspace() {
 		}
 	}
 
-	return { cwd, live, faux, flags, print };
+	async function interactive(args: string[], width: number) {
+		const app = await open_runtime({ cwd, live, flags: flags(args) });
+		onTestFinished(app.close);
+
+		const ui = await testRender(App, {
+			width,
+			height: 36,
+			props: app.props,
+		});
+
+		onTestFinished(() => ui.dispose());
+
+		return { ui, session: app.session };
+	}
+
+	return { cwd, faux, print, interactive };
 }
 
 const choose = ['--model', 'fake/plain'];
@@ -202,33 +217,49 @@ test('print fails instead of waiting for a trust decision or loading untrusted p
 	).toBe('Done');
 });
 
-for (const width of [48, 120])
-	test(`--resume opens the workspace picker and a positional prompt goes to chat at ${width} columns`, async () => {
-		const { cwd, live, flags, print, faux } = workspace();
-		faux.setResponses([
-			fauxAssistantMessage('Saved answer'),
-			fauxAssistantMessage('Next answer'),
-		]);
+for (const width of [48, 120]) {
+	test(`--resume opens workspace history before model setup at ${width} columns`, async () => {
+		const { interactive, print, faux } = workspace();
+		faux.setResponses([fauxAssistantMessage('Saved answer')]);
 		const saved = await print([...choose, 'First question']);
-		const picker = flags(['--resume']);
-		const app = await open_runtime({ cwd, live, flags: picker });
-		onTestFinished(app.close);
-
-		const ui = await testRender(App, {
-			width,
-			height: 36,
-			props: app.props,
-		});
-
-		onTestFinished(() => ui.dispose());
-		await initial_input(app.props, picker);
+		const { ui, session } = await interactive(['--resume'], width);
 		await frame_with(ui, 'Workspace history');
 		ui.mockInput.pressEnter();
 		await frame_with(ui, 'Saved answer');
-		expect(app.session().id).toBe(saved.session.id);
-		await initial_input(app.props, flags(['/literal prompt']));
-		await frame_with(ui, 'Next answer');
-		expect(app.session().messages.at(-2)?.text).toBe(
-			'/literal prompt',
-		);
+		expect(session().id).toBe(saved.session.id);
 	});
+
+	test(`a configured launch sends a literal prompt directly at ${width} columns`, async () => {
+		const { interactive, faux } = workspace();
+		faux.setResponses([fauxAssistantMessage('Next answer')]);
+
+		const { ui, session } = await interactive(
+			[...choose, '/literal prompt'],
+			width,
+		);
+
+		await frame_with(ui, 'Next answer');
+		expect(session().messages.at(-2)?.text).toBe('/literal prompt');
+	});
+
+	test(`a launch prompt waits for model selection at ${width} columns`, async () => {
+		const { interactive, faux } = workspace();
+		faux.setResponses([fauxAssistantMessage('First answer')]);
+
+		const { ui, session } = await interactive(
+			['First question'],
+			width,
+		);
+
+		await frame_with(ui, 'Model');
+		expect(session().messages).toHaveLength(0);
+		await ui.mockInput.typeText('fake/plain');
+		await frame_with(ui, '› plain');
+		ui.mockInput.pressEnter();
+		await frame_with(ui, 'First answer');
+		expect(session().messages.map((m) => m.text)).toEqual([
+			'First question',
+			'First answer',
+		]);
+	});
+}
