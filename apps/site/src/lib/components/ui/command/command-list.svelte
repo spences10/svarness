@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Command as CommandPrimitive } from 'bits-ui';
 	import { cn, type WithoutChild } from '#lib/utils.ts';
+	import { Command as CommandPrimitive } from 'bits-ui';
 
 	let {
 		ref = $bindable(null),
@@ -14,7 +14,7 @@
 	bind:ref
 	data-slot="command-list"
 	class={cn(
-		'min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain p-2 outline-none [scrollbar-width:thin]',
+		'min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain p-2 outline-none scrollbar-thin',
 		class_name,
 	)}
 	{...rest}

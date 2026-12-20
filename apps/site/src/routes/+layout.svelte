@@ -46,7 +46,7 @@
 </svelte:head>
 
 <a
-	class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-30 focus:border focus:border-primary focus:bg-card focus:px-3 focus:py-2 focus:text-foreground"
+	class="sr-only focus:not-sr-only focus:absolute focus:inset-s-2 focus:top-2 focus:z-30 focus:border focus:border-primary focus:bg-card focus:px-3 focus:py-2 focus:text-foreground"
 	href="#content"
 >
 	{chrome_copy.skip}

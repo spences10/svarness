@@ -16,8 +16,8 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Rotate from '@lucide/svelte/icons/rotate-ccw';
 	import Search from '@lucide/svelte/icons/search';
-	import Tag from '@lucide/svelte/icons/tag';
 	import Terminal from '@lucide/svelte/icons/square-terminal';
+	import Tag from '@lucide/svelte/icons/tag';
 
 	const icons = {
 		'arrow-down': ArrowDown,
