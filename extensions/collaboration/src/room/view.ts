@@ -152,6 +152,7 @@ export const room_actions = [
 	{ id: 'members', label: 'Show members' },
 	{ id: 'history', label: 'Channel history' },
 	{ id: 'post', label: 'Post update · no notification' },
+	{ id: 'share', label: 'Share a generated view' },
 	{ id: 'reply', label: 'Reply to a message' },
 	{ id: 'plan', label: 'Shared plan' },
 	{ id: 'plan edit', label: 'Update plan' },

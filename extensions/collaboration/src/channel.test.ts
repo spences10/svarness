@@ -2,7 +2,7 @@ import type { ExtensionContext, ExtensionFeedRow } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { room_channel } from './channel.ts';
 import { room_fixture } from './room/fixture.ts';
-import { manage_rooms } from './room/manager.ts';
+import { manage_rooms, share_view } from './room/manager.ts';
 
 function channel_fixture() {
 	const fixture = room_fixture();
@@ -92,6 +92,50 @@ test('the selected room opens the channel, list still manages, and a post never 
 	await command('@api ready');
 	expect(host.deliver).toHaveBeenCalledTimes(1);
 	expect(vi.mocked(host.deliver).mock.calls[0][0].id).toBe('api');
+});
+
+test('sharing picks one saved view even when titles repeat and never follows a room switch', async () => {
+	const { host, room, ctx, panel, store } = channel_fixture();
+	const view = {
+		type: 'view',
+		name: 'Ticket',
+		template: '<Text>{data}</Text>',
+		data: 'A7',
+	} as const;
+	const share = () =>
+		share_view(
+			host,
+			room,
+			[
+				{
+					role: 'assistant',
+					text: 'private',
+					parts: [view, { ...view, data: 'B2' }],
+				},
+			],
+			ctx,
+		);
+	await share();
+	expect(store.post).not.toHaveBeenCalled();
+	const [picker] = panel.mock.calls[0];
+	if (picker.kind !== 'pick') throw new Error('Missing view picker');
+	panel.mockResolvedValueOnce(picker.options[1].id);
+	await share();
+	expect(store.post).toHaveBeenCalledWith(
+		room.id,
+		host.self().id,
+		host.everyone,
+		'Ticket',
+		[],
+		{ parts: [view] },
+	);
+	panel.mockImplementationOnce(async () => {
+		store.active = () => 'another';
+		return picker.options[0].id;
+	});
+	await share();
+	expect(store.post).toHaveBeenCalledTimes(1);
+	expect(host.deliver).not.toHaveBeenCalled();
 });
 
 test('a post draft cannot be delivered after a room switch', async () => {

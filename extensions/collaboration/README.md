@@ -127,6 +127,25 @@ Atlas to research.” Open `/room research` in that session and send
   each call. Use a local agent with extension tools for plan access,
   shared history and invitations. Removing it ends its access.
 
+### Share generated views
+
+Run a CLI with [rich replies](https://github.com/spences10/svarness/blob/main/docs/custom-extensions.md#rich-replies)
+and update Agents and Collaboration in each session. Open the destination
+with `/room`, return to chat with Esc, then run `/room share` and pick
+one saved view. It posts quietly, without the surrounding chat. Select
+_Full screen_ under a view to hide the sidebar and composer. Esc
+returns to the conversation and its draft.
+
+- A room-addressed agent's automatic answer includes generated views
+  in order with its Markdown. A session can attach a `create_view`
+  result from the current turn by its exact name in `room_reply.view`.
+- The [room store](src/posts.ts) saves the template and JSON snapshot,
+  including data fields not displayed. Share only data intended for
+  the room. The original script is not stored or run on replay.
+- Notifications and `room_history` use the text fallback. Older text
+  posts do not gain views retroactively. Pasted image paths are text,
+  not generated views.
+
 The separate `/room history` feed shows newest posts first. Enter expands
 a thread, Esc returns to the list and Home returns to the top. You can
 also send from the chat composer:

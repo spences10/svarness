@@ -1,4 +1,4 @@
-import type { ExtensionContext } from 'svarness';
+import type { ExtensionContext, ExtensionMessage } from 'svarness';
 import { post_update, room_channel } from '../channel.ts';
 import { send_room } from '../delivery.ts';
 import {
@@ -31,6 +31,50 @@ function room_request(input: string) {
 		return { action, rest: input.slice(action.length).trim() };
 
 	return { action: 'create', rest: input };
+}
+
+export async function share_view(
+	host: RoomHost,
+	room: RoomRecord,
+	messages: readonly ExtensionMessage[],
+	{ ui, signal }: ExtensionContext,
+) {
+	const self = host.self().id;
+	const choices = messages
+		.flatMap(({ parts }, index) =>
+			(parts ?? []).flatMap((part, i) =>
+				part.type === 'view' && !part.error
+					? [
+							{
+								id: index + ':' + i,
+								label: part.name,
+								description: 'Message ' + (index + 1),
+								part,
+							},
+						]
+					: [],
+			),
+		)
+		.reverse();
+	if (!choices.length) return 'No generated views in this session.';
+	const selected = await ui.panel({
+		kind: 'pick',
+		title: 'Share a view in #' + room.name,
+		text: 'Shares the selected template and its JSON data, including fields not shown. No notification.',
+		options: choices.map(({ id, label, description }) => ({
+			id,
+			label,
+			description,
+		})),
+	});
+	const view = choices.find((item) => item.id === selected)?.part;
+	if (!view || signal.aborted) return;
+	if (host.self().id !== self || host.store.active(self) !== room.id)
+		return 'Room changed. Open the room and share again.';
+	host.store.post(room.id, self, host.everyone, view.name, [], {
+		parts: [view],
+	});
+	return 'Shared ' + view.name + ' in #' + room.name;
 }
 
 async function reply(
@@ -207,6 +251,14 @@ export async function manage_rooms(
 		return edit_members(host, current, action, rest, ctx);
 
 	if (action === 'post') return post_update(host, current, rest, ctx);
+
+	if (action === 'share')
+		return share_view(
+			host,
+			current,
+			ctx.session?.history({ structured: true }) ?? [],
+			ctx,
+		);
 
 	if (action === 'history') {
 		await ui.panel(room_channel(host, current, watch, signal));
