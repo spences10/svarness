@@ -1,4 +1,7 @@
-import type { ExtensionKeyEvent } from './harness-api.js';
+import type {
+	ExtensionKeyEvent,
+	ExtensionContext,
+} from './harness-api.js';
 import type { palette_colors } from './theme.js';
 
 /** Live controls shared by mount, render and on_key for one view. */
@@ -15,6 +18,8 @@ export type ViewContext = {
 	refresh: () => void;
 	/** Focus a button, input or scroll area by ID. Call in mount to set initial focus. */
 	focus: (id: string) => void;
+	/** Open a prompt above this view. Esc cancels only the prompt and restores view focus. */
+	panel?: ExtensionContext['ui']['panel'];
 	/** Close this view and resolve the caller's pending ui.view promise. */
 	close: () => void;
 };
@@ -25,6 +30,8 @@ export type ExtensionView = {
 	frame?: boolean;
 	/** Shown in the frame alongside the Esc hint. */
 	title: string;
+	/** Temporary terminal tab label, read on refresh. A getter can follow the selected item. */
+	readonly tab_title?: string;
 	/** Return the current tree synchronously. Called after mount, on resize, on refresh and after handled actions. */
 	render(context: ViewContext): ViewNode;
 	/** Called once when shown, not while queued. Return a function to unsubscribe on unmount. */
@@ -39,6 +46,8 @@ export type ExtensionView = {
 		context: ViewContext,
 	): boolean | void;
 };
+
+export type ViewEdge = 'left' | 'right' | 'top' | 'bottom';
 
 type Size = number | `${number}%`;
 
@@ -66,8 +75,8 @@ export type ViewNode = {
 			gap?: number;
 			/** Cells between the edge and the content on each side. */
 			padding?: number;
-			/** Draw a border around this container. Off by default. */
-			border?: boolean;
+			/** Draw all edges with true, or specify the edges to draw. Off by default. */
+			border?: boolean | readonly ViewEdge[];
 			children: readonly ViewNode[];
 	  }
 	| {

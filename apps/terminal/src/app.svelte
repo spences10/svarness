@@ -157,6 +157,7 @@
 		services,
 		mounted,
 		busy: feedback.busy,
+		view: panel instanceof Object ? panel.view : undefined,
 	}));
 
 	const dimensions = provide_dimensions();

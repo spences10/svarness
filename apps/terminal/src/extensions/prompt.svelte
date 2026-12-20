@@ -50,11 +50,14 @@
 			{@render instructions()}
 			<CommandPicker
 				title={spec.title}
-				options={spec.options.map(({ id, label, description }) => ({
-					id,
-					label,
-					description: description ?? '',
-				}))}
+				options={spec.options.map(
+					({ id, label, description, search }) => ({
+						id,
+						label,
+						search,
+						description: description ?? '',
+					}),
+				)}
 				empty={spec.empty}
 				{theme}
 				onchoose={(option) => answer(option.id)}

@@ -8,19 +8,31 @@
 	import { get_primitives } from '@svarness/ui';
 	import { onKeyPress, onKeyRelease, onResize } from 'opentui-svelte';
 	import { onMount, untrack } from 'svelte';
+	import * as v from 'valibot';
 	import { use_dimensions } from '../dimensions.ts';
 	import { extension_key } from '../primitives/extension-key.ts';
+	import PanelLayer from '../primitives/panel-layer.svelte';
 	import ViewTree from '../primitives/view-tree.svelte';
-	import type { PanelProps } from './extension.ts';
+	import type { ViewTab } from '../tab-title.svelte.ts';
+	import type {
+		ExtensionPanel,
+		PanelProps,
+		prompt_user,
+	} from './extension.ts';
+	import { PanelQueue } from './panel-queue.svelte.ts';
 	import { view_frame } from './view-frame.ts';
 
 	let {
 		spec,
+		tab,
+		prompt,
 		signal,
 		answer,
 		theme,
 	}: PanelProps & {
 		spec: ExtensionView;
+		tab: ViewTab;
+		prompt: typeof prompt_user;
 		signal: AbortSignal;
 		answer: () => void;
 	} = $props();
@@ -31,6 +43,15 @@
 	const lifetime = new AbortController();
 	let frame = $state.raw<ReturnType<typeof view_frame>>();
 	let selected = $state<string>();
+	let overlay = $state.raw<ExtensionPanel>();
+
+	const prompts = new PanelQueue(
+		() => overlay,
+		(next) => {
+			overlay = next;
+		},
+	);
+
 	let failure = $state<string>();
 
 	const context: ViewContext = {
@@ -50,12 +71,20 @@
 			try {
 				frame = view_frame(spec.render(context));
 				selected = current?.id;
+				tab.title = v.parse(v.optional(v.string()), spec.tab_title);
 			} catch (cause) {
 				failure = error_text(cause);
 			}
 		},
 		focus(id) {
 			if (!context.signal.aborted) selected = id;
+		},
+		panel(request, cancel) {
+			const active = cancel
+				? AbortSignal.any([context.signal, cancel])
+				: context.signal;
+
+			return prompt(prompts.open, request, active);
 		},
 		close() {
 			if (context.signal.aborted) return;
@@ -109,7 +138,8 @@
 	}
 
 	function key(event: Parameters<typeof extension_key>[0]) {
-		if (event.defaultPrevented || context.signal.aborted) return;
+		if (overlay || event.defaultPrevented || context.signal.aborted)
+			return;
 		const input = extension_key(event);
 
 		if (failure === undefined && spec.on_key) {
@@ -181,7 +211,7 @@
 					<ViewTree
 						item={frame.root}
 						{theme}
-						focused={current?.id}
+						focused={overlay ? undefined : current?.id}
 						focus={context.focus}
 						{interact}
 					/>
@@ -190,3 +220,15 @@
 		</svelte:boundary>
 	{/if}
 </Box>
+
+{#if overlay}
+	<PanelLayer>
+		{#key overlay}
+			<overlay.component
+				{...overlay.props}
+				{theme}
+				onclose={() => prompts.next()}
+			/>
+		{/key}
+	</PanelLayer>
+{/if}
