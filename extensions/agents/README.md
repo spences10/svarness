@@ -62,8 +62,9 @@ The [messaging provider](src/messaging.ts) also accepts
 `agents.child-tools` factories. A factory receives a function that
 returns the live child's session ID, not the parent's. Each local child
 with extension tools gets its own bindings. The provider's `request`
-method queues a separate turn for that ID. Only that turn's final text
-returns to the caller. [Private team messages](src/requests.ts) wait
+method queues a separate turn for that ID. Its reply callback receives
+that turn’s final text and optional ordered Markdown and generated view
+parts. [Private team messages](src/requests.ts) wait
 until the routed turn finishes.
 
 Run `/agents` to open the picker or `/agents name` to open a direct agent.

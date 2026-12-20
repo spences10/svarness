@@ -95,6 +95,11 @@ export function register_messaging(
 		self: () => session().identity(),
 		agents,
 		local_ids: () => Array.from(roster(), (agent) => agent.id),
+		parts(id: string) {
+			const entry = roster().find((item) => item.id === id);
+			const agent = entry?.team.agent(entry.name);
+			return agent?.active ? agent.child.report.parts : undefined;
+		},
 		request(id: string, request: AgentRequest) {
 			const agent = roster().find((item) => item.id === id);
 			if (!agent) throw new Error('Agent is no longer available.');
