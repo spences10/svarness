@@ -50,7 +50,7 @@ export const agents_command: ExtensionSlashCommand = {
 export default function register(
 	api: Pick<
 		HarnessApi,
-		'register_command' | 'on' | 'events'
+		'register_command' | 'on' | 'events' | 'provided'
 	> &
 		PreferenceApi & {
 			provide(
@@ -142,7 +142,9 @@ export default function register(
 			return team;
 		},
 		peers(host) {
-			inbox = new PeerInbox(host, support);
+			inbox = new PeerInbox(host, support, () =>
+				api.provided('agents.peer-format'),
+			);
 			return inbox;
 		},
 	}));

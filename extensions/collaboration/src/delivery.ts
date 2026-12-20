@@ -1,4 +1,4 @@
-import type { MailOutcome } from 'svarness';
+import type { MailOutcome, PeerLetter } from 'svarness';
 import { directory } from './participants.ts';
 import { append_base, plan_recipients, room_plan } from './plan.ts';
 import { post_text } from './room-view.ts';
@@ -55,6 +55,38 @@ function room_notice(
 		.join('\n');
 }
 
+const reply_hint = (id: string) =>
+	'Shared room message. To reply in this thread, use room_reply with post ' +
+	id +
+	'. session_send is private.';
+
+function shared_notice(room: RoomRecord, post: RoomPost) {
+	return 'Room post ' + post.id + '\n' + post_text(room, post);
+}
+
+// The wire text is only a lookup hint. The local store supplies identity and reply scope.
+export function room_presentation(host: RoomHost, mail: PeerLetter) {
+	const id = /^Room post ([^\s]+)\n/.exec(mail.text)?.[1];
+	if (!id || mail.to !== host.self().id) return;
+	const post = host.store.lookup(mail.to, id);
+	if (!post || post.metadata || post.sender !== mail.from.id) return;
+	const room = host.store
+		.list(mail.to)
+		.find((r) => r.id === post.room);
+	if (!room || mail.text !== shared_notice(room, post)) return;
+	if (
+		!host.store
+			.outcomes(id)
+			.some((o) => o.recipient === mail.to && o.state === 'claimed')
+	)
+		return;
+	return {
+		sender: '@' + post.author + ' · #' + room.name,
+		text: post.text,
+		reply: reply_hint(post.id),
+	};
+}
+
 async function deliver_post(
 	host: RoomHost,
 	room: RoomRecord,
@@ -71,9 +103,15 @@ async function deliver_post(
 		post.sender !== self.id &&
 		(id === self.id || recipient.kind === 'agent');
 
-	const text = remote
+	let text = remote
 		? `Room delivery from ${post.sender}:\n${JSON.stringify(body)}`
 		: body;
+	if (!post.metadata && recipient.kind === 'session') {
+		text =
+			id === self.id
+				? reply_hint(post.id) + '\n' + text
+				: shared_notice(room, post);
+	}
 
 	const receipt = (outcome: MailOutcome) => {
 		host.record(self.id, post, id, outcome);

@@ -194,6 +194,7 @@ function registered_provider(saved?: Record<string, string>) {
 		helpers: {
 			redact: (text) => text.replaceAll('synthetic-secret', '***'),
 		},
+		provided: () => [],
 		provide: (_key, create) => {
 			provider = create(support);
 		},

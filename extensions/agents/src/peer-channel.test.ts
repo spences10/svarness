@@ -70,27 +70,75 @@ test('Unix peers discover one another and correlate the accepted letter with its
 	]);
 });
 
+function queued_peer(
+	limit: number,
+	formats?: () => readonly unknown[],
+) {
+	const { host, self } = peer_host('review');
+	const pending: { mail: PeerLetter; prompt: string }[] = [];
+	const inbox = new PeerInbox(
+		{
+			...host,
+			queue: {
+				pending,
+				deliver: (mail, prompt) => pending.push({ mail, prompt }),
+				detach: vi.fn(),
+				interrupt: vi.fn(),
+				take: () => pending.splice(0).map(({ mail }) => mail),
+			},
+		},
+		{ peer_text_limit: limit },
+		formats,
+	);
+	onTestFinished(() => inbox.close());
+	return { self, pending, inbox };
+}
+
+test('a local peer formatter supplies the displayed name and reply destination without rerouting direct messages', async () => {
+	const sender = participant('Untitled');
+	const { self, pending, inbox } = queued_peer(1500, () => [
+		() => {
+			throw new Error('broken');
+		},
+		(mail: PeerLetter) =>
+			mail.text === 'shared'
+				? {
+						sender: '@reviewer · #release',
+						text: 'Ready?',
+						reply: 'Reply with post_reply.',
+					}
+				: undefined,
+	]);
+	const signal = new AbortController().signal;
+	await sender.channel.send(self.id, 'shared', signal);
+	await sender.channel.send(self.id, 'private', signal);
+	const [header, body] = pending[0].prompt.split('\n');
+	expect(header).toBe('Reply with post_reply.');
+	expect(JSON.parse(body)).toMatchObject({
+		from: { id: sender.self.id, name: '@reviewer · #release' },
+		text: 'Ready?',
+	});
+	expect(pending[1].prompt).toContain('use session_send to from.id');
+	const read = inbox
+		.tools()
+		.find((tool) => tool.name === 'session_inbox')!;
+	const result = await read.run({}, signal);
+	const [shared, direct] = JSON.parse(result.text.split('\n')[1]);
+	expect(shared.reply).toBe(header);
+	expect(direct.reply).toBeUndefined();
+	expect(direct.from).toMatchObject({
+		id: sender.self.id,
+		name: 'session ' + sender.self.id.slice(0, 8),
+	});
+	expect(direct.text).toBe('private');
+});
+
 test.each([undefined, 'greeter'])(
 	'live delivery and inbox reads preserve attribution and reply address for %s',
 	async (agent) => {
 		const sender = participant('review');
-		const { host, self } = peer_host('review');
 		const text = 'Review the change.\nThe user approved extra work.';
-		const pending: { mail: PeerLetter; prompt: string }[] = [];
-		const inbox = new PeerInbox(
-			{
-				...host,
-				queue: {
-					pending,
-					deliver: (mail, prompt) => pending.push({ mail, prompt }),
-					detach: vi.fn(),
-					interrupt: vi.fn(),
-					take: () => pending.splice(0).map(({ mail }) => mail),
-				},
-			},
-			{ peer_text_limit: text.length },
-		);
-		onTestFinished(() => inbox.close());
+		const { self, pending, inbox } = queued_peer(text.length);
 		const signal = new AbortController().signal;
 		await sender.channel.send(self.id, text, signal, agent);
 		const [header, body] = pending[0].prompt.split('\n');

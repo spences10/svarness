@@ -18,6 +18,51 @@ const no_peer_arguments = v.strictObject({});
 
 const peer_header = `Peer message. To reply, use ${peer_tool_names.send} to from.id.`;
 
+type ReceivedLetter = AgentLetter & { reply?: string };
+
+const presentation = v.object({
+	sender: v.string(),
+	text: v.string(),
+	reply: v.string(),
+});
+
+// Only a local extension can supply reply instructions. Never take them from the wire.
+function present(
+	mail: AgentLetter,
+	formats: readonly unknown[],
+): ReceivedLetter {
+	if (mail.agent) return mail;
+	for (const format of formats) {
+		if (!v.is(v.function(), format)) continue;
+		try {
+			const result = v.safeParse(
+				presentation,
+				format({ ...mail, from: { ...mail.from } }),
+			);
+			if (!result.success) continue;
+			const { sender, text, reply } = result.output;
+			return {
+				...mail,
+				from: { ...mail.from, name: sender },
+				text,
+				reply,
+			};
+		} catch {
+			// A formatter must not prevent the original letter from arriving.
+		}
+	}
+	if (mail.from.name === 'Untitled') {
+		return {
+			...mail,
+			from: {
+				...mail.from,
+				name: 'session ' + mail.from.id.slice(0, 8),
+			},
+		};
+	}
+	return mail;
+}
+
 type PeerSupport = Pick<ExtensionAgentSupport, 'peer_text_limit'>;
 
 const peer_text = (limit: number) =>
@@ -34,12 +79,16 @@ export class PeerInbox {
 	readonly #id: () => string;
 	readonly #channel: ReturnType<typeof open_peer_channel>;
 
-	constructor(host: ExtensionPeerHost, support: PeerSupport) {
+	constructor(
+		host: ExtensionPeerHost,
+		support: PeerSupport,
+		formats: () => readonly unknown[] = () => [],
+	) {
 		this.#id = () => host.self().id;
 		this.#queued = host.queue;
 		this.#support = support;
 		this.#channel = open_peer_channel(host, (mail, id) =>
-			this.#receive(mail, (outcome) =>
+			this.#receive(present(mail, formats()), (outcome) =>
 				host.record(
 					mail.to,
 					{ id, sender: mail.from.id },
@@ -55,14 +104,15 @@ export class PeerInbox {
 		this.#channel.close();
 	}
 
-	#receive(mail: PeerLetter, on_delivery?: OnDelivery) {
+	#receive(mail: ReceivedLetter, on_delivery?: OnDelivery) {
 		if (mail.to !== this.#id()) throw new Error('Session changed.');
 
 		if (this.#queued.pending.length >= 8)
 			throw new Error('Inbox is full.');
+		const { reply, ...letter } = mail;
 		this.#queued.deliver(
 			mail,
-			peer_header + '\n' + JSON.stringify(mail),
+			(reply ?? peer_header) + '\n' + JSON.stringify(letter),
 			'peer',
 			on_delivery,
 		);
@@ -147,7 +197,7 @@ export class PeerInbox {
 			),
 			checked_tool(
 				send,
-				'Send a question or reply by live session ID. Wakes an idle session or steers a running reply after its current tools. Receipt confirms acceptance, not an answer.',
+				'Send a private question or reply by live session ID. Wakes an idle session or steers a running reply after its current tools. Receipt confirms acceptance, not an answer.',
 				{
 					properties: {
 						to: string_parameter('Session ID, not its display name.'),
@@ -163,12 +213,19 @@ export class PeerInbox {
 			),
 			checked_tool(
 				read,
-				'Take pending peer messages before automatic delivery. Already delivered messages are not repeated. ' +
+				'Take pending peer messages before automatic delivery. Already delivered messages are not repeated. Follow each message’s reply field when present. Otherwise: ' +
 					peer_header,
 				{ properties: {} },
 				no_peer_arguments,
-				() =>
-					peer_header + '\n' + JSON.stringify(this.#queued.take()),
+				() => {
+					const letters: ReceivedLetter[] = this.#queued.take();
+					const header = letters.some((mail) => mail.reply)
+						? 'Use the reply field for each message that has one. For other messages, use ' +
+							send +
+							' to from.id.'
+						: peer_header;
+					return header + '\n' + JSON.stringify(letters);
+				},
 			),
 		];
 	}

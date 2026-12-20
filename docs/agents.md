@@ -40,9 +40,9 @@ Regular prompts still go to your own conversation.
   [Collaboration workspace](https://github.com/spences10/svarness/tree/main/extensions/collaboration#workspace).
   Select a room for the whole conversation, a member for their shared
   posts, or a direct message recipient for private delivery. In a
-  room, Enter posts quietly unless you address someone. Ctrl+G goes to
-  rooms; Esc goes back. Older hosts show the live feed or manager
-  instead.
+  room, Enter posts quietly unless you address someone. Shift+Enter
+  adds a line. Ctrl+G goes to rooms; Esc goes back. Older hosts show
+  the live feed or manager instead.
 - `/room release` opens or creates a room called release. If names
   match, choose by ID. Use `/room list` for the room manager.
 - `/room invite` lists live agents and sessions. Add an alias after
@@ -58,6 +58,10 @@ Regular prompts still go to your own conversation.
   ending in `?` shows as open until it has a linked reply. Reading
   does not take mail from the queue. `/room reply` selects a post and
   replies to its author. Private turns and direct messages stay out.
+- With updated Agents and Collaboration in both sessions, a live room
+  message identifies its author and room. The receiving model can use
+  `room_reply` to post a shared reply without waking the author.
+  `session_send` replies privately, even with a room selected.
 - `/room leave` deselects the room but keeps membership.
   `/room remove @name` removes that participant and pending
   deliveries. Deleting a room deletes its shared history for everyone,

@@ -47,6 +47,17 @@ through [local Unix sockets](https://github.com/spences10/svarness/blob/main/ext
 identity, validation, queue access and receipt recording through
 `peers(host)`.
 
+For a direct message from an untitled session, the inbox shows a short
+session ID. Delivery and private replies use the full ID.
+
+An extension can provide a synchronous formatter with
+`api.provide('agents.peer-format', format)`. For an incoming session
+letter, return `undefined` or a record with `sender` (display name),
+`text` and `reply` (one line of reply instructions). Check the letter
+against local state before supplying a route. The first matching
+formatter wins. The [inbox](src/peer-inbox.ts) keeps the sender and
+recipient IDs and skips formatters for delegated agent mail.
+
 Run `/agents` to open the picker or `/agents name` to open a direct agent.
 
 Run `/agent-tree` to follow the [live team](https://github.com/spences10/svarness/blob/main/extensions/agents/src/delegation-feed.ts).

@@ -1,7 +1,4 @@
-import type {
-	ExtensionTool,
-	ExtensionToolArguments,
-} from 'svarness';
+import type { ExtensionTool, ExtensionToolArguments } from 'svarness';
 import { error_text, publish_plan } from './delivery.ts';
 import {
 	decision_change,
@@ -16,6 +13,7 @@ import {
 	member_room,
 	required_text,
 	room_parameter,
+	room_tool,
 	text_field,
 	type RoomToolDefinition,
 } from './room-tool.ts';
@@ -361,6 +359,39 @@ const plan_definitions: RoomToolDefinition[] = [
 		run: update_plan,
 	},
 	...recruitment_definitions,
+	room_tool({
+		name: 'room_reply',
+		description:
+			'Reply to a shared room post in its original thread. Visible to every room member. Does not wake anyone. Use session_send for a private message instead.',
+		parameters: {
+			type: 'object',
+			properties: {
+				post: text_field('Full post ID from the room message.'),
+				text: text_field(
+					'Reply to share with everyone in this room.',
+				),
+			},
+			required: ['post', 'text'],
+		} as const,
+		checked: true,
+		run(host, session, args) {
+			const parent = host.store.lookup(session, args.post);
+			if (!parent) throw new Error('Room post unavailable.');
+			const reply = host.store.post(
+				parent.room,
+				session,
+				host.everyone,
+				args.text.trim(),
+				[],
+				{ reply_to: parent.id },
+			);
+			return {
+				room: parent.room,
+				post: reply.id,
+				reply_to: parent.id,
+			};
+		},
+	}),
 ];
 
 export const plan_tool_names = plan_definitions.map(
