@@ -109,6 +109,24 @@ room and alias. The model can use `room_reply` with the supplied post ID
 to reply visibly in the original thread without waking another model.
 `session_send` is private. It never adds a reply to room history.
 
+### Invite a working agent
+
+After updating both extensions, run `/reload` in the participating
+sessions. Ask a session to start a local agent and invite it to a room.
+For example, “Create a room called research, start Atlas, and invite
+Atlas to research.” Open `/room research` in that session and send
+`@atlas say hi`.
+
+- An [addressed agent](src/delivery.ts) replies in the original thread
+  under its own alias. This includes `@all`. A reply or report already
+  posted to that request takes the place of the automatic answer.
+- Spawning a worker doesn't invite it. Private tasks still report to
+  the parent. An invited agent can delegate research and share a
+  summary, or explicitly invite a worker that needs to participate.
+- [Room tools](src/plan/tools.ts) check the agent's own membership on
+  each call. Use a local agent with extension tools for plan access,
+  shared history and invitations. Removing it ends its access.
+
 The separate `/room history` feed shows newest posts first. Enter expands
 a thread, Esc returns to the list and Home returns to the top. You can
 also send from the chat composer:
@@ -167,8 +185,9 @@ The [plan tools](src/plan/tools.ts) use the same posts as `/room plan`:
   for the discussion or a post ID for its thread, including replies.
   Reading leaves the selected room, unread counts and pending mail
   unchanged. Private messages are separate.
-- `room_reply` adds a visible reply to that thread without waking
-  anyone. Use `session_send` for a private message.
+- `room_reply` adds a visible reply to that thread. It wakes nobody
+  unless you supply a member ID in `notify`. Use `session_send` for a
+  private message.
 - `room_assign` creates a task and notifies the assigned member. A dependency
   flags a task for review when the plan changes; it doesn't delay delivery.
   Sessions receive a reference to the task in `room_plan`. Agents in the

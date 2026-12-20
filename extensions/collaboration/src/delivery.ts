@@ -25,7 +25,7 @@ function room_notice(
 	recipient: RoomMember,
 ) {
 	const change = post.metadata;
-	// Session members can fetch the original by ID; agents do not inherit room tools.
+	// Session members fetch the original; agents also get the task text.
 	if (change?.report && recipient.kind === 'session')
 		return `Room report: ${change.report}. Read room_plan with room ${room.id} and item ${change.item}. Report ID: ${post.id}`;
 
@@ -89,6 +89,54 @@ export function room_presentation(host: RoomHost, mail: PeerLetter) {
 	};
 }
 
+function request_reply(
+	host: RoomHost,
+	request: NonNullable<RoomHost['request']>,
+	post: RoomPost,
+	id: string,
+	text: string,
+	receipt: (outcome: MailOutcome) => void,
+) {
+	const { store } = host;
+	const lifetime = host.lifetime();
+	const current = () =>
+		!lifetime.aborted &&
+		store.lookup(id, post.id) &&
+		store
+			.outcomes(post.id)
+			.some((outcome) => outcome.recipient === id);
+	request(id, {
+		input() {
+			if (!current()) return;
+			return [
+				'Shared room request. Your final answer will be posted in this thread under your own name. Share only your answer, not private messages or worker conversations. Wait for any delegated research and summarize it yourself.',
+				`Room ${post.room} · post ${post.id}. Use room_history for context. Use room_reply only for a separate reply or to notify another member.`,
+				text,
+			].join('\n');
+		},
+		reply(answer) {
+			if (!current()) return;
+			// An explicit reply or task report has already answered this request.
+			if (
+				store
+					.history(post.room)
+					.some((p) => p.sender === id && p.reply_to === post.id)
+			)
+				return;
+			store.post(post.room, id, host.everyone, answer.trim(), [], {
+				reply_to: post.id,
+			});
+		},
+		receipt(outcome) {
+			if (lifetime.aborted) {
+				store.settle(id, post.id, 'pending');
+				return;
+			}
+			receipt(outcome);
+		},
+	});
+}
+
 async function deliver_post(
 	host: RoomHost,
 	room: RoomRecord,
@@ -128,6 +176,10 @@ async function deliver_post(
 	};
 
 	try {
+		if (recipient.kind === 'agent' && host.request) {
+			request_reply(host, host.request, post, id, text, receipt);
+			return `@${alias}: sent`;
+		}
 		await host.deliver(recipient, text, signal, receipt);
 
 		if (id !== self.id) receipt('queued');
@@ -207,12 +259,18 @@ async function publish_room(
 	);
 
 	const self = host.self();
+	const child = 'kind' in self && self.kind === 'agent';
 	const online = new Set([self.id]);
 
 	if (recipients.length) {
 		const live = await directory(host, signal);
 
-		for (const id of live.keys()) online.add(id);
+		// A peer socket identifies its owning session, not the child. Use
+		// the shared inbox for child-to-session delivery to retain authorship.
+		for (const member of live.values()) {
+			if (child && member.kind === 'session') continue;
+			online.add(member.id);
+		}
 
 		if (
 			plan?.change.kind === 'task' &&
@@ -237,7 +295,9 @@ async function publish_room(
 			if (online.has(member.id))
 				return deliver_post(host, room, post, member, signal);
 
-			return `@${member.alias}: queued for reconnect`;
+			return child
+				? `@${member.alias}: queued`
+				: `@${member.alias}: queued for reconnect`;
 		}),
 	);
 
@@ -248,7 +308,9 @@ export async function receive_pending(host: RoomHost) {
 	const signal = host.lifetime();
 	const { store } = host;
 
-	for (const { id } of [host.self(), ...host.agents()]) {
+	const local =
+		host.local_ids?.() ?? host.agents().map((agent) => agent.id);
+	for (const id of [host.self().id, ...local]) {
 		const pending = store.pending(id);
 
 		if (!pending.length) continue;

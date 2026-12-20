@@ -8,7 +8,7 @@ import { register_agent_ui } from './agent-ui.ts';
 import { ask_merge } from './branch/review.ts';
 import { checkout } from './checkout.ts';
 import { delegation_feed } from './delegation-feed.ts';
-import { register_messaging } from './messaging.ts';
+import { child_tools, register_messaging } from './messaging.ts';
 import { register_preferences } from './preferences.ts';
 import { Team } from './team.ts';
 import { tool_names } from './tools.ts';
@@ -46,6 +46,10 @@ export default function register(api: HarnessApi) {
 	function create(scope: ConversationScope) {
 		const team = new Team(scope, {
 			preferences,
+			child_tools: (identity) =>
+				child_tools(api, () =>
+					scope.current() ? identity() : undefined,
+				),
 			checkout: (scope) => checkout(scope, api.helpers),
 			workspace: () =>
 				api.provided('workspace').find(workspace_manager),

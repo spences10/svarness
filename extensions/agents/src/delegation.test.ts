@@ -541,6 +541,57 @@ test('a long reply steers its sender once with the parent mailbox address', asyn
 	]);
 });
 
+test('routed answers wait for their own turn and never consume private assignments or each other', async () => {
+	const release = Promise.withResolvers<void>();
+	const started = Promise.withResolvers<void>();
+	const finish = Promise.withResolvers<void>();
+	const inputs: string[] = [];
+	const team = setup_team(async (_, _tools, _signal, input) => {
+		inputs.push(input);
+		if (input === 'private task') await release.promise;
+		if (input === 'room one') {
+			started.resolve();
+			await finish.promise;
+		}
+		return 'answer: ' + input;
+	});
+	team.spawn({ name: 'lead', task: 'private task' });
+	const answers: string[] = [];
+	for (const input of ['room one', 'room two'])
+		team.request('lead', {
+			input: () => input,
+			reply: (text) => answers.push(text),
+			receipt: vi.fn(),
+		});
+	expect(inputs).toEqual(['private task']);
+	release.resolve();
+	await started.promise;
+	team.send('lead', 'private follow-up');
+	finish.resolve();
+	await vi.waitFor(() =>
+		expect(answers).toEqual(['answer: room one', 'answer: room two']),
+	);
+	expect(
+		team.mailbox.messages
+			.filter((m) => m.kind === 'result')
+			.map((m) => m.text),
+	).toEqual(['answer: private task', 'answer: private follow-up']);
+});
+
+test('a cancelled destination cannot claim the next private result', async () => {
+	const team = setup_team(async (_, _tools, _signal, input) => input);
+	team.spawn({ name: 'lead', task: 'first' });
+	await team.wait(undefined, 1000, signal);
+	const reply = vi.fn();
+	const receipt = vi.fn();
+	team.request('lead', { input: () => undefined, reply, receipt });
+	team.send('lead', 'private');
+	const [result] = await team.wait(undefined, 1000, signal);
+	expect(result.text).toBe('private');
+	expect(receipt).toHaveBeenCalledWith('failed');
+	expect(reply).not.toHaveBeenCalled();
+});
+
 function activity_team(script: Script) {
 	const { provider, emit, session } = registered_provider({
 		agent_limit: '1',

@@ -93,7 +93,16 @@ export type RoomMessaging = {
 	redact(text: string): string;
 	self(): SessionPeer;
 	retain(peer: SessionPeer): void;
-	agents(): RoomParticipant[];
+	agents(parent?: string): RoomParticipant[];
+	local_ids?(): string[];
+	request?(
+		id: string,
+		request: {
+			input(): string | undefined;
+			reply(text: string): void;
+			receipt(outcome: MailOutcome): void;
+		},
+	): void;
 	peers(signal: AbortSignal): Promise<SessionPeer[]>;
 	lifetime(): AbortSignal;
 	deliver(

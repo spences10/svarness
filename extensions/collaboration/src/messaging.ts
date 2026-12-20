@@ -3,7 +3,9 @@ import type { RoomMessaging, RoomSnapshot } from './types.ts';
 
 type Agents = {
 	self(): SessionPeer;
-	agents(): (SessionPeer & { status?: string })[];
+	agents(parent?: string): (SessionPeer & { status?: string })[];
+	request?: RoomMessaging['request'];
+	local_ids?: RoomMessaging['local_ids'];
 	peers(signal: AbortSignal): Promise<SessionPeer[]>;
 	send(
 		id: string,
@@ -42,10 +44,16 @@ export function room_messaging(
 			if (peer.id === owner && !session.title())
 				session.rename(peer.name);
 		},
-		agents: () =>
+		agents: (parent) =>
 			agents
-				.agents()
-				.map((agent) => ({ ...agent, kind: 'agent', owner })),
+				.agents(parent)
+				.map((agent) => ({
+					...agent,
+					kind: 'agent',
+					owner: parent ?? owner,
+				})),
+		request: agents.request,
+		local_ids: agents.local_ids,
 		peers: (signal) => agents.peers(signal),
 		async deliver({ id }, text, signal, receipt) {
 			lifetime.throwIfAborted();

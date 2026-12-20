@@ -7,7 +7,11 @@ import { receive_pending, room_presentation } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import { room_messaging } from './messaging.ts';
 import { participant_targets } from './participants.ts';
-import { plan_tool_names, plan_tools } from './plan/tools.ts';
+import {
+	participant_tools,
+	plan_tool_names,
+	plan_tools,
+} from './plan/tools.ts';
 import { manage_rooms } from './room/manager.ts';
 import type { RoomHost, RoomRecord } from './types.ts';
 import { worker_activity } from './worker-activity.ts';
@@ -92,6 +96,11 @@ export default function register_collaboration(api: HarnessApi) {
 			host ? participant_targets(host, command, only, signal) : [],
 	};
 
+	api.provide(
+		'agents.child-tools',
+		(identity: () => string | undefined) =>
+			participant_tools(() => host, identity),
+	);
 	const activity = worker_activity();
 	api.events.on('agents:activity', (event) => {
 		if (host) activity.receive(host, event);
