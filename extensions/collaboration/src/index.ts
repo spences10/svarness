@@ -1,5 +1,9 @@
-import type { HarnessApi, MentionProvider } from 'svarness';
-import { receive_pending } from './delivery.ts';
+import type {
+	HarnessApi,
+	MentionProvider,
+	PeerLetter,
+} from 'svarness';
+import { receive_pending, room_presentation } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import { participant_targets } from './participants.ts';
 import { plan_tool_names, plan_tools } from './plan-tools.ts';
@@ -90,6 +94,10 @@ export default function register_collaboration(api: HarnessApi) {
 	api.events.on('agents:activity', (event) => {
 		if (host) activity.receive(host, event);
 	});
+	api.provide(
+		'agents.peer-format',
+		(mail: PeerLetter) => host && room_presentation(host, mail),
+	);
 	api.provide('messaging', { mentions, connect });
 	api.register_tool_source(plan_tool_names, () =>
 		host ? plan_tools(host, activity.reference) : [],

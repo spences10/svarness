@@ -73,9 +73,16 @@ mail are not shared. A worker finishing a turn does not verify the
 assignment. Only an owner’s verified report clears its review flag
 without revising the task.
 
-Posts appear newest first. In the feed, Enter expands the thread;
-Esc returns to the list and Home returns to the top. You can also
-send from the chat composer:
+Update Agents and Collaboration in both sessions and run `/reload`.
+For an addressed room message, the [recipient](src/delivery.ts) checks
+the saved post, membership, sender and delivery before showing the
+room and alias. The model can use `room_reply` with the supplied post ID
+to reply visibly in the original thread without waking another model.
+`session_send` is private. It never adds a reply to room history.
+
+The separate `/room history` feed shows newest posts first. Enter expands
+a thread, Esc returns to the list and Home returns to the top. You can
+also send from the chat composer:
 
 - `/room post Build passed` shares an update without notifying anyone.
   Mentions inside this text are plain text.

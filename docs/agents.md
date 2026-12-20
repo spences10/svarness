@@ -58,6 +58,10 @@ Regular prompts still go to your own conversation.
   ending in `?` shows as open until it has a linked reply. Reading
   does not take mail from the queue. `/room reply` selects a post and
   replies to its author. Private turns and direct messages stay out.
+- With updated Agents and Collaboration in both sessions, a live room
+  message identifies its author and room. The receiving model can use
+  `room_reply` to post a shared reply without waking the author.
+  `session_send` replies privately, even with a room selected.
 - `/room leave` deselects the room but keeps membership.
   `/room remove @name` removes that participant and pending
   deliveries. Deleting a room deletes its shared history for everyone,
