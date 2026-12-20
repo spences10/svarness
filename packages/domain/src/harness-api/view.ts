@@ -23,7 +23,7 @@ export type ViewContext = {
 	readonly composer?: ExtensionComposer;
 	/** Render again after an external update, such as a timer or subscription. */
 	refresh: () => void;
-	/** Focus a button, input or scroll area by ID. Call in mount to set initial focus. */
+	/** Focus a section header, button, editor or scroll area by ID. Call in mount to set initial focus. */
 	focus: (id: string) => void;
 	/** Open a prompt above this view. Esc cancels only the prompt and restores view focus. */
 	panel?: ExtensionContext['ui']['panel'];
@@ -124,6 +124,17 @@ export type ViewNode = {
 			padding?: number;
 			/** Draw all edges with true, or specify the edges to draw. Off by default. */
 			border?: boolean | readonly ViewEdge[];
+			children: readonly ViewNode[];
+	  }
+	| {
+			/** A focusable header and a vertically stacked, collapsible body. */
+			type: 'section';
+			label: string;
+			/** Initial state renders immediately. Changes animate unless Reduce motion is on. */
+			open: boolean;
+			/** Update open when the header is clicked or activated with Enter or Space. */
+			on_toggle(open: boolean): void | Promise<void>;
+			/** Supply the body even when closed so it can animate out. */
 			children: readonly ViewNode[];
 	  }
 	| {
