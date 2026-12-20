@@ -96,7 +96,8 @@ export function room_activity(
 		const local_agent = kind === 'agent' && owner === self;
 		let presence: MemberActivity['presence'] = 'unknown';
 
-		if (id === self || participant) presence = 'online';
+		if (kind === 'human' || id === self || participant)
+			presence = 'online';
 		else if (live && (kind === 'session' || local_agent))
 			presence = 'disconnected';
 

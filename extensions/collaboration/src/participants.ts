@@ -1,6 +1,6 @@
 import type { ExtensionContext, MentionTarget } from 'svarness';
+import { member_alias } from './identity.ts';
 import {
-	alias_base,
 	invite_prompt,
 	member_detail,
 	member_label,
@@ -21,24 +21,6 @@ export function create_room(host: RoomHost, name: string) {
 		kind: 'session',
 		alias: host.coordinator,
 	});
-}
-
-function member_alias(
-	room: RoomRecord,
-	name: string,
-	everyone: string,
-) {
-	const base = alias_base(name);
-	let alias = base;
-	let suffix = 2;
-
-	while (
-		alias === everyone ||
-		room.members.some((item) => item.alias === alias)
-	)
-		alias = `${base}-${suffix++}`;
-
-	return alias;
 }
 
 export async function directory(host: RoomHost, signal: AbortSignal) {
@@ -69,7 +51,7 @@ export function invitation_choices(
 			name,
 			workspace,
 			...(owner && { owner }),
-			alias: member_alias(room, alias || name, everyone),
+			alias: member_alias(room.members, alias || name, everyone),
 		});
 	}
 	return choices;
@@ -86,7 +68,9 @@ export async function edit_members(
 	const live = adding ? await directory(host, ctx.signal) : undefined;
 	const choices = live
 		? invitation_choices(room, live, host.everyone, alias)
-		: room.members.filter((m) => m.id !== room.coordinator);
+		: room.members.filter(
+				(m) => m.id !== room.coordinator && m.kind !== 'human',
+			);
 
 	if (!choices.length)
 		return adding
@@ -144,7 +128,12 @@ function room_targets(
 	];
 
 	for (const member of room.members) {
-		if (!only && member.alias !== coordinator) continue;
+		if (
+			!only &&
+			member.alias !== coordinator &&
+			member.kind !== 'human'
+		)
+			continue;
 		rows.push({
 			name: member.alias,
 			command,

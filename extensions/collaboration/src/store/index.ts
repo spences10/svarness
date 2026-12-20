@@ -1,9 +1,11 @@
 import { hash } from 'node:crypto';
 import type { SQLTagStore } from 'node:sqlite';
+import { member_alias } from '../identity.ts';
 import { init_posts, insert_post, open_posts } from '../posts.ts';
 import type {
 	DirectMessage,
 	RoomMember,
+	RoomParticipant,
 	RoomRecord,
 	RoomSnapshot,
 	RoomStore,
@@ -138,6 +140,7 @@ export function open_store(
 	config_dir: string,
 	mask: (text: string) => string,
 	handoff: () => RoomSnapshot,
+	human: RoomParticipant,
 ): RoomStore & { close(): void } {
 	const snapshot = handoff();
 	if (snapshot.format !== 1)
@@ -148,10 +151,28 @@ export function open_store(
 	const db = connect();
 	try {
 		const sql = db.createTagStore();
+		function join(
+			room: string,
+			members: Pick<RoomMember, 'alias'>[],
+		) {
+			const alias = member_alias(members, human.name, everyone);
+			const member = { ...human, alias };
+			add_member(sql, room, member);
+			return member;
+		}
 		write(db, () => {
 			db.exec(schema);
 			init_posts(db);
 			import_snapshot(sql, snapshot, mask);
+			const missing = sql.all`SELECT id FROM rooms r WHERE NOT EXISTS
+					(SELECT 1 FROM room_members WHERE room = r.id AND kind = 'human')`;
+			for (const { id } of missing) {
+				const members =
+					sql.all`SELECT alias FROM room_members WHERE room = ${id}` as {
+						alias: string;
+					}[];
+				join(String(id), members);
+			}
 		});
 		const select: RoomStore['select'] = (session, room) => {
 			if (room === undefined)
@@ -168,7 +189,8 @@ export function open_store(
 				const rows = sql.all`WITH incoming(destination, total) AS (
 					SELECT 'room:' || p.room, count(*) FROM room_posts p
 					JOIN room_members m ON p.room = m.room AND m.id = ${self}
-					WHERE p.sender != ${self} GROUP BY p.room
+					WHERE p.role = 'assistant' OR (p.role IS NULL AND p.sender != ${self})
+					GROUP BY p.room
 					UNION ALL
 					SELECT 'direct:' || sender, count(*) FROM direct_messages
 					WHERE recipient = ${self} GROUP BY sender
@@ -229,6 +251,7 @@ export function open_store(
 						members: [member],
 					};
 					insert_room(sql, room);
+					room.members.push(join(room.id, room.members));
 					select(member.id, room.id);
 					return room;
 				});

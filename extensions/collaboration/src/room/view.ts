@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import type { CommandReport } from 'svarness';
 import { room_activity, type TaskActivity } from '../activity.ts';
+import { alias_base } from '../identity.ts';
 import { shared_report_detail } from '../report.ts';
 import type {
 	ChannelOutcome,
@@ -32,14 +33,12 @@ export function post_text(
 	return `${prefix} @${post.author}${reply}: ${text}`;
 }
 
-export const alias_base = (name: string) =>
-	name.trim().replace(/^@/, '').replace(/\s+/g, '-') || 'session';
-
 export function member_detail(
 	member: RoomParticipant,
 	alias?: string,
 ) {
 	const { kind, name, workspace, id, status } = member;
+	if (kind === 'human') return 'Human · terminal notification';
 
 	const detail =
 		kind === 'agent'
@@ -140,7 +139,7 @@ export function room_roster(
 		actions: [
 			{
 				command: '/room @' + everyone,
-				description: 'Notify everyone listed above',
+				description: 'Notify the other room members',
 			},
 			...roster_actions,
 		],

@@ -392,7 +392,7 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 	]);
 	expect(
 		first.selection(lead.id).current?.members.map((m) => m.id),
-	).toEqual([lead.id, agent.id]);
+	).toEqual([lead.id, 'human:local', agent.id]);
 	expect(host.deliver).not.toHaveBeenCalled();
 });
 
@@ -492,6 +492,7 @@ test('mentions, inline replies and selection keep messages in chronological orde
 	const matches = field().get_completions!('@', 1);
 	expect(matches?.options.map((option) => option.id)).toEqual([
 		'@coordinator ',
+		'@alex ',
 		'@peer ',
 		'@all ',
 	]);

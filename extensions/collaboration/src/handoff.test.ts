@@ -5,6 +5,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import type { HarnessApi } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { receive_pending } from './delivery.ts';
@@ -85,6 +86,69 @@ function migration() {
 	};
 }
 
+test('the same profile joins existing and new rooms once across restarts', () => {
+	const { connect, room, lead, peer } = migration();
+	const initial = connect();
+	const created = initial.host.store.create('new room', lead);
+	const person = created.members.find((m) => m.kind === 'human')!;
+	expect(person.id).not.toBe(lead.id);
+	initial.close!();
+	const next = connect().host.store;
+	const existing = next.list(peer.id).find((r) => r.id === room.id)!;
+	expect(
+		existing.members
+			.filter((m) => m.kind === 'human')
+			.map((m) => m.id),
+	).toEqual([person.id]);
+	expect(next.list(lead.id).find((r) => r.id === created.id)).toEqual(
+		created,
+	);
+});
+
+test('upgrading a room recognizes old passive replies without relabelling typed replies', () => {
+	const { connect, dir, lead, peer, room } = migration();
+	const first = connect();
+	const { store } = first.host;
+	const question = store.post(room.id, lead.id, 'all', 'Hi', [
+		lead.id,
+	]);
+	const options = { reply_to: question.id };
+	store.post(room.id, lead.id, 'all', 'Hello!', [], options);
+	store.post(
+		room.id,
+		lead.id,
+		peer.alias,
+		'Thanks',
+		[peer.id],
+		options,
+	);
+	first.close!();
+
+	const folder = join(dir.path, 'collaboration');
+	const file = readdirSync(folder).find(
+		(name) => name.startsWith('rooms-') && name.endsWith('.db'),
+	)!;
+	using db = new DatabaseSync(join(folder, file));
+	db.exec('ALTER TABLE room_posts DROP COLUMN role');
+
+	const reopened = connect().host.store;
+	const posts = reopened.history(room.id).slice(-3);
+	expect(posts.map((post) => post.role)).toEqual([
+		undefined,
+		'assistant',
+		undefined,
+	]);
+	const next = reopened.post(
+		room.id,
+		lead.id,
+		peer.alias,
+		'Hi again',
+		[peer.id],
+		{ ...options, role: 'assistant' },
+	);
+	expect(reopened.lookup(lead.id, next.id)?.role).toBe('assistant');
+});
+
 test('a failed import rolls back and retry keeps the destination, order, masks and plan version', () => {
 	const {
 		connect,
@@ -104,7 +168,14 @@ test('a failed import rolls back and retry keeps the destination, order, masks a
 	expect(connect).toThrow('interrupted');
 	const first = connect();
 	const { store } = first.host;
-	expect(store.selection(lead.id).current).toEqual(room);
+	const current = store.selection(lead.id).current!;
+	expect(current).toEqual({
+		...room,
+		members: [
+			...room.members,
+			expect.objectContaining({ kind: 'human' }),
+		],
+	});
 	expect(store.history(room.id)).toEqual([
 		{ ...post, text: '***' },
 		snapshot.posts[1],
@@ -180,7 +251,9 @@ test('sources with identical keys stay isolated and deleted history is never imp
 	first.host.store.delete(room.id);
 	first.close!();
 	snapshot.source = 'second';
-	expect(connect().host.store.list(lead.id)).toEqual([room]);
+	expect(connect().host.store.list(lead.id)).toMatchObject([
+		{ id: room.id, name: room.name },
+	]);
 	snapshot.source = 'first';
 	expect(connect().host.store.list(lead.id)).toEqual([]);
 });
