@@ -1,6 +1,6 @@
-import type { ChannelOutcome } from 'svarness';
 import type { PlanItem, room_plan } from './plan.ts';
 import type {
+	ChannelOutcome,
 	RoomMember,
 	RoomParticipant,
 	RoomPost,

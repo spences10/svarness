@@ -23,8 +23,6 @@ export function connect_rooms(
 	messaging: RoomMessaging,
 ): { host: RoomHost; close?: () => void } {
 	const { handoff, redact } = messaging;
-	if (!handoff || !redact)
-		throw new Error('Update svarness to import room history.');
 	const id = destination(config_dir);
 	const local = open_store(config_dir, redact, () => handoff(id));
 

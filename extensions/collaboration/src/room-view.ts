@@ -1,8 +1,9 @@
 import { basename } from 'node:path';
-import type { ChannelOutcome, CommandReport } from 'svarness';
+import type { CommandReport } from 'svarness';
 import { room_activity, type TaskActivity } from './activity.ts';
 import { shared_report_detail } from './report.ts';
 import type {
+	ChannelOutcome,
 	RoomMember,
 	RoomParticipant,
 	RoomPost,

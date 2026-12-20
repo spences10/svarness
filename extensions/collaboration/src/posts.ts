@@ -3,9 +3,13 @@ import type {
 	SQLOutputValue,
 	SQLTagStore,
 } from 'node:sqlite';
-import type { ChannelOutcome, ChannelPost } from 'svarness';
 import { everyone, write } from './store-db.ts';
-import type { RoomPost, RoomStore } from './types.ts';
+import type {
+	ChannelOutcome,
+	ChannelPost,
+	RoomPost,
+	RoomStore,
+} from './types.ts';
 
 export function init_posts(db: DatabaseSync) {
 	db.exec(`
