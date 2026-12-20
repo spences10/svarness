@@ -4,7 +4,8 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./command": "./src/command.ts"
+		"./command": "./src/command.ts",
+		"./library": "./src/library.ts"
 	},
 	"scripts": {},
 	"dependencies": {

@@ -19,6 +19,9 @@ export type ExtensionSessionHandler<T> = (
 	event: T,
 ) => void | Promise<void>;
 
+/** A local export handle. It contains no readable prompt or file contents. */
+export type ExtensionTurnExport = { readonly turn: number };
+
 export type ExtensionSession = {
 	id(): string | undefined;
 	call_tool(

@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { parse_doc } from '@svarness/rules';
 import { build_dashboard, stylesheet } from '@svarness/web/build';
+import { execFileSync } from 'node:child_process';
 import {
 	chmod,
 	copyFile,
@@ -13,6 +12,7 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
 	compile_component,
 	compile_svelte_module,
@@ -101,7 +101,7 @@ const is_external = (id: string) =>
 	);
 
 for (const entry of [
-	'src/main.ts',
+	['src/main.ts', 'src/eval.ts'],
 	'../../packages/model/src/images/resize-worker.ts',
 ]) {
 	await build({
@@ -115,14 +115,21 @@ for (const entry of [
 			target: 'node',
 		},
 		build: {
-			ssr: join(here, entry),
+			ssr: Array.isArray(entry) ? true : join(here, entry),
 			outDir: dist,
 			emptyOutDir: false,
 			minify: false,
 			sourcemap: false,
 			rolldownOptions: {
 				external: is_external,
-				output: { entryFileNames: '[name].js', codeSplitting: false },
+				...(Array.isArray(entry) && {
+					input: entry.map((path) => join(here, path)),
+				}),
+				output: {
+					entryFileNames: '[name].js',
+					chunkFileNames: '[name]-[hash].js',
+					codeSplitting: Array.isArray(entry),
+				},
 			},
 		},
 	});
@@ -182,7 +189,12 @@ execFileSync(
 
 await writeFile(
 	join(dist, 'extension.d.ts'),
-	"export type * from './harness-api.js';\n",
+	"export type * from './harness-api.js';\nexport type { Evaluation, SavedCase } from './eval.js';\n",
+);
+
+await copyFile(
+	join(here, '../../packages/eval/src/library-api.ts'),
+	join(dist, 'eval.d.ts'),
 );
 
 for (const [name, source] of sql.found) {

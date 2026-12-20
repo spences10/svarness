@@ -43,7 +43,7 @@ export function bundled_checks_dir(
 	if (existsSync(join(source, 'file-text.ts'))) return source;
 }
 
-const project_defaults = () => ({
+export const project_defaults = () => ({
 	cases: cases_folder,
 	results: project_results,
 	tokens: (workspace: string) => {

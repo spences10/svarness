@@ -49,6 +49,8 @@ export { run_change, type RevertSummary } from './change-run.ts';
 
 export { build_turns, user_turn_index } from './turns.ts';
 
+export { export_turn, turn_data } from './turn-export.ts';
+
 export type { SideRequests } from './side-requests.ts';
 
 export { MessageQueue } from './queue.svelte.ts';
