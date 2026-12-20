@@ -37,7 +37,11 @@ import {
 } from 'node:path';
 import { SvelteMap } from 'svelte/reactivity';
 import * as v from 'valibot';
-import { prompt_user, type ExtensionHost } from '../extension.ts';
+import {
+	prompt_user,
+	show_view,
+	type ExtensionHost,
+} from '../extension.ts';
 import {
 	extension_files,
 	load_error,
@@ -142,6 +146,10 @@ export class UserSlot {
 			signals.length === 1 ? signals[0] : AbortSignal.any(signals);
 
 		const id = this.found.identity(source);
+		const open = this.host?.open_panel;
+
+		const lifetime = (cancel?: AbortSignal) =>
+			cancel ? AbortSignal.any([signal, cancel]) : signal;
 
 		return {
 			cwd: this.#cwd,
@@ -175,9 +183,12 @@ export class UserSlot {
 					return prompt_user(
 						this.host.open_panel,
 						spec,
-						cancel ? AbortSignal.any([signal, cancel]) : signal,
+						lifetime(cancel),
 					);
 				},
+				view:
+					open &&
+					((spec, cancel) => show_view(open, spec, lifetime(cancel))),
 				open_agents: (name) => {
 					signal.throwIfAborted();
 

@@ -1,0 +1,107 @@
+import type { ExtensionKeyEvent } from './harness-api.js';
+import type { palette_colors } from './theme.js';
+
+/** Live controls shared by mount, render and on_key for one view. */
+export type ViewContext = {
+	/** Columns available inside the frame, updated on resize. */
+	readonly width: number;
+	/** Rows available inside the frame, updated on resize. */
+	readonly height: number;
+	/** Aborts when the view closes. Pass to work that should stop with the view. */
+	readonly signal: AbortSignal;
+	/** ID of the focused control, or undefined when there are no controls. */
+	readonly focused: string | undefined;
+	/** Render again after an external update, such as a timer or subscription. */
+	refresh: () => void;
+	/** Focus a button, input or scroll area by ID. Call in mount to set initial focus. */
+	focus: (id: string) => void;
+	/** Close this view and resolve the caller's pending ui.view promise. */
+	close: () => void;
+};
+
+/** A full-screen terminal view. Keep application state in the extension. */
+export type ExtensionView = {
+	/** Shown in the frame alongside the Esc hint. */
+	title: string;
+	/** Return the current tree synchronously. Called after mount, on resize, on refresh and after handled actions. */
+	render(context: ViewContext): ViewNode;
+	/** Called once when shown, not while queued. Return a function to unsubscribe on unmount. */
+	mount?(context: ViewContext): void | (() => void);
+	/**
+	 * Return true synchronously to consume the key and redraw. Otherwise
+	 * Tab and Shift+Tab cycle focus, Esc closes, and controls handle input.
+	 * Check key.kind to distinguish a press from repeats and releases.
+	 */
+	on_key?(
+		key: ExtensionKeyEvent,
+		context: ViewContext,
+	): boolean | void;
+};
+
+type Size = number | `${number}%`;
+
+type Tone = (typeof palette_colors)[number];
+
+/** The view redraws after the action starts and again when a returned promise resolves. */
+export type ViewAction = () => void | Promise<void>;
+
+type Edit = (value: string) => void | Promise<void>;
+
+/** A layout, content or control node. Rows lay children out horizontally; boxes and columns stack them. */
+export type ViewNode = {
+	/** Use a unique, stable ID to keep focus, edits and scrolling when siblings reorder. Defaults to position. */
+	id?: string;
+	/** Terminal columns or a percentage of the parent width. */
+	width?: Size;
+	/** Terminal rows or a percentage of the parent height. */
+	height?: Size;
+	/** Relative share of remaining space along the parent's layout direction. */
+	grow?: number;
+} & (
+	| {
+			type: 'box' | 'row' | 'column';
+			/** Cells between children. */
+			gap?: number;
+			/** Cells between the edge and the content on each side. */
+			padding?: number;
+			border?: boolean;
+			children: readonly ViewNode[];
+	  }
+	| {
+			/** Vertical scrolling by mouse wheel or keyboard when focused. */
+			type: 'scroll';
+			children: readonly ViewNode[];
+	  }
+	| {
+			type: 'text';
+			/** Literal text, wrapped to the available width. */
+			content: string;
+			/** A colour from the active theme. Defaults to text. */
+			tone?: Tone;
+			bold?: boolean;
+	  }
+	| { type: 'markdown'; content: string }
+	| {
+			type: 'code';
+			content: string;
+			/** Language label used for syntax highlighting, for example 'ts'. */
+			language?: string;
+	  }
+	| { type: 'divider' }
+	| {
+			type: 'button';
+			label: string;
+			/** Called on click, or Enter or Space when focused. */
+			on_press: ViewAction;
+	  }
+	| {
+			type: 'input';
+			placeholder?: string;
+			/** Omit for a host-managed draft, or supply the text and update it in on_input. */
+			value?: string;
+			/** Receives the full single-line text after a user edit. */
+			on_input?: Edit;
+			/** Receives the text on Enter. Set value to an empty string to clear it. */
+			on_submit?: Edit;
+	  }
+);

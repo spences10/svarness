@@ -132,9 +132,9 @@ signatures in the running version, ask the agent to read `harness-api`
 with `svarness_docs`. It returns the
 [public API](../packages/domain/src/harness-api.ts) and the types it
 references. No package download or source checkout is needed. A user
-extension passes plain data to `ctx.ui`; the terminal renders it. It
-cannot mount a Svelte component, render a custom panel or register
-panel key handlers.
+extension describes its UI with data and callbacks. The terminal
+renders it. Use an [interactive view](#interactive-views) for a custom
+layout and keyboard controls without importing Svelte or OpenTUI.
 
 ### Ask before a shell command
 
@@ -672,6 +672,39 @@ and reload.
 [Example](extension-examples.md#live-feed) ·
 [Renderer](../apps/terminal/src/extensions/feed.svelte)
 
+### Interactive views
+
+Check for `ctx.ui.view` before opening a full-screen view. It is
+available when the terminal is mounted. Like a panel,
+`await ctx.ui.view(spec, signal)` waits its turn, takes focus without
+editing the chat draft and resolves on close. The optional signal can
+cancel a queued or open view.
+
+- Supply a `title` and a synchronous `render(view)` that returns a
+  [node tree](../packages/domain/src/extension-view.ts). Use
+  `view.width` and `view.height` for the space inside the frame in
+  terminal cells. The host renders again on resize. Use `grow: 1` to
+  fill remaining space, or size a node in cells or percentages.
+- Give controls unique, stable `id`s. With the same parent and ID,
+  reordering siblings preserves input drafts and scroll positions.
+  Without an ID, identity follows position. A single-line input can
+  manage its own text or take a `value` you update in
+  `on_input(text)`.
+- Tab and Shift+Tab move between buttons, inputs and scroll areas.
+  Click or press Enter on a button to call `on_press()`. Enter in an
+  input calls `on_submit(text)`. Actions redraw the view, including
+  when an async action finishes.
+- `on_key(key, view)` gets the first chance to handle a key. Return
+  `true` to consume it and redraw. Read `view.focused` or call
+  `view.focus(id)` to move focus. Esc closes the view unless handled.
+- Subscribe to external updates in `mount(view)` and return a cleanup
+  function. Call `view.refresh()` when data changes. Closing with
+  `view.close()`, cancellation, session switch or unload aborts
+  `view.signal` and unmounts the view.
+
+[Example](extension-examples.md#interactive-view) ·
+[Renderer](../apps/terminal/src/extensions/view.svelte)
+
 ## Observe session changes
 
 Subscribe with `api.on('session_start', handler)` and
@@ -1104,6 +1137,34 @@ successfully loaded extensions. The
 conflicts within each file and against reserved names. With a
 registered manager, it also checks across files. Without a manager,
 the list includes all registrations, even repeated IDs.
+
+## Prepare a child process environment
+
+Use `api.helpers.process_env(options)` to build a fresh environment
+for `spawn` or `execFile`. It does not start a process or change
+`process.env`. For example, to read the checkout in `api.cwd`:
+
+```ts
+import { spawn } from 'node:child_process';
+
+const env = api.helpers.process_env({
+	base: 'workspace',
+	unset: ['DEBUG'],
+	set: { LC_ALL: 'C' },
+});
+const child = spawn('git', ['status', '--short'], {
+	cwd: api.cwd,
+	env,
+});
+```
+
+Choose `inherit` for a copy of the current environment, `empty` to
+start with no variables, or `workspace` to remove inherited Git
+checkout and index selectors from the copy. The
+[environment builder](../packages/rules/src/paths.ts) preserves other
+variables, including credentials and prompt settings. It removes the
+exact names in `unset`, then applies `set`. For example, an explicit
+`GIT_INDEX_FILE` in `set` selects your temporary index.
 
 ## Manage sandbox workspaces
 

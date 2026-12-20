@@ -4,12 +4,14 @@ import type {
 	ExtensionComposer,
 	ExtensionFeed,
 	ExtensionPrompt,
+	ExtensionView,
 } from '@svarness/domain/harness-api';
 import type { Theme } from '@svarness/presentation';
 import type { Component } from 'svelte';
 import * as v from 'valibot';
 import Feed from './feed.svelte';
 import Prompt from './prompt.svelte';
+import View from './view.svelte';
 
 export type ExtensionHost = {
 	draft?(signal?: AbortSignal): ExtensionComposer | undefined;
@@ -83,10 +85,10 @@ const prompt_spec = v.variant('kind', [
 	}),
 ]);
 
-export function prompt_user(
+function show_panel(
 	open: ExtensionHost['open_panel'],
-	spec: ExtensionPrompt,
 	signal: AbortSignal,
+	create: (answer: (value?: string) => void) => ExtensionPanel,
 ): Promise<string | undefined> {
 	if (signal.aborted) return Promise.resolve(undefined);
 
@@ -99,18 +101,44 @@ export function prompt_user(
 			resolve(value);
 		}
 
+		const panel = open(create(answer));
+		signal.addEventListener('abort', abort, { once: true });
+	});
+}
+
+export function prompt_user(
+	open: ExtensionHost['open_panel'],
+	spec: ExtensionPrompt,
+	signal: AbortSignal,
+) {
+	return show_panel(open, signal, (answer) => {
 		const parsed = v.safeParse(prompt_spec, spec);
 
 		if (!parsed.success) throw new Error('Invalid extension panel.');
-
 		const data = parsed.output;
 
-		const panel = open(
-			data.kind === 'feed'
-				? extension_panel(Feed, { spec: data, answer })
-				: extension_panel(Prompt, { spec: data, answer }),
-		);
+		return data.kind === 'feed'
+			? extension_panel(Feed, { spec: data, answer })
+			: extension_panel(Prompt, { spec: data, answer });
+	});
+}
 
-		signal.addEventListener('abort', abort, { once: true });
+const view_spec = v.object({
+	title: v.string(),
+	render: v.function(),
+	mount: v.optional(v.function()),
+	on_key: v.optional(v.function()),
+});
+
+export async function show_view(
+	open: ExtensionHost['open_panel'],
+	spec: ExtensionView,
+	signal: AbortSignal,
+) {
+	await show_panel(open, signal, (answer) => {
+		if (!v.is(view_spec, spec))
+			throw new Error('Invalid extension view.');
+
+		return extension_panel(View, { spec, answer, signal });
 	});
 }

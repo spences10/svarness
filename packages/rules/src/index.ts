@@ -27,4 +27,5 @@ export {
 	git_env,
 	is_home_path,
 	outside_root,
+	process_env,
 } from './paths.ts';
