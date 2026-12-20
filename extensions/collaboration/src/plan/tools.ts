@@ -1,5 +1,5 @@
 import type { ExtensionTool, ExtensionToolArguments } from 'svarness';
-import { error_text, publish_plan } from '../delivery.ts';
+import { error_text, publish_plan, send_room } from '../delivery.ts';
 import { recruitment_definitions } from '../recruitment.ts';
 import { report_fields, shared_report } from '../report.ts';
 import { threads } from '../room/feed.ts';
@@ -392,11 +392,14 @@ const plan_definitions: RoomToolDefinition[] = [
 	room_tool({
 		name: 'room_reply',
 		description:
-			'Reply to a shared room post in its original thread. Visible to every room member. Does not wake anyone. Use session_send for a private message instead.',
+			'Reply in a shared thread. Visible to all members. Passive unless notify names a member to wake. A room-addressed agent’s final answer already goes to that thread.',
 		parameters: {
 			type: 'object',
 			properties: {
 				post: text_field('Full post ID from the room message.'),
+				notify: field(
+					'Optional full member ID from room_plan for a directed question.',
+				),
 				text: text_field(
 					'Reply to share with everyone in this room.',
 				),
@@ -404,9 +407,23 @@ const plan_definitions: RoomToolDefinition[] = [
 			required: ['post', 'text'],
 		} as const,
 		checked: true,
-		run(host, session, args) {
+		run(host, session, args, signal) {
 			const parent = host.store.lookup(session, args.post);
 			if (!parent) throw new Error('Room post unavailable.');
+			if (args.notify !== undefined) {
+				const room = member_room(host, session, parent.room);
+				const member = room.members.find((m) => m.id === args.notify);
+				if (!member)
+					throw new Error('Use a current member ID from room_plan.');
+				return send_room(
+					host,
+					room,
+					{ alias: member.alias },
+					args.text.trim(),
+					signal,
+					parent.id,
+				);
+			}
 			const reply = host.store.post(
 				parent.room,
 				session,
@@ -428,6 +445,38 @@ export const plan_tool_names = plan_definitions.map(
 	(tool) => tool.name,
 );
 
+function bind_tools(
+	definitions: RoomToolDefinition[],
+	resolve: () => RoomHost,
+	reference?: ActivityReference,
+	lifetime?: AbortSignal,
+): ExtensionTool[] {
+	return definitions.map(({ run, ...tool }) => ({
+		...tool,
+		inherit: false,
+		async run(args, signal) {
+			lifetime?.throwIfAborted();
+			let active = signal;
+			try {
+				const host = resolve();
+				active = AbortSignal.any([signal, host.lifetime()]);
+				active.throwIfAborted();
+				const result = await run(
+					host,
+					host.self().id,
+					args,
+					active,
+					reference,
+				);
+				return { text: JSON.stringify(result) };
+			} catch (error) {
+				active.throwIfAborted();
+				return { text: error_text(error), is_error: true };
+			}
+		},
+	}));
+}
+
 export function plan_tools(
 	host: RoomHost,
 	reference?: ActivityReference,
@@ -435,34 +484,42 @@ export function plan_tools(
 	const session = host.self().id;
 	const lifetime = host.lifetime();
 	if (lifetime.aborted) return [];
+	return bind_tools(
+		plan_definitions,
+		() => {
+			if (host.self().id !== session)
+				throw new Error('Session changed.');
+			return host;
+		},
+		reference,
+		lifetime,
+	);
+}
 
-	function bind(
-		run: RoomToolDefinition['run'],
-	): ExtensionTool['run'] {
-		return async (args, signal) => {
-			const active = AbortSignal.any([signal, lifetime]);
-			active.throwIfAborted();
-			try {
-				if (host.self().id !== session)
-					throw new Error('Session changed.');
-				return {
-					text: JSON.stringify(
-						await run(host, session, args, active, reference),
-					),
-				};
-			} catch (error) {
-				active.throwIfAborted();
-				return {
-					text: error_text(error),
-					is_error: true,
-				};
-			}
-		};
-	}
-
-	return plan_definitions.map(({ run, ...tool }) => ({
-		...tool,
-		inherit: false,
-		run: bind(run),
-	}));
+// Children exist before invitation. Resolve their own membership at call time,
+// never from the parent's active room or a model-supplied caller ID.
+export function participant_tools(
+	current: () => RoomHost | undefined,
+	identity: () => string | undefined,
+) {
+	return bind_tools(
+		plan_definitions.filter((tool) => tool.name !== 'room_create'),
+		() => {
+			const host = current();
+			const id = identity();
+			if (!host || !id || host.lifetime().aborted)
+				throw new Error('Agent unavailable.');
+			const member = host.store
+				.list(id)
+				.flatMap((room) => room.members)
+				.find((m) => m.id === id && m.kind === 'agent');
+			if (!member)
+				throw new Error('This agent has not joined a room.');
+			return {
+				...host,
+				self: () => member,
+				agents: () => host.agents(id),
+			};
+		},
+	);
 }
