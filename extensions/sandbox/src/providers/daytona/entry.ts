@@ -1,4 +1,4 @@
-import type { ProviderEntry } from 'svarness';
+import type { ProviderEntry } from '../../contracts.ts';
 import type { DaytonaFetch } from './api.ts';
 
 export const daytona_id = 'daytona';

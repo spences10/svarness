@@ -1,30 +1,117 @@
-import type {
-	ChannelMember,
-	ChannelPost,
-	ChannelRecord,
-	ChannelSnapshot,
-	ExtensionChannels,
-	ExtensionMessaging,
-	ExtensionParticipant,
-} from 'svarness';
+import type { MailOutcome, SessionPeer } from 'svarness';
 
-export type RoomMember = ChannelMember;
+export type RoomParticipant = SessionPeer & {
+	kind: 'session' | 'agent';
+	owner?: string;
+	status?: string;
+};
 
-export type RoomRecord = ChannelRecord;
+export type RoomMember = Omit<RoomParticipant, 'status'> & {
+	alias: string;
+};
 
-export type RoomParticipant = ExtensionParticipant;
+export type RoomRecord = {
+	id: string;
+	name: string;
+	coordinator: string;
+	members: RoomMember[];
+};
 
-export type RoomSnapshot = ChannelSnapshot;
+export type ChannelPost<Data = unknown> = {
+	id: string;
+	room: string;
+	sender: string;
+	author: string;
+	target: string;
+	text: string;
+	time: number;
+	reply_to?: string;
+	metadata?: Data;
+};
 
-export type RoomMessaging = Omit<
-	ExtensionMessaging,
-	'store' | 'coordinator' | 'everyone'
->;
+export type ChannelOutcome = {
+	recipient: string;
+	state: 'pending' | 'claimed' | 'queued' | 'delivered' | 'failed';
+};
 
-export type RoomHost = Omit<
-	RoomMessaging,
-	'store' | 'handoff' | 'redact'
-> & {
+export type RoomStore = {
+	unread(self: string): Unread;
+	mark_read(self: string, destination: string, total: number): void;
+	direct_history(self: string, peer: string): DirectMessage[];
+	save_direct(sender: string, recipient: string, text: string): void;
+	revision(): number;
+	list(session: string): RoomRecord[];
+	selection(session: string): {
+		rooms: RoomRecord[];
+		current?: RoomRecord;
+	};
+	active(session: string): string | undefined;
+	select(session: string, channel?: string): void;
+	create(name: string, coordinator: RoomMember): RoomRecord;
+	invite(channel: string, member: RoomMember): void;
+	rename(channel: string, name: string): void;
+	remove(channel: string, member: string): void;
+	delete(channel: string): void;
+	post(
+		channel: string,
+		sender: string,
+		target: string,
+		text: string,
+		recipients: readonly string[],
+		options?: {
+			reply_to?: string;
+			online?: ReadonlySet<string>;
+			update?: PlanEdit;
+		},
+	): RoomPost;
+	history(channel: string): RoomPost[];
+	lookup(session: string, post: string): RoomPost | undefined;
+	outcomes(post: string): ChannelOutcome[];
+	room_outcomes(channel: string): Map<string, ChannelOutcome[]>;
+	pending(recipient: string): RoomPost[];
+	claim(recipient: string, post: string): boolean;
+	settle(
+		recipient: string,
+		post: string,
+		outcome: Exclude<ChannelOutcome['state'], 'claimed'>,
+	): void;
+};
+
+export type RoomSnapshot = {
+	format: 1;
+	source: string;
+	rooms: RoomRecord[];
+	selections: { session: string; room: string }[];
+	posts: ChannelPost[];
+	deliveries: (ChannelOutcome & { post: string })[];
+};
+
+export type RoomMessaging = {
+	/** Retire legacy writers and return their history. Retry with the same durable destination ID. */
+	handoff(destination: string): RoomSnapshot;
+	/** Mask message text with the host's current log redactor before saving it. */
+	redact(text: string): string;
+	self(): SessionPeer;
+	retain(peer: SessionPeer): void;
+	agents(): RoomParticipant[];
+	peers(signal: AbortSignal): Promise<SessionPeer[]>;
+	lifetime(): AbortSignal;
+	deliver(
+		member: RoomParticipant,
+		text: string,
+		signal: AbortSignal,
+		receipt?: (outcome: MailOutcome) => void,
+	): Promise<string>;
+	record(
+		local: string,
+		post: ChannelPost,
+		recipient: string,
+		outcome: MailOutcome,
+	): void;
+	notify(message: string): void;
+};
+
+export type RoomHost = Omit<RoomMessaging, 'handoff' | 'redact'> & {
 	store: RoomStore;
 	coordinator: string;
 	everyone: string;
@@ -37,13 +124,6 @@ export type DirectMessage = {
 };
 
 export type Unread = Map<string, { total: number; count: number }>;
-
-export type RoomStore = ExtensionChannels<PlanChange> & {
-	unread(self: string): Unread;
-	mark_read(self: string, destination: string, total: number): void;
-	direct_history(self: string, peer: string): DirectMessage[];
-	save_direct(sender: string, recipient: string, text: string): void;
-};
 
 export type RoomPost = ChannelPost<PlanChange>;
 

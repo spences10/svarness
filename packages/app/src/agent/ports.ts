@@ -1,129 +1,107 @@
 import type { ConversationOptions } from '@svarness/core';
-import type { ChatModel, WorkspaceTools } from '@svarness/domain';
-import type { SandboxPlace } from '@svarness/domain/extension-sandbox';
-
-export type { SandboxPlace } from '@svarness/domain/extension-sandbox';
-
-import { agent_tools } from '@svarness/domain';
+import {
+	child_tools,
+	type ChatModel,
+	type WorkspaceTools,
+} from '@svarness/domain';
 import type {
-	AgentChoices,
-	AgentTool,
-	AgentWorkspace,
-	ExtensionAgent,
-	ExtensionAgentHost,
+	ChildConversation,
+	ChildSpec,
+	ConversationScope,
+	WorkspacePlace,
 } from '@svarness/domain/harness-api';
 import type { MailPort } from './queued-mail.svelte.ts';
 
-export type OpenedWorkspace = AgentWorkspace & {
-	root?: string;
-	ports: WorkspacePorts;
-	notes?: readonly string[];
-	intro?: string;
-};
+export type { WorkspacePlace } from '@svarness/domain/harness-api';
 
-export type SandboxPlaces = {
-	providers(): readonly string[];
-	text(): string;
-	open(provider: string, name: string): Promise<OpenedWorkspace>;
-};
+export type ChildPorts = NonNullable<
+	Parameters<ConversationScope['create']>[2]
+>;
 
-export type TeamOptions = Pick<
-	ExtensionAgentHost,
-	| 'branches'
-	| 'branch_prompt'
-	| 'ask_merge'
-	| 'current'
-	| 'mail_history'
-	| 'models'
+export type ScopeOptions = Pick<
+	ConversationScope,
+	'checkout' | 'workspace_files' | 'cwd' | 'mail_history' | 'models'
 > & {
 	parent: ConversationOptions;
-	place?: OpenedWorkspace;
-	checkout?: (
-		root: string,
-	) => Pick<TeamOptions, 'branches' | 'open_workspace'>;
+	ports?: ChildPorts;
 	children?: (
 		parent: string,
-		find: (name: string) => ExtensionAgent | undefined,
+		find: (name: string) => ChildConversation | undefined,
 	) => Pick<
-		TeamOptions,
+		ScopeOptions,
 		| 'model_for'
 		| 'models'
 		| 'mail_history'
 		| 'on_turn_end'
+		| 'session_of'
 		| 'children'
 	>;
+	excluded?: readonly string[];
+	current?: ConversationScope['current'];
+	session_of?: ConversationScope['session_of'];
 	model_for?: ModelFor;
-	open_workspace?: (name: string) => Promise<OpenedWorkspace>;
-	sandboxes?: SandboxPlaces;
-	limit?: () => number;
 	coordinator?: MailPort;
-	on_turn_end?: (agent: ExtensionAgent) => void;
+	on_turn_end?: (child: ChildConversation) => void;
 };
-
-export type ModelFor = (agent: {
-	name: string;
-	model?: string;
-	thinking?: string;
-	tools?: ReadTools;
-	place?: SandboxPlace;
-}) => ChatModel;
 
 export type ReadTools = Pick<
 	WorkspaceTools,
 	'read' | 'list' | 'codemode'
 >;
 
-type WorkspacePorts = Pick<
-	ConversationOptions,
-	'writer' | 'shell' | 'views'
-> & {
+export type ModelFor = (child: {
+	name: string;
+	model?: string;
+	thinking?: string;
 	tools?: ReadTools;
-	place?: SandboxPlace;
-	sandbox?: boolean;
-};
+	place?: WorkspacePlace;
+}) => ChatModel;
 
-export function agent_options(
+export function child_options(
 	parent: ConversationOptions,
-	choices: AgentChoices & { name: string },
+	choices: Omit<ChildSpec, 'task'>,
 	model_for?: ModelFor,
-	workspace?: WorkspacePorts,
+	workspace?: ChildPorts,
 ): ConversationOptions {
-	const base = { ...parent };
-
-	for (const key of ['writer', 'shell', 'views'] as const)
-		if (parent[key] && (workspace?.[key] || workspace?.sandbox))
-			Object.assign(base, { [key]: workspace[key] });
-
 	const unknown = (choices.tools ?? []).filter(
-		(tool) => !agent_tools.includes(tool),
+		(tool) => !child_tools.includes(tool),
 	);
 
 	if (unknown.length)
-		throw new Error(`Unknown agent tools: ${unknown.join(', ')}.`);
-	const keep = new Set<AgentTool>(choices.tools ?? agent_tools);
+		throw new Error(`Unknown child tools: ${unknown.join(', ')}.`);
+	const keep = new Set(choices.tools ?? child_tools);
 
-	const chosen =
-		choices.model !== undefined || choices.thinking !== undefined;
-
-	if (chosen && !model_for)
+	if (
+		!model_for &&
+		(choices.model !== undefined || choices.thinking !== undefined)
+	)
 		throw new Error(
-			'This team cannot choose a model or thinking level.',
+			'This conversation cannot choose a model or thinking level.',
 		);
 
+	// Replacing a workspace must not restore tools absent from the parent.
+	const ports = workspace ?? parent;
+
 	return {
-		...base,
+		...parent,
 		model: model_for
 			? model_for({
 					name: choices.name,
 					model: choices.model,
 					thinking: choices.thinking,
 					tools: workspace?.tools,
-					place: workspace?.sandbox ? workspace.place : undefined,
+					place:
+						workspace && 'place' in workspace
+							? workspace.place
+							: undefined,
 				})
 			: parent.model,
-		writer: keep.has('write') ? base.writer : undefined,
-		shell: keep.has('shell') ? base.shell : undefined,
-		views: keep.has('views') ? base.views : undefined,
+		writer:
+			keep.has('write') && parent.writer ? ports.writer : undefined,
+		shell:
+			keep.has('shell') && parent.shell ? ports.shell : undefined,
+		views:
+			keep.has('views') && parent.views ? ports.views : undefined,
 		recall: keep.has('recall') ? parent.recall : undefined,
 		extra_tools:
 			keep.has('extensions') && !workspace

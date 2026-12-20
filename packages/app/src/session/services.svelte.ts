@@ -1,11 +1,7 @@
-import type {
-	ExtensionMessaging,
-	ExtensionSessionStart,
-} from '@svarness/domain/harness-api';
 import type { open_context } from '@svarness/context';
 import {
-	error_text,
 	composer_command,
+	error_text,
 	transcript_text,
 	user_turn_index,
 	type Conversation,
@@ -15,6 +11,10 @@ import type {
 	PinnedWidget,
 	Telemetry,
 } from '@svarness/domain';
+import type {
+	ExtensionSession,
+	ExtensionSessionStart,
+} from '@svarness/domain/harness-api';
 import type { open_history } from '@svarness/history';
 import type { create_workspace_tools } from '@svarness/local';
 import type { open_observability } from '@svarness/observability';
@@ -24,10 +24,10 @@ import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import { bind_side_requests } from '../naming.ts';
 import type { AppServices } from '../services.ts';
-import { session_context } from './context.ts';
-import { session_reports } from './trace.ts';
 import type { SessionModel } from '../settings/session-model.svelte.ts';
 import { open_url } from '../system.ts';
+import { session_context } from './context.ts';
+import { session_reports } from './trace.ts';
 
 export type SessionStores = {
 	transaction: <T>(
@@ -35,9 +35,7 @@ export type SessionStores = {
 		mode?: Parameters<Database['transaction']>[1],
 	) => T;
 	session_model?: SessionModel;
-	messaging?: Required<
-		Pick<ExtensionMessaging, 'handoff' | 'redact'>
-	>;
+	legacy?: ExtensionSession['legacy'];
 	history: ReturnType<typeof open_history>;
 	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;

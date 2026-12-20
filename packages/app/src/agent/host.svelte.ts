@@ -1,154 +1,119 @@
-import { default_agent_limit } from '@svarness/domain';
 import type {
-	AgentWorkspace,
-	ExtensionAgent,
-	ExtensionAgentHost,
-	ExtensionAgentProvider,
+	ChildConversation,
+	ConversationScope,
 } from '@svarness/domain/harness-api';
 import { checked_tool } from '@svarness/model';
-import { Agent, agent_chat } from './agent.svelte.ts';
+import { Child, agent_chat } from './agent.svelte.ts';
 import {
-	agent_options,
-	type OpenedWorkspace,
-	type TeamOptions,
+	child_options,
+	type ChildPorts,
+	type ScopeOptions,
 } from './ports.ts';
 import { QueuedMail } from './queued-mail.svelte.ts';
 
-export function create_team(
-	provider: ExtensionAgentProvider,
-	options: TeamOptions,
+function nested_scope(
+	options: ScopeOptions,
+	child: ChildConversation,
+	parent: ScopeOptions['parent'],
+	ports?: ChildPorts,
 ) {
-	return provider.create(agent_host(provider.tool_names, options));
-}
-
-function child_host(
-	excluded: readonly string[],
-	options: TeamOptions,
-	agent: Agent,
-	parent: TeamOptions['parent'],
-	place?: OpenedWorkspace,
-) {
-	const nested: ExtensionAgentHost = agent_host(excluded, {
+	const nested: ConversationScope = conversation_scope({
 		...options,
 		parent,
-		place,
-		coordinator: agent_chat(agent),
-		// A lead owns its conversation even when the root switches sessions.
-		current: () => agent.accepts_messages,
+		ports,
+		coordinator: agent_chat(child),
+		current: () => child.accepts_messages,
 		mail_history: undefined,
+		session_of: undefined,
 		on_turn_end: undefined,
-		...options.children?.(agent.name, (name) =>
-			nested.agents.find((child) => child.name === name),
+		...options.children?.(child.name, (name) =>
+			nested.children.find((item) => item.name === name),
 		),
-		// Never open or land a branch against another checkout. Only
-		// local worktrees have a host directory to branch from again.
-		...(place && {
-			sandboxes: undefined,
-			open_workspace: undefined,
-			branches: undefined,
-			...(place.root && options.checkout?.(place.root)),
+		// Nested local operations belong to the new checkout, never the old one.
+		...(ports && {
+			cwd: 'place' in ports ? ports.place.root : ports.root,
+			workspace_files: undefined,
+			checkout: 'place' in ports ? undefined : options.checkout,
 		}),
 	});
 
 	return nested;
 }
 
-export function agent_host(
-	excluded: readonly string[],
-	options: TeamOptions,
-): ExtensionAgentHost {
-	let agents = $state.raw<ExtensionAgent[]>([]);
-	const workspaces = new WeakMap<AgentWorkspace, OpenedWorkspace>();
+const disposed = new WeakSet<ConversationScope>();
 
-	const { open_workspace, sandboxes } = options;
+export async function dispose_scope(scope: ConversationScope) {
+	disposed.add(scope);
+	scope.queue.interrupt();
 
-	function handle(workspace: OpenedWorkspace) {
-		const place = {
-			branch: workspace.branch,
-			close: () => workspace.close(),
-		};
+	for (const child of scope.children) child.dispose();
+	await Promise.all(scope.children.map((child) => child.closed));
+}
 
-		workspaces.set(place, workspace);
+export function conversation_scope(
+	options: ScopeOptions,
+): ConversationScope {
+	let children = $state.raw<ChildConversation[]>([]);
 
-		return place;
-	}
+	const current = (): boolean =>
+		!disposed.has(scope) && (options.current?.() ?? true);
 
-	return {
-		get agents() {
-			return agents;
+	const scope: ConversationScope = {
+		get children() {
+			return children;
 		},
-		coordinator: new QueuedMail(options.coordinator),
+		cwd: options.cwd ?? options.parent.shell?.cwd,
+		queue: new QueuedMail(options.coordinator, current),
 		mail_history: options.mail_history,
 		models: options.models,
-		current: options.current,
-		branches: options.branches,
-		branch_prompt: options.branch_prompt,
-		ask_merge: options.ask_merge,
-		on_turn_end: options.on_turn_end,
-		limit() {
-			const value = Math.floor(options.limit?.() ?? NaN);
+		current,
+		session_of: options.session_of ?? (() => undefined),
+		checkout: options.checkout,
+		workspace_files: options.workspace_files,
+		create(spec, tools = [], ports = options.ports, bind) {
+			if (disposed.has(scope))
+				throw new Error('Conversation scope closed.');
 
-			return value >= 1 ? value : default_agent_limit;
-		},
-		open_workspace:
-			open_workspace && ((name) => open_workspace(name).then(handle)),
-		sandboxes: sandboxes && {
-			providers: () => sandboxes.providers(),
-			text: () => sandboxes.text(),
-			open: (id, name) => sandboxes.open(id, name).then(handle),
-		},
-		create(spec, tools, place, bind) {
-			const workspace = place && workspaces.get(place);
-
-			if (place && !workspace)
-				throw new Error('Unknown agent workspace.');
-
-			const effective = workspace ?? options.place;
-
-			const setup = agent_options(
+			const setup = child_options(
 				options.parent,
 				spec,
 				options.model_for,
-				effective?.ports,
+				ports,
 			);
 
 			const own = tools.map(checked_tool);
 
 			const extra_tools = () => [
 				...(setup.extra_tools?.() ?? []).filter(
-					(tool) => !excluded.includes(tool.name),
+					(tool) => !options.excluded?.includes(tool.name),
 				),
 				...own,
 			];
 
-			const task = [spec.task.trim(), effective?.intro]
-				.filter(Boolean)
-				.join('\n\n');
-
-			const sandbox =
-				spec.workspace === 'worktree' || spec.workspace === 'here'
-					? undefined
-					: spec.workspace;
-
-			const agent = new Agent(
-				{ ...spec, task, sandbox },
+			const child = new Child(
+				spec,
 				{ ...setup, extra_tools },
-				workspace,
-				workspace?.notes,
+				options.on_turn_end,
 			);
 
 			if (bind) {
-				const binding = bind(
-					child_host(excluded, options, agent, setup, effective),
-				);
-
+				const nested = nested_scope(options, child, setup, ports);
+				const binding = bind(nested);
 				own.push(...binding.tools.map(checked_tool));
-				agent.bind_children(() => binding.dispose());
+				child.bind_children(async () => {
+					try {
+						await binding.dispose();
+					} finally {
+						await dispose_scope(nested);
+					}
+				});
 			}
 
-			agents = [...agents, agent];
+			children = [...children, child];
 
-			return agent;
+			return child;
 		},
 	};
+
+	return scope;
 }

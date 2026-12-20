@@ -1,9 +1,5 @@
-import type {
-	BranchLanding,
-	ExtensionContext,
-	MergeQuestion,
-	WorkspaceResult,
-} from 'svarness';
+import type { ExtensionContext, WorkspaceResult } from 'svarness';
+import type { BranchLanding, MergeQuestion } from './agent.ts';
 
 const files_shown = 12;
 const merge = 'Merge';

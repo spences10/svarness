@@ -16,7 +16,8 @@ results, time and cost, or ask for advice based on previous runs.
 svarness install npm:@svarness/workflows
 ```
 
-In an open session, run `/reload`, then `/extensions` to check the installation.
+In an open session, run `/reload`, then `/extensions` to check the
+installation.
 
 ## Preview the offline comparison
 
@@ -29,8 +30,10 @@ save a skill.
 - Solo: one agent writes both files.
 - Flat: two agents each get a direct assignment.
 - Shared: the same split uses room assignments. A changed decision
-  affects the API task directly and the docs task through the API task.
-- Hierarchy: two leads each delegate to a private worker named `worker`.
+  affects the API task directly and the docs task through the API
+  task.
+- Hierarchy: two leads each delegate to a private worker named
+  `worker`.
 
 ### Run with a scripted fixture
 
@@ -38,9 +41,9 @@ The
 [entry point](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
 exports `preview_comparison(attempts)` and
 `compare_offline({ attempts, signal, open })`. Both default to one
-attempt per case and setup. The public replay API does not create
-isolated scripted teams. The caller provides them for integration
-tests. Passing a live session would start real agents.
+attempt per case and setup. The caller supplies isolated scripted
+teams for integration tests. The fixture implements `ScriptedSession`,
+not the CLI’s `ExtensionSession`.
 
 1. [The runner](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/comparison.ts)
    calls `open` for each attempt with `pattern`, `case_name`,
@@ -50,7 +53,7 @@ tests. Passing a live session would start real agents.
    slot budget the same. Close the session and discard its workspace
    and room before the next attempt.
 2. [Dispatch](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/attempt.ts)
-   uses `session.agents` and `session.call_tool`. Agents start with
+   uses the fixture’s `agents` and `call_tool` methods. Agents start with
    `ready`, or
    `ready: delegate writes to a private worker named worker` for
    leads. Handle `write both v1`, `write api.txt v1` and
@@ -81,7 +84,7 @@ missing measurements instead of substituting zero.
 ## Replay tools
 
 [Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
-registers `/eval`. In a live session it also registers
+registers `/eval`,
 [`workflow_advice`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/advice.ts)
 for saved comparisons and workspace history, and
 [`workflow`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/tool.ts)
@@ -92,26 +95,33 @@ without running checks. Verification runs project checks without a
 trial model. Only `run` makes paid model calls. The tool description
 tells the model to run trials only when you ask.
 
-The package supplies the tool schema, parser and trial receipt to
-`api.replay.bind`. The tool schema and argument parser use the actions
-from `api.replay.actions`. The host handles trust, cancellation and execution.
+[The replay tool](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/replay.ts)
+requests workspace trust before checks or trials. Calls from other
+commands can only inspect, preview or verify. The extension loads the
+[evaluation library](https://github.com/spences10/svarness/blob/main/packages/eval/src/library.ts)
+shipped with the CLI, resolving it relative to `api.runtime_url`.
 
 ## Save a turn
 
-Run `/eval turns` to list masked previews of turns with retained edits.
-Save the latest eligible turn with `/eval save`, or choose one by number:
+Run `/eval turns` to list masked previews of turns with retained
+edits. Save the latest eligible turn with `/eval save`, or choose one
+by number:
 
 ```text
 /eval save fix --turn 2 -- node --test "login test.js"
 ```
 
-[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts) selects the optional name, turn number and
-check from the original command tokens. After `--`, quotes group words
-and preserve empty arguments and literal backslashes. No shell runs.
-The host writes the case under `.svarness/evals/` without running the
-check. Review the files before sharing or running them.
+[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts)
+selects the optional name, turn number and check from the original
+command tokens. After `--`, quotes group words and preserve empty
+arguments and literal backslashes. No shell runs. The
+[save handler](src/save.ts) selects a turn from `session.turns()` and
+passes its `session.export_turn(turn)` handle to the evaluation library.
+The library writes the case under `.svarness/evals/` without running
+the check. Review the files before sharing or running them.
 
 Run `/eval help` to check the command without running a trial. See
-[Workflows](https://github.com/spences10/svarness/blob/main/docs/workflows.md) for replay examples.
+[Workflows](https://github.com/spences10/svarness/blob/main/docs/workflows.md)
+for replay examples.
 
 [Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)

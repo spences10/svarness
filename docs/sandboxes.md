@@ -11,7 +11,8 @@ The optional Sandboxes extension runs agent tools remotely. A sandbox
 is a machine at a provider where an agent's tools can run instead of
 on this one. The model loop, the mailbox and every model key stay in
 svarness; only the agent's tools and a copy of the repository go in.
-The [provider contract](../packages/domain/src/extension-sandbox.ts)
+The
+[provider contract](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/contracts.ts)
 also lets an extension
 [add a provider](custom-extensions.md#add-a-sandbox-provider).
 
@@ -270,8 +271,8 @@ session's usage.
   provider, not here. Relative paths start in the sandbox repository.
   Absolute paths, `~/` and symlinks can reach other files in the
   sandbox, not files on your machine
-  ([paths.ts](../packages/app/src/agent/sandbox/paths.ts)). Only
-  changes in the repository can come back on the branch.
+  ([workspace paths](../packages/app/src/extensions/workspace.ts)).
+  Only changes in the repository can come back on the branch.
 - **Your keys**: model keys and sandbox keys never enter the sandbox.
   The repository goes in as it is, so a secret in a file of it goes in
   too.

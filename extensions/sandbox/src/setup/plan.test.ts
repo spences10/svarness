@@ -1,9 +1,9 @@
-import type { ProviderEntry } from 'svarness';
 import { rejects } from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vite-plus/test';
+import type { ProviderEntry } from '../contracts.ts';
 import type { ProbeResult } from '../probe/results.ts';
 import {
 	create_offline_test_provider,

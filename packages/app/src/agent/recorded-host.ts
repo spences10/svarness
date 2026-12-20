@@ -1,37 +1,39 @@
 import type { SavedModel } from '@svarness/history';
-import type { TeamOptions } from './ports.ts';
+import type { ScopeOptions } from './ports.ts';
 import {
-	create_agent_sessions,
+	create_child_sessions,
 	type AgentRecording,
 } from './sessions.ts';
-import type { team_models } from './team-models.ts';
+import type { child_models } from './team-models.ts';
 
-type AgentSaves = ReturnType<typeof create_agent_sessions>;
+type ChildSaves = ReturnType<typeof create_child_sessions>;
 
-type RecordedTeamOptions = ReturnType<
-	NonNullable<TeamOptions['children']>
+type RecordedScopeOptions = ReturnType<
+	NonNullable<ScopeOptions['children']>
 >;
 
 // Each coordinator has its own namespace for child names and mail IDs.
 export function recorded_host(
 	record: AgentRecording,
-	find: Parameters<typeof create_agent_sessions>[1],
-	models: ReturnType<typeof team_models>,
+	find: Parameters<typeof create_child_sessions>[1],
+	models: ReturnType<typeof child_models>,
 	defaults?: SavedModel,
 ) {
-	const saves = create_agent_sessions(record, find);
-	const children = new Map<string, AgentSaves>();
+	const saves = create_child_sessions(record, find);
+	const children = new Map<string, ChildSaves>();
 
-	const options: RecordedTeamOptions = {
+	const options: RecordedScopeOptions = {
 		mail_history: saves.mail_history,
-		models: () => models.describe(defaults),
+		session_of: (name) =>
+			find(name) ? saves.session_of(name) : undefined,
+		models: () => models.choices(defaults),
 		model_for: saves.model_for((agent, session) =>
 			models.model_for(agent, session, defaults),
 		),
-		on_turn_end(agent) {
-			saves.turn_ended(agent.name);
-			// A worker can finish before its parent's first saved turn.
-			children.get(agent.name)?.saved_coordinator();
+		on_turn_end(child) {
+			saves.turn_ended(child.name);
+			// A child can finish before its parent's first saved turn.
+			children.get(child.name)?.saved_coordinator();
 		},
 		children(name, lookup) {
 			const id = saves.session_of(name);

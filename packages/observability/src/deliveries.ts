@@ -3,7 +3,7 @@ import type { Database } from '@svarness/sqlite';
 import type { Where } from './rows.ts';
 
 export type Delivery = Where & {
-	channel: 'team' | 'peer' | 'room';
+	channel: string;
 	message_id: string;
 	sender: string;
 	sender_session_id?: string;

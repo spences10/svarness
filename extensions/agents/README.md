@@ -9,8 +9,8 @@
 
 Run agents in the background while you keep working in svarness.
 Agents can exchange messages, work in separate Git worktrees and
-report back to the conversation that started them. With a host that
-supports nested delegation, each agent can manage its own workers. The
+report back to the conversation that started them. Each agent can
+manage its own workers. The
 [scheduler](https://github.com/spences10/svarness/blob/main/extensions/agents/src/scheduler.ts)
 shares execution slots across all levels, including when a lead waits
 for a worker to report back.
@@ -27,7 +27,6 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 
 In F2, open _Agents_ or search for a
 [setting](https://github.com/spences10/svarness/blob/main/extensions/agents/src/preferences.ts).
-Older hosts keep their built-in controls.
 
 - _Agents at once_ lets 1, 2, 4 (default) or 8 agents run across the
   team. Other agents wait in the queue.
@@ -37,15 +36,16 @@ Older hosts keep their built-in controls.
 
 ## Agents and messaging
 
-The [entry point](https://github.com/spences10/svarness/blob/main/extensions/agents/src/extension.ts) registers `/agents`, `/agent-tree` and a
-provider with `api.provide('agents', ...)`. The
-[team](https://github.com/spences10/svarness/blob/main/extensions/agents/src/team.ts) schedules turns, routes [mail](https://github.com/spences10/svarness/blob/main/extensions/agents/src/mailbox.ts) and
-handles worktree and sandbox results. The
-[peer inbox](https://github.com/spences10/svarness/blob/main/extensions/agents/src/peer-inbox.ts) keeps pending letters with their
-original session. The [channel](https://github.com/spences10/svarness/blob/main/extensions/agents/src/peer-channel.ts) sends messages
-through [local Unix sockets](https://github.com/spences10/svarness/blob/main/extensions/agents/src/peer-sockets.ts). The host supplies
-identity, validation, queue access and receipt recording through
-`peers(host)`.
+The [entry point](src/extension.ts) registers `/agents`, `/agent-tree`
+and a tool source. The [team](src/team.ts) uses `api.conversations()`
+to create children, schedules turns, routes [mail](src/mailbox.ts) and
+handles worktree and sandbox results. It looks for a workspace manager
+under `api.provided('workspace')`.
+
+[Messaging](src/messaging.ts) connects the [peer inbox](src/peer-inbox.ts)
+to `api.inbox()` and [local Unix sockets](src/peer-sockets.ts). It
+validates incoming mail, keeps pending letters with their original
+session and supplies `agents.messaging` for Collaboration.
 
 For a direct message from an untitled session, the inbox shows a short
 session ID. Delivery and private replies use the full ID.

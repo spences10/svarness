@@ -1,49 +1,57 @@
 import { memory_writer } from '@svarness/core/testing';
 import { expect, test } from 'vite-plus/test';
-import { agent_options } from './ports.ts';
+import { child_options } from './ports.ts';
 
 const model = { async reply() {} };
 
-test("a sandbox replaces every port and leaves none of the parent's", () => {
-	const own = memory_writer();
-
-	const tools = {
-		read: async () => '',
-		list: async () => '',
-		codemode: async () => '',
+function workspace() {
+	return {
+		place: { repo: '/repo', root: '/remote', user_folder: '/home' },
+		writer: memory_writer().writer,
+		shell: {
+			cwd: '/remote',
+			async run() {
+				throw new Error('Unexpected command');
+			},
+		},
+		tools: {
+			read: async () => '',
+			list: async () => '',
+			codemode: async () => '',
+		},
+		views: { run: async () => null },
 	};
+}
 
+test('an isolated workspace replaces every permitted port without granting missing ones', () => {
+	const own = workspace();
 	const asked: unknown[] = [];
 
 	const parent = {
 		model,
 		writer: memory_writer().writer,
-		shell: {
-			cwd: '/parent',
-			async run() {
-				throw new Error('Unexpected parent command');
-			},
-		},
+		shell: workspace().shell,
 	};
 
-	const options = agent_options(
+	const options = child_options(
 		parent,
 		{ name: 'a' },
-		(agent) => {
-			asked.push(agent.tools);
+		({ tools, place }) => {
+			asked.push({ tools, place });
 
 			return parent.model;
 		},
-		{ writer: own.writer, tools, sandbox: true },
+		own,
 	);
 
 	expect(options.writer).toBe(own.writer);
-	expect(options.shell).toBeUndefined();
-	expect(asked).toEqual([tools]);
+	expect(options.shell).toBe(own.shell);
+	expect(options.views).toBeUndefined();
+	expect(asked).toEqual([{ tools: own.tools, place: own.place }]);
 	expect(options.extra_tools?.()).toEqual([]);
 });
 
-test('agents inherit shareable tools only in the parent checkout', () => {
+test('children inherit shareable tools only in the parent checkout', () => {
 	const tool = {
 		name: 'x',
 		description: '',
@@ -59,12 +67,11 @@ test('agents inherit shareable tools only in the parent checkout', () => {
 		],
 	};
 
-	expect(agent_options(parent, { name: 'a' }).extra_tools!()).toEqual(
+	expect(child_options(parent, { name: 'a' }).extra_tools!()).toEqual(
 		[tool],
 	);
 	expect(
-		agent_options(parent, { name: 'a' }, undefined, {
-			writer: memory_writer().writer,
-		}).extra_tools!(),
+		child_options(parent, { name: 'a' }, undefined, workspace())
+			.extra_tools!(),
 	).toEqual([]);
 });

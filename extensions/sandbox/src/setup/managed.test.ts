@@ -1,7 +1,7 @@
-import type { Sandbox, SandboxProvider } from 'svarness';
 import { rejects } from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
+import type { Sandbox, SandboxProvider } from '../contracts.ts';
 import {
 	managed,
 	SandboxLimits,

@@ -1,4 +1,4 @@
-import type { ExtraTool, ExtraToolImage } from './extra-tools.ts';
+import type { ExtraTool, ExtraToolImage } from './extra-tools.js';
 
 export type TraceSubcall = (
 	name: string,
@@ -35,3 +35,26 @@ export type WorkspaceTools = {
 };
 
 export type ImagePolicy = { block: boolean; resize: boolean };
+
+export type WorkspaceWriter = {
+	resolve(
+		path: string,
+		signal: AbortSignal,
+	): Promise<{ path: string }>;
+	snapshot(path: string, signal: AbortSignal): Promise<string | null>;
+	write(
+		path: string,
+		before: string | null,
+		after: string,
+		signal: AbortSignal,
+	): Promise<'applied' | 'stale'>;
+	remove(
+		path: string,
+		expected: string,
+		signal: AbortSignal,
+	): Promise<'applied' | 'stale'>;
+};
+
+export type ViewRunner = {
+	run(script: string, signal: AbortSignal): Promise<unknown>;
+};

@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import type {
-	ExtensionAgent as Agent,
-	AgentSpec,
-	AgentWorkspace,
-	ExtensionAgentHost,
-	ExtensionAgentSupport,
+	ConversationScope,
 	ExtensionTool,
 	Mail,
-	MergeQuestion,
-	Post,
+	WorkspaceManager,
 } from 'svarness';
+import {
+	Agent,
+	type AgentSpec,
+	type AgentWorkspace,
+	type MergeQuestion,
+} from './agent.ts';
 import { BranchDesk } from './branch-desk.ts';
+import type { Checkout } from './checkout.ts';
 import { CoordinatorInbox } from './coordinator-inbox.ts';
 import { FailureNotices } from './failure-notices.ts';
 import { finished_text } from './failure-text.ts';
@@ -18,14 +20,23 @@ import { hand_back_text } from './hand-back-notice.ts';
 import { Mailbox, notify_coordinator } from './mailbox.ts';
 import type { AgentPreferences } from './preferences.ts';
 import { Scheduler, type TurnActivity } from './scheduler.ts';
+import { support } from './support.ts';
 import {
 	agent_own_tools,
 	coordinator_tools,
 	mail_preview,
 } from './tools.ts';
 
+type Post = Pick<Mail, 'kind' | 'text' | 'commands' | 'reply_to'> & {
+	to?: string;
+};
+
 type TeamConfig = {
-	preferences?: AgentPreferences;
+	preferences: AgentPreferences;
+	checkout?(scope: ConversationScope): Checkout;
+	workspace?(): WorkspaceManager | undefined;
+	invalidate?(): void;
+	intro?: string;
 	prompt?(
 		branch: MergeQuestion,
 		signal: AbortSignal,
@@ -56,22 +67,19 @@ export class Team {
 		return this.#children.get(name);
 	}
 
-	get agents() {
-		return this.#options.agents;
-	}
-	get system() {
-		return this.support.system;
-	}
-	readonly support: ExtensionAgentSupport;
-	tools(models?: () => string) {
-		return coordinator_tools(this, models);
+	readonly agents: Agent[] = [];
+	readonly support = support;
+	readonly system = support.system;
+	tools() {
+		return coordinator_tools(this, this.scope.models?.());
 	}
 	child_tools(name: string) {
 		return agent_own_tools(this, name);
 	}
 	readonly mailbox: Mailbox;
 	#senders = new WeakMap<Mail, Agent>();
-	#options: ExtensionAgentHost;
+	readonly scope: ConversationScope;
+	readonly #checkout: Checkout;
 	#inbox: CoordinatorInbox;
 	#branches: BranchDesk;
 	#failures: FailureNotices;
@@ -83,9 +91,8 @@ export class Team {
 	}
 
 	constructor(
-		options: ExtensionAgentHost,
-		support: ExtensionAgentSupport,
-		config: TeamConfig = {},
+		scope: ConversationScope,
+		config: TeamConfig,
 		manager?: Manager,
 	) {
 		const { prompt } = config;
@@ -95,22 +102,22 @@ export class Team {
 			? manager.team.#scheduler
 			: new Scheduler(() => this.limit);
 		this.#prefix = manager ? randomUUID().slice(0, 8) + '-' : '';
-		this.support = support;
-		this.#options = options;
-		this.mailbox = new Mailbox(options.mail_history);
+		this.scope = scope;
+		this.#checkout = config.checkout?.(scope) ?? {};
+		this.mailbox = new Mailbox(scope.mail_history);
 		this.#failures = new FailureNotices(
 			this.post.bind(this),
 			() => !this.#disposed,
-			options.failure_wait_ms,
 		);
-		this.#inbox = new CoordinatorInbox(options.coordinator, (mail) =>
+		this.#inbox = new CoordinatorInbox(scope.queue, (mail) =>
 			mail_preview(this, mail),
 		);
 		this.#branches = new BranchDesk(
-			options.branches,
+			this.#checkout.branches,
 			(text) => void notify_coordinator(this, text),
 			() => !this.#disposed,
 			prompt && ((branch) => prompt(branch, this.#lifetime.signal)),
+			config.invalidate,
 		);
 	}
 
@@ -118,12 +125,8 @@ export class Team {
 		return this.agents.filter((agent) => agent.active).length;
 	}
 
-	get #preferences() {
-		return this.#config.preferences ?? this.#options;
-	}
-
 	get limit() {
-		return this.#preferences.limit();
+		return this.#config.preferences.limit();
 	}
 
 	get listed() {
@@ -133,32 +136,19 @@ export class Team {
 	user_sent() {
 		for (const agent of this.agents)
 			if (agent.finished) agent.dismissed = true;
+		this.#config.invalidate?.();
 	}
 
 	get worktrees() {
-		return !!this.#options.open_workspace;
+		return !!this.#checkout.worktree;
 	}
 
 	get sandbox_providers(): readonly string[] {
-		return this.#options.sandboxes?.providers() ?? [];
+		return this.#config.workspace?.()?.providers() ?? [];
 	}
 
 	get sandbox_text() {
-		return this.#options.sandboxes?.text() ?? '';
-	}
-
-	live_sandboxes(): Set<string> {
-		const live = new Set<string>();
-		for (const agent of this.agents)
-			if (
-				agent.sandbox &&
-				!agent.result &&
-				agent.workspace_error === undefined
-			)
-				live.add(this.#prefix + agent.name);
-		for (const team of this.#children.values())
-			for (const key of team.live_sandboxes()) live.add(key);
-		return live;
+		return this.#config.workspace?.()?.text() ?? '';
 	}
 
 	agent(name: string) {
@@ -207,23 +197,25 @@ export class Team {
 	}
 
 	#opener(place: string): (name: string) => Promise<AgentWorkspace> {
-		const { open_workspace, sandboxes } = this.#options;
+		const { worktree } = this.#checkout;
 
 		if (place === 'worktree') {
-			if (!open_workspace)
+			if (!worktree)
 				throw new Error('This team cannot give an agent a worktree.');
 
-			return open_workspace;
+			return worktree;
 		}
 
-		const ready = this.sandbox_providers;
+		const sandboxes = this.#config.workspace?.();
+		const ready = sandboxes?.providers() ?? [];
 
 		if (!sandboxes || !ready.includes(place))
 			throw new Error(
 				`No sandbox provider ${place} is ready. ${ready.length ? `Ready: ${ready.join(', ')}.` : 'None is ready: the user adds a key with /sandbox key.'}`,
 			);
 
-		return (name) => sandboxes.open(place, name);
+		return (name) =>
+			sandboxes.open(place, name, this.scope.workspace_files);
 	}
 
 	#check(spec: AgentSpec) {
@@ -258,34 +250,43 @@ export class Team {
 
 		if (send) tools.push(send);
 
-		const agent = this.#options.create(
-			{ ...spec, name },
+		const { workspace: place, ...child } = spec;
+		const intro = workspace ? workspace.intro : this.#config.intro;
+		const task = [spec.task.trim(), intro]
+			.filter(Boolean)
+			.join('\n\n');
+		const conversation = this.scope.create(
+			{ ...child, task, name },
 			tools,
-			workspace,
-			(host) => {
-				const workers = new Team(host, this.support, this.#config, {
-					team: this,
-					name,
-				});
+			workspace?.ports,
+			(scope) => {
+				const config = workspace
+					? { ...this.#config, intro, workspace: undefined }
+					: this.#config;
+				const workers = new Team(scope, config, { team: this, name });
 				this.#children.set(name, workers);
 				return {
-					tools: workers.tools(host.models),
+					tools: workers.tools(),
 					dispose: () => workers.dispose(),
 				};
 			},
 		);
+		const agent = new Agent(conversation, place, workspace);
+		this.agents.push(agent);
 
 		if (workspace)
 			void agent.closed.then(() => {
+				if (this.#disposed) return;
 				agent.prompt_branch =
-					!!this.#options.branches &&
-					(this.#preferences.branch_prompt?.() ?? true);
+					!!this.#checkout.branches &&
+					this.#config.preferences.branch_prompt();
 
 				const text =
 					!this.#failures.awaiting(agent) &&
 					hand_back_text(agent, this.mailbox.messages);
 
-				if (text && !this.#disposed) notify_coordinator(this, text);
+				if (text) notify_coordinator(this, text);
+				this.#config.invalidate?.();
 				void this.#branches.arrived(agent);
 			});
 		this.#start(agent, activity);
@@ -338,6 +339,7 @@ export class Team {
 
 		if (mail.kind === 'status') {
 			if (sender) sender.latest_status = body;
+			this.#config.invalidate?.();
 			this.mailbox.receipt(mail, recipient)('quiet');
 
 			return mail;
@@ -353,7 +355,7 @@ export class Team {
 				this.support.coordinator,
 			);
 
-			if (this.#options.current?.() === false) {
+			if (!this.scope.current()) {
 				if (original) {
 					receipt('failed');
 					throw new Error(
@@ -496,6 +498,7 @@ export class Team {
 			if (owner) manager.team.#queue(owner);
 		}
 		this.#inbox.recheck();
+		this.#config.invalidate?.();
 	}
 
 	#queue(agent: Agent, activity?: TurnActivity) {
@@ -504,10 +507,6 @@ export class Team {
 	}
 
 	#ran(agent: Agent) {
-		try {
-			this.#options.on_turn_end?.(agent);
-		} catch {}
-
 		if (this.#disposed) return;
 
 		if (agent.status === 'failed') this.#failures.watch(agent);

@@ -1,4 +1,4 @@
-import type { ProviderEntry } from 'svarness';
+import type { ProviderEntry } from '../../contracts.ts';
 import { check_docker_sites, docker_sites_note } from './sites.ts';
 
 export const docker_cloud: ProviderEntry = {

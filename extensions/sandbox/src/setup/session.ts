@@ -1,14 +1,14 @@
 import { join } from 'node:path';
-import type {
-	ExtensionSandboxProvider,
-	ProviderEntry,
-	SandboxUserFiles,
-} from 'svarness';
+import type { WorkspaceUserFiles } from 'svarness';
 import {
 	open_sandbox_workspace,
 	recover_sandbox,
 	type Recovered,
 } from '../agent-workspace.ts';
+import type {
+	ExtensionSandboxProvider,
+	ProviderEntry,
+} from '../contracts.ts';
 import { error_text } from '../files.ts';
 import type { GitHelpers } from '../git.ts';
 import { Probes } from '../probe/probes.ts';
@@ -44,6 +44,8 @@ type Removed = {
 
 export class SandboxSetup {
 	readonly #store: SandboxKeyStore;
+	readonly #changed?: () => void;
+	readonly #live = new Set<string>();
 	readonly #helpers: GitHelpers;
 	readonly #builtins: readonly ProviderEntry[];
 	readonly folder: string;
@@ -66,6 +68,7 @@ export class SandboxSetup {
 		probe?: ProbeRun['probe'];
 	}) {
 		this.#store = live.store;
+		this.#changed = live.changed;
 		this.#helpers = live.helpers;
 		this.#builtins = live.builtins ?? sandbox_providers;
 		const { config_dir } = live;
@@ -120,8 +123,6 @@ export class SandboxSetup {
 		);
 	}
 
-	live: () => ReadonlySet<string> = () => new Set();
-
 	keys = () => this.#store.keys;
 
 	/** Reads the stored key of every provider that takes one. */
@@ -162,7 +163,7 @@ export class SandboxSetup {
 			open: async (
 				id: string,
 				name: string,
-				user_files?: SandboxUserFiles,
+				user_files?: WorkspaceUserFiles,
 			) => {
 				const settings = this.#settings?.();
 				const found = ready().find((r) => r.entry.id === id);
@@ -179,10 +180,16 @@ export class SandboxSetup {
 					this.session(),
 				);
 
-				const release = claim_owner(
+				const unclaim = claim_owner(
 					this.owners,
 					sandbox_name(this.#cwd, name),
 				);
+
+				this.#live.add(name);
+				const release = () => {
+					this.#live.delete(name);
+					unclaim();
+				};
 
 				try {
 					const opened = await open_sandbox_workspace(
@@ -228,8 +235,10 @@ export class SandboxSetup {
 		return entry.label;
 	}
 
-	forget(id: string) {
-		return this.#store.forget(id);
+	async forget(id: string) {
+		const removed = await this.#store.forget(id);
+		this.#changed?.();
+		return removed;
 	}
 
 	#in_other_window = (name: string) =>
@@ -248,7 +257,7 @@ export class SandboxSetup {
 		return left_over(
 			await this.#cleanup(),
 			this.#cwd,
-			this.live(),
+			this.#live,
 			this.#in_other_window,
 			this.probes.running,
 			session,

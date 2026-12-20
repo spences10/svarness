@@ -36,9 +36,6 @@ test('the host exposes /extensions and questions with no extensions installed', 
 
 	await runtime.user.ready;
 	expect(settings.extensions.list).toEqual([]);
-	expect(runtime.team).toBeUndefined();
-	expect(runtime.user.found.workflows).toBeUndefined();
-	expect(runtime.user.found.sandbox).toBeUndefined();
 	expect(runtime.questions).toBe(questions);
 	expect(extension_tools(runtime)).toEqual([]);
 	const chat = conversation();

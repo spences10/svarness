@@ -148,7 +148,7 @@ export default defineConfig({
 			},
 			{
 				files: [
-					'packages/domain/src/contracts.ts',
+					'packages/domain/src/workspace-contracts.ts',
 					'packages/local/src/codemode.ts',
 				],
 				rules: { 'anti-slop/no-unknown-returns': 'off' },

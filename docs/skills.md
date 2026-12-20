@@ -128,10 +128,10 @@ With Project context off, only the first location is skipped.
 - The model loads a skill with `read`. Reading a listed file adds a
   "Skill loaded" marker to the reply. Expand
   [compact activity](settings.md#appearance) to see the names.
-- [Sandbox paths](../packages/model/src/context/box-context.ts) point
-  inside the sandbox. If an external file was not copied, instructions
-  keep their text without a path and the skill list omits missing
-  skills.
+- [Sandbox paths](../packages/model/src/context/workspace-context.ts)
+  point inside the sandbox. If an external file was not copied,
+  instructions keep their text without a path and the skill list omits
+  missing skills.
 
 ## Commands and setting
 

@@ -3,8 +3,8 @@ import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
 import type {
 	ExtensionContext,
-	ExtensionSessionStart,
 	ExtensionSessionEnd,
+	ExtensionSessionStart,
 } from '@svarness/domain/harness-api';
 import * as live from '@svarness/model';
 import { writeFileSync } from 'node:fs';
@@ -14,7 +14,6 @@ import {
 	bind_live_services,
 	open_live_model,
 } from '../live-model.ts';
-import { replay_binding } from '../test/extensions.ts';
 import { test_models } from '../test/settings.ts';
 import { extension_ports } from './index.ts';
 
@@ -56,7 +55,6 @@ async function command_fixture() {
 	const slot = opened.extensions.user;
 	onTestFinished(() => {
 		slot.found.dispose();
-		opened.team?.team?.dispose();
 		close();
 	});
 	opened.bind(
@@ -120,7 +118,6 @@ test('a live slash command gets the active session and audio, but model hooks ge
 	settings.session_model.select(astra);
 	const ctx = await command();
 
-	expect(ctx.session?.agents).toBeUndefined();
 	expect(ctx.session?.model()).toMatchObject(astra);
 	await ctx.audio!.send(sample, 'Listen');
 	expect(sent).toEqual(['AQID']);
@@ -141,10 +138,7 @@ test('a live slash command gets the active session and audio, but model hooks ge
 });
 
 test('model discovery reads current providers without leaking credentials or requesting a reply', async () => {
-	const { access, command, slot } = await command_fixture();
-	await slot.found.register((api) =>
-		api.register_tool(api.replay!.bind(replay_binding)),
-	);
+	const { access, command } = await command_fixture();
 	const session = (await command()).session!;
 
 	const stream = vi.fn((): never => {
@@ -173,17 +167,11 @@ test('model discovery reads current providers without leaking credentials or req
 	await expect(session.models()).rejects.toThrow(
 		/^Cannot list configured models\.$/,
 	);
-	await expect(
-		session.workflow!.replay({
-			action: 'inspect',
-			model_query: 'openai',
-		}),
-	).rejects.toThrow(/^Cannot list configured models\.$/);
 	expect(stream).not.toHaveBeenCalled();
 });
 
-test('commands see only configured model details and workflow search preserves catalogue order', async () => {
-	const { access, command, slot } = await command_fixture();
+test('commands see only configured model details in catalogue order', async () => {
+	const { access, command } = await command_fixture();
 	access.configured = async () => [
 		{ provider: 'z', source: 'stored', type: 'oauth' },
 		{ provider: 'a', source: 'API_KEY', type: 'api_key' },
@@ -215,25 +203,12 @@ test('commands see only configured model details and workflow search preserves c
 	access.models = (provider) =>
 		provider === 'z' ? [internal, other] : [plain];
 
-	await slot.found.register((api) =>
-		api.register_tool(api.replay!.bind(replay_binding)),
-	);
-
 	const session = (await command()).session!;
 	const models = await session.models();
 	expect(models).toStrictEqual([reasoning, other, plain]);
 	expect(Object.isFrozen(models)).toBe(true);
 	expect(Object.isFrozen(models[0])).toBe(true);
 	expect(Object.isFrozen(models[0].thinking)).toBe(true);
-
-	await expect(
-		session.workflow!.replay({
-			action: 'inspect',
-			model_query: 'QUICK  /chat',
-		}),
-	).resolves.toContain(
-		'2 matching configured models. Narrow model_query for more.\nQuick: z/chat-2\nQuick: a/chat-3',
-	);
 
 	internal.name = 'Renamed';
 	internal.thinking.pop();
@@ -265,7 +240,6 @@ test('session events follow live identities without Agents and stop on unload', 
 		found.ready((source) => slot.context(found.signal, source));
 
 	const first = services.current_session();
-	expect(found.team).toBeUndefined();
 	expect(events).toEqual([]);
 	ready();
 	ready();

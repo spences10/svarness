@@ -1,6 +1,6 @@
-import type { SandboxNetwork } from 'svarness';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
+import type { SandboxNetwork } from '../../contracts.ts';
 import {
 	read_sandbox_file,
 	write_sandbox_file,

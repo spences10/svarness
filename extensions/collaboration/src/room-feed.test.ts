@@ -1,10 +1,14 @@
-import type { ChannelOutcome, ExtensionFeedRow } from 'svarness';
+import type { ExtensionFeedRow } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { plan_tools } from './plan-tools.ts';
 import { shared_report } from './report.ts';
 import { room_feed, type RoomWatch } from './room-feed.ts';
 import { room_fixture } from './room-fixture.ts';
-import type { RoomParticipant, RoomPost } from './types.ts';
+import type {
+	ChannelOutcome,
+	RoomParticipant,
+	RoomPost,
+} from './types.ts';
 
 function channel() {
 	const { room, posts, store, host } = room_fixture();

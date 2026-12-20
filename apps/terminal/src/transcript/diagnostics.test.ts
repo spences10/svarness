@@ -69,14 +69,14 @@ test.each([44, 110])(
 	},
 );
 
-test('live replies fold the published helper but not matching prose', async () => {
+test('live replies fold change reports but not saved-format prose', async () => {
 	const slot = offline_extensions().user;
 	await slot.found.register((api) => {
 		api.on('files_changed', () =>
-			api.helpers.diagnostics_report(
-				{ files: 1, found: 0, clean: 0, failed: 1, incomplete: 0 },
-				{ warnings: ['offline'] },
-			),
+			api.helpers.change_report({
+				summary: 'Review · 1 file · 1 failed',
+				warnings: ['offline'],
+			}),
 		);
 		api.on(
 			'files_changed',
@@ -96,10 +96,10 @@ test('live replies fold the published helper but not matching prose', async () =
 	await ui.frame('SVARNESS');
 	ui.chat.messages.push({ role: 'assistant', text: report! });
 
-	const closed = await ui.frame('▸ Diagnostics · 1 file · 1 failed');
+	const closed = await ui.frame('▸ Review · 1 file · 1 failed');
 	expect(closed).not.toContain('offline');
 	expect(closed).toContain('Example text');
-	await click_on(ui, closed, 'Diagnostics');
+	await click_on(ui, closed, 'Review');
 	await ui.frame('offline');
 });
 

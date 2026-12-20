@@ -1,21 +1,23 @@
 import type {
 	CommandReport,
-	ExtensionContext,
-	ExtensionWorkflowSources,
+	Evaluation,
+	ExtensionSession,
 	HarnessApi,
 } from 'svarness';
 import {
 	project_text,
 	recommendation,
 	workflow_advice,
+	type WorkflowSources,
 } from './advice.ts';
 import {
-	eval_capture,
+	parse_save,
 	save_action,
 	save_result,
 	turn_list,
 } from './capture.ts';
 import { preview_comparison } from './comparison.ts';
+import { eval_turns, save_case, type SaveHost } from './save.ts';
 import { workflow_tool } from './tool.ts';
 
 export { compare_offline, preview_comparison } from './comparison.ts';
@@ -74,14 +76,8 @@ const save_help: CommandReport = {
 
 export async function eval_command(
 	args: string,
-	{
-		signal,
-		replay,
-	}: {
-		signal: AbortSignal;
-		replay?: ExtensionContext['replay'];
-	},
-	host?: ExtensionWorkflowSources,
+	{ signal, capture }: { signal: AbortSignal; capture?: SaveHost },
+	host?: WorkflowSources,
 ): Promise<CommandReport> {
 	signal.throwIfAborted();
 	const command = args.trim();
@@ -102,7 +98,9 @@ export async function eval_command(
 	}
 	if (!host) return eval_guide;
 	if (command === 'turns')
-		return replay ? turn_list(replay.turns()) : eval_guide;
+		return capture
+			? turn_list(eval_turns(capture.session.turns().turns))
+			: eval_guide;
 
 	if (!args)
 		return {
@@ -131,32 +129,72 @@ export async function eval_command(
 	}
 
 	if (command.split(/\s/, 1)[0] !== save_action) return eval_guide;
-	const saved = await replay?.save_requested_case();
-	signal.throwIfAborted();
-
-	return saved === undefined ? eval_guide : save_result(saved);
+	const options = parse_save(
+		command.slice(save_action.length),
+		host.case_name_pattern,
+	);
+	if (!capture || !options) return eval_guide;
+	return save_result(await save_case(capture, options, signal));
 }
 
-export default function workflows(
-	api: Pick<
-		HarnessApi,
-		'register_command' | 'register_tool' | 'replay'
-	>,
-) {
-	const { replay } = api;
+type Api = Pick<
+	HarnessApi,
+	'register_command' | 'register_tool' | 'session' | 'cwd'
+>;
+
+export function register_workflows(api: Api, engine: Evaluation) {
+	const sources = (session?: ExtensionSession): WorkflowSources => ({
+		case_name_pattern: engine.case_name_pattern,
+		model_history: () => session?.model_history(),
+		async eval_advice(name) {
+			if (!session) throw new Error('No active session.');
+			try {
+				return session.redact(
+					await engine.project_advice(api.cwd, name),
+				);
+			} catch (error) {
+				throw new Error(
+					session.redact(
+						error instanceof Error ? error.message : String(error),
+					),
+				);
+			}
+		},
+	});
 	api.register_command({
 		name: 'eval',
 		description:
 			'Compare models and save eval cases · compare preview, recommend, save, turns, help',
 		changes: true,
 		takes_args: true,
-		capture: replay && eval_capture(replay.case_name_pattern),
-		run: (args, ctx) => eval_command(args, ctx, replay),
+		run: (args, { signal, session }) =>
+			eval_command(
+				args,
+				{
+					signal,
+					capture: session && { workspace: api.cwd, engine, session },
+				},
+				sources(session),
+			),
 	});
+	api.register_tool(
+		workflow_advice(sources(), (signal) =>
+			sources(api.session(signal)),
+		),
+	);
+	api.register_tool(workflow_tool(api, engine));
+}
 
-	if (replay) {
-		const advice = workflow_advice(replay);
-		api.register_tool(advice);
-		api.register_tool(workflow_tool(replay, advice.name));
-	}
+export default async function workflows(
+	api: Api & Pick<HarnessApi, 'runtime_url'>,
+) {
+	const url = new URL(api.runtime_url);
+	const module_url = new URL(
+		url.pathname.endsWith('.ts') ? './eval.ts' : './eval.js',
+		url,
+	);
+	const { evaluation }: { evaluation: Evaluation } = await import(
+		module_url.href
+	);
+	register_workflows(api, evaluation);
 }

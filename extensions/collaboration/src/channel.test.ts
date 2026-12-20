@@ -21,7 +21,10 @@ function channel_fixture() {
 		secrets: { get: vi.fn(), set: vi.fn(), delete: vi.fn() },
 		ui: {
 			panel,
-			open_agents: vi.fn(),
+			view_conversation: vi.fn(),
+			saved_conversations: () => [],
+			parent_conversation: () => undefined,
+			resume_conversation: vi.fn(),
 			form: vi.fn(),
 			confirm: vi.fn(),
 			select: vi.fn(),

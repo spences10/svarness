@@ -4,9 +4,9 @@ import {
 	type ModelAccess,
 	type Selection,
 } from './access/index.ts';
-import type { AgentContext } from './context/agent-context.ts';
 import { audio_options, prepare_audio } from './audio.ts';
 import { compaction_plan } from './compaction.ts';
+import type { AgentContext } from './context/agent-context.ts';
 import {
 	with_resized_images,
 	type ResizeCache,
@@ -175,7 +175,7 @@ export {
 	stored_secrets,
 } from './access/auth-file.ts';
 
-export { box_context } from './context/box-context.ts';
+export { workspace_context } from './context/workspace-context.ts';
 
 export {
 	agent_info,

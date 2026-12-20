@@ -59,9 +59,6 @@ test('a command reads detached, masked transcript text and the effective selecti
 		Object.assign(messages[0], { text: 'replace' }),
 	).toThrow();
 	expect(chat.messages[0].text).toBe('secret');
-	expect(session.agents).toBeUndefined();
-	expect(session.peers).toBeUndefined();
-	expect(session.workflow).toBeUndefined();
 });
 
 test('switching away and back cannot revive an earlier command; disposal ends the latest one', async () => {

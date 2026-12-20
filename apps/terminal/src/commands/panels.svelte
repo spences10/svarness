@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { AgentNav } from '@svarness/app/agent/nav.svelte';
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { Theme } from '@svarness/presentation';
 	import type { AppProps } from '../app-props.ts';
@@ -10,12 +9,10 @@
 	import SettingsPanel from '../settings/panel.svelte';
 	import ThemeSelector from '../theme-selector.svelte';
 	import TracePanel from '../trace/panel.svelte';
-	import AgentsPanel from './agents-panel.svelte';
 	import type { TerminalCommands } from './flow.svelte.ts';
 
 	let {
 		commands,
-		agents,
 		chat,
 		services,
 		models,
@@ -24,7 +21,6 @@
 		trace_pinned = $bindable(),
 	}: {
 		commands: TerminalCommands;
-		agents: AgentNav;
 		chat: AppProps['conversation'];
 		services: AppProps['services'];
 		models: AppProps['models'];
@@ -37,9 +33,7 @@
 		$derived(commands);
 </script>
 
-{#if !panel && agents.picking}
-	<AgentsPanel {agents} {theme} {feedback} />
-{:else if panel === 'login' && models}
+{#if panel === 'login' && models}
 	<LoginPanel
 		{models}
 		{theme}

@@ -5,10 +5,11 @@ import type {
 } from 'svarness';
 import { receive_pending, room_presentation } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
+import { room_messaging } from './messaging.ts';
 import { participant_targets } from './participants.ts';
 import { plan_tool_names, plan_tools } from './plan-tools.ts';
 import { manage_rooms } from './room-manager.ts';
-import type { RoomHost, RoomMessaging, RoomRecord } from './types.ts';
+import type { RoomHost, RoomRecord } from './types.ts';
 import { worker_activity } from './worker-activity.ts';
 
 const room_command_info = {
@@ -22,7 +23,6 @@ export default function register_collaboration(api: HarnessApi) {
 	let host: RoomHost | undefined;
 	let close: (() => void) | undefined;
 	let timer: ReturnType<typeof setInterval> | undefined;
-	let title: (text?: string) => void;
 	const listeners = new Set<(current?: RoomRecord) => void>();
 
 	function watch(listener: (current?: RoomRecord) => void) {
@@ -45,28 +45,30 @@ export default function register_collaboration(api: HarnessApi) {
 		for (const listener of listeners) listener(current);
 	}
 
-	function connect(
-		messaging: RoomMessaging,
-		set_title: typeof title,
-	) {
-		title = set_title;
+	function disconnect() {
 		clearInterval(timer);
+		for (const listener of listeners) listener(undefined);
+		listeners.clear();
 		close?.();
+		close = undefined;
 		host = undefined;
+		title();
+	}
+
+	function connect(signal: AbortSignal) {
+		const messaging = room_messaging(api, signal);
+		if (!messaging) return;
 		const rooms = connect_rooms(api.config_dir, messaging);
 		const connection = rooms.host;
 		close = rooms.close;
 		host = connection;
 		let revision: number | undefined;
-		let previous: string | undefined;
 
 		function poll() {
 			try {
-				const id = connection.self().id;
 				const next = connection.store.revision();
 
-				if (id === previous && next === revision) return;
-				previous = id;
+				if (next === revision) return;
 				revision = next;
 				refresh(connection);
 				void receive_pending(connection).catch((error) =>
@@ -98,17 +100,13 @@ export default function register_collaboration(api: HarnessApi) {
 		'agents.peer-format',
 		(mail: PeerLetter) => host && room_presentation(host, mail),
 	);
-	api.provide('messaging', { mentions, connect });
+	const title = api.register_mentions(mentions);
+	api.on('session_start', ({ signal }) => connect(signal));
+	api.on('session_end', disconnect);
 	api.register_tool_source(plan_tool_names, () =>
 		host ? plan_tools(host, activity.reference) : [],
 	);
-	api.on('dispose', () => {
-		clearInterval(timer);
-		for (const listener of listeners) listener(undefined);
-		listeners.clear();
-		close?.();
-		host = undefined;
-	});
+	api.on('dispose', disconnect);
 	api.register_command({
 		...room_command_info,
 		async run(args, ctx) {

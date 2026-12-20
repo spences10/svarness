@@ -1,16 +1,17 @@
 import { memory_writer } from '@svarness/core/testing';
 import type { ChatModel } from '@svarness/domain';
 import type {
-	ExtensionAgentHost,
+	ConversationScope,
 	ExtensionTool,
 	Mail,
 } from '@svarness/domain/harness-api';
-import { until } from '@svarness/test-support';
+import { temp_folder, until } from '@svarness/test-support';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
 import { test_stores } from '../test/stores.ts';
-import { agent_host } from './host.svelte.ts';
-import { recorded_host } from './recorded-host.ts';
-import { team_models } from './team-models.ts';
+import { conversation_scope } from './host.svelte.ts';
+import { ConversationScopes } from './slot.ts';
 
 const model: ChatModel = {
 	async reply({ on_event }) {
@@ -27,8 +28,8 @@ const tool = (name: string): ExtensionTool => ({
 
 const reviewer = { name: 'reviewer', task: 'check', call: 'spawn-2' };
 
-function bind_lead(host: ExtensionAgentHost, name: string) {
-	let children!: ExtensionAgentHost;
+function bind_lead(host: ConversationScope, name: string) {
+	let children!: ConversationScope;
 
 	const lead = host.create(
 		{
@@ -50,42 +51,79 @@ function bind_lead(host: ExtensionAgentHost, name: string) {
 	return { lead, children };
 }
 
-test('each lead records same-named children under its own session even if they finish first', async () => {
+function start_scopes(session: () => string | undefined) {
+	const scopes = new ConversationScopes();
 	const stores = test_stores();
 	const workspace = '/project';
-	const record = { stores, workspace, session: () => 'root' };
-
-	const settings = {
-		provider: 'fake',
-		model: 'small',
-		thinking: 'low',
-	};
-
-	const models = team_models(() => model, settings, {
-		configured: async () => [
-			{ provider: 'fake', source: 'stored', type: 'api_key' },
-		],
-		model: (provider, id) => ({
-			provider,
-			id,
-			name: id,
-			thinking: [],
-		}),
-	});
-
-	await until(() => models.describe().includes('(fake)'));
-
-	const { options, saves } = recorded_host(
-		record,
-		(name) => host.agents.find((agent) => agent.name === name),
-		models,
+	scopes.start(
+		{ stores, workspace, session },
+		{
+			open: () => model,
+			parent: { model },
+			coordinator: undefined,
+			settings: {
+				provider: 'fake',
+				model: 'small',
+				thinking: 'low',
+				hidden_env: [],
+			},
+			access: {
+				configured: async () => [
+					{ provider: 'fake', source: 'stored', type: 'api_key' },
+				],
+				model: (provider, id) => ({
+					provider,
+					id,
+					name: id,
+					thinking: [],
+				}),
+			},
+		},
 	);
 
-	const host = agent_host([], { parent: { model }, ...options });
+	return { scopes, stores, workspace };
+}
+
+test('extensions retain their own children across switches and release them on unload', async () => {
+	let current = 'first';
+	const session = () => current;
+	const { scopes } = start_scopes(session);
+	const other = start_scopes(session).scopes;
+	const first = scopes.scope!;
+	const child = first.create(reviewer);
+	await child.run();
+	expect(child.transcript).toEqual([
+		{ role: 'user', text: reviewer.task },
+		{ role: 'assistant', text: 'done' },
+	]);
+	expect(other.scope!.children).toEqual([]);
+	const sibling = other.scope!.create(reviewer);
+	current = 'second';
+	expect(first.current()).toBe(false);
+	expect(scopes.scope!.children).toEqual([]);
+	const second = scopes.scope!.create(reviewer);
+	current = 'first';
+	expect(scopes.scope).toBe(first);
+	expect(scopes.scope!.children).toEqual([child]);
+	await scopes.dispose();
+	expect(child.status).toBe('stopped');
+	expect(second.status).toBe('stopped');
+	expect(sibling.status).toBe('queued');
+	await other.dispose();
+});
+
+test('each lead records same-named children under its own session even if they finish first', async () => {
+	const { scopes, stores, workspace } = start_scopes(() => 'root');
+	const host = scopes.scope!;
+	const saves = scopes.saves!;
+	await until(() => host.models!().providers.includes('fake'));
 
 	for (const name of ['api', 'client']) {
 		const { lead, children } = bind_lead(host, name);
-		expect(children.models?.()).toContain('fake/large');
+		expect(children.models?.()).toMatchObject({
+			provider: 'fake',
+			model: 'large',
+		});
 
 		const worker = children.create(
 			name === 'api' ? reviewer : { ...reviewer, thinking: 'low' },
@@ -93,9 +131,7 @@ test('each lead records same-named children under its own session even if they f
 		);
 
 		await worker.run();
-		children.on_turn_end!(worker);
 		await lead.run();
-		host.on_turn_end!(lead);
 	}
 
 	stores.history.save(workspace, 'root', [
@@ -108,7 +144,7 @@ test('each lead records same-named children under its own session even if they f
 	for (const name of ['api', 'client']) {
 		const [worker] = stores.history.agents(
 			workspace,
-			saves.session_of(name),
+			host.session_of(name)!,
 		);
 
 		expect(worker).toMatchObject({
@@ -132,7 +168,8 @@ test('each lead records same-named children under its own session even if they f
 test('only pending child mail wakes its lead, independently of the active root', async () => {
 	const turns: string[][] = [];
 
-	const host = agent_host(['spawn'], {
+	const host = conversation_scope({
+		excluded: ['spawn'],
 		parent: { model, extra_tools: () => [tool('spawn')] },
 		current: () => false,
 		model_for: () => ({
@@ -145,8 +182,8 @@ test('only pending child mail wakes its lead, independently of the active root',
 
 	const { lead, children } = bind_lead(host, 'api');
 	await lead.run();
-	expect(host.current?.()).toBe(false);
-	expect(children.current?.()).toBe(true);
+	expect(host.current()).toBe(false);
+	expect(children.current()).toBe(true);
 	const receipt = vi.fn();
 
 	const mail: Mail = {
@@ -159,11 +196,11 @@ test('only pending child mail wakes its lead, independently of the active root',
 		deliveries: [],
 	};
 
-	children.coordinator.deliver(mail, mail.text, mail, receipt);
+	children.queue.deliver(mail, mail.text, mail, receipt);
 	expect(lead.status).toBe('queued');
-	expect(children.coordinator.take()).toEqual([mail]);
+	expect(children.queue.take()).toEqual([mail]);
 	expect(lead.status).toBe('idle');
-	children.coordinator.deliver(
+	children.queue.deliver(
 		{ ...mail, id: 'm2' },
 		'more',
 		mail,
@@ -180,42 +217,50 @@ test('only pending child mail wakes its lead, independently of the active root',
 		'queued',
 		'steer',
 	]);
-	expect(host.coordinator.pending).toEqual([]);
+	expect(host.queue.pending).toEqual([]);
 	lead.stop();
-	expect(children.current?.()).toBe(false);
+	expect(children.current()).toBe(false);
 });
 
-test('workers borrow isolated ports without regaining write or owning the lead workspace', async () => {
+function workspace_ports(root: string) {
+	return {
+		tools: {
+			read: async () => '',
+			list: async () => '',
+			codemode: async () => '',
+		},
+		writer: memory_writer().writer,
+		shell: {
+			cwd: root,
+			run: async () => {
+				throw new Error('Unexpected command');
+			},
+		},
+		views: { run: async () => null },
+	};
+}
+
+test('nested children use isolated ports without regaining write and drain before close', async () => {
 	const release = Promise.withResolvers<void>();
 	const dispose = vi.fn(() => release.promise);
 
-	const close = vi.fn(async () => ({
-		branch: 'lead',
-		kept: true,
-		commits: 1,
-		diffstat: 'done',
-	}));
-
-	const tools = {
-		read: async () => '',
-		list: async () => '',
-		codemode: async () => '',
+	const place = {
+		repo: '/project',
+		root: '/remote',
+		user_folder: '/home',
 	};
 
+	const ports = { place, ...workspace_ports(place.root) };
 	const readers: unknown[] = [];
 	const turns: string[][] = [];
 
-	const host = agent_host([], {
+	const host = conversation_scope({
+		checkout: async (root) => ({ root, ...workspace_ports(root) }),
 		parent: {
 			model,
 			writer: memory_writer().writer,
 			extra_tools: () => [tool('local')],
 		},
-		open_workspace: async () => ({
-			branch: 'lead',
-			ports: { tools, writer: memory_writer().writer, sandbox: true },
-			close,
-		}),
 		model_for: (spec) => {
 			readers.push(spec.tools);
 
@@ -229,13 +274,12 @@ test('workers borrow isolated ports without regaining write or owning the lead w
 		},
 	});
 
-	let children!: ExtensionAgentHost;
-	const place = await host.open_workspace!('lead');
+	let children!: ConversationScope;
 
 	const lead = host.create(
 		{ name: 'lead', task: 'inspect', tools: ['extensions'] },
 		[tool('post')],
-		place,
+		ports,
 		(child) => {
 			children = child;
 
@@ -243,62 +287,36 @@ test('workers borrow isolated ports without regaining write or owning the lead w
 		},
 	);
 
-	expect(children.open_workspace).toBeUndefined();
+	expect(children.checkout).toBeUndefined();
+	expect(children.cwd).toBe(place.root);
 	const worker = children.create(reviewer, [tool('post')]);
 	await worker.run();
 	expect(worker.error).toBeUndefined();
-	expect(readers).toEqual([tools, tools]);
+	expect(readers).toEqual([ports.tools, ports.tools]);
 	expect(turns).toEqual([['post']]);
-	worker.finish();
-	await worker.closed;
+	const closed = vi.fn();
+	const done = lead.closed.then(closed);
 	lead.stop();
 	lead.dispose();
 	expect(dispose).toHaveBeenCalledOnce();
-	expect(close).not.toHaveBeenCalled();
+	expect(closed).not.toHaveBeenCalled();
 	release.resolve();
-	await lead.closed;
-	expect(close).toHaveBeenCalledOnce();
-	expect(lead.result?.branch).toBe('lead');
+	await done;
+	expect(closed).toHaveBeenCalledOnce();
+	expect(worker.status).toBe('stopped');
 });
 
-test('a nested worktree opens and hands back against the lead checkout', async () => {
-	const roots: string[] = [];
-
-	const checkout = (root: string) => ({
-		async open_workspace(name: string) {
-			roots.push(root);
-
-			return {
-				root: root + '/' + name,
-				ports: {},
-				branch: name,
-				close: async () => ({
-					branch: name,
-					kept: true,
-					commits: 1,
-					diffstat: 'change',
-				}),
-			};
-		},
-		branches: {
-			publish: async () => ({ ok: true as const, text: root }),
-			merge: async () => ({ ok: true as const, text: root }),
-		},
-	});
-
-	const host = agent_host([], {
-		parent: { model },
-		checkout,
-		...checkout('/repo'),
-	});
-
-	let children!: ExtensionAgentHost;
-	const place = await host.open_workspace!('lead');
+test('a local child can open another checkout rooted separately from its lead', async () => {
+	const { scopes } = start_scopes(() => 'root');
+	const host = scopes.scope!;
+	const lead_root = temp_folder();
+	const worker_root = temp_folder();
+	let children!: ConversationScope;
 
 	const lead = host.create(
-		{ name: 'lead', task: 'review', workspace: 'worktree' },
+		{ name: 'lead', task: 'review' },
 		[],
-		place,
+		await host.checkout!(lead_root),
 		(child) => {
 			children = child;
 
@@ -306,19 +324,33 @@ test('a nested worktree opens and hands back against the lead checkout', async (
 		},
 	);
 
-	const worker = children.create(
-		reviewer,
-		[],
-		await children.open_workspace!(reviewer.name),
-	);
+	expect(children.cwd).toBe(lead_root);
+	const ports = await children.checkout!(worker_root);
+	const worker = children.create(reviewer, [], ports);
+	const signal = new AbortController().signal;
 
-	worker.finish();
-	await worker.closed;
-	expect(roots).toEqual(['/repo', '/repo/lead']);
-	expect(await children.branches!.publish(worker.result!)).toEqual({
-		ok: true,
-		text: '/repo/lead',
-	});
-	lead.finish();
-	await lead.closed;
+	try {
+		const run = await ports.shell.run('pwd', {
+			timeout_ms: 10_000,
+			signal,
+			on_output: () => {},
+		});
+
+		expect(run.output.trim()).toBe(worker_root);
+		const target = await ports.writer.resolve('out.txt', signal);
+		expect(target).toEqual({ path: 'out.txt' });
+		expect(
+			await ports.writer.write(target.path, null, 'hi', signal),
+		).toBe('applied');
+		expect(readFileSync(join(worker_root, 'out.txt'), 'utf8')).toBe(
+			'hi',
+		);
+		expect(existsSync(join(lead_root, 'out.txt'))).toBe(false);
+	} finally {
+		worker.finish();
+		await worker.closed;
+		lead.finish();
+		await lead.closed;
+		await scopes.dispose();
+	}
 });

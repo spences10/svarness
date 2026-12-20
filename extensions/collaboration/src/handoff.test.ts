@@ -10,6 +10,7 @@ import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { receive_pending } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import register_collaboration from './index.ts';
+import { room_messaging } from './messaging.ts';
 import { room_fixture } from './room-fixture.ts';
 import type { RoomMessaging, RoomSnapshot } from './types.ts';
 
@@ -194,6 +195,46 @@ test('an interrupted handoff fails the connection', () => {
 	).toThrow('different destination');
 });
 
+test('local deliveries use the session queue; peers and workers use Agents', async () => {
+	const { host, room, life } = room_fixture();
+	const [lead, peer] = room.members;
+	const send = vi.fn(async () => 'Sent');
+	const enqueue = vi.fn();
+	const session = {
+		id: () => lead.id,
+		enqueue,
+		redact: (text: string) =>
+			text.replace('private-value', '[masked]'),
+	};
+	const transport = room_messaging(
+		{
+			provided: () => [null, { ...host, send, agents: () => [peer] }],
+			session: () => session,
+			helpers: { redact: String },
+		} as unknown as HarnessApi,
+		life.signal,
+	)!;
+	expect(transport.redact('key: private-value')).toBe(
+		'key: [masked]',
+	);
+	const receipt = vi.fn();
+	await transport.deliver(lead, 'local', life.signal, receipt);
+	expect(enqueue).toHaveBeenCalledWith('local', receipt);
+	const [worker] = transport.agents();
+	expect(worker).toMatchObject({
+		id: peer.id,
+		owner: lead.id,
+		kind: 'agent',
+	});
+	await transport.deliver(worker, 'remote', life.signal);
+	expect(send).toHaveBeenCalledWith(peer.id, 'remote', life.signal);
+	life.abort();
+	await expect(
+		transport.deliver(peer, 'late', new AbortController().signal),
+	).rejects.toThrow();
+	expect(send).toHaveBeenCalledTimes(1);
+});
+
 test('provider reload closes the store and resumes fresh rooms without opening legacy storage', () => {
 	const { dir, messaging, snapshot, lead } = migration();
 	Object.assign(snapshot, {
@@ -204,24 +245,34 @@ test('provider reload closes the store and resumes fresh rooms without opening l
 	});
 	function load() {
 		let dispose!: () => void;
-		let connect!: (port: RoomMessaging, title: () => void) => void;
+		let start!: (event: { signal: AbortSignal }) => void;
+		const title = vi.fn();
 		register_collaboration({
 			config_dir: dir.path,
 			events: { on: vi.fn() },
-			provide: (
-				_key: string,
-				provider: { connect: typeof connect },
-			) => {
-				connect = provider.connect;
-			},
+			provide: vi.fn(),
+			provided: (key: string) =>
+				key === 'agents.messaging'
+					? [{ ...messaging, send: vi.fn() }]
+					: [],
+			register_mentions: () => title,
+			session: () => ({
+				redact: messaging.redact,
+				id: () => lead.id,
+				title: () => lead.name,
+				legacy: (key: string, destination: string) => {
+					expect(key).toBe('collaboration');
+					return messaging.handoff(destination);
+				},
+			}),
 			register_tool_source: vi.fn(),
 			register_command: vi.fn(),
-			on: (event: string, cleanup: () => void) => {
-				if (event === 'dispose') dispose = cleanup;
+			on: (event: string, handler: () => void) => {
+				if (event === 'dispose') dispose = handler;
+				if (event === 'session_start') start = handler;
 			},
 		} as unknown as HarnessApi);
-		const title = vi.fn();
-		connect(messaging, title);
+		start({ signal: messaging.lifetime() });
 		return { dispose, title };
 	}
 	const initial = load();

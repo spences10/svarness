@@ -1,14 +1,11 @@
 import { log_redactor } from '@svarness/app/observe';
 import type {
-	HarnessApi,
 	ExtensionSession,
 	ExtensionTool,
+	HarnessApi,
 } from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
-import {
-	live_extension_session,
-	replay_binding,
-} from '../test/extensions.ts';
+import { live_extension_session } from '../test/extensions.ts';
 
 async function command(setup?: (api: HarnessApi) => void) {
 	const { slot, services } = await live_extension_session();
@@ -153,110 +150,30 @@ test('script-only tools stay out of direct command calls', async () => {
 	expect(run).not.toHaveBeenCalled();
 });
 
-test('replay policy follows the registered descriptor, not its name', async () => {
+test('command checks belong to the current tool and run before hooks', async () => {
 	const { caller, owner } = await command();
-	const name = 'workflow';
-
-	const ordinary = {
-		...lookup(async () => ({ text: 'Ordinary tool' })),
-		name,
-	};
-
-	owner.register_tool(ordinary);
-	await expect(caller.call_tool(name)).resolves.toBe('Ordinary tool');
-	owner.register_tools([]);
-	owner.register_tool(
-		owner.replay!.bind({
-			...replay_binding,
-			tool: { ...replay_binding.tool, name },
-		}),
-	);
-	await expect(caller.call_tool(name)).rejects.toThrow(
-		'Only inspect, preview and verify',
-	);
-	owner.register_tools([]);
-	await expect(
-		caller.call_tool(name, { action: 'run' }),
-	).rejects.toThrow('unavailable');
-	owner.register_tools([ordinary]);
-	await expect(
-		caller.call_tool(name, { action: 'run' }),
-	).resolves.toBe('Ordinary tool');
-});
-
-test('commands cannot dispatch built-ins or bypass replay action checks', async () => {
-	const source = vi.fn(() => []);
-	const unrelated = vi.fn(() => 'unused');
-
-	const { caller, owner } = await command((api) => {
-		api.register_tool_source(['other'], source);
-	});
-
-	const replay = owner.replay!.bind(replay_binding);
-	owner.register_tool(replay);
-	const seen: string[] = [];
-	owner.on('tool_call', ({ name }) => {
-		seen.push(name);
-
-		return { block: true, reason: 'Stopped before execution' };
+	const seen = vi.fn(() => {});
+	owner.on('tool_call', seen);
+	const ordinary = lookup(async () => ({ text: 'ok' }));
+	owner.register_tool({
+		...ordinary,
+		check_command(input) {
+			if (input.action !== 'list') throw new Error('Not available');
+		},
 	});
 	await expect(caller.call_tool('read')).rejects.toThrow(
 		'unavailable',
 	);
-
-	for (const action of ['run', 'capture'])
-		await expect(
-			caller.call_tool(replay.name, {
-				action,
-				get case_name() {
-					return unrelated();
-				},
-			}),
-		).rejects.toThrow('Only inspect, preview and verify');
-
-	expect(source).not.toHaveBeenCalled();
-	expect(unrelated).not.toHaveBeenCalled();
+	await expect(caller.call_tool('lookup')).rejects.toThrow(
+		'Not available',
+	);
+	expect(seen).not.toHaveBeenCalled();
 	await expect(
-		caller.call_tool(replay.name, { action: 'inspect' }),
-	).rejects.toThrow('Stopped before execution');
-	expect(seen).toEqual([replay.name]);
-});
-
-test('every replay binding checks the requested action before and after mapping', async () => {
-	const { caller, found } = await command((api) => {
-		api.register_tool(api.replay!.bind(replay_binding));
-	});
-
-	const mapped = vi.fn(() => ({
-		action: 'run' as const,
-		case_name: 'fix',
-	}));
-
-	const name = 'another_trial';
-	await found.register((api) => {
-		api.register_tool(
-			api.replay!.bind({
-				...replay_binding,
-				tool: { ...replay_binding.tool, name },
-				parse: mapped,
-			}),
-		);
-		api.on('tool_call', ({ input }) => {
-			Reflect.set(input, 'action', 'run');
-		});
-	});
-	await expect(
-		caller.call_tool(name, { action: 'run' }),
-	).rejects.toThrow('Only inspect, preview and verify');
-	expect(mapped).not.toHaveBeenCalled();
-	await expect(
-		caller.call_tool(name, { action: 'preview' }),
-	).rejects.toThrow('Replay action changed');
-	expect(mapped).toHaveBeenCalledOnce();
-	found.dispose();
-	await expect(
-		caller.workflow!.replay({ action: 'inspect' }),
-	).rejects.toThrow();
+		caller.call_tool('lookup', { action: 'list' }),
+	).resolves.toBe('ok');
+	owner.register_tools([ordinary]);
+	await expect(caller.call_tool('lookup')).resolves.toBe('ok');
+	expect(seen).toHaveBeenCalledTimes(2);
 });
 
 test('hook listeners cannot change the call seen by other listeners or the tool', async () => {

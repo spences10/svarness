@@ -1,6 +1,5 @@
 import type {
-	ExtensionAgentBindings,
-	ExtensionAgentSupport,
+	ChildModels,
 	ExtensionTool as ExtraTool,
 	ExtensionJsonObject as JsonObject,
 	Mail,
@@ -11,6 +10,7 @@ import {
 	string_parameter as string,
 } from './checked-tool.ts';
 import { peer_id } from './peer-sockets.ts';
+import type { ExtensionAgentSupport } from './support.ts';
 import type { Team } from './team.ts';
 
 const team_tool_names = {
@@ -32,26 +32,35 @@ export const tool_names = [
 	...Object.values(team_tool_names),
 ];
 
-export const bindings: ExtensionAgentBindings = {
+export const bindings = {
 	agents: {
-		spawn: (input) => ({ name: team_tool_names.spawn, input }),
-		send: (to, message) => ({
+		spawn: (input: JsonObject) => ({
+			name: team_tool_names.spawn,
+			input,
+		}),
+		send: (to: string, message: string) => ({
 			name: team_tool_names.send,
 			input: { to, message },
 		}),
-		wait: (names, timeout_seconds) => ({
+		wait: (names?: readonly string[], timeout_seconds?: number) => ({
 			name: team_tool_names.wait,
 			input: {
 				...(names !== undefined && { names }),
 				...(timeout_seconds !== undefined && { timeout_seconds }),
 			},
 		}),
-		stop: (name) => ({ name: team_tool_names.stop, input: { name } }),
-		read: (id) => ({ name: team_tool_names.read, input: { id } }),
+		stop: (name: string) => ({
+			name: team_tool_names.stop,
+			input: { name },
+		}),
+		read: (id: string) => ({
+			name: team_tool_names.read,
+			input: { id },
+		}),
 	},
 	peers: {
 		list: () => ({ name: peer_tool_names.list, input: {} }),
-		send: (to, text) => ({
+		send: (to: string, text: string) => ({
 			name: peer_tool_names.send,
 			input: { to, text },
 		}),
@@ -360,10 +369,14 @@ const wait_tool = (team: Team) =>
 
 export function coordinator_tools(
 	team: Team,
-	models?: () => string,
+	models?: ChildModels,
 ): ExtraTool[] {
 	return [
-		spawn_tool(team, models?.()),
+		spawn_tool(
+			team,
+			models &&
+				`model: provider/model of a provider the user is signed in to (${models.providers.join(', ') || 'none found yet'}); default ${models.provider || 'the first signed in'}/${models.model || 'unset'}. thinking: ${models.thinking.join(', ')}; a model clamps it to a level it accepts. Default: yours.`,
+		),
 		checked_tool(
 			team_tool_names.send,
 			"Send an agent a message: a running agent gets it after its current tool call, an idle one starts a new turn with it. Use it to answer an agent's question or to steer it.",

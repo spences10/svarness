@@ -41,8 +41,8 @@ Regular prompts still go to your own conversation.
   Select a room for the whole conversation, a member for their shared
   posts, or a direct message recipient for private delivery. In a
   room, Enter posts quietly unless you address someone. Shift+Enter
-  adds a line. Ctrl+G goes to rooms; Esc goes back. Older hosts show
-  the live feed or manager instead.
+  adds a line. Ctrl+G goes to rooms; Esc goes back. Without a
+  full-screen view, the live feed or manager opens instead.
 - `/room release` opens or creates a room called release. If names
   match, choose by ID. Use `/room list` for the room manager.
 - `/room invite` lists live agents and sessions. Add an alias after
@@ -114,7 +114,7 @@ database files and in-memory sessions do not share room storage.
 The
 [Collaboration store](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/store.ts)
 imports saved rooms using the
-[host handoff](custom-extensions.md#provide-messaging-and-mentions).
+[history import](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/handoff.ts).
 Back up the collaboration directory under the configuration folder
 with the session database.
 
@@ -158,7 +158,7 @@ with the session database.
   workspace, not the original checkout. Agents in isolated workspaces
   keep team tools but not other inherited extension tools.
 - A worktree agent is told the folder of its worktree with its task
-  ([packages/local/src/workspace-ports.ts](../packages/local/src/workspace-ports.ts)).
+  ([worktree setup](https://github.com/spences10/svarness/blob/main/extensions/agents/src/checkout.ts)).
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
 - `agent_wait` returns empty when the turn stops or when the selected
@@ -191,9 +191,9 @@ with the session database.
 > Start an API lead and a client lead. Have each delegate a read-only
 > check to a worker named reviewer, then report its own conclusions.
 
-With a host that supports
-[child conversations](custom-extensions.md#provide-agents), each lead
-can use `agent_spawn`, `agent_send`, `agent_wait` and `agent_stop` for
+Each lead can start
+[child conversations](custom-extensions.md#child-conversations) with
+`agent_spawn` and use `agent_send`, `agent_wait` and `agent_stop` for
 its own workers. Workers inherit their immediate parent's model,
 thinking level and available tools unless narrowed or overridden.
 Names are local to the team. No room is needed.
@@ -218,19 +218,19 @@ its branch `agents/<name>`:
 
 1. It pushes the branch to the remote your current branch follows and
    opens a pull request into that branch with `gh`
-   ([packages/local/src/branch-review.ts](../packages/local/src/branch-review.ts)).
+   ([branch publishing](https://github.com/spences10/svarness/blob/main/extensions/agents/src/land-branch.ts)).
    You are not asked: the agents panel shows the pull request's URL on
    the agent's row and the coordinator is told. Your checkout is not
    touched.
 2. If no pull request can be opened (your branch follows no remote, or
    `gh` is missing, not signed in or the remote is not GitHub),
    nothing is pushed and you are asked once whether to merge it, with
-   its diffstat, labelled with the agent. The question is on the same
-   channel as `ask_user` and project trust (see
-   [ask-user](ask-user.md)) and waits its turn if another question is
-   open. The choices are Merge, which merges into the checkout's
-   current branch, and Not now, which leaves the branch as it is; ↑
-   and ↓ choose, Enter answers, and Esc leaves the branch.
+   its diffstat, labelled with the agent. The
+   [merge prompt](https://github.com/spences10/svarness/blob/main/extensions/agents/src/branch-review.ts)
+   waits its turn if another question is open. The choices are Merge,
+   which merges into the checkout’s current branch, and Not now, which
+   leaves the branch as it is; ↑ and ↓ choose, Enter answers, and Esc
+   leaves the branch.
 
 To have neither, search F2 for _Finished branch_ and choose _Keep the
 branch_. `git branch --list 'agents/*'` lists kept branches and
@@ -273,12 +273,14 @@ ancestor with your checkout.
 3. The agent's read tools, writer, shell and views run in the sandbox.
    With its task it gets the sandbox root and the branch its changes
    come back on. Its context is built for the sandbox
-   ([box-context.ts](../packages/model/src/context/box-context.ts)):
+   ([workspace-context.ts](../packages/model/src/context/workspace-context.ts)):
    the instruction files and skills inside the repository are named by
    their path under the sandbox's root, where step 2 put them; the
-   [host](../packages/app/src/box-agent.ts) supplies a list of user
-   files to copy only when Sandbox user files is on at agent start.
-   The sandbox copies these files (`~/.agents` and instructions from
+   [host](../apps/terminal/src/live-model.ts) supplies a user file
+   plan.
+   [Sandboxes](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/registration.ts)
+   uses it only when Sandbox user files is on at agent start. The
+   sandbox copies these files (`~/.agents` and instructions from
    folders above the repository) into `.svarness-user/` under the
    root, which the sandbox's git ignores, so they are not in the
    agent's diff; the role file stays on this machine. A worktree agent
@@ -340,13 +342,11 @@ it again. A queued delivery interrupted before confirmation appears as
 
 ## The agents panel
 
-`/agents` opens a centered picker like rewind, over the conversation,
-which stays in view round it, until you choose or cancel. With the
-picker closed, the footer shows status counts. The picker shows each
-agent's name, status, current tool or latest update, and branch.
-Agents waiting for user input appear first. The rows come from
-`Team.listed` through
-[agent_row](../packages/presentation/src/agents/rows.ts).
+`/agents` opens a full-screen
+[picker](https://github.com/spences10/svarness/blob/main/extensions/agents/src/navigation.ts).
+You can also click the status counts in the footer. The picker shows
+each agent’s name, status, current tool or latest update, and branch.
+Agents waiting for user input appear first.
 
 - Rows of agents that are done, failed or stopped stay until the
   user's next message to the coordinator (`Team.user_sent`); queued,
@@ -354,9 +354,7 @@ Agents waiting for user input appear first. The rows come from
 - Resuming a coordinator session adds its saved agents after the live
   ones, with the status `ended` (see [sessions](sessions.md)). They
   stay when the user sends a message. A live agent of the same name
-  hides the ended one. `with_ended` builds this port from the team and
-  the ended agents
-  ([packages/presentation/src/agents/rows.ts](../packages/presentation/src/agents/rows.ts)).
+  hides the ended one.
 
 From a live or resumed agent, `/agents` highlights
 `Back to parent session` above the agent rows. Press Enter or click

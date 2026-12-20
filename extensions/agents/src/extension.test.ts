@@ -1,6 +1,6 @@
 import type { Mail } from 'svarness';
 import { expect, test } from 'vite-plus/test';
-import { agent_argument } from './extension.ts';
+import { agent_argument } from './agent-ui.ts';
 import { Mailbox } from './mailbox.ts';
 
 test('/agents accepts one optional name', () => {

@@ -30,7 +30,7 @@ export function extensions_text(
 	];
 
 	return [
-		'Extensions handle keys, drafts, tools, hooks, sandbox providers, settings, themes, skills (api.register_skills) and commands (api.register_command). Prompt with ctx.ui.select, ctx.ui.input, ctx.ui.secret, ctx.ui.form or ctx.ui.panel. Install in ' +
+		'Extensions handle keys, drafts, tools, hooks, workspaces, settings, themes, skills (api.register_skills) and commands (api.register_command). Prompt with ctx.ui.select, ctx.ui.input, ctx.ui.secret, ctx.ui.form or ctx.ui.panel. Install in ' +
 			folders
 				.map(
 					({ path, scope }) =>

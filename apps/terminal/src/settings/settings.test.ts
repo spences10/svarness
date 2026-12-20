@@ -410,7 +410,7 @@ test('Database file saves to config.json, not the database, and shows the active
 });
 
 test.each([{ print: false }, { print: true }])(
-	'a live session exposes a provided sandbox manager and reports print mode (print: $print)',
+	'a live session reports print mode to extensions (print: $print)',
 	async ({ print }) => {
 		const settings = new Settings(memory());
 		const { cwd } = extension_workspace();
@@ -429,23 +429,7 @@ test.each([{ print: false }, { print: true }])(
 		await extensions.user.ready;
 		await found.register((api) => {
 			expect(api.interactive).toBe(!print);
-			api.provide('sandbox', (host) => {
-				expect(host.session()).toBeUndefined();
-
-				return {
-					workspaces: {
-						providers: () => ['local'],
-						text: () => 'Local',
-						async open() {
-							throw new Error('Unexpected sandbox');
-						},
-					},
-					time_of: () => undefined,
-				};
-			});
 		});
-		expect(found.sandbox?.workspaces.providers()).toEqual(['local']);
-		expect(settings_rows(settings, undefined, 'sandbox')).toEqual([]);
 	},
 );
 

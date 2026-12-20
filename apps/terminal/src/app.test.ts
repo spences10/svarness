@@ -1,3 +1,4 @@
+import { Child } from '@svarness/app/agent/agent.svelte';
 import { track_ended_agents } from '@svarness/app/agent/ended-agents.svelte';
 import { create_demo } from '@svarness/app/demo';
 import { take_reload } from '@svarness/app/reload';
@@ -15,7 +16,7 @@ import type {
 	WidgetSource,
 } from '@svarness/domain';
 import { create_local_sources } from '@svarness/local';
-import { ended_agent, themes } from '@svarness/presentation';
+import { themes } from '@svarness/presentation';
 import { open_database } from '@svarness/sqlite';
 import { until } from '@svarness/test-support';
 import { writeFileSync } from 'node:fs';
@@ -55,14 +56,15 @@ for (const width of [48, 120])
 		services.resume_session('parent');
 		const ui = await mount(chat, { width, services });
 
-		const footer = await frame_with(ui, 'Agents: 1 ended');
+		const footer = await frame_with(ui, 'Coordinator');
+		expect(footer).not.toContain('Agents:');
 		expect(footer).not.toContain('/agents');
 		await ui.mockInput.typeText('/agents s');
 		expect(await frame_with(ui, '/agents s')).not.toContain(
 			'› scout',
 		);
 		ui.mockInput.pressKey('c', { ctrl: true });
-		expect(services.ended_agents?.()[0].hide?.()).toBe(true);
+		expect(services.ended_agents?.()[0].hide()).toBe(true);
 		expect(services.ended_agents?.()).toEqual([]);
 		await ui.mockInput.typeText('/history');
 		ui.mockInput.pressEnter();
@@ -1962,22 +1964,102 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 	);
 });
 
+test.each([40, 120])(
+	'a footer action switches between live conversations without mixing drafts at %i columns',
+	async (width) => {
+		const extensions = offline_extensions();
+
+		const child = new Child(
+			{ name: 'reviewer', task: 'look here' },
+			{ model: answer },
+		);
+
+		onTestFinished(() => child.dispose());
+		const send = vi.fn();
+		const back = vi.fn();
+		const sent = vi.fn();
+		await extensions.user.found.register((api) => {
+			api.on('user_sent', sent);
+			api.register_footer(() => ({
+				text: 'Review',
+				click() {
+					api.ui(extensions.user.found.signal).view_conversation({
+						child,
+						send,
+						back,
+						hint: 'Return with Esc',
+					});
+				},
+			}));
+		});
+
+		const ui = await mount(new Conversation({ model: answer }), {
+			width,
+			extensions,
+		});
+
+		const open = async () => {
+			await click_on(ui, await frame_with(ui, 'Review'), 'Review');
+			await frame_with(ui, 'Return with Esc');
+		};
+
+		await ui.mockInput.typeText('parent draft');
+		await open();
+		await ui.mockInput.typeText('child draft');
+		await frame_with(ui, 'child draft');
+		ui.mockInput.pressEscape();
+		await frame_with(ui, 'parent draft');
+		expect(back).toHaveBeenCalledOnce();
+		await open();
+		await frame_with(ui, 'child draft');
+		ui.mockInput.pressEnter();
+		await until(() => !!send.mock.calls.length);
+		expect(send).toHaveBeenCalledWith('child draft');
+		expect(sent).not.toHaveBeenCalled();
+		ui.mockInput.pressEscape();
+		await frame_with(ui, 'parent draft');
+		ui.mockInput.pressEnter();
+		await until(() => !!sent.mock.calls.length);
+		expect(sent).toHaveBeenCalledOnce();
+	},
+);
+
 async function archive_commands() {
 	const extensions = offline_extensions();
 	await extensions.user.found.register((api) => {
+		api.register_footer(() => ({ text: 'Archive', click() {} }));
 		api.register_command({
 			name: 'archive',
 			description: 'Browse saved agents',
 			get_argument_completions(prefix, context) {
-				return (context?.agent_rows() ?? []).flatMap(
-					({ name, status }) =>
+				return (context?.saved_conversations() ?? []).flatMap(
+					({ name }) =>
 						name.startsWith(prefix)
-							? [{ id: name, label: name, description: status }]
+							? [{ id: name, label: name, description: 'ended' }]
 							: [],
 				);
 			},
 			run(_, ctx) {
-				ctx.after_command(() => ctx.ui.open_agents());
+				const child = ctx.ui.saved_conversations()[0];
+				const id = child?.id ?? ctx.ui.parent_conversation();
+
+				if (!id) return;
+				ctx.after_command(
+					() =>
+						void ctx.ui.view?.({
+							title: 'Archive',
+							render(view) {
+								return {
+									type: 'button',
+									label: child?.name ?? 'Back to parent session',
+									on_press() {
+										ctx.ui.resume_conversation(id);
+										view.close();
+									},
+								};
+							},
+						}),
+				);
 			},
 		});
 	});
@@ -1995,14 +2077,14 @@ for (const width of [40, 120]) {
 			extensions: await archive_commands(),
 			services: services({
 				ended_agents: () => [
-					{ ...ended_agent('reviewer'), saved_id: 'a1' },
+					{ name: 'reviewer', id: 'a1', hide: () => true },
 				],
 				resume_session: (id) => void resumed.push(id),
 			}),
 		});
 
 		const closed = await ui.waitForFrame((s) =>
-			s.includes('1 ended'),
+			s.includes('Archive'),
 		);
 
 		expect(closed).not.toContain('reviewer · ended');
@@ -2013,12 +2095,7 @@ for (const width of [40, 120]) {
 		expect(resumed).toEqual([]);
 		ui.mockInput.pressEnter();
 
-		const chosen = await ui.waitForFrame((s) =>
-			s.includes('› reviewer'),
-		);
-
-		expect(chosen).not.toContain('x stop');
-		expect(chosen).toContain('Enter resume');
+		await frame_with(ui, '› reviewer');
 		ui.mockInput.pressEnter();
 		await until(() => resumed.length > 0);
 		expect(resumed).toEqual(['a1']);

@@ -1,62 +1,83 @@
-import type {
-	CommandReport,
-	ExtensionCaptureIndices,
-	ExtensionCaptureResult,
-	ExtensionContext,
-	ExtensionSlashCommand,
-} from 'svarness';
+import type { CommandReport, SavedCase } from 'svarness';
+
+export type SaveOptions = {
+	name?: string;
+	turn?: number;
+	argv?: string[];
+};
+
+function capture_tokens(text: string) {
+	const tokens: { raw: string; value: string }[] = [];
+	let raw = '';
+	let value = '';
+	let quote = '';
+
+	for (const char of text) {
+		if (quote) {
+			if (char === quote) quote = '';
+			else value += char;
+		} else if (char === '"' || char === "'") quote = char;
+		else if (/\s/.test(char)) {
+			if (raw) tokens.push(Object.freeze({ raw, value }));
+			raw = value = '';
+			continue;
+		} else if (char === '\\') {
+			throw new Error('Quote literal backslashes.');
+		} else value += char;
+		raw += char;
+	}
+
+	if (quote) throw new Error('Unclosed quote in command arguments.');
+
+	if (raw) tokens.push(Object.freeze({ raw, value }));
+
+	return Object.freeze(tokens);
+}
 
 export const save_action = 'save';
 
-export function eval_capture(
+export function parse_save(
+	text: string,
 	pattern: string,
-): NonNullable<ExtensionSlashCommand['capture']> {
+): SaveOptions | undefined {
 	const name = new RegExp(pattern);
-	return {
-		action: save_action,
-		parse(tokens) {
-			const indices: ExtensionCaptureIndices = {};
-			const split = tokens.findIndex(({ raw }) => raw === '--');
-			const end = split < 0 ? tokens.length : split;
-			const named = end > 0 && !tokens[0].raw.startsWith('-');
-			if (named) {
-				if (!name.test(tokens[0].raw))
-					throw new Error('Supply a valid case name.');
-				indices.name_index = 0;
-			}
+	const tokens = capture_tokens(text);
+	const options: SaveOptions = {};
+	const split = tokens.findIndex(({ raw }) => raw === '--');
+	const end = split < 0 ? tokens.length : split;
+	const named = end > 0 && !tokens[0].raw.startsWith('-');
+	if (named) {
+		if (!name.test(tokens[0].raw))
+			throw new Error('Supply a valid case name.');
+		options.name = tokens[0].raw;
+	}
 
-			const flag = named ? 1 : 0;
-			if (flag < end) {
-				if (tokens[flag].raw !== '--turn') return;
-				const turn = tokens[flag + 1]?.raw;
-				if (
-					end !== flag + 2 ||
-					!/^[1-9]\d*$/.test(turn) ||
-					!Number.isSafeInteger(Number(turn))
-				)
-					throw new Error(
-						'Use --turn N with a number from /eval turns.',
-					);
-				indices.turn_index = flag + 1;
-			}
+	const flag = named ? 1 : 0;
+	if (flag < end) {
+		if (tokens[flag].raw !== '--turn') return;
+		const turn = tokens[flag + 1]?.raw;
+		if (
+			end !== flag + 2 ||
+			!/^[1-9]\d*$/.test(turn) ||
+			!Number.isSafeInteger(Number(turn))
+		)
+			throw new Error('Use --turn N with a number from /eval turns.');
+		options.turn = Number(turn);
+	}
 
-			if (split >= 0) {
-				const argv = tokens.slice(split + 1);
-				if (!argv[0]?.value.trim())
-					throw new Error('Supply a check command after --.');
-				if (argv.some(({ value }) => value.includes('\0')))
-					throw new Error('Check arguments cannot contain NUL.');
-				indices.argv_index = split + 1;
-			}
-			return indices;
-		},
-	};
+	if (split >= 0) {
+		const argv = tokens.slice(split + 1);
+		if (!argv[0]?.value.trim())
+			throw new Error('Supply a check command after --.');
+		if (argv.some(({ value }) => value.includes('\0')))
+			throw new Error('Check arguments cannot contain NUL.');
+		options.argv = argv.map(({ value }) => value);
+	}
+	return options;
 }
 
-type Replay = NonNullable<ExtensionContext['replay']>;
-
 export function turn_list(
-	turns: ReturnType<Replay['turns']>,
+	turns: { turn: number; preview: string }[],
 ): CommandReport {
 	return {
 		title: 'File changes by user turn',
@@ -83,9 +104,7 @@ export function turn_list(
 
 const untracked_shown = 8;
 
-export function save_result(
-	saved: ExtensionCaptureResult,
-): CommandReport {
+export function save_result(saved: SavedCase): CommandReport {
 	const {
 		name,
 		dir,

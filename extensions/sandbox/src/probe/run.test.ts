@@ -1,13 +1,13 @@
-import type {
-	ProviderEntry,
-	ProviderOptions,
-	SandboxProvider,
-} from 'svarness';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vite-plus/test';
+import type {
+	ProviderEntry,
+	ProviderOptions,
+	SandboxProvider,
+} from '../contracts.ts';
 import { docker_cloud } from '../providers/docker-cloud/entry.ts';
 import type { SandboxSettings } from '../setup/settings.ts';
 import {

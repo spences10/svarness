@@ -2,7 +2,6 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
-import type { ExtensionReplay } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
 import { temp_folder } from '@svarness/test-support';
@@ -42,21 +41,6 @@ export function write_fixture(path: string, text: string) {
 	writeFileSync(path, text);
 }
 
-export const replay_binding = {
-	tool: {
-		name: 'trial',
-		description: 'Test a case',
-		parameters: { type: 'object' },
-	},
-	advice: 'recommend',
-	parse: ({ action, ...input }) =>
-		action === 'inspect' ||
-		action === 'preview' ||
-		action === 'verify'
-			? { action, ...input }
-			: { problem: 'Unknown test action.' },
-} satisfies Parameters<ExtensionReplay['bind']>[0];
-
 export async function live_extension_session(
 	model: ChatModel = { async reply() {} },
 ) {
@@ -82,14 +66,11 @@ export async function live_extension_session(
 		{ model, ...extension_ports(opened.extensions) },
 		{
 			stores,
-			workspace: cwd,
+			workspace: session.services.workspace,
 			session: () => session.services.current_session(),
 		},
 	);
 	bind_live_services(session, opened);
-	slot.host = {
-		conversation: () => ({ chat, services: session.services }),
-	};
 	await slot.ready;
 
 	return { slot, chat, stores, services: session.services };

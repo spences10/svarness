@@ -13,7 +13,6 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { Sandbox } from 'svarness';
 import {
 	afterAll,
 	beforeAll,
@@ -22,6 +21,7 @@ import {
 	test,
 	vi,
 } from 'vite-plus/test';
+import type { Sandbox } from './contracts.ts';
 import { commit_index } from './git.ts';
 import { hand_back, return_changes } from './hand-back.ts';
 import { hand_in, type HandIn } from './hand-in.ts';

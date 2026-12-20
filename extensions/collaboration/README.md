@@ -22,8 +22,9 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 
 ## Rooms
 
-The [entry](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/index.ts) registers `/room` and a messaging provider.
-It uses the public `svarness` messaging API and an Agents provider.
+The [entry](src/index.ts) registers `/room`, mention targets and plan
+tools. [Messaging](src/messaging.ts) checks the `agents.messaging`
+value supplied by Agents for discovery and delivery.
 The package owns [room storage](src/store.ts),
 [recipient discovery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/participants.ts),
 [delivery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/delivery.ts), [threads](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/room-feed.ts) and the
@@ -63,8 +64,8 @@ someone shares room history without sending a notification.
   occupies its own screen. Esc goes back or closes the workspace.
   Drafts stay separate by destination while the workspace is open.
 
-The [workspace](src/workspace.ts) uses `ctx.ui.view`. On hosts without
-it, `/room` opens the selected room's live feed or the room manager.
+The [workspace](src/workspace.ts) uses `ctx.ui.view`. Without that
+view, `/room` opens the selected room’s live feed or the room manager.
 Use `/room list` to manage rooms and `/room history` for the feed.
 The [channel](src/room-feed.ts)
 updates existing assignment rows without posting new messages. It
@@ -101,18 +102,17 @@ also send from the chat composer:
 
 ## Upgrade and recovery
 
-[Collaboration](src/handoff.ts) uses snapshot format 1 on hosts that
-provide both `messaging.handoff` and `messaging.redact`. If either is
-missing, update svarness before connecting.
-Update all sessions before switching. Once a host hands off its
-history, older versions cannot post or claim new deliveries there.
+Update the CLI, Agents and Collaboration in all sessions before
+connecting. [Collaboration](src/messaging.ts) imports saved room
+history with `session.legacy('collaboration', destination)`. After
+handoff, older versions cannot post or claim deliveries there.
 
-On first connection the package saves its destination ID in
+On first connection the [package](src/handoff.ts) saves its destination ID in
 `collaboration/destination.db` under the svarness configuration
 folder. Each host database has a separate `rooms-<source hash>.db`
 in that directory. The [import](src/store.ts) commits the complete
 snapshot and its completion marker together before checking mail.
-The host masks both imported and new post text. Legacy claims stay
+The store uses `api.helpers.redact` to mask imported and new post text. Legacy claims stay
 claimed until the old session reports an outcome.
 
 If import stops, correct the reported error and run `/reload` with

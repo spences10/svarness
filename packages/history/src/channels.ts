@@ -1,34 +1,26 @@
-import type {
-	ChannelMember,
-	ChannelPost,
-	ChannelRecord,
-	ChannelSnapshot,
-} from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 
 export const plan_schema =
 	'ALTER TABLE room_posts ADD COLUMN plan_json TEXT;';
 
-type RoomRow = Omit<ChannelRecord, 'members'>;
+// Frozen legacy columns. Everything except nullable values passes through unchanged.
+type RoomRow = { id: string; name: string; coordinator: string };
 
-type MemberRow = Omit<ChannelMember, 'owner'> & {
-	owner: string | null;
-};
+type MemberRow = { owner: string | null } & Record<
+	string,
+	string | null
+>;
 
-type PostRow = Omit<ChannelPost, 'reply_to' | 'metadata'> & {
+type PostRow = {
 	plan_json: string | null;
 	reply_to: string | null;
-};
+} & Record<string, string | number | null>;
 
-function read_member({ owner, ...member }: MemberRow): ChannelMember {
+function read_member({ owner, ...member }: MemberRow) {
 	return owner === null ? member : { ...member, owner };
 }
 
-function read_post({
-	reply_to,
-	plan_json,
-	...post
-}: PostRow): ChannelPost {
+function read_post({ reply_to, plan_json, ...post }: PostRow) {
 	return {
 		...post,
 		...(reply_to !== null && { reply_to }),
@@ -36,10 +28,11 @@ function read_post({
 	};
 }
 
-export function read_channel_snapshot(
-	db: Database,
-): Omit<ChannelSnapshot, 'format' | 'source'> {
-	const rooms = new Map<string, ChannelRecord>();
+export function read_channel_snapshot(db: Database) {
+	const rooms = new Map<
+		string,
+		RoomRow & { members: ReturnType<typeof read_member>[] }
+	>();
 
 	const records = db.prepare<RoomRow>(
 		'SELECT * FROM rooms ORDER BY rowid',
@@ -58,7 +51,7 @@ export function read_channel_snapshot(
 	return {
 		rooms: [...rooms.values()],
 		selections: db
-			.prepare<ChannelSnapshot['selections'][number]>(
+			.prepare<{ session: string; room: string }>(
 				'SELECT * FROM active_rooms ORDER BY rowid',
 			)
 			.all(),
@@ -67,7 +60,7 @@ export function read_channel_snapshot(
 			.all()
 			.map(read_post),
 		deliveries: db
-			.prepare<ChannelSnapshot['deliveries'][number]>(
+			.prepare<{ post: string; recipient: string; state: string }>(
 				'SELECT * FROM room_deliveries ORDER BY rowid',
 			)
 			.all(),

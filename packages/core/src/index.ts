@@ -11,8 +11,6 @@ export {
 	commands_summary,
 } from './command-run.ts';
 
-export { legacy_diagnostics_summary } from './diagnostics-report.ts';
-
 export {
 	loaded_skills,
 	skill_marker,
@@ -48,6 +46,8 @@ export {
 export { run_change, type RevertSummary } from './change-run.ts';
 
 export { build_turns, user_turn_index } from './turns.ts';
+
+export { export_turn, turn_data } from './turn-export.ts';
 
 export type { SideRequests } from './side-requests.ts';
 

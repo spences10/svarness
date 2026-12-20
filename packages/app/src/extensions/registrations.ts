@@ -1,37 +1,22 @@
 import type {
-	HarnessApi,
 	ExtensionEvents,
-	ExtensionMessagingProvider,
-	ExtensionProvision,
-	ExtensionProvisions,
 	ExtensionSettingsGroup,
+	HarnessApi,
+	MentionProvider,
 } from '@svarness/domain/harness-api';
-import type {
-	ExtensionSandboxProvider,
-	SandboxManager,
-} from '@svarness/domain/extension-sandbox';
 import { themes, type Theme } from '@svarness/presentation';
 import { dirname, resolve } from 'node:path';
 import * as v from 'valibot';
-import { TeamSlot } from '../agent/slot.ts';
 import { registered_theme } from '../settings/registered-theme.ts';
 import { ExtensionRedactions } from './credentials.ts';
 import {
 	duplicate_command,
 	registered_command,
 } from './registered-command.ts';
-import { registered_providers } from './registered-providers.ts';
 import { RegisteredTools } from './registered-tools.ts';
-import type { create_workflow } from './workflow.ts';
 
 type Handlers = {
 	[E in keyof ExtensionEvents]: ExtensionEvents[E][];
-};
-
-type Consumers = {
-	[K in keyof ExtensionProvisions]: (
-		value: ExtensionProvisions[K],
-	) => void;
 };
 
 const provision_key = v.pipe(v.string(), v.nonEmpty());
@@ -39,6 +24,9 @@ const provision_key = v.pipe(v.string(), v.nonEmpty());
 type ResourceApi = Pick<
 	HarnessApi,
 	| 'provide'
+	| 'register_usage_detail'
+	| 'register_notice'
+	| 'register_footer'
 	| 'register_command'
 	| 'register_skills'
 	| 'register_settings_group'
@@ -51,21 +39,22 @@ export class FileRegistrations {
 	readonly #published: readonly FileRegistrations[];
 	readonly tools: RegisteredTools;
 	readonly redactions = new ExtensionRedactions();
-	team?: TeamSlot;
-	messaging?: ExtensionMessagingProvider;
-	#replay?: HarnessApi['replay'];
+	mentions?: MentionProvider;
+	footer?: Parameters<HarnessApi['register_footer']>[0];
+	notice?: () => string;
+	usage_detail?: (name: string) => string | undefined;
+	indicator?: { text: string; session?: string };
 	readonly commands = new Map<
 		string,
 		ReturnType<typeof registered_command>
 	>();
 	readonly skill_dirs: string[] = [];
 	readonly groups: ExtensionSettingsGroup[] = [];
-	providers: ExtensionSandboxProvider[] = [];
-	sandbox?: SandboxManager;
 	readonly palettes: Theme[] = [];
 	readonly ready: Handlers['ready'] = [];
 	readonly session_start: Handlers['session_start'] = [];
 	readonly session_end: Handlers['session_end'] = [];
+	readonly user_sent: Handlers['user_sent'] = [];
 	readonly blur: Handlers['blur'] = [];
 	readonly keys: Handlers['key'] = [];
 	readonly trust: Handlers['project_trust'] = [];
@@ -73,7 +62,7 @@ export class FileRegistrations {
 	readonly results: Handlers['tool_result'] = [];
 	readonly reports: Handlers['files_changed'] = [];
 	readonly cleanup: Handlers['dispose'] = [];
-	readonly #offers = new Map<string, ExtensionProvision<string>[]>();
+	readonly #offers = new Map<string, unknown[]>();
 	request?: string;
 	decision?: boolean;
 
@@ -88,6 +77,7 @@ export class FileRegistrations {
 		tool_result: this.results,
 		files_changed: this.reports,
 		key: this.keys,
+		user_sent: this.user_sent,
 		blur: this.blur,
 		ready: this.ready,
 		session_end: this.session_end,
@@ -105,34 +95,8 @@ export class FileRegistrations {
 		this.#handlers[event].push(handler);
 	}
 
-	provided<K extends string>(key: K) {
-		const offers =
-			key === 'sandbox.provider'
-				? this.providers
-				: (this.#offers.get(key) ?? []);
-
-		// SAFETY: a host key stores only values its consumer accepted; any other key is typed unknown.
-		return offers as readonly ExtensionProvision<K>[];
-	}
-
-	get workflows() {
-		return this.tools.workflows;
-	}
-
-	replay(open?: () => ReturnType<typeof create_workflow>) {
-		if (this.#replay) return this.#replay;
-		const create = open?.();
-
-		if (create) this.#replay = Object.freeze(create(this.tools));
-
-		return this.#replay;
-	}
-
-	#offer(key: string, value: ExtensionProvision<string>) {
-		const offers = this.#offers.get(key);
-
-		if (offers) offers.push(value);
-		else this.#offers.set(key, [value]);
+	provided(key: string): readonly unknown[] {
+		return this.#offers.get(key) ?? [];
 	}
 
 	get discoverable() {
@@ -140,10 +104,10 @@ export class FileRegistrations {
 			this.commands.size > 0 ||
 			!this.tools.empty ||
 			this.skill_dirs.length > 0 ||
-			this.providers.length > 0 ||
-			!!this.team ||
-			!!this.sandbox ||
-			!!this.messaging
+			this.#offers.size > 0 ||
+			!!this.mentions ||
+			!!this.footer ||
+			!!this.notice
 		);
 	}
 
@@ -152,45 +116,13 @@ export class FileRegistrations {
 			if (this.#published.some((other) => other.commands.has(name)))
 				throw duplicate_command(name);
 		this.tools.check();
-
-		if (this.providers.length)
-			this.providers = registered_providers(
-				this.providers,
-				this.#published.some((file) => file.sandbox)
-					? this.#published.flatMap((file) => file.providers)
-					: [],
-			);
 	}
 
-	resources(
-		starting: () => boolean,
-		manage: Consumers['sandbox'],
-	): ResourceApi {
+	resources(starting: () => boolean): ResourceApi {
 		function during_setup(what: string) {
 			if (!starting())
 				throw new Error(`Register ${what} during setup.`);
 		}
-
-		const consumers: Consumers = {
-			agents: (create) => {
-				const team = new TeamSlot(create);
-				this.tools.reserve(team.tool_names, () => team.tools());
-				this.team = team;
-				this.cleanup.push(() => team.dispose());
-			},
-			messaging: (provider) => {
-				this.messaging = provider;
-			},
-			sandbox: manage,
-			'sandbox.provider': (entry) => {
-				this.providers.push(entry);
-			},
-		};
-
-		const consume = <K extends keyof ExtensionProvisions>(
-			key: K,
-			value: ExtensionProvisions[K],
-		) => consumers[key](value);
 
 		return {
 			provide: (key, value) => {
@@ -198,11 +130,22 @@ export class FileRegistrations {
 					throw new Error('Invalid provision key.');
 
 				during_setup(`"${key}"`);
+				const offers = this.#offers.get(key);
 
-				if (Object.hasOwn(consumers, key))
-					// SAFETY: the key selects the consumer whose input type ExtensionProvision gives this value.
-					consume(key as never, value as never);
-				this.#offer(key, value);
+				if (offers) offers.push(value);
+				else this.#offers.set(key, [value]);
+			},
+			register_footer: (read) => {
+				during_setup('footer');
+				this.footer = read;
+			},
+			register_notice: (read) => {
+				during_setup('notices');
+				this.notice = read;
+			},
+			register_usage_detail: (read) => {
+				during_setup('usage details');
+				this.usage_detail = read;
 			},
 			register_command: (command) => {
 				during_setup('commands');

@@ -1,4 +1,4 @@
-import type { ShellOptions, ShellResult } from 'svarness';
+import type { ShellOptions, ShellResult } from '../../contracts.ts';
 import { write_chunk_bytes } from '../../transfer.ts';
 import type { Endpoint } from './api.ts';
 import { wait } from './sandboxes.ts';

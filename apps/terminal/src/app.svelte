@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AgentNav } from '@svarness/app/agent/nav.svelte';
+	import { ConversationNav } from '@svarness/app/agent/nav.svelte';
 	import { completion_at } from '@svarness/app/commands/completion';
 	import { ctrl_enter_key } from '@svarness/app/composer';
 	import { Composer } from '@svarness/app/composer/controller.svelte';
@@ -37,10 +37,7 @@
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
 	import { use_composer } from './extensions/composer.ts';
-	import {
-		agents_port,
-		offline_extensions,
-	} from './extensions/index.ts';
+	import { offline_extensions } from './extensions/index.ts';
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
@@ -69,6 +66,7 @@
 	}: AppProps = $props();
 
 	const get_services = () => services;
+	const get_chat = () => chat;
 
 	provide_ui_contexts(() => ({ chat, services, settings }));
 
@@ -79,7 +77,7 @@
 	const scroll = new ScrollWatch();
 
 	const commands: TerminalCommands = new TerminalCommands({
-		chat: () => chat,
+		chat: get_chat,
 		services: get_services,
 		settings: () => settings,
 		models: () => models,
@@ -92,10 +90,7 @@
 	const { feedback, report, show, run } = commands;
 	const panel = $derived(commands.panel);
 
-	const queued = new PanelQueue(
-		() => panel ?? (agents.picking ? 'agents' : undefined),
-		show,
-	);
+	const queued = new PanelQueue(() => panel, show);
 
 	const onclosed = queued.bind(
 		untrack(() => chat),
@@ -104,42 +99,44 @@
 
 	const links = use_links(get_services, queued.open, report);
 
-	const agents = new AgentNav(
-		() => agents_port(() => extensions, services),
-		() => {
-			composer.switch_recipient();
-			scroll.bottom();
-		},
-		get_services,
-		report,
-	);
+	const nav = new ConversationNav(() => {
+		composer.switch_recipient();
+		scroll.bottom();
+	});
+
+	const saved_conversations = () => services?.ended_agents?.() ?? [];
 
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
-	let shown = $derived(agents.conversation ?? chat);
+	let shown = $derived(nav.conversation ?? chat);
 
 	const clipboard = use_clipboard(get_services, () => ({
-		panel: panel ?? agents.picking,
+		panel: panel ?? false,
 		shown,
 		input,
 	}));
 
 	track_messages(() => shown.display_messages);
 
-	const blocked = () => !!panel || agents.picking;
+	const blocked = () => !!panel;
 
 	const field = use_composer(
 		() => input,
 		blocked,
-		() => !!agents.viewed,
+		() => !!nav.viewed,
 		untrack(() => extensions),
 		{
 			theme: () => theme,
 			report,
 			open_panel: queued.open,
-			open_agents: (name) =>
-				name ? agents.open(name) : agents.show_picker(),
-			conversation: () => ({ chat, services }),
+			view_conversation: (view, signal) => nav.show(view, signal),
+			saved_conversations,
+			parent_conversation: () => services?.agent_parent?.(),
+			resume_conversation: (id) => {
+				if (!services) throw new Error('Conversation unavailable.');
+				services.resume_session(id);
+				nav.show();
+			},
 		},
 	);
 
@@ -147,7 +144,7 @@
 
 	let status = $derived(
 		mounted.title ||
-			agents.viewed?.status ||
+			nav.viewed?.child.status ||
 			status_text(chat, feedback.busy),
 	);
 
@@ -175,13 +172,14 @@
 
 	const composer = new Composer({
 		...field.editor,
-		chat: () => chat,
-		agents,
+		chat: get_chat,
+		nav,
+		user_sent: () => extensions.user.found.user_sent(),
 		feedback,
 		prompts: new PromptHistory(() =>
 			session_prompts(
 				shown.display_messages,
-				agents.viewed ? undefined : earlier_prompts,
+				nav.viewed ? undefined : earlier_prompts,
 			),
 		),
 		cwd: () => cwd,
@@ -189,7 +187,7 @@
 		complete_args: (text) =>
 			completion_at(text, chat.sources, {
 				registry: extensions.user.found,
-				agent_rows: () => agents.rows,
+				saved_conversations,
 			}),
 		files: () => !!services,
 		mentions: () => extensions.user.found.mentions,
@@ -221,8 +219,7 @@
 			picker: composer.completions.visible,
 			taken: (k) =>
 				field.key(k) ||
-				(!composer.completions.visible &&
-					agents.key(k, composer.draft)),
+				(!composer.completions.visible && nav.key(k, composer.draft)),
 			tab: () => tab_key(shown, input),
 			ctrl_enter: ctrl_enter_key(key),
 			remove_chip: () => composer.remove_chip(),
@@ -310,7 +307,7 @@
 					notice={feedback.notice}
 					{startup_notice}
 					{theme}
-					peer={agents.viewed ? '' : services?.peer_notice?.()}
+					peer={nav.viewed ? '' : services?.peer_notice?.()}
 					error={shown.error}
 				/>
 			</scrollbox>
@@ -353,10 +350,9 @@
 				address={composer.address?.target}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
-				chat={agents.viewed ? undefined : chat}
+				chat={nav.viewed ? undefined : chat}
 				onedit={(id) => composer.edit_queued(id)}
 				onremove={(id) => {
-					if (agents.picking) return;
 					chat.queue.take(id);
 					input?.focus();
 				}}
@@ -365,10 +361,10 @@
 				{services}
 				{settings}
 				{status}
-				mention_title={agents.viewed
+				mention_title={nav.viewed
 					? undefined
 					: extensions.user.found.mention_title}
-				agent={agents.viewed}
+				view={nav.viewed}
 				focused={!blocked()}
 				active={ready}
 				shell={composer.shell}
@@ -381,17 +377,18 @@
 		</box>
 		<Footer
 			{theme}
-			{agents}
+			item={!panel && !nav.viewed
+				? extensions.user.found.footer
+				: undefined}
 			messages={shown.messages}
 			clipboard_notice={clipboard.notice}
-			hint={composer.keys(idle, has_pins)}
+			hint={nav.viewed?.hint ?? composer.keys(idle, has_pins)}
 		/>
 	</box>
-	{#if panel || agents.picking}
+	{#if panel}
 		<PanelLayer {onclosed}>
 			<Panels
 				{commands}
-				{agents}
 				{chat}
 				{models}
 				{services}

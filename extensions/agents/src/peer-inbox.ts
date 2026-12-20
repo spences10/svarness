@@ -1,7 +1,5 @@
 import type {
-	ExtensionAgentSupport,
 	ExtensionInbox,
-	ExtensionPeerHost,
 	ExtensionDelivery as OnDelivery,
 	PeerLetter,
 } from 'svarness';
@@ -11,6 +9,7 @@ import {
 	open_peer_channel,
 	type AgentLetter,
 } from './peer-channel.ts';
+import type { ExtensionPeerHost } from './peer-host.ts';
 import { peer_id } from './peer-sockets.ts';
 import { peer_tool_names } from './tools.ts';
 
@@ -63,7 +62,7 @@ function present(
 	return mail;
 }
 
-type PeerSupport = Pick<ExtensionAgentSupport, 'peer_text_limit'>;
+type PeerSupport = { peer_text_limit: number };
 
 const peer_text = (limit: number) =>
 	v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(limit));

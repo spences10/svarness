@@ -1,4 +1,4 @@
-import type { ExtensionAgent as Agent } from 'svarness';
+import type { Agent } from './agent.ts';
 
 export type TurnActivity = (
 	state: 'started' | 'finished' | 'failed' | 'stopped',

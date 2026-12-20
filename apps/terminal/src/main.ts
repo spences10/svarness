@@ -1,4 +1,3 @@
-import { error_text } from '@svarness/core';
 import { parse_launch, usage } from '@svarness/app/args';
 import { create_demo } from '@svarness/app/demo';
 import {
@@ -9,6 +8,7 @@ import { list_models } from '@svarness/app/settings/launch-model';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { route_warnings } from '@svarness/app/warnings';
+import { error_text } from '@svarness/core';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { realpath } from 'node:fs/promises';
@@ -32,7 +32,7 @@ async function run_eval_command(args: string[]) {
 		await realpath(cwd),
 	);
 
-	return (await import('@svarness/eval/command')).eval_main(
+	return (await import('./eval.ts')).eval_main(
 		args,
 		cwd,
 		settings.project_trust,

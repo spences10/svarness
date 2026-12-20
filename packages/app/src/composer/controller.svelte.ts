@@ -6,10 +6,9 @@ import {
 	type MentionProvider,
 	type MentionTarget,
 } from '@svarness/presentation';
-import type { AgentNav } from '../agent/nav.svelte.ts';
+import type { ConversationNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { apply_completion } from '../commands/completion.ts';
-import { composer_hint, set_draft, shell_modes } from './index.ts';
 import type { Feedback } from '../feedback.svelte.ts';
 import { key_hints } from '../status.ts';
 import {
@@ -20,6 +19,7 @@ import {
 	Completions,
 	type CompletionSources,
 } from './completions.svelte.ts';
+import { composer_hint, set_draft, shell_modes } from './index.ts';
 import type { PromptHistory } from './prompt-history.ts';
 import { RecipientDrafts } from './recipient-drafts.svelte.ts';
 
@@ -43,7 +43,8 @@ export type ComposerEditor = {
 export type ComposerDeps = ComposerEditor &
 	Pick<CompletionSources, 'complete_args' | 'files'> & {
 		chat: () => Conversation;
-		agents: AgentNav;
+		nav: ConversationNav;
+		user_sent(): void;
 		feedback: Feedback;
 		prompts: PromptHistory;
 		cwd: () => string;
@@ -93,11 +94,7 @@ export class Composer {
 	get shell() {
 		const prefix = shell_prefix(this.draft);
 
-		if (
-			prefix &&
-			!this.#deps.agents.viewed &&
-			this.#deps.chat().can_run
-		)
+		if (prefix && !this.#deps.nav.viewed && this.#deps.chat().can_run)
 			return shell_modes[prefix];
 	}
 
@@ -127,7 +124,7 @@ export class Composer {
 	}
 
 	switch_recipient() {
-		if (!this.#recipients.switch_to(this.#deps.agents.conversation))
+		if (!this.#recipients.switch_to(this.#deps.nav.conversation))
 			return false;
 		this.#deps.prompts.reset();
 		this.sync();
@@ -161,7 +158,7 @@ export class Composer {
 		if (
 			direction === 'up' &&
 			!text &&
-			!this.#deps.agents.viewed &&
+			!this.#deps.nav.viewed &&
 			this.#deps.chat().queue.items.length
 		)
 			return this.edit_queued();
@@ -179,7 +176,7 @@ export class Composer {
 	}
 
 	edit_queued(id?: number) {
-		if (this.#deps.panel() || this.#deps.agents.viewed || this.draft)
+		if (this.#deps.panel() || this.#deps.nav.viewed || this.draft)
 			return false;
 		const item = this.#deps.chat().queue.take(id);
 
@@ -217,7 +214,7 @@ export class Composer {
 	};
 
 	get mentions() {
-		if (!this.address && !this.#deps.agents.viewed)
+		if (!this.address && !this.#deps.nav.viewed)
 			return this.#deps.mentions?.();
 	}
 
@@ -318,7 +315,7 @@ export class Composer {
 	}
 
 	async submit(send_now = false) {
-		const { chat: get_chat, agents, feedback } = this.#deps;
+		const { chat: get_chat, nav, feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 		const chat = get_chat();
 		const input = this.#input;
@@ -330,7 +327,7 @@ export class Composer {
 		const text = original.trim();
 
 		if (!text) {
-			if (send_now && !agents.viewed) chat.send_now();
+			if (send_now && !nav.viewed) chat.send_now();
 
 			return;
 		}
@@ -347,7 +344,7 @@ export class Composer {
 		if (prefix) {
 			feedback.clear();
 
-			if (agents.viewed)
+			if (nav.viewed)
 				return feedback.fail(
 					'Run shell commands in the main conversation.',
 				);
@@ -370,13 +367,13 @@ export class Composer {
 			return chat.run_bang(text);
 		}
 
-		if (agents.viewed) {
-			feedback.error = agents.send(text, () => input.clear()) ?? '';
+		if (nav.viewed) {
+			feedback.error = nav.send(text, () => input.clear()) ?? '';
 
 			return;
 		}
 
-		agents.user_sent();
+		this.#deps.user_sent();
 
 		const recipient = this.#recipients.current;
 

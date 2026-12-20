@@ -2,9 +2,7 @@ import type { CommandRun } from './command-contracts.js';
 
 export const coordinator = 'coordinator';
 
-export const everyone = 'all';
-
-export const agent_tools = [
+export const child_tools = [
 	'write',
 	'shell',
 	'views',
@@ -12,16 +10,10 @@ export const agent_tools = [
 	'extensions',
 ] as const;
 
-export const default_agent_limit = 4;
-
-export const agent_post_kinds = [
+export const team_mail_kinds = [
 	'status',
 	'message',
 	'question',
-] as const;
-
-export const team_mail_kinds = [
-	...agent_post_kinds,
 	'result',
 ] as const;
 

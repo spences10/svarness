@@ -1,4 +1,4 @@
-import { git_in, type Git } from './worktree.ts';
+import { git_in, type Git } from './git.ts';
 
 export type GitIdentity = {
 	name: string;

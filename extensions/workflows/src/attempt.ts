@@ -19,10 +19,12 @@ export type Attempt = {
 };
 
 export type ScriptedSession = {
-	agents: Pick<
-		NonNullable<ExtensionSession['agents']>,
-		'spawn' | 'send' | 'list' | 'wait'
-	>;
+	agents: {
+		spawn(input: { name: string; task: string }): Promise<string>;
+		send(name: string, text: string): Promise<string>;
+		list(): readonly { name: string; status: string }[];
+		wait(names: string[]): Promise<string>;
+	};
 	call_tool: ExtensionSession['call_tool'];
 };
 

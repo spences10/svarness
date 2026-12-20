@@ -1,4 +1,4 @@
-import type { ShellOptions, ShellResult } from 'svarness';
+import type { ShellOptions, ShellResult } from '../../contracts.ts';
 import {
 	DaytonaError,
 	daytona_execute_schema,

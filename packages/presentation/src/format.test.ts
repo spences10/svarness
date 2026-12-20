@@ -127,7 +127,7 @@ test('a share reads as a percent and a short duration as ms or seconds', () => {
 	expect(duration_text(1500)).toBe('1.5s');
 });
 
-test('an agent line ends with its sandbox time when it had a sandbox', () => {
+test('an agent line includes optional usage details', () => {
 	const agent = {
 		name: 'ada',
 		turns: 1,
@@ -140,8 +140,8 @@ test('an agent line ends with its sandbox time when it had a sandbox', () => {
 		duration_ms: 1000,
 	};
 
-	expect(agent_usage_text(agent)).not.toContain('sandbox');
+	expect(agent_usage_text(agent)).not.toContain('remote');
 	expect(
-		agent_usage_text({ ...agent, sandbox_ms: 62_000 }),
-	).toEndWith(' · sandbox 1m 2s');
+		agent_usage_text({ ...agent, detail: 'remote 1m 2s' }),
+	).toEndWith(' · remote 1m 2s');
 });

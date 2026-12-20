@@ -1,6 +1,7 @@
 import { apply_schema, type Database } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
 import { open_branches } from './branches.ts';
+import { handoff_channels } from './channel-handoff.ts';
 import { open_mailbox } from './mailbox.ts';
 import { history_schema, migrations } from './migrations.ts';
 import { open_model_selection } from './model-selection.ts';
@@ -11,7 +12,15 @@ import { open_transcript } from './transcript.ts';
 
 export type { AgentSummary } from './agents.ts';
 
-export { handoff_channels } from './channel-handoff.ts';
+export function legacy_data(
+	db: Database,
+	key: string,
+	destination: string,
+) {
+	if (key === 'collaboration')
+		return handoff_channels(db, destination);
+	throw new Error('Unknown legacy data: ' + key);
+}
 
 export type { SavedModel } from './model-selection.ts';
 
