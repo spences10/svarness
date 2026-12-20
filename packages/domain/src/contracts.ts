@@ -326,7 +326,11 @@ export type SuggestInput = {
 	record?: SideRecorder;
 };
 
-export type SideKind = 'suggestion' | 'naming' | 'compaction';
+export type SideKind =
+	| 'suggestion'
+	| 'naming'
+	| 'compaction'
+	| 'classifier';
 
 export type SideRequest = RequestRecord & { kind: SideKind };
 

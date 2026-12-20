@@ -99,9 +99,9 @@ export function bind_side_requests({
 		enabled,
 	});
 
-	const stop_recording = chat.side.on_request((request) => {
+	const stop_recording = chat.side.on_request((request, session) => {
 		try {
-			telemetry.record_side(workspace, current(), request);
+			telemetry.record_side(workspace, session ?? current(), request);
 		} catch {}
 	});
 

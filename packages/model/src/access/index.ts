@@ -17,6 +17,7 @@ import {
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { ConfigurationError } from '../protocol.ts';
 import { AuthFileError, default_auth_path } from './auth-file.ts';
+import { classifier_access } from './classifier.ts';
 import { file_credentials } from './credentials.ts';
 
 export type LoginMethod = { type: AuthType; label: string };
@@ -85,7 +86,10 @@ function cleanup_if_unused(id: string) {
 	} catch {}
 }
 
-function model_streams(runtime: Models, settle: () => Promise<void>) {
+function model_requests(
+	runtime: Models,
+	settle: () => Promise<void>,
+) {
 	const sessions = new Set<string>();
 	const stop = new AbortController();
 	let closing: Promise<void> | undefined;
@@ -107,6 +111,7 @@ function model_streams(runtime: Models, settle: () => Promise<void>) {
 	}
 
 	return {
+		...classifier_access(runtime, stop.signal),
 		stream(
 			model: Model<Api>,
 			context: Context,
@@ -142,13 +147,25 @@ function model_streams(runtime: Models, settle: () => Promise<void>) {
 	};
 }
 
+type Catalog = 'chat' | 'classifier' | 'all';
+
 function provider_access(
 	runtime: Models,
 	credentials: CredentialStore,
 	auth_error: string | undefined,
 ) {
-	const usable = (p: Provider) =>
-		p.getModels().length > 0 && !!(p.auth.apiKey || p.auth.oauth);
+	const available = (catalog: Catalog) =>
+		runtime.getProviders().filter((p) => {
+			if (!p.auth.apiKey && !p.auth.oauth) return false;
+
+			if (catalog !== 'classifier' && p.getModels().length)
+				return true;
+
+			return (
+				catalog !== 'chat' &&
+				runtime.getModelsOfType('classifier', p.id).length > 0
+			);
+		});
 
 	const writable = () => {
 		if (auth_error) throw new ConfigurationError(auth_error);
@@ -178,25 +195,24 @@ function provider_access(
 	}
 
 	return {
-		providers(): ProviderInfo[] {
-			return runtime
-				.getProviders()
-				.filter(usable)
-				.map((p) => ({
-					id: p.id,
-					name: p.name,
-					methods: login_methods(p),
-				}));
+		providers(catalog: Catalog = 'chat'): ProviderInfo[] {
+			return available(catalog).map((p) => ({
+				id: p.id,
+				name: p.name,
+				methods: login_methods(p),
+			}));
 		},
 		provider_name(id: string) {
 			return runtime.getProvider(id)?.name ?? id;
 		},
 		source: (id: string) => source(id),
-		async configured(): Promise<CredentialSource[]> {
+		async configured(
+			catalog: Catalog = 'chat',
+		): Promise<CredentialSource[]> {
 			const out: CredentialSource[] = [];
 			const accounts = credentials.list();
 
-			for (const p of runtime.getProviders().filter(usable)) {
+			for (const p of available(catalog)) {
 				const found = await source(p.id, accounts);
 
 				if (found) out.push(found);
@@ -310,7 +326,7 @@ export async function open_model_access({
 					model.reasoning && level !== 'off' ? level : undefined,
 			};
 		},
-		...model_streams(runtime, async () => file?.settle()),
+		...model_requests(runtime, async () => file?.settle()),
 		register(provider: Provider) {
 			runtime.setProvider(provider);
 		},

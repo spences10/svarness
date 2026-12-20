@@ -15,6 +15,9 @@ import { workspace_input } from '../tools/workspace.ts';
 
 type RequestEvent = { type: 'request' } & RequestRecord;
 
+export const request_error = (stopped: boolean) =>
+	stopped ? 'Request stopped.' : 'Request failed.';
+
 export const failed_request = (
 	started_at: number,
 	stopped: boolean,
@@ -23,11 +26,14 @@ export const failed_request = (
 	started_at,
 	ended_at: Date.now(),
 	...empty_request_usage(),
-	error: stopped ? 'Request stopped.' : 'Request failed.',
+	error: request_error(stopped),
 });
 
 export const finished_request = (
-	reply: AssistantMessage & { context_window?: number },
+	reply: Pick<AssistantMessage, 'provider' | 'model' | 'stopReason'> &
+		Partial<Pick<AssistantMessage, 'responseModel' | 'usage'>> & {
+			context_window?: number;
+		},
 	started_at: number,
 ): RequestEvent => ({
 	type: 'request',

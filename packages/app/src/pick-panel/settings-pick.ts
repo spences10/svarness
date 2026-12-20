@@ -1,13 +1,15 @@
 import { type Choice } from '../commands/commands.ts';
 import {
+	classifier_options,
 	model_options,
 	provider_options,
 } from '../models/choices.ts';
 import type { ModelServices } from '../services.ts';
+import type { PickKey } from '../settings/settings.svelte.ts';
 import { pick_titles } from './titles.ts';
 
 export type SettingsPick = {
-	kind: 'model' | 'provider';
+	kind: PickKey;
 	title: string;
 	options: Choice[];
 	back: true;
@@ -16,8 +18,16 @@ export type SettingsPick = {
 export async function settings_pick(
 	models: ModelServices,
 	provider: string | undefined,
-	key: 'provider' | 'model',
+	key: PickKey,
 ): Promise<SettingsPick> {
+	if (key === 'classifier')
+		return {
+			kind: key,
+			title: 'Classifier',
+			options: await classifier_options(models),
+			back: true,
+		};
+
 	if (key === 'provider')
 		return {
 			kind: 'provider',

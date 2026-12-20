@@ -112,6 +112,13 @@ export const fields = [
 		kind: 'choice',
 		options: thinking_levels,
 	},
+	{
+		key: 'classifier',
+		label: 'Classifier',
+		hint: 'Extensions can send data to this model for classification. Requests may cost money. Use /login to add a provider. Shared across sessions.',
+		kind: 'pick',
+		placeholder: 'Off',
+	},
 	...image_fields,
 	{
 		key: 'shell_env',
@@ -126,6 +133,8 @@ export const fields = [
 ] as const;
 
 export type Field = (typeof fields)[number];
+
+export type PickKey = Extract<Field, { kind: 'pick' }>['key'];
 
 export class Settings {
 	#chosen = $state(themes[0].name);
@@ -153,6 +162,7 @@ export class Settings {
 	compaction = $state('pi');
 	compaction_keep = $state('pi');
 	codex_speed = $state('standard');
+	classifier = $state('');
 	prompt_cache = $state('short');
 	request_timeout = $state('pi');
 	request_retries = $state('pi');
@@ -305,8 +315,8 @@ export class Settings {
 		);
 	}
 
-	describe(key: 'provider' | 'model'): string {
-		if (key === 'model') return this.model;
+	describe(key: PickKey): string {
+		if (key !== 'provider') return this[key];
 
 		return this.provider
 			? (this.catalog?.provider_name(this.provider) ?? this.provider)

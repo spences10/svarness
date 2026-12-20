@@ -11,15 +11,16 @@ description:
 
 Start a [live session](getting-started.md#start-your-first-session),
 not `--demo`. The provider list comes from `pi-ai`'s built-in
-catalogue. It includes providers with tool-capable chat models and a
-supported way to authenticate.
+catalogue. It includes providers that support authentication and offer
+chat models or [classifiers](settings.md#model).
 
 1. Run `/login` in the terminal. Providers with credentials appear
    first, marked `ready` with the credential source.
 2. Pick a provider. If it offers several login methods, choose one.
    For an API key, paste it into the masked prompt, not the chat. For
    a sign-in, follow the link or device-code instructions.
-3. Run `/model` to choose what to use for this session.
+3. Use `/model` for chat or F2 → Model → Classifier for extension
+   requests. Classifier-only providers don't appear in `/model`.
 
 A row marked `environment only` has no interactive login here.
 [Login methods](../packages/model/src/access/index.ts) come from the

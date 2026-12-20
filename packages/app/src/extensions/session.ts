@@ -11,6 +11,7 @@ import type {
 	ExtensionToolCall,
 } from '@svarness/domain/harness-api';
 import {
+	parse_model_id,
 	supports_audio,
 	type ModelAccess,
 	type run_call,
@@ -37,8 +38,11 @@ export type CommandSession = {
 		| 'session_signal'
 	>;
 	legacy?: ExtensionSession['legacy'];
-	access: Pick<ModelAccess, 'configured' | 'models'>;
-	settings: Pick<Settings, 'model_override' | 'session_model'>;
+	access: Pick<ModelAccess, 'configured' | 'models' | 'classify'>;
+	settings: Pick<
+		Settings,
+		'model_override' | 'session_model' | 'classifier' | 'requests'
+	>;
 	cwd?: string;
 	log?: Pick<ObservabilityStore, 'model_history'>;
 	trace?: AppServices['trace'];
@@ -139,7 +143,7 @@ const selected_model = ({
 	});
 
 export async function configured_models(
-	access: CommandSession['access'],
+	access: Pick<ModelAccess, 'configured' | 'models'>,
 	after_lookup?: () => void,
 ) {
 	try {
@@ -290,6 +294,28 @@ export function extension_session(
 			check();
 
 			return selected_model(host);
+		},
+		async classify({ state, questions, signal: cancel }) {
+			const selection = parse_model_id(host.settings.classifier);
+
+			const lifetime = cancel
+				? AbortSignal.any([signal, cancel])
+				: signal;
+
+			if (!selection || lifetime.aborted || host.session() !== id)
+				return;
+
+			const answers = await host.access.classify(
+				selection,
+				{ state, questions },
+				{
+					signal: lifetime,
+					settings: host.settings.requests(),
+					record: host.chat.side.recorder('classifier', id),
+				},
+			);
+
+			if (!lifetime.aborted && host.session() === id) return answers;
 		},
 		async models() {
 			check();

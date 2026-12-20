@@ -29,6 +29,7 @@
 		"provider": "",
 		"model": "",
 		"thinking": "off",
+		"classifier": "",
 		"block_images": "off",
 		"resize_images": "off",
 		"shell_env": "",

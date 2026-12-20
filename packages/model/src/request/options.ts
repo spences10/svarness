@@ -15,22 +15,30 @@ export type RequestSettings = {
 	proxy?: string;
 };
 
-export function request_options(
-	settings: RequestSettings,
-	chosen: Pick<Model<Api>, 'maxTokens'>,
-): SimpleStreamOptions {
-	const { timeout_ms, max_retries, max_tokens } = settings;
+export function transport_options(settings: RequestSettings) {
+	const { timeout_ms, max_retries } = settings;
 	const proxy = settings.proxy?.trim();
 
 	return {
 		...(timeout_ms !== undefined && { timeoutMs: timeout_ms }),
 		...(max_retries !== undefined && { maxRetries: max_retries }),
-		...(max_tokens !== undefined && {
-			maxTokens: Math.min(max_tokens, chosen.maxTokens),
-		}),
 		...(proxy && {
 			env: { HTTP_PROXY: proxy, HTTPS_PROXY: proxy },
 			fetch: proxied_fetch(proxy),
+		}),
+	};
+}
+
+export function request_options(
+	settings: RequestSettings,
+	chosen: Pick<Model<Api>, 'maxTokens'>,
+): SimpleStreamOptions {
+	const { max_tokens } = settings;
+
+	return {
+		...transport_options(settings),
+		...(max_tokens !== undefined && {
+			maxTokens: Math.min(max_tokens, chosen.maxTokens),
 		}),
 	};
 }

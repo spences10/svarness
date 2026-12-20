@@ -14,6 +14,7 @@
 	} from '@svarness/app/settings/rows';
 	import type {
 		Field,
+		PickKey,
 		Settings,
 	} from '@svarness/app/settings/settings.svelte';
 	import { row_hint } from '@svarness/app/settings/storage-fields';
@@ -42,7 +43,7 @@
 	}: {
 		settings: Settings;
 		theme: Theme;
-		onpick?: (key: 'provider' | 'model') => void;
+		onpick?: (key: PickKey) => void;
 		onclose: () => void;
 		initial?: Field['key'];
 	} = $props();

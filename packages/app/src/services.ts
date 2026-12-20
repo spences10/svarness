@@ -13,6 +13,7 @@ export type ModelServices = Pick<
 	| 'providers'
 	| 'provider_name'
 	| 'models'
+	| 'classifiers'
 	| 'model'
 	| 'configured'
 	| 'check_selection'

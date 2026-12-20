@@ -2,11 +2,14 @@ import { error_text } from '@svarness/core';
 import type { Choice } from '../commands/commands.ts';
 import { choose_model, model_options } from '../models/choices.ts';
 import type { ModelServices } from '../services.ts';
-import type { Settings } from '../settings/settings.svelte.ts';
+import type {
+	PickKey,
+	Settings,
+} from '../settings/settings.svelte.ts';
 import { settings_pick } from './settings-pick.ts';
 
 export type PickList = {
-	kind: 'model' | 'provider' | 'logout';
+	kind: PickKey | 'logout';
 	title: string;
 	options: Choice[];
 	back: boolean;
@@ -24,7 +27,7 @@ export type PickHost = {
 
 export class PickFlow {
 	list = $state.raw<PickList>();
-	settings_focus = $state<'provider' | 'model'>();
+	settings_focus = $state<PickKey>();
 
 	readonly #host: PickHost;
 
@@ -47,7 +50,7 @@ export class PickFlow {
 		this.settings_focus = undefined;
 	}
 
-	async from_settings(key: 'provider' | 'model') {
+	async from_settings(key: PickKey) {
 		const models = this.#host.models();
 
 		if (!models) return;
@@ -74,7 +77,10 @@ export class PickFlow {
 		if (!current || !models) return;
 
 		try {
-			if (current.kind === 'model') {
+			if (current.kind === 'classifier') {
+				settings.set('classifier', option.id);
+				this.close();
+			} else if (current.kind === 'model') {
 				const text = choose_model(settings, option.id);
 				this.close();
 

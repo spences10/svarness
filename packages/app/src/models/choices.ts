@@ -66,11 +66,37 @@ export function header_label(
 	return models && model ? model_label(models, provider, model) : run;
 }
 
-export async function provider_options(
+export async function classifier_options(
 	models: ModelServices,
 ): Promise<Choice[]> {
+	const configured = await models.configured('classifier');
+
+	const choices = configured.flatMap(({ provider }) =>
+		models.classifiers(provider).map(({ id, name }) => {
+			const key = `${provider}/${id}`;
+
+			return { id: key, label: name, description: key, search: key };
+		}),
+	);
+
+	return [
+		{
+			id: '',
+			label: 'Off',
+			description: choices.length
+				? ''
+				: 'Use /login to add a classifier provider',
+		},
+		...choices,
+	];
+}
+
+export async function provider_options(
+	models: ModelServices,
+	catalog: 'chat' | 'all' = 'chat',
+): Promise<Choice[]> {
 	const ready = new Map(
-		(await models.configured()).map((c) => [c.provider, c]),
+		(await models.configured(catalog)).map((c) => [c.provider, c]),
 	);
 
 	const option = (
@@ -94,7 +120,7 @@ export async function provider_options(
 		};
 	};
 
-	const all = models.providers();
+	const all = models.providers(catalog);
 
 	return [
 		...all.filter((p) => ready.has(p.id)),
