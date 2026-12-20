@@ -15,6 +15,7 @@
 	import { flushSync } from 'svelte';
 	import type { ViewItem } from '../extensions/view/frame.ts';
 	import ComposerField from './composer-field.svelte';
+	import ViewComposer from './view-composer.svelte';
 	import ViewTree from './view-tree.svelte';
 
 	let {
@@ -101,7 +102,7 @@
 	</Box>
 {:else if node.type === 'divider'}
 	<Box {...layout} border={['top']} borderColor={theme.border} />
-{:else if node.type === 'button' || node.type === 'input'}
+{:else if node.type === 'button' || node.type === 'input' || node.type === 'composer'}
 	<box
 		{...layout}
 		backgroundColor={node.type === 'button' && node.selected
@@ -115,6 +116,14 @@
 				fg={active || node.selected ? theme.accent : theme.text}
 				bold={active || node.selected}
 				content={(active ? '› ' : '  ') + node.label}
+			/>
+		{:else if node.type === 'composer'}
+			<ViewComposer
+				id={item.id}
+				field={node}
+				{theme}
+				{active}
+				{interact}
 			/>
 		{:else}
 			{@const field = node}

@@ -7,7 +7,7 @@
 	} from '@svarness/domain/harness-api';
 	import { get_primitives } from '@svarness/ui';
 	import { onKeyPress, onKeyRelease, onResize } from 'opentui-svelte';
-	import { onMount, untrack } from 'svelte';
+	import { flushSync, onMount, untrack } from 'svelte';
 	import * as v from 'valibot';
 	import { use_dimensions } from '../dimensions.ts';
 	import { extension_key } from '../primitives/extension-key.ts';
@@ -20,6 +20,10 @@
 		prompt_user,
 	} from './extension.ts';
 	import { PanelQueue } from './panel-queue.svelte.ts';
+	import {
+		provide_view_editors,
+		type ViewEditor,
+	} from './view/editors.ts';
 	import { view_frame } from './view/frame.ts';
 
 	let {
@@ -54,7 +58,15 @@
 
 	let failure = $state<string>();
 
+	const fields = new Map<string, ViewEditor>();
+
 	const context: ViewContext = {
+		get composer() {
+			if (overlay || failure !== undefined || selected === undefined)
+				return;
+
+			return fields.get(selected)?.draft(context.signal);
+		},
 		get width() {
 			return Math.max(1, size.width - inset);
 		},
@@ -92,6 +104,8 @@
 			answer();
 		},
 	};
+
+	provide_view_editors({ fields, signal: context.signal });
 
 	const controls = $derived(frame?.controls ?? []);
 
@@ -158,14 +172,29 @@
 			}
 		}
 
+		if (failure === undefined && current?.node.type === 'composer') {
+			const handled = fields.get(current.id)?.key(input);
+
+			if (handled === 'picker') return;
+
+			if (handled) {
+				event.preventDefault();
+
+				return;
+			}
+		}
+
 		if (input.kind === 'release') return;
 
 		if (input.name === 'escape') context.close();
 		else if (failure !== undefined || !current) return;
 		else if (input.name === 'tab') {
 			const next = controls.indexOf(current) + (input.shift ? -1 : 1);
-			context.focus(
-				controls[(next + controls.length) % controls.length].id,
+			// A following key in the same input batch belongs to the new field.
+			flushSync(() =>
+				context.focus(
+					controls[(next + controls.length) % controls.length].id,
+				),
 			);
 		} else if (
 			current.node.type === 'button' &&

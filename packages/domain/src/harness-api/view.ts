@@ -1,5 +1,13 @@
+import type { ImageAttachment } from '../image.js';
 import type { palette_colors } from '../theme.js';
-import type { ExtensionContext, ExtensionKeyEvent } from './index.js';
+import type {
+	ExtensionComposer,
+	ExtensionContext,
+	ExtensionKeyEvent,
+	ExtensionPrompt,
+} from './index.js';
+
+export type { ImageAttachment } from '../image.js';
 
 /** Live controls shared by mount, render and on_key for one view. */
 export type ViewContext = {
@@ -11,6 +19,8 @@ export type ViewContext = {
 	readonly signal: AbortSignal;
 	/** ID of the focused control, or undefined when there are no controls. */
 	readonly focused: string | undefined;
+	/** The focused composer in this view, never the underlying chat draft. */
+	readonly composer?: ExtensionComposer;
 	/** Render again after an external update, such as a timer or subscription. */
 	refresh: () => void;
 	/** Focus a button, input or scroll area by ID. Call in mount to set initial focus. */
@@ -54,6 +64,46 @@ type Tone = (typeof palette_colors)[number];
 export type ViewAction = () => void | Promise<void>;
 
 type Edit = (value: string) => void | Promise<void>;
+
+/** Replace [start, end) with the chosen option's id. Offsets are UTF-16 indices. */
+export type ViewCompletions = {
+	title: string;
+	start: number;
+	/** Defaults to the caret. */
+	end?: number;
+	options: Extract<ExtensionPrompt, { kind: 'pick' }>['options'];
+};
+
+/** A multiline editor with no chat, shell or command dispatch. */
+export type ViewComposer = {
+	type: 'composer';
+	title?: string;
+	tone?: Tone;
+	placeholder?: string;
+	/** Omit for a local draft, or update this from on_input. */
+	value?: string;
+	on_input?: Edit;
+	/** Oldest first. Up and Down recall only these entries. */
+	history?: readonly string[];
+	/** Return matches at the caret, or undefined to fall back to file completion. */
+	get_completions?(
+		text: string,
+		caret: number,
+	): ViewCompletions | undefined;
+	/** Offer workspace paths after @. */
+	files?: boolean;
+	/** Resolve local image paths on submit. Images contain base64 data. */
+	images?: boolean;
+	/** Let extension key handlers (e.g. dictation) edit this field while focused. */
+	extension_keys?: boolean;
+	/** With ctrl+enter, plain Enter inserts a newline. */
+	submit_key?: 'enter' | 'ctrl+enter';
+	/** The extension decides what to do with the submission and when to clear the draft. */
+	on_submit?(
+		text: string,
+		images: readonly ImageAttachment[],
+	): void | Promise<void>;
+};
 
 /** A layout, content or control node. Rows lay children out horizontally; boxes and columns stack them. */
 export type ViewNode = {
@@ -99,6 +149,7 @@ export type ViewNode = {
 			language?: string;
 	  }
 	| { type: 'divider' }
+	| ViewComposer
 	| {
 			type: 'button';
 			label: string;

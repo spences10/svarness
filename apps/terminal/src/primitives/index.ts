@@ -33,6 +33,8 @@ export const terminal_primitives = (
 	},
 	on_key: (handler) =>
 		onKeyPress((key) => {
+			if (key.defaultPrevented) return;
+
 			const typed =
 				!key.ctrl && !key.meta && key.sequence.length === 1
 					? key.sequence

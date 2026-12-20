@@ -39,6 +39,7 @@
 	import { use_composer } from './extensions/composer.ts';
 	import { offline_extensions } from './extensions/index.ts';
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
+	import { provide_editor_host } from './extensions/view/editors.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import PanelLayer from './primitives/panel-layer.svelte';
@@ -141,6 +142,16 @@
 	);
 
 	const { mounted } = field;
+
+	provide_editor_host({
+		mounted,
+		get cwd() {
+			return cwd;
+		},
+		get files() {
+			return services;
+		},
+	});
 
 	let status = $derived(
 		mounted.title ||

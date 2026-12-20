@@ -743,10 +743,10 @@ cancel a queued or open view.
   editor with Shift+Enter for newlines. Its optional `title` and
   `tone` label and colour the border. The editor never sends text to
   the model.
-- Tab and Shift+Tab move between buttons, inputs and scroll areas.
-  Click or press Enter on a button to call `on_press()`. Enter in an
-  input calls `on_submit(text)`. Actions redraw the view, including
-  when an async action finishes.
+- Tab and Shift+Tab move between buttons, inputs, composers and scroll
+  areas. Click or press Enter on a button to call `on_press()`. Enter
+  in an input calls `on_submit(text)`. Actions redraw the view,
+  including when an async action finishes.
 - `on_key(key, view)` gets the first chance to handle a key. Return
   `true` to consume it and redraw. Read `view.focused` or call
   `view.focus(id)` to move focus. Esc closes the view unless handled.
@@ -758,6 +758,34 @@ cancel a queued or open view.
 [Counter](extension-examples.md#interactive-view) ·
 [Multiline notes](extension-examples.md#multiline-notes) ·
 [Renderer](../apps/terminal/src/extensions/view.svelte)
+
+### Reuse the composer in a view
+
+Return a [composer node](../packages/domain/src/harness-api/view.ts)
+from `render` for the same growing editor as chat. Each field has its
+own draft. Supply `value` and `on_input(text)` to keep drafts when
+switching between documents. The
+[notes example](extension-examples.md#multiline-notes) shows how to
+clear a controlled draft after saving.
+
+- Enter calls `on_submit(text, images)`. Shift+Enter adds a line. Set
+  `submit_key: 'ctrl+enter'` for plain Enter to add a line instead.
+  The host never runs commands or sends this text to chat.
+- Pass `history` oldest first. Up on the first line and Down on the
+  last line recall these entries, not the chat history.
+- Return a title, a replacement `start` and picker `options` from
+  `get_completions(text, caret)`. Up and Down select a match. Tab or
+  Enter replaces text from `start` to `end` (default: the caret) with
+  its `id`. Offsets count UTF-16 units. Esc dismisses the picker.
+- Set `files: true` for the workspace file picker after `@` when there
+  are no custom matches. File references remain text.
+- Set `images: true` to resolve local image paths on submit. Valid
+  paths become numbered markers with corresponding base64 images.
+  Otherwise the callback receives the original text and an empty list.
+- In `on_key` use `view.composer` to read or edit the focused field.
+  To let [extension key handlers](#edit-the-composer-and-handle-keys)
+  such as dictation use that field as `ctx.composer`, set
+  `extension_keys: true`. The view's own key handler still runs first.
 
 ## Observe session changes
 
