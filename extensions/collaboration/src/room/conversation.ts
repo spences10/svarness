@@ -250,7 +250,8 @@ export function conversation(
 			(!parent || results.some((r) => r.recipient === human?.id))
 		) {
 			mention =
-				post.target === state.host.everyone
+				post.target === state.host.everyone ||
+				results[0].recipient === room.coordinator
 					? post.target
 					: (names.get(results[0].recipient) ?? post.target);
 		}
@@ -296,7 +297,7 @@ export function conversation(
 				text(
 					member
 						? `No posts from @${member.alias}.`
-						: 'No shared posts yet. Write a quiet update or start with @name to notify someone.',
+						: 'Write to the coordinator or start with @name or @all. Use /room post in chat for a quiet update.',
 					'muted',
 				),
 			];

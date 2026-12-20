@@ -52,6 +52,10 @@ export function room_fixture() {
 		return saved;
 	};
 	const store: RoomStore = {
+		listen: vi.fn(),
+		responsibility: vi.fn(),
+		waiting: () => [],
+		take_listener: vi.fn(),
 		list,
 		unread: () => new Map(),
 		mark_read: vi.fn(),

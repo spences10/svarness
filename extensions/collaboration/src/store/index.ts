@@ -11,6 +11,7 @@ import type {
 	RoomStore,
 } from '../types.ts';
 import { everyone, open_db, write } from './db.ts';
+import { listening_schema, listening_store } from './listening.ts';
 
 const schema = `
 	CREATE TABLE IF NOT EXISTS read_marks (
@@ -59,27 +60,42 @@ type RosterRow = Omit<RoomMember, 'owner'> & {
 	title: string;
 	coordinator: string;
 	selected: string | null;
+	listening: string | null;
+	detail: string | null;
 };
 
 function selection(sql: SQLTagStore, session: string) {
 	// Read membership, display order and selection in one snapshot.
 	const rows = sql.all`
-		SELECT m.*, r.name AS title, r.coordinator, a.room AS selected
+		SELECT m.*, r.name AS title, r.coordinator, a.room AS selected,
+			l.room AS listening, duty.detail
 		FROM room_members mine JOIN rooms r ON mine.room = r.id
 		JOIN room_members m ON m.room = r.id
 		LEFT JOIN active_rooms a ON a.session = mine.id AND a.room = r.id
+		LEFT JOIN room_listening l ON l.room = r.id
+		LEFT JOIN room_responsibilities duty ON duty.room = m.room AND duty.member = m.id
 		WHERE mine.id = ${session} ORDER BY r.rowid, m.rowid` as RosterRow[];
 	const rooms: RoomRecord[] = [];
 	let current: RoomRecord | undefined;
 	for (const row of rows) {
-		const { room, title, coordinator, selected, owner, ...member } =
-			row;
+		const {
+			room,
+			title,
+			coordinator,
+			selected,
+			owner,
+			listening,
+			detail,
+			...member
+		} = row;
 		let record = rooms.at(-1);
 		if (record?.id !== room) {
 			record = { id: room, name: title, coordinator, members: [] };
+			if (listening) record.listening = true;
 			rooms.push(record);
 			if (selected !== null) current = record;
 		}
+		if (detail) member.responsibility = detail;
 		record.members.push(
 			owner === null ? member : { ...member, owner },
 		);
@@ -163,6 +179,7 @@ export function open_store(
 		write(db, () => {
 			db.exec(schema);
 			init_posts(db);
+			db.exec(listening_schema);
 			import_snapshot(sql, snapshot, mask);
 			const missing = sql.all`SELECT id FROM rooms r WHERE NOT EXISTS
 					(SELECT 1 FROM room_members WHERE room = r.id AND kind = 'human')`;
@@ -181,8 +198,10 @@ export function open_store(
 				sql.run`INSERT INTO active_rooms (session, room) VALUES (${session}, ${room})
 					ON CONFLICT (session) DO UPDATE SET room = excluded.room`;
 		};
+		const listening = listening_store(sql, mask);
 		return {
 			...open_posts(sql, mask, connect),
+			...listening,
 			close: () => db[Symbol.dispose](),
 			unread(self) {
 				// Both histories are append-only. Count incoming rows, not delivery receipts.
@@ -256,7 +275,17 @@ export function open_store(
 					return room;
 				});
 			},
-			invite: (room, member) => add_member(sql, room, member),
+			invite(room, member) {
+				write(db, () => {
+					add_member(sql, room, member);
+					if (member.responsibility)
+						listening.responsibility(
+							room,
+							member.id,
+							member.responsibility,
+						);
+				});
+			},
 			rename(room, name) {
 				sql.run`UPDATE rooms SET name = ${name} WHERE id = ${room}`;
 			},

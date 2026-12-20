@@ -1,4 +1,5 @@
 import type {
+	ExtensionJsonObject,
 	ExtensionReplyPart,
 	MailOutcome,
 	SessionPeer,
@@ -14,12 +15,14 @@ export type RoomParticipant = SessionPeer & {
 
 export type RoomMember = Omit<RoomParticipant, 'status'> & {
 	alias: string;
+	responsibility?: string;
 };
 
 export type RoomRecord = {
 	id: string;
 	name: string;
 	coordinator: string;
+	listening?: boolean;
 	members: RoomMember[];
 };
 
@@ -49,7 +52,14 @@ export type PostOptions = Pick<
 	'reply_to' | 'role' | 'parts'
 >;
 
-export type RoomStore = {
+export type ListeningStore = {
+	listen(room: string, enabled: boolean): void;
+	responsibility(room: string, member: string, text: string): void;
+	waiting(member: string): string[];
+	take_listener(member: string, post: string): boolean;
+};
+
+export type RoomStore = ListeningStore & {
 	unread(self: string): Unread;
 	mark_read(self: string, destination: string, total: number): void;
 	direct_history(self: string, peer: string): DirectMessage[];
@@ -76,6 +86,7 @@ export type RoomStore = {
 		options?: PostOptions & {
 			online?: ReadonlySet<string>;
 			update?: PlanEdit;
+			read_along?: boolean;
 		},
 	): RoomPost;
 	history(
@@ -103,7 +114,24 @@ export type RoomSnapshot = {
 	deliveries: (ChannelOutcome & { post: string })[];
 };
 
+// Narrow slice of the optional host classifier used by this extension.
+export type ListenClassifier = (input: {
+	state: ExtensionJsonObject;
+	questions: Record<
+		string,
+		{
+			type: 'bool';
+			instructions: string;
+			criteria: { true: string; false: string };
+		}
+	>;
+	signal: AbortSignal;
+}) => Promise<
+	Record<string, { type: string; probability?: number }> | undefined
+>;
+
 export type RoomMessaging = {
+	classify?: ListenClassifier;
 	/** Retire legacy writers and return their history. Retry with the same durable destination ID. */
 	handoff(destination: string): RoomSnapshot;
 	/** Mask message text with the host's current log redactor before saving it. */

@@ -226,7 +226,10 @@ function destination(state: Workspace, value: string) {
 		return 'Private · ' + peer_name(state, state.page.peer);
 	const { alias, missing } = state.address(value);
 	if (missing) return 'Shared · choose a room member';
-	if (!alias) return 'Message #' + state.room?.name;
+	if (!alias)
+		return (
+			'Ask @' + state.coordinator_alias + ' · #' + state.room?.name
+		);
 	const target = state.room?.members.find((m) => m.alias === alias);
 	const short = target && state.names.get(target.id);
 	const name = short && short.length < alias.length ? short : alias;
@@ -250,8 +253,8 @@ function composer(state: Workspace, width: number): ViewNode[] {
 			: state.thread
 				? 'Write a reply'
 				: width < 48
-					? 'Post or @name to notify'
-					: 'Post quietly · @name or @all to notify · @ file',
+					? 'Message · @name or @all'
+					: 'Message the room · @name or @all to notify · @ file',
 		on_input: (next: string) => state.edit(id, next),
 		on_submit: (next: string) => state.submit(id, next),
 	};
@@ -281,7 +284,7 @@ function header(
 			? 'Private · ' + peer_name(state, page.peer)
 			: !room
 				? 'Choose a room'
-				: '#' + room.name;
+				: '#' + room.name + (room.listening ? ' · listening' : '');
 	const result: ViewNode[] = [];
 	if (page.kind !== 'channel' || member) {
 		const page_title = member
@@ -331,6 +334,7 @@ function header(
 			member && '@' + member.alias,
 			participant.name,
 			participant.kind,
+			member?.responsibility,
 			participant.id,
 			participant.workspace,
 		]

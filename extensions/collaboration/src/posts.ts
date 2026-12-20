@@ -4,6 +4,7 @@ import type {
 	SQLTagStore,
 } from 'node:sqlite';
 import { everyone, write } from './store/db.ts';
+import { queue_listeners } from './store/listening.ts';
 import type {
 	ChannelOutcome,
 	ChannelPost,
@@ -215,6 +216,7 @@ function post_writer(
 				sql.run`INSERT INTO room_deliveries (post, recipient, state)
 					VALUES (${row.id}, ${id}, ${state})`;
 			}
+			if (options.read_along) queue_listeners(sql, row);
 			return row;
 		});
 }

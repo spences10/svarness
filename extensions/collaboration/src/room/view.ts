@@ -3,6 +3,7 @@ import type { CommandReport } from 'svarness';
 import { room_activity, type TaskActivity } from '../activity.ts';
 import { alias_base } from '../identity.ts';
 import { shared_report_detail } from '../report.ts';
+import { everyone } from '../store/db.ts';
 import type {
 	ChannelOutcome,
 	RoomMember,
@@ -16,7 +17,9 @@ export const compact_id = (id: string) => id.slice(0, 8);
 const post_target = (post: RoomPost) =>
 	post.metadata
 		? 'Plan · ' + (post.metadata.report ?? post.metadata.kind)
-		: '@' + post.target;
+		: post.reply_to && post.target === everyone
+			? 'Reply'
+			: '@' + post.target;
 
 export function post_text(
 	room: RoomRecord,
@@ -119,12 +122,13 @@ export function room_roster(
 	const activity = room_activity(room, session, online);
 	return {
 		title: 'Room',
-		summary: room.name,
+		summary: room.name + (room.listening ? ' · listening on' : ''),
 		sections: [
 			{
 				title: 'Members',
 				rows: room.members.map((member, i) => ({
 					label: member_label(member),
+					detail: member.responsibility,
 					value:
 						member.id === session
 							? 'this session'
@@ -149,6 +153,8 @@ export function room_roster(
 export const room_actions = [
 	{ id: 'create', label: 'Create room' },
 	{ id: 'members', label: 'Show members' },
+	{ id: 'listen', label: 'Room listening' },
+	{ id: 'responsibility', label: 'Set member responsibility' },
 	{ id: 'history', label: 'Channel history' },
 	{ id: 'post', label: 'Post update · no notification' },
 	{ id: 'share', label: 'Share a generated view' },
@@ -181,7 +187,11 @@ export function room_option(room: RoomRecord, active?: RoomRecord) {
 export function room_menu(rooms: RoomRecord[], active?: RoomRecord) {
 	return {
 		kind: 'pick' as const,
-		title: active ? 'Rooms · ' + active.name : 'Rooms',
+		title: active
+			? 'Rooms · ' +
+				active.name +
+				(active.listening ? ' · listening on' : '')
+			: 'Rooms',
 		options: [
 			...rooms.map((room) => room_option(room, active)),
 			...room_actions.filter(({ id }) => active || id === 'create'),
@@ -296,7 +306,10 @@ export function channel_label(
 		post.reply_to && !post.metadata && 'Reply',
 		post.metadata && post_target(post),
 		delivery,
-		!post.metadata && results.length > 0 && post_target(post),
+		!post.metadata &&
+			results.length > 0 &&
+			!(post.reply_to && post.target === everyone) &&
+			post_target(post),
 		preview(post),
 	]
 		.filter(Boolean)

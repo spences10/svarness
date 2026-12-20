@@ -184,7 +184,7 @@ test('a session assistant and its user have separate bylines, quotes and message
 	expect(bylines()).toEqual(['You', 'You']);
 	expect(content()).toContain('Thanks');
 	expect(content()).toContain('Follow up');
-	expect(field().title).toBe('Message #release');
+	expect(field().title).toBe('Ask @coordinator · #release');
 });
 
 test('a named view crosses connections with its caption, not the other views or private text', async () => {
@@ -255,7 +255,7 @@ test('a named view crosses connections with its caption, not the other views or 
 	expect(field().value).toBe('unsent');
 });
 
-test('the live channel distinguishes quiet updates, addressed messages and threaded replies', async () => {
+test('the live channel sends plain messages to the coordinator and respects explicit addresses and threads', async () => {
 	const {
 		room,
 		first,
@@ -274,7 +274,14 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 	update();
 	expect(content()).toContain('1 question');
 	await send('Ready for @peer');
-	expect(host.deliver).not.toHaveBeenCalled();
+	expect(host.deliver).toHaveBeenCalledTimes(1);
+	const [recipient, input] = vi.mocked(host.deliver).mock.calls[0];
+	expect(recipient.id).toBe(room.coordinator);
+	expect(input).toContain('Ready for @peer');
+	expect(input).toContain('Ready?');
+	expect(input).toContain('room_reply');
+	expect(input).toContain(peer.id);
+	vi.mocked(host.deliver).mockClear();
 	const peer_choice = field().get_completions!('@pe', 3)?.options[0];
 	expect(peer_choice?.id).toBe('@peer ');
 	await send(peer_choice!.id + 'check the release in @src/index.ts');
@@ -305,6 +312,30 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 	).toEqual([room.coordinator, peer.id]);
 });
 
+test('a plain post from a guest session waits for the room creator, not the local assistant', async () => {
+	const { first, lead, peer, host, send, field, update } =
+		await workspace();
+	const remote = first.create('remote', {
+		...peer,
+		alias: 'organizer',
+	});
+	first.invite(remote.id, { ...lead, alias: 'guest' });
+	first.select(lead.id, remote.id);
+	host.peers = async () => [];
+	update();
+	expect(field().title).toBe('Ask @organizer · #remote');
+	await send('Can we review this?');
+	expect(host.deliver).not.toHaveBeenCalled();
+	expect(first.pending(lead.id)).toEqual([]);
+	expect(first.pending(peer.id)).toMatchObject([
+		{
+			room: remote.id,
+			text: 'Can we review this?',
+			target: 'organizer',
+		},
+	]);
+});
+
 test('leading members take precedence and file references stay in the message', async () => {
 	const { field, first, room, host, send, lead } = await workspace();
 	lead.workspace = import.meta.dirname;
@@ -327,7 +358,9 @@ test('leading members take precedence and file references stay in the message', 
 	await send('@typo please review');
 	expect(field().value).toBe('@typo please review');
 	expect(first.history(room.id)).toHaveLength(2);
-	expect(host.deliver).not.toHaveBeenCalled();
+	expect(
+		vi.mocked(host.deliver).mock.calls.map(([member]) => member.id),
+	).toEqual([room.coordinator, room.coordinator]);
 });
 
 test('picking a short name after prose addresses the message without losing the draft', async () => {

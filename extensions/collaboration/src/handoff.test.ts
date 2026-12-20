@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { HarnessApi } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { receive_pending } from './delivery.ts';
+import { receive_pending, send_room } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import register_collaboration from './index.ts';
 import { room_messaging } from './messaging.ts';
@@ -266,6 +266,59 @@ test('an interrupted handoff fails the connection', () => {
 	expect(() =>
 		connect_rooms(dir.path, { ...host, handoff, redact: String }),
 	).toThrow('different destination');
+});
+
+test('the listener uses its own session classifier and only queues a turn for relevant shared work', async () => {
+	const { dir, connect, room, lead, peer, messaging, snapshot } =
+		migration();
+	snapshot.deliveries = [];
+	const sender = connect().host;
+	sender.store.listen(room.id, true);
+	sender.store.responsibility(room.id, peer.id, 'API owner');
+	const enqueue = vi.fn();
+	const classify = vi
+		.fn()
+		.mockResolvedValueOnce({
+			about_member: { type: 'bool', probability: 0.05 },
+		})
+		.mockResolvedValueOnce({
+			about_member: { type: 'bool', probability: 0.95 },
+		});
+	const transport = room_messaging(
+		{
+			provided: () => [
+				{ ...messaging, self: () => peer, send: vi.fn() },
+			],
+			session: () => ({
+				id: () => peer.id,
+				enqueue,
+				classify,
+				redact: messaging.redact,
+				legacy: (_key: string, dest: string) =>
+					messaging.handoff(dest),
+			}),
+		} as unknown as HarnessApi,
+		messaging.lifetime(),
+	)!;
+	const listener = connect_rooms(dir.path, transport);
+	onTestFinished(listener.close!);
+	for (const message of ['Update CSS', 'Change API response']) {
+		await send_room(
+			sender,
+			room,
+			{ alias: lead.alias },
+			message,
+			messaging.lifetime(),
+		);
+		await receive_pending(listener.host);
+	}
+	expect(classify).toHaveBeenCalledTimes(2);
+	expect(classify.mock.calls[1][0].state.member.responsibility).toBe(
+		'API owner',
+	);
+	expect(enqueue).toHaveBeenCalledOnce();
+	expect(enqueue.mock.calls[0][0]).toContain('Change API response');
+	expect(enqueue.mock.calls[0][0]).not.toContain('Update CSS');
 });
 
 test('local deliveries use the session queue; peers and workers use Agents', async () => {

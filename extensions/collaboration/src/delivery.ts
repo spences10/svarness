@@ -6,6 +6,8 @@ import {
 	plan_recipients,
 	room_plan,
 } from './plan/index.ts';
+import { room_brief, share_answer } from './room/discussion.ts';
+import { receive_listeners } from './room/listening.ts';
 import { post_text, preview } from './room/view.ts';
 import type {
 	PlanChange,
@@ -29,7 +31,7 @@ function room_notice(
 	const change = post.metadata;
 	// Session members fetch the original; agents also get the task text.
 	if (change?.report && recipient.kind === 'session')
-		return `Room report: ${change.report}. Read room_plan with room ${room.id} and item ${change.item}. Report ID: ${post.id}`;
+		return `Room report: ${change.report}. Read room_plan with room ${room.id} and item ${change.item}. Report ID: ${post.id}. Review the result and follow up on blockers in the room.`;
 
 	const item = change?.item ?? post.id;
 	const notice: string[] = [];
@@ -41,6 +43,10 @@ function room_notice(
 				.id === post.id;
 		const kind = assigned ? 'assignment' : 'task update';
 		notice.push(`Room ${kind} from ${post.sender}.`);
+		if (assigned)
+			notice.push(
+				'Use room_report for progress, blockers and results.',
+			);
 		if (recipient.kind === 'session') {
 			notice.push(
 				`Read room_plan with room ${room.id} and item ${item} for the current task and owner.`,
@@ -61,8 +67,17 @@ function room_notice(
 		.join('\n');
 }
 
-const reply_hint = (id: string) =>
-	`Shared room message. Use room_history or room_reply with post ${id} to read or reply in this thread. To share a generated view, call create_view first, then supply its name in room_reply.view. session_send is private.`;
+function reply_hint(
+	host: RoomHost,
+	room: RoomRecord,
+	post: RoomPost,
+	member: string,
+) {
+	return [
+		`Shared room message. Use room_history or room_reply with post ${post.id} to read or reply in this thread. To share a generated view, call create_view first, then supply its name in room_reply.view. session_send is private.`,
+		room_brief(host, room, post, member),
+	].join('\n');
+}
 
 function shared_notice(room: RoomRecord, post: RoomPost) {
 	return 'Room post ' + post.id + '\n' + post_text(room, post);
@@ -92,7 +107,7 @@ export function room_presentation(host: RoomHost, mail: PeerLetter) {
 	return {
 		sender: '@' + post.author + ' · #' + room.name,
 		text: post.text,
-		reply: reply_hint(post.id),
+		reply: reply_hint(host, room, post, mail.to),
 	};
 }
 
@@ -115,9 +130,14 @@ function request_reply(
 	request(id, {
 		input() {
 			if (!current()) return;
+			const room = store
+				.list(id)
+				.find((item) => item.id === post.room);
+			if (!room) return;
 			return [
 				'Shared room request. Your final answer will be posted in this thread under your own name. Share only your answer, not private messages or worker conversations. Wait for any delegated research and summarize it yourself. Views you create with create_view in this answer are displayed in the room, including their data. Use only shareable data.',
-				`Room ${post.room} · post ${post.id}. Use room_history for context. Use room_reply only for a separate reply or to notify another member.`,
+				room_brief(host, room, post, id),
+				'Use room_reply only for a separate reply or to notify another member.',
 				text,
 			].join('\n');
 		},
@@ -130,11 +150,7 @@ function request_reply(
 					.some((p) => p.sender === id && p.reply_to === post.id)
 			)
 				return;
-			store.post(post.room, id, host.everyone, answer.trim(), [], {
-				role: 'assistant',
-				parts,
-				reply_to: post.id,
-			});
+			share_answer(host, post, id, answer.trim(), parts);
 		},
 		receipt(outcome) {
 			if (lifetime.aborted) {
@@ -168,7 +184,7 @@ async function deliver_post(
 	if (!post.metadata && recipient.kind === 'session') {
 		text =
 			id === self.id
-				? reply_hint(post.id) + '\n' + text
+				? reply_hint(host, room, post, id) + '\n' + text
 				: shared_notice(room, post);
 	}
 
@@ -313,7 +329,18 @@ async function publish_room(
 		alias,
 		body,
 		recipients.map((member) => member.id),
-		{ ...options, role, online, update: plan },
+		{
+			...options,
+			role,
+			online,
+			update: plan,
+			// Explicit notices to a human and routine progress stay quiet. A
+			// report can opt into work awareness by sharing affected paths.
+			read_along: plan
+				? plan.change.report !== 'progress' ||
+					!!plan.change.shared?.includes('files')
+				: recipients.some((m) => m.kind !== 'human'),
+		},
 	);
 
 	const results = await Promise.all(
@@ -336,7 +363,8 @@ export async function receive_pending(host: RoomHost) {
 
 	const local =
 		host.local_ids?.() ?? host.agents().map((agent) => agent.id);
-	for (const id of [host.self().id, ...local]) {
+	const members = [host.self().id, ...local];
+	for (const id of members) {
 		const pending = store.pending(id);
 
 		if (!pending.length) continue;
@@ -355,4 +383,5 @@ export async function receive_pending(host: RoomHost) {
 			await deliver_post(host, room, post, recipient, signal);
 		}
 	}
+	if (!signal.aborted) await receive_listeners(host, members);
 }

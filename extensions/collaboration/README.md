@@ -51,12 +51,13 @@ someone shares room history without sending a notification.
   posts by author. Replies quote the message they answer. Markdown,
   code blocks and file mentions render inline.
   Scroll up to pause following. Return to the bottom to resume.
-- Enter posts quietly. Shift+Enter adds a line. Start with `@name`
-  to notify one member or `@all` for the other members. Use ↑/↓ and
-  Tab, Enter or a click to complete a name. Search by the short display name or
-  the full alias. You can also start typing a message and then pick
-  a member. Completion puts their full address first and keeps your
-  text. Only a leading address notifies someone.
+- Enter sends a shared message to the coordinator, who can answer,
+  ask teammates for input or assign work. This can start model turns.
+  To share a quiet update, use `/room post` in chat. Shift+Enter adds a line.
+- Start with `@name` to notify that member instead, or `@all` for the
+  other members. Use ↑/↓ and Tab, Enter or a click to complete a name.
+  Search by the short display name or full alias. If you pick a name
+  after typing a message, completion puts the address first.
 - Type `@` and a path to pick a workspace file. For example,
   `@api review @src/index.ts` notifies api and shares the path, not
   the file contents. Matching members take priority until you have
@@ -118,8 +119,44 @@ Update Agents and Collaboration in both sessions and run `/reload`.
 For an addressed room message, the [recipient](src/delivery.ts) checks
 the saved post, membership, sender and delivery before showing the
 room and alias. The model can use `room_reply` with the supplied post ID
-to reply visibly in the original thread without waking another model.
+to reply visibly in the original thread. Answers to a directed request
+from another model return to that model automatically.
 `session_send` is private. It never adds a reply to room history.
+
+### Let teammates read along
+
+Listening is off until you enable it for a room. In chat, select the
+room and set each member’s area of work using the alias in
+`/room members`. For example:
+
+```text
+/room release
+/room responsibility @client Maintains the SDK and response decoder
+/room listen on
+/room @api Can we rename the response field?
+```
+
+The API member gets a direct request. The client member can flag a
+breaking change without being tagged. An invited session can post with
+`room_reply`. A listening agent’s answer appears in the thread unless
+it returns `(quiet)`. Reading along can start paid model turns even
+when nothing appears in the room.
+
+- [Listening turns](src/room/listening.ts) use shared messages, the
+  parent post, responsibilities, assigned work and shared reports.
+  Members can also read along on directed questions, plan changes and
+  reports. Routine progress only triggers listening if it shares files.
+  Private transcripts, unreported edits and direct messages aren’t
+  included. Ordinary answers and `/room post` don’t start another round.
+- If a classifier is configured in the listening session’s host, it
+  receives the shared context first. A relevance probability below
+  0.3 skips the turn. Without a classifier, on error or after ten
+  seconds, the member gets the listening turn instead.
+- Use `/room listen off` to stop new reads and discard pending checks.
+  This doesn’t stop turns already delivered. The [room store](src/store/listening.ts)
+  keeps the setting and responsibilities across restarts. Use
+  `/room responsibility` to edit a member’s description or clear it
+  with a blank entry. Both controls are also in `/room list`.
 
 ### Invite a working agent
 
@@ -205,8 +242,8 @@ The [plan tools](src/plan/tools.ts) use the same posts as `/room plan`:
 - `room_create` creates a room and returns its ID without leaving it
   selected in your composer.
 - `room_invite` lists candidates for a room or invites one by its full ID.
-  It can recruit an existing live session or a local agent. It doesn't
-  start another terminal session or wake a member just for joining.
+  Set `responsibility` to share the new member’s area of work. An
+  invitation doesn’t start a session or wake the member.
 - `room_update` sets a goal, opens a question with an owner, or records
   a decision. To revise a goal or decision, use the item's current ID
   and version from `room_plan`. Changes flag affected tasks for review.
@@ -216,16 +253,23 @@ The [plan tools](src/plan/tools.ts) use the same posts as `/room plan`:
   for the discussion or a post ID for its thread, including replies.
   Reading leaves the selected room, unread counts and pending mail
   unchanged. Private messages are separate.
-- `room_reply` adds a visible reply to that thread. It wakes nobody
-  unless you supply a member ID in `notify`. Use `session_send` for a
-  private message.
+- A [room turn](src/room/discussion.ts) includes the roster, the
+  parent message and previews of shared conversation since the member’s
+  previous delivery. Reading a room plan also includes discussion context.
+  Shared context alone doesn’t start a model turn.
+- `room_reply` adds a visible reply. Set `notify` to ask a teammate
+  for input. Their answer returns to the requester automatically.
+  Replies to that answer don’t wake another member unless addressed.
+  Use `session_send` for a private message.
 - `room_assign` creates a task and notifies the assigned member. A dependency
   flags a task for review when the plan changes; it doesn't delay delivery.
   Sessions receive a reference to the task in `room_plan`. Agents in the
   room receive the task text. A superseded assignment arrives as an update.
 - `room_report` lets the owner post progress, a blocker, a handoff or a
-  verified result. Reports stay quiet unless the owner specifies a member
-  to notify. A notified session receives a short reference to the full
+  verified result. Progress doesn’t automatically notify the assigner.
+  Other reports return to the assigner.
+  Set `notify` to direct a report to someone else instead.
+  A notified session receives a short reference to the full
   report in `room_plan`. A verified report records the owner's evidence and clears
   review; the tool doesn't run checks. If the task changed, read it again.
 

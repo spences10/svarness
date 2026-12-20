@@ -70,10 +70,11 @@ function overview(
 ): ExtensionFeedRow {
 	const members = room_activity(room, self, live());
 	const online = members.filter((m) => m.presence === 'online');
-	const detail = members.map((member) => {
+	const detail = members.map((member, i) => {
 		const { id, alias, kind, presence, agent_status } = member;
 		return [
 			`@${alias} · ${kind} · ${presence} · ${compact_id(id)}`,
+			room.members[i].responsibility,
 			agent_status && 'Local agent: ' + agent_status,
 		]
 			.filter(Boolean)
@@ -83,6 +84,9 @@ function overview(
 	const summary: string[] = [];
 	detail.push(
 		'',
+		'Listening: ' +
+			(room.listening ? 'on' : 'off') +
+			' · /room listen',
 		'Online means reachable. Only room posts and reports show work.',
 	);
 	if (open.length) {
