@@ -31,14 +31,23 @@ export function display_name(alias: string) {
 	return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-export function room_names(room: RoomRecord) {
+export function room_names(room: RoomRecord, coordinator?: string) {
+	const label = (member: RoomRecord['members'][number]) => {
+		if (member.id !== room.coordinator)
+			return display_name(member.alias);
+		const title = coordinator || member.name;
+		return title && title !== 'Untitled'
+			? display_name(title)
+			: 'Session';
+	};
 	const groups = Map.groupBy(room.members, (m) =>
-		display_name(m.alias).toLowerCase(),
+		label(m).toLowerCase(),
 	);
 	const names = new Map<string, string>();
 	for (const group of groups.values()) {
-		for (const { id, alias } of group) {
-			const name = display_name(alias);
+		for (const member of group) {
+			const { id, alias } = member;
+			const name = label(member);
 			names.set(
 				id,
 				group.length > 1 || name === 'You' ? '@' + alias : name,

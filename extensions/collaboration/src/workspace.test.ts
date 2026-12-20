@@ -121,6 +121,72 @@ async function workspace(width = 100) {
 	};
 }
 
+test('a session assistant and its user have separate bylines, quotes and message groups', async () => {
+	const {
+		room,
+		first,
+		open,
+		host,
+		lead,
+		peer,
+		send,
+		click,
+		field,
+		nodes,
+		content,
+		update,
+		view,
+	} = await workspace();
+	lead.name = 'Greeting';
+	update();
+	expect(content()).toContain('Alex (you)');
+	expect(content()).toContain('Greeting · coordinator');
+	await send('@all say hi');
+	const [question] = first.history(room.id);
+	expect(question).toMatchObject({
+		sender: 'human:local',
+		author: 'alex',
+		via: lead.id,
+	});
+	const writer = open();
+	const reply = plan_tools({ ...host, store: writer }).find(
+		(tool) => tool.name === 'room_reply',
+	)!;
+	await reply.run({ post: question.id, text: 'Hello!' }, view.signal);
+	update();
+	const bylines = () =>
+		nodes().flatMap((node) =>
+			node.type === 'text' &&
+			(node.content === 'You' || node.content === 'Greeting')
+				? [node.content]
+				: [],
+		);
+	expect(bylines()).toEqual(['You', 'Greeting']);
+	expect(content()).toContain('┊ You: say hi');
+	await send('Thanks');
+	expect(bylines()).toEqual(['You', 'Greeting', 'You']);
+	const answer = first.history(room.id)[1];
+	expect(answer.sender).toBe(lead.id);
+	await click('thread:' + answer.id);
+	await send('Follow up');
+	expect(content()).toContain('┊ Greeting: Hello!');
+	expect(bylines().at(-1)).toBe('You');
+	await reply.run(
+		{ post: question.id, text: 'Hi peer', notify: peer.id },
+		view.signal,
+	);
+	update();
+	expect(bylines().at(-1)).toBe('Greeting');
+	await click('member:' + lead.id);
+	expect(bylines()).toEqual(['Greeting', 'Greeting']);
+	expect(field().title).toContain('notify');
+	await click('member:' + question.sender);
+	expect(bylines()).toEqual(['You', 'You']);
+	expect(content()).toContain('Thanks');
+	expect(content()).toContain('Follow up');
+	expect(field().title).toBe('Message #release');
+});
+
 test('a named view crosses connections with its caption, not the other views or private text', async () => {
 	const {
 		first,
