@@ -46,7 +46,7 @@ export function use_clipboard(
 		if (!text.trim()) return;
 
 		const result = await clipboard
-			.writeText(text, { destination: 'all-available' })
+			.writeText(text, { destination: 'best-available' })
 			.catch(() => undefined);
 
 		if (

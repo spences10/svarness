@@ -23,7 +23,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { MouseButton, RGBA } from 'opentui-svelte/core';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import which from 'which';
 import { offline_extensions } from './extensions/index.ts';
 import { render_app } from './test/app.ts';
@@ -141,12 +141,17 @@ test.each([48, 120])(
 		const rows = (await frame_with(ui, 'package')).split('\n');
 		const y = rows.findIndex((line) => line.includes('package'));
 		const x = rows[y].indexOf('package');
-		ui.renderer.copyToClipboardOSC52 = () => false;
+
+		const terminal_copy = vi
+			.spyOn(ui.renderer, 'copyToClipboardOSC52')
+			.mockReturnValue(false);
+
 		host_clipboard.writeText.mockResolvedValueOnce({
 			status: 'written',
 		});
 		await ui.mockMouse.drag(x, y, x + 3, y);
 		await frame_with(ui, 'Copied');
+		expect(terminal_copy).not.toHaveBeenCalled();
 		const bad = rows.findIndex((line) => line.includes('bad'));
 		await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
 		expect(opened).toEqual([]);
