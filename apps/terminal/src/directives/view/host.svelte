@@ -1,22 +1,57 @@
 <script lang="ts">
-	import { error_text } from '@svarness/core';
+	import { error_text, view_data } from '@svarness/core';
+	import type { ViewRecord } from '@svarness/domain';
 	import {
 		view_not_available_text,
 		type CodeColors,
 	} from '@svarness/presentation';
-	import { reply_parts } from '@svarness/ui';
+	import { reply_parts, set_block_theme } from '@svarness/ui';
+	import { view_name_problem } from '@svarness/views';
 	import { load_view } from '../../views.ts';
 
-	let { index, theme }: { index: number; theme: CodeColors } =
-		$props();
+	let props: { theme: CodeColors } & (
+		| { index: number }
+		| { record: ViewRecord }
+	) = $props();
 
 	const parts = reply_parts();
-	const view = $derived(parts?.view(index));
+	const theme = $derived(props.theme);
 
-	const data = $derived(view && $state.snapshot(view.data));
+	set_block_theme(() => theme);
+
+	function extension_record(record: ViewRecord): ViewRecord {
+		const problem = record.error ?? view_name_problem(record.name);
+
+		if (problem) return { ...record, error: problem };
+
+		try {
+			const snapshot = view_data(JSON.stringify(record.data));
+
+			return 'error' in snapshot
+				? { ...record, error: snapshot.error }
+				: { ...record, data: snapshot.kept };
+		} catch {
+			return { ...record, error: 'View data must be JSON.' };
+		}
+	}
+
+	const view = $derived(
+		'record' in props
+			? extension_record(props.record)
+			: parts?.view(props.index),
+	);
+
+	const data = $derived(
+		view &&
+			('record' in props ? view.data : $state.snapshot(view.data)),
+	);
+
+	const template = $derived(
+		view && !view.error ? view.template : undefined,
+	);
 
 	const loading = $derived(
-		view && !view.error ? load_view(view.template) : undefined,
+		template !== undefined ? load_view(template) : undefined,
 	);
 
 	const one_line = (error: unknown) =>

@@ -173,7 +173,7 @@ export type ViewNode = {
 			tone?: Tone;
 			bold?: boolean;
 	  }
-	| { type: 'markdown'; content: string }
+	| ExtensionReplyPart
 	| {
 			type: 'code';
 			content: string;

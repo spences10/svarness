@@ -743,6 +743,8 @@ cancel a queued or open view.
   editor with Shift+Enter for newlines. Its optional `title` and
   `tone` label and colour the border. The editor never sends text to
   the model.
+- Use a [view node](#rich-replies) to display a restricted template
+  with JSON data or replay a generated view.
 - Use a [section](#expandable-sections) to group controls under a
   header that opens and closes.
 - Tab and Shift+Tab move between section headers, buttons, inputs,
@@ -760,6 +762,53 @@ cancel a queued or open view.
 [Counter](extension-examples.md#interactive-view) ·
 [Multiline notes](extension-examples.md#multiline-notes) ·
 [Renderer](../apps/terminal/src/extensions/view.svelte)
+
+### Rich replies
+
+A `view` node takes a `name`, a [restricted template](views.md) and
+JSON `data`. The terminal uses the
+[chat renderer](../apps/terminal/src/directives/view/host.svelte). It
+never runs the original data-gathering script. An invalid template or
+oversized snapshot shows a warning in place of that view.
+
+```ts
+await ctx.ui.view?.({
+	title: 'Palette',
+	render: () => ({
+		type: 'view',
+		name: 'Sunset',
+		template:
+			'<Text><Span fg={data.sky} bg={data.lake}>▀▀▀▀</Span></Text>',
+		data: { sky: '#ff973e', lake: '#014ab8' },
+	}),
+});
+```
+
+For assistant replies containing generated views, `parts` holds
+Markdown and view nodes in display order. Read it on `child.report`,
+entries in `child.transcript`, or messages from
+`session.history({ structured: true })`. These are
+[masked copies](../packages/app/src/extensions/reply.ts) without
+scripts, hidden thinking or tool inputs. The data can include fields
+the template doesn't display. Use `text` as a fallback rather than
+rendering both.
+
+```ts
+const reply = ctx.session
+	?.history({ structured: true })
+	.findLast((message) => message.role === 'assistant');
+if (reply) {
+	await ctx.ui.view?.({
+		title: 'Last reply',
+		render: () => ({
+			type: 'scroll',
+			children: reply.parts ?? [
+				{ type: 'markdown', content: reply.text },
+			],
+		}),
+	});
+}
+```
 
 ### Expandable sections
 
@@ -850,7 +899,8 @@ for `undefined` and get a new handle when the session changes.
 ID, name and workspace. Use `title()` and `rename(title)` for its
 title. `model()` reads the current selection. `history()` returns a
 snapshot of masked user and assistant text, without attachments or
-hidden thinking.
+hidden thinking. Pass `{ structured: true }` for
+[rich replies](#rich-replies).
 
 `await ctx.session.models()` returns a read-only snapshot of models
 from [configured providers](../packages/model/src/access/index.ts).
