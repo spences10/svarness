@@ -108,12 +108,13 @@
 	{@const section = node}
 	<Box {...layout} overflow="hidden">
 		<ClickRow {theme} open={section.open} brief>
-			{#snippet header(_shown, _toggle, marker)}
+			{#snippet header(shown)}
 				<box onMouseDown={select} {@attach reveal}>
 					<Text
+						selectable={false}
 						fg={active ? theme.accent : theme.text}
 						bold={active}
-						content={(active ? '› ' : '  ') + marker + section.label}
+						content={(shown ? '  ⌄ ' : '  › ') + section.label}
 					/>
 				</box>
 			{/snippet}

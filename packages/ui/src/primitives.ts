@@ -66,6 +66,7 @@ export type TextProps = {
 	italic?: boolean;
 	pre?: boolean;
 	wrap?: boolean;
+	selectable?: boolean;
 	onclick?: () => void;
 	content?: string;
 	children?: Snippet;

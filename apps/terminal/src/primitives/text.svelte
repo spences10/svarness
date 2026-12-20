@@ -9,6 +9,7 @@
 		italic,
 		pre,
 		wrap,
+		selectable,
 		onclick,
 		content,
 		children,
@@ -21,7 +22,7 @@
 	flexShrink={0}
 	whiteSpace={pre ? 'pre' : 'normal'}
 	wrapMode={wrap ? 'word' : undefined}
-	selectable={onclick ? false : undefined}
+	selectable={onclick ? false : selectable}
 	onMouseDown={onclick
 		? (e) => {
 				if (e.button === MouseButton.LEFT) onclick();
