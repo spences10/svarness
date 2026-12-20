@@ -152,6 +152,32 @@ edits, outside writes, review-only sessions, secrets, destructive
 commands, timeouts and coding preferences, see
 [Extension examples](https://svarness.com/docs/extension-examples).
 
+### Editor types outside a project
+
+If your editor can't find `svarness` in a
+[personal extension](#load-an-extension-automatically), add a
+`tsconfig.json` beside the file. For a global npm install, run
+`npm root -g` and replace `/path/to/node_modules` below with its
+output.
+
+```json
+{
+	"compilerOptions": {
+		"module": "NodeNext",
+		"paths": {
+			"svarness": [
+				"/path/to/node_modules/svarness/dist/extension.d.ts"
+			]
+		}
+	}
+}
+```
+
+Go to Definition on `HarnessApi` in the example above to check the
+mapping. It points TypeScript at the
+[CLI declarations](../apps/terminal/package.json) without changing how
+Node loads the extension.
+
 ## Publish an npm extension
 
 Ship JavaScript. For TypeScript, use `import type` from `svarness` as
