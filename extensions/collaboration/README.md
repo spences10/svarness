@@ -36,15 +36,21 @@ Select a room on the left for the full conversation. Use _New room_
 or _Invite_ to add a room or share its history with a live session or
 agent. Neither action sends a message.
 
-- In a room, Enter posts a quiet update. Start with `@name ` to notify
-  one member or `@all ` for everyone. Tab completes a leading alias.
-  Mentions later in the text are plain text.
+- The workspace shows posts in time order and follows new messages
+  until you scroll up. Return to the bottom to resume following.
+- Enter posts quietly. Shift+Enter adds a line. Start with `@name`
+  to notify one member or `@all` for everyone. Use ↑/↓ and Tab or click
+  a suggestion. Mentions later in the text are plain text.
+- Select a sidebar heading to collapse it. Counts beside rooms and
+  direct messages show incoming posts since you last opened that
+  conversation. They are separate from delivery receipts.
 - Under _Members_, select someone to see their shared posts. Sending
   from this filter notifies that member and stays visible to the room.
   Select a post header to read the thread and reply to its author.
   Select the online and task summary to see the room overview.
 - Under _Direct messages_, choose a live session or local agent to
-  send privately. Check the destination above the input. Only messages
+  send privately. Select _Details_ for the full ID and workspace.
+  Check the composer title before sending. Only messages
   sent through this view appear in its private history, not model
   replies, the agent mailbox or the [@ picker](https://github.com/spences10/svarness/blob/main/docs/mentions.md#message-a-session-or-agent).
   The [store](src/store.ts) saves masked text by sender and recipient

@@ -13,6 +13,7 @@ import type {
 	RoomMember,
 	RoomParticipant,
 	RoomRecord,
+	Unread,
 } from './types.ts';
 import { workspace_layout } from './workspace-layout.ts';
 
@@ -36,6 +37,10 @@ export class Workspace {
 	page: Page = { kind: 'channel' };
 	thread?: string;
 	navigation = false;
+	readonly collapsed = new Set<string>();
+	unread: Unread = new Map();
+	mention = 0;
+	show_identity = false;
 	notice = '';
 	view!: ViewContext;
 
@@ -74,11 +79,20 @@ export class Workspace {
 	}
 
 	get timeline_id() {
+		if (this.page.kind === 'channel')
+			return (
+				'channel:' + this.room?.id + ':' + (this.member?.id ?? '')
+			);
 		return 'timeline:' + this.page.kind + ':' + this.draft_id;
+	}
+
+	get narrow() {
+		return this.view.width < 68;
 	}
 
 	get suggestions() {
 		if (
+			this.mention < 0 ||
 			this.page.kind !== 'channel' ||
 			this.member ||
 			this.thread ||
@@ -95,10 +109,42 @@ export class Workspace {
 		].filter((alias) => alias.startsWith(draft.slice(1)));
 	}
 
+	edit(id: string, value: string) {
+		this.drafts.set(id, value);
+		this.notice = '';
+		this.mention = 0;
+	}
+
+	complete(alias: string) {
+		this.edit(this.draft_id, '@' + alias + ' ');
+		this.view.focus(this.input_id);
+	}
+
+	mark_read() {
+		if (this.narrow && this.navigation) return;
+		const key =
+			this.page.kind === 'direct'
+				? 'direct:' + this.page.peer.id
+				: this.page.kind === 'channel' && this.room && !this.member
+					? 'room:' + this.room.id
+					: undefined;
+		if (!key) return;
+		const pending = this.unread.get(key);
+		if (!pending) return;
+		this.host.store.mark_read(this.self, key, pending.total);
+		this.unread.delete(key);
+	}
+
 	browse() {
 		this.navigation = true;
 		const target = this.room ?? this.rooms[0];
-		this.view.focus(target ? 'room:' + target.id : 'new');
+		this.view.focus(
+			this.collapsed.has('rooms')
+				? 'section:rooms'
+				: target
+					? 'room:' + target.id
+					: 'new',
+		);
 	}
 
 	focus_page() {
@@ -125,6 +171,7 @@ export class Workspace {
 		if (this.host.self().id !== this.self) return this.view.close();
 		const { rooms, current } = this.host.store.selection(this.self);
 		const changed = current?.id !== this.room?.id;
+		this.unread = this.host.store.unread(this.self);
 		this.rooms = rooms;
 		this.room = current;
 		this.channel =
@@ -146,11 +193,14 @@ export class Workspace {
 		}
 
 		if (this.thread && !this.entry) this.thread = undefined;
+		this.mark_read();
 	}
 
 	go(page: Page, thread?: string) {
 		this.navigation = false;
 		this.page = page;
+		this.mention = 0;
+		this.show_identity = false;
 		this.thread = thread;
 		this.notice = '';
 
@@ -159,12 +209,14 @@ export class Workspace {
 				this.self,
 				page.peer.id,
 			);
+		this.mark_read();
 		this.focus_page();
 	}
 
 	back() {
 		if (this.navigation) {
 			this.navigation = false;
+			this.mark_read();
 			this.focus_page();
 		} else if (this.thread) this.go(this.page);
 		else if (this.page.kind !== 'channel' || this.member)
@@ -177,8 +229,8 @@ export class Workspace {
 	select(id: string) {
 		try {
 			this.host.store.select(this.self, id);
-			this.go({ kind: 'channel' });
 			this.read();
+			this.go({ kind: 'channel' });
 		} catch (error) {
 			this.notice = error_text(error);
 		}
@@ -307,6 +359,7 @@ export function room_workspace(
 
 	return {
 		title: 'Collaboration',
+		frame: false,
 		mount(view) {
 			state.view = view;
 
@@ -324,22 +377,29 @@ export function room_workspace(
 			return stop;
 		},
 		on_key(key, view) {
-			if (key.kind !== 'press') return;
-
-			if (key.name === 'escape') return state.back();
-
-			if (
-				key.name === 'tab' &&
-				!key.shift &&
-				view.focused === state.input_id
-			) {
-				const [alias] = state.suggestions;
-
-				if (!alias) return;
-				state.drafts.set(state.draft_id, '@' + alias + ' ');
-
-				return true;
+			if (key.kind === 'release') return;
+			const suggestions = state.suggestions;
+			if (view.focused === state.input_id && suggestions.length) {
+				if (key.name === 'up' || key.name === 'down') {
+					const count = suggestions.length;
+					state.mention =
+						(state.mention + count + (key.name === 'up' ? -1 : 1)) %
+						count;
+					return true;
+				}
+				if (key.name === 'escape') {
+					state.mention = -1;
+					return true;
+				}
+				if (key.name === 'tab' && !key.shift) {
+					state.complete(
+						suggestions[state.mention] ?? suggestions[0],
+					);
+					return true;
+				}
 			}
+			if (key.kind !== 'press') return;
+			if (key.name === 'escape') return state.back();
 
 			if (key.ctrl && key.name === 'g') {
 				if (state.navigation) state.back();

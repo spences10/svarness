@@ -133,7 +133,10 @@ export function channel_snapshot(
 	);
 
 	// Share one expansion per thread, even when its posts are interleaved.
-	const details = new Map<string, string>();
+	const details = new Map<
+		string,
+		{ detail: string; thread: RoomPost[] }
+	>();
 
 	for (const thread of threads(posts)) {
 		const linked = new Set<TaskActivity>();
@@ -153,10 +156,11 @@ export function channel_snapshot(
 			...history,
 		].join('\n\n');
 
-		for (const post of thread) details.set(post.id, detail);
+		const shared = { detail, thread };
+		for (const post of thread) details.set(post.id, shared);
 	}
 
-	const entries = posts.toReversed().map((post) => {
+	const entries = posts.map((post) => {
 		const activity = tasks.get(post.metadata?.item ?? post.id);
 		const results = outcomes.get(post.id) ?? [];
 
@@ -165,7 +169,7 @@ export function channel_snapshot(
 			results,
 			activity,
 			open: open.has(post),
-			detail: details.get(post.id)!,
+			...details.get(post.id)!,
 		};
 	});
 
@@ -190,8 +194,9 @@ export function room_feed(
 		(current) => {
 			const snapshot = channel_snapshot(store, current);
 
-			const rows = snapshot.entries.map(
-				({ post, results, activity, open, detail }) => ({
+			const rows = snapshot.entries
+				.toReversed()
+				.map(({ post, results, activity, open, detail }) => ({
 					id: post.id,
 					label: channel_label(
 						current,
@@ -201,8 +206,7 @@ export function room_feed(
 						activity,
 					),
 					detail,
-				}),
-			);
+				}));
 
 			if (presence) rows.unshift(snapshot.overview(presence));
 

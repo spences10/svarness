@@ -36,7 +36,11 @@ export type DirectMessage = {
 	text: string;
 };
 
+export type Unread = Map<string, { total: number; count: number }>;
+
 export type RoomStore = ExtensionChannels<PlanChange> & {
+	unread(self: string): Unread;
+	mark_read(self: string, destination: string, total: number): void;
 	direct_history(self: string, peer: string): DirectMessage[];
 	save_direct(sender: string, recipient: string, text: string): void;
 };

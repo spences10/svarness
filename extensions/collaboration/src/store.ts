@@ -11,6 +11,12 @@ import type {
 } from './types.ts';
 
 const schema = `
+	CREATE TABLE IF NOT EXISTS read_marks (
+		session TEXT NOT NULL,
+		destination TEXT NOT NULL,
+		total INTEGER NOT NULL,
+		PRIMARY KEY(session, destination)
+	);
 	CREATE TABLE IF NOT EXISTS direct_messages (
 		sender TEXT NOT NULL,
 		recipient TEXT NOT NULL,
@@ -157,6 +163,31 @@ export function open_store(
 		return {
 			...open_posts(sql, mask, connect),
 			close: () => db[Symbol.dispose](),
+			unread(self) {
+				// Both histories are append-only. Count incoming rows, not delivery receipts.
+				const rows = sql.all`WITH incoming(destination, total) AS (
+					SELECT 'room:' || p.room, count(*) FROM room_posts p
+					JOIN room_members m ON p.room = m.room AND m.id = ${self}
+					WHERE p.sender != ${self} GROUP BY p.room
+					UNION ALL
+					SELECT 'direct:' || sender, count(*) FROM direct_messages
+					WHERE recipient = ${self} GROUP BY sender
+				)
+				SELECT i.destination, i.total, i.total - coalesce(m.total, 0) AS unread
+				FROM incoming i LEFT JOIN read_marks m ON m.session = ${self} AND m.destination = i.destination
+				WHERE i.total > coalesce(m.total, 0)`;
+				return new Map(
+					rows.map((row) => [
+						String(row.destination),
+						{ total: Number(row.total), count: Number(row.unread) },
+					]),
+				);
+			},
+			mark_read(self, destination, total) {
+				void sql.run`INSERT INTO read_marks VALUES (${self}, ${destination}, ${total})
+					ON CONFLICT(session, destination) DO UPDATE SET total = excluded.total
+					WHERE excluded.total > read_marks.total`;
+			},
 			save_direct(sender, recipient, text) {
 				void sql.run`INSERT INTO direct_messages (sender, recipient, text, time) VALUES (${sender}, ${recipient}, ${mask(text)}, ${Date.now()})`;
 			},
@@ -164,7 +195,7 @@ export function open_store(
 				// SAFETY: the projection matches the three non-null columns in direct_messages.
 				return sql.all`SELECT sender, time, text FROM direct_messages
 					WHERE (sender = ${self} AND recipient = ${peer})
-					OR (sender = ${peer} AND recipient = ${self}) ORDER BY rowid DESC` as DirectMessage[];
+					OR (sender = ${peer} AND recipient = ${self}) ORDER BY rowid` as DirectMessage[];
 			},
 			revision() {
 				if (

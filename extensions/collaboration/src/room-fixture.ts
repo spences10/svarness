@@ -53,6 +53,8 @@ export function room_fixture() {
 	};
 	const store: RoomStore = {
 		list,
+		unread: () => new Map(),
+		mark_read: vi.fn(),
 		direct_history: () => [],
 		save_direct: vi.fn(),
 		selection: (id) => ({ rooms: list(id), current: other }),

@@ -98,6 +98,7 @@ async function workspace(width = 100) {
 		other,
 		update,
 		view,
+		nodes,
 		click,
 		field,
 		content,
@@ -136,7 +137,7 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 	expect(content()).toContain('Ready?');
 	expect(content()).not.toContain('check the release');
 	await click('thread:' + post.id);
-	expect(content()).toContain('Shared · reply to @peer');
+	expect(field().title).toBe('Shared · reply to @peer');
 	await send('Yes');
 	expect(first.history(room.id).at(-1)).toMatchObject({
 		reply_to: post.id,
@@ -231,6 +232,94 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 		first.selection(lead.id).current?.members.map((m) => m.id),
 	).toEqual([lead.id, agent.id]);
 	expect(host.deliver).not.toHaveBeenCalled();
+});
+
+test('mentions, inline replies and selection keep messages in chronological order', async () => {
+	const {
+		room,
+		first,
+		peer,
+		field,
+		click,
+		key,
+		update,
+		content,
+		nodes,
+	} = await workspace();
+	const initial = first.post(
+		room.id,
+		peer.id,
+		'all',
+		'Initial question?',
+		[],
+	);
+	first.post(room.id, peer.id, 'all', 'Follow-up', [], {
+		reply_to: initial.id,
+	});
+	update();
+	expect(field().multiline).toBe(true);
+	expect(nodes()).toContainEqual(
+		expect.objectContaining({
+			id: 'room:' + room.id,
+			selected: true,
+		}),
+	);
+	await field().on_input!('@');
+	key('down');
+	key('tab');
+	expect(field().value).toBe('@peer ');
+	await click('thread:' + initial.id);
+	expect(field().title).toContain('reply to @peer');
+	expect(content()).toContain('1 reply');
+	key('escape');
+	expect(content().indexOf('Initial question?')).toBeLessThan(
+		content().indexOf('Follow-up'),
+	);
+	expect(field().value).toBe('@peer ');
+	await click('section:members');
+	expect(nodes().some((n) => n.id === 'member:' + peer.id)).toBe(
+		false,
+	);
+	await click('section:members');
+	expect(nodes().some((n) => n.id === 'member:' + peer.id)).toBe(
+		true,
+	);
+});
+
+test('badges count incoming posts and direct messages separately without consuming deliveries', async () => {
+	const {
+		open,
+		lead,
+		peer,
+		first,
+		other,
+		click,
+		update,
+		content,
+		nodes,
+	} = await workspace();
+	const second = open();
+	second.invite(other.id, peer);
+	second.post(other.id, peer.id, 'coordinator', 'Shared note', [
+		lead.id,
+	]);
+	second.save_direct(peer.id, lead.id, 'Private note');
+	update();
+	const badge = (id: string) => nodes().find((n) => n.id === id);
+	expect(badge('room:' + other.id)).toMatchObject({
+		label: expect.stringContaining('(1)'),
+	});
+	expect(badge('direct:' + peer.id)).toMatchObject({
+		label: expect.stringContaining('(1)'),
+	});
+	await click('room:' + other.id);
+	expect(content()).toContain('Shared note');
+	expect(content()).not.toContain('Private note');
+	expect(first.unread(lead.id).size).toBe(1);
+	await click('direct:' + peer.id);
+	expect(content()).toContain('Private note');
+	expect(first.unread(lead.id).size).toBe(0);
+	expect(first.pending(lead.id)).toHaveLength(1);
 });
 
 test('a pending send cannot double-submit or clear a newer draft', async () => {
