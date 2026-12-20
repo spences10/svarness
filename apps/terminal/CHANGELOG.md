@@ -1,5 +1,63 @@
 # svarness
 
+## 0.18.0
+
+### Minor Changes
+
+- 3521c0b: Extension commands can return themed reports with grouped
+  rows, expandable sections and command hints.
+- d9da199: Extensions can run child conversations, supply workspaces
+  and share services. Update extensions using the removed
+  feature-specific APIs.
+- e7e27ab: Extensions can use `api.helpers.process_env()` to prepare a
+  child process environment from an inherited, workspace or empty
+  base, then remove variables and apply overrides.
+- 1d2fad1: Extension views can hide the frame, highlight selected
+  buttons, follow new entries and accept multiline drafts.
+- db30faa: Extension views can group controls in expandable sections
+  that animate unless Reduce motion is on.
+- af7c083: Extensions can open full-screen interactive views with
+  `ctx.ui.view()`. Compose layouts, scrollable content, Markdown,
+  code, buttons and inputs using the public API without importing a
+  terminal renderer.
+- fd734ce: Keep personal skills specific to svarness in
+  `~/.config/svarness/skills/`. `/skills` distinguishes them from
+  skills shared across harnesses.
+- 227079e: Extensions can display full-colour views from saved
+  templates and JSON without rerunning the original scripts.
+- 849168c: Extension views can reuse the composer with their own
+  history, completions, file suggestions, image attachments and
+  keyboard shortcuts.
+- b8364d7: Extensions can read ordered Markdown and generated views
+  from session history and child replies.
+- 676e27f: Extension views can open prompts over a draft, set a
+  temporary tab title and draw individual borders. Idle views no
+  longer keep the tab spinner running.
+
+### Patch Changes
+
+- 0a6d810: Scan slash command results with aligned counts, grouped
+  tools and skills, and expandable context files.
+- d07f4c0: The extension guide explains editor setup, version
+  compatibility, upgrades and rollback for independently installed
+  extensions.
+- 32e88ab: Speed up the dashboard’s Sessions report and its project
+  filter.
+- 10f4d73: Dragging to copy now avoids duplicate clipboard writes that
+  could stop keyboard paste in Ghostty.
+- cc95137: Keep repository inspection, demo setup, evals and pull
+  requests in the intended checkout when Git variables are inherited.
+- 150e114: Live terminal sessions open /login or /model when
+  credentials or a model are missing. Press Esc to skip setup.
+- c17c939: Click file references such as `AGENTS.md:89` in replies to
+  open the source preview with the cited line highlighted.
+- 50fbb28: F2 groups related settings and places each extension’s
+  controls beside its switch.
+- ce34f7e: F2 shows section descriptions and animated inline help with
+  highlighted commands, environment variables and paths.
+- 5337fcb: Keep the terminal open when an agent disconnects before
+  receiving a reply.
+
 ## 0.17.0
 
 ### Minor Changes

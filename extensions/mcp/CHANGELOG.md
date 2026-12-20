@@ -1,5 +1,12 @@
 # @svarness/mcp
 
+## 0.1.2
+
+### Patch Changes
+
+- fc94101: Show command results as themed reports. Update the CLI to svarness
+  0.18.0 or later first.
+
 ## 0.1.1
 
 ### Patch Changes

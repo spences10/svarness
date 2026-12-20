@@ -1,5 +1,39 @@
 # @svarness/collaboration
 
+## 0.3.0
+
+### Minor Changes
+
+- 81fafd2: Use `/room` to switch rooms, follow threads, reply and send private
+  messages in a full-screen workspace.
+- b2bac23: Update Agents, Collaboration, Sandbox and Workflows together with
+  svarness 0.18.0 for the new extension API.
+- 2b583d3: Invited agents reply under their own names in room threads. Their
+  workers stay private unless invited.
+- 5375574: Follow grouped messages, quoted replies and shared plan updates in the
+  redesigned room conversation.
+- e19a9f5: Follow conversations in time order with inline threads, unread counts,
+  mention suggestions and a multiline composer.
+- b56a778: Create a room or search for sessions and agents to invite without
+  losing your draft.
+- 25c8b4f: Complete member names and file paths in rooms, and recall messages
+  separately for each destination.
+- 22c6be1: See full-colour views in room replies and open them full screen
+  without losing your draft.
+- 7a14243: Use `/room share` to post a saved view without sharing the surrounding
+  conversation.
+- e2f596b: Room members can read shared conversations and reply threads with
+  `room_history` without marking messages read.
+- b377ea5: Addressed room messages show the room and sender alias. Models can
+  reply in the shared thread with `room_reply`.
+
+### Patch Changes
+
+- fc94101: Show command results as themed reports. Update the CLI to svarness
+  0.18.0 or later first.
+- 1c7ed3a: Pick a room member after typing a message without losing your draft or
+  changing an existing recipient.
+
 ## 0.2.0
 
 ### Minor Changes

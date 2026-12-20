@@ -1,5 +1,12 @@
 # @svarness/talk
 
+## 0.2.1
+
+### Patch Changes
+
+- fc94101: Show command results as themed reports. Update the CLI to svarness
+  0.18.0 or later first.
+
 ## 0.2.0
 
 ### Minor Changes

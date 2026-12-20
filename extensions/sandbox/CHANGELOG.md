@@ -1,5 +1,19 @@
 # @svarness/sandbox
 
+## 0.3.0
+
+### Minor Changes
+
+- b2bac23: Update Agents, Collaboration, Sandbox and Workflows together with
+  svarness 0.18.0 for the new extension API.
+
+### Patch Changes
+
+- fc94101: Show command results as themed reports. Update the CLI to svarness
+  0.18.0 or later first.
+- 8a41a83: Keep sandbox transfers in the intended checkout even inside a Git
+  hook. Update the CLI to svarness 0.18.0 or later first.
+
 ## 0.2.0
 
 ### Minor Changes

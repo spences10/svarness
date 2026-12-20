@@ -1,5 +1,18 @@
 # @svarness/agents
 
+## 0.3.0
+
+### Minor Changes
+
+- b4fa643: Extensions that request an agent reply can receive generated views
+  alongside the text fallback.
+- 6d7cc80: Extensions can address individual agents and receive their answers
+  separately from private team messages.
+- b2bac23: Update Agents, Collaboration, Sandbox and Workflows together with
+  svarness 0.18.0 for the new extension API.
+- b377ea5: Addressed room messages show the room and sender alias. Models can
+  reply in the shared thread with `room_reply`.
+
 ## 0.2.0
 
 ### Minor Changes
