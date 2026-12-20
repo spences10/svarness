@@ -14,12 +14,14 @@ export type RoomParticipant = SessionPeer & {
 
 export type RoomMember = Omit<RoomParticipant, 'status'> & {
 	alias: string;
+	responsibility?: string;
 };
 
 export type RoomRecord = {
 	id: string;
 	name: string;
 	coordinator: string;
+	listening?: boolean;
 	members: RoomMember[];
 };
 
@@ -49,7 +51,14 @@ export type PostOptions = Pick<
 	'reply_to' | 'role' | 'parts'
 >;
 
-export type RoomStore = {
+export type ListeningStore = {
+	listen(room: string, enabled: boolean): void;
+	responsibility(room: string, member: string, text: string): void;
+	waiting(member: string): string[];
+	take_listener(member: string, post: string): boolean;
+};
+
+export type RoomStore = ListeningStore & {
 	unread(self: string): Unread;
 	mark_read(self: string, destination: string, total: number): void;
 	direct_history(self: string, peer: string): DirectMessage[];
@@ -76,6 +85,7 @@ export type RoomStore = {
 		options?: PostOptions & {
 			online?: ReadonlySet<string>;
 			update?: PlanEdit;
+			read_along?: boolean;
 		},
 	): RoomPost;
 	history(
