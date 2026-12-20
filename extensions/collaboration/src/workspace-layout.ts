@@ -284,7 +284,7 @@ function header(
 			? 'Private · ' + peer_name(state, page.peer)
 			: !room
 				? 'Choose a room'
-				: '#' + room.name;
+				: '#' + room.name + (room.listening ? ' · listening' : '');
 	const result: ViewNode[] = [];
 	if (page.kind !== 'channel' || member) {
 		const page_title = member
@@ -334,6 +334,7 @@ function header(
 			member && '@' + member.alias,
 			participant.name,
 			participant.kind,
+			member?.responsibility,
 			participant.id,
 			participant.workspace,
 		]

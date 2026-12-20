@@ -23,6 +23,9 @@ const room_invite_parameters = {
 	properties: {
 		room: room_parameter,
 		member: field('Full candidate ID from room_invite.'),
+		responsibility: text_field(
+			'Optional shared area of work for this member, used when reading along.',
+		),
 		alias: text_field(
 			'Optional room alias. Conflicts get a number suffix.',
 		),
@@ -96,6 +99,8 @@ export const recruitment_definitions: RoomToolDefinition[] = [
 				throw new Error(
 					'Use a live candidate ID. List room_invite again.',
 				);
+			if (args.responsibility)
+				member.responsibility = args.responsibility.trim();
 			host.store.invite(room.id, member);
 			return {
 				room: room.id,

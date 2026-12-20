@@ -129,8 +129,16 @@ test('only an invited child can read or reply; its research worker needs its own
 		room: room.id,
 		member: worker.id,
 		alias: 'research',
+		responsibility: 'Check API compatibility',
 	});
 	expect(JSON.parse(invite.text).member).toBe(worker.id);
+	const roster = await run(worker.id, 'room_plan', { room: room.id });
+	expect(JSON.parse(roster.text).members).toContainEqual(
+		expect.objectContaining({
+			id: worker.id,
+			responsibility: 'Check API compatibility',
+		}),
+	);
 	const question = await run(agent.id, 'room_reply', {
 		post: post.id,
 		text: 'Check this',

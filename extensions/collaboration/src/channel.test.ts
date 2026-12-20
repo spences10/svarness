@@ -56,6 +56,31 @@ test('the room command and a named room open the workspace, list and history kee
 	]);
 });
 
+test('room listening and responsibility commands act on the selected room and cancel on a switch', async () => {
+	const { command, panel, room, store } = channel_fixture();
+	await command('listen on');
+	expect(store.listen).toHaveBeenCalledWith(room.id, true);
+	await command('responsibility @api Maintain the client SDK');
+	expect(store.responsibility).toHaveBeenCalledWith(
+		room.id,
+		'api',
+		'Maintain the client SDK',
+	);
+	panel.mockResolvedValueOnce('api').mockResolvedValueOnce('');
+	await command('responsibility');
+	expect(store.responsibility).toHaveBeenLastCalledWith(
+		room.id,
+		'api',
+		'',
+	);
+	panel.mockImplementationOnce(async () => {
+		store.active = () => 'other';
+		return 'off';
+	});
+	expect(await command('listen')).toContain('Room changed');
+	expect(store.listen).toHaveBeenCalledOnce();
+});
+
 test('the member report identifies this session and reachable peers', async () => {
 	const { command } = channel_fixture();
 	expect(await command('members')).toMatchObject({

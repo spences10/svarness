@@ -7,6 +7,7 @@ import {
 	room_plan,
 } from './plan/index.ts';
 import { room_brief, share_answer } from './room/discussion.ts';
+import { receive_listeners } from './room/listening.ts';
 import { post_text, preview } from './room/view.ts';
 import type {
 	PlanChange,
@@ -328,7 +329,18 @@ async function publish_room(
 		alias,
 		body,
 		recipients.map((member) => member.id),
-		{ ...options, role, online, update: plan },
+		{
+			...options,
+			role,
+			online,
+			update: plan,
+			// Explicit notices to a human and routine progress stay quiet. A
+			// report can opt into work awareness by sharing affected paths.
+			read_along: plan
+				? plan.change.report !== 'progress' ||
+					!!plan.change.shared?.includes('files')
+				: recipients.some((m) => m.kind !== 'human'),
+		},
 	);
 
 	const results = await Promise.all(
@@ -351,7 +363,8 @@ export async function receive_pending(host: RoomHost) {
 
 	const local =
 		host.local_ids?.() ?? host.agents().map((agent) => agent.id);
-	for (const id of [host.self().id, ...local]) {
+	const members = [host.self().id, ...local];
+	for (const id of members) {
 		const pending = store.pending(id);
 
 		if (!pending.length) continue;
@@ -370,4 +383,5 @@ export async function receive_pending(host: RoomHost) {
 			await deliver_post(host, room, post, recipient, signal);
 		}
 	}
+	if (!signal.aborted) await receive_listeners(host, members);
 }

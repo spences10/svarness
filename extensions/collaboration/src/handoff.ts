@@ -35,6 +35,7 @@ export function connect_rooms(
 	// Copy only the transport the rooms need.
 	const host: RoomHost = {
 		store: local,
+		classify: messaging.classify,
 		coordinator,
 		everyone,
 		self: messaging.self,

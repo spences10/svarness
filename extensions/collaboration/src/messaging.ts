@@ -34,7 +34,11 @@ export function room_messaging(
 	const owner = session?.id();
 	if (!agents || !session || !owner) return;
 
+	// Hosts predating classification still support full listening turns.
+	const classifier = session as typeof session &
+		Pick<RoomMessaging, 'classify'>;
 	return {
+		classify: classifier.classify?.bind(session),
 		handoff: (destination) =>
 			session.legacy('collaboration', destination) as RoomSnapshot,
 		redact: (text) => session.redact(text),

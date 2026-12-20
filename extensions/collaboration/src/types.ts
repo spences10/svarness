@@ -1,4 +1,5 @@
 import type {
+	ExtensionJsonObject,
 	ExtensionReplyPart,
 	MailOutcome,
 	SessionPeer,
@@ -113,7 +114,24 @@ export type RoomSnapshot = {
 	deliveries: (ChannelOutcome & { post: string })[];
 };
 
+// Narrow slice of the optional host classifier used by this extension.
+export type ListenClassifier = (input: {
+	state: ExtensionJsonObject;
+	questions: Record<
+		string,
+		{
+			type: 'bool';
+			instructions: string;
+			criteria: { true: string; false: string };
+		}
+	>;
+	signal: AbortSignal;
+}) => Promise<
+	Record<string, { type: string; probability?: number }> | undefined
+>;
+
 export type RoomMessaging = {
+	classify?: ListenClassifier;
 	/** Retire legacy writers and return their history. Retry with the same durable destination ID. */
 	handoff(destination: string): RoomSnapshot;
 	/** Mask message text with the host's current log redactor before saving it. */

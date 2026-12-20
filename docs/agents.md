@@ -40,19 +40,26 @@ Regular prompts still go to your own conversation.
   [Collaboration workspace](https://github.com/spences10/svarness/tree/main/extensions/collaboration#workspace).
   Select a room for the whole conversation, a member for their shared
   posts, or a direct message recipient for private delivery. In a
-  room, Enter posts quietly unless you address someone. Shift+Enter
-  adds a line. Ctrl+G goes to rooms; Esc goes back. Without a
-  full-screen view, the live feed or manager opens instead.
+  room, Enter notifies the coordinator unless you address someone
+  else. The coordinator can involve teammates. Use `/room post` in
+  chat for a quiet update. Shift+Enter adds a line. Ctrl+G goes to
+  rooms; Esc goes back. Without a full-screen view, the live feed or
+  manager opens instead.
 - `/room release` opens or creates a room called release. If names
   match, choose by ID. Use `/room list` for the room manager.
 - `/room invite` lists live agents and sessions. Add an alias after
   `invite` to choose a shorter mention. The picker shows short IDs;
   delivery uses the complete saved session ID. An invite adds the room
   to the recipient's list without starting a turn.
+- `/room listen on` lets unaddressed teammates
+  [read along](https://github.com/spences10/svarness/tree/main/extensions/collaboration#let-teammates-read-along)
+  and flag impacts on their work. This can start paid turns. Use
+  `/room responsibility` to describe each member’s work and
+  `/room listen off` to stop listening.
 - `/room members` shows the roster. `@coordinator` addresses the
   session that created the room, not necessarily yours. `@all`
-  includes every listed member. Use the [@ picker](mentions.md) to
-  send directly without a room.
+  notifies the other members. Use the [@ picker](mentions.md) to send
+  directly without a room.
 - `/room history` follows shared threads live, newest activity first.
   Enter expands a thread with delivery states. Esc goes back. A post
   ending in `?` shows as open until it has a linked reply. Reading
@@ -60,8 +67,9 @@ Regular prompts still go to your own conversation.
   replies to its author. Private turns and direct messages stay out.
 - With updated Agents and Collaboration in both sessions, a live room
   message identifies its author and room. The receiving model can use
-  `room_reply` to post a shared reply without waking the author.
-  `session_send` replies privately, even with a room selected.
+  `room_reply` to post in the thread. Answers to a teammate’s directed
+  requests return to that teammate automatically. `session_send`
+  replies privately, even with a room selected.
 - `/room leave` deselects the room but keeps membership.
   `/room remove @name` removes that participant and pending
   deliveries. Deleting a room deletes its shared history for everyone,

@@ -236,6 +236,68 @@ export async function manage_rooms(
 
 	if (!current) return 'Open a room with /room first.';
 
+	if (action === 'listen') {
+		const mode =
+			rest ||
+			(await ui.panel({
+				kind: 'pick',
+				title:
+					'Listening · ' +
+					current.name +
+					(current.listening ? ' · on' : ' · off'),
+				text: 'Other members can read along and contribute. Listening can start paid model turns.',
+				options: [
+					{ id: 'on', label: 'On · read along' },
+					{ id: 'off', label: 'Off · addressed turns only' },
+				],
+			}));
+		if (!mode || signal.aborted) return;
+		if (mode !== 'on' && mode !== 'off')
+			return 'Use /room listen on or /room listen off.';
+		if (store.active(self.id) !== current.id)
+			return 'Room changed. Open the room and try again.';
+		store.listen(current.id, mode === 'on');
+		return 'Listening ' + mode + ' in #' + current.name;
+	}
+
+	if (action === 'responsibility') {
+		const members = current.members.filter((m) => m.kind !== 'human');
+		const [alias, ...words] = rest.split(/\s+/);
+		const id = alias
+			? members.find((m) => m.alias === alias.replace(/^@/, ''))?.id
+			: await ui.panel({
+					kind: 'pick',
+					title: 'Member responsibility · ' + current.name,
+					options: members.map((m) => ({
+						id: m.id,
+						label: '@' + m.alias,
+						description: m.responsibility,
+					})),
+				});
+		if (signal.aborted || (!alias && !id)) return;
+		const member = members.find((m) => m.id === id);
+		if (!member)
+			return 'Choose a session or agent from /room members.';
+		const value = words.length
+			? words.join(' ')
+			: await ui.panel({
+					kind: 'input',
+					title: 'Shared responsibility · @' + member.alias,
+					value: member.responsibility,
+					allow_empty: true,
+					placeholder: 'Blank clears the responsibility',
+				});
+		if (value === undefined || signal.aborted) return;
+		if (store.active(self.id) !== current.id)
+			return 'Room changed. Open the room and try again.';
+		store.responsibility(current.id, member.id, value.trim());
+		return (
+			(value.trim() ? 'Set' : 'Cleared') +
+			' responsibility for @' +
+			member.alias
+		);
+	}
+
 	if (action.startsWith('@'))
 		return send_room(
 			host,
