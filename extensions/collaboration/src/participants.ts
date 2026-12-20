@@ -12,6 +12,16 @@ import type {
 	RoomRecord,
 } from './types.ts';
 
+export function create_room(host: RoomHost, name: string) {
+	const self = host.self();
+	host.retain(self);
+	return host.store.create(name, {
+		...self,
+		kind: 'session',
+		alias: host.coordinator,
+	});
+}
+
 function member_alias(
 	room: RoomRecord,
 	name: string,

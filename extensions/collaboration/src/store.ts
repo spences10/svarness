@@ -3,6 +3,7 @@ import type { SQLTagStore } from 'node:sqlite';
 import { init_posts, insert_post, open_posts } from './posts.ts';
 import { everyone, open_db, write } from './store-db.ts';
 import type {
+	DirectMessage,
 	RoomMember,
 	RoomRecord,
 	RoomSnapshot,
@@ -10,6 +11,13 @@ import type {
 } from './types.ts';
 
 const schema = `
+	CREATE TABLE IF NOT EXISTS direct_messages (
+		sender TEXT NOT NULL,
+		recipient TEXT NOT NULL,
+		text TEXT NOT NULL,
+		time INTEGER NOT NULL
+	);
+	CREATE INDEX IF NOT EXISTS direct_pair ON direct_messages(sender, recipient);
 	CREATE TABLE IF NOT EXISTS rooms (
 		id TEXT PRIMARY KEY,
 		name TEXT NOT NULL,
@@ -149,6 +157,15 @@ export function open_store(
 		return {
 			...open_posts(sql, mask, connect),
 			close: () => db[Symbol.dispose](),
+			save_direct(sender, recipient, text) {
+				void sql.run`INSERT INTO direct_messages (sender, recipient, text, time) VALUES (${sender}, ${recipient}, ${mask(text)}, ${Date.now()})`;
+			},
+			direct_history(self, peer) {
+				// SAFETY: the projection matches the three non-null columns in direct_messages.
+				return sql.all`SELECT sender, time, text FROM direct_messages
+					WHERE (sender = ${self} AND recipient = ${peer})
+					OR (sender = ${peer} AND recipient = ${self}) ORDER BY rowid DESC` as DirectMessage[];
+			},
 			revision() {
 				if (
 					sql.get`SELECT 1 FROM room_deliveries WHERE legacy_claim = 1 LIMIT 1`

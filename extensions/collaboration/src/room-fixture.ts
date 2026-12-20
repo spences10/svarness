@@ -53,6 +53,8 @@ export function room_fixture() {
 	};
 	const store: RoomStore = {
 		list,
+		direct_history: () => [],
+		save_direct: vi.fn(),
 		selection: (id) => ({ rooms: list(id), current: other }),
 		history: (id) => posts.filter((p) => p.room === id),
 		lookup: (_, id) => posts.find((p) => p.id === id),

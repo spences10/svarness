@@ -1,7 +1,11 @@
 import type { ExtensionContext } from 'svarness';
 import { post_update, room_channel } from './channel.ts';
 import { send_room } from './delivery.ts';
-import { directory, edit_members } from './participants.ts';
+import {
+	create_room,
+	directory,
+	edit_members,
+} from './participants.ts';
 import { plan_command } from './plan-editor.ts';
 import type { RoomWatch } from './room-feed.ts';
 import {
@@ -12,6 +16,7 @@ import {
 	room_roster,
 } from './room-view.ts';
 import type { RoomHost, RoomRecord } from './types.ts';
+import { room_workspace } from './workspace.ts';
 
 function room_request(input: string) {
 	const [action] = input.split(/\s+/, 1);
@@ -71,16 +76,6 @@ async function reply(
 			signal,
 			post.id,
 		);
-}
-
-export function create_room(host: RoomHost, name: string) {
-	const self = host.self();
-	host.retain(self);
-	return host.store.create(name, {
-		...self,
-		kind: 'session',
-		alias: host.coordinator,
-	});
 }
 
 async function select_room(
@@ -156,6 +151,11 @@ export async function manage_rooms(
 	const { rooms, current } = store.selection(self.id);
 	let { action, rest } = room_request(args.trim());
 
+	const open = () =>
+		ui.view?.(room_workspace(host, watch), host.lifetime());
+
+	if (!args.trim() && ui.view) return open();
+
 	if (!args.trim() && current) action = 'history';
 
 	const show = async (room: RoomRecord) =>
@@ -175,7 +175,7 @@ export async function manage_rooms(
 		if (selected) {
 			store.select(self.id, selected.id);
 
-			return show(selected);
+			return ui.view ? open() : show(selected);
 		}
 
 		({ action, rest } = room_request(picked));
@@ -197,7 +197,9 @@ export async function manage_rooms(
 	if (action === 'create') {
 		const selected = await select_room(host, rooms, rest, ctx);
 
-		return selected && show(selected);
+		if (!selected || signal.aborted) return;
+
+		return ui.view ? open() : show(selected);
 	}
 
 	if (!current) return 'Open a room with /room first.';

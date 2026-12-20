@@ -1,0 +1,253 @@
+import type { ViewContext, ViewNode } from 'svarness';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { room_fixture } from './room-fixture.ts';
+import { store_fixture } from './store-fixture.ts';
+import { room_workspace } from './workspace.ts';
+
+function flatten(node: ViewNode): ViewNode[] {
+	return 'children' in node ? node.children.flatMap(flatten) : [node];
+}
+
+async function workspace(width = 100) {
+	const db = store_fixture((text) =>
+		text.replaceAll('secret', '[masked]'),
+	);
+	const { first, room, lead, peer, agent } = db;
+	first.invite(room.id, peer);
+	const other = first.create('testing', lead);
+	first.select(lead.id, room.id);
+	const { host, life } = room_fixture();
+	host.self = () => lead;
+	host.store = first;
+	host.peers = async () => [peer];
+	host.agents = () => [agent];
+	let update!: () => void;
+
+	const spec = room_workspace(host, (listener) => {
+		update = () => listener(first.selection(lead.id).current);
+		update();
+
+		return () => {};
+	});
+
+	let focused: string | undefined;
+
+	const view: ViewContext = {
+		width,
+		height: 24,
+		signal: life.signal,
+		get focused() {
+			return focused;
+		},
+		focus: (id) => {
+			focused = id;
+		},
+		refresh: vi.fn(),
+		close: () => life.abort(),
+	};
+
+	const close = spec.mount!(view);
+	onTestFinished(() => {
+		life.abort();
+		close?.();
+	});
+	await new Promise((resolve) => setImmediate(resolve));
+	const nodes = () => flatten(spec.render(view));
+	const content = () =>
+		nodes()
+			.flatMap((n) =>
+				n.type === 'text'
+					? n.content
+					: n.type === 'button'
+						? n.label
+						: [],
+			)
+			.join('\n');
+
+	function click(id: string) {
+		const action = nodes().find((n) => n.id === id);
+
+		if (action?.type !== 'button')
+			throw new Error('No button: ' + id);
+
+		return action.on_press();
+	}
+
+	function field() {
+		const input = nodes().find((n) => n.type === 'input');
+
+		if (!input) throw new Error('No composer');
+
+		return input;
+	}
+
+	const key = (name: string, ctrl = false) =>
+		spec.on_key!(
+			{ kind: 'press', name, ctrl, shift: false, meta: false },
+			view,
+		);
+
+	async function send(text: string) {
+		await field().on_input!(text);
+		await field().on_submit!(text);
+	}
+
+	return {
+		...db,
+		host,
+		other,
+		update,
+		view,
+		click,
+		field,
+		content,
+		key,
+		send,
+	};
+}
+
+test('the live channel distinguishes quiet updates, addressed messages and threaded replies', async () => {
+	const {
+		room,
+		first,
+		peer,
+		open,
+		content,
+		send,
+		click,
+		key,
+		field,
+		update,
+		host,
+	} = await workspace();
+	const second = open();
+	const post = second.post(room.id, peer.id, 'all', 'Ready?', []);
+	update();
+	expect(content()).toContain('Open questions: 1');
+	await send('Ready for @peer');
+	expect(host.deliver).not.toHaveBeenCalled();
+	await field().on_input!('@pe');
+	key('tab');
+	expect(field().value).toBe('@peer ');
+	await send('@peer check the release');
+	expect(host.deliver).toHaveBeenCalledTimes(1);
+	expect(vi.mocked(host.deliver).mock.calls[0][0].id).toBe(peer.id);
+	await click('member:' + peer.id);
+	expect(content()).toContain('Ready?');
+	expect(content()).not.toContain('check the release');
+	await click('thread:' + post.id);
+	expect(content()).toContain('Shared · reply to @peer');
+	await send('Yes');
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		reply_to: post.id,
+		target: 'peer',
+		text: 'Yes',
+	});
+	key('escape');
+	key('escape');
+	expect(content()).toContain('Open questions: 0');
+	await send('@all shipping');
+	expect(
+		first
+			.outcomes(first.history(room.id).at(-1)!.id)
+			.map((o) => o.recipient),
+	).toEqual(room.members.map((m) => m.id).concat(peer.id));
+});
+
+test('a direct message is private to the pair, masked at rest and never shared or replayed', async () => {
+	const {
+		peer,
+		lead,
+		agent,
+		first,
+		room,
+		click,
+		send,
+		field,
+		content,
+		host,
+		open,
+		update,
+		key,
+	} = await workspace();
+	await field().on_input!('room draft');
+	await click('direct:' + peer.id);
+	expect(field().value).toBe('');
+	await send('@all secret');
+	expect(host.deliver).toHaveBeenCalledWith(
+		expect.objectContaining({ id: peer.id }),
+		'@all secret',
+		expect.any(AbortSignal),
+	);
+	const second = open();
+	expect(second.direct_history(peer.id, lead.id)[0].text).toBe(
+		'@all [masked]',
+	);
+	expect(second.direct_history(agent.id, lead.id)).toEqual([]);
+	second.save_direct(peer.id, lead.id, 'private response');
+	update();
+	expect(content()).toContain('private response');
+	key('escape');
+	expect(field().value).toBe('room draft');
+	expect(content()).not.toContain('private response');
+	expect(first.history(room.id)).toEqual([]);
+	expect(host.deliver).toHaveBeenCalledTimes(1);
+});
+
+test('narrow navigation keeps drafts separate, follows membership and can create and invite', async () => {
+	const {
+		first,
+		room,
+		other,
+		lead,
+		agent,
+		click,
+		key,
+		content,
+		field,
+		send,
+		update,
+		host,
+	} = await workspace(40);
+	const before = field();
+	await before.on_input!('first draft');
+	await click('browse');
+	await click('room:' + other.id);
+	await before.on_submit!('first draft');
+	expect(field().value).toBe('');
+	expect(first.history(other.id)).toEqual([]);
+	key('g', true);
+	await click('room:' + room.id);
+	expect(field().value).toBe('first draft');
+	first.delete(room.id);
+	update();
+	expect(content()).not.toContain(room.name);
+	await click('new');
+	await send('support');
+	key('g', true);
+	await click('invite');
+	await click('add:' + agent.id);
+	expect(
+		first.selection(lead.id).current?.members.map((m) => m.id),
+	).toEqual([lead.id, agent.id]);
+	expect(host.deliver).not.toHaveBeenCalled();
+});
+
+test('a pending send cannot double-submit or clear a newer draft', async () => {
+	const { host, peer, click, send, field, content } =
+		await workspace();
+	const pending = Promise.withResolvers<string>();
+	vi.mocked(host.deliver).mockReturnValueOnce(pending.promise);
+	await click('direct:' + peer.id);
+	const first = send('one');
+	await send('one');
+	await field().on_input!('two');
+	pending.resolve('sent');
+	await first;
+	expect(host.deliver).toHaveBeenCalledTimes(1);
+	expect(field().value).toBe('two');
+	vi.mocked(host.deliver).mockRejectedValueOnce(new Error('offline'));
+	await send('two');
+	expect(field().value).toBe('two');
+	expect(content()).toContain('offline');
+});
