@@ -236,7 +236,7 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 		first
 			.outcomes(first.history(room.id).at(-1)!.id)
 			.map((o) => o.recipient),
-	).toEqual(room.members.map((m) => m.id).concat(peer.id));
+	).toEqual([room.coordinator, peer.id]);
 });
 
 test('leading members take precedence and file references stay in the message', async () => {
@@ -568,7 +568,8 @@ test('short names complete to real aliases and grouped posts keep their own repl
 	expect(content()).toContain('@' + alias);
 	await send('Agreed');
 	expect(first.history(room.id).at(-1)).toMatchObject({
-		sender: lead.id,
+		sender: 'human:local',
+		via: lead.id,
 		target: alias,
 		reply_to: follow.id,
 	});

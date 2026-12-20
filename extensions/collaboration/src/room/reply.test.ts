@@ -40,8 +40,11 @@ test('an addressed post carries a verified room sender and a public reply route 
 		signal,
 	);
 	const [post] = first.history(room.id);
+	expect(
+		room_presentation(receiver, { from: peer, to: peer.id, text }),
+	).toBeUndefined();
 	expect(notice).toEqual({
-		sender: '@coordinator · #release',
+		sender: '@alex · #release',
 		text: 'hello from the room',
 		reply: expect.stringContaining('room_reply with post ' + post.id),
 	});
@@ -70,6 +73,61 @@ test('an addressed post carries a verified room sender and a public reply route 
 			.is_error,
 	).toBe(true);
 	expect(first.history(room.id)).toHaveLength(2);
+});
+
+test('a human writes through either session and addressed replies notify the terminal, not a model', async () => {
+	const { first, open, room, lead, peer, human } = store_fixture();
+	first.invite(room.id, peer);
+	const { host } = room_fixture();
+	const request = vi.fn();
+	const current = first.selection(lead.id).current!;
+	const second = open();
+	for (const session of [lead, peer]) {
+		await send_room(
+			{
+				...host,
+				store: second,
+				self: () => session,
+				peers: async () => [lead, peer],
+			},
+			current,
+			{ alias: 'all' },
+			'hello',
+			signal,
+		);
+	}
+	const posts = first.history(room.id);
+	expect(posts.map((p) => p.sender)).toEqual([human.id, human.id]);
+	expect(posts.map((p) => p.via)).toEqual([lead.id, peer.id]);
+	expect(first.unread(peer.id).size).toBe(0);
+	for (const post of posts)
+		expect(first.outcomes(post.id).map((r) => r.recipient)).toEqual([
+			lead.id,
+			peer.id,
+		]);
+	vi.mocked(host.deliver).mockClear();
+	const tools = plan_tools({
+		...host,
+		request,
+		self: () => peer,
+		store: second,
+	});
+	const reply = tools.find((tool) => tool.name === 'room_reply')!;
+	const result = await reply.run(
+		{ post: posts[0].id, text: 'Your decision?', notify: human.id },
+		signal,
+	);
+	expect(result.is_error).toBeFalsy();
+	expect(host.notify).toHaveBeenCalledWith(
+		'#release · @peer: Your decision?',
+	);
+	expect(host.deliver).not.toHaveBeenCalled();
+	expect(request).not.toHaveBeenCalled();
+	const answer = first.history(room.id).at(-1)!;
+	expect(first.outcomes(answer.id)).toEqual([
+		{ recipient: human.id, state: 'delivered' },
+	]);
+	expect(first.unread(peer.id).get('room:' + room.id)?.count).toBe(1);
 });
 
 test('teammates can read shared context and a nested thread without switching rooms or draining mail', async () => {

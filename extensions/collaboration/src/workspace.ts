@@ -12,6 +12,7 @@ import {
 	type Directory,
 } from './channel.ts';
 import { error_text, send_room } from './delivery.ts';
+import { room_sender } from './identity.ts';
 import {
 	create_room,
 	directory,
@@ -372,7 +373,11 @@ export class Workspace {
 			};
 		}
 
-		if (this.member && this.member.id !== this.self)
+		if (
+			this.room &&
+			this.member &&
+			this.member.id !== room_sender(this.room, this.self)
+		)
 			return { alias: this.member.alias, body: value.trim() };
 		const match = leading_address.exec(value);
 
@@ -443,7 +448,7 @@ export class Workspace {
 							{ alias },
 							body,
 							view.signal,
-							this.thread,
+							{ reply_to: this.thread },
 						)
 					: post_quiet(host, room, body);
 			} else return;

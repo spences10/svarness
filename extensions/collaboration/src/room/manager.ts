@@ -72,6 +72,7 @@ export async function share_view(
 	if (host.self().id !== self || host.store.active(self) !== room.id)
 		return 'Room changed. Open the room and share again.';
 	host.store.post(room.id, self, host.everyone, view.name, [], {
+		role: 'user',
 		parts: [view],
 	});
 	return 'Shared ' + view.name + ' in #' + room.name;
@@ -119,7 +120,7 @@ async function reply(
 			{ alias: author.alias },
 			body,
 			signal,
-			post.id,
+			{ reply_to: post.id },
 		);
 }
 

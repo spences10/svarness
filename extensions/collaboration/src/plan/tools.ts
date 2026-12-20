@@ -164,7 +164,12 @@ async function update_plan(
 		host,
 		room,
 		plan,
-		{ change, text, reply_to: previous?.latest.id },
+		{
+			change,
+			text,
+			reply_to: previous?.latest.id,
+			role: 'assistant',
+		},
 		signal,
 	);
 	return {
@@ -204,7 +209,7 @@ async function assign_task(
 		host,
 		room,
 		plan,
-		{ change, text },
+		{ change, text, role: 'assistant' },
 		signal,
 	);
 	return {
@@ -251,7 +256,7 @@ async function report_task(
 		host,
 		room,
 		plan,
-		{ change, text, reply_to: task.latest.id },
+		{ change, text, reply_to: task.latest.id, role: 'assistant' },
 		signal,
 	);
 	return {
@@ -393,7 +398,7 @@ const plan_definitions: RoomToolDefinition[] = [
 	room_tool({
 		name: 'room_reply',
 		description:
-			'Reply in a shared thread. Visible to all members. Passive unless notify names a member to wake. Attach a create_view result by its exact name with view. A room-addressed agent’s final answer already includes its views.',
+			'Reply in a shared thread. Visible to all members. Passive unless notify names a member. Attach a create_view result by its exact name with view. A room-addressed agent’s final answer already includes its views.',
 		parameters: {
 			type: 'object',
 			properties: {
@@ -402,7 +407,7 @@ const plan_definitions: RoomToolDefinition[] = [
 					'Exact name of a create_view result from this turn. Shares its template and JSON data alongside text.',
 				),
 				notify: field(
-					'Optional full member ID from room_plan for a directed question.',
+					'Optional member ID from room_plan. A human receives a terminal notice, not a model request.',
 				),
 				text: text_field(
 					'Reply to share with everyone in this room.',
@@ -431,6 +436,11 @@ const plan_definitions: RoomToolDefinition[] = [
 					view,
 				];
 			}
+			const options = {
+				reply_to: parent.id,
+				parts,
+				role: 'assistant',
+			} as const;
 			if (args.notify !== undefined) {
 				const room = member_room(host, session, parent.room);
 				const member = room.members.find((m) => m.id === args.notify);
@@ -442,8 +452,7 @@ const plan_definitions: RoomToolDefinition[] = [
 					{ alias: member.alias },
 					args.text.trim(),
 					signal,
-					parent.id,
-					parts,
+					options,
 				);
 			}
 			const reply = host.store.post(
@@ -452,7 +461,7 @@ const plan_definitions: RoomToolDefinition[] = [
 				host.everyone,
 				args.text.trim(),
 				[],
-				{ reply_to: parent.id, parts },
+				options,
 			);
 			return {
 				room: parent.room,

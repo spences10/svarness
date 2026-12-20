@@ -87,6 +87,7 @@ test('the selected room opens the channel, list still manages, and a post never 
 		'all',
 		'@api ready',
 		[],
+		{ role: 'user' },
 	);
 	expect(host.deliver).not.toHaveBeenCalled();
 	await command('@api ready');
@@ -127,7 +128,7 @@ test('sharing picks one saved view even when titles repeat and never follows a r
 		host.everyone,
 		'Ticket',
 		[],
-		{ parts: [view] },
+		{ role: 'user', parts: [view] },
 	);
 	panel.mockImplementationOnce(async () => {
 		store.active = () => 'another';
