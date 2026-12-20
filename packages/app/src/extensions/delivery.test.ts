@@ -22,7 +22,11 @@ function setup() {
 			legacy: stores.legacy,
 			session: () => services.current_session(),
 			settings: new Settings(),
-			access: { configured: async () => [], models: () => [] },
+			access: {
+				configured: async () => [],
+				models: () => [],
+				classify: async () => undefined,
+			},
 			run_call,
 		},
 		services.session_signal!(),

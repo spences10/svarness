@@ -51,6 +51,22 @@ export type ExtensionTrace = {
 	}[];
 };
 
+export type ExtensionClassifierQuestion = { instructions: string } & (
+	| { type: 'bool'; criteria: { true: string; false: string } }
+	| { type: 'choice'; criteria: Record<string, string> }
+	| { type: 'score'; criteria: string[] }
+);
+
+export type ExtensionClassifierAnswer =
+	| { type: 'bool'; probability: number }
+	| {
+			type: 'choice';
+			choice: string;
+			probabilities: Record<string, number>;
+			confidence: number;
+	  }
+	| { type: 'score'; score: number; confidence: number };
+
 export type ExtensionSession = {
 	id(): string | undefined;
 	identity(): SessionPeer;
@@ -80,6 +96,12 @@ export type ExtensionSession = {
 		structured?: boolean;
 	}): readonly ExtensionMessage[];
 	model(): { provider?: string; model?: string; thinking?: string };
+	/** Ask the classifier selected in F2. Unavailable or cancelled calls return undefined. */
+	classify(input: {
+		state: ExtensionJsonObject;
+		questions: Record<string, ExtensionClassifierQuestion>;
+		signal?: AbortSignal;
+	}): Promise<Record<string, ExtensionClassifierAnswer> | undefined>;
 	models(): Promise<
 		readonly {
 			readonly provider: string;

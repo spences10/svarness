@@ -41,7 +41,11 @@ test('a command reads detached, masked transcript text and the effective selecti
 		thinking: 'low',
 	});
 
-	const access = { configured: async () => [], models: () => [] };
+	const access = {
+		configured: async () => [],
+		models: () => [],
+		classify: async () => undefined,
+	};
 
 	const session = extension_session(
 		{ chat, access, run_call, settings, session: () => 'initial' },
@@ -105,7 +109,11 @@ test('structured history preserves view positions, masks snapshots and leaves th
 			settings: new Settings(),
 			session: () => 'active',
 			run_call,
-			access: { configured: async () => [], models: () => [] },
+			access: {
+				configured: async () => [],
+				models: () => [],
+				classify: async () => undefined,
+			},
 		},
 		new AbortController().signal,
 	);
@@ -156,7 +164,11 @@ test('switching away and back cannot revive an earlier command; disposal ends th
 		extension_session(
 			{
 				chat,
-				access: { configured, models },
+				access: {
+					configured,
+					models,
+					classify: async () => undefined,
+				},
 				settings,
 				run_call,
 				session: () => services.current_session(),

@@ -902,11 +902,41 @@ snapshot of masked user and assistant text, without attachments or
 hidden thinking. Pass `{ structured: true }` for
 [rich replies](#rich-replies).
 
-`await ctx.session.models()` returns a read-only snapshot of models
-from [configured providers](../packages/model/src/access/index.ts).
-Each has `provider`, `id`, `name`, supported `thinking` levels and,
-when known, `context_window` in tokens. It returns no credentials or
+`await ctx.session.models()` returns a read-only snapshot of chat
+models from
+[configured providers](../packages/model/src/access/index.ts). Each
+has `provider`, `id`, `name`, supported `thinking` levels and, when
+known, `context_window` in tokens. It returns no credentials or
 account details and does not send a model request.
+
+### Classify data
+
+`ctx.session.classify` sends the supplied JSON state and questions to
+the [classifier selected in F2](settings.md#model), not the chat
+model. The [host](../packages/model/src/access/classifier.ts) handles
+credentials and records usage as a side request. It returns answers by
+question name, or `undefined` if the classifier is off, unavailable or
+cancelled. Pass an optional `signal` to cancel just this call.
+Switching sessions or unloading cancels it too.
+
+```ts
+const answers = await ctx.session?.classify({
+	state: { subject: 'How do I run the tests?' },
+	questions: {
+		help: {
+			type: 'bool',
+			instructions: 'Is the sender asking for help?',
+			criteria: { true: 'Requests help', false: 'Only shares news' },
+		},
+	},
+});
+if (answers?.help?.type === 'bool')
+	return String(answers.help.probability);
+```
+
+For `choice`, map labels to descriptions in `criteria`. For `score`,
+supply a list of criteria. See the
+[question and answer types](../packages/domain/src/harness-api/session.ts).
 
 ### Call an extension tool
 

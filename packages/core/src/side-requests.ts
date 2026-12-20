@@ -10,24 +10,26 @@ import type {
 
 export const name_timeout_ms = 15_000;
 
+type SideListener = (request: SideRequest, session?: string) => void;
+
 export class SideRequests {
-	#listeners = new Set<(request: SideRequest) => void>();
+	#listeners = new Set<SideListener>();
 	#model: ChatModel;
 
 	constructor(model: ChatModel) {
 		this.#model = model;
 	}
 
-	on_request(listener: (request: SideRequest) => void) {
+	on_request(listener: SideListener) {
 		this.#listeners.add(listener);
 
 		return () => void this.#listeners.delete(listener);
 	}
 
-	recorder(kind: SideKind): SideRecorder {
+	recorder(kind: SideKind, session?: string): SideRecorder {
 		return (record: RequestRecord) => {
 			for (const listener of this.#listeners)
-				listener({ ...record, kind });
+				listener({ ...record, kind }, session);
 		};
 	}
 
