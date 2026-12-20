@@ -15,6 +15,7 @@ export function view_frame(root: ViewNode) {
 
 		if (
 			node.type === 'input' ||
+			node.type === 'composer' ||
 			node.type === 'button' ||
 			node.type === 'scroll'
 		)

@@ -13,8 +13,11 @@ import type {
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
 import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type { ImageAttachment } from './image.ts';
 import type { RequestUsage } from './usage.ts';
 import type { TraceSubcall } from './workspace-contracts.ts';
+
+export type { ImageAttachment } from './image.ts';
 
 export type ConversationPhase =
 	| 'idle'
@@ -141,14 +144,6 @@ export type ViewRecord = {
 	template: string;
 	data: unknown;
 	error?: string;
-};
-
-export type ImageAttachment = {
-	name: string;
-	mime: string;
-	data: string;
-	bytes: number;
-	omitted?: boolean;
 };
 
 export const thinking_values = [

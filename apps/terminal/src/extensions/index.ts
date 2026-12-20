@@ -90,12 +90,14 @@ export class MountedExtensions {
 			: undefined;
 	}
 
-	key(event: ExtensionKeyEvent) {
+	key(event: ExtensionKeyEvent, draft?: ExtensionHost['draft']) {
 		const slot = this.#runtime.user;
 
-		return slot.found.key(event, (source) =>
-			slot.context(undefined, source),
-		);
+		return slot.found.key(event, (source) => {
+			const ctx = slot.context(undefined, source);
+
+			return draft ? { ...ctx, composer: draft(ctx.signal) } : ctx;
+		});
 	}
 
 	blur() {

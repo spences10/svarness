@@ -66,7 +66,8 @@ export default function (api: HarnessApi) {
 ## Multiline notes
 
 Run `/notes`. Shift+Enter adds a line, Enter appends the note and Esc
-closes the view. Notes last only while the view is open.
+closes the view. Up recalls a note. Type `/` and press Tab to insert a
+checklist prefix. Notes last only while the view is open.
 
 ```ts
 // notes.ts
@@ -101,9 +102,19 @@ export default function (api: HarnessApi) {
 							})),
 						},
 						{
-							type: 'input',
+							type: 'composer',
 							id: 'draft',
-							multiline: true,
+							history: notes,
+							extension_keys: true,
+							get_completions(text, caret) {
+								if (text !== '/' || caret !== 1) return;
+
+								return {
+									title: 'Templates',
+									start: 0,
+									options: [{ id: '- [ ] ', label: 'Checklist' }],
+								};
+							},
 							title: 'Add note',
 							value: draft,
 							on_input(text) {
