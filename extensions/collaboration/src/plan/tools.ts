@@ -2,6 +2,7 @@ import type { ExtensionTool, ExtensionToolArguments } from 'svarness';
 import { error_text, publish_plan } from '../delivery.ts';
 import { recruitment_definitions } from '../recruitment.ts';
 import { report_fields, shared_report } from '../report.ts';
+import { threads } from '../room/feed.ts';
 import {
 	field,
 	member_room,
@@ -359,6 +360,35 @@ const plan_definitions: RoomToolDefinition[] = [
 		run: update_plan,
 	},
 	...recruitment_definitions,
+	room_tool({
+		name: 'room_history',
+		description:
+			'Read shared posts in time order by room ID, or the whole thread containing a post ID. Use room_reply with a post ID to respond in the room. Reading does not mark messages read or notify anyone.',
+		parameters: {
+			type: 'object',
+			properties: {
+				room: room_parameter,
+				post: text_field(
+					'Full post ID from a room message or room_history.',
+				),
+			},
+		} as const,
+		checked: true,
+		run(host, session, { room, post }) {
+			if (post !== undefined) {
+				const parent = host.store.lookup(session, post);
+				if (!parent || (room !== undefined && parent.room !== room))
+					throw new Error('Room post unavailable.');
+				const posts = threads(host.store.history(parent.room)).find(
+					(thread) => thread.some((entry) => entry.id === post),
+				);
+				return { room: parent.room, posts };
+			}
+			if (!room) throw new Error('Provide a room ID or a post ID.');
+			const current = member_room(host, session, room);
+			return { room, posts: host.store.history(current.id) };
+		},
+	}),
 	room_tool({
 		name: 'room_reply',
 		description:

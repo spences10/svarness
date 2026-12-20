@@ -1,6 +1,9 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type {
 	ExtensionContext,
 	ExtensionView,
+	ViewCompletions,
 	ViewContext,
 } from 'svarness';
 import {
@@ -15,7 +18,11 @@ import {
 	invitation_choices,
 } from './participants.ts';
 import { channel_snapshot, type RoomWatch } from './room/feed.ts';
-import { invite_prompt, room_name_prompt } from './room/view.ts';
+import {
+	invite_prompt,
+	member_detail,
+	room_name_prompt,
+} from './room/view.ts';
 import type {
 	DirectMessage,
 	RoomHost,
@@ -24,6 +31,8 @@ import type {
 	Unread,
 } from './types.ts';
 import { workspace_layout } from './workspace-layout.ts';
+
+const leading_address = /^\s*@(\S*)/;
 
 type Page =
 	| { kind: 'channel'; member?: string }
@@ -51,7 +60,7 @@ export class Workspace {
 	navigation = false;
 	readonly collapsed = new Set<string>();
 	unread: Unread = new Map();
-	mention = 0;
+	readonly history = new Map<string, string[]>();
 	show_identity = false;
 	notice = '';
 	view!: ViewContext;
@@ -101,34 +110,40 @@ export class Workspace {
 		return this.view.width < 68;
 	}
 
-	get suggestions() {
-		if (
-			this.mention < 0 ||
-			this.page.kind !== 'channel' ||
-			this.member ||
-			this.thread ||
-			!this.room
-		)
-			return [];
-		const draft = this.drafts.get(this.draft_id) ?? '';
-
-		if (!/^@\S*$/.test(draft)) return [];
-
-		return [
-			...this.room.members.map((m) => m.alias),
-			this.host.everyone,
-		].filter((alias) => alias.startsWith(draft.slice(1)));
+	completions(
+		text: string,
+		caret: number,
+	): ViewCompletions | undefined {
+		const { room, page, member, thread, host } = this;
+		if (!room || page.kind !== 'channel' || member || thread) return;
+		const token = leading_address.exec(text);
+		if (!token) return;
+		const end = token[0].length;
+		const start = end - token[1].length - 1;
+		if (caret <= start || caret > end) return;
+		const prefix = text.slice(start + 1, caret);
+		const targets = room.members.map((m) => ({
+			alias: m.alias,
+			description: member_detail(m, m.alias),
+		}));
+		targets.push({
+			alias: host.everyone,
+			description: 'Everyone in #' + room.name,
+		});
+		const options = targets
+			.filter(({ alias }) => alias.startsWith(prefix))
+			.map(({ alias, description }) => ({
+				id: '@' + alias + (end === text.length ? ' ' : ''),
+				label: '@' + alias,
+				description,
+			}));
+		if (options.length)
+			return { title: 'Room members', start, end, options };
 	}
 
 	edit(id: string, value: string) {
 		this.drafts.set(id, value);
 		this.notice = '';
-		this.mention = 0;
-	}
-
-	complete(alias: string) {
-		this.edit(this.draft_id, '@' + alias + ' ');
-		this.view.focus(this.input_id);
 	}
 
 	mark_read() {
@@ -200,7 +215,6 @@ export class Workspace {
 	go(page: Page, thread?: string) {
 		this.navigation = false;
 		this.page = page;
-		this.mention = 0;
 		this.show_identity = false;
 		this.thread = thread;
 		this.notice = '';
@@ -309,17 +323,26 @@ export class Workspace {
 
 		if (this.member && this.member.id !== this.self)
 			return { alias: this.member.alias, body: value.trim() };
-		const match = /^@(\S*)\s*/.exec(value.trimStart());
+		const match = leading_address.exec(value);
 
 		if (!match) return { body: value.trim() };
 		const alias = match[1];
-
+		const missing =
+			alias !== this.host.everyone &&
+			!this.room?.members.some((m) => m.alias === alias);
+		// A file at the start of a post isn't a recipient. Keep unknown
+		// addresses visible as errors rather than losing a notification.
+		if (
+			missing &&
+			alias &&
+			(alias.startsWith('"') ||
+				existsSync(resolve(this.host.self().workspace, alias)))
+		)
+			return { body: value.trim() };
 		return {
 			alias,
-			body: value.trimStart().slice(match[0].length).trim(),
-			missing:
-				alias !== this.host.everyone &&
-				!this.room?.members.some((m) => m.alias === alias),
+			body: value.slice(match[0].length).trim(),
+			missing,
 		};
 	}
 
@@ -374,6 +397,9 @@ export class Workspace {
 					: post_quiet(host, room, body);
 			} else return;
 
+			const history = this.history.get(id) ?? [];
+			history.push(value);
+			this.history.set(id, history);
 			if (this.drafts.get(id) === value) this.drafts.delete(id);
 			this.read();
 
@@ -433,28 +459,7 @@ export function room_workspace(
 
 			return stop;
 		},
-		on_key(key, view) {
-			if (key.kind === 'release') return;
-			const suggestions = state.suggestions;
-			if (view.focused === state.input_id && suggestions.length) {
-				if (key.name === 'up' || key.name === 'down') {
-					const count = suggestions.length;
-					state.mention =
-						(state.mention + count + (key.name === 'up' ? -1 : 1)) %
-						count;
-					return true;
-				}
-				if (key.name === 'escape') {
-					state.mention = -1;
-					return true;
-				}
-				if (key.name === 'tab' && !key.shift) {
-					state.complete(
-						suggestions[state.mention] ?? suggestions[0],
-					);
-					return true;
-				}
-			}
+		on_key(key) {
 			if (key.kind !== 'press') return;
 			if (key.name === 'escape') return state.back();
 

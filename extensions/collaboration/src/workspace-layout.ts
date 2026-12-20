@@ -262,32 +262,12 @@ function composer(state: Workspace, width: number): ViewNode[] {
 		return [];
 	const value = state.drafts.get(id) ?? '';
 	const direct = page.kind === 'direct';
-	const suggestions = state.suggestions;
-	const nodes: ViewNode[] = [];
-	if (suggestions.length) {
-		const selected = suggestions[state.mention] ?? suggestions[0];
-		const start = Math.max(0, suggestions.indexOf(selected) - 1);
-		for (const alias of suggestions.slice(
-			start,
-			start + Math.max(1, Math.floor(state.view.height / 5)),
-		)) {
-			nodes.push(
-				button(
-					'mention:' + alias,
-					'@' + alias,
-					() => state.complete(alias),
-					alias === selected,
-				),
-			);
-		}
-	}
-	nodes.push({
-		type: 'input',
+	const tone: Tone = direct ? 'warning' : 'accent';
+	const field = {
 		id: state.input_id,
 		value,
-		multiline: true,
 		title: fit(destination(state, value), width - 8),
-		tone: direct ? 'warning' : 'accent',
+		tone,
 		placeholder: direct
 			? 'Send a private message'
 			: state.thread
@@ -295,10 +275,22 @@ function composer(state: Workspace, width: number): ViewNode[] {
 				: width < 48
 					? 'Post or @name to notify'
 					: 'Post an update · @name or @all to notify',
-		on_input: (next) => state.edit(id, next),
-		on_submit: (next) => state.submit(id, next),
-	});
-	return nodes;
+		on_input: (next: string) => state.edit(id, next),
+		on_submit: (next: string) => state.submit(id, next),
+	};
+	if (!('composer' in state.view))
+		return [{ type: 'input', multiline: true, ...field }];
+	return [
+		{
+			type: 'composer',
+			...field,
+			files: true,
+			extension_keys: true,
+			history: state.history.get(id) ?? [],
+			get_completions: (text, caret) =>
+				state.completions(text, caret),
+		},
+	];
 }
 
 function header(state: Workspace, width: number) {
@@ -368,9 +360,8 @@ export function workspace_layout(state: Workspace): ViewNode {
 		: state.notice;
 	const writing =
 		page.kind === 'direct' || (page.kind === 'channel' && room);
-	const hints = state.suggestions.length
-		? '↑↓ choose · Tab complete · Esc dismiss'
-		: width < 60
+	const hints =
+		width < 60
 			? 'Tab move · ^G rooms · Esc back'
 			: writing
 				? 'Enter send · Shift+Enter newline · Ctrl+G rooms · Esc back'
