@@ -11,18 +11,21 @@ import {
 	test_models,
 } from './test/settings.ts';
 
-async function mount(models: ModelAccess, launch_width?: number) {
+const login_title = 'Log in · choose a provider';
+
+async function mount(
+	models: ModelAccess,
+	{ width = 100, launch = false } = {},
+) {
 	const store = settings_store();
 	const settings = new Settings(store, '/w', models);
 
 	const ui = await render_settings(
 		settings,
-		launch_width ?? 100,
+		width,
 		30,
 		models,
-		launch_width
-			? { kind: 'live', cwd: '/w', extensions: [] }
-			: undefined,
+		launch,
 	);
 
 	const keys = ui.mockInput;
@@ -42,10 +45,8 @@ async function mount(models: ModelAccess, launch_width?: number) {
 	}
 
 	async function login(prompt: string) {
-		const title = 'Log in · choose a provider';
-
-		if (launch_width) await frame(title);
-		else await command('/login', title);
+		if (launch) await frame(login_title);
+		else await command('/login', login_title);
 		await keys.typeText('OpenAI');
 		await frame('› OpenAI ·');
 		keys.pressEnter();
@@ -63,7 +64,12 @@ test.each([48, 120])(
 	'first launch goes from login to the model picker at %i columns',
 	async (width) => {
 		const access = await test_models();
-		const { keys, login, frame } = await mount(access, width);
+
+		const { keys, login, frame } = await mount(access, {
+			width,
+			launch: true,
+		});
+
 		await login('OpenAI API key');
 		await keys.pasteBracketedText('sk-test-secret');
 		keys.pressEnter();
@@ -73,17 +79,15 @@ test.each([48, 120])(
 	},
 );
 
-test('Esc skips launch setup without reopening it', async () => {
+test('Esc skips setup and /model explains how to add a provider', async () => {
 	const { ui, keys, frame, command } = await mount(
 		await test_models(),
-		100,
+		{ launch: true },
 	);
 
-	await frame('Log in · choose a provider');
+	await frame(login_title);
 	keys.pressEscape();
-	await ui.waitForFrame(
-		(s) => !s.includes('Log in · choose a provider'),
-	);
+	await ui.waitForFrame((s) => !s.includes(login_title));
 	await command('/model', 'No provider is set up');
 });
 
@@ -145,11 +149,6 @@ test('/login stores an API key without drawing it; /model and /logout use it', a
 	keys.pressEnter();
 	await frame('Removed the stored OpenAI credentials');
 	expect(await access.stored()).toEqual([]);
-});
-
-test('/model without any provider explains how to add one', async () => {
-	const { command } = await mount(await test_models());
-	await command('/model', 'No provider is set up');
 });
 
 test('thinking levels follow the chosen model, and changing provider clears the model', async () => {

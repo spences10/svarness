@@ -267,39 +267,30 @@ export async function open_model_access({
 
 			return model && model_info(model);
 		},
-		async check_selection(selection: Selection) {
-			const provider =
-				selection.provider ||
-				(await providers.configured())[0]?.provider;
+		async check_selection({ provider, model: id }: Selection) {
+			const credentials = provider
+				? await providers.source(provider)
+				: (await providers.configured())[0];
 
-			if (!provider)
+			if (!credentials)
 				return {
 					missing: 'credentials' as const,
-					message:
-						'No model provider is set up. Use /login, or set a provider API key such as OPENAI_API_KEY.',
-				};
-			const name = providers.provider_name(provider);
-
-			if (!(await providers.source(provider)))
-				return {
-					missing: 'credentials' as const,
-					message: `No credentials for ${name}. Use /login or set its API key environment variable.`,
+					message: provider
+						? `No credentials for ${providers.provider_name(provider)}. Use /login or set its API key environment variable.`
+						: 'No model provider is set up. Use /login, or set a provider API key such as OPENAI_API_KEY.',
 				};
 
-			if (!selection.model)
-				return {
-					missing: 'model' as const,
-					message: `Choose a model for ${name} with /model.`,
-				};
-			const model = runtime.getModel(provider, selection.model);
+			const model = id && runtime.getModel(credentials.provider, id);
 
-			if (!model)
-				return {
-					missing: 'model' as const,
-					message: `${name} has no model ${selection.model}. Choose one with /model.`,
-				};
+			if (model) return { model };
+			const name = providers.provider_name(credentials.provider);
 
-			return { model };
+			return {
+				missing: 'model' as const,
+				message: id
+					? `${name} has no model ${id}. Choose one with /model.`
+					: `Choose a model for ${name} with /model.`,
+			};
 		},
 		async resolve(selection: Selection) {
 			const result = await this.check_selection(selection);

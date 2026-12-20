@@ -21,7 +21,7 @@ export type AppProps = {
 	mode: string;
 	services?: AppServices;
 	models?: ModelServices;
-	launch?: LiveLaunch;
+	launch?: Pick<LiveLaunch, 'resume' | 'prompt'>;
 	startup_notice?: StartupNotice;
 	settings?: Settings;
 	earlier_prompts?: () => readonly string[];

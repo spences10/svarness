@@ -1,4 +1,3 @@
-import type { LiveLaunch } from '@svarness/app/args';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import { open_model_access, type ModelAccess } from '@svarness/model';
@@ -39,7 +38,7 @@ export async function render_settings(
 	width: number,
 	height: number,
 	models?: ModelAccess,
-	launch?: LiveLaunch,
+	launch = false,
 ) {
 	const chat = new Conversation({ model: { async reply() {} } });
 
@@ -49,6 +48,6 @@ export async function render_settings(
 		mode: models ? 'Live' : 'Fixture',
 		settings,
 		models,
-		launch,
+		launch: launch ? {} : undefined,
 	});
 }

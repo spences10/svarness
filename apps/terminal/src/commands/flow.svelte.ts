@@ -1,4 +1,3 @@
-import type { LiveLaunch } from '@svarness/app/args';
 import {
 	command_of,
 	commands_now,
@@ -67,16 +66,14 @@ export class TerminalCommands {
 	};
 
 	async start(
-		{ resume, prompt }: LiveLaunch,
+		{ resume, prompt }: NonNullable<AppProps['launch']>,
 		{ questions, user }: ExtensionRuntime,
 	) {
 		while (questions.pending) {
-			await new Promise<void>((resolve) => {
-				const stop = questions.listen(() => {
-					stop();
-					resolve();
-				});
-			});
+			const { promise, resolve } = Promise.withResolvers<void>();
+			const stop = questions.listen(resolve);
+			await promise;
+			stop();
 		}
 
 		await user.ready;
