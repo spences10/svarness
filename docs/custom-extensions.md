@@ -743,10 +743,12 @@ cancel a queued or open view.
   editor with Shift+Enter for newlines. Its optional `title` and
   `tone` label and colour the border. The editor never sends text to
   the model.
-- Tab and Shift+Tab move between buttons, inputs, composers and scroll
-  areas. Click or press Enter on a button to call `on_press()`. Enter
-  in an input calls `on_submit(text)`. Actions redraw the view,
-  including when an async action finishes.
+- Use a [section](#expandable-sections) to group controls under a
+  header that opens and closes.
+- Tab and Shift+Tab move between section headers, buttons, inputs,
+  composers and scroll areas. Click or press Enter on a button to call
+  `on_press()`. Enter in an input calls `on_submit(text)`. Actions
+  redraw the view, including when an async action finishes.
 - `on_key(key, view)` gets the first chance to handle a key. Return
   `true` to consume it and redraw. Read `view.focused` or call
   `view.focus(id)` to move focus. Esc closes the view unless handled.
@@ -758,6 +760,39 @@ cancel a queued or open view.
 [Counter](extension-examples.md#interactive-view) ·
 [Multiline notes](extension-examples.md#multiline-notes) ·
 [Renderer](../apps/terminal/src/extensions/view.svelte)
+
+### Expandable sections
+
+Keep `open` in the extension and update it in `on_toggle`. Click the
+header or focus it and press Enter or Space. Supply the children in
+both states so the terminal can animate the closing rows. Tab skips
+closed sections' contents. If the focused control is inside a section
+that closes, focus returns to the header. Keep editable drafts in the
+extension with `value` and `on_input` to restore them after reopening.
+
+The [renderer](../apps/terminal/src/primitives/view-tree.svelte) uses
+the same expansion as chat. Initial rendering and content refreshes
+don't animate. F2 → Reduce motion makes toggles immediate.
+
+```ts
+let open = false;
+await ctx.ui.view?.({
+	title: 'Review',
+	render: () => ({
+		type: 'section',
+		id: 'checks',
+		label: 'Checks',
+		open,
+		on_toggle(next) {
+			open = next;
+		},
+		children: [
+			{ type: 'text', content: 'Build passed' },
+			{ type: 'text', content: 'Tests passed' },
+		],
+	}),
+});
+```
 
 ### Reuse the composer in a view
 
