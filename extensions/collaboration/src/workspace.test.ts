@@ -36,6 +36,7 @@ async function workspace(width = 100) {
 		async () => undefined,
 	);
 	const view: ViewContext = {
+		composer: undefined,
 		panel,
 		width,
 		height: 24,
@@ -78,7 +79,7 @@ async function workspace(width = 100) {
 	}
 
 	function field() {
-		const input = nodes().find((n) => n.type === 'input');
+		const input = nodes().find((n) => n.type === 'composer');
 
 		if (!input) throw new Error('No composer');
 
@@ -93,7 +94,7 @@ async function workspace(width = 100) {
 
 	async function send(text: string) {
 		await field().on_input!(text);
-		await field().on_submit!(text);
+		await field().on_submit!(text, []);
 	}
 
 	return {
@@ -133,10 +134,12 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 	expect(content()).toContain('Open questions: 1');
 	await send('Ready for @peer');
 	expect(host.deliver).not.toHaveBeenCalled();
-	await field().on_input!('@pe');
-	key('tab');
-	expect(field().value).toBe('@peer ');
-	await send('@peer check the release');
+	const peer_choice = field().get_completions!('@pe', 3)?.options[0];
+	expect(peer_choice?.id).toBe('@peer ');
+	await send(peer_choice!.id + 'check the release in @src/index.ts');
+	expect(first.history(room.id).at(-1)?.text).toBe(
+		'check the release in @src/index.ts',
+	);
 	expect(host.deliver).toHaveBeenCalledTimes(1);
 	expect(vi.mocked(host.deliver).mock.calls[0][0].id).toBe(peer.id);
 	await click('member:' + peer.id);
@@ -161,6 +164,31 @@ test('the live channel distinguishes quiet updates, addressed messages and threa
 	).toEqual(room.members.map((m) => m.id).concat(peer.id));
 });
 
+test('leading members take precedence and file references stay in the message', async () => {
+	const { field, first, room, host, send, lead } = await workspace();
+	lead.workspace = import.meta.dirname;
+	const complete = field().get_completions!;
+	expect(complete('  @pe check this', 5)).toMatchObject({
+		start: 2,
+		end: 5,
+		options: [{ id: '@peer' }],
+	});
+	expect(complete('@peer see @src', 14)).toBeUndefined();
+	expect(complete('@src/', 5)).toBeUndefined();
+	await send('@workspace.ts changed');
+	expect(first.history(room.id).at(-1)?.text).toBe(
+		'@workspace.ts changed',
+	);
+	await send('@"my docs/file.md" changed');
+	expect(first.history(room.id).at(-1)?.text).toBe(
+		'@"my docs/file.md" changed',
+	);
+	await send('@typo please review');
+	expect(field().value).toBe('@typo please review');
+	expect(first.history(room.id)).toHaveLength(2);
+	expect(host.deliver).not.toHaveBeenCalled();
+});
+
 test('a direct message is private to the pair, masked at rest and never shared or replayed', async () => {
 	const {
 		peer,
@@ -180,7 +208,9 @@ test('a direct message is private to the pair, masked at rest and never shared o
 	await field().on_input!('room draft');
 	await click('direct:' + peer.id);
 	expect(field().value).toBe('');
+	expect(field().get_completions!('@', 1)).toBeUndefined();
 	await send('@all secret');
+	expect(field().history).toEqual(['@all secret']);
 	expect(host.deliver).toHaveBeenCalledWith(
 		expect.objectContaining({ id: peer.id }),
 		'@all secret',
@@ -196,6 +226,7 @@ test('a direct message is private to the pair, masked at rest and never shared o
 	expect(content()).toContain('private response');
 	key('escape');
 	expect(field().value).toBe('room draft');
+	expect(field().history).toEqual([]);
 	expect(content()).not.toContain('private response');
 	expect(first.history(room.id)).toEqual([]);
 	expect(host.deliver).toHaveBeenCalledTimes(1);
@@ -220,7 +251,7 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 	await before.on_input!('first draft');
 	await click('browse');
 	await click('room:' + other.id);
-	await before.on_submit!('first draft');
+	await before.on_submit!('first draft', []);
 	expect(field().value).toBe('');
 	expect(first.history(other.id)).toEqual([]);
 	key('g', true);
@@ -312,19 +343,26 @@ test('mentions, inline replies and selection keep messages in chronological orde
 		reply_to: initial.id,
 	});
 	update();
-	expect(field().multiline).toBe(true);
+	expect(field()).toMatchObject({
+		files: true,
+		extension_keys: true,
+	});
 	expect(nodes()).toContainEqual(
 		expect.objectContaining({
 			id: 'room:' + room.id,
 			selected: true,
 		}),
 	);
-	await field().on_input!('@');
-	key('down');
-	key('tab');
-	expect(field().value).toBe('@peer ');
+	const matches = field().get_completions!('@', 1);
+	expect(matches?.options.map((option) => option.id)).toEqual([
+		'@coordinator ',
+		'@peer ',
+		'@all ',
+	]);
+	await field().on_input!('@peer ');
 	await click('thread:' + initial.id);
 	expect(field().title).toContain('reply to @peer');
+	expect(field().get_completions!('@', 1)).toBeUndefined();
 	expect(content()).toContain('1 reply');
 	key('escape');
 	expect(content().indexOf('Initial question?')).toBeLessThan(
@@ -394,4 +432,5 @@ test('a pending send cannot double-submit or clear a newer draft', async () => {
 	await send('two');
 	expect(field().value).toBe('two');
 	expect(content()).toContain('offline');
+	expect(field().history).toEqual(['one']);
 });

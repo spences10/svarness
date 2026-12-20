@@ -42,8 +42,15 @@ someone shares room history without sending a notification.
 - The workspace shows posts in time order and follows new messages
   until you scroll up. Return to the bottom to resume following.
 - Enter posts quietly. Shift+Enter adds a line. Start with `@name`
-  to notify one member or `@all` for everyone. Use ↑/↓ and Tab or click
-  a suggestion. Mentions later in the text are plain text.
+  to notify one member or `@all` for everyone. Use ↑/↓ and Tab, Enter
+  or a click to complete a name. Only the first address routes a post.
+- Type `@` in the message body to pick a workspace file. For example,
+  `@api review @src/index.ts` notifies api and shares the path, not
+  the file contents. At the start, matching member names take priority.
+- Up and Down recall your own messages for the current destination
+  while the workspace is open. Rooms, member filters, replies and
+  private messages keep separate drafts and histories. The composer
+  also accepts extension shortcuts such as Talk dictation.
 - Select a sidebar heading to collapse it. Counts beside rooms and
   direct messages show incoming posts since you last opened that
   conversation. They are separate from delivery receipts.
@@ -62,9 +69,9 @@ someone shares room history without sending a notification.
 - Click or use Tab and Shift+Tab to move, Enter to select or send,
   and Ctrl+G to reach the room list. On narrow terminals the list
   occupies its own screen. Esc goes back or closes the workspace.
-  Drafts stay separate by destination while the workspace is open.
 
-The [workspace](src/workspace.ts) uses `ctx.ui.view`. Without that
+The [workspace](src/workspace.ts) uses the [host composer](https://github.com/spences10/svarness/blob/main/docs/custom-extensions.md#reuse-the-composer-in-a-view).
+Older hosts with `ctx.ui.view` use a multiline input instead. Without a
 view, `/room` opens the selected room’s live feed or the room manager.
 Use `/room list` to manage rooms and `/room history` for the feed.
 The [channel](src/room/feed.ts)
