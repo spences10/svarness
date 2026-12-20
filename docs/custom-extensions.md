@@ -79,7 +79,7 @@ update or remove a package, use
 - Omit `--project` to manage personal packages. `--workspace DIR`
   chooses a different workspace. Run `/reload` to apply changes in an
   open session.
-- `svarness install npm:@svarness/agents@0.1.0` pins an exact version.
+- `svarness install npm:@svarness/agents@0.2.0` pins an exact version.
   `svarness update` updates all unpinned packages in that scope.
   Reinstall without a version to unpin. No downloads happen at
   startup.
@@ -96,6 +96,26 @@ update or remove a package, use
 - F2 → Extensions lists the package version and scope. Each entry
   keeps its switch, settings and secrets across updates as long as its
   package name, scope and relative path stay the same.
+
+### Upgrade or roll back
+
+The CLI and extensions ship separately. Upgrading the CLI keeps your
+installed packages. If you're coming from a CLI with bundled
+extensions, [install the ones you use](#official-extensions).
+
+1. Record `svarness --version`, `svarness list` and
+   `svarness list --project`. Check the
+   [CLI release notes](https://github.com/spences10/svarness/blob/main/apps/terminal/CHANGELOG.md)
+   for API changes. The
+   [installer](../packages/app/src/extensions/package-store.ts) checks
+   package names, versions and entry files, not API compatibility.
+2. Before moving from CLI 0.16.0 to 0.17.0, back up
+   [room history](agents.md#return-to-a-room). Update any installed
+   copies of Workflows, Agents and Collaboration to 0.2.0. Then
+   upgrade the CLI, restart and check `/extensions`.
+3. To roll back, reinstall the recorded versions in their original
+   scopes and run the matching CLI, for example `npx svarness@0.16.0`.
+   Reinstalling code does not reverse a data migration.
 
 ## Community extensions
 
