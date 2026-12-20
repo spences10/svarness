@@ -57,9 +57,12 @@ someone shares room history without sending a notification.
   while the workspace is open. Rooms, member filters, replies and
   private messages keep separate drafts and histories. The composer
   also accepts extension shortcuts such as Talk dictation.
-- Select a sidebar heading to collapse it. Counts beside rooms and
-  direct messages show incoming posts since you last opened that
-  conversation. They are separate from delivery receipts.
+- Click a [sidebar heading](src/workspace-layout.ts) or focus it and
+  press Enter or Space to expand or collapse it. F2 → Reduce motion
+  makes the sidebar, _Details_ and _Thread_ open and close instantly.
+- Counts beside rooms and direct messages show incoming posts since
+  you last opened that conversation. Headings show the total unread
+  even when collapsed. These counts are separate from delivery receipts.
 - Under _Members_, select someone to see their shared posts. Sending
   from this filter notifies that member and stays visible to the room.
   Open _Details_ to see the full alias, ID and workspace.

@@ -87,23 +87,36 @@ async function sections(width: number, initial = false) {
 	};
 }
 
+test('double-clicking a section heading toggles it without selecting its text', async () => {
+	const { ui, frame, keys, done, toggle } = await sections(52);
+	const rows = (await frame('› Files')).split('\n');
+	const y = rows.findIndex((row) => row.includes('Files'));
+	await ui.mockMouse.doubleClick(rows[y].indexOf('Files'), y);
+	expect(ui.renderer.hasSelection).toBe(false);
+	expect(toggle.mock.calls).toEqual([[true], [false]]);
+	keys.pressEscape();
+	await done;
+});
+
 test.each([38, 108])(
 	'section headers animate both ways and skip closing controls at %i columns',
 	async (width) => {
 		const { ui, frame, keys, done, toggle, pick } =
 			await sections(width);
 
-		const closed = await frame('› ▸ Files');
+		const closed = await frame('› Files');
 		expect(closed).not.toContain('Read');
 		const rows = closed.split('\n');
 		const y = rows.findIndex((row) => row.includes('Files'));
+		expect(rows[y]).toMatch(/^│\s*› Files/);
 		await ui.mockMouse.click(rows[y].indexOf('Files'), y);
-		const opening = await frame('▾ Files');
+		const opening = await frame('⌄ Files');
+		expect(opening.split('\n')[y]).toMatch(/^│\s*⌄ Files/);
 		expect(opening).toContain('Read');
 		expect(opening).not.toContain('Last line');
 		await frame('Last line');
 		keys.pressKey(' ');
-		const closing = await frame('▸ Files');
+		const closing = await frame('› Files');
 		expect(closing).toContain('Read');
 		expect(closing).not.toContain('Last line');
 		const child = closing.split('\n')[y + 1];
@@ -133,7 +146,7 @@ test('initial and live content render immediately, collapsing restores focus, an
 	update(false);
 	expect(context.focused).toBe('files');
 	await ui.waitForFrame(
-		(s) => s.includes('▸ Files') && !s.includes('Read'),
+		(s) => s.includes('› Files') && !s.includes('Read'),
 	);
 	keys.pressEnter();
 	expect(await frame('Read')).not.toContain('Updated');
@@ -141,9 +154,9 @@ test('initial and live content render immediately, collapsing restores focus, an
 	await ui.renderOnce();
 	expect(ui.captureCharFrame()).toContain('Updated');
 	keys.pressEnter();
-	expect(await frame('▸ Files')).not.toContain('Read');
+	expect(await frame('› Files')).not.toContain('Read');
 	keys.pressEnter();
-	expect(await frame('▾ Files')).toContain('Updated');
+	expect(await frame('⌄ Files')).toContain('Updated');
 	keys.pressEscape();
 	await done;
 });
