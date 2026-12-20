@@ -49,14 +49,15 @@
 	const controller = new AbortController();
 
 	onMount(() => {
-		provider_options(models).then(
+		provider_options(models, 'all').then(
 			(options) => (providers = options),
 			(error) => onclose(String(error), true),
 		);
 	});
 
 	let methods = $derived(
-		models.providers().find((p) => p.id === provider)?.methods ?? [],
+		models.providers('all').find((p) => p.id === provider)?.methods ??
+			[],
 	);
 
 	let name = $derived(models.provider_name(provider));
@@ -111,8 +112,13 @@
 			await models.login(provider, type, interaction);
 
 			if (controller.signal.aborted) return;
+
+			const next = models.models(provider).length
+				? '/model picks a model.'
+				: 'Choose a classifier in F2 → Model.';
+
 			onlogin(
-				`${type === 'oauth' ? 'Signed in to' : 'Saved the API key for'} ${name} · stored in ${models.auth_path}. /model picks a model.`,
+				`${type === 'oauth' ? 'Signed in to' : 'Saved the API key for'} ${name} · stored in ${models.auth_path}. ${next}`,
 			);
 		} catch (error) {
 			if (controller.signal.aborted) return;

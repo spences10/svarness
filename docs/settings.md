@@ -55,6 +55,12 @@ unset.
 | Model       | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
 | Thinking    | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
 | Codex speed | Standard, Fast                                   | Standard     | OpenAI Codex only                                                                      |
+| Classifier  | Off, provider/model                              | Off          | Shared across sessions and projects                                                    |
+
+Choose a classifier from a [connected provider](providers.md) to let
+extensions [ask questions](custom-extensions.md#classify-data) about
+data they supply. These requests can cost money. Choosing _Off_ stops
+new requests without changing the chat model.
 
 ### Trust and permissions
 
