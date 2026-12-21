@@ -27,6 +27,10 @@ want to use it. For example:
 3. Try `/review`. Ask for changes in the same chat and reload after
    each edit.
 
+For a command with a panel or view, ask the agent to follow the
+[UI style guide](extension-ui.md#ui-style-guide) and check the layout
+in a narrow terminal.
+
 ## Add a command
 
 Save this as `where.mts` in your workspace. The default export gets

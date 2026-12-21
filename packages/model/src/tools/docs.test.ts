@@ -60,7 +60,7 @@ test('the bundled docs are found from source and have descriptions', () => {
 
 test('the docs tool lists and returns the running Harness API and capability types', () => {
 	const dir = bundled_docs_dir();
-	expect(text(run_docs(call(''), dir))).toContain('harness-api ·');
+	expect(text(run_docs(call(''), dir))).toContain('harness-api  ');
 	const result = run_docs(call('harness-api'), dir);
 	expect(result.isError).toBe(false);
 	expect(text(result)).toContain('export type HarnessApi =');
@@ -153,7 +153,7 @@ test('lists pages that have a description, with titles', () => {
 	const result = run_docs(call(''), dir);
 	expect(result.isError).toBe(false);
 	expect(text(result)).toContain(
-		'widgets · Widgets: Pin live values.',
+		'widgets  Widgets: Pin live values.',
 	);
 	expect(text(result)).not.toContain('notes');
 });
