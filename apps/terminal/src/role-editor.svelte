@@ -5,6 +5,7 @@
 	import Hints from '@svarness/ui/key-hints.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
+	import Box from './primitives/box.svelte';
 
 	let {
 		path,
@@ -35,10 +36,9 @@
 	});
 </script>
 
-<box
-	title=" Settings › Personal role "
+<Box
+	title="Settings › Personal role"
 	border
-	borderStyle="rounded"
 	borderColor={theme.accent}
 	titleColor={theme.accent}
 	backgroundColor={theme.surface}
@@ -68,4 +68,4 @@
 			['Esc', 'cancel'],
 		)}
 	/>
-</box>
+</Box>

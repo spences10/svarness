@@ -7,12 +7,14 @@
 	let {
 		title,
 		theme,
-		width = 72,
+		compact = false,
+		width,
 		height,
 		footer,
 		children,
 	}: {
-		title: string;
+		title?: string;
+		compact?: boolean;
 		theme: ThemeColors;
 		width?: number;
 		height?: BoxProps['height'];
@@ -24,15 +26,14 @@
 </script>
 
 <Box
-	title={` ${title} `}
+	{title}
 	titleColor={theme.accent}
 	border
-	rounded
-	borderColor={theme.accent}
+	borderColor={compact ? theme.border : theme.accent}
 	backgroundColor={theme.surface}
-	paddingX={2}
-	paddingY={1}
-	{width}
+	paddingX={compact ? 1 : 2}
+	paddingY={compact ? 0 : 1}
+	width={width ?? (compact ? undefined : 72)}
 	{height}
 	max_width="100%"
 	flexShrink={0}

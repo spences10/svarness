@@ -233,8 +233,7 @@
 		? {}
 		: {
 				border: true,
-				rounded: true,
-				title: ' ' + spec.title + '   Esc close ',
+				title: spec.title + '   Esc close',
 				titleColor: theme.accent,
 				borderColor: theme.border,
 			}}

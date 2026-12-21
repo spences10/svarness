@@ -16,6 +16,7 @@
 	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import Hints from '@svarness/ui/key-hints.svelte';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -172,17 +173,7 @@
 			text_width(current.question) <= width - 6,
 	);
 
-	const title = $derived(
-		fits ? ` ${current.question} ` : ' Question ',
-	);
-
-	const frame = $derived({
-		border: true,
-		borderColor: theme.border,
-		backgroundColor: theme.surface,
-		paddingX: 1,
-		flexShrink: 0,
-	});
+	const title = $derived(fits ? current.question : 'Question');
 </script>
 
 <Box {width} flexShrink={0}>
@@ -210,11 +201,7 @@
 		</Box>
 	{/if}
 	{#if review}
-		<Box
-			{...frame}
-			title=" Review answers "
-			titleColor={theme.accent}
-		>
+		<PickerFrame compact {theme} title="Review answers">
 			<Scroll
 				focused
 				height={Math.min(
@@ -256,16 +243,16 @@
 					content="Esc dismiss"
 				/>
 			</Box>
-		</Box>
+		</PickerFrame>
 	{:else}
 		{#if !fits}
-			<Box {...frame}>
+			<PickerFrame compact {theme}>
 				<Text pre wrap fg={theme.text} content={current.question} />
-			</Box>
+			</PickerFrame>
 		{/if}
 		{#key index}
 			{#if draft.typing}
-				<Box {...frame} {title} titleColor={theme.accent}>
+				<PickerFrame compact {theme} {title}>
 					<Input
 						focused
 						masked={current.masked}
@@ -294,7 +281,7 @@
 							listed.length ? 'back to the list' : 'dismiss',
 						])}
 					/>
-				</Box>
+				</PickerFrame>
 			{:else}
 				<CommandPicker
 					{title}

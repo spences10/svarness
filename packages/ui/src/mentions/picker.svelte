@@ -11,6 +11,7 @@
 		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
+	import PickerFrame from '../picker-frame.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import MentionResults from './results.svelte';
 
@@ -36,7 +37,7 @@
 		onclose: () => void;
 	} = $props();
 
-	const { Box, Text, on_key, text_width } = get_primitives();
+	const { Text, on_key, text_width } = get_primitives();
 
 	const directory = $derived(mention.directory);
 
@@ -103,21 +104,14 @@
 	/>
 {/snippet}
 
-<Box
-	border
-	rounded
-	title={' ' +
-		clip_line(
-			title,
-			Math.max(10, dimensions.width - 12),
-			text_width,
-		) +
-		' '}
-	titleColor={theme.accent}
-	borderColor={theme.border}
-	backgroundColor={theme.surface}
-	paddingX={1}
-	flexShrink={0}
+<PickerFrame
+	compact
+	{theme}
+	title={clip_line(
+		title,
+		Math.max(10, dimensions.width - 12),
+		text_width,
+	)}
 >
 	{#await listing}
 		<Text fg={theme.muted} content="Loading…" />
@@ -139,4 +133,4 @@
 			{/if}
 		{/await}
 	{/await}
-</Box>
+</PickerFrame>

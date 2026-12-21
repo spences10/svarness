@@ -367,7 +367,7 @@ test('frameless layouts use every cell and only frame explicit borders', async (
 	const screen = await frame('Inside');
 	expect(screen).toContain('Area 52x24');
 	expect(screen).not.toContain('Hidden');
-	expect(screen.match(/[┌╭]/g)).toHaveLength(1);
+	expect(screen.match(/[┌╭]/g)).toEqual(['╭']);
 	keys.pressEscape();
 	await done;
 });

@@ -30,7 +30,6 @@ export type BoxProps = {
 	marginLeft?: number;
 	border?: boolean | readonly Side[];
 	borderColor?: string;
-	rounded?: boolean;
 	title?: string;
 	titleColor?: string;
 	backgroundColor?: string;
