@@ -85,15 +85,25 @@ export const mention_token = (name: string) =>
 export type DirectAddress = {
 	start: number;
 	token: string;
-	target: Exclude<MentionTarget, { command: string }>;
+	target: MentionTarget;
 };
+
+export function addressed_command(
+	target: Extract<MentionTarget, { command: string }>,
+	body: string,
+) {
+	return target.command + ' @' + target.name + ' ' + body;
+}
 
 export function address_draft(
 	draft: string,
 	mention: Mention,
 	target: MentionTarget,
 ) {
-	if ('send' in target) {
+	if (
+		'send' in target ||
+		(!mention.scoped && draft.slice(0, mention.start).trim())
+	) {
 		const next = insert_mention(draft, mention, target.name, false);
 
 		const address: DirectAddress = {
@@ -105,15 +115,11 @@ export function address_draft(
 		return { ...next, address };
 	}
 
-	const head = mention.scoped
-		? ''
-		: draft.slice(0, mention.start).trimStart();
-
-	const prefix = target.command + ' @' + target.name + ' ';
+	const prefix = addressed_command(target, '');
 
 	return {
-		text: prefix + head + draft.slice(mention.end).trimStart(),
-		caret: prefix.length + head.length,
+		text: prefix + draft.slice(mention.end).trimStart(),
+		caret: prefix.length,
 		address: undefined,
 	};
 }

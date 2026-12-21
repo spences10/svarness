@@ -7,7 +7,8 @@ description: Find files, live sessions and agents in the composer.
 
 Type `@` at the start of a message or after a space. Type part of a
 name to narrow the results. For example, `@cmdpick` finds
-`command-picker.svelte`.
+`command-picker.svelte`. Backtick code spans and fenced examples do
+not open the picker or add file references.
 
 The results unfold when `@` opens the picker, like the `/` menu.
 Typing or moving the selection finishes the animation immediately.
@@ -37,9 +38,12 @@ address clears the selection. Typing a name without selecting a
 recipient does not route a message.
 
 With a [room](agents.md#rooms) open, selecting `@all` or
-`@coordinator` inserts a `/room` command. Type `/room @` to search
-only that room’s aliases. Turning Collaboration off leaves the file
-picker available.
+`@coordinator` at the start inserts a `/room` command. After prose,
+the name stays in place and Enter runs the command. Type `/room @` to
+search only that room’s aliases. In the room itself, completing a
+member name keeps it at the caret. The composer title shows who will
+be notified. Turning Collaboration off leaves the file picker
+available.
 
 ## Files and folders
 

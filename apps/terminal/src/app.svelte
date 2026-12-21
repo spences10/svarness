@@ -21,6 +21,7 @@
 	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {
 		ScrollBoxRenderable,
+		stripAnsiSequences,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, onMount, untrack } from 'svelte';
@@ -372,7 +373,7 @@
 			{/if}
 			<ComposerExtras
 				{theme}
-				draft={composer.completions.visible ? '' : composer.body}
+				draft={composer.completions.visible ? '' : composer.expanded_body}
 				address={composer.address?.target}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
@@ -398,7 +399,11 @@
 				onchange={() => composer.sync()}
 				onready={(el) => (input = el)}
 				onsubmit={() => composer.submit()}
-				onpaste={(e) => composer.paste(e)}
+				onpaste={(e) =>
+					composer.paste(
+						e,
+						stripAnsiSequences(new TextDecoder().decode(e.bytes)),
+					)}
 			/>
 		</box>
 		<Footer

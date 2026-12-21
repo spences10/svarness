@@ -1014,9 +1014,11 @@ registers a tool source for its team and peer inbox. It listens for
 
 Call `api.register_mentions(provider)` during setup. Supply picker
 titles, a command prefix and an async `targets(scoped, signal)`. Each
-[target](../packages/domain/src/peer-mail.ts) supplies a command to
-insert or a `send(body)` function. Call the returned function with
-indicator text for the current session, or without text to clear it.
+[target](../packages/domain/src/peer-mail.ts) supplies a command or a
+`send(body)` function. A command target after prose stays inline until
+submission; at the start, completion inserts the command prefix. Call
+the returned function with indicator text for the current session, or
+without text to clear it.
 
 Register readers for a clickable footer item (`api.register_footer`),
 a text notice (`api.register_notice`) or a usage detail for a name

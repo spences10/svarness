@@ -97,6 +97,7 @@
 		const text = node.plainText;
 
 		if (text === draft) return;
+		history.edited(text);
 		draft = text;
 		dismissed = undefined;
 		notice = '';
@@ -161,12 +162,12 @@
 		) {
 			const next = history.recall(
 				event.name,
-				input.plainText,
+				input,
 				editor.caret_index(),
 			);
 
 			if (next !== undefined) {
-				set_draft(input, next);
+				set_draft(input, next.text, next.caret);
 
 				return true;
 			}

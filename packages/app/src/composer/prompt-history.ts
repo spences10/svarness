@@ -1,70 +1,97 @@
 import type { ChatMessage } from '@svarness/domain';
 import { prompt_texts } from '@svarness/rules';
 
+export type HistoryInput = {
+	plainText: string;
+	readonly visualCursor: { visualRow: number };
+	readonly scrollY: number;
+	readonly virtualLineCount: number;
+};
+
+type Recall = {
+	text: string;
+	caret: number;
+	index: number | undefined;
+};
+
 export class PromptHistory {
-	#entries: () => readonly string[];
-	#index = -1;
-	#draft = '';
-	#shown = '';
+	readonly #entries: () => readonly string[];
+	readonly #deduplicate: boolean;
+	#draft?: Recall;
+	#shown?: Recall;
 
-	constructor(entries: () => readonly string[]) {
+	constructor(
+		entries: () => readonly string[],
+		{ deduplicate = true } = {},
+	) {
 		this.#entries = entries;
-	}
-
-	#list() {
-		const list: string[] = [];
-
-		for (const entry of this.#entries())
-			if (entry.trim() && entry !== list.at(-1)) list.push(entry);
-
-		return list;
+		this.#deduplicate = deduplicate;
 	}
 
 	get browsing() {
-		return this.#index >= 0;
+		return !!this.#shown;
+	}
+
+	edited(text: string) {
+		if (this.#shown && this.#shown.text !== text) this.reset();
 	}
 
 	recall(
 		direction: 'up' | 'down',
-		text: string,
+		input: HistoryInput,
 		caret: number,
-	): string | undefined {
-		if (direction === 'up')
-			return text.slice(0, caret).includes('\n')
-				? undefined
-				: this.previous(text);
+	): Recall | undefined {
+		const text = input.plainText;
+		this.edited(text);
+		const row = input.scrollY + input.visualCursor.visualRow;
+		const up = direction === 'up';
 
-		return text.slice(caret).includes('\n')
-			? undefined
-			: this.next(text);
-	}
+		if (up ? row > 0 : row < input.virtualLineCount - 1) return;
 
-	previous(current: string): string | undefined {
-		const list = this.#list();
+		if (!up && !this.browsing) return;
 
-		if (!this.browsing) this.#draft = current;
-		else if (current !== this.#shown) return;
+		const entries = this.#entries();
+		const list: Recall[] = [];
 
-		if (this.#index + 1 >= list.length) return;
-		this.#index++;
+		// Scan newest first so a run of duplicates retains the latest source index.
+		for (let index = entries.length - 1; index >= 0; index--) {
+			const entry = entries[index];
 
-		return (this.#shown = list[list.length - 1 - this.#index]);
-	}
+			if (
+				!entry.trim() ||
+				(this.#deduplicate && entry === list.at(-1)?.text)
+			)
+				continue;
+			list.push({ text: entry, caret: entry.length, index });
+		}
 
-	next(current: string): string | undefined {
-		if (!this.browsing || current !== this.#shown) return;
-		this.#index--;
+		const current = list.findIndex(
+			(item) => item.index === this.#shown?.index,
+		);
 
-		if (this.#index < 0) return this.#draft;
-		const list = this.#list();
+		const next = list[current + (up ? 1 : -1)];
 
-		return (this.#shown = list[list.length - 1 - this.#index]);
+		if (!next) {
+			if (up) return;
+			const draft = this.#draft;
+			this.reset();
+
+			return draft;
+		}
+
+		this.#draft ??= { text, caret, index: undefined };
+		this.#shown = next;
+
+		return next;
 	}
 
 	reset() {
-		this.#index = -1;
-		this.#draft = this.#shown = '';
+		this.#draft = this.#shown = undefined;
 	}
+}
+
+export function searchable_prompts(entries: readonly string[]) {
+	return [...new Set(entries.toReversed())];
 }
 
 export function session_prompts(
