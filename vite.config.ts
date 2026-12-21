@@ -69,19 +69,13 @@ export default defineConfig({
 		},
 		overrides: [
 			{
-				files: [
-					'packages/history/src/store.test.ts',
-					'packages/model/src/access/access.test.ts',
-				],
+				files: ['packages/history/src/store.test.ts'],
 				rules: { 'anti-slop/no-chained-type-assertions': 'off' },
 			},
 			{
 				files: [
 					'packages/app/src/composer/attachments.ts',
-					'packages/app/src/session/services.test.ts',
 					'packages/core/src/widget.test.ts',
-					'packages/telemetry/src/index.ts',
-					'packages/presentation/src/diff.ts',
 					'packages/presentation/src/highlight.ts',
 					'packages/presentation/src/theme/palettes.ts',
 				],
@@ -90,9 +84,7 @@ export default defineConfig({
 			{
 				files: [
 					'packages/ui/src/markdown.svelte',
-					'packages/ui/src/reply/content.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
-					'packages/presentation/src/markdown/cells.ts',
 					'packages/presentation/src/markdown/text.ts',
 					'packages/core/src/widget-port.ts',
 					'packages/directives/src/specs.ts',
@@ -100,7 +92,6 @@ export default defineConfig({
 					'packages/history/src/pins.ts',
 					'packages/history/src/transcript.ts',
 					'packages/local/src/codemode.ts',
-					'packages/local/src/workspace/tools.ts',
 					'packages/markdown/src/document.svelte.ts',
 					'packages/markdown/src/document.test.ts',
 					'packages/markdown/src/policy.ts',
@@ -109,10 +100,8 @@ export default defineConfig({
 					'packages/model/src/tools/view.ts',
 					'packages/model/src/tools/widget.ts',
 					'packages/model/src/tools/workspace.ts',
-					'packages/ui/src/directives/tree.svelte',
 					'packages/ui/src/views.ts',
 					'packages/presentation/src/directive-data.ts',
-					'packages/presentation/src/format.ts',
 					'packages/presentation/src/highlight.ts',
 					'packages/views/src/runtime.ts',
 					'packages/views/src/validate/index.ts',
@@ -123,11 +112,9 @@ export default defineConfig({
 			},
 			{
 				files: [
-					'apps/terminal/src/app.svelte',
 					'apps/terminal/src/login-panel.svelte',
 					'packages/ui/src/markdown.svelte',
 					'packages/presentation/src/markdown/cells.ts',
-					'packages/ui/src/reply/content.svelte',
 					'apps/terminal/src/directives/view/host.svelte',
 					'packages/core/src/tool-failure.ts',
 					'packages/core/src/view.test.ts',
@@ -135,10 +122,8 @@ export default defineConfig({
 					'packages/directives/src/validate.ts',
 					'packages/local/src/codemode.ts',
 					'packages/local/src/widgets.ts',
-					'packages/local/src/workspace/tools.ts',
 					'packages/model/src/reasoning-summary.ts',
 					'packages/ui/src/views.ts',
-					'packages/presentation/src/format.ts',
 					'packages/presentation/src/highlight.ts',
 					'packages/views/src/runtime.ts',
 					'packages/views/src/validate/index.ts',
@@ -167,27 +152,22 @@ export default defineConfig({
 			{
 				files: [
 					'apps/terminal/src/directives/directives.test.ts',
-					'packages/app/src/settings/settings.svelte.ts',
 					'apps/terminal/src/views.ts',
 					'packages/context/src/context.ts',
 					'packages/directives/src/validate.ts',
 					'packages/history/src/store.test.ts',
-					'packages/local/src/check.ts',
 					'packages/local/src/widgets.test.ts',
 					'packages/local/src/workspace/tools.ts',
 					'packages/markdown/src/document.svelte.ts',
 					'packages/markdown/src/document.test.ts',
 					'packages/markdown/src/emitter.ts',
-					'packages/model/src/access/access.test.ts',
 					'packages/model/src/access/index.ts',
-					'packages/model/src/access/auth-file.ts',
 					'packages/model/src/protocol.test.ts',
 					'packages/model/src/protocol.ts',
 					'packages/model/src/tools/widget.ts',
 					'packages/model/src/tools/workspace.ts',
 					'packages/ui/src/views.ts',
 					'packages/presentation/src/highlight.ts',
-					'packages/presentation/src/theme/palettes.ts',
 				],
 				rules: {
 					'anti-slop/require-safety-comment-for-type-assertion':
