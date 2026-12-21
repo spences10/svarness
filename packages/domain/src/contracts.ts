@@ -169,9 +169,13 @@ export type DeliverySource =
 	| { team: boolean }
 	| { peer: true | MessageDisplay };
 
+export type ReadActivity = { path: string; failed: boolean };
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
+	// History keeps the original activity positions when text contains plain notes.
+	marker_text?: string;
 	display_text?: string;
 	skill?: { name: string; prompt: string };
 	images?: ImageAttachment[];
@@ -184,7 +188,7 @@ export type ChatMessage = {
 	widgets?: WidgetRecord[];
 	views?: ViewRecord[];
 	commands?: CommandRun[];
-	reads?: { at: number; path: string; failed: boolean }[];
+	reads?: (ReadActivity & { at: number })[];
 	tool_context?: ToolContext;
 	saved_request?: RequestRecord & { breakdown?: ContextBreakdown };
 	thinking?: Thinking;
@@ -232,7 +236,7 @@ export type ReplyEvent =
 			parent_call_id?: string;
 	  }
 	| { type: 'skill'; name: string }
-	| { type: 'read'; path: string; failed: boolean }
+	| ({ type: 'read' } & ReadActivity)
 	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 

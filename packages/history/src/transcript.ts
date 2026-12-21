@@ -4,11 +4,9 @@ import {
 	max_view_data_bytes,
 	type ChangeStatus,
 	type ChatMessage,
-	type CheckResult,
 	type CommandRun,
 	type FileChange,
 	type ImageAttachment,
-	type Thinking,
 	type ViewRecord,
 	type WidgetRecord,
 } from '@svarness/domain';
@@ -44,17 +42,19 @@ type StoredWidget = Omit<WidgetRecord, 'live'>;
 type Parts = Pick<
 	ChatMessage,
 	| 'images'
+	| 'marker_text'
+	| 'reads'
+	| 'check'
 	| 'commands'
+	| 'views'
+	| 'thinking'
 	| 'delivery'
 	| 'compaction'
 	| 'tool_context'
 	| 'saved_request'
 > & {
 	changes?: StoredChange[];
-	check?: CheckResult;
 	widgets?: StoredWidget[];
-	views?: ViewRecord[];
-	thinking?: Thinking;
 };
 
 export const max_image_bytes = 1024 * 1024;
@@ -118,6 +118,8 @@ export function stored_user_command(run: CommandRun): CommandRun {
 
 function parts_of({
 	role,
+	marker_text,
+	reads,
 	changes,
 	check,
 	widgets,
@@ -144,6 +146,10 @@ function parts_of({
 
 		return Object.keys(parts).length ? JSON.stringify(parts) : null;
 	}
+
+	if (marker_text !== undefined) parts.marker_text = marker_text;
+
+	if (reads?.length) parts.reads = reads;
 
 	if (tool_context) parts.tool_context = tool_context;
 
@@ -210,10 +216,13 @@ function restored_message(row: StoredMessage): ChatMessage {
 	const message = displayed_message(row);
 
 	if (!row.parts_json) return message;
-	const parts: Parts = JSON.parse(row.parts_json);
 
-	if (parts.changes)
-		message.changes = parts.changes.map((c): FileChange => {
+	const { changes, widgets, ...parts }: Parts = JSON.parse(
+		row.parts_json,
+	);
+
+	if (changes)
+		message.changes = changes.map((c): FileChange => {
 			const kept = c.after !== undefined;
 
 			return {
@@ -226,32 +235,10 @@ function restored_message(row: StoredMessage): ChatMessage {
 			};
 		});
 
-	if (parts.check) message.check = parts.check;
+	if (widgets)
+		message.widgets = widgets.map((w) => ({ ...w, live: false }));
 
-	if (parts.widgets)
-		message.widgets = parts.widgets.map((w) => ({
-			...w,
-			live: false,
-		}));
-
-	if (parts.views) message.views = parts.views;
-
-	if (parts.images) message.images = parts.images;
-
-	if (parts.thinking) message.thinking = parts.thinking;
-
-	if (parts.commands) message.commands = parts.commands;
-
-	if (parts.delivery) message.delivery = parts.delivery;
-
-	if (parts.compaction) message.compaction = parts.compaction;
-
-	if (parts.tool_context) message.tool_context = parts.tool_context;
-
-	if (parts.saved_request)
-		message.saved_request = parts.saved_request;
-
-	return message;
+	return { ...parts, ...message };
 }
 
 function common_prefix(

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { display_reply } from '@svarness/core';
 	import type { ChatMessage } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import {
@@ -8,7 +9,7 @@
 	import { untrack } from 'svelte';
 	import Markdown from '../markdown.svelte';
 	import { get_primitives } from '../primitives.ts';
-	import { display_reply, set_reply_parts } from './parts.ts';
+	import { set_reply_parts } from './parts.ts';
 
 	let {
 		message,

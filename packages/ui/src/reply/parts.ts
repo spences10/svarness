@@ -1,35 +1,17 @@
-import { command_marker, composer_command } from '@svarness/core';
 import type {
-	ChatMessage,
 	CheckResult,
 	CommandRun,
 	FileChange,
+	ReadActivity,
 	ViewRecord,
 	WidgetRecord,
 } from '@svarness/domain';
 import { getContext, setContext } from 'svelte';
 
-export function display_reply(message: ChatMessage) {
-	if (composer_command(message)) return command_marker(0);
-	const { text, reads } = message;
-
-	if (!reads?.length) return message.display_text ?? text;
-	let result = '';
-	let start = 0;
-
-	for (const [index, { at }] of reads.entries()) {
-		result +=
-			text.slice(start, at) + `\n\n::read(index=${index})\n\n`;
-		start = at;
-	}
-
-	return result + text.slice(start);
-}
-
 export type ReplyParts = {
 	changes(): readonly FileChange[] | undefined;
 	command(index: number): CommandRun | undefined;
-	read?(index: number): { path: string; failed: boolean } | undefined;
+	read?(index: number): ReadActivity | undefined;
 	check(): CheckResult | undefined;
 	compact?(): boolean;
 	open?(): boolean;

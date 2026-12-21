@@ -6,11 +6,7 @@ import type {
 } from '@svarness/domain';
 import type { ExtensionReplyPart as Piece } from '@svarness/domain/harness-api';
 import { untrack } from 'svelte';
-import {
-	command_marker,
-	command_note,
-	commands_summary,
-} from './command-run.ts';
+import { command_note, commands_summary } from './command-run.ts';
 import {
 	composer_command,
 	shared_command,
@@ -19,9 +15,12 @@ import { restored_report_display } from './diagnostics-report.ts';
 import {
 	change_marker,
 	check_marker,
+	command_marker,
+	note_marker,
 	transcript_lines,
 	view_marker,
 	widget_marker,
+	with_read_markers,
 } from './markers.ts';
 
 function verb_of(change: FileChange) {
@@ -103,8 +102,27 @@ function transcript_notes(message: ChatMessage) {
 	return notes;
 }
 
-const marker =
-	/^(::(?:(?:command|change|view)\(index=\d+\)|check|widget\(id=\d+\)))[ \t]*(\r?)$/;
+export function display_reply(message: ChatMessage) {
+	if (composer_command(message)) return command_marker(0);
+
+	return (
+		message.display_text ??
+		with_read_markers(message.text, message.reads)
+	);
+}
+
+export function snapshot_text(message: ChatMessage) {
+	const { role } = message;
+
+	const text =
+		role === 'user' ? message.text : transcript_text(message);
+
+	return {
+		role,
+		text,
+		...(text !== message.text && { marker_text: message.text }),
+	};
+}
 
 export function transcript_text(message: ChatMessage) {
 	const { role, text, commands } = message;
@@ -160,15 +178,14 @@ function assistant_pieces(message: ChatMessage) {
 	};
 
 	for (const [i, line] of lines.entries()) {
-		const match = marker.exec(line);
+		const marker = note_marker(line);
 
-		if (!match) continue;
-		const key = match[1].replace(/=0+(?=\d)/, '=');
+		if (!marker) continue;
+		const { key, command, ending } = marker;
 		const note = notes.get(key);
 		notes.delete(key);
 
-		if (key.startsWith('::command'))
-			lines[i] = (note ? note_text(note) : '') + match[2];
+		if (command) lines[i] = (note ? note_text(note) : '') + ending;
 		else {
 			flush(i);
 
@@ -206,7 +223,7 @@ export function restore_transcript(saved: readonly ChatMessage[]) {
 	return { messages, next_widget: Math.max(0, ...used) + 1 };
 }
 
-function marker_text(message: ChatMessage) {
+function legacy_marker_text(message: ChatMessage) {
 	const notes = transcript_notes(message);
 
 	if (!notes.size) return message.text;
@@ -255,13 +272,20 @@ export function anchored(message: ChatMessage): ChatMessage {
 			}),
 		};
 
-	const { tool_context, saved_request } = message;
-	const restored = tool_context?.marker_text ?? marker_text(message);
+	const { tool_context, saved_request, reads } = message;
+
+	const restored =
+		message.marker_text ??
+		tool_context?.marker_text ??
+		legacy_marker_text(message);
 
 	return {
 		role,
 		text: restored,
-		display_text: restored_report_display(restored),
+		display_text: restored_report_display(
+			with_read_markers(restored, reads),
+		),
+		reads: reads?.map((read) => ({ ...read })),
 		saved_request,
 		tool_context: tool_context && {
 			messages: tool_context.messages,

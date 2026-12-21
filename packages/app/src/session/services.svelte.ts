@@ -2,7 +2,7 @@ import type { open_context } from '@svarness/context';
 import {
 	composer_command,
 	error_text,
-	transcript_text,
+	snapshot_text,
 	user_turn_index,
 	type Conversation,
 } from '@svarness/core';
@@ -116,11 +116,8 @@ export function snapshot_messages(
 
 	return messages.map((message, index) => ({
 		...context(message, index),
-		role: message.role,
-		text:
-			message.role === 'user'
-				? message.text
-				: transcript_text(message),
+		...snapshot_text(message),
+		reads: $state.snapshot(message.reads),
 		changes: $state.snapshot(message.changes),
 		check: $state.snapshot(message.check),
 		widgets: untrack(() => $state.snapshot(message.widgets)),

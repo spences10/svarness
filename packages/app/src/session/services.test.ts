@@ -1,5 +1,6 @@
 import {
 	Conversation,
+	display_reply,
 	view_marker,
 	type ConversationOptions,
 } from '@svarness/core';
@@ -195,6 +196,7 @@ test('a fresh launch restores the request and replays completed rounds once', as
 		breakdown: () => breakdown,
 		async reply({ on_event, on_round }) {
 			on_event({ type: 'text', delta: view_marker(0) + 'Checking.' });
+			on_event({ type: 'read', path: 'a.ts', failed: false });
 			on_round!(round);
 			on_event({ type: 'text', delta: '\n\nDone.' });
 			on_event(request);
@@ -206,6 +208,7 @@ test('a fresh launch restores the request and replays completed rounds once', as
 		{ name: 'example', template: 'test', data: null },
 	];
 	const id = first.services.current_session();
+	const display = display_reply(first.chat.messages[1]);
 	first.shutdown();
 
 	const sent: (readonly ChatMessage[])[] = [];
@@ -218,6 +221,7 @@ test('a fresh launch restores the request and replays completed rounds once', as
 	});
 
 	services.resume_session(id);
+	expect(display_reply(chat.messages[1])).toBe(display);
 	expect(services.list_sessions('private result')).toEqual([]);
 	expect(context_meter(chat.messages)).toMatchObject({
 		used: 364_774,
@@ -240,6 +244,8 @@ test('a fresh launch restores the request and replays completed rounds once', as
 	expect(services.context_breakdown?.()).toBeUndefined();
 	expect(context_meter(chat.messages)).toBeUndefined();
 	expect(reopen_session(resume, history, app)).toBe(true);
+	expect(display_reply(chat.messages[1])).toBe(display);
+	expect(chat.messages[1].reads?.[0].path).toBe('a.ts');
 	expect(context_meter(chat.messages)?.used).toBe(373_490);
 	expect(services.usage('session').totals.requests).toBe(2);
 	await chat.send('after reload');
@@ -587,13 +593,48 @@ test('a failed final save reaches the caller even after a failed autosave', asyn
 	expect(() => close()).toThrow('Session save failed');
 });
 
-test('a resumed session shows edits where they happened, including a saved check from an older session', async () => {
-	const { chat, services } = recording_session({
+test('old tool context restores exact activity positions without overriding the stored message', () => {
+	const { db, chat, history, services } = recording_session({
+		model: answered,
+	});
+
+	const marker = view_marker(0);
+	history.save('/project', 'old', [
+		{ role: 'assistant', text: 'Saved note.' },
+	]);
+	db.prepare('UPDATE messages SET parts_json = ?').run(
+		JSON.stringify({
+			role: 'user',
+			text: 'Outdated note.',
+			tool_context: {
+				marker_text: marker + 'Done.',
+				messages: [],
+				text_end: marker.length,
+			},
+		}),
+	);
+	expect(history.load('/project', 'old')?.[0]).toMatchObject({
+		role: 'assistant',
+		text: 'Saved note.',
+	});
+	services.resume_session('old');
+	expect(chat.messages[0].text).toBe(marker + 'Done.');
+	expect(chat.messages[0].tool_context).toEqual({
+		messages: [],
+		text_end: marker.length,
+	});
+});
+
+test('resume preserves reads around edits and checks without replaying them as text', async () => {
+	const { chat, services, saved } = recording_session({
 		writer: memory_writer({ 'a.ts': 'one' }).writer,
 		model: {
 			async reply({ on_event, on_change }) {
 				on_event({ type: 'text', delta: 'Before.' });
+				on_event({ type: 'read', path: 'a.ts', failed: false });
 				await on_change!({ path: 'a.ts', contents: 'two' });
+				on_event({ type: 'read', path: 'missing.ts', failed: true });
+				on_event({ type: 'read', path: 'b.ts', failed: false });
 				on_event({ type: 'text', delta: 'After.' });
 			},
 		},
@@ -604,7 +645,11 @@ test('a resumed session shows edits where they happened, including a saved check
 	legacy.check = { command: 'pnpm test', exitCode: 0, output: '' };
 	legacy.text += '\n\n::check\n\n';
 	const original = legacy.text;
+	const display = display_reply(legacy);
 	const [{ id }] = services.list_sessions();
+	expect(saved()?.[1].text).toBe(
+		'Before.\n\n_Edited `a.ts`._\n\nAfter.\n\n_Check `pnpm test`: exit code 0._',
+	);
 	services.new_session();
 	expect(chat.messages).toEqual([]);
 	services.resume_session(id);
@@ -618,8 +663,19 @@ test('a resumed session shows edits where they happened, including a saved check
 		},
 	]);
 	expect(reply.check?.exitCode).toBe(0);
-	expect(reply.text.trim()).toBe(original.trim());
-	expect(reply.text).toContain('Before.\n\n::change(index=0)');
+	expect(reply.text).toBe(original);
+	expect(reply.reads).toEqual(legacy.reads);
+	expect(display_reply(reply)).toBe(display);
+	expect(display.split(/\n+/)).toEqual([
+		'Before.',
+		'::read(index=0)',
+		'::change(index=0)',
+		'::read(index=1)',
+		'::read(index=2)',
+		'After.',
+		'::check',
+		'',
+	]);
 });
 
 test('rewinding the first turn reopens with no messages or turn usage and keeps session metadata', async () => {

@@ -6,12 +6,12 @@ export { change_report, report_container } from './change/report.ts';
 
 export {
 	command_failed,
-	command_marker,
 	command_note,
 	commands_summary,
 } from './command-run.ts';
 
 export {
+	command_marker,
 	loaded_skills,
 	skill_marker,
 	transcript_lines,
@@ -39,8 +39,10 @@ export type { ConversationOptions } from './conversation-options.ts';
 
 export {
 	anchored,
+	display_reply,
 	reply_content,
 	report_text,
+	snapshot_text,
 	transcript_text,
 	widget_args_text,
 	widget_label,
