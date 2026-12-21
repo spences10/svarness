@@ -157,10 +157,16 @@ export const thinking_values = [
 	'max',
 ] as const;
 
-export type Thinking = {
+type ThinkingTime = { started_at: number; ms?: number };
+
+export type Thinking = ThinkingTime & {
 	text: string;
-	started_at: number;
-	ms?: number;
+	// Offsets into thinking text and raw reply text. Reads don't advance reply text.
+	blocks?: (ThinkingTime & {
+		start: number;
+		at: number;
+		reads: number;
+	})[];
 };
 
 export type { MessageDisplay };

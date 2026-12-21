@@ -1,3 +1,5 @@
+export { thinking_block } from './thinking-time.ts';
+
 export { request_totals } from './reply/telemetry.ts';
 
 export type { ChangeReporter } from './turn/checks.ts';

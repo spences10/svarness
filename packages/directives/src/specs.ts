@@ -134,6 +134,14 @@ export const specs: readonly DirectiveSpec[] = [
 		internal: true,
 	},
 	{
+		name: 'thinking',
+		kind: 'leaf',
+		description: 'The Nth thinking block in this reply.',
+		args: { index: { type: 'number', required: true } },
+		example: '::thinking(index=0)',
+		internal: true,
+	},
+	{
 		name: 'read',
 		kind: 'leaf',
 		description: 'The Nth file read in this reply.',

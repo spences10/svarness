@@ -158,6 +158,7 @@ function parts_of({
 	if (thinking)
 		parts.thinking = {
 			text: thinking.text,
+			blocks: thinking.blocks,
 			started_at: thinking.started_at,
 			...(thinking.ms !== undefined && { ms: thinking.ms }),
 		};

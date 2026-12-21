@@ -20,7 +20,7 @@ import {
 	transcript_lines,
 	view_marker,
 	widget_marker,
-	with_read_markers,
+	with_activity_markers,
 } from './markers.ts';
 
 function verb_of(change: FileChange) {
@@ -107,7 +107,11 @@ export function display_reply(message: ChatMessage) {
 
 	return (
 		message.display_text ??
-		with_read_markers(message.text, message.reads)
+		with_activity_markers(
+			message.text,
+			message.reads,
+			message.thinking,
+		)
 	);
 }
 
@@ -283,7 +287,7 @@ export function anchored(message: ChatMessage): ChatMessage {
 		role,
 		text: restored,
 		display_text: restored_report_display(
-			with_read_markers(restored, reads),
+			with_activity_markers(restored, reads, thinking),
 		),
 		reads: reads?.map((read) => ({ ...read })),
 		saved_request,
@@ -300,6 +304,9 @@ export function anchored(message: ChatMessage): ChatMessage {
 		})),
 		views: views?.map((v) => ({ ...v })),
 		commands: commands?.map((c) => ({ ...c })),
-		thinking: thinking && { ...thinking },
+		thinking: thinking && {
+			...thinking,
+			blocks: thinking.blocks?.map((block) => ({ ...block })),
+		},
 	};
 }

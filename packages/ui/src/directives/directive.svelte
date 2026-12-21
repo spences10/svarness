@@ -22,6 +22,7 @@
 	} from '../primitives.ts';
 	import { activity_row, reply_parts } from '../reply/parts.ts';
 	import SkillView from '../skill-view.svelte';
+	import Thinking from '../thinking.svelte';
 	import WidgetView from '../widgets/view.svelte';
 	import Usage from './usage.svelte';
 
@@ -91,6 +92,17 @@
 		/>
 	{:else if name === 'view'}
 		<View index={Number(args.index)} {theme} />
+	{:else if name === 'thinking'}
+		{@const thinking = parts?.thinking?.(Number(args.index))}
+		{#if thinking}
+			<Thinking
+				{thinking}
+				{streaming}
+				open={parts?.open?.() ?? false}
+				{theme}
+				width={room()}
+			/>
+		{/if}
 	{:else if name === 'read'}
 		{@const read = parts?.read?.(Number(args.index))}
 		{#if read}
