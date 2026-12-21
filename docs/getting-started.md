@@ -63,9 +63,9 @@ temporary folder, not your project.
 
 ## Start your first session
 
-Open a terminal in the project you want to work on. For a disposable
-project with a failing test, use the
-[worked example](examples.md#fix-a-failing-test).
+Open a terminal in the project you want to work on. If you’d rather
+try an edit outside your project, use the
+[offline demo](#try-the-offline-demo).
 
 ```sh
 npx svarness@latest
@@ -130,6 +130,11 @@ back work already done.
 - To come back later, use `/name` followed by a name, then quit with
   Ctrl+C twice. Start in the same workspace and pick the saved
   [session](sessions.md) from `/history`.
+
+For a longer task, see how to
+[investigate a regression using earlier sessions](examples.md#investigate-a-production-regression-using-earlier-sessions)
+or
+[save a recurring review as a skill](examples.md#turn-a-recurring-code-review-into-a-project-skill).
 
 ## Add an optional extension
 
