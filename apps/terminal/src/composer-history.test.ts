@@ -199,3 +199,20 @@ test('large paste is atomic, undoable and expands only the real marker on submit
 	keys.pressArrow('up');
 	expect(field.plainText).toBe(expected);
 });
+
+test('Ctrl+G expands pasted text in place for editing', async () => {
+	const ui = await render_app(new Conversation({ model }));
+	const keys = ui.mockInput;
+	const paste = '字'.repeat(1001);
+	await keys.typeText('end');
+	keys.pressKey('a', { ctrl: true });
+	await keys.pasteBracketedText(paste);
+	await frame_with(ui, '[paste #1 1001 chars]end');
+	keys.pressKey('g', { ctrl: true });
+	await frame_with(ui, 'Expand pasted text');
+	await keys.typeText('Expand pasted');
+	keys.pressEnter();
+	await frame_with(ui, '字字字');
+	await keys.typeText('!');
+	expect(focused(ui).plainText).toBe(paste + '!end');
+});

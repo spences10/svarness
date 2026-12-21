@@ -38,11 +38,10 @@ export function use_clipboard(
 		timer = setTimeout(() => (notice = ''), 2000);
 	}
 
-	async function copy(
-		selection: { getSelectedText(): string } | null,
-	) {
-		const text = selection?.getSelectedText() ?? '';
+	const copy = (selection: { getSelectedText(): string } | null) =>
+		copy_text(selection?.getSelectedText() ?? '');
 
+	async function copy_text(text: string) {
 		if (!text.trim()) return;
 
 		const result = await clipboard
@@ -54,6 +53,7 @@ export function use_clipboard(
 			result?.terminal.status === 'attempted'
 		)
 			report(`Copied ${text.length} characters`);
+		else report('Could not copy to clipboard');
 	}
 
 	async function paste(event: MouseEvent) {
@@ -99,6 +99,7 @@ export function use_clipboard(
 
 	return {
 		paste,
+		copy_text,
 		get notice() {
 			return notice;
 		},

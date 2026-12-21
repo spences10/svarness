@@ -20,6 +20,7 @@
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { flushSync, onMount } from 'svelte';
 	import CommandPicker from '../composer/command-picker.svelte';
+	import ComposerPanes from '../composer/panes.svelte';
 	import { use_dimensions } from '../dimensions.ts';
 	import { use_editor } from '../extensions/composer.ts';
 	import {
@@ -56,6 +57,8 @@
 	let caret = $state(0);
 	let dismissed = $state<string>();
 	let notice = $state('');
+	let preview = $state(false);
+	let expanded = $state(false);
 	const value = $derived(field.value ?? draft);
 	const open = $derived(active && value !== dismissed);
 
@@ -68,6 +71,7 @@
 	);
 
 	const mention = $derived(files && mention_at(value, caret));
+	const picker = $derived(!!matches?.options.length || !!mention);
 
 	const {
 		editor,
@@ -147,6 +151,20 @@
 
 		if (event.kind === 'release') return false;
 
+		if (
+			event.meta &&
+			!event.shift &&
+			!event.ctrl &&
+			(event.name === 'p' || event.name === 'm')
+		) {
+			if (event.kind === 'press') {
+				if (event.name === 'p') preview = !preview;
+				else expanded = !expanded;
+			}
+
+			return true;
+		}
+
 		if (ctrl_enter_key(event)) {
 			submit();
 
@@ -163,7 +181,7 @@
 
 		if (event.ctrl || event.meta || event.shift) return false;
 
-		if (matches?.options.length || mention) return 'picker' as const;
+		if (picker) return 'picker' as const;
 
 		if (
 			field.history &&
@@ -235,19 +253,30 @@
 		onclose={dismiss}
 	/>
 {/if}
-<ComposerField
+<ComposerPanes
 	{theme}
-	{value}
-	focused={active}
-	label={() => notice || field.title || ''}
-	tint={field.tone && theme[field.tone]}
-	placeholder={field.placeholder ?? ''}
-	onready={(node) => {
-		input = node;
-		cursor();
-	}}
-	onchange={change}
-	oncursor={cursor}
-	enter_newline={field.submit_key === 'ctrl+enter'}
-	onsubmit={submit}
-/>
+	preview={preview && !picker}
+	expanded={expanded && !picker}
+	destination={field.title ?? 'Message'}
+	text={value}
+>
+	{#snippet children(tall)}
+		<ComposerField
+			expanded={tall}
+			{theme}
+			{value}
+			focused={active}
+			label={() => notice || field.title || ''}
+			tint={field.tone && theme[field.tone]}
+			placeholder={field.placeholder ?? ''}
+			onready={(node) => {
+				input = node;
+				cursor();
+			}}
+			onchange={change}
+			oncursor={cursor}
+			enter_newline={field.submit_key === 'ctrl+enter'}
+			onsubmit={submit}
+		/>
+	{/snippet}
+</ComposerPanes>

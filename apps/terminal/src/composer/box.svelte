@@ -21,6 +21,7 @@
 		status,
 		mention_title,
 		focused,
+		expanded,
 		active,
 		shell,
 		placeholder,
@@ -41,6 +42,7 @@
 		status: string;
 		mention_title?: string;
 		focused: boolean;
+		expanded?: boolean;
 		active: boolean;
 		shell?: ShellMode;
 		placeholder: string;
@@ -63,6 +65,7 @@
 	{theme}
 	{active}
 	{focused}
+	{expanded}
 	{placeholder}
 	{onchange}
 	oncursor={onchange}

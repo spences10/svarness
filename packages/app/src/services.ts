@@ -1,5 +1,9 @@
 import type { SavedConversation } from '@svarness/domain/harness-api';
-import type { SessionSummary, TitleSource } from '@svarness/history';
+import type {
+	History,
+	SessionSummary,
+	TitleSource,
+} from '@svarness/history';
 import type { ModelAccess } from '@svarness/model';
 import type { ObservabilityStore } from '@svarness/observability';
 import type { UsageReport } from '@svarness/telemetry';
@@ -37,6 +41,7 @@ export type ExtensionNotice = { id: string; text: string };
 
 export type AppServices = {
 	workspace: string;
+	library?: ReturnType<History['library']>;
 	list_sessions(query?: string): readonly SessionSummary[];
 	current_session(): string;
 	session_signal?(): AbortSignal;
