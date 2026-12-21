@@ -67,6 +67,9 @@ export type ExtensionClassifierAnswer =
 	  }
 	| { type: 'score'; score: number; confidence: number };
 
+/** Visible transcript content, separate from the model input. */
+export type MessageDisplay = { sender: string; body: string };
+
 export type ExtensionSession = {
 	id(): string | undefined;
 	identity(): SessionPeer;
@@ -76,6 +79,7 @@ export type ExtensionSession = {
 	enqueue(
 		text: string,
 		receipt?: (outcome: MailOutcome) => void,
+		display?: MessageDisplay,
 	): void;
 	record_delivery(
 		channel: string,

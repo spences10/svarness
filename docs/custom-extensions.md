@@ -1022,10 +1022,15 @@ a text notice (`api.register_notice`) or a usage detail for a name
 (`api.register_usage_detail`). Call `api.invalidate()` when a dynamic
 contribution changes.
 
-Use `session.enqueue(text, receipt?)` for a steering message. For a
-queue of your own, `api.inbox<T>()` keeps typed mail alongside the
-text. `session.record_delivery(channel, post, recipient, outcome)`
-records a receipt, not a new message.
+Use `session.enqueue(text, receipt?, display?)` for a steering
+message. The model receives `text`. An optional
+[display](../packages/domain/src/harness-api/session.ts) with `sender`
+and `body` gives the queue a preview and the transcript an expandable
+message. For a queue of your own, `api.inbox<T>()` keeps typed mail
+alongside the text.
+
+`session.record_delivery(channel, post, recipient, outcome)` records a
+receipt, not a new message.
 
 [Collaboration](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/messaging.ts)
 checks the `agents.messaging` value supplied by Agents. It owns room

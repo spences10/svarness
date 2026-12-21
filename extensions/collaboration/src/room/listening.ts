@@ -8,6 +8,7 @@ import type {
 } from '../types.ts';
 import { share_answer } from './discussion.ts';
 import { display_name } from './layout.ts';
+import { room_message } from './view.ts';
 
 // Same decision as WerkerAI's read-along check: only a clear negative
 // skips the turn. Coverage is a separate question for the listener.
@@ -171,8 +172,13 @@ async function listen(host: RoomHost, member: string, id: string) {
 			receipt() {},
 		});
 	} else {
-		// Use the local session queue, never peer mail or a private agent DM.
-		await host.deliver(target, prompt, host.lifetime(), () => {});
+		await host.deliver(
+			target,
+			prompt,
+			host.lifetime(),
+			() => {},
+			room_message(room, post),
+		);
 	}
 }
 

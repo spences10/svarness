@@ -341,8 +341,46 @@ test('the listener uses its own session classifier and only queues a turn for re
 		'API owner',
 	);
 	expect(enqueue).toHaveBeenCalledOnce();
-	expect(enqueue.mock.calls[0][0]).toContain('Change API response');
-	expect(enqueue.mock.calls[0][0]).not.toContain('Update CSS');
+	const [[prompt, , display]] = enqueue.mock.calls;
+	expect(display.body).toBe('Change API response');
+	expect(display.sender).toContain('#' + room.name);
+	expect(prompt).toContain('Change API response');
+	expect(prompt).not.toContain('Update CSS');
+});
+
+test('a local room post delivers the author and body separately from model instructions', async () => {
+	const { host, room, life } = room_fixture();
+	const [lead] = room.members;
+	const enqueue = vi.fn();
+	const transport = room_messaging(
+		{
+			provided: () => [{ ...host, send: vi.fn() }],
+			session: () => ({ id: () => lead.id, enqueue }),
+		} as unknown as HarnessApi,
+		life.signal,
+	)!;
+	await send_room(
+		{ ...host, deliver: transport.deliver },
+		room,
+		{ alias: lead.alias },
+		'Testing again',
+		life.signal,
+	);
+	expect(enqueue).toHaveBeenCalledExactlyOnceWith(
+		expect.stringContaining('Shared room message.'),
+		expect.any(Function),
+		{ sender: '@lead · #release', body: 'Testing again' },
+	);
+	const [prompt, receipt] = enqueue.mock.calls[0];
+	expect(prompt).toContain(
+		'[Room release · @lead] @lead: Testing again',
+	);
+	receipt('steer');
+	expect(host.store.settle).toHaveBeenCalledWith(
+		lead.id,
+		'1',
+		'delivered',
+	);
 });
 
 test('local deliveries use the session queue; peers and workers use Agents', async () => {
@@ -369,7 +407,7 @@ test('local deliveries use the session queue; peers and workers use Agents', asy
 	);
 	const receipt = vi.fn();
 	await transport.deliver(lead, 'local', life.signal, receipt);
-	expect(enqueue).toHaveBeenCalledWith('local', receipt);
+	expect(enqueue).toHaveBeenCalledWith('local', receipt, undefined);
 	const [worker] = transport.agents();
 	expect(worker).toMatchObject({
 		id: peer.id,

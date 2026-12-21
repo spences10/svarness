@@ -4,8 +4,9 @@ import {
 } from '@svarness/core';
 import type {
 	ChatMessage,
-	MailKind,
 	DeliverySource,
+	MailKind,
+	MessageDisplay,
 } from '@svarness/domain';
 import * as v from 'valibot';
 import { cut_to } from './format.ts';
@@ -36,7 +37,7 @@ type TeamReport = {
 
 export type TeamMessage =
 	| TeamReport
-	| { kind: 'peer'; sender: string; body: string };
+	| ({ kind: 'peer' } & MessageDisplay);
 
 const is_team_kind = (kind: string): kind is MailKind =>
 	Object.hasOwn(team_kind_titles, kind);
@@ -91,6 +92,26 @@ const peer_content = v.pipe(
 	}),
 );
 
+export function message_display(
+	source: DeliverySource | undefined,
+	body: string,
+): MessageDisplay | undefined {
+	if (!source || !('peer' in source)) return;
+
+	if (source.peer !== true) return source.peer;
+
+	// Peer instructions can span lines. The JSON letter is always last.
+	const parsed = v.safeParse(
+		peer_content,
+		body.slice(body.lastIndexOf('\n') + 1),
+	);
+
+	if (!parsed.success) return;
+	const { from, text } = parsed.output;
+
+	return { sender: from.name, body: text };
+}
+
 function delivered_message(
 	source: DeliverySource,
 	body: string,
@@ -98,15 +119,9 @@ function delivered_message(
 	if ('team' in source)
 		return source.team ? parse_team_message(body) : undefined;
 
-	const parsed = v.safeParse(
-		peer_content,
-		body.slice(body.indexOf('\n') + 1),
-	);
+	const display = message_display(source, body);
 
-	if (!parsed.success) return;
-	const { from, text } = parsed.output;
-
-	return { kind: 'peer', sender: from.name, body: text };
+	if (display) return { kind: 'peer', ...display };
 }
 
 type UserPart = Pick<ChatMessage, 'text' | 'commands'> & {

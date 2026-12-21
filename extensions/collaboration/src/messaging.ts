@@ -63,12 +63,12 @@ export function room_messaging(
 		request: agents.request,
 		local_ids: agents.local_ids,
 		peers: (signal) => agents.peers(signal),
-		async deliver({ id }, text, signal, receipt) {
+		async deliver({ id }, text, signal, receipt, display) {
 			lifetime.throwIfAborted();
 			signal.throwIfAborted();
 			if (id !== owner || !receipt)
 				return agents.send(id, text, signal);
-			session.enqueue(text, receipt);
+			session.enqueue(text, receipt, display);
 			return 'Queued';
 		},
 		record(_local, post, recipient, outcome) {

@@ -2,6 +2,7 @@ import type {
 	ExtensionJsonObject,
 	ExtensionReplyPart,
 	MailOutcome,
+	MessageDisplay,
 	SessionPeer,
 } from 'svarness';
 
@@ -156,6 +157,7 @@ export type RoomMessaging = {
 		text: string,
 		signal: AbortSignal,
 		receipt?: (outcome: MailOutcome) => void,
+		display?: MessageDisplay,
 	): Promise<string>;
 	record(
 		local: string,
