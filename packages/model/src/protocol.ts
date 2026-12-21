@@ -37,6 +37,7 @@ export async function consume_stream(
 	signal: AbortSignal,
 	on_text?: (delta: string) => void,
 	on_thinking?: (delta: string) => void,
+	on_thinking_end?: () => void,
 ) {
 	for await (const event of events) {
 		signal.throwIfAborted();
@@ -44,6 +45,8 @@ export async function consume_stream(
 		if (event.type === 'text_delta') on_text?.(event.delta);
 
 		if (event.type === 'thinking_delta') on_thinking?.(event.delta);
+
+		if (event.type === 'thinking_end') on_thinking_end?.();
 
 		if (event.type === 'done') return event.message;
 
@@ -91,6 +94,7 @@ export type Request = (
 	on_text?: (delta: string) => void,
 	on_thinking?: (delta: string) => void,
 	audio?: RequestAudio,
+	on_thinking_end?: () => void,
 ) => Promise<ModelReply>;
 
 export class ConfigurationError extends Error {}
@@ -302,6 +306,7 @@ export function bind_model(
 						text.write,
 						thinking.write,
 						audio,
+						() => on_event({ type: 'thinking_end' }),
 					);
 				} catch (error) {
 					on_event(failed_request(started_at, signal.aborted));

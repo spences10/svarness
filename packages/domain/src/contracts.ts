@@ -236,6 +236,7 @@ export type ContextStore = {
 export type ReplyEvent =
 	| { type: 'text'; delta: string }
 	| { type: 'thinking'; delta: string }
+	| { type: 'thinking_end' }
 	| {
 			type: 'tool_start';
 			call_id: string;

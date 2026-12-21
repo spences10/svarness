@@ -35,6 +35,8 @@ export function record_reply_event(
 		return append_thinking(reply, event.delta);
 	end_thinking(reply);
 
+	if (event.type === 'thinking_end') return;
+
 	if (event.type === 'text') reply.text += event.delta;
 	else if (event.type === 'tool_start') chat.activity = event.name;
 	else if (event.type === 'skill' || event.type === 'read')
