@@ -21,6 +21,13 @@ const post_target = (post: RoomPost) =>
 			? 'Reply'
 			: '@' + post.target;
 
+export function room_message(room: RoomRecord, post: RoomPost) {
+	return {
+		sender: '@' + post.author + ' · #' + room.name,
+		body: post.text,
+	};
+}
+
 export function post_text(
 	room: RoomRecord,
 	post: RoomPost,

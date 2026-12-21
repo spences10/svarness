@@ -8,7 +8,7 @@ import {
 } from './plan/index.ts';
 import { room_brief, share_answer } from './room/discussion.ts';
 import { receive_listeners } from './room/listening.ts';
-import { post_text, preview } from './room/view.ts';
+import { post_text, preview, room_message } from './room/view.ts';
 import type {
 	PlanChange,
 	PlanEdit,
@@ -104,9 +104,10 @@ export function room_presentation(host: RoomHost, mail: PeerLetter) {
 			.some((o) => o.recipient === mail.to && o.state === 'claimed')
 	)
 		return;
+	const { sender, body } = room_message(room, post);
 	return {
-		sender: '@' + post.author + ' · #' + room.name,
-		text: post.text,
+		sender,
+		text: body,
 		reply: reply_hint(host, room, post, mail.to),
 	};
 }
@@ -212,7 +213,15 @@ async function deliver_post(
 			request_reply(host, host.request, post, id, text, receipt);
 			return `@${alias}: sent`;
 		}
-		await host.deliver(recipient, text, signal, receipt);
+		if (id === self.id && !post.metadata)
+			await host.deliver(
+				recipient,
+				text,
+				signal,
+				receipt,
+				room_message(room, post),
+			);
+		else await host.deliver(recipient, text, signal, receipt);
 
 		if (id !== self.id) receipt('queued');
 	} catch (error) {
