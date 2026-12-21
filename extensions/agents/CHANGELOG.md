@@ -1,5 +1,16 @@
 # @svarness/agents
 
+## 0.3.1
+
+### Patch Changes
+
+- a1e0cc0: Show agent messages and change counts without relying on the wording
+  of model instructions.
+- 008dd83: Show extension notices independently and identify installed packages
+  by name in model prompts.
+- 78b0550: Mask session secrets in agent tasks and spawn commands shown by
+  `/agent-tree`.
+
 ## 0.3.0
 
 ### Minor Changes

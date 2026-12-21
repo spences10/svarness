@@ -1,5 +1,16 @@
 # @svarness/collaboration
 
+## 0.4.1
+
+### Patch Changes
+
+- de3377e: Room mentions stay where you complete them and notify the selected
+  member after history navigation.
+- 14e0103: Show room posts and their authors instead of routing instructions in
+  child conversations.
+- 638fce9: Show the sender, room and post instead of model instructions for
+  mentions and listening turns.
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,5 +1,73 @@
 # svarness
 
+## 0.20.0
+
+### Minor Changes
+
+- e981f28: Keep recipients and caret positions when browsing history,
+  and collapse large pastes until you need them.
+- e700f24: Preview messages, search prompts, quote replies, save
+  drafts and snippets, or use your external editor.
+- 397bfda: Highlight Markdown as you type, continue lists, close code
+  fences and format selected text.
+- deb8567: Extensions can show expandable messages in the transcript
+  without displaying instructions meant for the model.
+- 05b43a4: Extensions can supply headings, previews and expansion
+  preferences for inbox messages and child conversations.
+- a0b525f: Search offline guides in chat or with `svarness docs` and
+  read individual sections by heading.
+- 19ad94e: Your messages now render Markdown, including headings,
+  dividers, task lists and tables, while keeping directives literal.
+- 844afce: Extension composers can restore recipients during history
+  navigation and preview files without leaving the picker.
+
+### Patch Changes
+
+- dd33b95: Home and End move to the start and end of the current line
+  in the composer.
+- f72d3a6: Up skips incoming agent and room messages when recalling
+  prompts or editing queued messages.
+- 9c729e6: Let extensions handle Ctrl+C without clearing the draft or
+  starting the quit countdown.
+- b1177e5: Show direct tool failures separately from nested codemode
+  failures in the dashboard.
+- 2c6d26c: Use the active model override consistently in settings,
+  child conversations, extensions and the dashboard.
+- cb980c6: Report missing executables when starting evaluation checks
+  instead of leaving the run waiting.
+- 21620d6: Remove saved tool output when its session expires, without
+  affecting other sessions.
+- b9c86af: Report failed edits and views accurately, even when a
+  filename starts with “Updated” or “Created”.
+- 73d6129: Display extension feed text, details, errors and custom
+  footers in the terminal.
+- c746c74: Find, install and build extensions with separate task
+  guides and examples bundled for offline use.
+- 008dd83: Show extension notices independently and identify installed
+  packages by name in model prompts.
+- 5dbe9b1: Tab completes agent and session names where you typed them
+  without moving the surrounding text.
+- 4587ad5: Show nested agents under their parents in `/history` and
+  `/resume`.
+- caaa565: Count direct tool calls consistently with /usage and report
+  nested codemode calls and failures separately.
+- a85c039: Show only available keyboard actions in model settings and
+  filtered multiple-choice questions.
+- 0d9aa7d: Restore file reads in their original positions alongside
+  commands and edits when reopening a session.
+- fd2f0dd: Keep discarded messages and their usage out of history
+  after rewinding the first turn.
+- 72ba8f5: Keep commands, edits and logs consistent, with aligned diff
+  counts and intact emoji in narrow terminals.
+- 2d36a85: Show the loaded skill name when a file read uses an
+  equivalent path.
+- eb12625: Show thinking blocks between tool calls in the order they
+  arrived, including when resuming a session.
+- 18208b5: Fix extension API declaration generation when building
+  svarness with TypeScript 7.
+- d1a2910: Discover and create project skills in the agent’s worktree
+  rather than the original checkout.
+
 ## 0.19.0
 
 ### Minor Changes
