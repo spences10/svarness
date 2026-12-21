@@ -468,7 +468,28 @@ test('prompts lists user messages from other sessions in the workspace, oldest f
 		{ role: 'assistant', text: 'a' },
 	];
 
-	history.save('/w', 'old', [...turn('first'), ...turn('second')]);
+	history.save('/w', 'old', [
+		...turn('first'),
+		{
+			role: 'user',
+			text: 'agent\n\nsecond\n\nroom',
+			delivery: [
+				{ team: true, length: 5, commands: 0 },
+				{ team: false, length: 6, commands: 0 },
+				{
+					peer: { sender: 'member', body: 'post' },
+					length: 4,
+					commands: 0,
+				},
+			],
+		},
+		{ role: 'assistant', text: 'a' },
+		{
+			role: 'user',
+			text: 'private',
+			delivery: [{ peer: true, length: 7, commands: 0 }],
+		},
+	]);
 	history.save('/w', 'current', turn('now'));
 	history.save('/other', 'x', turn('elsewhere'));
 	expect(history.prompts('/w', 'current')).toEqual([

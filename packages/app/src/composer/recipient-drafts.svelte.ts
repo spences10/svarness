@@ -1,12 +1,7 @@
 import type { Conversation } from '@svarness/core';
-import type { MentionTarget } from '@svarness/presentation';
+import type { DirectAddress } from '@svarness/presentation';
 import type { ComposerEditor } from './controller.svelte.ts';
 import { DraftImages, RequeuePlace } from './draft-images.svelte.ts';
-
-type DirectAddress = {
-	prefix: string;
-	target: Exclude<MentionTarget, { command: string }>;
-};
 
 class RecipientDraft {
 	address = $state.raw<DirectAddress>();

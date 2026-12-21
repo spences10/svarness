@@ -1,4 +1,5 @@
 import type { QueuedItem } from '@svarness/domain';
+import { is_prompt } from '@svarness/rules';
 import { message_display } from './team-message.ts';
 
 export const queue_rows = (items: readonly QueuedItem[]) =>
@@ -11,6 +12,7 @@ export const queue_rows = (items: readonly QueuedItem[]) =>
 
 		return {
 			id,
+			recallable: is_prompt(delivery),
 			text: preview.replace(/\s+/g, ' '),
 			images: images.length,
 			kind,

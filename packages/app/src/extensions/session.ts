@@ -258,8 +258,12 @@ export function extension_session(
 				});
 			}
 
-			const source = display && {
-				display: { sender: display.sender, body: display.body },
+			// Extension mail remains a delivery even without a display override.
+			const source = {
+				display: display && {
+					sender: display.sender,
+					body: display.body,
+				},
 			};
 
 			queue.deliver(text, text, source, receipt);

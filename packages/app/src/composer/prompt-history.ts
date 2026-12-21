@@ -1,4 +1,5 @@
 import type { ChatMessage } from '@svarness/domain';
+import { prompt_texts } from '@svarness/rules';
 
 export class PromptHistory {
 	#entries: () => readonly string[];
@@ -72,6 +73,8 @@ export function session_prompts(
 ) {
 	return [
 		...(earlier?.() ?? []),
-		...messages.flatMap((m) => (m.role === 'user' ? [m.text] : [])),
+		...messages.flatMap((m) =>
+			m.role === 'user' ? prompt_texts(m.text, m.delivery) : [],
+		),
 	];
 }

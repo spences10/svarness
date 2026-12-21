@@ -353,11 +353,7 @@
 			{/if}
 			<ComposerExtras
 				{theme}
-				draft={composer.completions.visible
-					? ''
-					: composer.draft.slice(
-							composer.address?.prefix.length ?? 0,
-						)}
+				draft={composer.completions.visible ? '' : composer.body}
 				address={composer.address?.target}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}

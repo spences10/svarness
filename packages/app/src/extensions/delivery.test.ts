@@ -1,5 +1,6 @@
 import { run_call } from '@svarness/model';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { session_prompts } from '../composer/prompt-history.ts';
 import { Settings } from '../settings/settings.svelte.ts';
 import { open_test_session } from '../test/session.ts';
 import { extension_session } from './session.ts';
@@ -44,6 +45,7 @@ test('delivery follows queue consumption and records the original session', asyn
 	);
 	await chat.queue.send_next(chat);
 	expect(chat.messages[0].text).toBe('notice');
+	expect(session_prompts(chat.messages)).toEqual([]);
 	expect(
 		record_delivery.mock.calls.map(([row]) => row.outcome),
 	).toEqual(['queued', 'steer']);

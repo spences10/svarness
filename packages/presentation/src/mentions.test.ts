@@ -5,10 +5,13 @@ import {
 	mention_results,
 } from './mention-search.ts';
 import {
+	address_draft,
 	insert_mention,
 	mention_at,
 	mention_parts,
+	message_body,
 	recent_mentions,
+	update_address,
 } from './mentions.ts';
 
 const entries = [
@@ -85,6 +88,32 @@ test('bare @ surfaces recent references and edits, then direct children, with no
 		'README',
 		'command',
 	]);
+});
+
+test('only the selected agent token routes the message, not another matching name', () => {
+	const draft = 'read @scout with @sc';
+
+	const { text, address } = address_draft(
+		draft,
+		mention_at(draft, draft.length)!,
+		{
+			name: 'scout',
+			kind: 'Agent',
+			detail: 'local',
+			send: async () => 'sent',
+		},
+	);
+
+	expect(text).toBe('read @scout with @scout ');
+	expect(message_body(text, address!).trim()).toBe(
+		'read @scout with',
+	);
+	expect(
+		update_address(address!, text, 'read @scout with @scout2 '),
+	).toBeUndefined();
+	expect(
+		update_address(address!, text, 'read @scout with '),
+	).toBeUndefined();
 });
 
 test('Tab browses inside the quotes; Enter finishes the folder and preserves the draft suffix', () => {

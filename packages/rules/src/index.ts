@@ -9,6 +9,12 @@ export {
 	warn_percent,
 } from './context-meter.ts';
 
+export {
+	delivery_parts,
+	is_prompt,
+	prompt_texts,
+} from './delivery.ts';
+
 export { parse_doc, published_description } from './docs.ts';
 
 export { apply_edits } from './file-edits.ts';
