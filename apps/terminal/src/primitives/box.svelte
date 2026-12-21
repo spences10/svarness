@@ -9,7 +9,7 @@
 		onclick,
 		ontextclick,
 		on_height,
-		rounded,
+		title,
 		max_width,
 		...rest
 	}: BoxProps = $props();
@@ -33,7 +33,8 @@
 	onSizeChange={on_height ? measure : undefined}
 	maxWidth={max_width}
 	border={edges}
-	borderStyle={rounded ? 'rounded' : undefined}
+	borderStyle={edges ? 'rounded' : undefined}
+	title={title ? ` ${title} ` : undefined}
 	onMouseDown={onclick
 		? (e) => {
 				if (e.button === MouseButton.LEFT) onclick();

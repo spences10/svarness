@@ -292,7 +292,9 @@ test('a question wider than the title in cells stays visible on resize', async (
 	const answer = put(questions, { question: prompt });
 	expect(await frame('Other…')).toContain(prompt);
 	ui.resize(54, 24);
-	expect(await frame('Other…')).toMatch(/┌.*Which package.*tests\?/);
+	expect(await frame('Other…')).toMatch(
+		/╭─ Which package.*tests\? ─+╮/,
+	);
 	ui.resize(52, 24);
 	const narrow = await frame('Other…');
 	expect(narrow).toContain('Question');

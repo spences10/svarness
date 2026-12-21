@@ -6,6 +6,7 @@
 		type Theme,
 	} from '@svarness/presentation';
 	import Hints from '@svarness/ui/key-hints.svelte';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';
@@ -67,16 +68,7 @@
 	});
 </script>
 
-<box
-	title="Theme"
-	titleColor={theme.accent}
-	border
-	borderColor={theme.border}
-	backgroundColor={theme.surface}
-	flexDirection="column"
-	paddingX={1}
-	flexShrink={0}
->
+<PickerFrame compact {theme} title="Theme">
 	<Hints
 		{theme}
 		hints={shortcuts(
@@ -95,4 +87,4 @@
 		/>
 	{/each}
 	<Text fg={theme.muted} content="[Esc Cancel]" onclick={onclose} />
-</box>
+</PickerFrame>

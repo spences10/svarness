@@ -15,6 +15,7 @@
 	} from 'opentui-svelte/core';
 	import { untrack, type Snippet } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
+	import Box from './box.svelte';
 	import { composer_edits } from './composer-edit.ts';
 	import { composer_highlights } from './composer-highlights.ts';
 
@@ -122,11 +123,10 @@
 	}
 </script>
 
-<box
+<Box
 	border
-	borderStyle="rounded"
 	borderColor={tint ?? (active ? theme.accent : theme.border)}
-	title={title ? ' ' + title + ' ' : undefined}
+	{title}
 	titleColor={tint ?? theme.text}
 	{height}
 	paddingX={1}
@@ -198,4 +198,4 @@
 				};
 			}}></textarea>
 	</line-number>
-</box>
+</Box>

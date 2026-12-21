@@ -10,6 +10,7 @@
 	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import SharedPicker from '@svarness/ui/command-picker.svelte';
+	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
@@ -117,15 +118,7 @@
 	});
 </script>
 
-<box
-	{title}
-	titleColor={theme.accent}
-	border
-	borderColor={theme.border}
-	backgroundColor={theme.surface}
-	paddingX={1}
-	flexShrink={0}
->
+<PickerFrame compact {theme} {title}>
 	{#if query === undefined}
 		<Input
 			focused
@@ -155,4 +148,4 @@
 		{onchoose}
 		{onclose}
 	/>
-</box>
+</PickerFrame>

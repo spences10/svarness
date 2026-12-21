@@ -21,6 +21,23 @@ renders it, so you don't need to import Svelte or OpenTUI. Start with
 
 ## UI style guide
 
+_Borders and titles_
+
+- _Frame_ `╭─ Model ─╮` — panels, pickers and editors have rounded
+  corners. Supply the plain title, without padding or lines. The
+  [terminal](../apps/terminal/src/primitives/box.svelte) adds one
+  space on each side.
+  [Compact pickers](../packages/ui/src/picker-frame.svelte) use the
+  theme's border colour and less padding than accent-framed panels
+  such as Settings.
+- _Rail_ `│` — a single left edge groups content such as a callout or
+  report. In an [interactive view](#interactive-views), use
+  `border: ['left']` on the group.
+- _Divider_ `─` or `│` — use one edge between neighbouring sections,
+  for example `border: ['right']` on a sidebar.
+- _Grid_ `┌─┬─┐` — Markdown tables use square corners and joins.
+  Supply the table as Markdown rather than drawing the lines.
+
 _Typography and spacing_
 
 For a picker, supply a label and description separately. For a
@@ -372,8 +389,8 @@ cancel a queued or open view.
   fill remaining space, or size a node in cells or percentages.
 - Set `frame: false` on the view to use the entire terminal without
   the title, Esc hint or outer border. Esc still works. Rows, columns
-  and boxes have no border by default. Use `border: true` for all
-  sides or `border: ['right']` for a single separator.
+  and boxes have no border by default. Use `border: true` for a
+  rounded frame or [choose individual edges](#ui-style-guide).
 - Set `tab_title` on the view for a temporary terminal tab label. A
   getter can return the current selection on each refresh. This does
   not rename the session or override the

@@ -55,7 +55,6 @@
 	paddingX={beside ? 1 : 0}
 	marginLeft={beside ? 1 : 0}
 	border={beside}
-	rounded={beside}
 	borderColor={beside ? theme.border : undefined}
 >
 	<Box flexDirection="row" gap={1}>

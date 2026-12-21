@@ -3,6 +3,7 @@
 	import { image_tokens, text_tokens } from '@svarness/model';
 	import { mention_parts, type Theme } from '@svarness/presentation';
 	import UserText from '@svarness/ui/user-text.svelte';
+	import Box from '../primitives/box.svelte';
 	import Text from '../primitives/text.svelte';
 
 	let {
@@ -39,16 +40,15 @@
 	);
 </script>
 
-<box
+<Box
 	{width}
 	{height}
 	flexShrink={0}
 	border
-	borderStyle="rounded"
 	paddingX={1}
 	borderColor={theme.accent}
 	titleColor={theme.accent}
-	title={' ' + clip_label('Preview: ' + destination, width - 5) + ' '}
+	title={clip_label('Preview: ' + destination, width - 5)}
 >
 	<scrollbox
 		flexGrow={1}
@@ -65,4 +65,4 @@
 		{/if}
 	</scrollbox>
 	<Text fg={theme.muted} content={clip_label(details, width - 4)} />
-</box>
+</Box>
