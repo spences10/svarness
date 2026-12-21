@@ -1,5 +1,5 @@
 import { team_header } from '@svarness/core';
-import type { HarnessApi } from '@svarness/domain/harness-api';
+import type { HarnessApi, Mail } from '@svarness/domain/harness-api';
 import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
@@ -27,6 +27,55 @@ test('a marker-only legacy report cannot hide the next user message', async () =
 	const frame = await ui.frame('Show my question?');
 	expect(frame).toContain('::check');
 	expect(frame).not.toContain('▸ Result from agent');
+});
+
+test('inbox display survives a resume without parsing the model instructions', async () => {
+	const { slot, chat, services } = await live_extension_session();
+	let owner!: HarnessApi;
+	await slot.found.register((api) => {
+		owner = api;
+	});
+	chat.queue_paused = () => true;
+
+	const mail: Mail = {
+		id: 'm3',
+		kind: 'question',
+		from: 'ana',
+		to: 'lead',
+		text: 'Which file?',
+		time: 0,
+		deliveries: [],
+		commands: [
+			{
+				command: 'lint',
+				cwd: '.',
+				status: 'done',
+				exit_code: 0,
+				output: '',
+			},
+		],
+	};
+
+	const prompt = 'Private routing instructions';
+	const { queue } = owner.conversations()!;
+	queue.deliver(mail, prompt, mail, undefined, {
+		sender: mail.from,
+		body: mail.text,
+		heading: 'Question from agent ana · m3',
+		expanded: true,
+		changes: 2,
+	});
+	await chat.queue.send_next(chat);
+	const id = services.current_session();
+	services.new_session();
+	services.resume_session(id);
+	expect(chat.messages[0].text).toBe(prompt);
+	await using ui = await render_transcript({ width: 110, chat });
+	const frame = await ui.frame(mail.text);
+	expect(frame).toContain(
+		'▾ Question from agent ana · m3 · 1 command run · 2 changes',
+	);
+	expect(frame).not.toContain(prompt);
 });
 
 test.each([44, 110])(

@@ -5,6 +5,7 @@ import type {
 	child_tools,
 } from '../agents.js';
 import type { ExtensionTool } from '../extra-tools.js';
+import type { MessageDisplay } from './session.js';
 import type { ExtensionMessage } from './view.js';
 import type {
 	ProvidedWorkspace,
@@ -57,6 +58,7 @@ export type ExtensionInbox<T> = {
 		text: string,
 		source?: Mail | 'peer',
 		receipt?: ExtensionDelivery,
+		display?: MessageDisplay,
 	): void;
 	detach(): { mail: T; on_delivery?: ExtensionDelivery }[];
 	take(matches?: (mail: T) => boolean): T[];
@@ -75,7 +77,7 @@ export type ChildConversation = {
 	readonly tool?: string;
 	readonly accepts_messages: boolean;
 	/** The latest answer, with ordered parts when it contains generated views. */
-	readonly report: Pick<Mail, 'commands'> &
+	readonly report: Pick<Mail, 'commands' | 'changes'> &
 		Omit<ExtensionMessage, 'role'>;
 	readonly transcript: readonly ExtensionMessage[];
 	readonly error?: string;
@@ -85,6 +87,7 @@ export type ChildConversation = {
 		text: string,
 		mail?: Mail,
 		receipt?: ExtensionDelivery,
+		display?: MessageDisplay,
 	): boolean;
 	run(): Promise<void>;
 	stop(): void;

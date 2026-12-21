@@ -68,7 +68,16 @@ export type ExtensionClassifierAnswer =
 	| { type: 'score'; score: number; confidence: number };
 
 /** Visible transcript content, separate from the model input. */
-export type MessageDisplay = { sender: string; body: string };
+export type MessageDisplay = {
+	sender: string;
+	body: string;
+	/** Replaces the default “Message from …” title. */
+	heading?: string;
+	/** Append the first line of the body to the title, clipped to fit. */
+	preview?: boolean;
+	expanded?: boolean;
+	changes?: number;
+};
 
 export type ExtensionSession = {
 	id(): string | undefined;

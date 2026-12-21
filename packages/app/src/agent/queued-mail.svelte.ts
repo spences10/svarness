@@ -1,16 +1,35 @@
 import type { Conversation } from '@svarness/core';
-import type { QueueMail } from '@svarness/domain';
+import type { MessageDisplay, QueueMail } from '@svarness/domain';
 import type { ExtensionDelivery as OnDelivery } from '@svarness/domain/harness-api';
 
 export type MailPort = Pick<Conversation, 'enqueue' | 'queue'>;
+
+function copy_display({
+	sender,
+	body,
+	heading,
+	preview,
+	expanded,
+	changes,
+}: MessageDisplay): MessageDisplay {
+	return { sender, body, heading, preview, expanded, changes };
+}
 
 export function enqueue_mail(
 	chat: MailPort,
 	text: string,
 	source?: QueueMail,
 	on_delivery?: OnDelivery,
+	display?: MessageDisplay,
 ) {
-	const item = chat.enqueue(text, [], 'steer', undefined, source);
+	const mail = display
+		? {
+				display: copy_display(display),
+				commands: source === 'peer' ? undefined : source?.commands,
+			}
+		: source;
+
+	const item = chat.enqueue(text, [], 'steer', undefined, mail);
 
 	if (item && on_delivery)
 		chat.queue.on_consumed(
@@ -59,6 +78,7 @@ export class QueuedMail<T> {
 		text: string,
 		source?: QueueMail,
 		on_delivery?: OnDelivery,
+		display?: MessageDisplay,
 	) {
 		if (this.#current && !this.#current()) {
 			on_delivery?.('failed');
@@ -68,7 +88,8 @@ export class QueuedMail<T> {
 
 		const id =
 			this.#chat &&
-			enqueue_mail(this.#chat, text, source, on_delivery)?.id;
+			enqueue_mail(this.#chat, text, source, on_delivery, display)
+				?.id;
 
 		if (!this.#chat) on_delivery?.('queued');
 		this.#entries = [...this.pending, { mail, id, on_delivery }];

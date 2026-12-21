@@ -30,7 +30,9 @@
 	const { Span, text_width } = get_primitives();
 
 	const initially_open = $derived(
-		message.kind === 'question' || message.kind === 'message',
+		message.kind === 'peer'
+			? (message.expanded ?? false)
+			: message.kind === 'question' || message.kind === 'message',
 	);
 
 	let expanded = $derived(open ?? initially_open);
@@ -61,7 +63,9 @@
 
 <ActivityRow
 	inline
-	label={message.kind === 'peer' ? peer_label : undefined}
+	label={message.kind === 'peer' && !message.heading
+		? peer_label
+		: undefined}
 	{summary}
 	{theme}
 	open={expanded}

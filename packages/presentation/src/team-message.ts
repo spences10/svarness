@@ -98,7 +98,9 @@ export function message_display(
 	source: DeliverySource | undefined,
 	body: string,
 ): MessageDisplay | undefined {
-	if (!source || !('peer' in source)) return;
+	if (!source || 'team' in source) return;
+
+	if ('display' in source) return source.display;
 
 	if (source.peer !== true) return source.peer;
 
@@ -162,14 +164,7 @@ export function user_message_parts({
 	return command === (commands?.length ?? 0) ? messages : [whole];
 }
 
-export function team_message_title(
-	message: TeamMessage,
-	measure: TextWidth,
-	max = 80,
-) {
-	if (message.kind === 'peer')
-		return `Message from ${message.sender}`;
-
+function legacy_title(message: TeamReport) {
 	const { sender, reply_to } = message;
 
 	const question =
@@ -181,10 +176,29 @@ export function team_message_title(
 	if (sender.kind === 'agent')
 		return `${team_kind_titles[message.kind]} from agent ${sender.name}${link}`;
 
-	const who =
+	return (
 		(sender.kind === 'system'
 			? 'From the system'
-			: 'From the coordinator') + link;
+			: 'From the coordinator') + link
+	);
+}
+
+export function team_message_title(
+	message: TeamMessage,
+	measure: TextWidth,
+	max = 80,
+) {
+	const who =
+		message.kind === 'peer'
+			? (message.heading ?? `Message from ${message.sender}`)
+			: legacy_title(message);
+
+	const preview =
+		message.kind === 'peer'
+			? message.preview
+			: message.sender.kind !== 'agent';
+
+	if (!preview) return who;
 
 	const first = message.body.split('\n', 1)[0].trim();
 
@@ -194,7 +208,7 @@ export function team_message_title(
 }
 
 export function team_message_changes(message: TeamMessage) {
-	if (message.kind === 'peer' || !message.changes) return '';
+	if (!message.changes) return '';
 	const { changes } = message;
 
 	return `${changes} ${changes === 1 ? 'change' : 'changes'}`;

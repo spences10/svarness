@@ -992,8 +992,9 @@ not a roster of another extension's children.
   groups; the second argument adds extension tools.
 - Your extension schedules `child.run()` for queued work. Read
   `child.status`, `child.report` and `child.error` after a turn. Send
-  follow-ups with `child.deliver(text)`. Call `child.finish()` when
-  done or `child.stop()` to interrupt.
+  follow-ups with `child.deliver(text, mail?, receipt?, display?)`.
+  See [message display](#mentions-and-notices). Call `child.finish()`
+  when done or `child.stop()` to interrupt.
 - For nested work, `bind` receives a scope rooted at the child. Return
   its tools and an async `dispose()`. The
   [host](../packages/app/src/agent/host.svelte.ts) drains the nested
@@ -1026,8 +1027,12 @@ Use `session.enqueue(text, receipt?, display?)` for a steering
 message. The model receives `text`. An optional
 [display](../packages/domain/src/harness-api/session.ts) with `sender`
 and `body` gives the queue a preview and the transcript an expandable
-message. For a queue of your own, `api.inbox<T>()` keeps typed mail
-alongside the text.
+message. Set `heading` to replace “Message from …”, `preview: true` to
+append the first line, `expanded: true` to start open and `changes` to
+show a change count. The same display works with `child.deliver` and
+`inbox.deliver(mail, text, source?, receipt?, display?)`. Create the
+[inbox](../packages/domain/src/harness-api/conversations.ts) with
+`api.inbox<T>()` to keep typed mail alongside the text.
 
 `session.record_delivery(channel, post, recipient, outcome)` records a
 receipt, not a new message.

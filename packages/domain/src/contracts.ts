@@ -166,6 +166,7 @@ export type Thinking = {
 export type { MessageDisplay };
 
 export type DeliverySource =
+	| { display: MessageDisplay }
 	| { team: boolean }
 	| { peer: true | MessageDisplay };
 

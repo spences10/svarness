@@ -256,14 +256,7 @@ export function extension_session(
 			}
 
 			// Extension mail remains a delivery even without a display override.
-			const source = {
-				display: display && {
-					sender: display.sender,
-					body: display.body,
-				},
-			};
-
-			queue.deliver(text, text, source, receipt);
+			queue.deliver(text, text, {}, receipt, display);
 		},
 		record_delivery(channel, post, recipient, outcome) {
 			// A queued message may settle after the initiating call has ended.

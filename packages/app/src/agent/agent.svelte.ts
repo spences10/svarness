@@ -5,7 +5,11 @@ import {
 	transcript_text,
 	type ConversationOptions,
 } from '@svarness/core';
-import type { AgentStatus, Mail } from '@svarness/domain';
+import type {
+	AgentStatus,
+	Mail,
+	MessageDisplay,
+} from '@svarness/domain';
 import type {
 	ChildConversation,
 	ChildSpec,
@@ -110,6 +114,7 @@ export class Child implements ChildConversation {
 					{ ...reply, commands: undefined },
 					this.#conversation.redact,
 				)),
+			changes: reply?.changes?.length,
 			commands: reply?.commands?.map((command) => ({ ...command })),
 		};
 	}
@@ -118,10 +123,21 @@ export class Child implements ChildConversation {
 		return !this.#stop_requested && !this.finished;
 	}
 
-	deliver(text: string, mail?: Mail, on_delivery?: OnDelivery) {
+	deliver(
+		text: string,
+		mail?: Mail,
+		on_delivery?: OnDelivery,
+		display?: MessageDisplay,
+	) {
 		if (!this.accepts_messages) return false;
 
-		enqueue_mail(this.#conversation, text, mail, on_delivery);
+		enqueue_mail(
+			this.#conversation,
+			text,
+			mail,
+			on_delivery,
+			display,
+		);
 
 		return true;
 	}

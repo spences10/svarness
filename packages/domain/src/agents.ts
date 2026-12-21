@@ -34,6 +34,7 @@ export type Mail = {
 	kind: MailKind;
 	text: string;
 	commands?: CommandRun[];
+	changes?: number;
 	time: number;
 	reply_to?: string;
 	deliveries: { recipient: string; outcome: MailOutcome }[];

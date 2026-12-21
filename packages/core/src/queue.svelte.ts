@@ -1,5 +1,6 @@
 import {
 	default_queue_modes,
+	type DeliverySource,
 	type ImageAttachment,
 	type QueuedItem,
 	type QueueKind,
@@ -8,6 +9,12 @@ import {
 	type TakenItem,
 } from '@svarness/domain';
 import type { Conversation } from './conversation.svelte.ts';
+
+function delivery_source(mail: QueueMail): DeliverySource {
+	if (mail === 'peer') return { peer: true };
+
+	return mail.display ? { display: mail.display } : { team: true };
+}
 
 export class MessageQueue {
 	#draining = false;
@@ -31,7 +38,6 @@ export class MessageQueue {
 		mail?: QueueMail,
 	): QueuedItem | undefined {
 		const commands = mail === 'peer' ? undefined : mail?.commands;
-		const peer = mail === 'peer' ? true : mail?.display;
 		const trimmed = text.trim();
 
 		if (!trimmed) return undefined;
@@ -49,9 +55,7 @@ export class MessageQueue {
 			text: trimmed,
 			images: images.map((i) => ({ ...i })),
 			kind,
-			...(mail && {
-				delivery: peer ? { peer } : { team: true },
-			}),
+			...(mail && { delivery: delivery_source(mail) }),
 			...(commands?.length && {
 				commands: commands.map((c) => ({ ...c })),
 			}),
