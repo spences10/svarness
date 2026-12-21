@@ -10,7 +10,6 @@
 		extension_cards,
 		filter_cards,
 		type Card,
-		type Listing,
 	} from '#lib/extensions.ts';
 	import {
 		chrome_copy,
@@ -18,7 +17,6 @@
 		launch_command,
 	} from '#lib/messaging.ts';
 	import { package_manager } from '#lib/package-manager.svelte.ts';
-	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -56,29 +54,26 @@
 	const terminal = $derived(method === 'terminal');
 	let project = $state(false);
 
-	let listings = $state.raw<Listing[] | null>();
+	let mounted = $state(false);
+	let listings = $derived(data.listings);
+
+	// Hydrate the same card order and image URLs that were prerendered.
+	onMount(async () => {
+		mounted = true;
+
+		if (data.latest) listings = await data.latest;
+	});
 
 	const current = $derived(page.shallow?.url ?? page.url);
 
 	const params = $derived(
-		new URLSearchParams(browser ? current.search : ''),
+		new URLSearchParams(mounted ? current.search : ''),
 	);
 
-	const cards = $derived(
-		extension_cards(data.extensions, listings ?? []),
-	);
+	const cards = $derived(extension_cards(data.extensions, listings));
 
 	const results = $derived(filter_cards(cards, params));
 	const publisher = $derived(params.get('name'));
-
-	onMount(async () => {
-		try {
-			const response = await fetch('/api/extensions');
-			listings = response.ok ? await response.json() : null;
-		} catch {
-			listings = null;
-		}
-	});
 
 	function change(key: string, value: string) {
 		const url = new URL(current.href);
@@ -240,15 +235,13 @@
 				</a>.{:else}Personal extensions load in every workspace.{/if}
 		</p>
 		<p role="status" class="mb-4 text-sm text-secondary-foreground">
-			{#if listings === null}
-				Live catalogue unavailable. Only the official guides are
-				available. <a
+			{#if !listings.length}
+				Publisher and download data unavailable. Showing official
+				guides. <a
 					href="https://www.npmjs.com/search?q=keywords%3Asvarness-extension"
 				>
 					Search npm
 				</a>
-			{:else if listings === undefined && browser}
-				Loading catalogue…
 			{:else if !results.length}
 				No extensions match these filters.
 			{:else}

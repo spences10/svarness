@@ -23,6 +23,13 @@ const cards = extension_cards(official_extensions(), [
 const filter = (query: string) =>
 	filter_cards(cards, new URLSearchParams(query));
 
+test('a publisher link still shows the official guides when there is no npm data', () => {
+	const guides = extension_cards(official_extensions(), []);
+	expect(
+		filter_cards(guides, new URLSearchParams('name=spences10')),
+	).toEqual(guides);
+});
+
 test('an identical display name cannot confer official status or replace a multi-package install', () => {
 	expect(filter('name=spences10&type=official')).toMatchObject([
 		{

@@ -99,14 +99,17 @@ every push.
 
 ## Extension catalogue
 
-[The Worker](src/worker.ts) reads npm hourly and replaces the
-`EXTENSIONS` KV catalogue after a successful refresh. Wrangler
-[provisions the namespace](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning)
-on first deploy. Until the first refresh, the page shows the built-in
-guides from [official extensions](../../docs/official-extensions.md).
+SvelteKit prerenders the
+[catalogue page](src/routes/extensions/+page.server.ts) and
+[JSON endpoint](src/routes/api/extensions/+server.ts) from the same
+npm snapshot. [The Worker](src/worker.ts) refreshes Workers KV hourly
+and serves the snapshot at `/api/extensions` if KV is empty or
+unavailable. If npm is down during the build, the page still lists the
+official guides.
 
-To preview the production route with local KV, run
-`pnpm run site:build` then `npx wrangler dev --test-scheduled`. In
-another terminal run
-`curl http://localhost:8787/cdn-cgi/handler/scheduled` to populate KV,
-then open <http://localhost:8787/extensions>.
+To check both paths, run `pnpm run site:build` then
+`npx wrangler dev --test-scheduled` with fresh local KV. Open
+<http://localhost:8787/extensions?name=spences10> and check the
+download counts. Run
+`curl http://localhost:8787/cdn-cgi/handler/scheduled` and reload to
+check the KV response.
