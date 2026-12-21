@@ -1,3 +1,9 @@
+import type { ToolOutcome } from '@svarness/domain';
+
+export function failed_tool(text: string): ToolOutcome {
+	return { text, is_error: true };
+}
+
 export const error_text = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
 

@@ -1,5 +1,5 @@
 import { error_text } from '@svarness/core';
-import type { ReplyInput } from '@svarness/domain';
+import type { ReplyInput, ToolOutcome } from '@svarness/domain';
 import type { create_workspace_tools } from '@svarness/local';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
@@ -15,17 +15,20 @@ export type Tools = Awaited<
 	ReturnType<typeof create_workspace_tools>
 >;
 
+type Run<T> = (
+	name: string,
+	fn: () => Promise<T>,
+	args?: Record<string, string>,
+) => Promise<T>;
+
 export type StepContext = {
 	input: ReplyInput;
 	tools: Tools;
 	has_git: boolean;
 	say: Say;
 	think: (text: string, pause?: number) => Promise<void>;
-	run: (
-		name: string,
-		fn: () => Promise<string>,
-		args?: Record<string, string>,
-	) => Promise<string>;
+	run: Run<string>;
+	run_tool: Run<ToolOutcome>;
 	head: () => Promise<void>;
 	next: () => string;
 	num: (key: StepKey) => number;
@@ -59,21 +62,19 @@ async function demo_tool(
 	call_id: string,
 	on_event: ReplyInput['on_event'],
 	name: string,
-	run: () => Promise<string>,
+	run: () => Promise<ToolOutcome>,
 	args?: Record<string, string>,
 ) {
 	const started_at = Date.now();
 	on_event({ type: 'tool_start', call_id, name });
-	let result = '';
-	let is_error = false;
+	let result: ToolOutcome = { text: '', is_error: false };
 
 	try {
 		result = await run();
 
 		return result;
 	} catch (error) {
-		is_error = true;
-		result = error_text(error);
+		result = { text: error_text(error), is_error: true };
 		throw error;
 	} finally {
 		on_event({
@@ -82,9 +83,9 @@ async function demo_tool(
 			name,
 			started_at,
 			ended_at: Date.now(),
-			is_error,
-			result_bytes: result.length,
-			detail: args && demo_detail(args, result),
+			is_error: result.is_error,
+			result_bytes: result.text.length,
+			detail: args && demo_detail(args, result.text),
 		});
 	}
 }
@@ -98,8 +99,18 @@ export function create_turns(tools: Tools, has_git: boolean) {
 		const say: Say = (text) =>
 			stream_demo('text', text, on_event, signal);
 
-		const run: StepContext['run'] = (name, fn, args) =>
+		const run_tool: Run<ToolOutcome> = (name, fn, args) =>
 			demo_tool(`demo-${++calls}`, on_event, name, fn, args);
+
+		const run: Run<string> = async (name, fn, args) => {
+			const result = await run_tool(
+				name,
+				async () => ({ text: await fn(), is_error: false }),
+				args,
+			);
+
+			return result.text;
+		};
 
 		function play(n: number) {
 			const step = tour[n - 1];
@@ -114,6 +125,7 @@ export function create_turns(tools: Tools, has_git: boolean) {
 					await sleep(pause);
 				},
 				run,
+				run_tool,
 				head: () =>
 					say(`**Step ${n} of ${tour.length} · ${step.title}**\n\n`),
 				next: () => next_line(n),
@@ -125,6 +137,6 @@ export function create_turns(tools: Tools, has_git: boolean) {
 			});
 		}
 
-		return { say, run, play };
+		return { say, run, run_tool, play };
 	};
 }

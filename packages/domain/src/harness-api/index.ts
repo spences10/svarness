@@ -1,6 +1,6 @@
 import type { ChangeReport } from '../change-report.js';
 import type { CommandReport } from '../command/report.js';
-import type { ExtensionTool } from '../extra-tools.js';
+import type { ExtensionTool, ToolOutcome } from '../extra-tools.js';
 import type { MentionProvider } from '../peer-mail.js';
 import type { ExtensionTheme } from '../theme.js';
 import type {
@@ -280,7 +280,7 @@ export type ToolCallHandler = (
 ) => ExtensionAnswer<{ block: true; reason?: string }>;
 
 export type ToolResultHandler = (
-	result: ExtensionToolCall & { text: string; is_error: boolean },
+	result: ExtensionToolCall & ToolOutcome,
 	ctx: ExtensionContext,
 ) => ExtensionAnswer<{ text: string }>;
 

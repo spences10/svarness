@@ -65,7 +65,9 @@ test('there is no section without extensions info, or when the model cannot chan
 					messages: [],
 					signal: new AbortController().signal,
 					on_event() {},
-					...(change && { on_change: async () => 'ok' }),
+					...(change && {
+						on_change: async () => ({ text: 'ok', is_error: false }),
+					}),
 				},
 				{ tools: true, docs: false },
 				{

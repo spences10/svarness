@@ -2,11 +2,12 @@ import type {
 	ChangeRequest,
 	ChatMessage,
 	FileChange,
+	ToolOutcome,
 	WorkspaceWriter,
 } from '@svarness/domain';
 import { apply_edits } from '@svarness/rules';
 import { change_marker } from '../markers.ts';
-import { error_text } from '../tool-failure.ts';
+import { error_text, failed_tool } from '../tool-failure.ts';
 
 type FileRequest =
 	| ChangeRequest
@@ -56,7 +57,7 @@ export async function run_change({
 	reply: ChatMessage;
 	request: FileRequest;
 	signal: AbortSignal;
-}): Promise<string> {
+}): Promise<ToolOutcome> {
 	let path = request.path;
 	let before: string | null;
 
@@ -64,12 +65,12 @@ export async function run_change({
 		({ path } = await writer.resolve(path, signal));
 		before = await writer.snapshot(path, signal);
 	} catch (error) {
-		return `Cannot change ${path}: ${error_text(error)}`;
+		return failed_tool(`Cannot change ${path}: ${error_text(error)}`);
 	}
 
 	const after = change_text(request, before, path);
 
-	if (after.error !== undefined) return after.error;
+	if (after.error !== undefined) return failed_tool(after.error);
 	signal.throwIfAborted();
 
 	reply.changes ??= [];
@@ -93,15 +94,20 @@ export async function run_change({
 		change.status = outcome;
 
 		if (outcome === 'stale')
-			return `${path} changed on disk before the write. Nothing was written; read it again.`;
+			return failed_tool(
+				`${path} changed on disk before the write. Nothing was written; read it again.`,
+			);
 	} catch (error) {
 		change.status = 'failed';
 		change.error = error_text(error);
 
-		return `Writing ${path} failed: ${change.error}`;
+		return failed_tool(`Writing ${path} failed: ${change.error}`);
 	}
 
-	return before === null ? `Created ${path}.` : `Updated ${path}.`;
+	return {
+		text: before === null ? `Created ${path}.` : `Updated ${path}.`,
+		is_error: false,
+	};
 }
 
 export async function revert_change(

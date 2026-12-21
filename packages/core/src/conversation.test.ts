@@ -3,6 +3,7 @@ import type {
 	ChatModel,
 	ContextStore,
 	ReplyInput,
+	ToolOutcome,
 } from '@svarness/domain';
 import { request_record } from '@svarness/domain/testing';
 import { tick } from '@svarness/test-support';
@@ -18,9 +19,9 @@ import { memory_writer } from './test/memory-writer.ts';
 function scripted(
 	text: string,
 	...requests: ChangeRequest[]
-): ChatModel & { inputs: ReplyInput[]; results: string[] } {
+): ChatModel & { inputs: ReplyInput[]; results: ToolOutcome[] } {
 	const inputs: ReplyInput[] = [];
-	const results: string[] = [];
+	const results: ToolOutcome[] = [];
 
 	return {
 		inputs,
@@ -98,10 +99,15 @@ test('edits and writes apply at once, reporting results to the model', async () 
 	const chat = new Conversation({ model, writer });
 	await chat.send('Change it');
 	expect(files).toEqual({ 'a.ts': 'one 2', 'new/b.md': '# B\n' });
-	expect(model.results[0]).toBe('Updated a.ts.');
-	expect(model.results[1]).toBe('Created new/b.md.');
-	expect(model.results[2]).toContain('not found');
-	expect(model.results[3]).toContain('does not exist');
+	expect(model.results).toEqual([
+		{ text: 'Updated a.ts.', is_error: false },
+		{ text: 'Created new/b.md.', is_error: false },
+		{ text: expect.stringContaining('not found'), is_error: true },
+		{
+			text: expect.stringContaining('does not exist'),
+			is_error: true,
+		},
+	]);
 	const reply = chat.messages.at(-1)!;
 	expect(reply.changes?.map((c) => [c.path, c.status])).toEqual([
 		['a.ts', 'applied'],
@@ -124,8 +130,13 @@ test('ambiguous edits and unchanged writes leave no change to undo', async () =>
 
 	const chat = new Conversation({ model, writer });
 	await chat.send('go');
-	expect(model.results[0]).toContain('matches 2 places');
-	expect(model.results[1]).toContain('No change');
+	expect(model.results).toEqual([
+		{
+			text: expect.stringContaining('matches 2 places'),
+			is_error: true,
+		},
+		{ text: expect.stringContaining('No change'), is_error: true },
+	]);
 	expect(write).not.toHaveBeenCalled();
 	expect(files).toEqual({ 'a.ts': 'x x' });
 	expect(chat.turns[0].changes_applied).toBe(0);
@@ -137,7 +148,10 @@ test('a failed write reports the error to the model and the transcript', async (
 	const model = scripted('', { path: 'a.ts', contents: 'new' });
 	const chat = new Conversation({ model, writer });
 	await chat.send('go');
-	expect(model.results[0]).toContain('disk full');
+	expect(model.results[0]).toEqual({
+		text: expect.stringContaining('disk full'),
+		is_error: true,
+	});
 	expect(chat.messages.at(-1)!.changes).toMatchObject([
 		{ path: 'a.ts', status: 'failed', error: 'disk full' },
 	]);
@@ -169,9 +183,12 @@ test('a write outside the workspace applies at once, under its resolved path', a
 		['in.txt', 'applied'],
 	]);
 	expect(model.results).toEqual([
-		'Created /home/me/out.txt.',
-		'Created in.txt.',
-		'Cannot change unreadable: permission denied',
+		{ text: 'Created /home/me/out.txt.', is_error: false },
+		{ text: 'Created in.txt.', is_error: false },
+		{
+			text: 'Cannot change unreadable: permission denied',
+			is_error: true,
+		},
 	]);
 });
 
@@ -207,7 +224,10 @@ test('a stale write is reported and not retried', async () => {
 		writer: { ...writer, write },
 	}).send('go');
 	expect(write).toHaveBeenCalledTimes(1);
-	expect(model.results[0]).toContain('changed on disk');
+	expect(model.results[0]).toEqual({
+		text: expect.stringContaining('changed on disk'),
+		is_error: true,
+	});
 });
 
 test('restore replaces the transcript only when idle', async () => {

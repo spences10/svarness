@@ -483,7 +483,7 @@ function read_turn(
 	return tool_reply('Done.', {
 		agent: agent.context,
 		capabilities: 'Local session.',
-		on_change: async () => 'ok',
+		on_change: async () => ({ text: 'ok', is_error: false }),
 		calls: [tool_call('c1', 'read', { path })],
 		tools: {
 			async read(file) {

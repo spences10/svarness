@@ -95,7 +95,7 @@ test('a batch reaches the before hook and writer as one request', async () => {
 				expect(seen).toEqual([{ name: 'edit_file', input: batch }]);
 				expect(request).toEqual(batch);
 
-				return 'Updated a.';
+				return { text: 'Updated a.', is_error: false };
 			},
 		},
 		() => {},

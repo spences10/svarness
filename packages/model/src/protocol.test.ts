@@ -4,7 +4,12 @@ import type {
 	Context,
 	ToolCall,
 } from '@earendil-works/pi-ai';
-import { Conversation, transcript_text } from '@svarness/core';
+import {
+	Conversation,
+	run_change,
+	transcript_text,
+} from '@svarness/core';
+import { memory_writer } from '@svarness/core/testing';
 import { directives_prompt } from '@svarness/directives/prompt';
 import type {
 	ChangeRequest,
@@ -223,11 +228,16 @@ test('change tools are offered only with on_change, and route edits and writes t
 		async on_change(request) {
 			changes.push(request);
 
-			if (request.path === 'a.ts') return 'Updated a.ts.';
+			if (request.path === 'a.ts')
+				return { text: 'Updated a.ts.', is_error: false };
 
-			if (request.path === 'b.md') return 'Created b.md.';
+			if (request.path === 'b.md')
+				return { text: 'Created b.md.', is_error: false };
 
-			return 'Writing c.md failed: disk full';
+			return {
+				text: 'Writing c.md failed: disk full',
+				is_error: true,
+			};
 		},
 	});
 
@@ -262,6 +272,37 @@ test('change tools are offered only with on_change, and route edits and writes t
 	]);
 });
 
+test('a missing file named Updated report.md is an edit error for the model and telemetry', async () => {
+	const { writer } = memory_writer();
+
+	const { results, events } = await tool_reply('Done.', {
+		calls: [
+			tool_call('e', 'edit_file', {
+				path: 'Updated report.md',
+				old_text: 'draft',
+				new_text: 'final',
+			}),
+		],
+		on_change: (request) =>
+			run_change({
+				writer,
+				request,
+				signal,
+				reply: { role: 'assistant', text: '' },
+			}),
+	});
+
+	expect(results).toEqual([
+		[
+			true,
+			'Updated report.md does not exist. Use write_file to create it.',
+		],
+	]);
+	expect(events.find((e) => e.type === 'tool_end')?.is_error).toBe(
+		true,
+	);
+});
+
 test('invalid change arguments become error results without calling on_change', async () => {
 	let calls = 0;
 
@@ -289,7 +330,7 @@ test('invalid change arguments become error results without calling on_change', 
 		async on_change() {
 			calls++;
 
-			return 'Created a.';
+			return { text: 'Created a.', is_error: false };
 		},
 	});
 
@@ -1115,7 +1156,7 @@ test('change tool descriptions say nothing of review, rules or policy files', as
 		requests: [request],
 	} = await tool_reply('Hello!', {
 		tools: fixture(),
-		on_change: async () => 'Updated a.',
+		on_change: async () => ({ text: 'Updated a.', is_error: false }),
 	});
 
 	const described = request.tools!.filter(

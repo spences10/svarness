@@ -1,3 +1,5 @@
+import type { ToolOutcome } from '../extra-tools.js';
+
 export type CommandStatus =
 	| 'running'
 	| 'done'
@@ -27,10 +29,8 @@ export type CommandRequest = {
 	timeout_seconds?: number;
 };
 
-export type CommandOutcome = Pick<CommandRun, 'exit_code'> & {
-	text: string;
-	is_error: boolean;
-};
+export type CommandOutcome = Pick<CommandRun, 'exit_code'> &
+	ToolOutcome;
 
 export type CommandResult = {
 	exit_code: number | null;

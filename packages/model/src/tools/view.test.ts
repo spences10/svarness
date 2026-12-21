@@ -14,11 +14,14 @@ function port() {
 			log.push(`${name}|${template}|${script}`);
 
 			if (template.includes('globalThis'))
-				return 'Template rejected; nothing was shown.';
+				return {
+					text: 'Template rejected; nothing was shown.',
+					is_error: true,
+				};
 
 			if (name === 'boom') throw new Error('This reply has ended.');
 
-			return `Showing view "${name}" in your reply.`;
+			return { text: `Rendered "${name}".`, is_error: false };
 		},
 	};
 
@@ -70,7 +73,7 @@ test('create_view runs through the port; a rejection is a tool error', async () 
 
 	expect(log).toHaveLength(3);
 	expect(results).toEqual([
-		[false, `Showing view "${name}" in your reply.`],
+		[false, `Rendered "${name}".`],
 		[true, 'Template rejected; nothing was shown.'],
 		[true, 'This reply has ended.'],
 	]);

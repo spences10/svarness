@@ -241,7 +241,7 @@ test('returning while a write awaits a hook cancels the call before it can write
 		async on_change() {
 			writes++;
 
-			return 'Created late.';
+			return { text: 'Created late.', is_error: false };
 		},
 	});
 

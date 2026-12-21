@@ -12,7 +12,11 @@ import type {
 	SummarizeInput,
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
-import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type {
+	ExtraTool,
+	JsonObject,
+	ToolOutcome,
+} from './extra-tools.ts';
 import type { MessageDisplay } from './harness-api/session.ts';
 import type { ViewRecord } from './harness-api/view.ts';
 import type { ImageAttachment } from './image.ts';
@@ -247,7 +251,7 @@ export type ReplyInput = {
 	on_change?: (
 		request: ChangeRequest,
 		signal?: AbortSignal,
-	) => Promise<string>;
+	) => Promise<ToolOutcome>;
 	on_command?: (
 		request: CommandRequest,
 		signal?: AbortSignal,
@@ -282,7 +286,7 @@ export type ToolHooks = {
 	): Promise<string | undefined>;
 	after?(
 		call: HookedCall,
-		result: { text: string; is_error: boolean },
+		result: ToolOutcome,
 		signal: AbortSignal,
 	): Promise<string | undefined>;
 };
@@ -311,7 +315,7 @@ export type ViewPort = {
 		name: string,
 		template: string,
 		script: string,
-	): Promise<string>;
+	): Promise<ToolOutcome>;
 };
 
 export type WidgetPort = {

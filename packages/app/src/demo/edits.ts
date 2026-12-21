@@ -12,7 +12,7 @@ export const edit: Step = async (ctx) => {
 		'An edit is written as soon as I make it. Click the edited file to see the diff. In a live session, click Diagnostics for the per-file report. If a server cannot start, one warning lists all affected files. Fixing the greeting.\n\n',
 	);
 
-	const result = await run('edit_file', () =>
+	const result = await ctx.run_tool('edit_file', () =>
 		on_change({
 			path: 'greet.ts',
 			old_text: 'return "Hello";',
@@ -21,9 +21,9 @@ export const edit: Step = async (ctx) => {
 	);
 
 	await say(
-		result.startsWith('Updated')
+		!result.is_error
 			? `Updated \`greet.ts\` to greet by name. If you ran step ${num('widget')}, the widget above already shows the new line.\n\n`
-			: `${result}\n\n`,
+			: `${result.text}\n\n`,
 	);
 	await say(
 		'Try `@grt` in the composer. Ctrl+G previews the file, Enter inserts its path, and Esc closes the picker.\n\n',
