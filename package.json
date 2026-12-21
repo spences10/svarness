@@ -34,6 +34,7 @@
 		"@changesets/cli": "catalog:",
 		"@oxlint/plugins": "catalog:",
 		"@resvg/resvg-js": "catalog:",
+		"@sveltejs/ts-content-mapper": "catalog:",
 		"@types/node": "catalog:",
 		"@types/opentype.js": "catalog:",
 		"opentui-svelte": "catalog:",

@@ -14,5 +14,5 @@
 	},
 	"include": ["packages", "tools/checks"],
 	"exclude": ["**/node_modules", "packages/eval/cases/**/fixture"],
-	"files": ["tools/vitest/matchers.ts"]
+	"files": ["tools/vitest/matchers.ts", "tools/svelte.d.ts"]
 }

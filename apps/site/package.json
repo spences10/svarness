@@ -11,7 +11,7 @@
 		"build": "pnpm --filter @svarness/reels run build && vp build",
 		"preview": "vp preview",
 		"sync": "svelte-kit sync",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
 		"test": "vp test run"
 	},
 	"dependencies": {
@@ -40,7 +40,7 @@
 		"tailwind-variants": "catalog:",
 		"tailwindcss": "catalog:",
 		"tw-animate-css": "catalog:",
-		"typescript": "catalog:typescript6",
+		"typescript": "catalog:",
 		"valibot": "catalog:",
 		"vite": "catalog:",
 		"vite-plus": "catalog:"

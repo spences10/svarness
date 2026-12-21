@@ -7,7 +7,7 @@
 		"./dashboard": "./src/dashboard/server.ts"
 	},
 	"scripts": {
-		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+		"check": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings"
 	},
 	"dependencies": {
 		"@svarness/domain": "workspace:*",
@@ -20,7 +20,7 @@
 	},
 	"devDependencies": {
 		"svelte-check": "catalog:",
-		"typescript": "catalog:typescript6",
+		"typescript": "catalog:",
 		"vite": "catalog:"
 	}
 }

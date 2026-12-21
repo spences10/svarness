@@ -170,7 +170,12 @@ for (const file of await readdir(eval_checks))
 execFileSync(
 	process.execPath,
 	[
-		fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
+		fileURLToPath(
+			new URL(
+				'bin/tsc',
+				import.meta.resolve('typescript/package.json'),
+			),
+		),
 		'--ignoreConfig',
 		'--declaration',
 		'--emitDeclarationOnly',

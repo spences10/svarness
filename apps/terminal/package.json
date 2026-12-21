@@ -45,7 +45,7 @@
 		"test:browser": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register --test src/browser/*.ts",
 		"test:perf": "SVARNESS_PERF=1 vp test run --root ../.. --project apps/terminal src/transcript/markdown-perf.test.ts",
 		"start": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register src/main.ts",
-		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+		"check": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings"
 	},
 	"dependencies": {
 		"@earendil-works/pi-ai": "catalog:",
@@ -78,7 +78,7 @@
 		"opentui-svelte": "catalog:",
 		"playwright": "catalog:",
 		"svelte-check": "catalog:",
-		"typescript": "catalog:typescript6"
+		"typescript": "catalog:"
 	},
 	"engines": {
 		"node": ">=26.4"
