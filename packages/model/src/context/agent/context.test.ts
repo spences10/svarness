@@ -541,6 +541,42 @@ test('the prompt lists the skill and reading its SKILL.md announces it, by any p
 	expect(skill_names(tilde.events)).toEqual(['deploy']);
 });
 
+test('a local checkout keeps parent instructions and uses its own project skills', async () => {
+	const { home, cwd, user_skills } = project_fixture();
+	const repo = dirname(cwd);
+	const tree = join(home, 'tree');
+	mkdirSync(join(repo, '.git'));
+	write(join(home, 'AGENTS.md'), 'parent rules');
+	write(join(repo, 'AGENTS.md'), 'repository rules');
+	write(join(cwd, 'AGENTS.md'), 'app rules');
+	const personal = join(user_skills, 'mine.md');
+	write(personal, skill('mine', 'Personal.'));
+	const agent = create_agent_source(cwd, () => true, home);
+	const context = () => agent.context(tree);
+	const dir = join(tree, '.agents', 'skills');
+	expect(workflow_preference_hint(context())).toContain(
+		join(dir, '<name>', 'SKILL.md'),
+	);
+	const path = join(dir, 'build', 'SKILL.md');
+	write(path, skill('build', 'Build in this checkout.'));
+
+	const { requests, events } = await read_turn(
+		{ ...agent, context },
+		'.agents/skills/build/SKILL.md',
+	);
+
+	const prompt = requests[0].systemPrompt;
+	expect(prompt).toContain('parent rules');
+	expect(prompt).toContain('repository rules');
+	expect(prompt).toContain('app rules');
+	expect(prompt).toContain(join(tree, 'app', 'AGENTS.md'));
+	expect(prompt).toContain(`<location>${path}</location>`);
+	expect(prompt).toContain(`<location>${personal}</location>`);
+	expect(prompt).not.toContain(repo);
+	expect(skill_names(events)).toEqual(['build']);
+	expect(agent.info().skills.map((s) => s.path)).toEqual([personal]);
+});
+
 test('a project migration preference is discoverable on the next turn without a reload', async () => {
 	const { home, cwd, skills, user_skills } = project_fixture();
 	const agent = create_agent_source(cwd, () => true, home);

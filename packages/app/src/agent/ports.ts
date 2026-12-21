@@ -8,11 +8,14 @@ import type {
 	ChildConversation,
 	ChildSpec,
 	ConversationScope,
+	LocalWorkspace,
 	WorkspacePlace,
 } from '@svarness/domain/harness-api';
 import type { MailPort } from './queued-mail.svelte.ts';
 
-export type { WorkspacePlace } from '@svarness/domain/harness-api';
+export type ModelPlace =
+	| WorkspacePlace
+	| Pick<LocalWorkspace['ports'], 'root'>;
 
 export type ChildPorts = NonNullable<
 	Parameters<ConversationScope['create']>[2]
@@ -54,7 +57,7 @@ export type ModelFor = (child: {
 	model?: string;
 	thinking?: string;
 	tools?: ReadTools;
-	place?: WorkspacePlace;
+	place?: ModelPlace;
 }) => ChatModel;
 
 export function child_options(
@@ -91,9 +94,10 @@ export function child_options(
 					thinking: choices.thinking,
 					tools: workspace?.tools,
 					place:
-						workspace && 'place' in workspace
+						workspace &&
+						('place' in workspace
 							? workspace.place
-							: undefined,
+							: { root: workspace.root }),
 				})
 			: parent.model,
 		writer:

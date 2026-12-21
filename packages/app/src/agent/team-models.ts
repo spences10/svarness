@@ -5,14 +5,14 @@ import {
 	type Selection,
 } from '@svarness/model';
 import type { Settings } from '../settings/settings.svelte.ts';
-import type { ModelFor, ReadTools, WorkspacePlace } from './ports.ts';
+import type { ModelFor, ModelPlace, ReadTools } from './ports.ts';
 
 type Open = (
 	selection: () => Selection,
 	suggesting: () => boolean,
 	tools?: ReadTools,
 	session?: () => string | undefined,
-	place?: WorkspacePlace,
+	place?: ModelPlace,
 ) => ChatModel;
 
 const levels: readonly string[] = thinking_values;

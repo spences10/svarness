@@ -56,6 +56,7 @@ function start_scopes(session: () => string | undefined) {
 	const scopes = new ConversationScopes();
 	const stores = test_stores();
 	const workspace = '/project';
+	const places: unknown[] = [];
 	const session_model = new SessionModel();
 	session_model.select({
 		provider: 'fake',
@@ -65,7 +66,11 @@ function start_scopes(session: () => string | undefined) {
 	scopes.start(
 		{ stores, workspace, session },
 		{
-			open: () => model,
+			open: (_selection, _suggesting, _tools, _session, place) => {
+				places.push(place);
+
+				return model;
+			},
 			parent: { model },
 			coordinator: undefined,
 			settings: { session_model, hidden_env: [] },
@@ -83,7 +88,7 @@ function start_scopes(session: () => string | undefined) {
 		},
 	);
 
-	return { scopes, stores, workspace };
+	return { scopes, stores, workspace, places };
 }
 
 test('extensions retain their own children across switches and release them on unload', async () => {
@@ -309,7 +314,7 @@ test('nested children use isolated ports without regaining write and drain befor
 });
 
 test('a local child can open another checkout rooted separately from its lead', async () => {
-	const { scopes } = start_scopes(() => 'root');
+	const { scopes, places } = start_scopes(() => 'root');
 	const host = scopes.scope!;
 	const lead_root = temp_folder();
 	const worker_root = temp_folder();
@@ -332,6 +337,11 @@ test('a local child can open another checkout rooted separately from its lead', 
 	const signal = new AbortController().signal;
 
 	try {
+		expect(places).toEqual([
+			{ root: lead_root },
+			{ root: worker_root },
+		]);
+
 		const run = await ports.shell.run('pwd', {
 			timeout_ms: 10_000,
 			signal,

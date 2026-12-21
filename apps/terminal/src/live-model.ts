@@ -1,4 +1,7 @@
-import type { ReadTools } from '@svarness/app/agent/ports';
+import type {
+	ModelPlace,
+	ReadTools,
+} from '@svarness/app/agent/ports';
 import { QueuedMail } from '@svarness/app/agent/queued-mail.svelte';
 import type { AgentRecording } from '@svarness/app/agent/sessions';
 import type { LiveLaunch } from '@svarness/app/args';
@@ -14,7 +17,6 @@ import {
 	type ConversationOptions,
 } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
-import type { WorkspacePlace } from '@svarness/domain/harness-api';
 import type { ModelAccess, Selection } from '@svarness/model';
 import { observe_model } from '@svarness/observability';
 import {
@@ -94,16 +96,16 @@ export function open_live_model(
 		suggesting: () => boolean,
 		own: ReadTools = tools,
 		cache_key = session,
-		place?: WorkspacePlace,
+		place?: ModelPlace,
 	) =>
 		live.create_live_model(
 			{ ...own, images: () => image_policy(settings) },
 			selection,
 			Promise.resolve(access),
 			() => capabilities_summary(session_commands(extensions)),
-			place
+			place && 'repo' in place
 				? () => live.workspace_context(agent.context(), place).context
-				: agent.context,
+				: () => agent.context(place?.root),
 			{
 				env_override: false,
 				suggesting,
