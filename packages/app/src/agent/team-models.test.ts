@@ -1,19 +1,21 @@
 import type { ChatModel } from '@svarness/domain';
-import type { Selection } from '@svarness/model';
+import { env_selection, type Selection } from '@svarness/model';
 import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
+import { SessionModel } from '../settings/session-model.svelte.ts';
 import { child_models } from './team-models.ts';
 
 const model: ChatModel = { async reply() {} };
 
-function make() {
+function make(override?: SessionModel['override']) {
 	const opened: (() => Selection)[] = [];
 
-	const settings = {
+	const session_model = new SessionModel(undefined, override);
+	session_model.select({
 		provider: 'openai',
 		model: 'small',
 		thinking: 'low',
-	};
+	});
 
 	const models = child_models(
 		(selection) => {
@@ -21,7 +23,7 @@ function make() {
 
 			return model;
 		},
-		settings,
+		{ session_model },
 		{
 			configured: async () => [
 				{ provider: 'openai', source: 'stored', type: 'api_key' },
@@ -34,11 +36,11 @@ function make() {
 		},
 	);
 
-	return { models, opened, settings };
+	return { models, opened, session_model };
 }
 
 test('agents keep their inherited or explicit model and thinking after a coordinator switch', async () => {
-	const { models, opened, settings } = make();
+	const { models, opened, session_model } = make();
 
 	await until(() => models.choices().providers.includes('openai'));
 	models.model_for({ name: 'a' });
@@ -48,7 +50,7 @@ test('agents keep their inherited or explicit model and thinking after a coordin
 		thinking: 'high',
 	});
 	models.model_for({ name: 'c', model: 'big' });
-	Object.assign(settings, {
+	session_model.select({
 		provider: 'other',
 		model: 'x',
 		thinking: 'high',
@@ -60,9 +62,33 @@ test('agents keep their inherited or explicit model and thinking after a coordin
 	]);
 });
 
+test('the override is advertised, inherited, recorded and opened even for an explicit child model', async () => {
+	const override = env_selection('openai/org/big')!;
+	const { models, opened, session_model } = make(override);
+	session_model.select({ provider: 'other', model: 'x' });
+	await until(() => models.choices().providers.includes('openai'));
+	expect(models.choices()).toMatchObject(override);
+	const inherited = models.model_for({ name: 'a' });
+
+	const explicit = models.model_for({
+		name: 'b',
+		model: 'big',
+		thinking: 'high',
+	});
+
+	const expected = [
+		{ ...override, thinking: 'low' },
+		{ ...override, thinking: 'high' },
+	];
+
+	expect([inherited.selection, explicit.selection]).toEqual(expected);
+	expect(opened.map((read) => read())).toEqual(expected);
+	expect(session_model.value.model).toBe('x');
+});
+
 test('a slash can belong to the model ID on the first signed-in provider', async () => {
-	const { models, settings } = make();
-	settings.provider = '';
+	const { models, session_model } = make();
+	session_model.select({ provider: '' });
 	await until(() => models.choices().providers.includes('openai'));
 
 	expect(

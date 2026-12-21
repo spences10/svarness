@@ -25,8 +25,7 @@ export function apply_launch_model(
 	if (model !== undefined && !chosen)
 		throw new Error('--model expects provider/model.');
 
-	const active =
-		chosen ?? settings.model_override ?? settings.session_model.value;
+	const active = chosen ?? settings.session_model.effective();
 
 	const info = access.model(active.provider, active.model);
 

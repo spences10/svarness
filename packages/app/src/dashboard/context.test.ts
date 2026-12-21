@@ -21,12 +21,12 @@ const request = request_record({
 	context_window: 1_000,
 });
 
-function fixture() {
+function fixture(override?: SessionModel['override']) {
 	const stores = test_stores({
 		redact: (text) => redact_text(text, [secret]).text,
 	});
 
-	const session_model = new SessionModel();
+	const session_model = new SessionModel(undefined, override);
 	session_model.select({ model: 'current-model', thinking: 'high' });
 
 	const messages: ChatMessage[] = [
@@ -77,7 +77,9 @@ test('the unsaved session uses live usage and redacts before cutting both the ti
 });
 
 test('an older session uses its own workspace, saved selection, first user text and latest successful request', () => {
-	const { history, log, read } = fixture();
+	const override = { provider: 'live', model: 'override' };
+	const { history, log, read } = fixture(override);
+	expect(read()).toMatchObject({ ...override, reasoning: 'high' });
 	const { workspace, session_id } = saved;
 	history.save(workspace, session_id, [
 		{ role: 'user', text: `proofread ${secret}` },

@@ -60,8 +60,7 @@ export function header_label(
 	settings: Settings,
 	run: string,
 ): string {
-	const { provider, model } =
-		settings.model_override ?? settings.session_model.value;
+	const { provider, model } = settings.session_model.effective();
 
 	return models && model ? model_label(models, provider, model) : run;
 }

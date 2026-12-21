@@ -151,6 +151,43 @@ test.each([48, 120])(
 	},
 );
 
+test.each([48, 120])(
+	'F2 changes thinking for the override without saving it as the default at %i columns',
+	async (width) => {
+		const store = settings_store();
+		const override = { provider: 'local', model: 'reasoner' };
+		const saved = { provider: 'saved', model: 'plain' };
+
+		const settings = new Settings(
+			store,
+			'/w',
+			{
+				provider_name: (id) => id,
+				model: (provider, id) =>
+					provider === override.provider && id === override.model
+						? { thinking: ['off', 'high'] }
+						: undefined,
+			},
+			override,
+		);
+
+		settings.session_model.select(saved);
+		const ui = await render_settings(settings, width, 40);
+		const keys = ui.mockInput;
+		keys.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
+		await keys.typeText('thinking');
+		await ui.waitForFrame((s) => s.includes('› Thinking'));
+		keys.pressArrow('right');
+		await ui.waitForFrame((s) => s.includes('‹ High ›'));
+		settings.session_model.save_default();
+		expect(new Settings(store).session_model.value).toEqual({
+			...saved,
+			thinking: 'high',
+		});
+	},
+);
+
 test.each([60, 100])(
 	'the header shows the effective model at %i columns',
 	async (width) => {

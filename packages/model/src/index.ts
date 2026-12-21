@@ -45,6 +45,13 @@ export function env_selection(value = process.env.SVARNESS_MODEL) {
 		: parse_model_id(value.trim());
 }
 
+export function effective_selection<T extends Selection>(
+	selection: T,
+	override?: ReturnType<typeof env_selection>,
+) {
+	return { ...selection, ...override };
+}
+
 type LiveModelSettings = {
 	env_override?: boolean;
 	suggesting?: () => boolean;
@@ -74,10 +81,11 @@ function create_live_model(
 		return opened;
 	};
 
-	const active = () => ({
-		...selection?.(),
-		...(read?.env_override !== false && env_selection()),
-	});
+	const active = () =>
+		effective_selection(
+			selection?.() ?? {},
+			read?.env_override === false ? undefined : env_selection(),
+		);
 
 	const resolve = async (audio = false) => {
 		const models = with_request_settings(

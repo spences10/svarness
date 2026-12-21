@@ -24,7 +24,7 @@ import {
 
 type LaunchFlags = Pick<
 	LiveLaunch,
-	'approve' | 'extensions' | 'model' | 'print'
+	'approve' | 'extensions' | 'print'
 >;
 
 function start_session(
@@ -105,7 +105,7 @@ export function open_live_model(
 				? () => live.workspace_context(agent.context(), place).context
 				: agent.context,
 			{
-				env_override: !flags?.model,
+				env_override: false,
 				suggesting,
 				caching: () => caching_of(settings.prompt_cache, cache_key()),
 				requests: settings.requests,
@@ -115,7 +115,7 @@ export function open_live_model(
 
 	return {
 		model: open(
-			() => settings.session_model.value,
+			() => settings.session_model.effective(),
 			() => !flags?.print && settings.suggest === 'on',
 		),
 		agent,

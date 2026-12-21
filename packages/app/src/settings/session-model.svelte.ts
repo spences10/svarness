@@ -1,4 +1,5 @@
 import type { History, SavedModel } from '@svarness/history';
+import { effective_selection } from '@svarness/model';
 import type { SettingsStore } from '@svarness/settings';
 import { thinking_values } from '@svarness/domain';
 
@@ -13,9 +14,19 @@ export class SessionModel {
 	#save?: (value: SavedModel) => void;
 	#saved = false;
 
-	constructor(store?: SettingsStore) {
+	readonly override?: Pick<SavedModel, 'provider' | 'model'>;
+
+	constructor(
+		store?: SettingsStore,
+		override?: SessionModel['override'],
+	) {
 		this.#store = store;
+		this.override = override;
 		this.value = $state.raw(this.#defaults());
+	}
+
+	effective(selection = this.value) {
+		return effective_selection(selection, this.override);
 	}
 
 	#defaults(): SavedModel {

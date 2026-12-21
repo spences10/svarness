@@ -9,6 +9,7 @@ import { temp_folder, until } from '@svarness/test-support';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
+import { SessionModel } from '../settings/session-model.svelte.ts';
 import { test_stores } from '../test/stores.ts';
 import { conversation_scope } from './host.svelte.ts';
 import { ConversationScopes } from './slot.ts';
@@ -55,18 +56,19 @@ function start_scopes(session: () => string | undefined) {
 	const scopes = new ConversationScopes();
 	const stores = test_stores();
 	const workspace = '/project';
+	const session_model = new SessionModel();
+	session_model.select({
+		provider: 'fake',
+		model: 'small',
+		thinking: 'low',
+	});
 	scopes.start(
 		{ stores, workspace, session },
 		{
 			open: () => model,
 			parent: { model },
 			coordinator: undefined,
-			settings: {
-				provider: 'fake',
-				model: 'small',
-				thinking: 'low',
-				hidden_env: [],
-			},
+			settings: { session_model, hidden_env: [] },
 			access: {
 				configured: async () => [
 					{ provider: 'fake', source: 'stored', type: 'api_key' },

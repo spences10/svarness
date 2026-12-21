@@ -41,7 +41,7 @@ export type CommandSession = {
 	access: Pick<ModelAccess, 'configured' | 'models' | 'classify'>;
 	settings: Pick<
 		Settings,
-		'model_override' | 'session_model' | 'classifier' | 'requests'
+		'session_model' | 'classifier' | 'requests'
 	>;
 	cwd?: string;
 	log?: Pick<ObservabilityStore, 'model_history'>;
@@ -137,10 +137,7 @@ function command_history(chat: Conversation, structured = false) {
 const selected_model = ({
 	settings,
 }: Pick<CommandSession, 'settings'>) =>
-	Object.freeze({
-		...settings.session_model.value,
-		...settings.model_override,
-	});
+	Object.freeze(settings.session_model.effective());
 
 export async function configured_models(
 	access: Pick<ModelAccess, 'configured' | 'models'>,

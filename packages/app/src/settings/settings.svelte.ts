@@ -155,7 +155,7 @@ export class Settings {
 	readonly windows: ReturnType<typeof context_windows>;
 	get context_window() {
 		return this.windows.shown(
-			this.model_override ?? this.session_model.value,
+			this.session_model.effective(),
 			this.catalog,
 		);
 	}
@@ -170,7 +170,6 @@ export class Settings {
 	http_proxy = $state('');
 	readonly extensions: ExtensionSettings;
 	readonly session_model: SessionModel;
-	readonly model_override?: { provider: string; model: string };
 	get provider() {
 		return this.session_model.value.provider;
 	}
@@ -232,12 +231,11 @@ export class Settings {
 		store?: SettingsStore,
 		workspace = '',
 		catalog?: ModelCatalog,
-		model_override?: { provider: string; model: string },
+		model_override?: SessionModel['override'],
 	) {
 		this.extensions = new ExtensionSettings(store);
-		this.session_model = new SessionModel(store);
+		this.session_model = new SessionModel(store, model_override);
 		this.windows = context_windows(store);
-		this.model_override = model_override;
 		this.#store = store;
 		this.#workspace = workspace;
 		this.catalog = catalog;
@@ -267,10 +265,7 @@ export class Settings {
 		if (key === 'http_proxy') parse_proxy(value);
 
 		if (key === 'context_window')
-			return this.windows.save(
-				this.model_override ?? this.session_model.value,
-				value,
-			);
+			return this.windows.save(this.session_model.effective(), value);
 
 		if (key === 'database_path') {
 			this.database_path =
@@ -297,8 +292,10 @@ export class Settings {
 
 		if (field.key !== 'thinking') return field.options;
 
+		const { provider, model } = this.session_model.effective();
+
 		const levels =
-			this.catalog?.model(this.provider, this.model)?.thinking ?? [];
+			this.catalog?.model(provider, model)?.thinking ?? [];
 
 		return field.options.filter((o) => levels.includes(o.value));
 	}
