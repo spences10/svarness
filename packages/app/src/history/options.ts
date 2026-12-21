@@ -42,30 +42,29 @@ export function history_options(
 
 	const out: Choice[] = [];
 
-	const add = (
-		session: (typeof sessions)[number],
-		nested: boolean,
-	) => {
-		out.push(option(session, nested));
-
-		for (const agent of services?.agent_archive?.list(session.id) ??
-			[]) {
+	function add_agents(parent: string, depth: number) {
+		for (const agent of services?.agent_archive?.list(parent) ?? []) {
 			out.push({
 				id: agent.id,
-				label: `${nested ? '    ' : '  '}↳ Agent ${agent.name}`,
+				label: `${'  '.repeat(depth)}↳ Agent ${agent.name}`,
 				description:
-					`${agent.status}` +
-					(agent.id === current ? ' · current' : ''),
+					agent.status + (agent.id === current ? ' · current' : ''),
 			});
+			add_agents(agent.id, depth + 1);
 		}
+	}
+
+	function add(session: (typeof sessions)[number], depth: number) {
+		out.push(option(session, depth > 0));
+		add_agents(session.id, depth + 1);
 
 		for (const child of children.get(session.id) ?? [])
-			add(child, true);
-	};
+			add(child, depth + 1);
+	}
 
 	for (const session of sessions)
 		if (!(session.parent_id && ids.has(session.parent_id)))
-			add(session, false);
+			add(session, 0);
 
 	return out;
 }
