@@ -622,6 +622,28 @@ test('a resumed session shows edits where they happened, including a saved check
 	expect(reply.text).toContain('Before.\n\n::change(index=0)');
 });
 
+test('rewinding the first turn reopens with no messages or turn usage and keeps session metadata', async () => {
+	const { chat, services } = tracked_session();
+	const id = services.current_session();
+	chat.watch('note', { text: 'keep' });
+	await chat.send('original');
+	expect(services.usage('session').totals.requests).toBe(1);
+	const title = services.session_title();
+
+	await chat.rewind(0, { files: false });
+	services.new_session();
+	services.resume_session(id);
+	expect(chat.messages).toEqual([]);
+	expect(services.usage('session').totals).toMatchObject({
+		turns: 0,
+		requests: 0,
+		tools: 0,
+		cost_usd: 0,
+	});
+	expect(services.session_title()).toEqual(title);
+	expect(chat.pinned.map((w) => w.args.text)).toEqual(['keep']);
+});
+
 test('rewinding forgets the telemetry of the dropped turns; a branch starts clean and leaves its parent alone', async () => {
 	const { chat, files, services, history } = tracked_session();
 

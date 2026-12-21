@@ -342,7 +342,11 @@ export function open_transcript(
 			id: string,
 			messages: readonly ChatMessage[],
 		) => {
-			if (!messages.length) return;
+			if (!messages.length) {
+				trim_turns.run(workspace, id, -1);
+
+				return;
+			}
 
 			const transcript = messages.map((m) => ({
 				...m,

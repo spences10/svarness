@@ -273,7 +273,7 @@ function session_writer(
 	function write(closing: boolean) {
 		const messages = snapshot_messages(chat, closing);
 
-		if (!messages.length) return;
+		if (!messages.length && !saved_messages.length) return;
 		const id = current();
 		const key = JSON.stringify(messages);
 		const pinned = chat.pins();
