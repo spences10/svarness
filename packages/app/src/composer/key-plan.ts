@@ -68,7 +68,13 @@ export function key_action<K extends PlanKey>(
 	)
 		return 'handled';
 
-	if (key.ctrl && key.name === 'z' && c.ready && !c.draft)
+	if (
+		key.ctrl &&
+		!key.shift &&
+		key.name === 'z' &&
+		c.ready &&
+		!c.draft
+	)
 		return 'undo';
 
 	if (key.ctrl && key.name === 't') return 'thinking';

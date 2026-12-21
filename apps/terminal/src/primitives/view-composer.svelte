@@ -26,6 +26,7 @@
 		editor_host,
 		view_editors,
 	} from '../extensions/view/editors.ts';
+	import { should_indent } from './composer-edit.ts';
 	import ComposerField from './composer-field.svelte';
 
 	let {
@@ -141,6 +142,14 @@
 
 			return true;
 		}
+
+		if (
+			event.name === 'tab' &&
+			!event.ctrl &&
+			!event.meta &&
+			should_indent(input)
+		)
+			return 'picker' as const;
 
 		if (event.ctrl || event.meta || event.shift) return false;
 
