@@ -74,6 +74,8 @@
 				options.some((option) => option.label.startsWith('/'))),
 	);
 
+	const toggle = $derived(filter ? undefined : ontoggle);
+
 	let count = $derived(picker_rows(dimensions.height));
 
 	let start = $derived(picker_start(index, count));
@@ -106,8 +108,8 @@
 
 			if (option && oncomplete) oncomplete(option);
 			else if (option && query === undefined) filter = option.label;
-		} else if (key.name === 'space' && ontoggle && !filter) {
-			if (matches[index]) ontoggle(matches[index]);
+		} else if (key.name === 'space' && toggle) {
+			if (matches[index]) toggle(matches[index]);
 		} else if (key.name === 'return' || key.name === 'kpenter') {
 			if (matches[index]) onchoose(matches[index]);
 		} else return;
@@ -146,7 +148,7 @@
 		{grouped}
 		{empty}
 		footer={picker_footer({
-			toggle: !!ontoggle,
+			toggle: !!toggle,
 			complete: can_complete,
 			legend: footer_legend,
 		})}

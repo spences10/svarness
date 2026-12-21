@@ -321,6 +321,21 @@ test('a question asked before the app mounts opens at once', async () => {
 	});
 });
 
+test('multi-select offers Space to toggle only when it will not type into the filter', async () => {
+	const { questions, keys, frame } = await screen();
+	const answer = put(questions, { multiple: true });
+	await frame('Space toggle');
+	await keys.typeText('core c');
+	const filtered = await frame('core c');
+	expect(filtered).toContain('[ ] core');
+	expect(filtered).not.toContain('Space toggle');
+
+	for (const _ of 'core c') keys.pressBackspace();
+	await frame('Space toggle');
+	keys.pressEscape();
+	await answer;
+});
+
 test('multi-select: Space ticks, the cursor stays, and Enter answers the ticked', async () => {
 	const { questions, keys, frame } = await screen();
 	const answer = put(questions, { multiple: true });

@@ -2,6 +2,7 @@
 	import { error_text } from '@svarness/core';
 	import {
 		initial_section,
+		settings_actions,
 		settings_help,
 		settings_key_hint,
 		settings_layout,
@@ -102,8 +103,10 @@
 
 	const layout = $derived(settings_layout(room));
 
+	const actions = $derived(settings_actions(field, filter));
+
 	const footer = $derived(
-		settings_key_hint(field, { editing, filter, section }),
+		settings_key_hint(field, { editing, section, ...actions }),
 	);
 
 	const nested = $derived(!search && !section);
@@ -271,6 +274,8 @@
 	}
 
 	function cycle(step: number) {
+		if (!actions.arrows) return;
+
 		if (field?.kind === 'heading') return turn(field, step < 0);
 
 		if (field?.kind === 'extension') {
@@ -343,7 +348,7 @@
 		else if (key.name === 'right') cycle(1);
 		else if (
 			key.name === 'return' ||
-			(key.name === 'space' && !filter)
+			(key.name === 'space' && actions.space)
 		)
 			activate(at);
 		else return;
@@ -394,6 +399,7 @@
 					<Row
 						{f}
 						{active}
+						arrows={active && actions.arrows && f.kind !== 'heading'}
 						{editing}
 						{settings}
 						{theme}
