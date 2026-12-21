@@ -53,7 +53,11 @@ export function extension_cards(
 
 export function filter_cards(cards: Card[], params: URLSearchParams) {
 	const search = params.get('q')?.trim().toLowerCase();
-	const publisher = params.get('name')?.toLowerCase();
+
+	const publisher = cards.some((card) => card.listing)
+		? params.get('name')?.toLowerCase()
+		: undefined;
+
 	const type = params.get('type');
 
 	const filtered = cards.filter(
