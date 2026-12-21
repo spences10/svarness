@@ -1,0 +1,89 @@
+---
+title: Official extensions you can install
+description:
+  Install extensions for voice input, background agents, shared rooms,
+  questions, language servers, MCP, sandboxes or replays.
+---
+
+# Official extensions you can install
+
+The svarness team maintains these extensions. Install one by copying a
+request into a live chat or by running the
+[install command](installing-extensions.md) in a shell. The offline
+demo doesn't load extensions.
+
+By default, packages load in every workspace. Add “for this project
+only” to a request to install in a [trusted project](trust.md)
+instead. After installation, run `/reload` and check `/extensions` for
+errors.
+
+## Agents: run background agents
+
+Install [Agents](agents.md): `@svarness/agents`.
+
+> Install Agents so two reviewers can message each other directly.
+
+Ask for a second reviewer, then open `/agents` to follow its work.
+
+## Collaboration: join a shared room
+
+Install [Collaboration](agents.md#rooms): `@svarness/collaboration`
+and `@svarness/agents`.
+
+> Install Collaboration and Agents so I can join a shared room.
+
+Open `/room review` and use `/room invite` to bring agents and live
+sessions together.
+
+## Talk: voice input and dictation
+
+Install [Talk](talk.md): `@svarness/talk`.
+
+> Install Talk so I can dictate messages.
+
+Run `/talk setup` to choose dictation for an editable draft or native
+audio to send a voice note. Hold Space to record.
+
+## Ask User: choose from a list in chat
+
+Install [Ask User](ask-user.md): `@svarness/ask-user-tool`.
+
+> Install Ask User so the model can offer me choices in chat.
+
+Ask for two ways to solve a problem and pick one from a list.
+
+## Language servers: find definitions and check for errors
+
+Install [Language servers](lsp.md): `@svarness/lsp`.
+
+> Install LSP so I can find definitions and check edits for errors.
+
+Set up a language server for your language, then ask where a symbol is
+used.
+
+## MCP: connect tools from a server
+
+Install [MCP](mcp.md): `@svarness/mcp`.
+
+> Install MCP so my agent can use tools from my servers.
+
+Configure a server in `mcp.json` and check its status with `/mcp`.
+
+## Sandboxes: run agents remotely
+
+Install [Sandboxes](sandboxes.md): `@svarness/sandbox` and
+`@svarness/agents`.
+
+> Install Sandboxes and Agents so agents can work remotely.
+
+Check Docker Cloud or Daytona with `/sandbox`. Remote runs can cost
+money.
+
+## Workflows: replay tasks and compare models
+
+Install [Workflows](workflows.md): `@svarness/workflows`.
+
+> Install Workflows so I can replay tasks and compare models.
+
+Run `/eval help` to see how to save a task. Live trials can cost
+money.

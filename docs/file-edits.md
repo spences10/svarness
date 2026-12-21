@@ -42,7 +42,8 @@ process use.
   [undo-rewind-branch](undo-rewind-branch.md)).
 
 To stop or ask before a call, add an extension that handles
-`tool_call` (see [custom extensions](custom-extensions.md)).
+`tool_call` (see
+[tool hooks](extension-api.md#handle-tools-and-results)).
 
 Source: [change.ts](../packages/model/src/tools/change.ts),
 [change/run.ts](../packages/core/src/change/run.ts),

@@ -3,7 +3,7 @@
 Each folder is an independent `@svarness` package. Its `package.json`
 sets public npm access and lists the JavaScript entry under
 `svarness.extensions`. The CLI does not install these packages by
-default. The [loader](../docs/custom-extensions.md) accepts the
+default. The [loader](../docs/installing-extensions.md#load-an-extension-automatically) accepts the
 built entry with `-e` or discovers a package folder in a personal or
 trusted project extension directory.
 

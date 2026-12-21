@@ -55,7 +55,7 @@ Ask “Use check-fix on the empty search result bug.” The model follows
 instructions rather than replaying recorded shell commands. A skill
 can also describe when to ask a [reviewer](agents.md) for a second
 opinion or use a tool supplied by an
-[extension](custom-extensions.md). See
+[extension](official-extensions.md). See
 [Software factories](software-factories.md) for a team example.
 
 When saving, reuse an existing matching skill in the requested scope
@@ -102,7 +102,8 @@ wins. `/skills` reports name conflicts.
    svarness. If `XDG_CONFIG_HOME` is set, the directory is
    `$XDG_CONFIG_HOME/svarness/skills/` instead.
 3. `~/.agents/skills/` for personal skills shared across harnesses.
-4. Directories registered by [loaded extensions](custom-extensions.md)
+4. Directories registered by
+   [loaded extensions](extension-api.md#ship-skills-with-an-extension)
    with `api.register_skills`.
 
 With Project context off, only the first location is skipped.

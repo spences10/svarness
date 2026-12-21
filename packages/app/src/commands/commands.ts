@@ -280,7 +280,7 @@ export const tools_help = {
 				},
 				{
 					label: 'svarness_docs',
-					value: 'Read the user documentation.',
+					value: 'Search offline guides and read matching sections.',
 				},
 			],
 		},

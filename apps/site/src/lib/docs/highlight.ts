@@ -1,4 +1,4 @@
-import { search_words } from './search.ts';
+import { doc_search_terms } from '@svarness/rules';
 
 const highlight_name = 'doc-search';
 
@@ -46,7 +46,7 @@ export function marked_parts(text: string, query: string) {
 
 	for (const { start, end } of word_spans(
 		text,
-		search_words(query),
+		doc_search_terms(query),
 	)) {
 		if (start > cursor)
 			parts.push({ text: text.slice(cursor, start), found: false });
@@ -100,7 +100,7 @@ export function highlight_search(
 	query: string,
 	section: string,
 ) {
-	const words = search_words(query);
+	const words = doc_search_terms(query);
 
 	if (words.length === 0) return undefined;
 	const heading = section ? document.getElementById(section) : null;

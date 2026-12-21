@@ -7,7 +7,7 @@ description: Use when adding, changing or locally linking an extension, changing
 # Decide who owns the change
 
 1. Can the requested package implement the behaviour with the
-   [public API](../../../docs/custom-extensions.md)? Keep the command,
+   [public API](../../../docs/extension-api.md)? Keep the command,
    defaults, policy, feature data, docs and tests in that package. The
    host should still work without it.
 2. If the API falls short, propose a separate host change rather than

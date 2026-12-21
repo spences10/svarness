@@ -12,7 +12,10 @@ import {
 	docs,
 	published_slugs,
 } from './docs.ts';
-import { official_extensions } from './extensions.ts';
+import {
+	moved_extension_sections,
+	official_extensions,
+} from './extensions.ts';
 
 async function rendered(slug: string) {
 	const document = await load_doc(slug);
@@ -49,6 +52,35 @@ describe('docs', () => {
 			expect(guides, name).toContain(href.split('#')[0]);
 	});
 
+	it('keeps multi-package install requests and the next command together', () => {
+		const collaboration = official_extensions().find(
+			({ name }) => name === 'Collaboration',
+		);
+
+		expect(collaboration).toMatchObject({
+			href: '/docs/agents#rooms',
+			packages: ['@svarness/collaboration', '@svarness/agents'],
+			prompt: expect.stringContaining('Install Collaboration'),
+			next: expect.stringContaining('/room invite'),
+		});
+	});
+
+	it.each([
+		['official-extensions', 'official-extensions'],
+		[
+			'install-an-npm-extension',
+			'installing-extensions#install-an-npm-extension',
+		],
+		['write-a-custom-extension', 'custom-extensions#add-a-command'],
+		['store-a-secret', 'extension-api#store-a-secret'],
+		['forms', 'extension-ui#forms'],
+		['child-conversations', 'extension-sessions#child-conversations'],
+	])('keeps old extension links to #%s working', (id, target) => {
+		expect(moved_extension_sections().get(id)).toBe(
+			'/docs/' + target,
+		);
+	});
+
 	it('leave out pages without a description, as the docs tool does', () => {
 		expect([...published_slugs].sort()).toEqual(
 			[...doc_slugs].sort(),
@@ -81,13 +113,31 @@ describe('docs', () => {
 
 describe('docs search', () => {
 	const install = 'installation-with-npx-and-nodejs';
+	const model = 'choose-a-model-and-save-a-default';
 
 	it.each([
 		['install', 'getting-started', install],
 		['npx', 'getting-started', install],
 		['--demo', 'getting-started', 'try-the-offline-demo'],
+		['What does !! do?', 'shell', 'from-the-composer'],
+		['Which extensions can I install?', 'official-extensions', ''],
 		['node 26.4', 'getting-started', install],
 		['trust and permissions', 'settings', 'trust-and-permissions'],
+		[
+			'voice input',
+			'official-extensions',
+			'talk-voice-input-and-dictation',
+		],
+		[
+			'Can I use voice input hands-free?',
+			'official-extensions',
+			'talk-voice-input-and-dictation',
+		],
+		['add a command', 'custom-extensions', 'add-a-command'],
+		['Can I dictate messages instead of typing?', 'talk', ''],
+		['dictate messages', 'talk', ''],
+		['How do I change my model?', 'providers', model],
+		['another provider', 'providers', model],
 	])('ranks the relevant section first for %s', (query, slug, id) => {
 		const [first] = search_docs(doc_sections, query, 1);
 

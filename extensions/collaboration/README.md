@@ -99,7 +99,7 @@ someone shares room history without sending a notification.
   and Ctrl+G to reach the room list. On narrow terminals the list
   occupies its own screen. Esc goes back or closes the workspace.
 
-The [workspace](src/workspace.ts) uses the [host composer](https://github.com/spences10/svarness/blob/main/docs/custom-extensions.md#reuse-the-composer-in-a-view).
+The [workspace](src/workspace.ts) uses the [host composer](https://github.com/spences10/svarness/blob/main/docs/extension-ui.md#reuse-the-composer-in-a-view).
 Older hosts with `ctx.ui.view` use a multiline input instead. Without a
 view, `/room` opens the selected room’s live feed or the room manager.
 Use `/room list` to manage rooms and `/room history` for the feed.
@@ -181,7 +181,7 @@ Atlas to research.” Open `/room research` in that session and send
 
 ### Share generated views
 
-Run a CLI with [rich replies](https://github.com/spences10/svarness/blob/main/docs/custom-extensions.md#rich-replies)
+Run a CLI with [rich replies](https://github.com/spences10/svarness/blob/main/docs/extension-ui.md#rich-replies)
 and update Agents and Collaboration in each session. Open the destination
 with `/room`, return to chat with Esc, then run `/room share` and pick
 one saved view. It posts quietly, without the surrounding chat. Select

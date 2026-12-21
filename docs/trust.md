@@ -7,9 +7,10 @@ description:
 
 # Project trust
 
-Trust allows the workspace to load [extensions](custom-extensions.md)
+Trust allows the workspace to load
+[extensions](installing-extensions.md#load-an-extension-automatically)
 from `.svarness/extensions/` and
-[installed packages](custom-extensions.md#install-an-npm-extension)
+[installed packages](installing-extensions.md#install-an-npm-extension)
 from `.svarness/extension-packages/`. Trust does not turn on anything
 disabled in [F2 → Extensions](settings.md#extensions). Naming a file
 with `-e` loads it independently of project trust, but still respects

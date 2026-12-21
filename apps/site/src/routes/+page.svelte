@@ -137,11 +137,8 @@
 					</code>, then try <code>/review</code>.
 				</p>
 				<p>
-					<a
-						href={doc_path('custom-extensions') +
-							'#write-a-custom-extension'}
-					>
-						Write an extension
+					<a href={doc_path('custom-extensions') + '#add-a-command'}>
+						Add a command
 					</a>
 					· <a href={doc_path('extension-examples')}>See examples</a>
 				</p>

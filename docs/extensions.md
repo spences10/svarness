@@ -9,7 +9,7 @@ Extension files and installed packages use the same
 [HarnessApi](../packages/domain/src/harness-api/index.ts) and
 [registry](../packages/app/src/extensions/registry.ts). The
 [build](../apps/terminal/build.ts) publishes the types with
-`svarness`. See [Custom extensions](custom-extensions.md) for the API
+`svarness`. See [Extension API](extension-api.md) for the public types
 and [Extension examples](extension-examples.md) for copyable tool
 rules.
 
@@ -20,13 +20,13 @@ extensions in live sessions. The offline demo does not load
 extensions. The [file loader](../packages/app/src/extensions/load.ts)
 checks switches by absolute path for loose files and by scope, package
 name and relative path for
-[npm entries](custom-extensions.md#install-an-npm-extension). Only
+[npm entries](installing-extensions.md#install-an-npm-extension). Only
 trusted projects supply extensions automatically.
 
 [FileRegistrations](../packages/app/src/extensions/registrations.ts)
 collects each file's contributions. The registry publishes those
 contributions together when setup succeeds. `UserSlot.info()` passes
-[registered skill directories](custom-extensions.md#ship-skills-with-an-extension)
+[registered skill directories](extension-api.md#ship-skills-with-an-extension)
 to [skill discovery](../packages/model/src/context/agent/context.ts).
 `session_commands` combines core commands with the registered
 commands. The host
@@ -43,10 +43,10 @@ switches.
 The [live session](../apps/terminal/src/live-model.ts) connects
 settings, conversations and tools. The
 [registry](../packages/app/src/extensions/registry.ts) exposes
-[session handles](custom-extensions.md#use-the-current-session) and
-[child conversations](custom-extensions.md#child-conversations).
+[session handles](extension-sessions.md#use-the-current-session) and
+[child conversations](extension-sessions.md#child-conversations).
 Extensions register their own tools and UI and
-[share values](custom-extensions.md#share-values-between-extensions)
+[share values](extension-api.md#share-values-between-extensions)
 without a host registry of feature names.
 
 Extensions describe prompts and use
@@ -58,7 +58,7 @@ and owns the renderer.
 
 The [tool runner](../packages/model/src/tools/extra.ts) passes the
 model’s arguments to `run`. To opt into schema validation, use a
-[checked tool](custom-extensions.md#handle-tools-and-results). Model
+[checked tool](extension-api.md#handle-tools-and-results). Model
 results include up to 32,000 characters of text. For tools that return
 images, it skips any image over 7 million base64 characters and adds a
 note to the result.

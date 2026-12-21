@@ -97,7 +97,13 @@
 		</h2>
 		<p class="mt-2 text-secondary-foreground">
 			Maintained by the svarness team. None are installed with the
-			CLI.
+			CLI. <a href={doc_path('official-extensions')}>
+				Choose an extension
+			</a>
+			or
+			<a href={doc_path('installing-extensions')}>
+				manage installed packages
+			</a>.
 		</p>
 		<div class="my-5 flex flex-wrap items-center gap-x-5 gap-y-3">
 			<SelectionPicker
@@ -202,7 +208,7 @@
 			</a>
 			·
 			<a
-				href={doc_path('custom-extensions') +
+				href={doc_path('installing-extensions') +
 					'#install-an-npm-extension'}
 			>
 				Install a package
@@ -217,12 +223,7 @@
 				it. Try “Add a personal /review command that walks me through
 				my uncommitted changes.”
 			</p>
-			<a
-				href={doc_path('custom-extensions') +
-					'#write-a-custom-extension'}
-			>
-				Write an extension
-			</a>
+			<a href={doc_path('custom-extensions')}>Write an extension</a>
 			· <a href={doc_path('extension-examples')}>See examples</a>
 		</section>
 	</div>

@@ -8,7 +8,7 @@ description:
 # ask_user
 
 With the
-[Ask User extension](custom-extensions.md#official-extensions)
+[Ask User extension](official-extensions.md#ask-user-choose-from-a-list-in-chat)
 installed, the model calls `ask_user` when it needs a choice only you
 can make, such as which package to change. It is not an approval step.
 You can dismiss the question and the model carries on.
@@ -70,8 +70,8 @@ The project trust question (see trust) and the question whether to
 merge an agent's branch (see [agents](agents.md#landing-a-branch)) use
 the same panel. Only one question can be active at a time. A second
 request from the model fails and the model is told why. The merge
-question and [extension forms](custom-extensions.md#forms) wait their
-turn by default.
+question and [extension forms](extension-ui.md#forms) wait their turn
+by default.
 
 ## Code
 

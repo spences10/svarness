@@ -14,7 +14,7 @@ svarness; only the agent's tools and a copy of the repository go in.
 The
 [provider contract](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/contracts.ts)
 also lets an extension
-[add a provider](custom-extensions.md#add-a-sandbox-provider).
+[add a provider](extension-sessions.md#add-a-sandbox-provider).
 
 Turning off Sandboxes in [F2 → Extensions](settings.md#extensions)
 does not delete remote sandboxes. Use [`/sandbox clean`](#clean-up)
@@ -29,7 +29,7 @@ providers, keys, settings and clean-up.
 ## Providers
 
 The sandbox package combines Docker Cloud and Daytona with
-[registered providers](custom-extensions.md#add-a-sandbox-provider).
+[registered providers](extension-sessions.md#add-a-sandbox-provider).
 The two built-in providers load on demand and use HTTP APIs without an
 SDK. Extension providers have no `/sandbox key`. Name their IDs in
 [Sandbox providers](#settings) to use them, including for
@@ -63,7 +63,7 @@ itself runs on your machine.
 | `/sandbox probe`             | Probe every listed image now, in the background (image probe)                                        |
 
 - Sandboxes stores keys in the host's
-  [extension secrets](custom-extensions.md#store-a-secret), in
+  [extension secrets](extension-api.md#store-a-secret), in
   `extension-secrets.json` beside `auth.json`. Checking status does
   not create the file. On POSIX the folder is 0700 and the file
   is 0600. The [log redactor](../packages/app/src/observe.ts) reads
