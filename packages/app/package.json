@@ -23,6 +23,7 @@
 		"@svarness/settings": "workspace:*",
 		"@svarness/sqlite": "workspace:*",
 		"@svarness/telemetry": "workspace:*",
+		"cli-spinners": "catalog:",
 		"string-width": "catalog:",
 		"svelte": "catalog:",
 		"valibot": "catalog:",

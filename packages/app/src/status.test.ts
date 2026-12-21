@@ -29,7 +29,7 @@ const chat = (over: Partial<Chat> = {}): Chat => ({
 });
 
 test('the composer title carries the running turn time, in step with the clock', () => {
-	const at = (ms: number) => () => ms;
+	const at = (ms: number) => ({ clock: () => ms });
 
 	expect(status_text(chat(), '', at(5_000))).toBe('Working… 4s');
 	expect(status_text(chat(), '', at(76_000))).toBe('Working… 1m 15s');
@@ -41,11 +41,9 @@ test('the composer title carries the running turn time, in step with the clock',
 
 test('tool status times the current activity without repeating long tool names', () => {
 	const status = (name: string) =>
-		status_text(
-			chat({ activity: { name, started_at: 4_000 } }),
-			'',
-			() => 5_000,
-		);
+		status_text(chat({ activity: { name, started_at: 4_000 } }), '', {
+			clock: () => 5_000,
+		});
 
 	expect(status('read')).toBe('Reading files… 1s');
 	expect(status('mcp__chrome_devtools__take_screenshot')).toBe(
@@ -58,10 +56,10 @@ test('the time is left off when idle or reverting', () => {
 	const none = { run_started_at: undefined };
 
 	expect(
-		status_text(chat({ phase: 'idle', ...none }), '', clock),
+		status_text(chat({ phase: 'idle', ...none }), '', { clock }),
 	).toBe('Ready');
 
 	expect(
-		status_text(chat({ phase: 'reverting', ...none }), '', clock),
+		status_text(chat({ phase: 'reverting', ...none }), '', { clock }),
 	).toBe('Reverting files… Esc to stop');
 });

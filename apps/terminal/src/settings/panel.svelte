@@ -30,6 +30,8 @@
 	import { reveal_selection } from '@svarness/ui/reveal-rows';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy, untrack } from 'svelte';
+	import CommandPicker from '../composer/command-picker.svelte';
+	import { spinner_previews } from '../composer/spinner.ts';
 	import { use_dimensions } from '../dimensions.ts';
 	import { terminal_primitives } from '../primitives/index.ts';
 	import RoleEditor from '../role-editor.svelte';
@@ -79,6 +81,12 @@
 	let outer = 0;
 	let role = $state<{ path: string; contents?: string }>();
 	let editing = $state(false);
+	let picking_spinner = $state(false);
+
+	const previews = spinner_previews(
+		() => settings.reduce_motion === 'on',
+	);
+
 	let error = $state('');
 	let pending_toggle: symbol | undefined;
 	let notice = $state('');
@@ -324,12 +332,13 @@
 			}
 		} else if (field.kind === 'group') enter(field.key);
 		else if (field.kind === 'text') editing = true;
+		else if (field.key === 'composer_spinner') picking_spinner = true;
 		else if (field.kind === 'pick') onpick?.(field.key);
 		else cycle(1);
 	}
 
 	onKeyPress((key) => {
-		if (role) return;
+		if (role || picking_spinner) return;
 
 		if (editing) {
 			if (key.name !== 'escape') return;
@@ -356,7 +365,19 @@
 	});
 </script>
 
-{#if role}
+{#if picking_spinner}
+	<CommandPicker
+		title="Composer spinner"
+		options={previews}
+		selected_id={settings.composer_spinner}
+		{theme}
+		onchoose={(option) => {
+			save('composer_spinner', option.id);
+			picking_spinner = false;
+		}}
+		onclose={() => (picking_spinner = false)}
+	/>
+{:else if role}
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
 	<PickerFrame

@@ -229,6 +229,41 @@ test('F2 saves choices and text fields', async () => {
 });
 
 test.each([48, 120])(
+	'F2 previews, filters and saves a composer spinner at %i columns',
+	async (width) => {
+		const store = memory();
+		const settings = new Settings(store);
+		const { keys, wait, ui } = await open_panel(settings, width);
+
+		await keys.typeText('composer spinner');
+		await wait('› Composer spinner');
+		keys.pressEnter();
+		const first = await wait('› Dots ·');
+		const preview = (s: string) => s.match(/› Dots · (.)/)?.[1];
+
+		expect(preview(first)).toBeTruthy();
+		await ui.waitForFrame(
+			(s) => !!preview(s) && preview(s) !== preview(first),
+		);
+		await keys.typeText('moon');
+		await wait('› Moon ·');
+		keys.pressEscape();
+		await wait('› Composer spinner');
+		expect(settings.composer_spinner).toBe('dots');
+		keys.pressEnter();
+		await wait('› Dots ·');
+		await keys.typeText('arc');
+		await wait('› Arc ·');
+		keys.pressEnter();
+		await wait('› Composer spinner');
+		const saved = new Settings(store);
+
+		expect(saved.composer_spinner).toBe('arc');
+		expect(saved.title_spinner).toBe('quarters');
+	},
+);
+
+test.each([48, 120])(
 	'F2 saves Reduce motion without replacing splash and spinner choices at %i columns',
 	async (width) => {
 		const store = memory();

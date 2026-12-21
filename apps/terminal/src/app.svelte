@@ -33,6 +33,7 @@
 	import CommandPicker from './composer/command-picker.svelte';
 	import ComposerExtras from './composer/extras.svelte';
 	import ComposerPanes from './composer/panes.svelte';
+	import { composer_spinner } from './composer/spinner.ts';
 	import { composer_tools } from './composer/tools.svelte.ts';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
@@ -155,7 +156,13 @@
 	let status = $derived(
 		mounted.title ||
 			nav.viewed?.child.status ||
-			status_text(chat, feedback.busy),
+			status_text(chat, feedback.busy, {
+				spinner: () =>
+					composer_spinner(
+						settings.composer_spinner,
+						settings.reduce_motion === 'on',
+					),
+			}),
 	);
 
 	sync_tab_title(() => ({

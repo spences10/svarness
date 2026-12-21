@@ -297,6 +297,9 @@ catalogs:
     bits-ui:
       specifier: ^2.24.0
       version: 2.24.2
+    cli-spinners:
+      specifier: ^3.4.0
+      version: 3.4.0
     clsx:
       specifier: ^2.1.1
       version: 2.1.1
@@ -823,6 +826,9 @@ importers:
       '@svarness/telemetry':
         specifier: workspace:*
         version: link:../telemetry
+      cli-spinners:
+        specifier: 'catalog:'
+        version: 3.4.0
       string-width:
         specifier: 'catalog:'
         version: 9.0.0
@@ -2752,6 +2758,10 @@ packages:
   chokidar@4.0.3:
     resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
     engines: {node: '>= 14.16.0'}
+
+  cli-spinners@3.4.0:
+    resolution: {integrity: sha512-bXfOC4QcT1tKXGorxL3wbJm6XJPDqEnij2gQ2m7ESQuE+/z9YFIWnl/5RpTiKWbMq3EVKR4fRLJGn6DVfu0mpw==}
+    engines: {node: '>=18.20'}
 
   clsx@2.1.1:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
@@ -5282,6 +5292,8 @@ snapshots:
   chokidar@4.0.3:
     dependencies:
       readdirp: 4.1.2
+
+  cli-spinners@3.4.0: {}
 
   clsx@2.1.1: {}
 

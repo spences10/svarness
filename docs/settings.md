@@ -119,24 +119,26 @@ not raise the provider's limit.
 
 ### Appearance
 
-| Setting       | Values                             | Default  | Notes                                                                                                                               |
-| ------------- | ---------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Theme         | built-in and personal palettes     | Midnight | Also F6 / `/theme`                                                                                                                  |
-| Git status    | Accent, Muted, Plain, Off          | Accent   | Branch and [Git counts](sessions.md#saved-sessions) on the composer border. Plain uses the normal text colour.                      |
-| Git diff      | Off, Colour, Accent, Muted, Plain  | Off      | Tracked lines added and removed since `HEAD`, e.g. `+296 -89`. Colour uses the theme’s addition and deletion colours.               |
-| Activity      | Compact, Expanded                  | Compact  | Compact folds diffs and saved check output. Commands, reads and skills remain. Click Diagnostics for the [per-file report](lsp.md). |
-| Status badges | Solid, Padded, Soft, Quiet         | Solid    | Preview the style on the selected value. Applies to [inline statuses](components.md#inline-directives) in all replies.              |
-| Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Lines per edit, lines of command output shown from the end, and lines of your own message shown before it folds                     |
-| Widget width  | 42, 60, 72, 90 cols                | 60 cols  | Preferred width of the terminal column for [pinned widgets](widgets.md#pinned-widgets) and the live trace.                          |
-| Reduce motion | Off, On                            | Off      | Skip animations without changing the saved Splash or Title spinner choices.                                                         |
-| Splash        | On, No animation, Off              | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside        |
-| Tab title     | On, Off                            | On       | Terminal tab title: state, session name, project (see below)                                                                        |
-| Title spinner | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation | ◔ ◑ ◕    | The tab title's glyph while working                                                                                                 |
-| Spinner speed | 250ms, 500ms, 1s                   | 1s       | Time per spinner frame                                                                                                              |
+| Setting          | Values                                                          | Default  | Notes                                                                                                                               |
+| ---------------- | --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Theme            | built-in and personal palettes                                  | Midnight | Also F6 / `/theme`                                                                                                                  |
+| Git status       | Accent, Muted, Plain, Off                                       | Accent   | Branch and [Git counts](sessions.md#saved-sessions) on the composer border. Plain uses the normal text colour.                      |
+| Git diff         | Off, Colour, Accent, Muted, Plain                               | Off      | Tracked lines added and removed since `HEAD`, e.g. `+296 -89`. Colour uses the theme’s addition and deletion colours.               |
+| Activity         | Compact, Expanded                                               | Compact  | Compact folds diffs and saved check output. Commands, reads and skills remain. Click Diagnostics for the [per-file report](lsp.md). |
+| Status badges    | Solid, Padded, Soft, Quiet                                      | Solid    | Preview the style on the selected value. Applies to [inline statuses](components.md#inline-directives) in all replies.              |
+| Inline diff      | 6, 12, 24 lines, Full                                           | 12 lines | Lines per edit, lines of command output shown from the end, and lines of your own message shown before it folds                     |
+| Widget width     | 42, 60, 72, 90 cols                                             | 60 cols  | Preferred width of the terminal column for [pinned widgets](widgets.md#pinned-widgets) and the live trace.                          |
+| Reduce motion    | Off, On                                                         | Off      | Skip animations without changing the saved splash or spinner choices.                                                               |
+| Splash           | On, No animation, Off                                           | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside        |
+| Composer spinner | [Spinner styles](../packages/app/src/composer/spinners.ts), Off | Dots     | Enter opens a searchable preview. Choose the animation beside Working… on the composer border.                                      |
+| Tab title        | On, Off                                                         | On       | Terminal tab title: state, session name, project (see below)                                                                        |
+| Title spinner    | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation                              | ◔ ◑ ◕    | The tab title's glyph while working                                                                                                 |
+| Spinner speed    | 250ms, 500ms, 1s                                                | 1s       | Time per tab title spinner frame                                                                                                    |
 
 Reduce motion makes settings sections, inline help, file previews and
 transcript rows open and close immediately. It keeps the splash still
-and shows `●` while working. Off restores the individual choices.
+and shows a still composer preview and `●` in the tab title while
+working. Off restores the individual choices.
 
 Request timeout, Request retries, Max reply length and HTTP proxy
 apply to every model request: replies, agents' replies, suggestions,

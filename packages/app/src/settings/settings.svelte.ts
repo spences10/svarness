@@ -186,6 +186,7 @@ export class Settings {
 	auto_name = $state('on');
 	reduce_motion = $state('off');
 	splash = $state('on');
+	composer_spinner = $state('dots');
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');

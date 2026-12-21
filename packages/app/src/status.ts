@@ -30,7 +30,10 @@ export function status_text(
 		'phase' | 'run_started_at' | 'messages' | 'activity'
 	>,
 	busy: string,
-	clock: () => number = now,
+	{
+		clock = now,
+		spinner,
+	}: { clock?: () => number; spinner?: () => string } = {},
 ) {
 	const { phase, run_started_at } = chat;
 
@@ -67,7 +70,11 @@ export function status_text(
 				elapsed(thought.started_at),
 			);
 
-		return 'Working…' + timer(run_started_at);
+		const glyph = spinner?.();
+
+		return (
+			(glyph ? glyph + ' ' : '') + 'Working…' + timer(run_started_at)
+		);
 	}
 
 	const time = timer(run_started_at);

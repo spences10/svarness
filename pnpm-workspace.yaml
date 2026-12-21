@@ -49,6 +49,7 @@ catalog:
   '@types/which': ^3.0.4
   ansi-regex: ^6.6.0
   bits-ui: ^2.24.0
+  cli-spinners: ^3.4.0
   clsx: ^2.1.1
   es-module-lexer: ^3.0.0
   ignore: ^7.0.8

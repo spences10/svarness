@@ -23,6 +23,7 @@
 		"widget_width": "60",
 		"reduce_motion": "off",
 		"splash": "on",
+		"composer_spinner": "dots",
 		"tab_title": "on",
 		"title_spinner": "quarters",
 		"spinner_speed": "1000",

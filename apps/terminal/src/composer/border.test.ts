@@ -284,6 +284,45 @@ test('a long draft grows to a third of the terminal and counts the rest', async 
 	expect(start.body[0]).toBe('1 line 1');
 });
 
+test('the working spinner moves in place and respects Reduce motion and Off', async () => {
+	const done = Promise.withResolvers<void>();
+
+	const { ui, settings } = await composer_app(
+		84,
+		'Review',
+		'',
+		'',
+		() => done.promise,
+	);
+
+	await ui.mockInput.typeText('question');
+	ui.mockInput.pressEnter();
+	const first = composer_box(await frame_with(ui, 'Working…')).top;
+
+	const glyph = (top: string) =>
+		top.match(/(\p{Script=Braille}) Working…/u)?.[1];
+
+	expect(glyph(first)).toBeTruthy();
+
+	const moved = await ui.waitForFrame((frame) => {
+		const next = glyph(composer_box(frame).top);
+
+		return !!next && next !== glyph(first);
+	});
+
+	expect(composer_box(moved).top.indexOf('Working…')).toBe(
+		first.indexOf('Working…'),
+	);
+	settings.set('reduce_motion', 'on');
+	await frame_with(ui, '⠋ Working…');
+	settings.set('composer_spinner', 'off');
+	await ui.waitForFrame(
+		(s) => s.includes('Working…') && !glyph(composer_box(s).top),
+	);
+	done.resolve();
+	await ui.waitForFrame((s) => !s.includes('Working…'));
+});
+
 test('a narrow border fits the timer and hidden line count during a reply', async () => {
 	const { ui } = await composer_app(
 		44,

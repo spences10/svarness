@@ -5,6 +5,7 @@ import {
 	splash_choices,
 	themes,
 } from '@svarness/presentation';
+import { composer_spinners } from '../composer/spinners.ts';
 import { widget_widths } from '../widgets/pins.ts';
 import { on_off } from './options.ts';
 
@@ -100,6 +101,13 @@ export const display_fields = [
 		hint: 'The svarness sign and start-up facts shown in an empty conversation. No animation shows them at once, already lit.',
 		kind: 'choice',
 		options: splash_choices,
+	},
+	{
+		key: 'composer_spinner',
+		label: 'Composer spinner',
+		hint: 'Enter to preview and search the animations beside Working… or choose Off.',
+		kind: 'choice',
+		options: composer_spinners,
 	},
 	{
 		key: 'tab_title',
