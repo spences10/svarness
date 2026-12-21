@@ -1,9 +1,5 @@
 import { Buffer } from 'node:buffer';
-import {
-	escape_regexp,
-	marker_pattern,
-	type RedactionSpan,
-} from './patterns.ts';
+import { marker_pattern, type RedactionSpan } from './patterns.ts';
 
 export const min_known_length = 8;
 
@@ -47,7 +43,7 @@ function known_forms(values: readonly string[]) {
 		if (forms.length) {
 			try {
 				cached.pattern = new RegExp(
-					forms.map(escape_regexp).join('|'),
+					forms.map((value) => RegExp.escape(value)).join('|'),
 					'g',
 				);
 			} catch {

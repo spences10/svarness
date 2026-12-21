@@ -11,7 +11,6 @@ import type {
 	SessionPeer,
 } from 'svarness';
 import * as v from 'valibot';
-import { error_text } from '../checked-tool.ts';
 import { name_schema } from '../tools.ts';
 import type { ExtensionPeerHost } from './host.ts';
 import { peer_id, peer_sockets } from './sockets.ts';
@@ -128,7 +127,7 @@ export function open_peer_channel(
 	} catch (error) {
 		const unavailable = async () => {
 			throw new Error(
-				`Session messaging unavailable: ${error_text(error)}`,
+				`Session messaging unavailable: ${host.helpers.error_text(error)}`,
 			);
 		};
 

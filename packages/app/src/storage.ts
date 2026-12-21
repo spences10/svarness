@@ -1,3 +1,4 @@
+import { day_ms } from '@svarness/domain';
 import {
 	expired_sessions,
 	history_counts,
@@ -96,12 +97,21 @@ export function prune_sessions(
 	})();
 }
 
-export function prune_old_sessions(
+export function prune_at_startup(
 	db: Database,
+	workspace: string,
 	stores: SessionStores,
 	retention: SessionRetention,
 	keep: Spared,
 ) {
+	try {
+		stores.observability?.prune();
+	} catch {}
+
+	try {
+		stores.context.purge(workspace, 7 * day_ms);
+	} catch {}
+
 	try {
 		prune_sessions(db, stores, retention, keep);
 	} catch {}

@@ -6,7 +6,7 @@ import {
 	command_options,
 	local_sources,
 } from '@svarness/app/local-ports';
-import { log_redactor, prune_events } from '@svarness/app/observe';
+import { log_redactor } from '@svarness/app/observe';
 import { open_session_stores } from '@svarness/app/open-stores';
 import { history_recall } from '@svarness/app/recall';
 import {
@@ -23,7 +23,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { database_view } from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import {
-	prune_old_sessions,
+	prune_at_startup,
 	storage_services,
 	type StorageServices,
 } from '@svarness/app/storage';
@@ -116,14 +116,6 @@ const startup_message = (
 		: '',
 });
 
-function purge_old_context(stores: SessionStores, workspace: string) {
-	prune_events(stores);
-
-	try {
-		stores.context.purge(workspace, 7 * 24 * 60 * 60 * 1000);
-	} catch {}
-}
-
 function open_state(
 	db: ReturnType<typeof open_database>,
 	workspace: string,
@@ -148,11 +140,10 @@ function open_state(
 		},
 	);
 
-	purge_old_context(stores, workspace);
-
 	const keep = resume?.id ?? flags?.resume;
-	prune_old_sessions(
+	prune_at_startup(
 		memory ?? db,
+		workspace,
 		stores,
 		{
 			session_days: Number(settings.session_days),

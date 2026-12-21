@@ -1,6 +1,5 @@
+import { day_ms } from '@svarness/domain';
 import { count_rows, type Database } from '@svarness/sqlite';
-
-const day_ms = 24 * 60 * 60 * 1000;
 
 export const event_count = (db: Database) => count_rows(db, 'events');
 

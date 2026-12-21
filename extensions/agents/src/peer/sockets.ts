@@ -30,7 +30,7 @@ function peer_directory() {
 }
 
 export function peer_sockets(
-	host: Pick<ExtensionPeerHost, 'parse_identity'>,
+	host: Pick<ExtensionPeerHost, 'parse_identity' | 'helpers'>,
 ) {
 	const dir = peer_directory();
 	const instance = randomUUID();
@@ -105,11 +105,7 @@ export function peer_sockets(
 			if (identity !== undefined)
 				return { key, peer: host.parse_identity(identity) };
 		} catch (error) {
-			if (
-				error instanceof Error &&
-				'code' in error &&
-				error.code === 'ECONNREFUSED'
-			)
+			if (host.helpers.has_code(error, 'ECONNREFUSED'))
 				await unlink(socket(key)).catch(() => {});
 		}
 	}

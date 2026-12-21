@@ -3,7 +3,6 @@ import type { ModelAccess } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
 import { stored_extension_secrets } from './extensions/credentials.ts';
 import { stored_private_redactions } from './extensions/private/redactions.ts';
-import type { SessionStores } from './session/services.svelte.ts';
 
 export const known_secrets = (
 	live: typeof import('@svarness/model'),
@@ -31,11 +30,3 @@ export function log_redactor(
 		snapshot,
 	});
 }
-
-export function prune_events(stores: SessionStores) {
-	try {
-		stores.observability?.prune();
-	} catch {}
-}
-
-export { observe_model } from '@svarness/observability';

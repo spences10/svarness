@@ -1,6 +1,7 @@
 import type {
 	ExtensionInbox,
 	ExtensionJson,
+	HarnessApi,
 	MailOutcome,
 	PeerLetter,
 	SessionPeer,
@@ -9,6 +10,7 @@ import * as v from 'valibot';
 import { peer_id } from './sockets.ts';
 
 export type ExtensionPeerHost = {
+	helpers: Pick<HarnessApi['helpers'], 'error_text' | 'has_code'>;
 	self(): SessionPeer;
 	queue: ExtensionInbox<PeerLetter>;
 	parse_identity(value: ExtensionJson): SessionPeer;

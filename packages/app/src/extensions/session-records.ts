@@ -2,7 +2,7 @@ import { export_turn } from '@svarness/core';
 import { redact_text } from '@svarness/local';
 import {
 	model_history_text,
-	type Redact,
+	redaction_snapshot,
 } from '@svarness/observability';
 import { duration_text, trace_turns } from '@svarness/presentation';
 import type { CommandSession } from './session.ts';
@@ -44,8 +44,7 @@ export function session_records(
 		},
 		turns() {
 			check();
-			const current: Redact | undefined = chat.redact;
-			const mask = current?.snapshot?.() ?? redact;
+			const mask = redaction_snapshot(chat.redact ?? redact);
 			const title = host.services?.session_title()?.title;
 
 			return {

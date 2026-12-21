@@ -1,8 +1,7 @@
+import { day_ms } from '@svarness/domain';
 import { count_rows, type Database } from '@svarness/sqlite';
 
 export type SessionRef = { workspace: string; id: string };
-
-const ms_per_day = 24 * 60 * 60 * 1000;
 
 // Keep open and pinned sessions and their ancestors. For whole-session
 // expiry, a recent descendant also keeps the tree; undo ages separately.
@@ -40,7 +39,7 @@ export function expired_sessions(
 				ON s.workspace = e.workspace AND s.agent_of = e.id
 		)
 		SELECT workspace, id FROM expired`)
-		.all(JSON.stringify(keep), now - days * ms_per_day);
+		.all(JSON.stringify(keep), now - days * day_ms);
 }
 
 type StoredParts = {
@@ -81,7 +80,7 @@ export function trim_undo_data(
 			LEFT JOIN kept k ON k.workspace = s.workspace AND k.id = s.id
 			WHERE m.parts_json LIKE '%"changes"%' AND s.updated < ? AND k.id IS NULL`,
 		)
-		.all(JSON.stringify(keep), null, now - days * ms_per_day);
+		.all(JSON.stringify(keep), null, now - days * day_ms);
 
 	const write = db.prepare(
 		'UPDATE messages SET parts_json = ? WHERE id = ?',

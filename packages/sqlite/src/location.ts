@@ -1,4 +1,4 @@
-import { config_dir_parts } from '@svarness/rules';
+import { config_dir_parts, expand_home } from '@svarness/rules';
 import {
 	chmodSync,
 	mkdirSync,
@@ -78,7 +78,7 @@ export function database_location(
 }
 
 export function absolute_database_path(text: string) {
-	const path = text.trim().replace(/^~(?=\/|$)/, homedir());
+	const path = expand_home(text.trim(), homedir());
 
 	if (!isAbsolute(path))
 		throw new Error(

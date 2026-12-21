@@ -199,6 +199,8 @@ function registered_provider(
 		events: { emit, on: vi.fn() },
 		on,
 		helpers: {
+			error_text: String,
+			has_code: () => false,
 			redact: (text: string) =>
 				text.replaceAll('synthetic-secret', '***'),
 		},

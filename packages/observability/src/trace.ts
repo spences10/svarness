@@ -15,7 +15,7 @@ import {
 	type EventColumns,
 	type EventSummary,
 } from './columns.ts';
-import type { Redact } from './payload.ts';
+import { redaction_snapshot, type Redact } from './payload.ts';
 import { raw_event, search_events } from './raw-events.ts';
 import type { Where } from './rows.ts';
 
@@ -384,14 +384,14 @@ export function trace_reader(
 				db,
 				session_id,
 				id,
-				redact.snapshot?.() ?? redact,
+				redaction_snapshot(redact),
 			);
 		},
 		event(session_id: string, id: number): TraceRawEvent | undefined {
 			flush();
 			const row = event_row(db, session_id, id);
 
-			return row && raw_event(row, redact.snapshot?.() ?? redact);
+			return row && raw_event(row, redaction_snapshot(redact));
 		},
 		search_events(session_id: string, query: string) {
 			flush();
@@ -401,7 +401,7 @@ export function trace_reader(
 				session_id,
 				query,
 				max_trace_events,
-				redact.snapshot?.() ?? redact,
+				redaction_snapshot(redact),
 			);
 		},
 	};

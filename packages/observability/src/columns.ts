@@ -6,6 +6,7 @@ import type {
 import {
 	clip,
 	max_error_chars,
+	redaction_snapshot,
 	stored_payload,
 	type Redact,
 } from './payload.ts';
@@ -79,7 +80,7 @@ export function event_columns(
 
 	if (event.type === 'tool_end') {
 		const { type: _, detail, ...record } = event;
-		const redact = detail ? (mask.snapshot?.() ?? mask) : mask;
+		const redact = detail ? redaction_snapshot(mask) : mask;
 
 		const payload = stored_payload(
 			detail?.label
@@ -109,7 +110,7 @@ export function event_columns(
 	}
 
 	if (event.type !== 'request') return;
-	const redact = mask.snapshot?.() ?? mask;
+	const redact = redaction_snapshot(mask);
 	const { type: _, ...record } = event;
 	const provider = record.provider && redact(record.provider);
 	const model = record.model && redact(record.model);

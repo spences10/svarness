@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_session_stores } from './open-stores.ts';
 import {
-	prune_old_sessions,
+	prune_at_startup,
 	prune_sessions,
 	storage_services,
 	type SessionRetention,
@@ -232,7 +232,7 @@ test('failed deletion rolls back telemetry too, and only startup swallows the er
 	expect(ids(db)).toEqual(['old']);
 	expect(rows(db, 'model_requests')).toBe(1);
 
-	const startup = () => prune_old_sessions(db, stores, month, []);
+	const startup = () => prune_at_startup(db, w, stores, month, []);
 	expect(startup).not.toThrow();
 	expect(ids(db)).toEqual(['old']);
 	expect(rows(db, 'model_requests')).toBe(1);

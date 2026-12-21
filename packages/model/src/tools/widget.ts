@@ -1,10 +1,13 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
-import type { WidgetPort, WidgetSourceInfo } from '@svarness/domain';
+import {
+	max_widget_arg_chars,
+	type WidgetPort,
+	type WidgetSourceInfo,
+} from '@svarness/domain';
 import { define_tool } from './definition.ts';
 import { invalid_args, tool_error, tool_result } from './result.ts';
 
 const name_limit = 64;
-const value_limit = 4096;
 const max_args = 8;
 
 function describe_source({
@@ -112,7 +115,7 @@ export async function run_widget(
 					([key, value]) =>
 						/^\w{1,64}$/.test(key) &&
 						typeof value === 'string' &&
-						value.length <= value_limit &&
+						value.length <= max_widget_arg_chars &&
 						clean(value),
 				)
 			)

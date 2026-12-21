@@ -17,7 +17,10 @@ import {
 	type run_call,
 } from '@svarness/model';
 import type { ObservabilityStore } from '@svarness/observability';
-import { observe_mail, type Redact } from '@svarness/observability';
+import {
+	observe_mail,
+	redaction_snapshot,
+} from '@svarness/observability';
 import { QueuedMail } from '../agent/queued-mail.svelte.ts';
 import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -118,8 +121,7 @@ function command_calls(
 }
 
 function command_history(chat: Conversation, structured = false) {
-	const redact: Redact | undefined = chat.redact;
-	const mask = redact?.snapshot?.() ?? redact;
+	const mask = chat.redact && redaction_snapshot(chat.redact);
 
 	return Object.freeze(
 		chat.messages.map((message) => {

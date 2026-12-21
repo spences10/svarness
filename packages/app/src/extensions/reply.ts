@@ -2,7 +2,10 @@ import { reply_content } from '@svarness/core';
 import type { ChatMessage, ViewRecord } from '@svarness/domain';
 import type { ExtensionReplyPart } from '@svarness/domain/harness-api';
 import { redact_text } from '@svarness/local';
-import type { Redact } from '@svarness/observability';
+import {
+	redaction_snapshot,
+	type Redact,
+} from '@svarness/observability';
 import * as v from 'valibot';
 
 const string = v.string();
@@ -47,10 +50,9 @@ export function extension_parts(
 ) {
 	if (message.role !== 'assistant' || !message.views?.length) return;
 
-	const mask =
-		redact?.snapshot?.() ??
-		redact ??
-		((text: string) => redact_text(text).text);
+	const mask = redaction_snapshot(
+		redact ?? ((text) => redact_text(text).text),
+	);
 
 	const parts = reply_content(message).map(
 		(piece): ExtensionReplyPart =>

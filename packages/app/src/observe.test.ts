@@ -1,15 +1,18 @@
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
 import {
+	observe_model,
+	open_observability,
+} from '@svarness/observability';
+import {
 	rows,
 	tool_end,
 	tool_start,
 } from '@svarness/observability/testing';
-import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
-import { log_redactor, observe_model } from './observe.ts';
+import { log_redactor } from './observe.ts';
 
 const failing: ChatModel = {
 	async reply({ on_event }) {

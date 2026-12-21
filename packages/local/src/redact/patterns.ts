@@ -121,15 +121,11 @@ const marker_labels = [
 	'Authorization Credential',
 ];
 
-export function escape_regexp(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 export const redaction_marker = (label: string) =>
 	`[REDACTED:${label}]`;
 
 export const marker_pattern = new RegExp(
-	`\\[REDACTED:(?:${marker_labels.map(escape_regexp).join('|')})\\]`,
+	`\\[REDACTED:(?:${marker_labels.map((value) => RegExp.escape(value)).join('|')})\\]`,
 	'g',
 );
 

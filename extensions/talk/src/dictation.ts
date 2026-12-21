@@ -3,9 +3,6 @@ import { HoldSpace } from './hold-space.ts';
 import { LiveTranscript } from './live-transcript.ts';
 import type { Recording, Talk, TalkContext } from './talk.ts';
 
-const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
-
 type Active = {
 	ctx: TalkContext;
 	live?: LiveTranscript;
@@ -15,6 +12,7 @@ type Active = {
 
 export class TalkInput {
 	readonly #talk: Talk;
+	readonly #error_text;
 	#active?: Active;
 	readonly #abort = () => this.cancel();
 	readonly #hold = new HoldSpace<TalkContext>({
@@ -22,8 +20,9 @@ export class TalkInput {
 		stop: () => void this.#finish(),
 	});
 
-	constructor(talk: Talk) {
+	constructor(talk: Talk, error_text: (error: unknown) => string) {
 		this.#talk = talk;
+		this.#error_text = error_text;
 	}
 
 	key(key: ExtensionKeyEvent, ctx: TalkContext): boolean {
@@ -103,7 +102,7 @@ export class TalkInput {
 				ctx.audio,
 			);
 		} catch (error) {
-			ctx.ui.notify(error_text(error));
+			ctx.ui.notify(this.#error_text(error));
 			this.cancel();
 
 			return false;
@@ -153,9 +152,8 @@ export class TalkInput {
 		try {
 			await active.recording.stop();
 		} catch (error) {
-			const message = error_text(error);
 			if (!active.ctx.signal.aborted)
-				active.ctx.ui.notify('Talk · ' + message);
+				active.ctx.ui.notify('Talk · ' + this.#error_text(error));
 		} finally {
 			if (this.#active === active) this.#end(active);
 		}

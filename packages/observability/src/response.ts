@@ -6,7 +6,7 @@ import type {
 } from '@svarness/domain';
 import { createHash } from 'node:crypto';
 import * as v from 'valibot';
-import type { Redact } from './payload.ts';
+import { redaction_snapshot, type Redact } from './payload.ts';
 
 const digest = (text: string) =>
 	createHash('sha256').update(text).digest('hex');
@@ -28,7 +28,7 @@ export function response_ranges(
 		if (!text || message?.role !== 'assistant') return event;
 
 		try {
-			const mask = redact.snapshot?.() ?? redact;
+			const mask = redaction_snapshot(redact);
 			const response = mask(text);
 
 			const offset = mask(transcript_text(message)).lastIndexOf(

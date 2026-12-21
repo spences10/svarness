@@ -42,7 +42,13 @@ function setup(trusted = false) {
 	const register_tool = vi.fn<HarnessApi['register_tool']>();
 	const register_command = vi.fn<HarnessApi['register_command']>();
 	register_workflows(
-		{ cwd, register_command, register_tool, session: () => session },
+		{
+			cwd,
+			register_command,
+			register_tool,
+			session: () => session,
+			helpers: { error_text: String },
+		},
 		engine,
 	);
 	const tools = register_tool.mock.calls.map(([tool]) => tool);

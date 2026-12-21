@@ -1,6 +1,6 @@
-import type { ExtensionCheckedTool } from 'svarness';
+import type { ExtensionCheckedTool, HarnessApi } from 'svarness';
 
-export type WorkflowAdvice = {
+export type WorkflowAdvice = Pick<HarnessApi['helpers'], 'error_text'> & {
 	eval_advice?(case_name?: string): Promise<string>;
 	model_history?(): string | undefined;
 };
@@ -9,26 +9,22 @@ export type WorkflowSources = WorkflowAdvice & {
 	readonly case_name_pattern: string;
 };
 
-const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
-
 async function advice_text(
+	{ error_text }: WorkflowAdvice,
 	label: string,
 	read: () => string | Promise<string> | undefined,
 ) {
 	try {
 		return (await read()) ?? `${label} unavailable.`;
 	} catch (error) {
-		const why = error_text(error);
-
-		return `${label} unavailable: ${why}`;
+		return `${label} unavailable: ${error_text(error)}`;
 	}
 }
 
 export const project_text = (
 	services: WorkflowAdvice,
 	name?: string,
-) => advice_text('Project evals', () => services.eval_advice?.(name));
+) => advice_text(services, 'Project evals', () => services.eval_advice?.(name));
 
 export async function recommendation(
 	services: WorkflowAdvice,
@@ -36,7 +32,7 @@ export async function recommendation(
 ) {
 	const project = await project_text(services, name);
 
-	const history = await advice_text('Workspace history', () =>
+	const history = await advice_text(services, 'Workspace history', () =>
 		services.model_history?.(),
 	);
 
