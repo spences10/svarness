@@ -49,7 +49,7 @@ export function replay_turns(
 	return turns.length
 		? [
 				'File changes by user turn',
-				...turns.map(({ turn, preview }) => `${turn} · ${preview}`),
+				...turns.map(({ turn, preview }) => `${turn}: ${preview}`),
 			].join('\n')
 		: no_changes;
 }

@@ -240,14 +240,14 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 	expect(first.list).not.toHaveBeenCalled();
 	first.controls.change('sandbox_user_files', 'off');
 	first.controls.change('sandbox_images', 'offline-test=next');
-	expect(first.report()[0]).toContain('next · not probed');
+	expect(first.report()[0]).toContain('next │ not probed');
 	expect(first.open).not.toHaveBeenCalled();
 	first.controls.change('sandbox_probe', 'change');
 	expect(first.report()[0]).toBe('Probing now…');
 	await first.finished;
 	expect(first.controls.api.invalidate).toHaveBeenCalled();
 	expect(first.open).toHaveBeenCalledOnce();
-	expect(first.report()[0]).toContain('next · not used');
+	expect(first.report()[0]).toContain('next │ not used');
 	first.stop!();
 	const next = await install({ config_dir, saved });
 	await next.ready();

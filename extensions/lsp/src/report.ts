@@ -23,15 +23,14 @@ export async function report_changes(
 	const counts = diagnostic_counts(checks);
 	const { files: total, found, clean, failed, incomplete } = counts;
 	const summary = [
-		'Diagnostics',
-		`${total} ${total === 1 ? 'file' : 'files'}`,
+		`Diagnostics: ${total} ${total === 1 ? 'file' : 'files'}`,
 		found && `${found} with diagnostics`,
 		clean && `${clean} clean`,
 		failed && `${failed} failed`,
 		incomplete && `${incomplete} incomplete`,
 	]
 		.filter(Boolean)
-		.join(' · ');
+		.join('  ');
 
 	return { summary, sections: diagnostic_sections(checks) };
 }

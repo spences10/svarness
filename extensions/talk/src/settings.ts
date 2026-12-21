@@ -16,10 +16,10 @@ function chat_target(ctx: TalkContext) {
 export function provider_note(s: TalkStatus, ctx?: TalkContext) {
 	if (s.mode === 'native') {
 		if (!ctx)
-			return `Send on stop · active chat, e.g. ${s.provider.example}`;
+			return `Send on stop: active chat, e.g. ${s.provider.example}`;
 		return ctx.audio
-			? `Send on stop · ${chat_target(ctx)}`
-			: `Unavailable · needs ${s.provider.example}`;
+			? `Send on stop: ${chat_target(ctx)}`
+			: `Unavailable: needs ${s.provider.example}`;
 	}
 
 	const key = s.key_source
@@ -27,12 +27,9 @@ export function provider_note(s: TalkStatus, ctx?: TalkContext) {
 		: s.needs_key
 			? 'needs a key'
 			: 'key optional';
-	return [
-		s.provider.streams ? 'Live draft' : 'Draft on stop',
-		s.destination + (s.local ? ' (local)' : ''),
-		s.model,
-		key,
-	].join(' · ');
+	const mode = s.provider.streams ? 'Live draft' : 'Draft on stop';
+	const target = s.destination + (s.local ? ' (local)' : '');
+	return `${mode}: ${target} › ${s.model} │ ${key}`;
 }
 
 export function talk_report(

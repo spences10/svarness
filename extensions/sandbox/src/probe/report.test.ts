@@ -22,8 +22,8 @@ test('each listed image says passed with its contents, why it is not used, or no
 			},
 		),
 	).toEqual([
-		'docker-cloud node:22 · passed · Debian. Tools: git, tar.',
-		'docker-cloud node:22-alpine · not used · no git, which the hand-in runs',
-		'docker-cloud new · not probed yet · usable until a probe says otherwise',
+		'docker-cloud › node:22 │ passed: Debian. Tools: git, tar.',
+		'docker-cloud › node:22-alpine │ not used: no git, which the hand-in runs',
+		'docker-cloud › new │ not probed yet: usable until a probe says otherwise',
 	]);
 });

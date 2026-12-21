@@ -174,6 +174,7 @@ test('every attempt opens and closes an isolated fixture; revisions and overlap 
 		expect(run.duplicates).toBe(0);
 	}
 	expect(text).toContain('not model evidence');
+	expect(text).toContain('split/solo: 2/2 passed (100.0%)  0 errors');
 	expect(text).toContain('cost unknown');
 	expect(text).toContain('interventions unknown');
 });

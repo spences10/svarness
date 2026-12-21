@@ -158,7 +158,7 @@ export function register_workflows(api: Api, engine: Evaluation) {
 	api.register_command({
 		name: 'eval',
 		description:
-			'Compare models and save eval cases · compare preview, recommend, save, turns, help',
+			'Compare models and save eval cases: compare preview, recommend, save, turns, help',
 		changes: true,
 		takes_args: true,
 		run: (args, { signal, session }) =>

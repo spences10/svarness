@@ -18,10 +18,10 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 
 	const id = await ctx.ui.panel({
 		kind: 'pick',
-		title: 'Talk · choose a provider',
+		title: 'Talk: choose a provider',
 		options: providers.map((s) => ({
 			id: s.provider.id,
-			label: s.provider.name + (s.enabled ? ' · on' : ''),
+			label: s.provider.name + (s.enabled ? ': on' : ''),
 			description: provider_note(s, ctx),
 		})),
 	});
@@ -36,8 +36,8 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 
 	const { provider } = selected;
 	const frame = {
-		title: `Talk · ${provider.name}`,
-		footer: 'Enter next · Esc cancel',
+		title: `Talk › ${provider.name}`,
+		footer: 'Enter next   Esc cancel',
 		allow_empty: true,
 	};
 
@@ -49,7 +49,7 @@ export async function talk_setup(talk: Talk, ctx: TalkContext) {
 			kind: 'input',
 			text:
 				field === 'endpoint'
-					? 'Endpoint · any server that speaks this protocol'
+					? 'Endpoint: any server that speaks this protocol'
 					: 'Model',
 			value: selected[field],
 		});

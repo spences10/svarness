@@ -175,7 +175,7 @@ test('project tools and settings follow trust, commands, saved toggles and unloa
 		text: 'hello',
 		images: [{ mime: 'image/png', data: 'YQ==' }],
 	});
-	expect(host.rows()[0].value).toBe('On · 2 tools');
+	expect(host.rows()[0].value).toBe('On │ 2 tools');
 	expect(await host.run('')).toMatchObject({
 		sections: [
 			{
@@ -223,7 +223,7 @@ test('login cancellation, pasted redirect, server status and saved sign-in survi
 	const host = load(dir);
 	await expect
 		.poll(() => host.rows()[0]?.value)
-		.toBe('On · needs sign-in');
+		.toBe('On │ needs sign-in');
 	let cancel = true;
 
 	const login = () =>
@@ -249,9 +249,9 @@ test('login cancellation, pasted redirect, server status and saved sign-in survi
 	expect(host.tools()).toEqual([]);
 	cancel = false;
 	expect(await login()).toContain(
-		'Signed in · remote (user): connected, 1 tool.',
+		'Signed in. remote (user): connected, 1 tool.',
 	);
-	expect(host.rows()[0].value).toBe('On · 1 tool');
+	expect(host.rows()[0].value).toBe('On │ 1 tool');
 	await host.close();
 	const next = load(dir);
 	await expect

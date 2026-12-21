@@ -118,7 +118,7 @@ export function save_result(saved: SavedCase): CommandReport {
 	return {
 		title: `Saved eval case ${name}`,
 		summary:
-			`${dir}/ · turn ${turn}, base ${commit.slice(0, 8)}, ` +
+			`${dir}/ │ turn ${turn}, base ${commit.slice(0, 8)}, ` +
 			(saved.patch
 				? `start.patch with ${files} file${files === 1 ? '' : 's'}`
 				: 'no start.patch (reconstruction matches HEAD)'),

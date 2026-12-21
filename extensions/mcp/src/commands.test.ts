@@ -77,7 +77,7 @@ test('/mcp disable says where it saved the choice', async () => {
 	const s = await session();
 
 	expect(await text('disable remote', s)).toBe(
-		`remote (user): disabled · saved in ${join(dir, 'mcp.json')}`,
+		`remote (user): disabled. Saved in ${join(dir, 'mcp.json')}`,
 	);
 });
 

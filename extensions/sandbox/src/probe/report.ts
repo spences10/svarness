@@ -6,11 +6,11 @@ import {
 } from './results.ts';
 
 function said_of(status: ImageStatus) {
-	if (status.state === 'passed') return `passed · ${status.contents}`;
+	if (status.state === 'passed') return `passed: ${status.contents}`;
 
-	if (status.state === 'failed') return `not used · ${status.reason}`;
+	if (status.state === 'failed') return `not used: ${status.reason}`;
 
-	return 'not probed yet · usable until a probe says otherwise';
+	return 'not probed yet: usable until a probe says otherwise';
 }
 
 export function image_report(
@@ -23,7 +23,7 @@ export function image_report(
 
 			const note = results[provider]?.[image]?.note;
 
-			return `${provider} ${image} · ${said_of(status)}${note ? ` · ${note}` : ''}`;
+			return `${provider} › ${image} │ ${said_of(status)}${note ? ` │ ${note}` : ''}`;
 		}),
 	);
 }

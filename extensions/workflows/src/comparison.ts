@@ -41,8 +41,8 @@ function attempt_count(attempts: number) {
 
 export function preview_comparison(attempts = 1) {
 	return [
-		`Offline comparison · ${attempt_count(attempts)} attempts (${attempts} per case and setup) · no model calls`,
-		'Fresh empty api.txt and docs.txt · split: write v1 · revision: update both from v1 to v2',
+		`Offline comparison: ${attempt_count(attempts)} attempts (${attempts} per case and setup), no model calls.`,
+		'Fresh empty api.txt and docs.txt. Split: write v1. Revision: update both from v1 to v2.',
 		...setups.map((pattern) => `${pattern}: ${patterns[pattern]}`),
 		'Use the same script, thinking and slot budget across setups. Report available slots per attempt.',
 		'Preview only. No sessions, rooms or trials started.',

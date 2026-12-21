@@ -40,7 +40,12 @@ test('first completed failure and later completed calls are evidence, not proof 
 		capped: false,
 		turns: [
 			turn(4, [
-				span(1, 1, { name: 'read', ended_at: 53 }),
+				span(1, 1, {
+					name: 'read',
+					ended_at: 53,
+					duration: null,
+					exit_code: null,
+				}),
 				span(2, 127),
 				span(3, 0),
 				span(4, 7, { kind: 'check' }),
@@ -48,13 +53,13 @@ test('first completed failure and later completed calls are evidence, not proof 
 		],
 	});
 	expect(text).toContain(
-		'First recorded failure: tool run_command · exit code 127 · 10ms · span #2',
+		'First recorded failure: tool run_command │ exit code 127  10ms · span #2',
 	);
 	expect(text).toContain(
-		'Later, no error recorded: tool run_command · exit code 0',
+		'Later, no error recorded: tool run_command │ exit code 0',
 	);
-	expect(text).toContain('Failed: tool read');
-	expect(text).toContain('Failed: check · exit code 7');
+	expect(text).toContain('Failed: tool read · span #1');
+	expect(text).toContain('Failed: check │ exit code 7');
 	expect(text).toContain('Later calls do not prove recovery');
 });
 
@@ -78,7 +83,7 @@ test('the selected turn keeps rewound runs separate and excludes overlapping and
 		},
 		5,
 	);
-	expect(text).toContain('Turn 5.1 · Rewound · unfinished calls');
+	expect(text).toContain('Turn 5.1: Rewound • unfinished calls');
 	expect(text).toContain('Turn 5.2\nNo failures recorded.');
 	expect(text).not.toMatch(/other|exit code 0|Later, no error/);
 });
@@ -95,10 +100,10 @@ test('bounds failed runs and calls, preserving the first and last failures', () 
 	});
 	expect(text).toContain('latest 3 of 5');
 	expect(text).toContain('Turn 5');
-	expect(text).toContain('exit code 1 ·');
+	expect(text).toContain('exit code 1  10ms');
 	expect(text).toContain('9 omitted');
-	expect(text).toContain('exit code 12 ·');
-	expect(text).not.toMatch(/Turn [12]|exit code 2 ·/);
+	expect(text).toContain('exit code 12  10ms');
+	expect(text).not.toMatch(/Turn [12]|exit code 2\b/);
 });
 
 test('distinguishes empty, incomplete and failure-free traces and withholds unsafe identifiers', () => {

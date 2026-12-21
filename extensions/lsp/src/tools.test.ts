@@ -282,7 +282,7 @@ test('the report keeps nested fences in diagnostics literal', async () => {
 	const report = await report_changes(s, ['a.ts'], signal);
 
 	expect(report?.summary).toBe(
-		'Diagnostics · 1 file · 1 with diagnostics',
+		'Diagnostics: 1 file  1 with diagnostics',
 	);
 	expect(report?.sections.details).toBe(
 		`/w/a.ts: 1 diagnostic(s)\n  3:5 error: ${message}`,
@@ -306,7 +306,7 @@ test('the report mentions a missing server once, then stays quiet', async () => 
 	const { s } = missing_server();
 
 	const report = await report_changes(s, ['a.ts'], signal);
-	expect(report?.summary).toBe('Diagnostics · 1 file · 1 failed');
+	expect(report?.summary).toBe('Diagnostics: 1 file  1 failed');
 	expect(report?.sections.warnings[0]).toContain(
 		'was not found on PATH',
 	);
@@ -343,7 +343,7 @@ test('an unavailable server counts each path and has one explanation in both rep
 	const tool = summarize(await check_files(offline_session(), paths));
 
 	expect(report?.summary).toBe(
-		'Diagnostics · 4 files · 1 clean · 3 failed',
+		'Diagnostics: 4 files  1 clean  3 failed',
 	);
 	expect(tool).toContain(
 		'Checked 4 file(s): 0 with diagnostics, 1 clean, 3 failed',
@@ -379,7 +379,7 @@ test('quiet failures still count alongside ordered results and other unavailable
 	);
 
 	expect(report?.summary).toBe(
-		'Diagnostics · 7 files · 1 with diagnostics · 1 clean · 4 failed · 1 incomplete',
+		'Diagnostics: 7 files  1 with diagnostics  1 clean  4 failed  1 incomplete',
 	);
 	const text = report!.sections.warnings.join('\n');
 	expect(report!.sections.details).toMatch(

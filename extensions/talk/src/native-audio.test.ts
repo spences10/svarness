@@ -181,11 +181,14 @@ test('a rejected voice note reports the host error and leaves the composer free'
 	await talk.setup({ provider: 'native-audio' });
 	send.mockRejectedValueOnce(new Error('The conversation changed.'));
 	input.toggle(ctx);
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		'Recording: stop to send │ Esc cancels',
+	);
 	key('press', 'return');
 	expect(ctx.set_status).toHaveBeenLastCalledWith('');
 	await vi.waitFor(() =>
 		expect(notify).toHaveBeenCalledWith(
-			'Talk · The conversation changed.',
+			'Talk: The conversation changed.',
 		),
 	);
 });

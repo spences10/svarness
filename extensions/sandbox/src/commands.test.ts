@@ -59,7 +59,7 @@ function status_text(s: SandboxSetup, args = '') {
 		.flatMap((section) => [
 			section.text,
 			...(section.rows ?? []).map((row) =>
-				[row.label, row.value].filter(Boolean).join(' · '),
+				[row.label, row.value].filter(Boolean).join(': '),
 			),
 		])
 		.join('\n');
@@ -69,7 +69,7 @@ test('/sandbox says which providers agents may use, never a key', async () => {
 	const s = setup();
 
 	expect(status_text(s)).toContain(
-		'Daytona (daytona) · no key: /sandbox key daytona',
+		'Daytona (daytona): no key: /sandbox key daytona',
 	);
 
 	await s.save('daytona', 'dtn_secret');
@@ -77,7 +77,7 @@ test('/sandbox says which providers agents may use, never a key', async () => {
 	const status = status_text(s, 'status');
 
 	expect(status).toContain(
-		"Daytona (daytona) · ready · network: open (the provider's default access)",
+		"Daytona (daytona): ready │ network: open (the provider's default access)",
 	);
 	expect(status).toContain('extension secrets file');
 	expect(status).not.toContain('dtn_secret');
@@ -128,7 +128,7 @@ test('a network the provider cannot keep is shown as the reason', () => {
 	s.registered_providers = () => [offline_test_entry];
 
 	expect(status_text(s)).toContain(
-		'Offline test provider (offline-test) · cannot keep the Sandbox network setting (none)',
+		'Offline test provider (offline-test): cannot keep the Sandbox network setting (none)',
 	);
 });
 
@@ -139,7 +139,7 @@ test('a provider id that no longer exists in the settings is ignored and named',
 
 	const status = status_text(s);
 
-	expect(status).toContain('Daytona (daytona) · ready');
+	expect(status).toContain('Daytona (daytona): ready');
 	expect(status).toContain(
 		'Not a sandbox provider, so ignored in Sandbox providers (F2): fake. Providers: docker-cloud, daytona.',
 	);
@@ -153,7 +153,7 @@ test('a provider with no default image is shown as needing one', async () => {
 	await s.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
 	expect(status_text(s)).toContain(
-		'Docker Cloud Sandboxes (docker-cloud) · no image: Sandbox images (F2)',
+		'Docker Cloud Sandboxes (docker-cloud): no image: Sandbox images (F2)',
 	);
 
 	const named = setup({ images: 'docker-cloud=node:22-alpine' });
@@ -161,7 +161,7 @@ test('a provider with no default image is shown as needing one', async () => {
 	await named.save('docker-cloud', 'someone:dckr_pat_SECRET');
 
 	expect(status_text(named)).toContain(
-		'Docker Cloud Sandboxes (docker-cloud) · ready',
+		'Docker Cloud Sandboxes (docker-cloud): ready',
 	);
 });
 
@@ -287,13 +287,13 @@ test('/sandbox probe needs listed images, and saving a key probes them in the ba
 	const status = status_text(s);
 
 	expect(status).toContain(
-		'docker-cloud bare · not used · no git, which the hand-in runs',
+		'docker-cloud › bare │ not used: no git, which the hand-in runs',
 	);
 	expect(status).toContain(
-		'docker-cloud good · passed · Debian. Tools: git, tar.',
+		'docker-cloud › good │ passed: Debian. Tools: git, tar.',
 	);
 	expect(status).toContain(
-		"Docker Cloud Sandboxes (docker-cloud) · ready · network: open (the provider's default access) · image good: Debian. Tools: git, tar.",
+		"Docker Cloud Sandboxes (docker-cloud): ready │ network: open (the provider's default access) │ image good: Debian. Tools: git, tar.",
 	);
 	expect(status).not.toContain('SECRET');
 	expect(s.plan()?.ready[0].options.image).toBe('good');
