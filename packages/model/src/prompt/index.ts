@@ -117,7 +117,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 			text: parts.capabilities
 				? parts.capabilities +
 					(parts.docs
-						? ` For details call ${docs_tool_name} (empty page lists the pages). For questions about software factories or reusable agent teams, read "software-factories" with ${docs_tool_name}. Distinguish a project skill for coordinating agents from a strategy for testing them. `
+						? ` For questions about using svarness, search ${docs_tool_name} by task (query), then read the relevant page#heading. If a feature is missing, check "official-extensions" before suggesting custom code. For questions about software factories or reusable agent teams, read "software-factories" with ${docs_tool_name}. Distinguish a project skill for coordinating agents from a strategy for testing them. `
 						: ' ')
 				: '',
 		},

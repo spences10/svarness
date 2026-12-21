@@ -42,6 +42,7 @@ you want to work on:
 npx svarness@latest         # or: npm install -g svarness && svarness
 npx svarness@latest --demo  # the offline guided tour, no account
 npx svarness@latest --help
+npx svarness@latest docs "voice input"  # search the bundled guides
 ```
 
 The workspace is the current directory; pass `--workspace DIR` to work

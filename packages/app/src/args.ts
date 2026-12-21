@@ -1,12 +1,16 @@
 import { thinking_values } from '@svarness/domain';
-import { parse_model_id } from '@svarness/model';
+import { parse_model_id, type lookup_docs } from '@svarness/model';
 import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { package_spec } from './extensions/package/spec.ts';
 
 export const usage = `Usage:
   svarness [options] [--] [prompt ...]
   svarness --list-models          list models by provider/model
   svarness --demo                 offline guided tour
+  svarness docs [terms ...]       list or search offline docs
+  svarness docs --page PAGE[#HEADING]
+                                  read a page or section (svarness docs --help)
   svarness eval verify|run|compare ...
                                   test models and workflows (svarness eval --help)
   svarness -v, --version          show the version
@@ -38,6 +42,18 @@ Piping input implies --print. With a prompt, --print, --model or --thinking,
 The assistant reads and edits files and runs commands in the workspace.
 Edits apply immediately and show as diffs; /undo reverts a turn's edits.
 Project extensions load only in trusted folders (/trust).`;
+
+const docs_usage = `Usage:
+  svarness docs                     list offline documentation pages
+  svarness docs [--] terms ...      search sections by relevance
+  svarness docs --page PAGE[#HEADING]
+                                    read a page or section
+  svarness docs -h, --help          show this help
+
+Examples:
+  svarness docs "command line prompts"
+  svarness docs -- --demo
+  svarness docs --page getting-started#command-line-prompts`;
 
 export type LiveLaunch = {
 	kind: 'live';
@@ -71,13 +87,45 @@ export type PackageLaunch = {
 
 type Launch =
 	| { kind: 'demo' }
-	| { kind: 'help' }
+	| { kind: 'help'; text?: string }
+	| { kind: 'docs'; input: Parameters<typeof lookup_docs>[0] }
 	| { kind: 'smoke' }
 	| { kind: 'version' }
 	| { kind: 'list-models' }
 	| { kind: 'eval'; args: string[] }
 	| PackageLaunch
 	| LiveLaunch;
+
+function docs_launch(args: string[]): Launch {
+	const { values, positionals } = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			help: { type: 'boolean', short: 'h' },
+			page: { type: 'string', multiple: true },
+		},
+	});
+
+	if (values.help) return { kind: 'help', text: docs_usage };
+
+	if (values.page) {
+		const [page] = values.page;
+
+		if (!page.trim() || values.page.length > 1 || positionals.length)
+			throw new Error(
+				`Use --page with one page or section and no search terms.\n\n${docs_usage}`,
+			);
+
+		return { kind: 'docs', input: { page } };
+	}
+
+	return {
+		kind: 'docs',
+		input: positionals.length
+			? { query: positionals.join(' ') }
+			: { page: '' },
+	};
+}
 
 function package_launch(
 	action: PackageLaunch['action'],
@@ -158,6 +206,9 @@ export function parse_launch(args: string[], cwd: string): Launch {
 			words.push(arg);
 			continue;
 		}
+
+		if (!launch && !project && arg === 'docs')
+			return docs_launch(args.slice(i + 1));
 
 		if (!launch)
 			action = package_actions.find((name) => name === arg);

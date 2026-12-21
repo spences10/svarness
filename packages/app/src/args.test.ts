@@ -45,6 +45,58 @@ test('a positional prompt starts live chat and -- makes options literal', () => 
 	});
 });
 
+test('docs lists pages or searches quoted, unquoted and literal terms', () => {
+	expect(launch('docs')).toEqual({
+		kind: 'docs',
+		input: { page: '' },
+	});
+
+	for (const args of [['model settings'], ['model', 'settings']])
+		expect(parse_launch(['docs', ...args], '/p')).toEqual({
+			kind: 'docs',
+			input: { query: 'model settings' },
+		});
+
+	expect(launch('docs -- --resume')).toEqual({
+		kind: 'docs',
+		input: { query: '--resume' },
+	});
+});
+
+test('docs handles the start script workspace and leaves literal prompts alone', () => {
+	expect(
+		launch('--workspace repo docs --page sessions#saved-sessions'),
+	).toEqual({
+		kind: 'docs',
+		input: { page: 'sessions#saved-sessions' },
+	});
+	expect(launch('-- docs --help')).toMatchObject({
+		kind: 'live',
+		prompt: 'docs --help',
+	});
+});
+
+test('top-level and docs help show how to read offline documentation', () => {
+	expect(usage).toContain('svarness docs --help');
+
+	for (const flag of ['-h', '--help'])
+		expect(launch(`docs ${flag}`)).toEqual({
+			kind: 'help',
+			text: expect.stringContaining(
+				'svarness docs --page PAGE[#HEADING]',
+			),
+		});
+});
+
+test.each([
+	'docs --page',
+	'docs --page settings extra',
+	'docs --page settings --page commands',
+	'docs --unknown',
+])('reports the invalid docs option: %s', (args) => {
+	expect(() => launch(args)).toThrow(args.split(' ')[1]);
+});
+
 test('package commands default to personal extensions', () => {
 	expect(
 		launch('install npm:@scope/my-ext@1.2.3-rc.1+build.04'),

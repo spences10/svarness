@@ -27,6 +27,23 @@ The launcher adds `--experimental-ffi` for the terminal renderer. If
 you prefer a global install, run `npm install -g svarness` and use
 `svarness` in place of `npx svarness@latest` below.
 
+## Search the offline docs
+
+Use [`svarness docs`](../packages/app/src/args.ts) to list the guides
+shipped with your version. Search by task, then copy a result's
+`page#heading` after `--page`. Omit the heading to read the whole
+page.
+
+```sh
+svarness docs "voice input"
+svarness docs --page official-extensions#talk-voice-input-and-dictation
+svarness docs --page talk
+```
+
+These commands don't start a chat or call a model. In live chat, ask
+in your own words. The model can search the same guides with
+[`svarness_docs`](../packages/model/src/tools/docs.ts).
+
 ## Try the offline demo
 
 ```sh

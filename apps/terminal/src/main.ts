@@ -94,7 +94,17 @@ async function main() {
 		process.env.INIT_CWD || process.cwd(),
 	);
 
-	if (launch.kind === 'help') return console.log(usage);
+	if (launch.kind === 'help')
+		return console.log(launch.text ?? usage);
+
+	if (launch.kind === 'docs') {
+		const { lookup_docs } = await import('@svarness/model');
+		const { text, error } = lookup_docs(launch.input);
+
+		if (error) throw new Error(text);
+
+		return console.log(text);
+	}
 
 	if (launch.kind === 'version') return console.log(version);
 

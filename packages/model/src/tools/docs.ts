@@ -1,8 +1,11 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
+import { markdown_sections } from '@svarness/markdown/sections';
 import { parse_doc } from '@svarness/rules';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import * as v from 'valibot';
 import { define_tool } from './definition.ts';
+import { search_guides } from './docs-search.ts';
 import { invalid_args, tool_result } from './result.ts';
 
 export const docs_tool_name = 'svarness_docs';
@@ -34,7 +37,9 @@ function extension_declarations() {
 		))
 			files.add(join(dirname(file), dependency + suffix));
 
-		declarations.push('```ts\n' + code + '\n```');
+		declarations.push(
+			'## ' + basename(file, suffix) + '\n\n```ts\n' + code + '\n```',
+		);
 	}
 
 	return declarations.join('\n\n');
@@ -51,15 +56,19 @@ export function bundled_docs_dir(
 export const docs_tools = [
 	define_tool(
 		docs_tool_name,
-		"Read svarness's own user docs (commands, keys, widgets, views, settings and more). Pass an empty page to list the pages with a one-line description, or a page name to read it.",
+		"Search this version's offline svarness guides by task, including optional extensions, or read a result by page and heading. Empty page lists guides.",
 		{
+			query: {
+				type: 'string',
+				description:
+					'What the user wants to do, e.g. "dictate messages". Returns ranked sections and excerpts.',
+			},
 			page: {
 				type: 'string',
 				description:
-					'Page name from the list, such as "widgets". Empty string lists all pages.',
+					'Read a page ("widgets") or a section ("talk#shortcuts"). Omit when searching.',
 			},
 		},
-		['page'],
 	),
 ];
 
@@ -69,27 +78,33 @@ function doc_files(dir: string) {
 		.map((item) => item.name);
 }
 
-export function list_docs(dir: string) {
-	const pages: {
-		page: string;
-		title: string;
-		description: string;
-	}[] = [];
-
+function* guides(dir: string) {
 	for (const file of doc_files(dir).sort()) {
 		const page = file.slice(0, -3);
 
-		const { title, description } = parse_doc(
+		const { title, description, body } = parse_doc(
 			readFileSync(join(dir, file), 'utf8'),
 		);
 
 		if (description)
-			pages.push({ page, title: title ?? page, description });
+			yield { page, title: title ?? page, description, body };
 	}
 
-	if (dir === bundled_docs_dir()) pages.push(extension_reference);
+	if (dir === bundled_docs_dir())
+		yield {
+			...extension_reference,
+			get body() {
+				return extension_declarations();
+			},
+		};
+}
 
-	return pages;
+export function list_docs(dir: string) {
+	return Array.from(guides(dir), ({ page, title, description }) => ({
+		page,
+		title,
+		description,
+	}));
 }
 
 export function read_doc(dir: string, page: string) {
@@ -102,57 +117,103 @@ export function read_doc(dir: string, page: string) {
 		return parse_doc(readFileSync(join(dir, file), 'utf8')).body;
 }
 
+type DocsRequest = { page: string } | { query: string };
+
+type DocsResult = { text: string; error?: boolean };
+
+export function lookup_docs(input: DocsRequest) {
+	return lookup_in(bundled_docs_dir(), input);
+}
+
+function lookup_in(
+	dir: string | undefined,
+	input: DocsRequest,
+): DocsResult {
+	if (!dir)
+		return {
+			text: 'The svarness docs are not installed.',
+			error: true,
+		};
+
+	try {
+		if ('query' in input) {
+			const results = search_guides(guides(dir), input.query);
+
+			return {
+				text:
+					results ||
+					'No matching docs. Try another term or list the pages.',
+			};
+		}
+
+		const target = input.page.trim();
+
+		if (!target)
+			return {
+				text: list_docs(dir)
+					.map((p) => `${p.page} · ${p.title}: ${p.description}`)
+					.join('\n'),
+			};
+
+		const [name, anchor] = target.split(/#(.*)/);
+		const page = name.replace(/\.md$/, '');
+		const body = read_doc(dir, page);
+
+		if (body === undefined)
+			return {
+				error: true,
+				text: `No docs page "${page.slice(0, 64)}". Pages: ${list_docs(
+					dir,
+				)
+					.map((p) => p.page)
+					.join(', ')}.`,
+			};
+
+		if (!anchor) return { text: body };
+		const sections = markdown_sections(body);
+		const section = sections.find((s) => s.id === anchor);
+
+		if (section) return { text: section.text };
+
+		return {
+			error: true,
+			text: `No such section in ${page}. Headings: ${
+				sections
+					.map((s) => s.id)
+					.filter(Boolean)
+					.join(', ') || 'none'
+			}.`,
+		};
+	} catch {
+		return { text: 'Could not read the svarness docs.', error: true };
+	}
+}
+
+const args_schema = v.strictObject({
+	page: v.nullish(v.string()),
+	query: v.nullish(v.string()),
+});
+
 export function run_docs(
 	call: ToolCall,
 	dir: string | undefined,
 	on_tool?: (name: string) => void,
 ) {
-	const args = call.arguments;
+	const args = v.safeParse(args_schema, call.arguments);
 
-	if (
-		call.argumentsError !== undefined ||
-		!args ||
-		Object.keys(args).length !== 1 ||
-		typeof args.page !== 'string'
-	)
-		return invalid_args(call, 'expected { page: string }');
+	if (call.argumentsError !== undefined || !args.success)
+		return invalid_args(call, 'expected a page or query string');
+	const { page, query } = args.output;
 
-	if (!dir)
-		return tool_result(
-			call,
-			'The svarness docs are not installed.',
-			true,
-		);
-	on_tool?.(call.name);
+	if (query?.trim() && page?.trim())
+		return invalid_args(call, 'pass a page or a query, not both');
 
-	try {
-		const page = args.page.trim().replace(/\.md$/, '');
+	if (dir) on_tool?.(call.name);
 
-		if (!page)
-			return tool_result(
-				call,
-				list_docs(dir)
-					.map((p) => `${p.page} · ${p.title}: ${p.description}`)
-					.join('\n'),
-			);
-		const text = read_doc(dir, page);
+	const result = lookup_in(
+		dir,
+		query?.trim() ? { query } : { page: page ?? '' },
+	);
 
-		return text === undefined
-			? tool_result(
-					call,
-					`No docs page "${args.page.slice(0, 64)}". Pages: ${list_docs(
-						dir,
-					)
-						.map((p) => p.page)
-						.join(', ')}.`,
-					true,
-				)
-			: tool_result(call, text);
-	} catch {
-		return tool_result(
-			call,
-			'Could not read the svarness docs.',
-			true,
-		);
-	}
+	return tool_result(call, result.text, result.error);
 }
