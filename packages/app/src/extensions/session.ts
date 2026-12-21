@@ -247,7 +247,7 @@ export function extension_session(
 
 			return host.services.rename_session(title);
 		},
-		enqueue(text, receipt) {
+		enqueue(text, receipt, display) {
 			check();
 
 			if (!queue) {
@@ -258,7 +258,11 @@ export function extension_session(
 				});
 			}
 
-			queue.deliver(text, text, undefined, receipt);
+			const source = display && {
+				display: { sender: display.sender, body: display.body },
+			};
+
+			queue.deliver(text, text, source, receipt);
 		},
 		record_delivery(channel, post, recipient, outcome) {
 			// A queued message may settle after the initiating call has ended.

@@ -3,6 +3,7 @@ import type {
 	ChatMessage,
 	DeliverySource,
 	ImageAttachment,
+	MessageDisplay,
 	SteerMessage,
 } from './contracts.ts';
 
@@ -12,7 +13,9 @@ export type UserInput = SteerMessage & {
 	delivery?: DeliverySource;
 };
 
-export type QueueMail = { commands?: readonly CommandRun[] } | 'peer';
+export type QueueMail =
+	| { commands?: readonly CommandRun[]; display?: MessageDisplay }
+	| 'peer';
 
 export type QueueKind = 'message' | 'steer' | 'command';
 

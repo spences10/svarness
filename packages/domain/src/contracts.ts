@@ -13,6 +13,7 @@ import type {
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
 import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type { MessageDisplay } from './harness-api/session.ts';
 import type { ViewRecord } from './harness-api/view.ts';
 import type { ImageAttachment } from './image.ts';
 import type { RequestUsage } from './usage.ts';
@@ -158,7 +159,11 @@ export type Thinking = {
 	ms?: number;
 };
 
-export type DeliverySource = { team: boolean } | { peer: true };
+export type { MessageDisplay };
+
+export type DeliverySource =
+	| { team: boolean }
+	| { peer: true | MessageDisplay };
 
 export type ChatMessage = {
 	role: 'user' | 'assistant';

@@ -59,13 +59,20 @@ test('delivery follows queue consumption and records the original session', asyn
 });
 
 test('switching ends access to the old title, queue and legacy data', () => {
-	const { services, client } = setup();
+	const { chat, services, client } = setup();
+	const receipt = vi.fn();
 	client.rename('project');
 	expect(client.title()).toBe('project');
 	expect(() => client.legacy('unknown', 'id')).toThrow(
 		/Unknown legacy/,
 	);
+	client.enqueue('pending instructions', receipt, {
+		sender: 'Build',
+		body: 'Ready',
+	});
 	services.new_session();
+	expect(receipt.mock.calls).toEqual([['queued'], ['unconfirmed']]);
+	expect(chat.queue.items).toHaveLength(0);
 	expect(() => client.rename('old')).toThrow();
 	expect(() => client.enqueue('old')).toThrow();
 	expect(() => client.legacy('unknown', 'id')).toThrow(/abort/i);

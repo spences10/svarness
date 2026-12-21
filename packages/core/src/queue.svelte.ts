@@ -31,6 +31,7 @@ export class MessageQueue {
 		mail?: QueueMail,
 	): QueuedItem | undefined {
 		const commands = mail === 'peer' ? undefined : mail?.commands;
+		const peer = mail === 'peer' ? true : mail?.display;
 		const trimmed = text.trim();
 
 		if (!trimmed) return undefined;
@@ -49,7 +50,7 @@ export class MessageQueue {
 			images: images.map((i) => ({ ...i })),
 			kind,
 			...(mail && {
-				delivery: mail === 'peer' ? { peer: true } : { team: true },
+				delivery: peer ? { peer } : { team: true },
 			}),
 			...(commands?.length && {
 				commands: commands.map((c) => ({ ...c })),
