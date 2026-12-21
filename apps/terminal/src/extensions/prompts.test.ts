@@ -99,6 +99,34 @@ test.each([44, 110])(
 	},
 );
 
+test.each([44, 110])(
+	'feed panels retain prompt instructions, errors and footer at %i columns',
+	async (width) => {
+		const { prompts, frame, keys } = await screen(width);
+		const { spec } = live_picker();
+
+		const result = prompts.panel({
+			...spec,
+			text: 'Select a reviewer',
+			detail: 'Available today',
+			error: 'Previous choice unavailable',
+			footer: 'Enter to confirm',
+		});
+
+		const shown = await frame('Previous choice unavailable');
+
+		for (const label of [
+			'Select a reviewer',
+			'Available today',
+			'Previous choice unavailable',
+			'Enter to confirm',
+		])
+			expect(shown).toContain(label);
+		keys.pressEnter();
+		expect(await result).toBe('a');
+	},
+);
+
 test('a live picker cannot choose a removed row and clicks return the current row ID', async () => {
 	const { prompts, frame, mouse, keys } = await screen(60);
 	const { spec, update } = live_picker();

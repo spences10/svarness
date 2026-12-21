@@ -65,8 +65,8 @@ const panel_text = {
 
 const prompt_spec = v.variant('kind', [
 	v.object({
+		...panel_text,
 		kind: v.literal('feed'),
-		title: v.string(),
 		selectable: v.optional(v.boolean()),
 		empty: optional_text,
 		subscribe: v.custom<ExtensionFeed['subscribe']>((value) =>
