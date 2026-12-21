@@ -113,13 +113,31 @@ describe('docs', () => {
 
 describe('docs search', () => {
 	const install = 'installation-with-npx-and-nodejs';
+	const model = 'choose-a-model-and-save-a-default';
 
 	it.each([
 		['install', 'getting-started', install],
 		['npx', 'getting-started', install],
 		['--demo', 'getting-started', 'try-the-offline-demo'],
+		['What does !! do?', 'shell', 'from-the-composer'],
+		['Which extensions can I install?', 'official-extensions', ''],
 		['node 26.4', 'getting-started', install],
 		['trust and permissions', 'settings', 'trust-and-permissions'],
+		[
+			'voice input',
+			'official-extensions',
+			'talk-voice-input-and-dictation',
+		],
+		[
+			'Can I use voice input hands-free?',
+			'official-extensions',
+			'talk-voice-input-and-dictation',
+		],
+		['add a command', 'custom-extensions', 'add-a-command'],
+		['Can I dictate messages instead of typing?', 'talk', ''],
+		['dictate messages', 'talk', ''],
+		['How do I change my model?', 'providers', model],
+		['another provider', 'providers', model],
 	])('ranks the relevant section first for %s', (query, slug, id) => {
 		const [first] = search_docs(doc_sections, query, 1);
 

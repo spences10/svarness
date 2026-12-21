@@ -1,3 +1,4 @@
+import { doc_phrase_match, doc_search_terms } from '@svarness/rules';
 import { doc_path, find_parameter } from './links.ts';
 import type { DocLink } from './types.ts';
 
@@ -16,15 +17,13 @@ const excerpt_length = 180;
 
 const weights = {
 	exact: 10,
+	phrase: 6,
 	heading: 6,
 	title: 5,
-	description: 1,
+	description: 3,
 } as const;
 
 const most_in_text = 3;
-
-export const search_words = (query: string) =>
-	query.toLowerCase().match(/[\p{L}\p{N}_@./-]+/gu) ?? [];
 
 function count(text: string, word: string) {
 	let found = 0;
@@ -44,6 +43,7 @@ function score(section: DocSection, words: readonly string[]) {
 	const text = section.text.toLowerCase();
 	const description = section.description.toLowerCase();
 	let total = 0;
+	let matched = 0;
 
 	for (const word of words) {
 		const described = description.includes(word);
@@ -51,24 +51,40 @@ function score(section: DocSection, words: readonly string[]) {
 		const in_title =
 			name.includes(word) || section.slug.includes(word);
 
-		const points =
-			(in_title ? weights.title : 0) +
-			(heading.includes(word) ? weights.heading : 0) +
-			count(text, word);
+		const label = heading.includes(word)
+			? weights.heading
+			: in_title
+				? weights.title
+				: 0;
 
-		if (!points && (heading || !described)) return 0;
+		const points = label + count(text, word);
+
+		if (!points && (heading || !described)) continue;
+		matched += 1;
 		total += points + (described ? weights.description : 0);
 	}
 
-	const phrase = words.join(' ');
+	const complete = matched === words.length;
 
-	if (
-		heading === phrase ||
-		(!heading && (name === phrase || section.slug === phrase))
-	)
-		total += weights.exact;
+	if (complete) {
+		const phrase = words.join(' ');
+		const label = heading || name;
 
-	return total;
+		if (
+			doc_search_terms(label).join(' ') === phrase ||
+			(!heading && section.slug === phrase)
+		)
+			total += weights.exact;
+		else if (
+			words.length > 1 &&
+			(doc_phrase_match(label, words) ||
+				doc_phrase_match(text, words))
+		)
+			total += weights.phrase;
+	}
+
+	// Weigh incomplete hits by the fraction of the question they answer.
+	return { complete, points: total * (matched / words.length) };
 }
 
 function excerpt(section: DocSection, words: readonly string[]) {
@@ -99,21 +115,24 @@ export function search_docs(
 	query: string,
 	limit: number,
 ): DocHit[] {
-	const words = search_words(query);
+	const words = doc_search_terms(query);
 
 	if (words.length === 0) return [];
 
-	const best = new Map<
-		string,
-		{ section: DocSection; points: number }
-	>();
+	type Ranked = { section: DocSection; points: number };
+
+	const matches = new Map<string, Ranked>();
+	const partial = new Map<string, Ranked>();
 
 	for (const section of sections) {
-		const points = score(section, words);
+		const { complete, points } = score(section, words);
+		const best = complete ? matches : partial;
 		const kept = best.get(section.slug)?.points ?? 0;
 
 		if (points > kept) best.set(section.slug, { section, points });
 	}
+
+	const best = matches.size ? matches : partial;
 
 	return [...best.values()]
 		.sort((a, b) => b.points - a.points)

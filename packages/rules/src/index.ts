@@ -15,7 +15,12 @@ export {
 	prompt_texts,
 } from './delivery.ts';
 
-export { parse_doc, published_description } from './docs.ts';
+export {
+	doc_phrase_match,
+	doc_search_terms,
+	parse_doc,
+	published_description,
+} from './docs.ts';
 
 export { apply_edits } from './file-edits.ts';
 

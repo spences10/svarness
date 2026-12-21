@@ -46,7 +46,10 @@ that override for the run. Neither supplies credentials.
 
 ## Choose a model and save a default
 
-- _This session:_ `/model` lists models grouped by provider, only for
+To change your model, run `/model`. You can switch models during a
+session. To use another provider, sign in with `/login` first.
+
+- _This session:_ The picker groups models by provider and only shows
   providers with credentials. Filter by name, provider or model ID.
   `◆` marks models that support [thinking](thinking.md).
 - _Thinking level:_ open F2 → [Model](settings.md#model) to set

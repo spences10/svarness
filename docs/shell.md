@@ -9,10 +9,10 @@ description:
 
 ## From the composer
 
-In the main chat, type a command and press Enter. A space after the
-prefix is optional. The composer border changes colour and shows
-whether the output will be shared with the model or kept local.
-Neither command asks the model for a reply.
+Start a command with `!` to share the output with the model or `!!` to
+keep it local. A space after the prefix is optional. The composer
+border changes colour and shows which you've chosen. Press Enter to
+run the command without asking the model for a reply.
 
 | Example           | Where the result goes                                                                                 |
 | ----------------- | ----------------------------------------------------------------------------------------------------- |
