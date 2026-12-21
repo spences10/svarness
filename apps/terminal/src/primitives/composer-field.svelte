@@ -146,6 +146,8 @@
 			selectionFg={theme.background}
 			{placeholder}
 			keyBindings={[
+				{ name: 'home', action: 'line-home' },
+				{ name: 'end', action: 'line-end' },
 				{
 					name: 'return',
 					action: enter_newline ? 'newline' : 'submit',
