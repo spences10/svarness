@@ -1,6 +1,8 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
+import { markup_colors } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
+import { RGBA } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';
 
@@ -31,39 +33,121 @@ async function frame_of(
 	return first;
 }
 
-const typed = [
-	'    ::command(id=1)',
-	'    :::callout(kind=warning)',
-	'~~~',
+const directives = [
+	'::command(id=1)',
 	'::widget(id=1)',
-	'std::vec[0] and x:y[1] and a :b[c] d',
+	'::change(index=0)',
+	'::view(index=0)',
+	':::callout(kind=warning)',
+	'*body*',
+	':::',
+	':file[open](path="a b.ts") :key[Ctrl+G]',
+	':status[Done](kind=success)',
 	'import x from "y"',
-	'# comment __init__ "_x_" *files*',
-	'[1]: http://a.com',
-	'C:\\*\\_x \\\\server',
 	'{#if a}hi{/if} <b>x</b>',
-	'[x](javascript:alert(1))',
-	'one',
-	'',
-	'',
-	'two',
 ];
 
-for (const width of [60, 110])
-	test(`your own message is shown as typed, and starts nothing (${width} columns)`, async () => {
-		const frame = await frame_of(typed.join('\n'), width);
-		const lines = frame.split('\n').map((l) => l.trimEnd());
+for (const width of [50, 110]) {
+	test(
+		'directives stay visible and inert at ' + width + ' columns',
+		async () => {
+			const frame = await frame_of(directives.join('\n'), width);
 
-		for (const line of typed.filter((l) => l.trim()))
-			expect(lines.some((l) => l.includes(line))).toBe(true);
+			for (const line of directives) expect(frame).toContain(line);
+			expect(frame).not.toContain('⚠');
+			expect(frame).not.toContain('Warning');
+		},
+	);
 
-		const one = lines.findIndex((l) => l.includes('one'));
+	test('user Markdown renders at ' + width + ' columns', async () => {
+		const frame = await frame_of(
+			[
+				'# Review',
+				'',
+				'---',
+				'',
+				'*Read* [docs](https://example.org)',
+				'',
+				'- [x] done',
+				'- [ ] _todo_',
+				'',
+				'3. three',
+				'4. four',
+				'',
+				'> quoted',
+				'',
+				'| Name | Description |',
+				'| --- | --- |',
+				'| kiwi | a small fruit with a fuzzy brown exterior |',
+			].join('\n'),
+			width,
+		);
 
-		expect(lines[one + 3]).toContain('two');
-
-		expect(frame).not.toContain('⚠');
-		expect(frame).not.toContain('Warning');
+		expect(frame).toContain('│ Review');
+		expect(frame).toMatch(/│ ─{30,} *$/m);
+		expect(frame).toContain('Read docs (https://example.org)');
+		expect(frame).toContain('[x] done');
+		expect(frame).toContain('[ ] todo');
+		expect(frame).toContain('3. three');
+		expect(frame).toContain('4. four');
+		expect(frame).toContain('│ quoted');
+		expect(frame).toContain('│ kiwi │ a small');
+		expect(frame).toContain('exterior');
+		expect(frame).toMatch(/└─+┴─+┘/);
 	});
+}
+
+test('only prose mentions are highlighted, and the model receives the exact Markdown', async () => {
+	const source =
+		'# *Review*\n- @foo.ts and `@inline.ts`\n\n```text\n@fenced.ts\n```\n::widget(id=1)';
+
+	let input: string | undefined;
+
+	const chat = new Conversation({
+		model: {
+			async reply({ messages }) {
+				input = messages.find((m) => m.role === 'user')?.text;
+			},
+		},
+	});
+
+	const settings = new Settings();
+
+	const ui = await render_app(chat, {
+		width: 80,
+		height: 32,
+		settings,
+	});
+
+	await chat.send(source);
+
+	const frame = await ui.waitForFrame((s) =>
+		s.includes('::widget(id=1)'),
+	);
+
+	expect(input).toBe(source);
+	expect(frame).toContain('• @foo.ts and @inline.ts');
+	expect(frame).toContain('@fenced.ts');
+
+	const spans = ui.captureSpans().lines.flatMap((line) => line.spans);
+
+	const span = (word: string) =>
+		spans.find((s) => s.text.includes(word));
+
+	const theme = settings.active_theme;
+
+	expect(span(' and ')?.fg.toInts()).toEqual(
+		RGBA.fromHex(theme.user).toInts(),
+	);
+	expect(span('@foo.ts')?.attributes).toBe(1);
+	expect(span('@foo.ts')?.fg.toInts()).toEqual(
+		RGBA.fromHex(theme.accent).toInts(),
+	);
+	expect(span('@inline.ts')?.fg.toInts()).toEqual(
+		RGBA.fromHex(markup_colors(theme).code).toInts(),
+	);
+	expect(span('@fenced.ts')?.attributes).toBe(0);
+});
 
 test('fences and inline code are code; a fence keeps its language', async () => {
 	const frame = await frame_of(
@@ -71,7 +155,7 @@ test('fences and inline code are code; a fence keeps its language', async () => 
 		80,
 	);
 
-	expect(frame).toContain('run pnpm test *now*');
+	expect(frame).toContain('run pnpm test now');
 	expect(frame).toContain('ts');
 	expect(frame).toContain('let x = 1;');
 	expect(frame).toContain('~~~');
@@ -136,8 +220,8 @@ test('a blank line at the end of a fence is kept, and a lone carriage return is 
 	const lines = frame.split('\n').map((l) => l.trimEnd());
 	const first = lines.findIndex((l) => l.includes('first'));
 
-	expect(lines[first + 1].replace(/[│\s]/g, '')).toBe('');
-	expect(lines.findIndex((l) => l.includes('after'))).toBe(first + 2);
+	expect(lines[first + 1].trim()).toBe('│ │');
+	expect(lines.findIndex((l) => l.includes('after'))).toBe(first + 3);
 	expect(frame).toContain('a␍b');
 	expect(frame).not.toContain('\r');
 });

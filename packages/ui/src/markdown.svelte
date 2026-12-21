@@ -39,9 +39,11 @@
 		gap = 1,
 		width,
 		display,
+		user = false,
 	}: {
 		node: MarkdownNode;
 		display?: BlockDisplay;
+		user?: boolean;
 		theme: CodeColors;
 		streaming?: boolean;
 		fg?: string;
@@ -63,8 +65,10 @@
 		...theme,
 		...markup_colors(theme),
 		badge_style: data.badge_style?.(),
+		mention: user ? theme.accent : undefined,
 	});
 
+	const table_text = $derived(user ? theme.user : theme.text);
 	const groups = $derived(markdown_groups(node, display));
 
 	const fits = (layout: { widths: number[]; natural: number[] }) =>
@@ -81,15 +85,23 @@
 	}
 </script>
 
-{#snippet inline_text(text: string, linked: boolean)}
-	{#if linked || !text.includes(':')}
+{#snippet inline_text(
+	text: string,
+	linked: boolean,
+	mention?: string,
+)}
+	{#if linked || (!text.includes(':') && !(mention && text.includes('@')))}
 		{text}
 	{:else}
-		{#each text_pieces(text, link_href) as piece, i (i)}
+		{#each text_pieces(text, link_href, {}, mention) as piece, i (i)}
 			{#if piece.style.href}
 				<Link href={piece.style.href} fg={colors.link}>
 					{piece.text}
 				</Link>
+			{:else if piece.style.fg}
+				<Span fg={piece.style.fg} bold={piece.style.bold}>
+					{piece.text}
+				</Span>
 			{:else}
 				{piece.text}
 			{/if}
@@ -105,7 +117,7 @@
 )}
 	{#each items as child, i (typeof child === 'string' ? 's' + i : child.id)}
 		{#if typeof child === 'string'}
-			{@render inline_text(child, linked)}
+			{@render inline_text(child, linked, colors.mention)}
 		{:else}
 			{@render inline_node(
 				child,
@@ -186,7 +198,7 @@
 	alignments: unknown[],
 	bold: boolean,
 )}
-	<Text fg={theme.text} pre>
+	<Text fg={table_text} pre>
 		<Span fg={theme.border}>
 			│
 		</Span>{#each widths as width, c (c)}{const cell = $derived(
@@ -249,7 +261,7 @@
 			body={layout.body}
 			widths={layout.widths}
 			border={theme.border}
-			text={theme.text}
+			text={table_text}
 			{colors}
 		/>
 	{/if}
@@ -284,6 +296,7 @@
 			<Box flexGrow={1} flexShrink={1}>
 				<Markdown
 					node={item}
+					{user}
 					{theme}
 					{streaming}
 					{fg}
@@ -300,6 +313,8 @@
 		<Text fg={fg ?? theme.text} pre wrap>
 			{@render inline(n.children, n)}
 		</Text>
+	{:else if n.kind === 'literal_block'}
+		<Text fg={fg ?? theme.text} pre wrap content={plain_text(n)} />
 	{:else if n.kind === 'heading'}
 		<Text fg={colors.heading} bold pre wrap>
 			{#if n.extra > 2}{'#'.repeat(n.extra) +
@@ -307,7 +322,7 @@
 		</Text>
 	{:else if n.kind === 'code_fence'}
 		<StyledText
-			code={plain_text(n)}
+			code={plain_text(n) + (user ? '\n' : '')}
 			info={n.attrs.info}
 			{theme}
 			streaming={streaming && !n.closed}
@@ -321,6 +336,7 @@
 		>
 			<Markdown
 				node={n}
+				{user}
 				{theme}
 				{streaming}
 				fg={theme.muted}
@@ -341,7 +357,14 @@
 	{:else if n.kind === 'directive_leaf' || n.kind === 'directive_container'}
 		<Directive node={n} {theme} {streaming} />
 	{:else}
-		<Markdown node={n} {theme} {streaming} {fg} width={available} />
+		<Markdown
+			node={n}
+			{theme}
+			{user}
+			{streaming}
+			{fg}
+			width={available}
+		/>
 	{/if}
 {/snippet}
 

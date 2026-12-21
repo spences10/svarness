@@ -70,18 +70,21 @@ export {
 } from './team-message.ts';
 
 export {
-	block_lines,
 	cap_message,
 	more_lines_hint,
 	more_lines_text,
-	split_message,
-	type MessageBlock,
-	type MessagePiece,
+	user_markdown,
 } from './user-message.ts';
 
 export * from './widget.ts';
 
 export * from './code-lines.ts';
+
+export {
+	composer_lines,
+	composer_list,
+	type ComposerLine,
+} from './composer-lines.ts';
 
 export * from './styled-text.ts';
 

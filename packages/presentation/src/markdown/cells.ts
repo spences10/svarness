@@ -5,6 +5,7 @@ import {
 	type MarkdownChild,
 } from '@svarness/markdown';
 import { read_directive } from '../directive-data.ts';
+import { mention_parts } from '../mentions.ts';
 import { status_badge } from '../status-badge.ts';
 import type { ThemeColors } from '../theme/palettes.ts';
 import {
@@ -33,6 +34,7 @@ export type CellColors = ThemeColors & {
 	code: string;
 	link: string;
 	badge_style?: string;
+	mention?: string;
 };
 
 export function inline_directive(
@@ -73,11 +75,24 @@ export function text_pieces(
 	text: string,
 	resolve: LinkResolver,
 	style: CellStyle = {},
+	mention?: string,
 ): Piece[] {
+	if ('href' in style) return [{ text, style }];
+
+	if (mention && text.includes('@'))
+		return mention_parts(text).flatMap((part) =>
+			part.path
+				? [
+						{
+							text: part.text,
+							style: { ...style, fg: mention, bold: true },
+						},
+					]
+				: text_pieces(part.text, resolve, style),
+		);
+
 	const pieces: Piece[] = [];
 	let start = 0;
-
-	if ('href' in style) return [{ text, style }];
 
 	for (const { index, label } of file_references(text)) {
 		const href = resolve(label);
@@ -106,7 +121,7 @@ export function cell_pieces(
 ): Piece[] {
 	for (const child of children) {
 		if (!(child instanceof MarkdownNode)) {
-			out.push(...text_pieces(child, resolve, style));
+			out.push(...text_pieces(child, resolve, style, colors.mention));
 			continue;
 		}
 
