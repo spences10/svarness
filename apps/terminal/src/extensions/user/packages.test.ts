@@ -161,6 +161,10 @@ test('pinned packages stay put; updates reload relative imports and keep switche
 	const choice = extensions.rows[1];
 
 	if (choice.kind === 'extension') choice.cycle(1);
+	expect(extensions.rows[0]).toMatchObject({
+		label: 'Hello',
+		hint: expect.stringContaining(`${source}@1.0.0 (user)`),
+	});
 	const id = extensions.list[0].id;
 	extensions.toggle(id);
 	await run('install', source);

@@ -1,5 +1,4 @@
-const registry_spec =
-	/^npm:((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)(?:@(.+))?$/;
+import { match_registry_spec } from '@svarness/rules';
 
 const semver =
 	/^(\d+\.\d+\.\d+)(?:-([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*))?(?:\+[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?$/;
@@ -25,12 +24,12 @@ function exact_version(version: string) {
 type PackageSpec = { name: string; version?: string };
 
 export function package_spec(text: string): PackageSpec {
-	const match = text.match(registry_spec);
+	const match = match_registry_spec(text);
 
-	if (!match || match[1].length > 214)
+	if (!match)
 		throw new Error('Expected npm:name or npm:@scope/name.');
 
-	const [, name, version] = match;
+	const { name, version } = match;
 
 	if (name === 'node_modules' || name === 'favicon.ico')
 		throw new Error('Reserved npm package name.');

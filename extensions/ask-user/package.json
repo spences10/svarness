@@ -43,6 +43,7 @@
 		"vite-plus": "1.11.1"
 	},
 	"svarness": {
+		"displayName": "Ask User",
 		"extensions": [
 			"./dist/extension.mjs"
 		]

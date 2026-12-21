@@ -14,6 +14,7 @@ import {
 type ExtensionSwitch = {
 	id: string;
 	label: string;
+	display?: string;
 	hint: string;
 	active: boolean;
 	enabled: boolean;
@@ -54,14 +55,20 @@ export class ExtensionSettings {
 		);
 	}
 
-	add(id: string, label: string, hint: string): boolean {
+	add(
+		id: string,
+		label: string,
+		hint: string,
+		display?: string,
+	): boolean {
 		const active = this.active(id);
 
 		if (!this.#switches.has(id))
 			this.#switches.set(id, {
 				id,
 				label,
-				hint,
+				display,
+				hint: display ? `${label} · ${hint}` : hint,
 				active,
 				enabled: active,
 			});
@@ -159,7 +166,7 @@ export class ExtensionSettings {
 
 	get rows(): ExtensionRow[] {
 		return this.list.flatMap(
-			({ id, label, hint, active, enabled }) => {
+			({ id, label, display, hint, active, enabled }) => {
 				const pending = active !== enabled;
 				const value = enabled ? 'On' : 'Off';
 
@@ -168,7 +175,7 @@ export class ExtensionSettings {
 						kind: 'extension' as const,
 						id,
 						key: switch_key(id),
-						label,
+						label: display ?? label,
 						hint: pending
 							? `Pending: ${value} after /reload. ${hint}`
 							: hint,

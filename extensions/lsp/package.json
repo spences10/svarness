@@ -44,6 +44,7 @@
 		"vite-plus": "1.11.1"
 	},
 	"svarness": {
+		"displayName": "LSP",
 		"extensions": [
 			"./dist/extension.mjs"
 		]

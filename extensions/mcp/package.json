@@ -45,6 +45,7 @@
 		"vite-plus": "1.11.1"
 	},
 	"svarness": {
+		"displayName": "MCP",
 		"extensions": [
 			"./dist/registration.mjs"
 		]

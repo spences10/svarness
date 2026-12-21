@@ -20,7 +20,12 @@ const mode = {
 } as const;
 
 function notes(settings: Settings, id = file) {
-	settings.extensions.add(id, 'Notes', id);
+	settings.extensions.add(
+		id,
+		'npm:@test/notes@1.0.0 (user)',
+		id,
+		'Notes',
+	);
 	const choices = settings.extensions.choices(id);
 	const read = choices.register(mode);
 	choices.publish();
@@ -135,7 +140,9 @@ test.each([48, 120])(
 		const { keys, frame } = await open_extensions(settings, width);
 		expect(await frame('Note mode')).toContain('▾ Extensions');
 		keys.pressArrow('down');
-		expect(await frame('› Notes')).toContain('‹ On ›');
+		const selected = await frame('› Notes');
+		expect(selected).toContain('‹ On ›');
+		expect(selected).toContain('@test/notes@1.0.0');
 		keys.pressEnter();
 		expect(await frame('‹ Off* ›')).toContain(
 			'Pending: Off after /reload',

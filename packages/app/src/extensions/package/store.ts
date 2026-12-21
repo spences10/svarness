@@ -1,3 +1,4 @@
+import { extension_display_name } from '@svarness/rules';
 import {
 	existsSync,
 	lstatSync,
@@ -79,6 +80,7 @@ const extension_manifest = v.pipe(
 		name: v.string(),
 		version: v.string(),
 		svarness: v.object({
+			displayName: v.fallback(v.optional(v.string()), undefined),
 			extensions: v.pipe(v.array(v.string()), v.minLength(1)),
 		}),
 	}),
@@ -94,7 +96,11 @@ export function folder_package(root: string) {
 	if (!parsed.success) return;
 	const { name, svarness } = parsed.output;
 
-	return { name, extensions: svarness.extensions };
+	return {
+		name,
+		display: extension_display_name(name, svarness.displayName),
+		extensions: svarness.extensions,
+	};
 }
 
 export function package_entries(
@@ -162,7 +168,11 @@ export function package_entries(
 	)
 		throw new Error(`Duplicate extension entry in ${name}.`);
 
-	return { version, entries };
+	return {
+		version,
+		entries,
+		display: extension_display_name(name, svarness.displayName),
+	};
 }
 
 export function installed_entries(file: string) {
@@ -171,10 +181,12 @@ export function installed_entries(file: string) {
 
 	if (!lstatSync(tree).isDirectory())
 		throw new Error(`Expected an extension directory: ${tree}`);
-	const { entries } = package_entries(tree, name, version);
+	const { entries, display } = package_entries(tree, name, version);
 
 	return entries.map((entry) => ({
 		file: entry.file,
+		display:
+			entries.length > 1 ? `${display} · ${entry.path}` : display,
 		id: join(dirname(file), package_key(name), entry.path),
 		label:
 			`npm:${name}@${version}` +

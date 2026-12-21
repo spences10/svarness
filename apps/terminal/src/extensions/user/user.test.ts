@@ -139,6 +139,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 			name: 'hello',
 			version: '1.0.0',
 			svarness: {
+				displayName: 'Hello World',
 				extensions: ['./dist/main.mjs'],
 			},
 		}),
@@ -156,6 +157,10 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 	const disabled = open(extensions);
 	await disabled.ready;
 	expect(disabled.info().loaded).toEqual([]);
+	expect(extensions.rows[0]).toMatchObject({
+		label: 'Hello World',
+		hint: expect.stringContaining('hello (user)'),
+	});
 	expect(notice_text(disabled.describe())).toContain(
 		'hello (user): Off',
 	);

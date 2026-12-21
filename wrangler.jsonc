@@ -1,0 +1,11 @@
+{
+	"name": "svarness",
+	"compatibility_date": "2026-12-06",
+	"main": "apps/site/src/worker.ts",
+	"assets": {
+		"directory": "apps/site/build",
+		"binding": "ASSETS",
+	},
+	"kv_namespaces": [{ "binding": "EXTENSIONS" }],
+	"triggers": { "crons": ["0 * * * *"] },
+}
