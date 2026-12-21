@@ -125,10 +125,8 @@ export default function register(api: HarnessApi) {
 		description: 'Follow this team’s agents, workers and their tasks',
 		async run(_args, ctx) {
 			const signal = AbortSignal.any([ctx.signal, lifetime.signal]);
-			await ctx.ui.panel(
-				delegation_feed(current, api.helpers.redact, signal),
-				signal,
-			);
+			const redact = ctx.session?.redact ?? api.helpers.redact;
+			await ctx.ui.panel(delegation_feed(current, redact, signal), signal);
 		},
 	});
 	const refresh_picker = register_agent_ui(api, current);
