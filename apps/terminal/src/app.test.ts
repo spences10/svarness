@@ -1050,6 +1050,58 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 	]);
 });
 
+test.each([48, 120])(
+	'Tab completes a direct recipient in place at %i columns',
+	async (width) => {
+		const extensions = offline_extensions();
+		const send = vi.fn(async (_body: string) => 'sent');
+		await extensions.user.found.register((api) => {
+			api.register_mentions({
+				command: '/room',
+				title: 'Recipients',
+				scoped_title: 'Members',
+				async targets() {
+					return [
+						{
+							name: 'Code Review',
+							kind: 'Session',
+							detail: 'test',
+							send,
+						},
+					];
+				},
+			});
+		});
+		const chat = new Conversation({ model: answer });
+
+		const ui = await mount(chat, {
+			width,
+			extensions,
+			services: services(),
+		});
+
+		const keys = ui.mockInput;
+		await keys.typeText('Check  now');
+
+		for (let i = 0; i < 4; i++) keys.pressArrow('left');
+		await keys.typeText('@cod');
+		await frame_with(ui, 'Code Review');
+		keys.pressTab();
+		const frame = await frame_with(ui, 'Check @"Code Review" now');
+		expect(frame).toContain('To · Session · Code Review');
+		expect(frame).not.toContain('References');
+		await keys.typeText('this ');
+		await frame_with(ui, 'Check @"Code Review" this now');
+		keys.pressKey('a', { ctrl: true });
+		await keys.typeText('Please ');
+		await frame_with(ui, 'Please Check @"Code Review" this now');
+		keys.pressEnter();
+		await until(() => send.mock.calls.length === 1);
+		expect(send).toHaveBeenCalledWith('Please Check this now');
+		expect(chat.messages).toHaveLength(0);
+	},
+);
+
 async function history_app(width?: number) {
 	const { chat, stores, session, close } = open_test_session(answer);
 	onTestFinished(close);

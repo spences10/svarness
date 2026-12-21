@@ -3,6 +3,8 @@ import type { ImageAttachment } from '@svarness/domain';
 import {
 	address_draft,
 	insert_mention,
+	message_body,
+	update_address,
 	type MentionProvider,
 	type MentionTarget,
 } from '@svarness/presentation';
@@ -136,15 +138,17 @@ export class Composer {
 		const input = this.#input;
 
 		if (!input) return;
+		const previous = this.draft;
 		this.draft = input.plainText;
 		this.caret = this.#deps.caret_index();
 		const recipient = this.#recipients.current;
 
-		if (
-			recipient.address &&
-			!this.draft.startsWith(recipient.address.prefix)
-		)
-			recipient.address = undefined;
+		if (recipient.address && this.draft !== previous)
+			recipient.address = update_address(
+				recipient.address,
+				previous,
+				this.draft,
+			);
 
 		if (this.draft !== this.dismissed) this.dismissed = '';
 	}
@@ -170,6 +174,7 @@ export class Composer {
 		);
 
 		if (next === undefined) return false;
+		this.#recipients.current.address = undefined;
 		set_draft(input, next);
 
 		return true;
@@ -222,12 +227,18 @@ export class Composer {
 		return this.#recipients.current.address;
 	}
 
+	get body() {
+		return this.address
+			? message_body(this.draft, this.address)
+			: this.draft;
+	}
+
 	choose_target = (target: MentionTarget) => {
 		const mention = this.completions.mention;
 
 		if (!mention) return;
 
-		const { text, caret, prefix } = address_draft(
+		const { text, caret, address } = address_draft(
 			this.draft,
 			mention,
 			target,
@@ -235,8 +246,7 @@ export class Composer {
 
 		set_draft(this.#input, text, caret);
 
-		if ('send' in target)
-			this.#recipients.current.address = { prefix, target };
+		this.#recipients.current.address = address;
 		this.dismissed = text;
 		this.#input.focus();
 	};
@@ -290,13 +300,13 @@ export class Composer {
 		const address = recipient.address;
 
 		if (!address) return;
-		const { target, prefix } = address;
+		const { target } = address;
 		const { feedback } = this.#deps;
-		const body = original.slice(prefix.length).trim();
+		const body = this.body.trim();
 		feedback.clear();
 
 		if (!body)
-			return feedback.fail('Write a message after the recipient.');
+			return feedback.fail('Write a message for the recipient.');
 
 		if (this.chips.length)
 			return feedback.fail(
@@ -323,6 +333,8 @@ export class Composer {
 		if (this.#deps.panel() || feedback.busy) return;
 
 		if (this.switch_recipient()) return;
+
+		if (this.address) this.sync();
 		const original = input.plainText;
 		const text = original.trim();
 
@@ -334,8 +346,7 @@ export class Composer {
 
 		this.#deps.prompts.reset();
 
-		if (this.address && original.startsWith(this.address.prefix))
-			return this.#send_direct(original);
+		if (this.address) return this.#send_direct(original);
 
 		if (text.startsWith('/')) return this.#deps.run(text, original);
 

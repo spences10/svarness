@@ -30,9 +30,9 @@ Agent row. The `To` line identifies the recipient. For sessions it
 shows a short ID and workspace; delivery uses the full ID, not the
 name.
 
-Selection puts the recipient at the start of the draft. Finish the
-message and press Enter to send it directly. You do not need a room.
-If delivery fails, the draft stays in the composer. Editing away the
+Selection completes the name where you typed it. Press Enter to send
+all the text around the selected name directly to that recipient. If
+delivery fails, the draft stays in the composer. Editing away the
 address clears the selection. Typing a name without selecting a
 recipient does not route a message.
 

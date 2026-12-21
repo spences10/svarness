@@ -60,25 +60,72 @@ export function mention_at(
 export const mention_token = (name: string) =>
 	'@' + (/[\s"]/.test(name) ? JSON.stringify(name) : name);
 
+export type DirectAddress = {
+	start: number;
+	token: string;
+	target: Exclude<MentionTarget, { command: string }>;
+};
+
 export function address_draft(
 	draft: string,
 	mention: Mention,
 	target: MentionTarget,
 ) {
+	if ('send' in target) {
+		const next = insert_mention(draft, mention, target.name, false);
+
+		const address: DirectAddress = {
+			start: mention.start,
+			token: mention_token(target.name),
+			target,
+		};
+
+		return { ...next, address };
+	}
+
 	const head = mention.scoped
 		? ''
 		: draft.slice(0, mention.start).trimStart();
 
-	const prefix =
-		'command' in target
-			? target.command + ' @' + target.name + ' '
-			: mention_token(target.name) + ' ';
+	const prefix = target.command + ' @' + target.name + ' ';
 
 	return {
-		prefix,
 		text: prefix + head + draft.slice(mention.end).trimStart(),
 		caret: prefix.length + head.length,
+		address: undefined,
 	};
+}
+
+export function update_address(
+	address: DirectAddress,
+	previous: string,
+	draft: string,
+) {
+	const { start, token } = address;
+	// An edit before the selected token shifts it along with the unchanged tail.
+	const tail = previous.slice(start);
+
+	const at =
+		tail.startsWith(token) && draft.endsWith(tail)
+			? draft.length - tail.length
+			: start;
+
+	for (const part of tokens(draft)) {
+		if (part.start === at && draft.slice(at, part.end) === token)
+			return at === start ? address : { ...address, start: at };
+	}
+}
+
+export function message_body(draft: string, address: DirectAddress) {
+	const head = draft.slice(0, address.start);
+	const tail = draft.slice(address.start + address.token.length);
+
+	return (
+		head +
+		(head.endsWith(' ') && tail.startsWith(' ')
+			? tail.slice(1)
+			: tail)
+	);
 }
 
 export function insert_mention(
