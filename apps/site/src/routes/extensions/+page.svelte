@@ -201,18 +201,19 @@
 				publisher and review the code first. Extensions run with your
 				permissions.
 			</p>
-			<a
-				href="https://www.npmjs.com/search?q=keywords%3Asvarness-extension"
-			>
-				Search npm <Icon name="external" size={14} />
-			</a>
-			·
-			<a
-				href={doc_path('installing-extensions') +
-					'#install-an-npm-extension'}
-			>
-				Install a package
-			</a>
+			<div class="flex flex-wrap gap-x-5 gap-y-2">
+				<a
+					href="https://www.npmjs.com/search?q=keywords%3Asvarness-extension"
+				>
+					Search npm <Icon name="external" size={14} />
+				</a>
+				<a
+					href={doc_path('installing-extensions') +
+						'#install-an-npm-extension'}
+				>
+					Install a package
+				</a>
+			</div>
 		</section>
 		<section id="custom">
 			<h2 class="font-mono text-xl font-bold text-heading">
@@ -223,8 +224,10 @@
 				it. Try “Add a personal /review command that walks me through
 				my uncommitted changes.”
 			</p>
-			<a href={doc_path('custom-extensions')}>Write an extension</a>
-			· <a href={doc_path('extension-examples')}>See examples</a>
+			<div class="flex flex-wrap gap-x-5 gap-y-2">
+				<a href={doc_path('custom-extensions')}>Write an extension</a>
+				<a href={doc_path('extension-examples')}>See examples</a>
+			</div>
 		</section>
 	</div>
 </main>
