@@ -6,12 +6,8 @@ import type {
 } from '@svarness/domain';
 import { ansi_spans, log_tail } from '../ansi-spans.ts';
 import { clip_unbroken } from '../clip-unbroken.ts';
-import {
-	cut_to,
-	duration_text,
-	line_noun,
-	seconds,
-} from '../format.ts';
+import { clip_text } from '../code-lines.ts';
+import { duration_text, line_noun, seconds } from '../format.ts';
 import type { TextWidth } from '../markdown/text.ts';
 import type { ThemeColors } from '../theme/palettes.ts';
 
@@ -61,6 +57,16 @@ export function command_tone(run: CommandRun): CommandTone {
 	return 'danger';
 }
 
+export function change_tone(status: ChangeStatus): CommandTone {
+	if (status === 'applied') return 'success';
+
+	if (status === 'pending' || status === 'applying') return 'warning';
+
+	if (status === 'declined' || status === 'reverted') return 'muted';
+
+	return 'danger';
+}
+
 export const is_created = (change: Pick<FileChange, 'before'>) =>
 	change.before === null;
 
@@ -70,10 +76,7 @@ export const change_label = (
 ) =>
 	status === 'applied' && created ? 'Created' : change_labels[status];
 
-export const command_line = (run: CommandRun, text = run.command) =>
-	run.tool ? text : `${run.bang ?? '$'} ${text}`;
-
-export function command_detail(run: CommandRun) {
+function command_detail(run: CommandRun) {
 	const parts: string[] = [];
 
 	if (
@@ -118,19 +121,37 @@ export function output_summary(
 export const command_one_line = (command: string) =>
 	command.replace(/\s*\n\s*/g, ' ');
 
-export function fit_command(run: CommandRun, room?: number) {
-	const line = command_one_line(run.command);
-
-	if (room === undefined) return command_line(run, line);
+export function output_heading(
+	run: CommandRun,
+	{
+		open,
+		room,
+		measure,
+		marker,
+		latest,
+	}: {
+		open: boolean;
+		room: number;
+		measure: TextWidth;
+		marker: string;
+		latest: boolean;
+	},
+) {
+	const prompt = run.tool ? '' : (run.bang ?? '$') + ' ';
+	const prefix = command_label(run) + ' ' + prompt;
 	const detail = command_detail(run);
+	const suffix = (detail && ' ' + detail) + (latest ? ' · ^O' : '');
 
-	const used =
-		command_label(run).length +
-		1 +
-		command_line(run, '').length +
-		(detail ? detail.length + 1 : 0);
+	if (open) return prefix + run.command + suffix;
 
-	return command_line(run, cut_to(line, Math.max(1, room - used)));
+	const width =
+		Math.min(room, 80) - measure(marker + prefix + suffix);
+
+	return (
+		prefix +
+		clip_text(command_one_line(run.command), width, measure) +
+		suffix
+	);
 }
 
 export const opens_failed = (run: CommandRun) =>

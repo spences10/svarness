@@ -5,21 +5,21 @@ import {
 	type Selection,
 } from '@svarness/model';
 import type { Settings } from '../settings/settings.svelte.ts';
-import type { ModelFor, ReadTools, WorkspacePlace } from './ports.ts';
+import type { ModelFor, ModelPlace, ReadTools } from './ports.ts';
 
 type Open = (
 	selection: () => Selection,
 	suggesting: () => boolean,
 	tools?: ReadTools,
 	session?: () => string | undefined,
-	place?: WorkspacePlace,
+	place?: ModelPlace,
 ) => ChatModel;
 
 const levels: readonly string[] = thinking_values;
 
 export function child_models(
 	open: Open,
-	settings: Pick<Settings, 'provider' | 'model' | 'thinking'>,
+	{ session_model }: Pick<Settings, 'session_model'>,
 	access: Pick<ModelAccess, 'configured' | 'model'>,
 ) {
 	let signed_in: readonly string[] = [];
@@ -52,7 +52,7 @@ export function child_models(
 	const model_for = (
 		{ model, thinking, tools, place }: Parameters<ModelFor>[0],
 		session?: () => string | undefined,
-		defaults = settings,
+		defaults = session_model.effective(),
 	) => {
 		const chosen = model
 			? resolve(model, defaults.provider)
@@ -68,11 +68,11 @@ export function child_models(
 				`No thinking level ${thinking}. Levels: ${levels.join(', ')}.`,
 			);
 
-		const selection = {
-			provider: chosen?.provider ?? defaults.provider,
-			model: chosen?.model ?? defaults.model,
+		const selection = session_model.effective({
+			...defaults,
+			...chosen,
 			thinking: thinking ?? defaults.thinking,
-		};
+		});
 
 		const chat_model = open(
 			() => selection,
@@ -85,7 +85,7 @@ export function child_models(
 		return { model: chat_model, selection };
 	};
 
-	const choices = (defaults = settings) => {
+	const choices = (defaults = session_model.effective()) => {
 		refresh();
 
 		return {

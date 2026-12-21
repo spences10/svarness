@@ -114,6 +114,7 @@ export class PeerInbox {
 			(reply ?? peer_header) + '\n' + JSON.stringify(letter),
 			'peer',
 			on_delivery,
+			{ sender: letter.from.name, body: letter.text },
 		);
 	}
 

@@ -97,6 +97,19 @@ function workspace() {
 
 const choose = ['--model', 'fake/plain'];
 
+test('print uses SVARNESS_MODEL unless --model was supplied', async () => {
+	const { print, faux } = workspace();
+	faux.setResponses([
+		fauxAssistantMessage('Environment'),
+		fauxAssistantMessage('Flag'),
+	]);
+	vi.stubEnv('SVARNESS_MODEL', 'fake/plain');
+	expect((await print(['-p', 'First'])).output).toBe('Environment');
+	vi.stubEnv('SVARNESS_MODEL', 'fake/missing');
+	const next = await print([...choose, '-p', 'Next']);
+	expect(next.output).toBe('Flag');
+});
+
 test('print combines stdin with instructions, saves a resumable session and restores its model', async () => {
 	const { print, faux } = workspace();
 	faux.setResponses([

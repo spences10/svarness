@@ -5,33 +5,32 @@
 		clip_text,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import ClickRow from '../click-row.svelte';
-	import LogText from '../log-text.svelte';
+	import ActivityRow from '../activity-row.svelte';
 	import { get_primitives } from '../primitives.ts';
+	import { reply_fold, reply_parts } from '../reply/parts.ts';
+	import StyledText from '../styled-text.svelte';
 
 	let {
 		command,
 		exit_code,
 		output,
 		theme,
-		compact = false,
-		open = false,
+		inline = false,
 		width,
 	}: {
 		command: string;
 		exit_code: number | null;
 		output: string;
 		theme: ThemeColors;
-		compact?: boolean;
-		open?: boolean;
+		inline?: boolean;
 		width?: number;
 	} = $props();
 
-	const { Text, Span, text_width, text_room } = get_primitives();
+	const { Span, text_width, text_room } = get_primitives();
 	const room = text_room();
+	const parts = reply_parts();
 	const cells = $derived(width ?? room());
 	const passed = $derived(exit_code === 0);
-	const fg = $derived(passed ? theme.success : theme.danger);
 	const heading = $derived(check_heading(exit_code));
 
 	const brief = $derived(
@@ -49,16 +48,14 @@
 	);
 
 	const foldable = $derived(
-		compact &&
-			(brief !== command ||
-				(preview?.text ?? '') !==
-					log.full.text.replace(/\r?\n$/, '')),
+		brief !== command ||
+			(preview?.text ?? '') !== log.full.text.replace(/\r?\n$/, ''),
 	);
 </script>
 
 {#snippet output_text(body: typeof log.full)}
 	{#if body.text || !passed}
-		<LogText {body} {theme} wrap empty="(no output)" />
+		<StyledText {body} {theme} wrap empty="(no output)" />
 	{/if}
 {/snippet}
 
@@ -66,28 +63,21 @@
 	{#if preview}{@render output_text(preview)}{/if}
 {/snippet}
 
-<ClickRow
+<ActivityRow
 	{theme}
-	{open}
-	{foldable}
-	brief
+	{inline}
 	click_body
+	{...reply_fold(parts, foldable)}
+	tone={passed ? 'success' : 'danger'}
 	collapsed={preview ? collapsed : undefined}
 >
-	{#snippet header(shown, onclick, marker)}
-		{#if foldable}
-			<Text
-				{fg}
-				{onclick}
-				wrap
-				content={`${marker}${heading} · ${shown ? command : brief}`}
-			/>
+	{#snippet label(shown, marker)}
+		{#if marker}
+			{heading} · {shown ? command : brief}
 		{:else}
-			<Text {fg} wrap>
-				<Span bold>{heading}</Span>
-				<Span fg={theme.muted}>· {command}</Span>
-			</Text>
+			<Span bold>{heading}</Span>
+			<Span fg={theme.muted}>· {command}</Span>
 		{/if}
 	{/snippet}
 	{@render output_text(log.full)}
-</ClickRow>
+</ActivityRow>

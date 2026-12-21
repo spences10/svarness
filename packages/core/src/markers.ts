@@ -1,7 +1,12 @@
 import type { ChatMessage, ReplyEvent } from '@svarness/domain';
 
-export const change_marker = (index: number) =>
-	`\n\n::change(index=${index})\n\n`;
+const indexed_marker = (name: string) => (index: number) =>
+	`\n\n::${name}(index=${index})\n\n`;
+
+export const change_marker = indexed_marker('change');
+export const command_marker = indexed_marker('command');
+export const view_marker = indexed_marker('view');
+const read_marker = indexed_marker('read');
 
 export const check_marker = '\n\n::check\n\n';
 
@@ -29,8 +34,37 @@ export function record_read(
 	});
 }
 
-export const view_marker = (index: number) =>
-	`\n\n::view(index=${index})\n\n`;
+// Reads use offsets into the original text, never the model transcript.
+export function with_read_markers(
+	text: string,
+	reads: ChatMessage['reads'],
+) {
+	if (!reads?.length) return text;
+	let result = '';
+	let start = 0;
+
+	for (const [index, { at }] of reads.entries()) {
+		result += text.slice(start, at) + read_marker(index);
+		start = at;
+	}
+
+	return result + text.slice(start);
+}
+
+const marker =
+	/^(::(?:(?:command|change|view)\(index=\d+\)|check|widget\(id=\d+\)))[ \t]*(\r?)$/;
+
+export function note_marker(line: string) {
+	const match = marker.exec(line);
+
+	if (!match) return;
+
+	return {
+		key: match[1].replace(/=0+(?=\d)/, '='),
+		command: match[1].startsWith('::command'),
+		ending: match[2],
+	};
+}
 
 export function transcript_lines(text: string) {
 	const lines = text.split('\n');

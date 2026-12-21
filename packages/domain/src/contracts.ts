@@ -12,7 +12,11 @@ import type {
 	SummarizeInput,
 } from './compaction.ts';
 import type { ContextBreakdown } from './context-meter.ts';
-import type { ExtraTool, JsonObject } from './extra-tools.ts';
+import type {
+	ExtraTool,
+	JsonObject,
+	ToolOutcome,
+} from './extra-tools.ts';
 import type { MessageDisplay } from './harness-api/session.ts';
 import type { ViewRecord } from './harness-api/view.ts';
 import type { ImageAttachment } from './image.ts';
@@ -162,12 +166,17 @@ export type Thinking = {
 export type { MessageDisplay };
 
 export type DeliverySource =
+	| { display: MessageDisplay }
 	| { team: boolean }
 	| { peer: true | MessageDisplay };
+
+export type ReadActivity = { path: string; failed: boolean };
 
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
+	// History keeps the original activity positions when text contains plain notes.
+	marker_text?: string;
 	display_text?: string;
 	skill?: { name: string; prompt: string };
 	images?: ImageAttachment[];
@@ -180,7 +189,7 @@ export type ChatMessage = {
 	widgets?: WidgetRecord[];
 	views?: ViewRecord[];
 	commands?: CommandRun[];
-	reads?: { at: number; path: string; failed: boolean }[];
+	reads?: (ReadActivity & { at: number })[];
 	tool_context?: ToolContext;
 	saved_request?: RequestRecord & { breakdown?: ContextBreakdown };
 	thinking?: Thinking;
@@ -228,7 +237,7 @@ export type ReplyEvent =
 			parent_call_id?: string;
 	  }
 	| { type: 'skill'; name: string }
-	| { type: 'read'; path: string; failed: boolean }
+	| ({ type: 'read' } & ReadActivity)
 	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 
@@ -247,7 +256,7 @@ export type ReplyInput = {
 	on_change?: (
 		request: ChangeRequest,
 		signal?: AbortSignal,
-	) => Promise<string>;
+	) => Promise<ToolOutcome>;
 	on_command?: (
 		request: CommandRequest,
 		signal?: AbortSignal,
@@ -282,7 +291,7 @@ export type ToolHooks = {
 	): Promise<string | undefined>;
 	after?(
 		call: HookedCall,
-		result: { text: string; is_error: boolean },
+		result: ToolOutcome,
 		signal: AbortSignal,
 	): Promise<string | undefined>;
 };
@@ -311,7 +320,7 @@ export type ViewPort = {
 		name: string,
 		template: string,
 		script: string,
-	): Promise<string>;
+	): Promise<ToolOutcome>;
 };
 
 export type WidgetPort = {

@@ -46,7 +46,7 @@
 
 	const stats = $derived([
 		{
-			label: 'Tools used',
+			label: 'Direct tools used',
 			value: tools.length,
 			detail: `${compact(calls)} ${calls_label}`,
 		},
@@ -102,7 +102,7 @@
 		'Total time',
 	];
 
-	const rows = $derived(
+	const rows = (tools: ObservabilityTools['tools']) =>
 		tools.map((tool) => ({
 			id: tool.name,
 			failed: tool.errors > 0,
@@ -123,11 +123,10 @@
 					(value) => ({ value, text: duration_text(value) }),
 				),
 			],
-		})),
-	);
+		}));
 </script>
 
-{#if !tools.length}
+{#if !tools.length && !data.nested_tools.length}
 	<p class="muted">{observability_empty}</p>
 {:else}
 	<StatTiles label="Tool totals" {stats} />
@@ -161,6 +160,9 @@
 											})}
 										>
 											<strong>{f.label ?? f.tool_name}</strong>
+											{#if f.tool_scope === 'nested'}<span>
+													Nested
+												</span>{/if}
 											{#if f.exit_code !== null}<span class="danger">
 													exit {f.exit_code}
 												</span>{/if}
@@ -191,17 +193,28 @@
 			</Tooltips>
 		</section>
 		<section class="card">
-			<h2>Slowest tools · p95</h2>
+			<h2>Slowest direct tools · p95</h2>
 			<ToolChart tools={slowest} field="p95_ms" />
 		</section>
 	</div>
 	<section class="card tool-table">
-		<h2>All tools</h2>
+		<h2>Direct tool calls</h2>
 		<ActivityTable
 			label="tools"
 			{headings}
-			{rows}
+			rows={rows(tools)}
 			initial={headings.length - 1}
 		/>
 	</section>
+	{#if data.nested_tools.length}
+		<section class="card tool-table">
+			<h2>Nested codemode calls</h2>
+			<ActivityTable
+				label="nested calls"
+				{headings}
+				rows={rows(data.nested_tools)}
+				initial={headings.length - 1}
+			/>
+		</section>
+	{/if}
 {/if}

@@ -5,7 +5,9 @@ import { model_message } from './compaction.ts';
 import { loaded_skills } from './markers.ts';
 import {
 	anchored,
+	display_reply,
 	report_text,
+	snapshot_text,
 	transcript_text,
 } from './transcript.ts';
 
@@ -49,6 +51,24 @@ test('model replay and teammate reports keep literal change report lines', () =>
 	expect(report_text(message)).toBe(report);
 	expect(report).toContain(markers);
 	expect(loaded_skills([message])).toEqual([]);
+});
+
+test('reads alone need no second copy of the reply and never enter model text', () => {
+	const message: ChatMessage = {
+		role: 'assistant',
+		text: 'Done.',
+		reads: [{ at: 0, path: 'private.ts', failed: false }],
+	};
+
+	expect(snapshot_text(message)).toStrictEqual({
+		role: 'assistant',
+		text: 'Done.',
+	});
+	expect(display_reply(message)).toBe('\n\n::read(index=0)\n\nDone.');
+	expect(model_message(message)).toEqual({
+		role: 'assistant',
+		text: 'Done.',
+	});
 });
 
 test('a widget before a check stays in place when restored', () => {

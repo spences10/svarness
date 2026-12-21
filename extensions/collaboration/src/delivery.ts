@@ -115,6 +115,7 @@ export function room_presentation(host: RoomHost, mail: PeerLetter) {
 function request_reply(
 	host: RoomHost,
 	request: NonNullable<RoomHost['request']>,
+	room: RoomRecord,
 	post: RoomPost,
 	id: string,
 	text: string,
@@ -129,6 +130,7 @@ function request_reply(
 			.outcomes(post.id)
 			.some((outcome) => outcome.recipient === id);
 	request(id, {
+		display: room_message(room, post),
 		input() {
 			if (!current()) return;
 			const room = store
@@ -210,10 +212,10 @@ async function deliver_post(
 			return `@${alias}: notified`;
 		}
 		if (recipient.kind === 'agent' && host.request) {
-			request_reply(host, host.request, post, id, text, receipt);
+			request_reply(host, host.request, room, post, id, text, receipt);
 			return `@${alias}: sent`;
 		}
-		if (id === self.id && !post.metadata)
+		if (id === self.id)
 			await host.deliver(
 				recipient,
 				text,

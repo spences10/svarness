@@ -17,9 +17,9 @@
 		type CodeColors,
 	} from '@svarness/presentation';
 	import CheckOutput from '../check/output.svelte';
-	import CodeText from '../code-text.svelte';
 	import { directive_data } from '../directives/data.ts';
 	import { bordered_frame, get_primitives } from '../primitives.ts';
+	import StyledText from '../styled-text.svelte';
 	import { ticker } from '../ticker.ts';
 
 	let {
@@ -28,13 +28,9 @@
 		onclose,
 		onpin,
 		width,
-		compact = true,
-		open = false,
 	}: {
 		widget: WidgetRecord;
 		theme: CodeColors;
-		compact?: boolean;
-		open?: boolean;
 		onclose?: () => void;
 		onpin?: () => void;
 		width?: number;
@@ -119,9 +115,8 @@
 	</Box>
 	{#if check}
 		<CheckOutput
+			inline
 			{theme}
-			{compact}
-			{open}
 			{width}
 			command={check.command}
 			exit_code={check.exit_code}
@@ -134,7 +129,7 @@
 			<Text pre fg={theme.muted} content={file_title} />
 			<Box flexShrink={0}>
 				{#each file_lines.slice(0, widget_file_lines) as row, i (i)}
-					<CodeText
+					<StyledText
 						{theme}
 						gutter={String(i + 1).padStart(gutter) + ' │ '}
 						segments={row}

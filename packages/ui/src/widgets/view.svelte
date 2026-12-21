@@ -12,11 +12,5 @@
 </script>
 
 {#if widget}
-	<WidgetBox
-		{widget}
-		{theme}
-		compact={parts?.compact?.() ?? false}
-		open={parts?.open?.()}
-		onpin={() => parts?.pin(widget.id)}
-	/>
+	<WidgetBox {widget} {theme} onpin={() => parts?.pin(widget.id)} />
 {/if}

@@ -39,8 +39,8 @@ function trace_coverage(run: TraceRun) {
 	const duration = { request: 0, tool: 0, check: 0 };
 
 	const boundaries = run.spans.flatMap(
-		({ started_at, ended_at, kind, duration_ms }) => {
-			duration[kind] += duration_ms ?? 0;
+		({ started_at, ended_at, kind, duration_ms, tool_scope }) => {
+			if (tool_scope !== 'nested') duration[kind] += duration_ms ?? 0;
 
 			if (ended_at === null || ended_at <= started_at) return [];
 
@@ -154,7 +154,13 @@ export function trace_activity(trace: SessionTrace) {
 		({ span }) => span.kind,
 	);
 
-	const errors = tools.filter(({ span }) => span.failed).length;
+	const { direct = [], nested = [] } = Object.groupBy(
+		tools,
+		({ span }) => span.tool_scope ?? 'open',
+	);
+
+	const errors = direct.filter(({ span }) => span.failed).length;
+	const failed = nested.filter(({ span }) => span.failed).length;
 	const { input, output, cost, model, tool } = sum;
 	const elapsed = (trace.ended_at ?? 0) - (trace.started_at ?? 0);
 
@@ -175,8 +181,8 @@ export function trace_activity(trace: SessionTrace) {
 			detail: `${duration_text(elapsed)} elapsed`,
 		},
 		{
-			label: 'Tool calls',
-			value: tools.length,
+			label: 'Direct tool calls',
+			value: direct.length,
 			detail: `${errors} failed`,
 			danger: errors > 0,
 		},
@@ -186,9 +192,11 @@ export function trace_activity(trace: SessionTrace) {
 			detail: requests.at(-1)?.span.name ?? 'No requests',
 		},
 		{
-			label: 'Tool time',
+			label: 'Direct tool time',
 			value: duration_text(tool),
-			detail: 'Summed calls',
+			detail: nested.length
+				? `${nested.length} nested · ${failed} failed`
+				: 'Summed calls',
 		},
 	];
 

@@ -14,6 +14,7 @@
 	let {
 		f,
 		active,
+		arrows,
 		editing,
 		settings,
 		theme,
@@ -23,6 +24,7 @@
 	}: {
 		f: SettingsRow;
 		active: boolean;
+		arrows: boolean;
 		editing: boolean;
 		settings: Settings;
 		theme: Theme;
@@ -30,13 +32,6 @@
 		indent: number;
 		onsave: (field: TextRow, value: string) => void;
 	} = $props();
-
-	const arrows = $derived(
-		active &&
-			(f.kind === 'choice' ||
-				f.kind === 'toggle' ||
-				f.kind === 'extension'),
-	);
 
 	const label_width = $derived(
 		f.kind === 'heading'

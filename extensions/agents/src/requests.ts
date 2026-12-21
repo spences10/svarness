@@ -2,11 +2,13 @@ import type {
 	ExtensionDelivery,
 	ExtensionReplyPart,
 	Mail,
+	MessageDisplay,
 } from 'svarness';
 import type { Agent } from './agent.ts';
 
 /** A request owns one whole turn. Its route never comes from message text. */
 export type AgentRequest = {
+	display?: MessageDisplay;
 	input(): string | undefined;
 	reply(text: string, parts?: readonly ExtensionReplyPart[]): void;
 	receipt: ExtensionDelivery;
@@ -42,7 +44,10 @@ export class Requests {
 		while (this.waiting) {
 			const request = this.#pending.shift()!;
 			const input = this.#call(request.input);
-			if (input && agent.deliver(input)) {
+			if (
+				input &&
+				agent.deliver(input, undefined, undefined, request.display)
+			) {
 				this.#active = request;
 				this.#call(() => request.receipt('steer'));
 				return;

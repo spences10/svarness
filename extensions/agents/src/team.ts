@@ -28,7 +28,10 @@ import {
 	mail_preview,
 } from './tools.ts';
 
-type Post = Pick<Mail, 'kind' | 'text' | 'commands' | 'reply_to'> & {
+type Post = Pick<
+	Mail,
+	'kind' | 'text' | 'commands' | 'changes' | 'reply_to'
+> & {
 	to?: string;
 };
 

@@ -94,11 +94,7 @@ export async function run_view(
 		const { name, template, script } = args;
 		const outcome = await views.create(name, template, script);
 
-		return tool_result(
-			call,
-			outcome,
-			!outcome.startsWith('Showing view'),
-		);
+		return tool_result(call, outcome.text, outcome.is_error);
 	} catch (error) {
 		return tool_error(call, error);
 	}

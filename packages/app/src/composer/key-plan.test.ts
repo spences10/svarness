@@ -20,10 +20,18 @@ const base: KeyPlanContext = {
 	pins: false,
 };
 
-test('a panel owns every key', () => {
+test('a panel owns keys other than the global quit shortcut', () => {
 	expect(key_action({ name: 'f6' }, { ...base, panel: true })).toBe(
 		'pass',
 	);
+});
+
+test('only unmodified Ctrl+C falls through to quit, even with a picker or panel', () => {
+	const key = { name: 'c', ctrl: true };
+	expect(key_action({ ...key, shift: true }, base)).toBe('pass');
+	expect(key_action({ ...key, meta: true }, base)).toBe('pass');
+	expect(key_action(key, { ...base, picker: true })).toBe('quit');
+	expect(key_action(key, { ...base, panel: true })).toBe('quit');
 });
 
 test('an extension or agent key wins over the function keys', () => {

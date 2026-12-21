@@ -107,6 +107,10 @@ delivery receipts. The offline demo does not connect to peers.
   sessions. Hidden agents are listed too; Esc returns to history.
   Opening or searching does not run the model.
 - `/resume` opens the same list as `/history`.
+- [Read rows](../packages/core/src/markers.ts) keep their place among
+  edits and commands when you resume. The row records the path and
+  whether the read failed. Clicking a successful read previews the
+  current file, not a saved copy.
 - `/reload` builds the app again in the terminal it is in and reopens
   the session you were in: the screen and the process stay, and
   everything svarness opened at startup is opened again — the

@@ -44,7 +44,7 @@
 			detail: `${t.requests} ${t.requests === 1 ? 'request' : 'requests'}`,
 		},
 		{
-			label: 'Tool calls',
+			label: 'Direct tool calls',
 			value: compact(t.tool_calls),
 			detail: `${t.tool_errors} failed · ${percent_text(t.error_rate)}`,
 			danger: t.tool_errors > 0,
@@ -75,6 +75,12 @@
 	<p class="muted">{observability_empty}</p>
 {:else}
 	<StatTiles label="Totals" {stats} />
+	{#if t.nested_tool_calls}
+		<p>
+			Nested codemode calls: {t.nested_tool_calls} · {t.nested_tool_errors}
+			failed
+		</p>
+	{/if}
 	<div class="report-grid">
 		<section class="card">
 			<h2>Cost per day</h2>
@@ -88,7 +94,7 @@
 	<div class="report-grid recent">
 		<section class="card">
 			<header>
-				<h2>Top tools by time</h2>
+				<h2>Top direct tools by time</h2>
 				<a href={observability_hash({ view: 'tools', range })}>
 					All tools →
 				</a>

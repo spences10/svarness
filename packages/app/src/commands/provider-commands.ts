@@ -53,17 +53,16 @@ export async function setup_command(
 	models: ModelServices,
 	signed_in: boolean,
 ) {
-	const selection =
-		settings.model_override ?? settings.session_model.value;
-
-	const checked = await models.check_selection(selection);
+	const checked = await models.check_selection(
+		settings.session_model.effective(),
+	);
 
 	if (!checked.missing) return;
 
 	if (checked.missing === 'credentials' && !signed_in)
 		return login_command(models);
 
-	if (settings.model_override)
+	if (settings.session_model.override)
 		throw new Error(`Check SVARNESS_MODEL. ${checked.message}`);
 
 	return model_command('', settings, models);

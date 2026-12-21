@@ -11,18 +11,16 @@
 		tree_entries,
 	} from '@svarness/presentation';
 	import type { Component } from 'svelte';
+	import ActivityRow from '../activity-row.svelte';
 	import { Callout, Chart, Progress, Tree } from '../blocks.ts';
-	import ChangeView from '../change-view.svelte';
 	import CheckView from '../check/view.svelte';
-	import ClickRow from '../click-row.svelte';
-	import CommandView from '../commands/view.svelte';
 	import Markdown from '../markdown.svelte';
 	import {
 		get_primitives,
 		set_block_theme,
 		type DirectiveProps,
 	} from '../primitives.ts';
-	import { reply_parts } from '../reply/parts.ts';
+	import { activity_row, reply_parts } from '../reply/parts.ts';
 	import SkillView from '../skill-view.svelte';
 	import WidgetView from '../widgets/view.svelte';
 	import Usage from './usage.svelte';
@@ -32,9 +30,7 @@
 		Component<DirectiveProps & { args: DirectiveArgs }>
 	>([
 		['usage', Usage],
-		['change', ChangeView],
 		['check', CheckView],
-		['command', CommandView],
 		['widget', WidgetView],
 		['skill', SkillView],
 	]);
@@ -43,7 +39,10 @@
 <script lang="ts">
 	let { node, theme, streaming = false }: DirectiveProps = $props();
 
-	const { Text, Link, View, link_href } = get_primitives();
+	const { Text, Link, View, link_href, text_room, text_width } =
+		get_primitives();
+
+	const room = text_room();
 	const parts = reply_parts();
 
 	set_block_theme(() => theme);
@@ -58,16 +57,26 @@
 
 {#if checked.ok && visible}
 	{@const args = checked.args}
-	{#if Draw}
+	{@const activity = activity_row(
+		parts,
+		name,
+		Number(args.index),
+		theme,
+		room,
+		text_width,
+	)}
+	{#if activity}
+		<ActivityRow {theme} {...activity} />
+	{:else if Draw}
 		<Draw {node} {args} {theme} {streaming} />
 	{:else if name === 'callout'}
 		<Callout {...args}>
 			<Markdown {node} {theme} {streaming} />
 		</Callout>
 	{:else if name === 'details'}
-		<ClickRow summary={String(args.summary)} {theme}>
+		<ActivityRow inline summary={String(args.summary)} {theme}>
 			<Markdown {node} {theme} {streaming} />
-		</ClickRow>
+		</ActivityRow>
 	{:else if name === 'progress'}
 		<Progress {...args} />
 	{:else if name === 'chart'}
@@ -86,10 +95,16 @@
 		{@const read = parts?.read?.(Number(args.index))}
 		{#if read}
 			{@const href = read.failed ? '' : link_href(read.path, 'path')}
-			{@const label = read_label(read.path, read.failed)}
-			<Text fg={read.failed ? theme.danger : theme.muted} wrap>
-				{#if href}<Link {href}>{label}</Link>{:else}{label}{/if}
-			</Text>
+			{@const text = read_label(read.path, read.failed)}
+			<ActivityRow
+				{theme}
+				inline
+				tone={read.failed ? 'danger' : 'muted'}
+			>
+				{#snippet label()}
+					{#if href}<Link {href}>{text}</Link>{:else}{text}{/if}
+				{/snippet}
+			</ActivityRow>
 		{/if}
 	{/if}
 {:else if !spec?.internal}

@@ -20,8 +20,10 @@ normalization are rejected even for exact edits.
 `write_file` creates or rewrites a file, including missing parent
 folders. Each write applies at once.
 [Compact activity](settings.md#appearance) lists the files changed.
-Click a file's row to see its diff inline. The file tools read and
-write any path the operating system lets the svarness process use.
+Click a file's [activity row](../packages/ui/src/activity-row.svelte)
+to see its diff. Click the heading or the diff to close it. The file
+tools read and write any path the operating system lets the svarness
+process use.
 
 - The [local writer](../packages/local/src/workspace/tools.ts) shows
   workspace files with relative paths. For example,

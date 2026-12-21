@@ -30,7 +30,7 @@ test('an out-of-order batch swaps original text with one write and one undo', as
 		signal,
 	});
 
-	expect(result).toBe('Updated a.ts.');
+	expect(result).toEqual({ text: 'Updated a.ts.', is_error: false });
 	expect(write).toHaveBeenCalledTimes(1);
 	expect(files[path]).toBe('three two one');
 	expect(reply.changes).toHaveLength(1);
@@ -59,7 +59,8 @@ test.each([
 			signal,
 		});
 
-		expect(result).toContain(error);
+		expect(result.is_error).toBe(true);
+		expect(result.text).toContain(error);
 		expect(write).not.toHaveBeenCalled();
 		expect(reply.changes).toBeUndefined();
 	},

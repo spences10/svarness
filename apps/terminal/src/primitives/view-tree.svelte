@@ -4,8 +4,8 @@
 	import { MarkdownDocument } from '@svarness/markdown';
 	import type { Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
-	import ClickRow from '@svarness/ui/click-row.svelte';
-	import Code from '@svarness/ui/code.svelte';
+	import ActivityRow from '@svarness/ui/activity-row.svelte';
+	import StyledText from '@svarness/ui/styled-text.svelte';
 	import Markdown from '@svarness/ui/markdown.svelte';
 	import {
 		MouseButton,
@@ -107,7 +107,7 @@
 {:else if node.type === 'section'}
 	{@const section = node}
 	<Box {...layout} overflow="hidden">
-		<ClickRow {theme} open={section.open} brief>
+		<ActivityRow inline {theme} open={section.open} brief>
 			{#snippet header(shown)}
 				<box onMouseDown={select} {@attach reveal}>
 					<Text
@@ -119,7 +119,7 @@
 				</box>
 			{/snippet}
 			{@render children()}
-		</ClickRow>
+		</ActivityRow>
 	</Box>
 {:else if node.type === 'divider'}
 	<Box {...layout} border={['top']} borderColor={theme.border} />
@@ -200,7 +200,7 @@
 				content={node.content}
 			/>
 		{:else if node.type === 'code'}
-			<Code code={node.content} info={node.language} {theme} />
+			<StyledText code={node.content} info={node.language} {theme} />
 		{:else if node.type === 'view'}
 			<RenderedView record={node} {theme} />
 		{:else if node.type === 'markdown'}

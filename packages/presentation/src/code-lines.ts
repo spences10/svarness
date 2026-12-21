@@ -1,10 +1,9 @@
+import type { DiffLine } from './diff.ts';
 import { highlight, language_of, type Segment } from './highlight.ts';
 
-export type DiffKind = 'add' | 'del' | 'hunk' | 'note' | 'ctx';
+export type DiffKind = DiffLine['kind'];
 
-export type DiffRow = {
-	kind: DiffKind;
-	marker: string;
+export type DiffRow = Omit<DiffLine, 'text'> & {
 	segments: Segment[];
 };
 
@@ -79,47 +78,21 @@ export function clip_segments<T extends Segment>(
 	return out;
 }
 
-const kind_of = (line: string): DiffKind => {
-	if (line.startsWith('+ ')) return 'add';
-
-	if (line.startsWith('- ')) return 'del';
-
-	if (line.startsWith('@@')) return 'hunk';
-
-	return line.startsWith('\\') ? 'note' : 'ctx';
-};
-
 export function diff_rows(
-	lines: readonly string[],
+	lines: readonly DiffLine[],
 	language: string | undefined,
 ): DiffRow[] {
-	const kinds = lines.map(kind_of);
-
-	const coded = lines.map((_, i) =>
-		['add', 'del', 'ctx'].includes(kinds[i]),
-	);
-
 	const marked = code_lines(
 		lines
-			.flatMap((l, i) => (coded[i] ? [l.slice(2)] : []))
+			.flatMap(({ marker, text }) => (marker ? [text] : []))
 			.join('\n'),
 		language,
 	);
 
 	let next = 0;
 
-	return lines.map((line, i) => {
-		if (!coded[i])
-			return {
-				kind: kinds[i],
-				marker: '',
-				segments: [{ text: line }],
-			};
-
-		return {
-			kind: kinds[i],
-			marker: line.slice(0, 2),
-			segments: marked[next++] ?? [],
-		};
-	});
+	return lines.map(({ text, ...row }) => ({
+		...row,
+		segments: row.marker ? (marked[next++] ?? []) : [{ text }],
+	}));
 }

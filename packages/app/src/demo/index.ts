@@ -63,7 +63,7 @@ function tour_model(tools: Tools, has_git: boolean) {
 	const respond: ChatModel['reply'] = async (input) => {
 		const { messages, signal, on_change } = input;
 		signal.throwIfAborted();
-		const { say, run, play } = start_turn(input);
+		const { say, run, run_tool, play } = start_turn(input);
 
 		function step(n: number) {
 			last = n;
@@ -112,11 +112,11 @@ function tour_model(tools: Tools, has_git: boolean) {
 				prompt.match(/\b(?:called|named) ([\w./-]+)/i)?.[1] ??
 				'NOTES.md';
 
-			return say(
-				await run('write_file', () =>
-					on_change({ path, contents: '# Notes\n' }),
-				),
+			const result = await run_tool('write_file', () =>
+				on_change({ path, contents: '# Notes\n' }),
 			);
+
+			return say(result.text);
 		}
 
 		if (/\breadme\b/i.test(prompt)) {

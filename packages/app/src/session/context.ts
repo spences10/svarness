@@ -71,7 +71,6 @@ export function session_context(
 			tool_context: tool_context && {
 				messages: saved_rounds(tool_context.messages, chat.redact),
 				text_end: tool_context.text_end,
-				marker_text: message.text,
 			},
 		};
 	};

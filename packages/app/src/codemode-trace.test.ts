@@ -14,6 +14,7 @@ import {
 	open_observability,
 } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
+import { open_telemetry } from '@svarness/telemetry';
 import { temp_folder } from '@svarness/test-support';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -138,6 +139,54 @@ test('parallel script calls have one parent, no additional chat events and no pa
 	}
 });
 
+test('usage and report totals count the script once, even when a nested call fails', async () => {
+	using db = open_database(':memory:');
+
+	const observability = open_observability(db, {
+		redact: (text) => text,
+	});
+
+	const telemetry = open_telemetry(db);
+
+	const source = script_model(`await tools.read({ path: 'a' });
+		try { await tools.list() } catch { return 'handled' }`);
+
+	const chat = new Conversation({
+		model: observe_model(source, { observability }, scope),
+		hooks: () => ({
+			before: async ({ name }) =>
+				name === 'list' ? 'denied' : undefined,
+		}),
+	});
+
+	await chat.send('run script');
+	telemetry.record(
+		'/w',
+		session(),
+		0,
+		chat.messages.at(-1)!.telemetry!,
+	);
+	const usage = telemetry.usage('/w', session());
+	expect(usage.totals).toMatchObject({ tools: 1, tool_errors: 0 });
+	expect(usage.tools).toMatchObject([{ name: 'codemode', calls: 1 }]);
+	const range = { from: 0, to: Date.now() + 1 };
+	const { totals } = observability.overview(range);
+	expect(totals).toMatchObject({
+		tool_calls: usage.totals.tools,
+		tool_errors: usage.totals.tool_errors,
+		error_rate: 0,
+		nested_tool_calls: 2,
+		nested_tool_errors: 1,
+	});
+	expect(
+		observability.trace(session()).prompts[0].runs[0],
+	).toMatchObject({
+		tools: 1,
+		nested_tools: 2,
+		failures: 1,
+	});
+});
+
 test('scripts use the turn’s file changes, shell and hooks, including undo', async () => {
 	const dir = temp_folder('svarness-script-');
 
@@ -241,7 +290,7 @@ test('returning while a write awaits a hook cancels the call before it can write
 		async on_change() {
 			writes++;
 
-			return 'Created late.';
+			return { text: 'Created late.', is_error: false };
 		},
 	});
 

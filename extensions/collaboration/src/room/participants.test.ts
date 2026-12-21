@@ -64,6 +64,7 @@ test('a delegated answer reaches the coordinator once, without another user turn
 	expect(request).toHaveBeenCalledOnce();
 	const [, listening] = request.mock.calls[0];
 	expect(listening.input()).toContain('Review the release');
+	expect(listening.display?.body).toBe('Review the release');
 	listening.reply('(quiet)');
 	request.mockClear();
 	const ask = await reply.run(
@@ -87,6 +88,10 @@ test('a delegated answer reaches the coordinator once, without another user turn
 	expect(input).toContain('New release notes available');
 	expect(input).toContain('Review the release');
 	expect(input).toContain('Check compatibility');
+	expect(turn.display).toEqual({
+		sender: '@' + lead.alias + ' · #' + room.name,
+		body: 'Check compatibility',
+	});
 	expect(input).not.toContain('private note');
 	turn.receipt('steer');
 	turn.reply('No breaking changes');

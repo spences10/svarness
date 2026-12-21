@@ -91,6 +91,75 @@ test('overview totals, error rate and latency percentiles', () => {
 	expect(latency).toEqual({ p50_ms: 2000, p95_ms: 3000 });
 });
 
+test('direct and nested calls to the same tool keep separate errors, timing and span links after pruning', () => {
+	using db = open_database(':memory:');
+
+	const store = open_observability(db, {
+		redact: (s) => s,
+		now: () => base,
+		events: 3,
+	});
+
+	const where = { workspace: '/w', session_id: 's' };
+	const script = 'codemode-' + (base + 20);
+	store.record(where, 0, {
+		type: 'tool_start',
+		name: 'codemode',
+		call_id: script,
+	});
+	store.record(where, 0, {
+		type: 'tool_start',
+		name: 'read',
+		call_id: 'read-' + (base + 10),
+		parent_call_id: script,
+	});
+	store.record(where, 0, tool('read', base + 10, 5, 'failed'));
+	store.record(where, 0, tool('codemode', base + 20, 20));
+	store.record(where, 0, tool('read', base + 30, 10));
+	store.end_turn();
+	const range = { from: base + 1, to: base + 11 };
+	expect(store.summary(range).totals).toMatchObject({
+		turns: 0,
+		tool_calls: 0,
+		nested_tool_calls: 1,
+		nested_tool_errors: 1,
+	});
+	const result = store.tools(everything);
+	expect(result.tools).toMatchObject([
+		{ name: 'codemode', calls: 1, total_ms: 20 },
+		{ name: 'read', calls: 1, errors: 0, total_ms: 10 },
+	]);
+	expect(result.nested_tools).toMatchObject([
+		{ name: 'read', calls: 1, errors: 1, total_ms: 5 },
+	]);
+	expect(result.failures).toMatchObject([
+		{ tool_scope: 'nested', span_id: 2 },
+	]);
+	expect(store.prune()).toBe(2);
+	expect(store.tools(everything).failures).toMatchObject([
+		{ tool_scope: 'nested', span_id: 3 },
+	]);
+	expect(store.sessions(everything).sessions).toMatchObject([
+		{
+			tool_calls: 2,
+			tool_errors: 0,
+			nested_tool_calls: 1,
+			nested_tool_errors: 1,
+		},
+	]);
+	expect(store.trace('s').prompts[0].runs[0]).toMatchObject({
+		tools: 2,
+		nested_tools: 1,
+	});
+	expect(
+		db
+			.prepare(
+				'SELECT tools, tool_errors, nested_tool_calls, nested_tool_errors FROM turn_spans',
+			)
+			.values(),
+	).toEqual([[2, 0, 1, 1]]);
+});
+
 test('session totals distinguish the same ID in different workspaces', () => {
 	const store = open();
 
@@ -430,6 +499,7 @@ test('an empty database gives zeros and empty lists', () => {
 	});
 	expect(store.tools(everything)).toEqual({
 		tools: [],
+		nested_tools: [],
 		failures: [],
 	});
 });

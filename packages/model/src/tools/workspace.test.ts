@@ -134,7 +134,7 @@ test('write_file passes complete paths and UTF-8 contents to the writer', async 
 		async (request) => {
 			expect(request).toEqual({ path, contents });
 
-			return 'Created file.';
+			return { text: 'Saved.', is_error: false };
 		},
 	);
 

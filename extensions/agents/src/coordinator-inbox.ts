@@ -3,6 +3,7 @@ import type {
 	Mail,
 	ExtensionDelivery as OnDelivery,
 } from 'svarness';
+import { team_display } from './support.ts';
 
 type Waiter = {
 	from?: ReadonlySet<string>;
@@ -38,7 +39,13 @@ export class CoordinatorInbox {
 				return;
 			}
 
-		this.#queued.deliver(mail, this.#format(mail), mail, on_delivery);
+		this.#queued.deliver(
+			mail,
+			this.#format(mail),
+			mail,
+			on_delivery,
+			team_display(mail),
+		);
 	}
 
 	wait(

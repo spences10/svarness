@@ -1,35 +1,24 @@
-import { command_marker, composer_command } from '@svarness/core';
 import type {
-	ChatMessage,
 	CheckResult,
 	CommandRun,
 	FileChange,
+	ReadActivity,
 	ViewRecord,
 	WidgetRecord,
 } from '@svarness/domain';
+import {
+	change_row,
+	command_row,
+	type CodeColors,
+	type TextWidth,
+} from '@svarness/presentation';
 import { getContext, setContext } from 'svelte';
-
-export function display_reply(message: ChatMessage) {
-	if (composer_command(message)) return command_marker(0);
-	const { text, reads } = message;
-
-	if (!reads?.length) return message.display_text ?? text;
-	let result = '';
-	let start = 0;
-
-	for (const [index, { at }] of reads.entries()) {
-		result +=
-			text.slice(start, at) + `\n\n::read(index=${index})\n\n`;
-		start = at;
-	}
-
-	return result + text.slice(start);
-}
 
 export type ReplyParts = {
 	changes(): readonly FileChange[] | undefined;
+	latest?(): CommandRun | undefined;
 	command(index: number): CommandRun | undefined;
-	read?(index: number): { path: string; failed: boolean } | undefined;
+	read?(index: number): ReadActivity | undefined;
 	check(): CheckResult | undefined;
 	compact?(): boolean;
 	open?(): boolean;
@@ -47,3 +36,40 @@ export const set_reply_parts = (parts: ReplyParts) =>
 
 export const reply_parts = () =>
 	getContext<ReplyParts | undefined>(parts_key);
+
+export function reply_fold(
+	parts: ReplyParts | undefined,
+	foldable: boolean,
+) {
+	return {
+		open: parts?.open?.(),
+		foldable: foldable && (parts ? !!parts.compact?.() : true),
+	};
+}
+
+export function activity_row(
+	parts: ReplyParts | undefined,
+	name: string,
+	index: number,
+	theme: CodeColors,
+	room: () => number,
+	measure: TextWidth,
+) {
+	if (!parts || (name !== 'change' && name !== 'command')) return;
+	const layout = { theme, room, measure, limit: parts.diff_lines() };
+
+	if (name === 'command') {
+		const run = parts.command(index);
+
+		return (
+			run && command_row(run, layout, () => parts.latest?.() === run)
+		);
+	}
+
+	const change = parts.changes()?.[index];
+
+	if (!change) return;
+	const row = change_row(change, layout);
+
+	return { ...row, ...reply_fold(parts, row.foldable) };
+}

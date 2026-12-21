@@ -259,17 +259,30 @@ export function turn_section(
 	return true;
 }
 
+export function settings_actions(
+	row: SettingsRow | undefined,
+	filter: string,
+) {
+	return {
+		space: !filter,
+		arrows:
+			row?.kind === 'heading' ||
+			row?.kind === 'choice' ||
+			row?.kind === 'toggle' ||
+			row?.kind === 'extension',
+	};
+}
+
 export function settings_key_hint(
 	row: SettingsRow | undefined,
-	state: {
+	state: ReturnType<typeof settings_actions> & {
 		editing: boolean;
-		filter: string;
 		section: SettingsSection;
 	},
 ) {
 	if (state.editing) return 'Enter save · Esc cancel';
 
-	if (state.filter)
+	if (!state.space)
 		return row?.kind === 'text'
 			? '↑↓ move · Enter edit · Esc clear filter'
 			: '↑↓ move · Enter choose · Esc clear filter';
@@ -291,7 +304,10 @@ export function settings_key_hint(
 
 	const jump = state.section ? '' : ' · PgUp/PgDn section';
 
-	return row.kind === 'text'
-		? `↑↓ move · Enter edit${jump} · ${leave}`
-		: `↑↓ move · ←→ change${jump} · ${leave}`;
+	if (row.kind === 'text')
+		return `↑↓ move · Enter edit${jump} · ${leave}`;
+
+	const change = state.arrows ? '←→ change' : 'Enter/Space pick';
+
+	return `↑↓ move · ${change}${jump} · ${leave}`;
 }

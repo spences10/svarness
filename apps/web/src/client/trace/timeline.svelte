@@ -78,7 +78,9 @@
 				{/if}
 				{#if note}<span class="warning">{note}</span>{/if}
 				<span class="muted">
-					{run.requests} requests · {run.tools} tool calls
+					{run.requests} requests · {run.tools} direct tool calls
+					{#if run.nested_tools}
+						· {run.nested_tools} nested{/if}
 				</span>
 				<span class="muted">
 					{compact(run.input_tokens)} in · {compact(

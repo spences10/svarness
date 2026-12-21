@@ -3,7 +3,7 @@ import type { AgentInfo, ReplyEvent } from '@svarness/domain';
 import { config_dir_parts, expand_home } from '@svarness/rules';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import type { ExtensionsInfo } from '../../prompt/extensions.ts';
 import { role_path } from '../../role-file.ts';
 import { workspace_input } from '../../tools/workspace.ts';
@@ -30,32 +30,49 @@ export const svarness_skills = (home: string) =>
 const project_skills = (cwd: string) =>
 	resolve(cwd, '.agents', 'skills');
 
-function project_skill_dirs(cwd: string) {
+function project_folders(cwd: string) {
 	const dirs: string[] = [];
 
 	for (const dir of folder_chain(cwd)) {
-		dirs.push(project_skills(dir));
+		dirs.push(dir);
 
 		if (existsSync(join(dir, '.git'))) return dirs;
 	}
 
-	return [project_skills(cwd)];
+	return [resolve(cwd)];
 }
 
-export function load_agent_context(options: {
+export function load_agent_context({
+	worktree,
+	...options
+}: {
 	cwd: string;
+	worktree?: string;
 	home: string;
 	project: boolean;
 	extensions?: ExtensionsInfo;
 }): AgentContext {
 	const { cwd, home, project, extensions } = options;
 	const agent_dir = resolve(home, '.agents');
+	const files = instruction_files(agent_dir, cwd, home, project);
+	const dirs = project ? project_folders(cwd) : [];
+	const repo = dirs.at(-1);
+
+	const local = (path: string) =>
+		worktree && repo ? resolve(worktree, relative(repo, path)) : path;
+
+	// Keep the parent's instructions, but name project files in the checkout.
+	if (worktree)
+		for (const file of files)
+			if (dirs.includes(dirname(file.path)))
+				file.path = local(file.path);
 
 	return {
 		...options,
-		files: instruction_files(agent_dir, cwd, home, project),
+		cwd: worktree ?? cwd,
+		files,
 		...discover_skills({
-			project: project ? project_skill_dirs(cwd) : [],
+			project: dirs.map((dir) => project_skills(local(dir))),
 			svarness: svarness_skills(home),
 			user: join(agent_dir, 'skills'),
 			extension: extensions?.skill_dirs,
@@ -104,9 +121,10 @@ export function create_agent_source(
 	home = homedir(),
 	extensions?: () => ExtensionsInfo | undefined,
 ) {
-	const context = () => ({
+	const context = (worktree?: string) => ({
 		...load_agent_context({
 			cwd,
+			worktree,
 			home,
 			project: project(),
 			extensions: extensions?.(),

@@ -1,5 +1,5 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
-import type { ChangeRequest } from '@svarness/domain';
+import type { ReplyInput } from '@svarness/domain';
 import * as v from 'valibot';
 import { define_tool, path_field } from './definition.ts';
 import { tool_result } from './result.ts';
@@ -68,7 +68,7 @@ export const change_tools = [
 
 export async function run_change_call(
 	call: ToolCall,
-	on_change: (request: ChangeRequest) => Promise<string>,
+	on_change: NonNullable<ReplyInput['on_change']>,
 	on_tool?: (name: string) => void,
 ) {
 	const editing = call.name === 'edit_file';
@@ -89,9 +89,5 @@ export async function run_change_call(
 	on_tool?.(call.name);
 	const outcome = await on_change(parsed.output);
 
-	return tool_result(
-		call,
-		outcome,
-		!/^(Created|Updated) /.test(outcome),
-	);
+	return tool_result(call, outcome.text, outcome.is_error);
 }

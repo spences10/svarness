@@ -1,11 +1,15 @@
-import type { ChatModel, ViewRunner } from '@svarness/domain';
+import type {
+	ChatModel,
+	ToolOutcome,
+	ViewRunner,
+} from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { Conversation, transcript_text } from './index.ts';
 
 const lines_template = '<Text>{data.lines} lines</Text>';
 
 function building(template = lines_template, name = 'Lines') {
-	const results: string[] = [];
+	const results: ToolOutcome[] = [];
 
 	const model: ChatModel = {
 		async reply({ on_event, views }) {
@@ -45,8 +49,9 @@ test('create_view runs the script, stores the view and appends a marker', async 
 	expect(reply.views).toEqual([
 		{ name: 'Lines', template: lines_template, data: { lines: 3 } },
 	]);
-	expect(results[0]).toStartWith('Showing view "Lines"');
-	expect(results[0]).toContain('{"lines":3}');
+	expect(results[0].is_error).toBe(false);
+	expect(results[0].text).toStartWith('Showing view "Lines"');
+	expect(results[0].text).toContain('{"lines":3}');
 	expect(transcript_text(reply)).toBe(
 		'Here.\n\n_View "Lines" (template + data recorded)_\n\n After.',
 	);
@@ -74,10 +79,11 @@ test('a view that would be cut is still shown, and the model is told to make it 
 		const chat = new Conversation({ model, views });
 		await chat.send('go');
 		expect(chat.messages[1].views).toHaveLength(1);
-		expect(results[0]).toStartWith('Showing view "Lines"');
-		expect(results[0].includes('The view was cut')).toBe(cut);
+		expect(results[0].is_error).toBe(false);
+		expect(results[0].text).toStartWith('Showing view "Lines"');
+		expect(results[0].text.includes('The view was cut')).toBe(cut);
 
-		if (cut) expect(results[0]).toContain('smaller view');
+		if (cut) expect(results[0].text).toContain('smaller view');
 		chat.dispose();
 	}
 });
@@ -90,8 +96,9 @@ test('a rejected template returns the errors, runs nothing and stores nothing', 
 	expect(scripts).toEqual([]);
 	expect(chat.messages[1].views).toBeUndefined();
 	expect(chat.messages[1].text).toBe('Here. After.');
-	expect(results[0]).toStartWith('Template rejected');
-	expect(results[0]).toContain('Unknown name "globalThis"');
+	expect(results[0].is_error).toBe(true);
+	expect(results[0].text).toStartWith('Template rejected');
+	expect(results[0].text).toContain('Unknown name "globalThis"');
 	chat.dispose();
 });
 
@@ -120,7 +127,8 @@ test('bad names, failing scripts, non-JSON and oversized data store nothing', as
 		const { model, results } = building(lines_template, name);
 		const chat = new Conversation({ model, views });
 		await chat.send('go');
-		expect(results[0]).toMatch(error);
+		expect(results[0].is_error).toBe(true);
+		expect(results[0].text).toMatch(error);
 		expect(chat.messages[1].views).toBeUndefined();
 		chat.dispose();
 	}

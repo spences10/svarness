@@ -100,18 +100,20 @@ test.each([48, 120])(
 		keys.pressKey('F2');
 		await frame('Settings');
 		await keys.typeText('classifier');
-		await frame('› Classifier');
+		expect(await frame('› Classifier')).toContain('Enter choose');
 		keys.pressEnter();
 		await frame('› Off');
 		keys.pressArrow('down');
 		await frame('› Jev');
 		keys.pressEnter();
-		await frame('› Classifier');
+		const row = await frame('› Classifier');
+		expect(row).toContain('Enter/Space pick');
+		expect(row).not.toContain('←→ change');
 		expect(new Settings(store).classifier).toBe(
 			'typesafe/jev-latest',
 		);
 		expect(store.getSetting('model')).toBeUndefined();
-		keys.pressEnter();
+		keys.pressKey(' ');
 		await frame('› Off');
 		keys.pressEnter();
 		await frame('› Classifier');

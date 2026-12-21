@@ -59,10 +59,24 @@ within a run of a turn) and `turn_id`.
 `turn_ordinal` can be run again; the earlier run's events stay, since
 it happened. The log is not rewritten the way telemetry is.
 
+Like `/usage`, tool totals, error rates and summed tool time count
+completed direct calls. A `codemode` call counts once. Its nested
+calls and failures have a separate breakdown, even when the script
+handles a failure and succeeds. Both appear in failure lists and
+traces.
+
+The [log](../packages/observability/src/index.ts) saves `tool_scope`
+(`direct` or `nested`) on completion so pruning the start does not
+change the totals. The
+[migration](../packages/observability/src/migrations/006-tool-accounting.sql)
+uses the matching start's parent ID for older calls. Without a
+retained start, an older call counts as direct.
+
 Views:
 
-- `tool_spans`: finished tool calls with start, end and duration. A
-  `tool_start` with no `tool_end` for its `call_id` never finished.
+- `tool_spans`: finished tool calls with scope, start, end and
+  duration. A `tool_start` with no `tool_end` for its `call_id` never
+  finished.
 - `turn_spans`: one row per run of a turn, with counts of requests,
   tools and errors, tokens and cost, `check_outcome` (`failed` when
   the turn's check failed, `passed` when it passed, `none` when it did
@@ -141,9 +155,9 @@ Dashboard reports:
   tokens and cost. `q` searches session IDs, workspace paths, assigned
   names and model IDs. `workspace` filters to one workspace.
 - `#/observability/tools`: calls, errors, p50, p95, max and total time
-  per tool, and the 50 most recent failures with their error text,
-  session, turn and call ID. The IDs are what a link to the span will
-  use.
+  per tool for direct and nested calls, and the 50 most recent
+  failures with their error text, session, turn and call ID. The IDs
+  are what a link to the span will use.
 
 ### Live trace in the terminal
 
@@ -188,8 +202,9 @@ includes:
 - a Live trace link for the current session, Overview and Tools links
   for the same range, and traces for up to three sessions with recent
   failures when the dashboard is running;
-- calls, errors, p50, p95 and max for the five most-called tools. A
-  `+K more` line points to the full Tools page;
+- calls, errors, p50, p95 and max for up to five direct and five
+  nested tools, failing tools first. A `+K more` line points to the
+  full Tools page;
 - the five most recent failures, with the tool, age and an error
   excerpt. Each failure wraps across up to three lines, even for paths
   without spaces. The terminal opens the report at its heading; scroll

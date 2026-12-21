@@ -1,4 +1,3 @@
-import { cut_to } from '../format.ts';
 import type { CommandRun } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {
@@ -6,6 +5,7 @@ import {
 	command_label,
 	command_one_line,
 	opens_failed,
+	output_heading,
 	output_line_count,
 	output_summary,
 } from './format.ts';
@@ -57,8 +57,23 @@ test('a command is cut to one line with an ellipsis; a failed one opens', () => 
 		'git commit \\ -m "x"',
 	);
 
-	expect(cut_to('abcdef', 6)).toBe('abcdef');
-	expect(cut_to('abcdefg', 6)).toBe('abcde…');
+	const measure = (text: string) =>
+		text.replaceAll('👩‍💻', 'xx').length;
+
+	const command = run({ command: 'ab👩‍💻cd' });
+
+	const heading = (room: number) =>
+		output_heading(command, {
+			room,
+			measure,
+			open: false,
+			marker: '▸ ',
+			latest: true,
+		});
+
+	expect(heading(26)).toBe('Ran $ ab👩‍💻cd exit 0 · ^O');
+	expect(heading(25)).toBe('Ran $ ab👩‍💻… exit 0 · ^O');
+	expect(heading(24)).toBe('Ran $ ab… exit 0 · ^O');
 	expect(opens_failed(run({ exit_code: 1 }))).toBe(true);
 	expect(opens_failed(run({}))).toBe(false);
 });

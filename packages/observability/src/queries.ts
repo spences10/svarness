@@ -7,6 +7,7 @@ import type {
 	ObservabilityTool,
 	ObservabilityTotals,
 	SessionsFilter,
+	ToolScope,
 } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { session_key, type Where } from './rows.ts';
@@ -40,6 +41,7 @@ type Params = Record<string, string | number>;
 const tool_label = `CASE WHEN payload_json GLOB '{"label":*' THEN json_extract(payload_json, '$.label') END AS label`;
 
 type ToolRow = {
+	tool_scope: ToolScope;
 	name: string;
 	label: string | null;
 	duration_ms: number;
@@ -83,8 +85,10 @@ function tool_stats(rows: readonly ToolRow[]): ObservabilityTool[] {
 }
 
 const event_totals = `
-	coalesce(sum(type = 'tool_end'), 0) AS tool_calls,
-	coalesce(sum(type = 'tool_end' AND is_error = 1), 0) AS tool_errors,
+	count(*) FILTER (WHERE tool_scope = 'direct') AS tool_calls,
+	count(*) FILTER (WHERE tool_scope = 'direct' AND is_error = 1) AS tool_errors,
+	count(*) FILTER (WHERE tool_scope = 'nested') AS nested_tool_calls,
+	count(*) FILTER (WHERE tool_scope = 'nested' AND is_error = 1) AS nested_tool_errors,
 	coalesce(sum(input_tokens), 0) AS input_tokens,
 	coalesce(sum(output_tokens), 0) AS output_tokens,
 	coalesce(sum(cost_usd), 0) AS cost_usd`;
@@ -102,14 +106,23 @@ const session_columns = `
 function tools(db: Database, range: ObservabilityRange) {
 	const rows = db
 		.prepare<ToolRow, Params>(
-			`SELECT tool_name AS name, ${tool_label}, duration_ms, coalesce(is_error, 0) AS is_error
+			`SELECT tool_scope, tool_name AS name, ${tool_label}, duration_ms, coalesce(is_error, 0) AS is_error
 			FROM tool_spans WHERE ${in_range('ended_at')}`,
 		)
 		.all(bounds(range));
 
-	return tool_stats(rows).sort(
-		(a, b) => b.total_ms - a.total_ms || a.name.localeCompare(b.name),
+	const { direct = [], nested = [] } = Object.groupBy(
+		rows,
+		(row) => row.tool_scope,
 	);
+
+	const ranked = (calls: ToolRow[]) =>
+		tool_stats(calls).sort(
+			(a, b) =>
+				b.total_ms - a.total_ms || a.name.localeCompare(b.name),
+		);
+
+	return { tools: ranked(direct), nested_tools: ranked(nested) };
 }
 
 function failures(db: Database, range: ObservabilityRange) {
@@ -117,11 +130,7 @@ function failures(db: Database, range: ObservabilityRange) {
 		.prepare<ObservabilityFailure, Params>(
 			`SELECT ended_at AS ts, workspace, session_id, turn_id, call_id,
 				tool_name, ${tool_label}, coalesce(error_text, '') AS error_text, exit_code,
-				coalesce(
-					(SELECT s.id FROM events s WHERE s.turn_id = tool_spans.turn_id
-						AND s.call_id = tool_spans.call_id AND s.type = 'tool_start'),
-					id
-				) AS span_id
+				span_id, tool_scope
 			FROM tool_spans
 			WHERE is_error = 1 AND ${in_range('ended_at')}
 			ORDER BY ended_at DESC, id DESC LIMIT ${failure_count}`,
@@ -286,7 +295,7 @@ function overview(
 	return {
 		...report_summary(db, range, turns.total),
 		days: days(db, range, turns.by_day),
-		slowest_tools: tools(db, range).slice(0, slowest_count),
+		slowest_tools: tools(db, range).tools.slice(0, slowest_count),
 		recent_sessions: session_rows(
 			db,
 			range,
@@ -310,7 +319,7 @@ export function observability_queries(db: Database) {
 				.map((r) => r.workspace),
 		}),
 		tools: (range: ObservabilityRange) => ({
-			tools: tools(db, range),
+			...tools(db, range),
 			failures: failures(db, range),
 		}),
 		failures: (range: ObservabilityRange) => failures(db, range),

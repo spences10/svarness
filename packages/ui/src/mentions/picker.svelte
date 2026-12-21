@@ -11,8 +11,8 @@
 		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
-	import MentionResults from './results.svelte';
 	import { get_primitives } from '../primitives.ts';
+	import MentionResults from './results.svelte';
 
 	let {
 		mention,
@@ -36,7 +36,7 @@
 		onclose: () => void;
 	} = $props();
 
-	const { Box, Text, on_key } = get_primitives();
+	const { Box, Text, on_key, text_width } = get_primitives();
 
 	const directory = $derived(mention.directory);
 
@@ -107,7 +107,11 @@
 	border
 	rounded
 	title={' ' +
-		clip_line(title, Math.max(10, dimensions.width - 12)) +
+		clip_line(
+			title,
+			Math.max(10, dimensions.width - 12),
+			text_width,
+		) +
 		' '}
 	titleColor={theme.accent}
 	borderColor={theme.border}

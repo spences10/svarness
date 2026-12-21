@@ -145,6 +145,7 @@ export type RoomMessaging = {
 	request?(
 		id: string,
 		request: {
+			display?: MessageDisplay;
 			input(): string | undefined;
 			reply(text: string, parts?: ReplyParts): void;
 			receipt(outcome: MailOutcome): void;

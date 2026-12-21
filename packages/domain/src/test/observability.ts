@@ -1,7 +1,7 @@
-import { empty_request_usage } from '../usage.ts';
 import type { RequestRecord } from '../contracts.ts';
 import type { ObservabilityTotals } from '../observability-report.ts';
 import type { SessionTrace, TraceRun, TraceSpan } from '../trace.ts';
+import { empty_request_usage } from '../usage.ts';
 
 export const request_record = (
 	over: Partial<RequestRecord> = {},
@@ -19,6 +19,8 @@ export const empty_totals = (): ObservabilityTotals => ({
 	requests: 0,
 	tool_calls: 0,
 	tool_errors: 0,
+	nested_tool_calls: 0,
+	nested_tool_errors: 0,
 	error_rate: 0,
 });
 
@@ -28,6 +30,12 @@ export const trace_span = (
 ): TraceSpan => ({
 	id,
 	kind: 'tool',
+	tool_scope:
+		(extra.kind && extra.kind !== 'tool') || extra.ended_at === null
+			? undefined
+			: extra.parent_id === undefined
+				? 'direct'
+				: 'nested',
 	name: `tool${id}`,
 	started_at: 1000 + id * 100,
 	ended_at: 1000 + id * 100 + 50,
@@ -60,7 +68,8 @@ export const trace_run = (
 	),
 	spans,
 	requests: spans.filter((s) => s.kind === 'request').length,
-	tools: spans.filter((s) => s.kind === 'tool').length,
+	tools: spans.filter((s) => s.tool_scope === 'direct').length,
+	nested_tools: spans.filter((s) => s.tool_scope === 'nested').length,
 	failures: spans.filter((s) => s.failed).length,
 	reverted,
 	input_tokens: 0,

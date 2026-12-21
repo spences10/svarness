@@ -1,6 +1,7 @@
 import { request_totals } from '@svarness/core';
 import type {
 	SessionTrace,
+	ToolScope,
 	TracePrompt,
 	TraceRawEvent,
 	TraceRun,
@@ -26,13 +27,14 @@ type Row = EventSummary & {
 	turn_id: string;
 	turn_ordinal: number;
 	parent_id: number | null;
+	tool_scope: ToolScope | null;
 	context_window: number | null;
 	response_model: string | null;
 	revert_kind: TraceRun['reverted'];
 };
 
 const columns = `id, workspace, turn_id, turn_ordinal, ts, type, provider, model, call_id,
-	tool_name, is_error, error_text, exit_code, duration_ms, input_tokens,
+	tool_name, tool_scope, is_error, error_text, exit_code, duration_ms, input_tokens,
 	output_tokens, cache_read_tokens, cache_write_tokens, cost_usd,
 	CASE WHEN type = 'tool_start' AND json_valid(payload_json) THEN
 		CASE WHEN json_extract(payload_json, '$.parent_call_id') IS NOT NULL THEN (
@@ -82,6 +84,7 @@ function span_from_rows(
 			...no_request,
 			kind: 'tool',
 			name: row.tool_name ?? 'tool',
+			...(row.tool_scope && { tool_scope: row.tool_scope }),
 			...(first.parent_id && { parent_id: first.parent_id }),
 			child_sessions: children?.(row.call_id) ?? [],
 		};
@@ -166,7 +169,9 @@ function run_of(
 		...event_times(timed),
 		spans,
 		requests: rounds,
-		tools: spans.filter((s) => s.kind === 'tool').length,
+		tools: spans.filter((s) => s.tool_scope === 'direct').length,
+		nested_tools: spans.filter((s) => s.tool_scope === 'nested')
+			.length,
 		failures: spans.filter((s) => s.failed).length,
 		reverted:
 			rows.findLast((r) => r.type === 'revert')?.revert_kind ?? null,

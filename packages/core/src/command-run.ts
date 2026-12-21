@@ -1,3 +1,4 @@
+import { command_marker } from './markers.ts';
 import { error_text } from './tool-failure.ts';
 import {
 	max_output_chars,
@@ -10,9 +11,6 @@ import {
 } from '@svarness/domain';
 
 const flush_ms = 100;
-
-export const command_marker = (index: number) =>
-	`\n\n::command(index=${index})\n\n`;
 
 export function command_note(run: CommandRun) {
 	const command = run.tool ?? run.command;

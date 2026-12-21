@@ -34,7 +34,7 @@ export const tour_view = {
 };
 
 export const view: Step = async (ctx) => {
-	const { say, run, head, next, unavailable } = ctx;
+	const { say, run_tool, head, next, unavailable } = ctx;
 	const { views } = ctx.input;
 	await head();
 
@@ -43,7 +43,7 @@ export const view: Step = async (ctx) => {
 		'I write a script that runs in a sandbox over the workspace, and a template that lays out what it returns.\n\n',
 	);
 
-	const result = await run('create_view', () =>
+	const result = await run_tool('create_view', () =>
 		views.create(
 			tour_view.name,
 			tour_view.template,
@@ -53,9 +53,9 @@ export const view: Step = async (ctx) => {
 
 	await say(
 		[
-			result.startsWith('Showing view')
+			!result.is_error
 				? 'The script counted lines in every file; the template used `Box`, `Text`, `Chart` and `Progress`.'
-				: result,
+				: result.text,
 			'',
 			'Try: ask `make a view` again after an edit step and the numbers change. The script is read-only and the template cannot run code.',
 			'',

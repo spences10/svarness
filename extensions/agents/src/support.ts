@@ -1,4 +1,4 @@
-import type { ChildTool, Mail } from 'svarness';
+import type { ChildTool, Mail, MessageDisplay } from 'svarness';
 
 const coordinator = 'coordinator';
 const system = 'system';
@@ -7,6 +7,24 @@ function sender(mail: Mail) {
 	if (mail.from === coordinator) return 'the coordinator';
 	if (mail.from === system) return 'the system';
 	return `agent ${JSON.stringify(mail.from)}`;
+}
+
+export function team_display(mail: Mail): MessageDisplay {
+	const { from, kind, id, reply_to, text, changes } = mail;
+	const preview = from === coordinator || from === system;
+	const title = preview
+		? 'From ' + sender(mail)
+		: kind[0].toUpperCase() + kind.slice(1) + ' from agent ' + from;
+	const question = kind === 'question' ? ' · ' + id : '';
+	const reply = reply_to ? ' · in reply to ' + reply_to : '';
+	return {
+		sender: from,
+		body: text,
+		heading: title + question + reply,
+		preview,
+		expanded: kind === 'question' || kind === 'message',
+		changes,
+	};
 }
 
 function delivered_text(mail: Mail) {

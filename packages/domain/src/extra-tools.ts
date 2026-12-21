@@ -10,6 +10,10 @@ export type ExtensionToolResult = {
 	images?: readonly { data: string; mime: string }[];
 };
 
+export type ToolOutcome = Required<
+	Pick<ExtensionToolResult, 'text' | 'is_error'>
+>;
+
 export type ExtensionTool = {
 	name: string;
 	label?: string;

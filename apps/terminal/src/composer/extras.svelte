@@ -3,6 +3,7 @@
 		chip_line,
 		type Attachment,
 	} from '@svarness/app/composer/attachments';
+	import { string_width } from '@svarness/app/string-width';
 	import type { Conversation } from '@svarness/core';
 	import {
 		clip_line,
@@ -44,6 +45,7 @@
 		content={clip_line(
 			`To · ${address.kind} · ${address.name} · ${address.detail}`,
 			dimensions.width - 6,
+			string_width,
 		)}
 	/>
 {/if}

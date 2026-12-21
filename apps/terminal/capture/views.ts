@@ -40,7 +40,7 @@ const rows = Object.entries(next).map(([label, value]) => ({label, value, before
 return {before: total(prev), after: total(next), rows};`,
 	);
 
-	assert.match(result, /^Showing view/);
+	assert.ok(!result.is_error, result.text);
 	await frame_with(ui, '28s → 88s');
 	await hold(58);
 	await stream('*Checkout* accounts for all 60 extra seconds. ');
@@ -78,7 +78,7 @@ export async function suite_breakdown({
 	return { prev: next.map(({label, before}) => ({label, value: before})), next };`,
 	);
 
-	assert.match(result, /^Showing view/);
+	assert.ok(!result.is_error, result.text);
 	await frame_with(ui, 'Payment retry');
 	await hold(54);
 }
@@ -97,7 +97,7 @@ async function draw(
 		'return ' + JSON.stringify(data),
 	);
 
-	assert.match(result, /^Showing view/);
+	assert.ok(!result.is_error, result.text);
 	await frame_with(ui, name);
 }
 

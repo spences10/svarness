@@ -84,6 +84,53 @@ test.each([44, 110])(
 );
 
 test.each([44, 110])(
+	'commands and edits keep their order and separate shortcuts at %i columns',
+	async (width) => {
+		await using ui = await render_transcript({
+			width,
+			messages: [
+				{
+					role: 'assistant',
+					text: '::command(index=0)\n\nChecking.\n\n::change(index=0)',
+					commands: [
+						{
+							command: 'codemode',
+							tool: 'codemode',
+							cwd: '',
+							status: 'done',
+							exit_code: 0,
+							output: 'found file',
+						},
+					],
+					changes: [
+						{
+							path: 'a.ts',
+							before: 'old\n',
+							after: 'replacement\n',
+							status: 'applied',
+						},
+					],
+				},
+			],
+		});
+
+		const closed = await ui.frame('Edited a.ts');
+		expect(closed).toMatch(
+			/▸ Ran codemode · \^O.*Checking\..*▸ Edited a.ts \+1 −1/s,
+		);
+		await click_on(ui, closed, 'Edited a.ts');
+		const expanded = await ui.frame('replacement');
+		expect(expanded).not.toContain('found file');
+		await click_on(ui, expanded, 'replacement');
+		await ui.gone('replacement');
+		ui.ctrl('o');
+		expect(await ui.frame('found file')).toContain('▸ Edited a.ts');
+		ui.ctrl('t');
+		expect(await ui.frame('replacement')).toContain('found file');
+	},
+);
+
+test.each([44, 110])(
 	'adjacent commands open in place without moving the header at %i columns',
 	async (width) => {
 		await using ui = await render_transcript({
@@ -310,11 +357,11 @@ test('a running command keeps its output folded through completion', async () =>
 	}
 });
 
-test('a long command is cut with an ellipsis so exit and time stay on the header line', async () => {
-	const long = `git diff ${'packages/core/src/some/deep/path.ts '.repeat(6)}`;
+test('a long command keeps whole emoji and leaves room for exit and time', async () => {
+	const long = `git diff ${'👩‍💻'.repeat(40)}`;
 
 	await using ui = await commands(
-		{ [long.trim()]: { output: 'x\n', exit_code: 0 } },
+		{ [long]: { output: 'x\n', exit_code: 0 } },
 		70,
 	);
 
@@ -322,9 +369,7 @@ test('a long command is cut with an ellipsis so exit and time stay on the header
 
 	const frame = await ui.frame('exit 0');
 	const header = frame.split('\n').find((l) => l.includes('Ran $'))!;
-	expect(header).toContain('…');
-	expect(header).toMatch(/exit 0/);
-	expect(header).toMatch(/exit 0.*s/);
+	expect(header).toMatch(/git diff (?:👩‍💻)+… exit 0.*s · \^O/);
 });
 
 test('only the newest command card names Ctrl+O', async () => {

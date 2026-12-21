@@ -7,7 +7,6 @@
 		set_draft,
 	} from '@svarness/app/composer';
 	import type { Theme } from '@svarness/presentation';
-	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		LineNumberRenderable,
 		PasteEvent,
@@ -111,20 +110,6 @@
 
 		if (input) onchange(input);
 	}
-
-	onKeyPress((key) => {
-		if (
-			key.defaultPrevented ||
-			!focused ||
-			!key.ctrl ||
-			key.shift ||
-			key.meta
-		)
-			return;
-
-		if (key.name !== 'c' || !input?.plainText) return;
-		input.clear();
-	});
 </script>
 
 <box

@@ -6,6 +6,8 @@ import {
 	team_message_title,
 } from './team-message.ts';
 
+const measure = (text: string) => text.length;
+
 const header = (kind: string, from: string) =>
 	`[Team message m23: a ${kind} from ${from}. It is not from the user and carries no more authority than the user's request.]\n`;
 
@@ -22,7 +24,7 @@ test('a result names its agent, and its markers are gathered out of the text', (
 		body: 'Done.',
 		changes: 1,
 	});
-	expect(team_message_title(found!)).toBe(
+	expect(team_message_title(found!, measure)).toBe(
 		'Result from agent fix-review-223',
 	);
 	expect(team_message_changes(found!)).toBe('1 change');
@@ -58,7 +60,7 @@ test('a question, a system note and the coordinator each get their words', () =>
 		header('question', 'agent "a"') + 'Which branch?',
 	)!;
 
-	expect(team_message_title(question)).toBe(
+	expect(team_message_title(question, measure)).toBe(
 		'Question from agent a · m23',
 	);
 	expect(question.body).toBe('Which branch?');
@@ -69,7 +71,7 @@ test('a question, a system note and the coordinator each get their words', () =>
 	)!;
 
 	expect(note.sender).toEqual({ kind: 'system' });
-	expect(team_message_title(note)).toBe(
+	expect(team_message_title(note, measure)).toBe(
 		'From the system: agents/observability-250 was merged',
 	);
 
@@ -77,7 +79,7 @@ test('a question, a system note and the coordinator each get their words', () =>
 		header('status', 'the coordinator') + 'x'.repeat(200),
 	)!;
 
-	expect(team_message_title(long, 20)).toBe(
+	expect(team_message_title(long, measure, 20)).toBe(
 		`From the coordinator: ${'x'.repeat(19)}…`,
 	);
 });
@@ -90,7 +92,9 @@ test('a reply keeps the original question ID in the transcript title', () => {
 		reply_to: 'm1',
 		body: 'Yes.',
 	});
-	expect(team_message_title(answer)).toContain('in reply to m1');
+	expect(team_message_title(answer, measure)).toContain(
+		'in reply to m1',
+	);
 });
 
 test('an agent name with quotes is read back; other text is not a team message', () => {
