@@ -62,9 +62,9 @@ Type `/` in the input box to browse [commands](commands.md).
 
 If svarness asks whether to trust the project, the decision covers
 project [MCP servers](mcp.md) and
-[custom extensions](custom-extensions.md). Choose `Do not trust` if
-you haven't reviewed them. Use `/trust` to change the
-[decision](trust.md) later.
+[project extensions](installing-extensions.md#load-an-extension-automatically).
+Choose `Do not trust` if you haven't reviewed them. Use `/trust` to
+change the [decision](trust.md) later.
 
 F2 → [Trust and permissions](settings.md#trust-and-permissions) sets
 project trust and which variables to hide from shell commands. Live
@@ -116,9 +116,9 @@ back work already done.
 
 ## Add an optional extension
 
-[Official extensions](custom-extensions.md#official-extensions) are
-separate packages. Install them in a live session, not the offline
-tour. For example, to dictate into the composer, ask in chat:
+[Official extensions](official-extensions.md) are separate packages.
+Install them in a live session, not the offline tour. For example, to
+dictate into the composer, ask in chat:
 
 > Install Talk for this project only so I can dictate messages.
 

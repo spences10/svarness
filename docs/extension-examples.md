@@ -15,10 +15,10 @@ svarness -e ./confirm-edits.ts
 ```
 
 Run `/extensions` to check it loaded. To keep it,
-[install the file for one project or every project](custom-extensions.md#load-an-extension-automatically)
+[install the file for one project or every project](installing-extensions.md#load-an-extension-automatically)
 and run `/reload`. None of these rules is on by default.
 
-[Tool hooks](custom-extensions.md#handle-tools-and-results) see model
+[Tool hooks](extension-api.md#handle-tools-and-results) see model
 calls, including file and shell calls from codemode. They do not
 intercept `!` or `!!` commands you type. Rules for one tool do not
 restrict what another tool, agent or program can do. For isolation,

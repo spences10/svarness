@@ -18,7 +18,11 @@
 	import { package_manager } from '#lib/package-manager.svelte.ts';
 	import { site } from '#lib/site.ts';
 	import { doc_data } from '#lib/structured-data.ts';
-	import { beforeNavigate } from '$app/navigation';
+	import {
+		afterNavigate,
+		beforeNavigate,
+		goto,
+	} from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { mount, unmount } from 'svelte';
@@ -46,6 +50,18 @@
 	let open = $state<'docs' | 'outline' | null>(null);
 
 	beforeNavigate(() => (open = null));
+
+	afterNavigate(follow_moved_section);
+
+	function follow_moved_section() {
+		const target = data.moved?.get(location.hash.slice(1));
+
+		if (!target) return;
+		const url = new URL(target, location.origin);
+
+		url.search = location.search;
+		void goto(url, { replaceState: true });
+	}
 
 	function fold_sources(article: HTMLElement) {
 		if (page.url.searchParams.has(find_parameter)) return;
@@ -123,6 +139,8 @@
 		);
 	}
 </script>
+
+<svelte:window onhashchange={follow_moved_section} />
 
 <Seo
 	title={data.doc.title}

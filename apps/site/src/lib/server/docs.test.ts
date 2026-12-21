@@ -12,7 +12,10 @@ import {
 	docs,
 	published_slugs,
 } from './docs.ts';
-import { official_extensions } from './extensions.ts';
+import {
+	moved_extension_sections,
+	official_extensions,
+} from './extensions.ts';
 
 async function rendered(slug: string) {
 	const document = await load_doc(slug);
@@ -47,6 +50,35 @@ describe('docs', () => {
 
 		for (const { name, href } of official_extensions())
 			expect(guides, name).toContain(href.split('#')[0]);
+	});
+
+	it('keeps multi-package install requests and the next command together', () => {
+		const collaboration = official_extensions().find(
+			({ name }) => name === 'Collaboration',
+		);
+
+		expect(collaboration).toMatchObject({
+			href: '/docs/agents#rooms',
+			packages: ['@svarness/collaboration', '@svarness/agents'],
+			prompt: expect.stringContaining('Install Collaboration'),
+			next: expect.stringContaining('/room invite'),
+		});
+	});
+
+	it.each([
+		['official-extensions', 'official-extensions'],
+		[
+			'install-an-npm-extension',
+			'installing-extensions#install-an-npm-extension',
+		],
+		['write-a-custom-extension', 'custom-extensions#add-a-command'],
+		['store-a-secret', 'extension-api#store-a-secret'],
+		['forms', 'extension-ui#forms'],
+		['child-conversations', 'extension-sessions#child-conversations'],
+	])('keeps old extension links to #%s working', (id, target) => {
+		expect(moved_extension_sections().get(id)).toBe(
+			'/docs/' + target,
+		);
 	});
 
 	it('leave out pages without a description, as the docs tool does', () => {

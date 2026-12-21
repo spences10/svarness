@@ -16,8 +16,8 @@ While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
 `/fork`, `/reload`, `/undo`, `/rewind`, `/compact`, `/login`,
 `/logout` and `/skill:name`.
-[Custom commands](custom-extensions.md#add-a-command-and-an-f2-setting)
-can also wait by setting `changes: true`. The picker marks waiting
+[Custom commands](extension-ui.md#add-a-command-and-an-f2-setting) can
+also wait by setting `changes: true`. The picker marks waiting
 commands "after the reply". The rest run at once.
 
 | Command          | Does                                                                                        | Page               |
@@ -44,7 +44,7 @@ commands "after the reply". The rest run at once.
 | `/skill:name`    | Send the named skill with an optional request; Tab completes the name                       | skills             |
 | `/context`       | Show what fills the context, and its AGENTS.md files                                        | skills             |
 | `/trust`         | Decide whether this folder may load extensions                                              | trust              |
-| `/extensions`    | Show current and pending switches, loaded files and errors                                  | custom-extensions  |
+| `/extensions`    | Show current and pending switches, loaded files and errors                                  | settings           |
 | `/watch`         | Pin a live widget; Tab lists the sources                                                    | widgets            |
 | `/widgets`       | List live widgets                                                                           | widgets            |
 | `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                                          | widgets            |

@@ -7,9 +7,11 @@ description:
 
 # Talk
 
-Install the Talk extension separately. Run `/talk setup` to choose
-where your recording goes. To disable both `/talk` and its shortcut,
-use [F2 → Extensions](settings.md#extensions) and run `/reload`. The
+[Install Talk](official-extensions.md#talk-voice-input-and-dictation)
+to dictate messages instead of typing or send a voice note. Run
+`/talk setup` to choose where your recording goes. To disable both
+`/talk` and its shortcut, use
+[F2 → Extensions](settings.md#extensions) and run `/reload`. The
 offline demo does not load Talk.
 
 - _Deepgram_ and _OpenAI-compatible_ transcribe speech into an
@@ -54,9 +56,9 @@ select _Native audio_ in `/talk setup`. Talk uses the chat provider's
 sign-in. If the chat is busy or the model does not support audio, Talk
 does not record or fall back to dictation.
 
-The [native audio API](custom-extensions.md#send-native-audio) accepts
-up to 5 MiB per recording (about 2 minutes 44 seconds). Only the
-current turn receives the WAV. History shows `[Voice note]`.
+The [native audio API](extension-ui.md#send-native-audio) accepts up
+to 5 MiB per recording (about 2 minutes 44 seconds). Only the current
+turn receives the WAV. History shows `[Voice note]`.
 
 ## Dictation providers
 
@@ -76,7 +78,7 @@ machine.
 ## Keys
 
 Keys typed in `/talk setup` are masked and stored in the host's
-[extension secrets](custom-extensions.md#store-a-secret), in
+[extension secrets](extension-api.md#store-a-secret), in
 `extension-secrets.json` beside `auth.json`
 (`$XDG_CONFIG_HOME/svarness`, default `~/.config`), with the same
 rules: directory 0700, file 0600, not a symlink, owned by you. A

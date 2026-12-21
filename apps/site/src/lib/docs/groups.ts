@@ -51,6 +51,10 @@ export const doc_groups: readonly DocGroup<string>[] = [
 			'Add voice input, agents or language tools. Install only the packages you want.',
 		action: { label: 'Browse and install', href: '/extensions' },
 		topics: [
+			{
+				title: 'Choose and install',
+				docs: ['official-extensions', 'installing-extensions'],
+			},
 			{ title: 'Talk to the model', docs: ['talk', 'ask-user'] },
 			{ title: 'Connect tools', docs: ['mcp', 'lsp'] },
 			{
@@ -79,6 +83,10 @@ export const doc_groups: readonly DocGroup<string>[] = [
 			{
 				title: 'Custom extensions',
 				docs: ['custom-extensions', 'extension-examples'],
+			},
+			{
+				title: 'API reference',
+				docs: ['extension-api', 'extension-ui', 'extension-sessions'],
 			},
 		],
 	},

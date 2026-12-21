@@ -80,8 +80,8 @@ changed file that has a server shows nothing.
 
 ## Code
 
-- The extension uses the [public API](custom-extensions.md) to
-  register tools, report changed files and stop servers on unload.
+- The extension uses the [public API](extension-api.md) to register
+  tools, report changed files and stop servers on unload.
 - The turn-end hook:
   [packages/core/src/turn/checks.ts](../packages/core/src/turn/checks.ts).
 - Transcript display:

@@ -58,7 +58,7 @@ unset.
 | Classifier  | Off, provider/model                              | Off          | Shared across sessions and projects                                                    |
 
 Choose a classifier from a [connected provider](providers.md) to let
-extensions [ask questions](custom-extensions.md#classify-data) about
+extensions [ask questions](extension-sessions.md#classify-data) about
 data they supply. These requests can cost money. Choosing _Off_ stops
 new requests without changing the chat model.
 
@@ -151,9 +151,9 @@ question or another question waits for you, and `○` when idle
 The terminal sets it with OSC 0
 ([apps/terminal/src/tab-title.svelte.ts](../apps/terminal/src/tab-title.svelte.ts))
 and clears it on exit or when turned off. An
-[interactive view](custom-extensions.md#interactive-views) can
-temporarily replace the session name in the tab. Keeping a view open
-does not spin the glyph while the model is idle.
+[interactive view](extension-ui.md#interactive-views) can temporarily
+replace the session name in the tab. Keeping a view open does not spin
+the glyph while the model is idle.
 
 Sign-in and credentials: see providers; sandbox keys: see sandboxes.
 Built-in themes are defined in
@@ -181,14 +181,14 @@ terminal emulator controls its own font and ligatures.
 ### Extensions
 
 F2 → Extensions groups each extension's switch with its settings.
-Enter opens a
-[settings group](custom-extensions.md#live-settings-groups), Esc goes
-back. For sandbox choices and image probe results, see
+Enter opens a [settings group](extension-ui.md#live-settings-groups),
+Esc goes back. For sandbox choices and image probe results, see
 [Sandboxes](sandboxes.md#settings).
 
 In a live session, F2 → Extensions lists
-[extension files](custom-extensions.md#turn-extensions-on-or-off) and
-[installed package entries](custom-extensions.md#install-an-npm-extension).
+[extension files](installing-extensions.md#turn-extensions-on-or-off)
+and
+[installed package entries](installing-extensions.md#install-an-npm-extension).
 All default to On. Left / Right changes a switch. A `*` means the
 change is saved but pending: run `/reload` or restart. Off skips
 startup, including the extension's commands and tools. `/extensions`
@@ -202,6 +202,6 @@ Source:
 ### Personal themes
 
 Ask the harness to make a
-[theme extension](custom-extensions.md#register-a-theme), then run
+[theme extension](extension-ui.md#register-a-theme), then run
 `/reload` in the terminal and choose its name in `/theme`. If the
 saved theme is unavailable, the terminal displays `Midnight`.

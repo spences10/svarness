@@ -23,7 +23,7 @@ To reuse a team across tasks or test whether a reviewer helps, see
 
 Agents can message each other directly without a room. To follow a
 group discussion,
-[install Collaboration and Agents](custom-extensions.md#install-an-npm-extension)
+[install Collaboration and Agents](installing-extensions.md#install-an-npm-extension)
 and run `/reload`. In live sessions using the same SQLite database,
 each member sees the shared room in `/room`. Opening the room selects
 it only in your session. The composer border shows the active room.
@@ -201,7 +201,7 @@ with the session database.
 > check to a worker named reviewer, then report its own conclusions.
 
 Each lead can start
-[child conversations](custom-extensions.md#child-conversations) with
+[child conversations](extension-sessions.md#child-conversations) with
 `agent_spawn` and use `agent_send`, `agent_wait` and `agent_stop` for
 its own workers. Workers inherit their immediate parent's model,
 thinking level and available tools unless narrowed or overridden.
@@ -381,7 +381,7 @@ without switching sessions.
 
 Click a row or use `/agents <name>` to open an agent directly. Tab
 completes names using the
-[registered command](custom-extensions.md#add-a-command-and-an-f2-setting).
+[registered command](extension-ui.md#add-a-command-and-an-f2-setting).
 
 ### An agent's view
 

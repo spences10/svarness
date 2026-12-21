@@ -213,8 +213,7 @@ const docs = join(dist, 'docs');
 await mkdir(docs, { recursive: true });
 
 for (const file of await readdir(docs_source)) {
-	if (!file.endsWith('.md') || file === 'extension-examples.md')
-		continue;
+	if (!file.endsWith('.md')) continue;
 	const source = join(docs_source, file);
 
 	if (parse_doc(await readFile(source, 'utf8')).description)

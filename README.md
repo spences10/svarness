@@ -141,10 +141,12 @@ default. Ask for “this project only” to limit the installation.
 
 ### Extending svarness
 
-- [Write or install an extension](docs/custom-extensions.md) for
-  commands, tools, prompts, composer keys, audio, settings, themes or
-  sandbox providers. Manage installed extensions in
-  [F2 → Extensions](docs/settings.md#extensions).
+- [Browse official extensions](docs/official-extensions.md) or
+  [install and manage extensions](docs/installing-extensions.md) for
+  one project or every project.
+- [Write your first extension](docs/custom-extensions.md). Use the
+  [extension API](docs/extension-api.md) for commands, tools, prompts,
+  composer keys, audio, settings, themes or sandbox providers.
 - Connect [MCP servers](docs/mcp.md) and give the model access to
   [language-server diagnostics, definitions and references](docs/lsp.md).
 - [Project trust](docs/trust.md) controls whether a project can add
@@ -192,7 +194,8 @@ Local tools read and write files as you.
 [Shell commands](docs/shell.md) inherit your environment, including
 credentials. To avoid printing values, use `pnpx nopeek list` for key
 names or `pnpx nopeek run` to pass selected keys to a command. Check
-what the command prints. [Extensions](docs/custom-extensions.md) can
+what the command prints.
+[Extension hooks](docs/extension-api.md#handle-tools-and-results) can
 block calls or redact results before the model sees them. Log
 redaction alone does not change what the model receives.
 

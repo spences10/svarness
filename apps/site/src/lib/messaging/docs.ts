@@ -34,14 +34,14 @@ export const docs_copy = {
 		[
 			'Will it ask before changing files?',
 			'File edits apply immediately and shell commands can run without a prompt. Open a changed file to inspect its diff. An extension can intercept a tool call before it runs.',
-			'Writing extensions',
-			'custom-extensions',
+			'Ask before a shell command',
+			'custom-extensions#ask-before-a-shell-command',
 		],
 		[
 			'Can I add a command without changing my project?',
 			'Yes. Ask the agent to build a personal extension and save it in your svarness config. Review the code, run /reload, then check /extensions to see whether it loaded.',
-			'Custom extensions',
-			'custom-extensions',
+			'Add a command',
+			'custom-extensions#add-a-command',
 		],
 		[
 			'How can I investigate a failed tool call?',
