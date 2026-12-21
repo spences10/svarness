@@ -1,4 +1,5 @@
 import type { Context } from '@earendil-works/pi-ai';
+import { user_folders } from '@svarness/app/extensions/files';
 import { Conversation } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';
 import { bind_model, create_agent_source } from '@svarness/model';
@@ -8,16 +9,13 @@ import {
 	tool_call,
 } from '@svarness/model/testing';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeEach, expect, test } from 'vite-plus/test';
 import {
 	user_extension_workspace,
 	write_fixture as write,
 } from '../../test/extensions.ts';
-import { join } from 'node:path';
-import { beforeEach, expect, test } from 'vite-plus/test';
-import {
-	load_user_extensions,
-	user_extensions_folder,
-} from './index.ts';
+import { load_user_extensions } from './index.ts';
 
 let home: string;
 let cwd: string;
@@ -37,10 +35,7 @@ export default function (svarness) {
 `;
 
 function install_guard() {
-	const file = join(
-		user_extensions_folder(auth_path),
-		'no-secrets.ts',
-	);
+	const file = join(user_folders(auth_path).path, 'no-secrets.ts');
 
 	write(file, guard);
 
@@ -132,7 +127,7 @@ test('amending a rule reports the changed file and the new rule applies after re
 
 	const prompt = done.requests[0].systemPrompt ?? '';
 
-	expect(prompt).toContain(user_extensions_folder(auth_path));
+	expect(prompt).toContain(user_folders(auth_path).path);
 	expect(prompt).toContain(`no-secrets (${file})`);
 	expect(prompt).toContain('do not edit it to get past the block');
 

@@ -55,6 +55,26 @@ test('the section gives resolved folders, each extension by name and file, and t
 	expect(text.length).toBeLessThan(1200);
 });
 
+test('package names identify loaded and failed entries with generic filenames', () => {
+	const text = extensions_text(
+		{
+			folders: [],
+			loaded: ['/a/dist/index.js'],
+			failed: [{ file: '/b/dist/index.js', error: 'boom' }],
+			names: {
+				'/a/dist/index.js': 'search',
+				'/b/dist/index.js': 'reports',
+			},
+		},
+		{ docs: true },
+	);
+
+	expect(text).toContain('search (/a/dist/index.js)');
+	expect(text).toContain(
+		'reports (/b/dist/index.js) failed to load: boom',
+	);
+});
+
 test('there is no section without extensions info, or when the model cannot change files', () => {
 	expect(extensions_text(undefined, { docs: true })).toBe('');
 

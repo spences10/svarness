@@ -277,7 +277,7 @@ function start_app(built: Built) {
 			stores.history.prompts(workspace, services.current_session()),
 	} satisfies AppProps;
 
-	services.peer_notice = () => slots.user.found.notice;
+	services.extension_notices = () => slots.user.found.notices;
 
 	return {
 		props,

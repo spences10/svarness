@@ -34,9 +34,9 @@ uses `session_send` with the sender's ID. A normal assistant reply
 stays in its own session.
 
 While messages are queued, click the unread peer count to view them as
-[plain text](../packages/ui/src/peer-notice.svelte). This does not
-consume them. Reading `session_inbox` takes pending messages out of
-the queue so they are not delivered twice. Messages already in the
+[plain text](../packages/ui/src/extension-notice.svelte). This does
+not consume them. Reading `session_inbox` takes pending messages out
+of the queue so they are not delivered twice. Messages already in the
 conversation no longer appear in the inbox.
 
 In the transcript, click _Message from_ followed by the sender’s name

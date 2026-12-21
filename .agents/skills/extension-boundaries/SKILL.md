@@ -28,8 +28,8 @@ description: Use when adding, changing or locally linking an extension, changing
 
 1. In `extensions/<folder>`, run `npm run build` after edits. For
    continuous builds with `vp pack`, use `npm run build -- --watch`.
-   The [loader](../../../apps/terminal/src/extensions/user/load.ts)
-   reads the built entries listed in `package.json` under
+   The [loader](../../../packages/app/src/extensions/files.ts) reads
+   the built entries listed in `package.json` under
    `svarness.extensions`.
 2. For a new local link, use the folder name, not the npm name. From
    the persistent checkout root, with `folder` set and the destination

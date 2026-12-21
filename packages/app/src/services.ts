@@ -33,6 +33,8 @@ import type {
 	UsageScope,
 } from '@svarness/domain';
 
+export type ExtensionNotice = { id: string; text: string };
+
 export type AppServices = {
 	workspace: string;
 	list_sessions(query?: string): readonly SessionSummary[];
@@ -41,7 +43,7 @@ export type AppServices = {
 	session_name?(): string;
 	save_error?(): string | undefined;
 	flush_session?(): void;
-	peer_notice?(): string;
+	extension_notices?(): readonly ExtensionNotice[];
 	record_delivery?: ObservabilityStore['record_delivery'];
 	session_title(): { title: string; source: TitleSource } | undefined;
 	rename_session(title: string): string;

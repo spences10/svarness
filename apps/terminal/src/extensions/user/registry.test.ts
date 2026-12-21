@@ -1,17 +1,17 @@
+import { UserExtensions } from '@svarness/app/extensions/registry';
+import { Questions } from '@svarness/app/questions';
 import { open_test_session } from '@svarness/app/test/session';
 import { ProjectTrust } from '@svarness/app/trust';
-import { Questions } from '@svarness/app/questions';
 import type { ExtraTool } from '@svarness/domain';
 import type {
-	HarnessApi,
 	ExtensionKeyEvent,
 	ExtensionStorage,
+	HarnessApi,
 } from '@svarness/domain/harness-api';
 import { flushSync } from 'svelte';
 import { toStore } from 'svelte/store';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { UserSlot } from './index.ts';
-import { UserExtensions } from './registry.ts';
 
 const offered = (name: string): ExtraTool => ({
 	name,
@@ -361,12 +361,10 @@ test('late session listeners see only the active session and failures do not int
 test('tool UI is scoped to a published extension and requires a live signal', async () => {
 	const slot = new UserSlot({ cwd: '.', auth_path: 'auth.json' });
 
-	const registry = new UserExtensions(
-		'/workspace',
-		undefined,
-		undefined,
-		'/config',
-	);
+	const registry = new UserExtensions({
+		cwd: '/workspace',
+		config_dir: '/config',
+	});
 
 	const { signal } = new AbortController();
 	const ui = slot.context(signal, 'owner').ui;
@@ -414,7 +412,7 @@ function trust_registry() {
 	};
 
 	return {
-		registry: new UserExtensions('/code', undefined, trust),
+		registry: new UserExtensions({ cwd: '/code', trust }),
 		questions,
 		decide,
 	};

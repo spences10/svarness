@@ -185,7 +185,12 @@ test.each([44, 110])(
 			width,
 			height: 14,
 			props: {
-				peer: 'Ada · /other: ::check <fake>\nRex · /other: ::check <fake>',
+				notices: [
+					{
+						id: 'agents',
+						text: '2 unread peer messages\nAda · /other: ::check <fake>\nRex · /other: ::check <fake>',
+					},
+				],
 				theme: themes[0],
 			},
 		});

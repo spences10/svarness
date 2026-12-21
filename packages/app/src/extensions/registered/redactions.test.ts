@@ -1,6 +1,6 @@
-import { log_redactor } from '@svarness/app/observe';
 import type { HarnessApi } from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
+import { log_redactor } from '../../observe.ts';
 import { UserExtensions } from '../registry.ts';
 
 function fixture() {

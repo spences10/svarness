@@ -24,7 +24,7 @@
 		answer: (id?: string) => void;
 	} & PanelProps = $props();
 
-	const { Text, on_key, text_width } = get_primitives();
+	const { Box, Text, on_key, text_width } = get_primitives();
 	const dimensions = use_dimensions();
 
 	const schema = v.array(
@@ -50,7 +50,12 @@
 
 	const current = $derived(rows[index]);
 	const action = $derived(spec.selectable ? 'choose' : 'expand');
-	const count = $derived(Math.max(1, dimensions.height - 7));
+	let header_height = $state(0);
+
+	const count = $derived(
+		Math.max(1, dimensions.height - 7 - header_height),
+	);
+
 	const start = $derived(picker_start(index, count));
 
 	onMount(() => {
@@ -144,9 +149,33 @@
 	}}
 	footer={expanded
 		? '↑↓ scroll · Esc back'
-		: `↑↓ move · Enter ${action} · Esc close`}
+		: (spec.footer ?? `↑↓ move · Enter ${action} · Esc close`)}
 >
 	{#snippet children(width)}
+		{#if spec.text || spec.detail || spec.error}
+			<Box
+				flexShrink={0}
+				on_height={(height) => (header_height = height)}
+			>
+				{#if spec.text}<Text
+						pre
+						wrap
+						fg={theme.text}
+						content={spec.text}
+					/>{/if}
+				{#if spec.detail}<Text
+						pre
+						wrap
+						fg={theme.muted}
+						content={spec.detail}
+					/>{/if}
+				{#if spec.error}<Text
+						wrap
+						fg={theme.danger}
+						content={spec.error}
+					/>{/if}
+			</Box>
+		{/if}
 		{#if error}
 			<Text fg={theme.danger} wrap content={error} />
 		{:else if expanded && current}
