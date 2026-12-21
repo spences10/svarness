@@ -154,6 +154,10 @@ export function open_context(db: Database) {
 		WHERE s.id = ?1 AND s.workspace = ?2 AND s.session_id = ?3
 			AND c.ordinal BETWEEN ?4 AND ?5 ORDER BY c.ordinal`);
 
+	const delete_session = db.prepare(
+		'DELETE FROM context_sources WHERE workspace = ? AND session_id = ?',
+	);
+
 	const delete_old = db.prepare(
 		'DELETE FROM context_sources WHERE workspace = ? AND created_at < ?',
 	);
@@ -211,6 +215,8 @@ export function open_context(db: Database) {
 					fetch.all(id, workspace, session_id, from, to),
 			};
 		},
+		remove_session: (workspace: string, session_id: string) =>
+			delete_session.run(workspace, session_id).changes,
 		purge: (workspace: string, older_than_ms: number): number =>
 			delete_old.run(workspace, Date.now() - older_than_ms).changes,
 	};

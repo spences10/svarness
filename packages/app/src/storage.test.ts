@@ -138,7 +138,16 @@ test.each([0, -1, Number.NaN])(
 );
 
 test('only sessions past the limit go with their turns, messages and telemetry', () => {
-	const { db, prune } = setup({ old: 91, fresh: 90 });
+	const { db, stores, prune } = setup({ old: 91, fresh: 90 });
+	const old = stores.context.store(w, 'old');
+	const fresh = stores.context.store(w, 'fresh');
+
+	for (const store of [old, fresh])
+		store.capture({
+			tool: 'read',
+			summary: 'notes',
+			text: 'example',
+		});
 
 	const indexed = db.prepare<{ n: number }, [string]>(
 		'SELECT count(*) AS n FROM message_fts WHERE message_fts MATCH ?',
@@ -150,6 +159,8 @@ test('only sessions past the limit go with their turns, messages and telemetry',
 		undo: 0,
 	});
 	expect(ids(db)).toEqual(['fresh']);
+	expect(old.search('example')).toHaveLength(0);
+	expect(fresh.search('example')).toHaveLength(1);
 	expect(rows(db, 'turns')).toBe(1);
 	expect(rows(db, 'messages')).toBe(2);
 	expect(rows(db, 'model_requests')).toBe(1);

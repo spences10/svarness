@@ -84,6 +84,7 @@ export function prune_sessions(
 		);
 
 		for (const { workspace, id } of doomed) {
+			stores.context.remove_session(workspace, id);
 			stores.telemetry.remove_session(workspace, id);
 			stores.history.remove(workspace, id);
 		}
