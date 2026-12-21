@@ -73,7 +73,7 @@ test('inbox display survives a resume without parsing the model instructions', a
 	await using ui = await render_transcript({ width: 110, chat });
 	const frame = await ui.frame(mail.text);
 	expect(frame).toContain(
-		'▾ Question from agent ana · m3 · 1 command run · 2 changes',
+		'▾ Question from agent ana · m3: 1 command run, 2 changes',
 	);
 	expect(frame).not.toContain(prompt);
 });

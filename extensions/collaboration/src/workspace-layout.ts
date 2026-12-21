@@ -44,10 +44,10 @@ function navigation(
 	) {
 		const open = !collapsed.has(id);
 		const children: ViewNode[] = [];
-		const hint = title + ' · ' + summary;
+		const hint = title + ': ' + summary;
 		let label = open || hint.length > label_width ? title : hint;
 		if (unread) {
-			const badge = ' · ' + unread + ' new';
+			const badge = ': ' + unread + ' new';
 			label = fit(title, label_width - badge.length) + badge;
 		}
 		items.push(text(''), {
@@ -199,7 +199,7 @@ function navigation(
 				'● ' + name,
 				() => state.go({ kind: 'direct', peer }),
 				page.kind === 'direct' && page.peer.id === peer.id
-					? 'Private · ' + peer.kind
+					? 'Private: ' + peer.kind
 					: undefined,
 				duplicate ? ' · ' + compact_id(peer.id) : '',
 			),
@@ -223,9 +223,9 @@ function navigation(
 
 function destination(state: Workspace) {
 	if (state.page.kind === 'direct')
-		return 'Private · ' + peer_name(state, state.page.peer);
+		return 'Private: ' + peer_name(state, state.page.peer);
 	const { alias, missing } = state.address(state.drafts.current);
-	if (missing) return 'Shared · choose a room member';
+	if (missing) return 'Shared: choose a room member';
 	if (!alias)
 		return (
 			'Ask @' + state.coordinator_alias + ' · #' + state.room?.name
@@ -233,7 +233,7 @@ function destination(state: Workspace) {
 	const target = state.room?.members.find((m) => m.alias === alias);
 	const short = target && state.names.get(target.id);
 	const name = short && short.length < alias.length ? short : alias;
-	return `Shared · ${state.thread ? 'reply to' : 'notify'} @${name}`;
+	return `Shared: ${state.thread ? 'reply to' : 'notify'} @${name}`;
 }
 
 function composer(state: Workspace, width: number): ViewNode[] {
@@ -253,8 +253,8 @@ function composer(state: Workspace, width: number): ViewNode[] {
 			: state.thread
 				? 'Write a reply'
 				: width < 48
-					? 'Message · @name or @all'
-					: 'Message the room · @name or @all to notify · @ file',
+					? 'Message: @name or @all'
+					: 'Message the room: @name or @all to notify • @ file',
 		on_input: (next: string) => {
 			drafts.edit(next);
 			state.notice = '';
@@ -285,7 +285,7 @@ function header(
 	const { room, page, member, narrow, channel } = state;
 	const title =
 		page.kind === 'direct'
-			? 'Private · ' + peer_name(state, page.peer)
+			? 'Private: ' + peer_name(state, page.peer)
 			: !room
 				? 'Choose a room'
 				: '#' + room.name + (room.listening ? ' · listening' : '');
@@ -299,7 +299,7 @@ function header(
 					? 'Overview'
 					: title;
 		result.push(
-			button('back', fit('← Back · ' + page_title, width - 3), () => {
+			button('back', fit('← Back │ ' + page_title, width - 3), () => {
 				state.back();
 			}),
 		);
@@ -313,7 +313,7 @@ function header(
 			online +
 			' online' +
 			(questions
-				? ' · ' +
+				? '  ' +
 					questions +
 					(questions === 1 ? ' question' : ' questions')
 				: '');
@@ -362,15 +362,15 @@ function header(
 		const verified = tasks.get('verified')?.length ?? 0;
 		const blocked = tasks.get('blocked')?.length;
 		const review = tasks.get('review')?.length;
-		const summary = [
-			'▸ Shared plan',
+		const stats = [
 			channel.tasks.size &&
 				verified + '/' + channel.tasks.size + ' verified',
 			blocked && blocked + ' blocked',
 			review && review + ' in review',
 		]
 			.filter(Boolean)
-			.join(' · ');
+			.join('  ');
+		const summary = '▸ Shared plan' + (stats ? ' │ ' + stats : '');
 		result.push(
 			button('shared-plan', summary, () =>
 				state.go({ kind: 'plan' }),
@@ -379,6 +379,40 @@ function header(
 	}
 	result.push({ type: 'divider' });
 	return { type: 'column', width, children: result };
+}
+
+function shortcuts(width: number, writing: boolean): ViewNode {
+	const hints =
+		width < 60
+			? [
+					['Tab', 'move'],
+					['^G', 'rooms'],
+					['Esc', 'back'],
+				]
+			: [
+					...(writing
+						? [
+								['Enter', 'send'],
+								['Shift+Enter', 'newline'],
+							]
+						: [
+								['Tab', 'move'],
+								['Enter', 'select'],
+							]),
+					['Ctrl+G', 'rooms'],
+					['Esc', 'back'],
+				];
+	const line = hints.map((pair) => pair.join(' ')).join('   ');
+	if (line.length > width) return text(line, 'muted');
+	return {
+		type: 'row',
+		gap: 3,
+		children: hints.map(([key, action]) => ({
+			type: 'row',
+			gap: 1,
+			children: [text(key, 'text', true), text(action, 'muted')],
+		})),
+	};
 }
 
 export function workspace_layout(state: Workspace): ViewNode {
@@ -394,7 +428,7 @@ export function workspace_layout(state: Workspace): ViewNode {
 			id: 'full-screen',
 			height: '100%',
 			children: [
-				button('back', '← Back · Esc', () => {
+				button('back', '← Back   Esc', () => {
 					state.back();
 				}),
 				{
@@ -420,13 +454,7 @@ export function workspace_layout(state: Workspace): ViewNode {
 		? 'Sending…'
 		: state.notice;
 	const writing =
-		page.kind === 'direct' || (page.kind === 'channel' && room);
-	const hints =
-		width < 60
-			? 'Tab move · ^G rooms · Esc back'
-			: writing
-				? 'Enter send · Shift+Enter newline · Ctrl+G rooms · Esc back'
-				: 'Tab move · Enter select · Ctrl+G rooms · Esc back';
+		page.kind === 'direct' || (page.kind === 'channel' && !!room);
 	const children: ViewNode[] = [
 		header(state, width, members),
 		{
@@ -434,7 +462,7 @@ export function workspace_layout(state: Workspace): ViewNode {
 			id: state.timeline_id,
 			grow: 1,
 			height: 0,
-			follow: !!writing,
+			follow: writing,
 			children: conversation(state, width),
 		},
 	];
@@ -458,9 +486,9 @@ export function workspace_layout(state: Workspace): ViewNode {
 	}
 	if (status)
 		children.push(
-			text(fit(status.replaceAll('\n', ' · '), width), 'muted'),
+			text(fit(status.replaceAll('\n', ' • '), width), 'muted'),
 		);
-	children.push(...composer(state, width), text(hints, 'muted'));
+	children.push(...composer(state, width), shortcuts(width, writing));
 	const content: ViewNode = {
 		type: 'column',
 		id: 'conversation',

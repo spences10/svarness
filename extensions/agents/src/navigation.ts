@@ -72,14 +72,14 @@ export function agents_status_text(rows: readonly Row[]) {
 		counts,
 		([status, count]) => count + ' ' + status,
 	);
-	return 'Agents: ' + totals.join(' · ');
+	return 'Agents: ' + totals.join('  ');
 }
 
 function hint(row?: Row) {
-	if (!row) return 'Enter return to parent · Esc cancel';
+	if (!row) return 'Enter return to parent   Esc cancel';
 	if ('saved_id' in row)
-		return '↑↓ choose · Enter resume · h hide · Esc cancel';
-	return `↑↓ choose · Enter open · ${row.finished ? '' : 'x stop · '}Esc cancel`;
+		return '↑↓ choose   Enter resume   h hide   Esc cancel';
+	return `↑↓ choose   Enter open   ${row.finished ? '' : 'x stop   '}Esc cancel`;
 }
 
 export function picker(options: {
@@ -98,13 +98,12 @@ export function picker(options: {
 		const rows = options.rows().map((row) => ({
 			id: row.id,
 			label: [
-				row.name,
-				row.status,
+				`${row.name}: ${row.status}`,
 				row.detail,
 				'branch' in row && row.branch && `⎇ ${row.branch}`,
 			]
 				.filter(Boolean)
-				.join(' · '),
+				.join(' │ '),
 			row,
 			choose: () =>
 				'saved_id' in row

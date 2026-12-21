@@ -5,7 +5,7 @@ import { line_noun } from './format.ts';
 export const more_lines_text = (count: number) =>
 	`${count} more ${line_noun(count)}`;
 
-export const more_lines_hint = ' · click or ^T';
+export const more_lines_hint = ' (click or ^T)';
 
 // These are source in a prompt, not components, imports or hidden metadata.
 const literal = new Set([

@@ -1,6 +1,6 @@
 import { themes } from '@svarness/presentation';
-import { expect, test } from 'vite-plus/test';
 import { testRender } from 'opentui-svelte';
+import { expect, test } from 'vite-plus/test';
 import CommandPicker from './command-picker.svelte';
 
 test('moving the selection does not shift the rows: every row keeps its two-column marker', async () => {
@@ -28,7 +28,7 @@ test('moving the selection does not shift the rows: every row keeps its two-colu
 	const rows = ui.captureCharFrame().split('\n');
 	const row = (label: string) => rows.find((r) => r.includes(label))!;
 
-	expect(row('Alpha')).toContain('│ › [x] Alpha · one');
-	expect(row('Beta')).toContain('│   [ ] Beta · two hint');
+	expect(row('Alpha')).toContain('│ › [x] Alpha  one');
+	expect(row('Beta')).toContain('│   [ ] Beta  two hint');
 	ui.renderer.destroy();
 });

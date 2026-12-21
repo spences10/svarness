@@ -95,7 +95,7 @@ export class TalkInput {
 					level: (level) => active.meter?.update(level),
 					error: (message) => {
 						if (this.#active !== active) return;
-						ctx.ui.notify('Talk · ' + message);
+						ctx.ui.notify('Talk: ' + message);
 						this.cancel();
 					},
 				},
@@ -117,8 +117,8 @@ export class TalkInput {
 		ctx.signal.addEventListener('abort', this.#abort, { once: true });
 		ctx.set_status(
 			native
-				? 'Recording · stop to send · Esc cancels'
-				: 'Listening · Esc cancels',
+				? 'Recording: stop to send │ Esc cancels'
+				: 'Listening │ Esc cancels',
 		);
 		active.meter = draft.meter();
 
@@ -153,7 +153,7 @@ export class TalkInput {
 			await active.recording.stop();
 		} catch (error) {
 			if (!active.ctx.signal.aborted)
-				active.ctx.ui.notify('Talk · ' + this.#error_text(error));
+				active.ctx.ui.notify('Talk: ' + this.#error_text(error));
 		} finally {
 			if (this.#active === active) this.#end(active);
 		}

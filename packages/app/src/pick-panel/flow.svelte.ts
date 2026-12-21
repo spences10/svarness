@@ -91,7 +91,7 @@ export class PickFlow {
 				this.settings_focus = 'model';
 				this.open({
 					kind: 'model',
-					title: `Model · ${option.label}`,
+					title: `Model › ${option.label}`,
 					options: await model_options(models, option.id),
 					back: true,
 				});

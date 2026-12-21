@@ -3,13 +3,13 @@
 	import { clip_label } from '@svarness/app/status';
 	import { current_trace } from '@svarness/app/trace-list.svelte';
 	import { pin_column_text_width } from '@svarness/app/widgets/pins';
-	import { get_primitives } from '@svarness/ui';
 	import {
 		trace_extent,
 		trace_title_text,
 		trace_unavailable_text,
 		type Theme,
 	} from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
 	import { use_dimensions } from '../dimensions.ts';
 	import Waterfall from './waterfall.svelte';
 
@@ -46,7 +46,7 @@
 	);
 
 	const title = $derived(
-		`${trace_title_text} · ${trace?.failures ?? 0} failed`,
+		`${trace_title_text}: ${trace?.failures ?? 0} failed`,
 	);
 </script>
 

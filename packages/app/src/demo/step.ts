@@ -127,7 +127,7 @@ export function create_turns(tools: Tools, has_git: boolean) {
 				run,
 				run_tool,
 				head: () =>
-					say(`**Step ${n} of ${tour.length} · ${step.title}**\n\n`),
+					say(`**Step ${n} of ${tour.length}: ${step.title}**\n\n`),
 				next: () => next_line(n),
 				num: step_number,
 				unavailable: (what) =>

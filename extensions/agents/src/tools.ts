@@ -136,7 +136,7 @@ const roster = (team: Team, names?: readonly string[]) =>
 		.filter((agent) => !names?.length || names.includes(agent.name))
 		.map(
 			(agent) =>
-				`${agent.name}: ${agent.status}${agent.latest_status ? ` · ${agent.latest_status}` : ''}`,
+				`${agent.name}: ${agent.status}${agent.latest_status ? ` │ ${agent.latest_status}` : ''}`,
 		)
 		.join('\n');
 
@@ -167,16 +167,16 @@ function full_text(
 	{ with_commands }: ExtensionAgentSupport,
 ) {
 	const labels = [
-		`${mail.id} · ${mail.kind} from ${mail.from} to ${mail.to}`,
+		`${mail.id}: ${mail.kind} from ${mail.from} to ${mail.to}`,
 		mail.reply_to && `in reply to ${mail.reply_to}`,
 		new Date(mail.time).toISOString(),
-		...mail.deliveries.map(
-			({ recipient, outcome }) => `${recipient}: ${outcome}`,
-		),
 	];
+	const deliveries = mail.deliveries
+		.map(({ recipient, outcome }) => `${recipient}: ${outcome}`)
+		.join(' • ');
 
 	return with_commands(
-		`${labels.filter(Boolean).join(' · ')}\n${mail.text}`,
+		`${labels.filter(Boolean).join(' · ')}${deliveries ? ` │ ${deliveries}` : ''}\n${mail.text}`,
 		mail,
 	);
 }

@@ -3,10 +3,10 @@
 	import { clip_label } from '@svarness/app/status';
 	import { TraceList } from '@svarness/app/trace-list.svelte';
 	import type { Conversation } from '@svarness/core';
-	import { get_primitives } from '@svarness/ui';
 	import {
 		no_failed_spans_text,
 		no_trace_matches,
+		shortcuts,
 		trace_empty_text,
 		trace_live_text,
 		trace_search_text,
@@ -14,6 +14,8 @@
 		trace_unavailable_text,
 		type Theme,
 	} from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
+	import Hints from '@svarness/ui/key-hints.svelte';
 	import { use_dimensions } from '../dimensions.ts';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import Detail from './detail.svelte';
@@ -95,7 +97,7 @@
 	<SidePanel
 		{theme}
 		{onclose}
-		title={`${trace_title_text} · ${status}`}
+		title={`${trace_title_text}: ${status}`}
 		onmove={list.move}
 		onback={list.back}
 	>
@@ -106,13 +108,13 @@
 					fg={theme.text}
 					pre
 					wrap
-					content={`↑↓ / PgUp PgDn   Move\n← →  Parent / open run\nEnter  Toggle run or inspect\na  Collapse / expand all\nEnd  Follow latest\ns  Time / duration / cost\nt  All / request / tool / check\n/  ${trace_search_text}\nf  Failures only · n  Next failure\np  Pause / resume\nCtrl+P  Pin / unpin\nEsc  Back`}
+					content={`↑↓ / PgUp PgDn   Move\n← →  Parent / open run\nEnter  Toggle run or inspect\na  Collapse / expand all\nEnd  Follow latest\ns  Time / duration / cost\nt  All / request / tool / check\n/  ${trace_search_text}\nf  Failures only   n  Next failure\np  Pause / resume\nCtrl+P  Pin / unpin\nEsc  Back`}
 				/>
 			{:else}
 				{#if !short && trace}
 					<Text pre fg={theme.muted}>
 						<Span fg={theme.accent} bold>{phase}</Span><Span>
-							{` · ${trace.prompts.length} ${trace.prompts.length === 1 ? 'prompt' : 'prompts'} · `}
+							{`  │  ${trace.prompts.length} ${trace.prompts.length === 1 ? 'prompt' : 'prompts'}  `}
 						</Span><Span
 							fg={trace.failures ? theme.danger : theme.success}
 						>
@@ -153,7 +155,7 @@
 					<Text
 						fg={theme.accent}
 						onclick={() => (list.searching = true)}
-						content={clip_label(`/ ${view.query} · Esc clear`, width)}
+						content={clip_label(`/ ${view.query}   Esc clear`, width)}
 					/>
 				{:else if !short}
 					<Box flexDirection="row" gap={2}>
@@ -211,11 +213,13 @@
 					{/each}
 				</Box>
 				{#if !short}
-					<Text
-						fg={theme.muted}
-						content={clip_label(
-							'↑↓ move · Enter open · Esc back',
-							width,
+					<Hints
+						{theme}
+						{width}
+						hints={shortcuts(
+							['↑↓', 'move'],
+							['Enter', 'open'],
+							['Esc', 'back'],
 						)}
 					/>
 				{/if}

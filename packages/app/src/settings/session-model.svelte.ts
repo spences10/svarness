@@ -1,7 +1,7 @@
+import { thinking_values } from '@svarness/domain';
 import type { History, SavedModel } from '@svarness/history';
 import { effective_selection } from '@svarness/model';
 import type { SettingsStore } from '@svarness/settings';
-import { thinking_values } from '@svarness/domain';
 
 export const is_model_field = (
 	key: string,
@@ -93,6 +93,6 @@ export class SessionModel {
 		this.#store?.setSetting('model', model);
 		this.#store?.setSetting('thinking', thinking);
 
-		return `Default for new sessions · ${provider}/${model} · thinking ${thinking}`;
+		return `Default for new sessions: ${provider}/${model} · thinking ${thinking}`;
 	}
 }

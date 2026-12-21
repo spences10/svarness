@@ -216,7 +216,7 @@ test('verification and explicit trials use the selected project paths; only tria
 		},
 		signal,
 	);
-	expect(trial.shown).toContain('Workflow trial · fix');
+	expect(trial.shown).toContain('Workflow trial: fix');
 	expect(run).toHaveBeenLastCalledWith(
 		cwd,
 		'run',

@@ -96,7 +96,7 @@ for (const width of [36, 100]) {
 
 		await ui.renderOnce();
 		const frame = ui.captureCharFrame();
-		expect(frame).toContain('████████████ Replies · 400');
+		expect(frame).toContain('████████████ Replies: 400');
 		expect(frame).toContain('10%');
 		expect(frame).not.toContain('AGENTS.md');
 

@@ -78,27 +78,25 @@ test(
 				s.includes('Next: step 4'),
 			);
 
-			expect(frame).toContain('live · file README.md');
-			expect(frame).toContain('live · file greet.test.ts');
+			expect(frame).toContain('live  file README.md');
+			expect(frame).toContain('live  file greet.test.ts');
 			expect(frame).toContain('pin ^P');
 			expect(frame).toContain('^X unpin');
 
 			ui.resize(120, 60);
 			await ui.waitForFrame((s) =>
-				/live · file README\.md.*×/.test(s),
+				/live  file README\.md.*×/.test(s),
 			);
 			ui.mockInput.pressKey('p', { ctrl: true });
-			await ui.waitForFrame((s) =>
-				/live · file greet\.ts.*×/.test(s),
-			);
+			await ui.waitForFrame((s) => /live  file greet\.ts.*×/.test(s));
 			ui.mockInput.pressKey('x', { ctrl: true });
 
 			const ended = await ui.waitForFrame((s) =>
-				s.includes('ended · file greet.ts'),
+				s.includes('ended  file greet.ts'),
 			);
 
-			expect(ended).toContain('live · file README.md');
-			expect(ended).toContain('live · file greet.test.ts');
+			expect(ended).toContain('live  file README.md');
+			expect(ended).toContain('live  file greet.test.ts');
 		}),
 	30_000,
 );

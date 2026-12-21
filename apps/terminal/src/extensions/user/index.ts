@@ -210,7 +210,7 @@ export class UserSlot {
 		return {
 			title: 'Extensions',
 			summary:
-				loaded.length + ' loaded · ' + failed.length + ' failed',
+				loaded.length + ' loaded, ' + failed.length + ' failed',
 			sections: [
 				{ rows },
 				...failed.map(({ file, error }) => ({
@@ -219,7 +219,7 @@ export class UserSlot {
 				})),
 				loaded.length
 					? {
-							title: 'Loaded files · ' + loaded.length,
+							title: 'Loaded files: ' + loaded.length,
 							collapsed: true,
 							rows: loaded.map((label) => ({ label })),
 						}

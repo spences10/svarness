@@ -46,7 +46,7 @@
 		{
 			label: 'Direct tool calls',
 			value: compact(t.tool_calls),
-			detail: `${t.tool_errors} failed · ${percent_text(t.error_rate)}`,
+			detail: `${t.tool_errors} failed (${percent_text(t.error_rate)})`,
 			danger: t.tool_errors > 0,
 		},
 		{
@@ -77,8 +77,8 @@
 	<StatTiles label="Totals" {stats} />
 	{#if t.nested_tool_calls}
 		<p>
-			Nested codemode calls: {t.nested_tool_calls} · {t.nested_tool_errors}
-			failed
+			Nested codemode calls: {t.nested_tool_calls} ({t.nested_tool_errors}
+			failed)
 		</p>
 	{/if}
 	<div class="report-grid">

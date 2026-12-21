@@ -6,7 +6,7 @@ import {
 } from '../extensions/extension.ts';
 import AskPanel from './panel.svelte';
 
-const waiting_title = 'Question waiting · close this to answer';
+const waiting_title = 'Question waiting. Close this to answer';
 
 export function mount_questions(
 	host: ExtensionHost,

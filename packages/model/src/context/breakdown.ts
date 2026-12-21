@@ -71,16 +71,16 @@ export function static_parts(
 
 	return [
 		...prompt_sections(parts).map((s) => ({
-			label: `System prompt · ${s.name}`,
+			label: `System prompt: ${s.name}`,
 			tokens: text_tokens(s.text),
 		})),
 		...(agent?.files ?? []).map((file) => ({
-			label: `Project file · ${file.path}`,
+			label: `Project file: ${file.path}`,
 			tokens: text_tokens(file_block(file)),
 		})),
 		{ label: 'Skills list', tokens: text_tokens(skills) },
 		{
-			label: `Tool definitions · ${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}`,
+			label: `Tool definitions: ${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}`,
 			tokens: tools.length ? text_tokens(JSON.stringify(tools)) : 0,
 		},
 	];
@@ -144,11 +144,11 @@ export function conversation_parts(
 		},
 		{ label: 'Images', tokens: images * image_tokens },
 		...results.slice(0, biggest_results).map((r) => ({
-			label: `Tool result · ${r.name}`,
+			label: `Tool result: ${r.name}`,
 			tokens: r.tokens,
 		})),
 		{
-			label: `Other tool results · ${rest.length}`,
+			label: `Other tool results: ${rest.length}`,
 			tokens: rest.reduce((n, r) => n + r.tokens, 0),
 		},
 	];

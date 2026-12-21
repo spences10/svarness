@@ -27,7 +27,7 @@ export async function ci_timings({
 		'CI comparison',
 		`<Box gap={1}>
 	<Text bold>All suites: {data.before}s → {data.after}s</Text>
-	<Chart title="Latest run · seconds" type="bar" rows={data.rows} />
+	<Chart title="Latest run (seconds)" type="bar" rows={data.rows} />
 	{#each data.rows as suite (suite.label)}
 		{#if suite.value > suite.before}
 			<Callout kind="warning" title={suite.label} text={suite.before + 's → ' + suite.value + 's (+' + (suite.value - suite.before) + 's)'} />
@@ -71,8 +71,8 @@ export async function suite_breakdown({
 	const result = await input.views.create(
 		'Checkout timings',
 		`<Box gap={1}>
-		<Chart title="Previous · seconds" type="bar" rows={data.prev} />
-		<Chart title="Latest · seconds" type="bar" rows={data.next} />
+		<Chart title="Previous (seconds)" type="bar" rows={data.prev} />
+		<Chart title="Latest (seconds)" type="bar" rows={data.next} />
 	</Box>`,
 		`const next = JSON.parse(await tools.read({ path: 'checkout.json' }));
 	return { prev: next.map(({label, before}) => ({label, value: before})), next };`,
@@ -128,7 +128,7 @@ export async function pixel_art(reply: ScriptedReply) {
 	{#each data as train (train[0])}
 		<Text pre>{train[0]}  {train[1].padEnd(16)}{train[2]}  <Span fg={train[4]}>{train[3]}</Span></Text>
 	{/each}
-	<Text bold>04 · Aurora Express</Text>
+	<Text bold>04  Aurora Express</Text>
 	<Progress value={42} max={48} label="Seats booked" />
 </Box>`,
 		[
@@ -161,7 +161,7 @@ export async function pixel_art(reply: ScriptedReply) {
 		reply,
 		'Radio Aurora',
 		`<Box gap={0}>
-	<Text bold>98.6 FM · Night Drive · Stereo</Text>
+	<Text bold>98.6 FM  │  Night Drive · Stereo</Text>
 	{#each data as row, y (y)}<Text pre fg={row.color}>{row.wave}</Text>{/each}
 	<Text pre>{'32    125    500    1k    4k    16k Hz'}</Text>
 	<Progress value={137} max={224} label="02:17 / 03:44" />
@@ -178,9 +178,9 @@ export async function pixel_art(reply: ScriptedReply) {
 		reply,
 		'Working Tree',
 		`<Box gap={1}>
-	<Text bold>main · 31 files · <Span fg="#7cfcca">+546</Span> <Span fg="#ff7676">−337</Span></Text>
+	<Text bold>main  │  31 files  <Span fg="#7cfcca">+546</Span> <Span fg="#ff7676">−337</Span></Text>
 	<Chart title="Lines changed" type="bar" rows={data} />
-	<Chart title="Commits · Mon to Sun" type="sparkline" rows={[{label:'Mon',value:0},{label:'Tue',value:0},{label:'Wed',value:0},{label:'Thu',value:0},{label:'Fri',value:41},{label:'Sat',value:109},{label:'Sun',value:0}]} />
+	<Chart title="Commits (Mon to Sun)" type="sparkline" rows={[{label:'Mon',value:0},{label:'Tue',value:0},{label:'Wed',value:0},{label:'Thu',value:0},{label:'Fri',value:41},{label:'Sat',value:109},{label:'Sun',value:0}]} />
 </Box>`,
 		[
 			{ label: 'packages/ui', value: 671 },
@@ -199,5 +199,5 @@ export async function koi(reply: ScriptedReply) {
 
 export async function orbit(reply: ScriptedReply) {
 	await landscape(reply, satellite);
-	await reply.stream('ALT 408 km · SPEED 7.67 km/s · T+00:17');
+	await reply.stream('ALT 408 km  SPEED 7.67 km/s  │  T+00:17');
 }

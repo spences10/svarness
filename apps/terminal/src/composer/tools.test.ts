@@ -40,7 +40,7 @@ test.each([48, 120])(
 		await keys.pasteBracketedText('# Check\n\nUse `code`.');
 		keys.pressArrow('left');
 		keys.pressKey('p', { meta: true });
-		const view = await frame_with(ui, 'Preview · Main chat');
+		const view = await frame_with(ui, 'Preview: Main chat');
 		expect(view).toContain('Use code.');
 		expect(view).toContain('Use `code`.');
 		expect(view).toContain('tokens');

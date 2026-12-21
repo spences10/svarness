@@ -38,7 +38,7 @@ the turn that carries a compaction drops it, and the notice says so
 Reverting is compare-and-swap, newest change first: a file is restored
 only if it still holds what the change wrote. A file you edited since
 is skipped and reported, for example
-`Reverted 2 changes · 1 skipped: greet.ts changed since`. Undo and
+`Reverted 2 changes; 1 skipped: greet.ts changed since`. Undo and
 rewind wait for an idle session.
 
 [History](../packages/history/src/transcript.ts) saves both versions

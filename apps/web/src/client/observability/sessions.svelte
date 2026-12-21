@@ -45,7 +45,7 @@
 	>
 		<option value="">All projects</option>
 		{#each projects as path (path)}
-			<option value={path}>{project_label(path)} · {path}</option>
+			<option value={path}>{project_label(path)}: {path}</option>
 		{/each}
 	</select>
 </form>

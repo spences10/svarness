@@ -122,7 +122,7 @@ test('a completion can address typed text and equal history entries keep indepen
 	keys.pressTab();
 	await frame('Notify amy');
 	keys.pressKey('p', { meta: true });
-	await frame('Preview · Notify amy');
+	await frame('Preview: Notify amy');
 	keys.pressKey('p', { meta: true });
 
 	for (const [dir, target] of [

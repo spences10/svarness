@@ -60,7 +60,7 @@ function room_notice(
 	return [
 		...notice,
 		post_text(room, post),
-		change && `Room ID: ${room.id} · Plan item: ${item}`,
+		change && `Room ID: ${room.id} │ Plan item: ${item}`,
 		original && 'Original: ' + original.text,
 	]
 		.filter(Boolean)
@@ -206,7 +206,7 @@ async function deliver_post(
 	try {
 		if (recipient.kind === 'human') {
 			host.notify(
-				'#' + room.name + ' · @' + post.author + ': ' + preview(post),
+				'#' + room.name + ' › @' + post.author + ': ' + preview(post),
 			);
 			receipt('inbox');
 			return `@${alias}: notified`;

@@ -57,5 +57,5 @@
 {#if error}<text
 		marginTop={1}
 		fg={theme.danger}
-		content={'Request failed · ' + error}
+		content={'Request failed: ' + error}
 	></text>{/if}

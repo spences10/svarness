@@ -9,6 +9,7 @@
 		picker_rows,
 		picker_start,
 		recent_mentions,
+		shortcuts,
 		step_picker,
 		type CodeColors,
 		type Mention,
@@ -18,6 +19,7 @@
 		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
+	import Hints from '../key-hints.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import {
 		opening_rows,
@@ -174,10 +176,16 @@
 		</Box>
 	{/if}
 </Box>
-<Text fg={theme.muted} wrap>
-	{files.omitted ? 'Truncated · ' : ''}{#if current}{selected +
-			1}/{rows.length} · ↑↓ move · {#if current.target}Enter address{:else}{current.folder
-				? 'Tab open'
-				: '^G preview'} · Enter insert{/if} ·
-	{/if}Esc close
-</Text>
+<Hints
+	{theme}
+	hints={shortcuts(
+		files.omitted && ['', 'Truncated'],
+		!!current && ['', selected + 1 + '/' + rows.length],
+		!!current && ['↑↓', 'move'],
+		!!current &&
+			!current.target &&
+			(current.folder ? ['Tab', 'open'] : ['^G', 'preview']),
+		!!current && ['Enter', current.target ? 'address' : 'insert'],
+		['Esc', 'close'],
+	)}
+/>

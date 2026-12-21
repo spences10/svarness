@@ -33,7 +33,7 @@
 				{label}
 				<span class="muted">
 					· {text.length.toLocaleString()} characters{truncated
-						? ' · truncated'
+						? ' (truncated)'
 						: ''}
 				</span>
 			</summary>
@@ -72,10 +72,11 @@
 			{#if info.used !== undefined}
 				<dt>Context</dt>
 				<dd>
-					{info.used.toLocaleString()}{#if info.window}
+					{info.used.toLocaleString()}
+					{#if info.window}
 						/ {info.window.toLocaleString()}{/if} tokens
 					{#if info.percent !== undefined}
-						· {info.percent}%{/if}
+						({info.percent}%){/if}
 					{#if info.estimated}
 						· estimated after compaction{/if}
 				</dd>

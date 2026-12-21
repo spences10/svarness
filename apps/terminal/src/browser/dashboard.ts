@@ -81,7 +81,7 @@ async function verify_live_trace(page: Page) {
 	await page.locator('.turn-plot').hover();
 	await page
 		.locator('.lc-tooltip-container')
-		.filter({ hasText: 'Turn 1 · Running' })
+		.filter({ hasText: 'Turn 1: Running' })
 		.waitFor();
 	await timeline.locator('.trace-span').hover();
 	await page
@@ -152,7 +152,9 @@ async function verify_context(page: Page) {
 		cache_write_tokens: 20,
 		cost_usd: 0.05,
 	});
-	await trace.getByText('$0.05').waitFor();
+	const totals = trace.getByLabel('Session totals');
+	await totals.getByText('$0.05').waitFor();
+	await totals.getByText('↑100 ↓20').waitFor();
 	await trace.getByRole('tab', { name: /Context/ }).click();
 	await trace.getByRole('link', { name: 'test-model' }).waitFor();
 	await page.setViewportSize({ width: 1024, height: 768 });
@@ -267,6 +269,7 @@ try {
 	stores.observability.end_turn(where);
 	await page.getByRole('tab', { name: 'Trace', exact: true }).click();
 	await timeline.getByText('Running').waitFor({ state: 'hidden' });
+	await timeline.getByText('↑100 ↓20').waitFor();
 	await verify_tool_report(page);
 	await page
 		.getByRole('link', { name: 'Sessions', exact: true })

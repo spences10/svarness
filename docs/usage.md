@@ -50,7 +50,8 @@ See it:
 - A one-line summary after each finished reply, ending in how long it
   took (first request or tool start to last end, the span /usage
   sums). The [timer](../packages/presentation/src/format.ts) shows
-  `4.5s`, `24m 18s` or `1h 2m 3s`.
+  `4.5s`, `24m 18s` or `1h 2m 3s`. `↑` marks input tokens and `↓`
+  marks output tokens.
 - While a turn runs, the composer title shows the elapsed time since
   you sent it. It spans retries, tool rounds and steering; the next
   queued message starts its own.
@@ -62,7 +63,7 @@ See it:
 ## Context meter
 
 The footer's right edge shows how full the model's context was at the
-last request, for example `42k / 200k · 21%`:
+last request, for example `42k / 200k (21%)`:
 
 - Used is the last request's input, cache read and cache write tokens
   from the records above; the

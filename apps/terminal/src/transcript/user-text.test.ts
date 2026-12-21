@@ -248,9 +248,9 @@ test('Ctrl+T opens and closes the fold of every long message, and a click flips 
 
 	expect(closed).not.toContain('aa12');
 	expect(closed).not.toContain('bb12');
-	expect(closed.match(/▶ 8 more lines · click or \^T/g)).toHaveLength(
-		2,
-	);
+	expect(
+		closed.match(/▶ 8 more lines \(click or \^T\)/g),
+	).toHaveLength(2);
 
 	ui.mockInput.pressKey('t', { ctrl: true });
 

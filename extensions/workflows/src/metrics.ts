@@ -134,23 +134,31 @@ export function result_text(summaries: ReturnType<typeof summarize>) {
 	const price = (n?: number) =>
 		n === undefined ? 'unknown' : '$' + n.toFixed(4);
 	return [
-		'Offline scripts only · not model evidence. Pass requires checked output and routing. Cost includes failed attempts.',
-		...summaries.map((s) =>
-			[
-				s.setup,
-				`${s.passed}/${s.attempts} passed (${(s.pass_rate * 100).toFixed(1)}%)`,
-				`${s.errors} errors`,
-				`routing unknown ${s.missing_routes}`,
-				`${s.mean_duration_ms.toFixed(1)} ms/attempt`,
-				`cost ${price(s.cost_usd)}`,
-				`cost/pass ${price(s.cost_per_pass_usd)}`,
-				`slots ${value(s.concurrency)}`,
-				`attempts with overlap ${value(s.overlapped)}`,
-				`duplicates ${value(s.duplicates)}`,
-				`coordinator calls ${s.coordination_requests}`,
-				`worker calls ${value(s.worker_requests)}`,
-				`interventions ${value(s.interventions)}`,
-			].join(' · '),
-		),
+		'Offline scripts only, not model evidence. Pass requires checked output and routing. Cost includes failed attempts.',
+		...summaries.map((s) => {
+			const stats = [
+				[
+					`${s.passed}/${s.attempts} passed (${(s.pass_rate * 100).toFixed(1)}%)`,
+					`${s.errors} errors`,
+					`routing unknown ${s.missing_routes}`,
+				].join('  '),
+				[
+					`${s.mean_duration_ms.toFixed(1)} ms/attempt`,
+					`cost ${price(s.cost_usd)}`,
+					`cost/pass ${price(s.cost_per_pass_usd)}`,
+				].join('  '),
+				[
+					`slots ${value(s.concurrency)}`,
+					`attempts with overlap ${value(s.overlapped)}`,
+					`duplicates ${value(s.duplicates)}`,
+				].join('  '),
+				[
+					`coordinator calls ${s.coordination_requests}`,
+					`worker calls ${value(s.worker_requests)}`,
+					`interventions ${value(s.interventions)}`,
+				].join('  '),
+			].join(' │ ');
+			return `${s.setup}: ${stats}`;
+		}),
 	].join('\n');
 }

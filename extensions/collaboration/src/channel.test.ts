@@ -105,12 +105,14 @@ test('the selected room opens the channel, list still manages, and a post never 
 	expect(panel.mock.calls[0][0].kind).toBe('feed');
 	await command('list');
 	expect(panel.mock.calls[1][0].kind).toBe('pick');
-	await command('post @api ready');
+	expect(await command('post @api ready · set')).toBe(
+		'Posted to release. Nobody was notified.',
+	);
 	expect(store.post).toHaveBeenCalledWith(
 		'one',
 		'lead',
 		'all',
-		'@api ready',
+		'@api ready · set',
 		[],
 		{ role: 'user' },
 	);
@@ -194,13 +196,13 @@ test('presence follows reconnects without new posts and stops on session switch'
 	const close = feed.subscribe(show);
 	const detail = () => show.mock.calls.at(-1)?.[0]?.[0].detail;
 	await vi.advanceTimersByTimeAsync(0);
-	expect(detail()).toContain('@api · session · online');
+	expect(detail()).toContain('@api: session │ online');
 	host.peers = async () => [];
 	await vi.advanceTimersToNextTimerAsync();
-	expect(detail()).toContain('@api · session · disconnected');
+	expect(detail()).toContain('@api: session │ disconnected');
 	host.peers = async () => room.members;
 	await vi.advanceTimersToNextTimerAsync();
-	expect(detail()).toContain('@api · session · online');
+	expect(detail()).toContain('@api: session │ online');
 	life.abort();
 	expect(detail()).toBeUndefined();
 	close();

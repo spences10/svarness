@@ -162,7 +162,7 @@ test('progress is quiet, results return to the assigner and explicit handoffs go
 		'lead',
 	);
 	expect(plan_rows(room, posts)[0].label).toBe(
-		'verified · @api · Verify identity',
+		'verified │ @api: Verify identity',
 	);
 	expect(plan_rows(room, posts)[0].detail).toContain(
 		'Contract test passed',
@@ -241,7 +241,7 @@ test('chat cannot create an assignment and an explicitly assigned agent receives
 	await send_room(host, room, { alias: 'api' }, text, signal);
 	const notices = vi.mocked(host.deliver).mock.calls;
 	expect(notices[0][1]).toContain(
-		'[Room release · @api] @lead: ' + text,
+		'[Room release › @api] @lead: ' + text,
 	);
 	expect(notices[0][1]).not.toContain('Room assignment');
 	const agent = {

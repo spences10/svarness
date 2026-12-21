@@ -57,7 +57,7 @@ test('room command targets stay inline after prose and run only on send', async 
 	await keys.typeText('Please @al');
 	await frame_with(ui, 'Review');
 	keys.pressTab();
-	await frame_with(ui, 'To · Room · all');
+	await frame_with(ui, 'To Room: all');
 	await keys.typeText('check');
 	expect(focused(ui).plainText).toBe('Please @all check');
 	expect(sent).toEqual([]);
@@ -151,15 +151,15 @@ test('Down restores a selected recipient and caret, even with a large paste befo
 	await keys.typeText(' @sc');
 	await frame_with(ui, 'Scout');
 	keys.pressTab();
-	await frame_with(ui, 'To · Session · Scout');
+	await frame_with(ui, 'To Session: Scout');
 	await keys.typeText('now');
 	keys.pressArrow('left');
 	keys.pressArrow('up');
 	expect(await frame_with(ui, 'older')).not.toContain(
-		'To · Session · Scout',
+		'To Session: Scout',
 	);
 	keys.pressArrow('down');
-	await frame_with(ui, 'To · Session · Scout');
+	await frame_with(ui, 'To Session: Scout');
 	await keys.typeText('!');
 	keys.pressEnter();
 	await until(() => send.mock.calls.length === 1);

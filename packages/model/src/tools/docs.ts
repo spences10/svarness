@@ -151,7 +151,7 @@ function lookup_in(
 		if (!target)
 			return {
 				text: list_docs(dir)
-					.map((p) => `${p.page} · ${p.title}: ${p.description}`)
+					.map((p) => `${p.page}  ${p.title}: ${p.description}`)
 					.join('\n'),
 			};
 

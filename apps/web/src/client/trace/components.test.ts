@@ -4,9 +4,9 @@ import type {
 	TraceSpanDetail,
 } from '@svarness/domain';
 import {
-	trace_fixture,
 	trace_run as run,
 	trace_span as span,
+	trace_fixture,
 } from '@svarness/domain/testing';
 import {
 	trace_activity,
@@ -177,14 +177,14 @@ test('elapsed chart separates parallel work from gaps and keeps completed call t
 		unattributed_ms: 50,
 	});
 	const out = html(TurnChart, { turns });
-	expect(out).toContain('Turn 1 · Interrupted · 350ms elapsed');
-	expect(out).toContain('Overlap 25ms · Unattributed 50ms');
+	expect(out).toContain('Turn 1: Interrupted, 350ms elapsed');
+	expect(out).toContain('Overlap: 25ms • Unattributed: 50ms');
 });
 
 test('an unmatched start has no measured duration and does not prove interruption', () => {
 	const open = span(1, { ended_at: null, duration_ms: null });
 	const out = html(TurnChart, { turns: activity(open).turns });
-	expect(out).toContain('No end event · 0ms elapsed');
+	expect(out).toContain('No end event, 0ms elapsed');
 	expect(out).not.toMatch(/Interrupted|NaN|Infinity/);
 	expect(
 		timeline({ ordinal: 0, runs: [run('a', [open])] }),
@@ -262,7 +262,7 @@ test('a check span is drawn like a tool, red when it failed, and a reverted run 
 	expect(out).toMatch(/class="trace-span check failed"/);
 	expect(out).toContain('✗ check');
 	expect(out).toContain('Changes undone');
-	expect(out).toContain('Rewound · Run again after a rewind');
+	expect(out).toContain('Rewound. Run again after a rewind');
 });
 
 test('a check span shows its command and exit code', () => {
@@ -316,7 +316,7 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 
 	expect(out).toContain('✗ run_command');
 	expect(out).toContain('Exit code');
-	expect(out).toContain('1.2k in');
+	expect(out).toContain('↑1.2k ↓30');
 	expect(out).toContain('$0.02');
 	expect(out).toContain('full output');
 	expect(out).toContain('var(--danger)');

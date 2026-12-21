@@ -25,7 +25,7 @@
 
 	const summary = $derived(
 		clip_segments(
-			[{ text: names.join(' · ') }],
+			[{ text: names.join(' • ') }],
 			Math.max(1, width - 18),
 			text_width,
 		)
@@ -36,6 +36,6 @@
 
 {#if names.length && !draft.trimStart().startsWith('/')}
 	<Text fg={theme.muted} pre>
-		<Span fg={theme.accent} bold>References ·</Span>{summary}
+		<Span fg={theme.accent} bold>References:</Span>{summary}
 	</Text>
 {/if}

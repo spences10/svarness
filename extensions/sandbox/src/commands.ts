@@ -13,12 +13,12 @@ import type { SandboxSetup } from './setup/session.ts';
 export const sandbox_command_info = {
 	name: 'sandbox',
 	description:
-		'Sandbox providers for agents · key, forget, clean, probe, status',
+		'Sandbox providers for agents: key, forget, clean, probe, status',
 	takes_args: true,
 } as const;
 
 const sandbox_usage =
-	'/sandbox · /sandbox key [provider] · /sandbox forget <provider> · /sandbox clean · /sandbox probe';
+	'/sandbox • /sandbox key [provider] • /sandbox forget <provider> • /sandbox clean • /sandbox probe';
 
 function sandbox_status(setup: SandboxSetup): CommandReport {
 	const plan = setup.plan();
@@ -36,7 +36,7 @@ function sandbox_status(setup: SandboxSetup): CommandReport {
 		if (ready) {
 			const image = image_text(ready);
 
-			state = `ready · network: ${network_text(ready.options.network)}${image ? ` · ${image}` : ''}`;
+			state = `ready │ network: ${network_text(ready.options.network)}${image ? ` │ ${image}` : ''}`;
 		} else if (skipped) state = skipped.reason;
 		else if (!entry.key)
 			state = `add ${entry.id} to Sandbox providers (F2)`;
@@ -127,11 +127,11 @@ async function enter_key(
 		const stored = setup.keys();
 		id = await panel({
 			kind: 'pick',
-			title: 'Sandbox key · choose a provider',
+			title: 'Sandbox key: choose a provider',
 			options: entries.map((e) => ({
 				id: e.id,
 				label: e.label,
-				description: `${stored[e.id] ? 'key stored · ' : ''}${e.needs}`,
+				description: `${stored[e.id] ? 'key stored │ ' : ''}${e.needs}`,
 			})),
 		});
 
@@ -150,10 +150,10 @@ async function enter_key(
 	while (!signal.aborted) {
 		const key = await panel({
 			kind: 'secret',
-			title: `Sandbox key · ${provider.label}`,
+			title: `Sandbox key › ${provider.label}`,
 			text: provider.key?.format,
 			detail: `Stored in the extension secrets file (owner-only). It goes only to ${provider.label}'s API, never into a sandbox or the conversation, and is not shown again.`,
-			footer: 'Enter save · Esc cancel',
+			footer: 'Enter save   Esc cancel',
 			placeholder: 'paste or type',
 			error,
 		});
@@ -164,7 +164,7 @@ async function enter_key(
 		try {
 			const label = await setup.save(provider.id, key.trim());
 
-			return `Saved the ${label} key · stored in the extension secrets file. /sandbox shows what agents may use.`;
+			return `Saved the ${label} key in the extension secrets file. /sandbox shows what agents may use.`;
 		} catch (cause) {
 			error = error_text(cause);
 		}

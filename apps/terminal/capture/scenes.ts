@@ -260,8 +260,8 @@ async function compare_review({
 	hold,
 }: ScriptedReply) {
 	for (const block of [
-		':::chart(type=bar, title="Cost per pass · US cents")\n- With review: 1.91\n- Solo: 0.22\n:::',
-		':::chart(type=bar, title="Time · seconds")\n- With review: 11.7\n- Solo: 7.1\n:::',
+		':::chart(type=bar, title="Cost per pass (US cents)")\n- With review: 1.91\n- Solo: 0.22\n:::',
+		':::chart(type=bar, title="Time (seconds)")\n- With review: 11.7\n- Solo: 7.1\n:::',
 	]) {
 		input.on_event({ type: 'text', delta: `${block}\n\n` });
 		await hold(22);
@@ -369,7 +369,7 @@ async function preview_test({
 	ui,
 }: ScriptedReply) {
 	await stream(
-		'Open :file[total.test.mjs](path="total.test.mjs") · :key[Esc] closes the preview.',
+		'Open :file[total.test.mjs](path="total.test.mjs"). :key[Esc] closes the preview.',
 	);
 	await hold(15);
 	await click('total.test.mjs', 'total([])');

@@ -1,4 +1,6 @@
 import { expect, test } from 'vite-plus/test';
+import { string_width } from '../string-width.ts';
+import { git_border } from './git.ts';
 import {
 	composer_box_height,
 	composer_hint,
@@ -6,8 +8,6 @@ import {
 	composer_title_room,
 	hidden_lines,
 } from './index.ts';
-import { git_border } from './git.ts';
-import { string_width } from '../string-width.ts';
 
 test('while replying, prompt for a follow-up instead of a suggestion', () => {
 	expect(composer_hint(false, 'add an index')).toBe(
@@ -66,10 +66,10 @@ test('the title shows which way to scroll for hidden lines', () => {
 });
 
 test('the border gives up the line count before the status', () => {
-	const status = 'Running check… 4s · Esc to stop';
+	const status = 'Running check… 4s  Esc to stop';
 	const hidden = { count: 12, above: true };
 	expect(composer_title(status, hidden, 80)).toBe(
-		`${status} · ↑ 12 more lines`,
+		`${status}  │  ↑ 12 more lines`,
 	);
 
 	const cut = composer_title(status, hidden, 44);

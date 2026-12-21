@@ -76,9 +76,9 @@ test('an empty log says nothing was recorded and how to open the dashboard', () 
 
 	expect(text).toBe(
 		[
-			'Observability · Last 7 days',
+			'Observability › Last 7 days',
 			'Nothing was recorded in this range.',
-			'Live trace: /observability tui · Browser: /observability',
+			'Live trace: /observability tui   Browser: /observability',
 		].join('\n'),
 	);
 });
@@ -92,15 +92,15 @@ test('no log says it is unavailable', () => {
 test('a seeded log shows the overview, the tools table and the failures', () => {
 	const text = observability_text(seeded(), '24h');
 
-	expect(text).toContain('Observability · Last 24 hours');
+	expect(text).toContain('Observability › Last 24 hours');
 	expect(text).toContain(
-		'Turns 1 · Requests 1 · Tool calls 2 · Failed 1 (50%) · $0.50',
+		'Turns 1  Requests 1  Tool calls 2  Failed 1 (50%)  │  $0.50',
 	);
-	expect(text).toContain('1.2k in / 300 out');
-	expect(text).toContain('Model latency · p50 2.0s · p95 2.0s');
+	expect(text).toContain('↑1.2k  ↓300');
+	expect(text).toContain('Model latency: p50 2.0s  p95 2.0s');
 	expect(text).toMatch(/run_command\s+1\s+1\s+5\.0s\s+5\.0s\s+5\.0s/);
 	expect(text).toMatch(/read\s+1\s+0\s+100ms/);
-	expect(text).toContain('59m ago · run_command · Exit code 1. boom');
+	expect(text).toContain('59m ago run_command: Exit code 1. boom');
 	expect(text).toContain('Live trace: /observability tui');
 });
 
@@ -121,9 +121,9 @@ test('a caught nested failure is listed separately from the direct call rate', (
 	log.record(where, 0, tool('read', now, 50, 'missing'));
 	log.record(where, 0, tool('codemode', now, 100));
 	const text = observability_text(log, '24h');
-	expect(text).toContain('Direct tool calls 1 · Failed 0 (0%)');
-	expect(text).toContain('Nested codemode calls 1 · Failed 1');
-	expect(text).toContain('nested read · missing');
+	expect(text).toContain('Direct tool calls 1  Failed 0 (0%)');
+	expect(text).toContain('Nested codemode calls 1  Failed 1');
+	expect(text).toContain('nested read: missing');
 });
 
 test('reports retain masked labels without merging or relabelling distinct tools', () => {
@@ -157,7 +157,7 @@ test('reports retain masked labels without merging or relabelling distinct tools
 	expect(report.failures[0].tool_name).toBe('lookup');
 	const text = observability_text(reopened, '24h');
 	expect(text).toMatch(/Find masked\s+1\s+1/);
-	expect(text).toContain('· Find masked · failed');
+	expect(text).toContain('ago Find masked: failed');
 });
 
 const long_error =
@@ -179,7 +179,7 @@ function expect_failure_to_fit(
 	const lines = text.split('\n');
 
 	const at = lines.findIndex((line) =>
-		line.startsWith(`0s ago · ${name} ·`),
+		line.startsWith(`0s ago ${name}:`),
 	);
 
 	expect(at).toBeGreaterThanOrEqual(0);
@@ -215,7 +215,7 @@ test('an unbroken wide error wraps, indents and ends at three lines', () => {
 	);
 
 	expect(lines).toHaveLength(3);
-	expect(lines[0]).toBe('0s ago · read ·');
+	expect(lines[0]).toBe('0s ago read:');
 	expect(lines[1]).toStartWith('  /src/界');
 	expect(lines[2]).toMatch(/^  界+…$/);
 });
@@ -237,7 +237,7 @@ test('titles, failed counts and failure rows carry the theme roles', () => {
 			.filter((p) => p.text.includes(text))
 			.map((p) => p.role);
 
-	expect(roles('Observability ·')).toEqual(['heading']);
+	expect(roles('Observability ›')).toEqual(['heading']);
 	expect(roles('Tools, failing first')).toEqual(['heading']);
 	expect(roles('Failed 1')).toEqual(['failure']);
 	expect(roles('run_command  ')).toEqual(['failure']);
@@ -357,7 +357,7 @@ for (const [width, height] of [
 		const frame = ui.captureCharFrame().replace(/[│\s]+/g, ' ');
 
 		for (const label of [
-			'Observability · All time',
+			'Observability › All time',
 			'Turns 24',
 			'Requests 24',
 			'Tool calls 24',
@@ -415,7 +415,7 @@ for (const width of [40, 120]) {
 			await ui.renderOnce();
 			await keys.typeText('/observability tui');
 			keys.pressEnter();
-			await see('Session trace · Live');
+			await see('Session trace: Live');
 			log.record(where, 0, request(now));
 			await see('request');
 			log.record(where, 0, {
@@ -425,7 +425,7 @@ for (const width of [40, 120]) {
 			});
 			await see('running');
 			await keys.typeText('p');
-			await see('Session trace · Paused');
+			await see('Session trace: Paused');
 			log.record(
 				where,
 				0,
@@ -442,7 +442,7 @@ for (const width of [40, 120]) {
 			keys.pressEnter();
 			expect(await see('File missing')).not.toContain('[33m');
 			keys.pressEscape();
-			await see('Session trace · Live');
+			await see('Session trace: Live');
 			await keys.typeText('f');
 			await see('request');
 			keys.pressArrow('left');

@@ -186,7 +186,7 @@ export function mention_line(entry: Entry, query: string) {
 
 	if (entry.target) {
 		runs.unshift({
-			text: entry.target.kind + ' · ',
+			text: entry.target.kind + ': ',
 			hit: false,
 			muted: true,
 		});

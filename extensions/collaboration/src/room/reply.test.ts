@@ -119,7 +119,7 @@ test('a human writes through either session and addressed replies notify the ter
 	);
 	expect(result.is_error).toBeFalsy();
 	expect(host.notify).toHaveBeenCalledWith(
-		'#release · @peer: Your decision?',
+		'#release › @peer: Your decision?',
 	);
 	expect(host.deliver).not.toHaveBeenCalled();
 	expect(request).not.toHaveBeenCalled();
@@ -257,12 +257,12 @@ test('ordinary private text and unverified references do not acquire room reply 
 	const letter = {
 		from: lead,
 		to: peer.id,
-		text: `Room post ${post.id}\n[Room release · @peer] @coordinator: hello`,
+		text: `Room post ${post.id}\n[Room release › @peer] @coordinator: hello`,
 	};
 	expect(
 		room_presentation(receiver, {
 			...letter,
-			text: '[Room release · @peer] @coordinator: hello',
+			text: '[Room release › @peer] @coordinator: hello',
 		}),
 	).toBeUndefined();
 	expect(

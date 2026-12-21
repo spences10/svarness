@@ -53,7 +53,7 @@ export const pw_record: Recorder = (on) => {
 	child.once('error', (error) => {
 		if (stopped) return;
 		stopped = true;
-		on.error(`Recording failed · ${error.message}`);
+		on.error(`Recording failed: ${error.message}`);
 	});
 
 	return {

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
-	import { clip_label } from '@svarness/app/status';
 	import {
 		answer_fits,
 		format_selection,
@@ -9,11 +8,14 @@
 		type Questions,
 		type SelectionAnswer,
 	} from '@svarness/app/questions';
+	import { clip_label } from '@svarness/app/status';
 	import {
 		answer_length_hint,
+		shortcuts,
 		step_picker,
 	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
+	import Hints from '@svarness/ui/key-hints.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -280,10 +282,17 @@
 						bg={theme.surface}
 						onsubmit={typed}
 					/>
-					<Text
-						wrap
-						fg={error ? theme.danger : theme.muted}
-						content={`${error || 'Enter answer'} · Esc ${listed.length ? 'back to the list' : 'dismiss'}`}
+					{#if error}<Text
+							wrap
+							fg={theme.danger}
+							content={error}
+						/>{/if}
+					<Hints
+						{theme}
+						hints={shortcuts(!error && ['Enter', 'answer'], [
+							'Esc',
+							listed.length ? 'back to the list' : 'dismiss',
+						])}
 					/>
 				</Box>
 			{:else}
@@ -297,7 +306,7 @@
 					{selected_id}
 					onfilter={(text) => (draft.filter = text)}
 					placeholder={current.multiple
-						? 'Type to filter · Space ticks, Enter answers'
+						? 'Type to filter   Space ticks, Enter answers'
 						: 'Type to filter…'}
 					onchoose={choose}
 					onclose={dismiss}
@@ -305,11 +314,16 @@
 			{/if}
 		{/key}
 		{#if grouped}
-			<Text
-				fg={theme.muted}
-				bg={theme.surface}
-				content={` ${index + 1}/${items.length} · Tab next · Shift+Tab back`}
-			/>
+			<Box backgroundColor={theme.surface}>
+				<Hints
+					{theme}
+					hints={shortcuts(
+						['', ' ' + (index + 1) + '/' + items.length],
+						['Tab', 'next'],
+						['Shift+Tab', 'back'],
+					)}
+				/>
+			</Box>
 		{/if}
 	{/if}
 </Box>

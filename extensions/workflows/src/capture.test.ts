@@ -189,7 +189,7 @@ test('receipts report reconstruction warnings without returning original file co
 		outside: ['[hidden]'],
 	});
 	expect(report.summary).toBe(
-		'.svarness/evals/fix/ · turn 2, base 12345678, start.patch with 1 file',
+		'.svarness/evals/fix/ │ turn 2, base 12345678, start.patch with 1 file',
 	);
 	for (const fact of [
 		'current HEAD',

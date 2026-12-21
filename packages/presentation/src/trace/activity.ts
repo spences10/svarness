@@ -1,5 +1,10 @@
 import type { SessionTrace, TraceRun } from '@svarness/domain';
-import { compact, duration_text, money } from '../format.ts';
+import {
+	compact,
+	duration_text,
+	money,
+	tokens_text,
+} from '../format.ts';
 
 export function trace_ticks(ms: number) {
 	if (ms <= 0) return [{ percent: 0, label: duration_text(0) }];
@@ -173,7 +178,7 @@ export function trace_activity(trace: SessionTrace) {
 		{
 			label: 'Tokens',
 			value: compact(input + output),
-			detail: `${compact(input)} in · ${compact(output)} out`,
+			detail: tokens_text(input, output),
 		},
 		{
 			label: 'Turns',
@@ -195,7 +200,7 @@ export function trace_activity(trace: SessionTrace) {
 			label: 'Direct tool time',
 			value: duration_text(tool),
 			detail: nested.length
-				? `${nested.length} nested · ${failed} failed`
+				? `${nested.length} nested, ${failed} failed`
 				: 'Summed calls',
 		},
 	];

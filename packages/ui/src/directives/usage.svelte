@@ -2,12 +2,12 @@
 	import type { DirectiveArgs } from '@svarness/directives';
 	import {
 		scope_label,
-		usage_unavailable,
 		usage_totals_text,
+		usage_unavailable,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import { directive_data } from './data.ts';
 	import { get_primitives } from '../primitives.ts';
+	import { directive_data } from './data.ts';
 
 	let { args, theme }: { args: DirectiveArgs; theme: ThemeColors } =
 		$props();
@@ -32,8 +32,8 @@
 </script>
 
 {#if usage}
-	<Text fg={theme.text}>
-		<Span fg={theme.muted}>{scope_label(scope)} ·</Span>
+	<Text pre wrap fg={theme.text}>
+		<Span fg={theme.muted}>{scope_label(scope)}:</Span>
 		{usage_totals_text(usage.totals)}
 	</Text>
 {:else}

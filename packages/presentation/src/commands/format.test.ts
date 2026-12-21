@@ -71,9 +71,9 @@ test('a command is cut to one line with an ellipsis; a failed one opens', () => 
 			latest: true,
 		});
 
-	expect(heading(26)).toBe('Ran $ ab👩‍💻cd exit 0 · ^O');
-	expect(heading(25)).toBe('Ran $ ab👩‍💻… exit 0 · ^O');
-	expect(heading(24)).toBe('Ran $ ab… exit 0 · ^O');
+	expect(heading(26)).toBe('Ran $ ab👩‍💻cd exit 0   ^O');
+	expect(heading(25)).toBe('Ran $ ab👩‍💻… exit 0   ^O');
+	expect(heading(24)).toBe('Ran $ ab… exit 0   ^O');
 	expect(opens_failed(run({ exit_code: 1 }))).toBe(true);
 	expect(opens_failed(run({}))).toBe(false);
 });

@@ -55,7 +55,7 @@ export function login_methods(provider: Provider): LoginMethod[] {
 	if (oauth)
 		methods.push({
 			type: 'oauth',
-			label: oauth.loginLabel ?? `Sign in · ${oauth.name}`,
+			label: oauth.loginLabel ?? `Sign in to ${oauth.name}`,
 		});
 
 	if (api_key?.login)

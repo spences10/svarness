@@ -70,7 +70,7 @@ export function room_brief(
 		post,
 	);
 	const instructions = [
-		`Room ${room.id} · post ${post.id}. Your member ID: ${member}. Listening: ${room.listening ? 'on' : 'off'}. Members: ${JSON.stringify(room_members(room))}`,
+		`Room ${room.id} › post ${post.id}. Your member ID: ${member}. Listening: ${room.listening ? 'on' : 'off'}. Members: ${JSON.stringify(room_members(room))}`,
 		member === room.coordinator
 			? 'You coordinate this room. Answer in the shared thread with room_reply. Bring in relevant teammates yourself: use room_reply with notify and their member ID for input, or room_assign for work. Follow through on returned results and blockers. No acknowledgement is needed for chatter.'
 			: 'Contribute relevant findings in this room. Use room_reply with notify and a member ID when you need a teammate’s input.',

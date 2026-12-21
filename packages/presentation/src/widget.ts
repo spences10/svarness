@@ -8,6 +8,9 @@ export const no_live_widgets_text =
 
 export type Tone = 'muted' | 'success' | 'warning' | 'danger';
 
+export const widget_status_prefix = (live: boolean) =>
+	live ? 'live  ' : 'ended  ';
+
 export function widget_tone(
 	live: boolean,
 	status: string,

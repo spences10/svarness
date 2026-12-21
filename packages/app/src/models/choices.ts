@@ -108,8 +108,8 @@ export async function provider_options(
 					'environment only',
 				found &&
 					(found.source === 'stored'
-						? 'ready · stored'
-						: `ready · ${found.source}`),
+						? 'ready (stored)'
+						: `ready (${found.source})`),
 			]
 				.filter(Boolean)
 				.join(' · '),
@@ -127,5 +127,5 @@ export async function provider_options(
 export function choose_model(settings: Settings, id: string) {
 	settings.session_model.select(split_model_id(id) ?? { model: id });
 
-	return `Model · ${id}`;
+	return `Model: ${id}`;
 }

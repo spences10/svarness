@@ -22,23 +22,20 @@ function saved_summary(heading: string, details?: string) {
 		.slice(1)
 		.map((n) => Number(n ?? 0));
 
-	const summary = [
-		'Diagnostics',
+	const counts = [
 		`${files} ${files === 1 ? 'file' : 'files'}`,
 		found && `${found} with diagnostics`,
 		clean && `${clean} clean`,
 		failed && `${failed} failed`,
 		incomplete && `${incomplete} incomplete`,
-	]
-		.filter(Boolean)
-		.join(' · ');
+	].filter(Boolean);
 
 	if (
 		checked ||
 		(files === found + clean + failed + incomplete &&
-			heading === summary.replace('Diagnostics', title))
+			heading === [title, ...counts].join(' · '))
 	)
-		return summary;
+		return 'Diagnostics: ' + counts.join('  ');
 }
 
 export function restored_report_display(text: string) {

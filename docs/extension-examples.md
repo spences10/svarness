@@ -128,7 +128,7 @@ export default function (api: HarnessApi) {
 						{
 							type: 'text',
 							tone: 'muted',
-							content: 'Enter save · Esc close',
+							content: 'Enter save   Esc close',
 						},
 					],
 				}),

@@ -6,6 +6,7 @@ import {
 } from '@earendil-works/pi-ai';
 import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { workspace_tools } from '../tools/workspace.ts';
 import {
 	build_breakdown,
 	conversation_parts,
@@ -13,7 +14,6 @@ import {
 	scale_parts,
 	type PromptSnapshot,
 } from './breakdown.ts';
-import { workspace_tools } from '../tools/workspace.ts';
 
 const request = (
 	over: Partial<RequestRecord> = {},
@@ -117,9 +117,9 @@ test('the breakdown names each part and totals the real input count', () => {
 	expect(sum(found?.parts ?? [])).toBe(10_000);
 
 	const labels = found?.parts.map((p) => p.label) ?? [];
-	expect(labels[0]).toBe('Tool result · read');
-	expect(labels).toContain('Project file · /work/AGENTS.md');
-	expect(labels).toContain('Tool definitions · 1 tool');
+	expect(labels[0]).toBe('Tool result: read');
+	expect(labels).toContain('Project file: /work/AGENTS.md');
+	expect(labels).toContain('Tool definitions: 1 tool');
 	expect(labels).toContain('Your messages');
 	expect(labels).toContain('Thinking this turn');
 
@@ -173,11 +173,11 @@ test('only the biggest tool results are named', () => {
 	]);
 
 	const labels = found?.parts.map((p) => p.label) ?? [];
-	expect(labels).toContain('Tool result · b');
-	expect(labels).toContain('Tool result · a');
-	expect(labels).toContain('Tool result · c');
-	expect(labels).toContain('Other tool results · 2');
-	expect(labels).not.toContain('Tool result · d');
+	expect(labels).toContain('Tool result: b');
+	expect(labels).toContain('Tool result: a');
+	expect(labels).toContain('Tool result: c');
+	expect(labels).toContain('Other tool results: 2');
+	expect(labels).not.toContain('Tool result: d');
 });
 
 test('live tool rounds count each block separately and use a fixed size for images', () => {
@@ -227,7 +227,7 @@ test('live tool rounds count each block separately and use a fixed size for imag
 		'Thinking in tool rounds': 1,
 		'Tool calls': 4,
 		Images: 1200,
-		'Tool result · read': 1201,
+		'Tool result: read': 1201,
 	});
 });
 

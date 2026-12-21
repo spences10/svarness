@@ -100,7 +100,7 @@ function setup() {
 test('/agents lists the current team before saved conversations, with live names taking precedence', () => {
 	const { complete, listed, ui } = setup();
 	expect(complete('')).toEqual([
-		{ id: 'fixer', label: 'fixer', description: 'running · read' },
+		{ id: 'fixer', label: 'fixer', description: 'running: read' },
 		{ id: 'Docs', label: 'Docs', description: 'ended' },
 	]);
 	expect(complete('Fi')).toMatchObject([{ id: 'fixer' }]);
@@ -127,7 +127,7 @@ test('/agents resumes the saved ID after the command finishes', () => {
 
 test('the footer opens the picker, and Escape from a live view retraces to the agent above the saved rows', () => {
 	const { run, agent, view, team, picker, footer } = setup();
-	expect(footer()?.text).toBe('Agents: 1 running · 1 ended');
+	expect(footer()?.text).toBe('Agents: 1 running  1 ended');
 	footer()?.click();
 	expect(picker().title).toBe('Agents');
 	run('fixer')();

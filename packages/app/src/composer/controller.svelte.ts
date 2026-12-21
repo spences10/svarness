@@ -5,6 +5,7 @@ import {
 	addressed_command,
 	insert_mention,
 	message_body,
+	shortcuts,
 	update_address,
 	type MentionProvider,
 	type MentionTarget,
@@ -123,7 +124,7 @@ export class Composer {
 
 	hint(idle: boolean, suggestion: string) {
 		if (this.#deps.chat().phase === 'shell')
-			return 'Enter queues · Esc stops the command…';
+			return 'Enter queues   Esc stops the command…';
 
 		return composer_hint(idle, suggestion);
 	}
@@ -133,10 +134,17 @@ export class Composer {
 		const chat = this.#deps.chat();
 
 		if (mode)
-			return `Enter run · ${mode.hint}${idle ? '' : ' · Esc stop'}`;
+			return shortcuts(
+				['Enter', 'run'],
+				mode.hint,
+				!idle && ['Esc', 'stop'],
+			);
 
 		if (chat.shell_running && chat.phase === 'replying')
-			return 'Esc stop command · model keeps replying';
+			return shortcuts([
+				'Esc',
+				'stop command (model keeps replying)',
+			]);
 
 		return key_hints({
 			idle,
@@ -441,8 +449,7 @@ export class Composer {
 
 		await feedback.working('Sending message', async () => {
 			await target.send(body);
-			feedback.notice =
-				'Sent to ' + target.kind + ' · ' + target.name;
+			feedback.notice = 'Sent to ' + target.kind + ': ' + target.name;
 
 			if (recipient.text !== original) return;
 			recipient.back.take();

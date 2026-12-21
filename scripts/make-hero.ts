@@ -150,7 +150,7 @@ function panel() {
 		`<rect x="${left}" y="${top}" width="1249" height="777" rx="34" fill="none" stroke="${palette.panel_border}" stroke-width="2"/>`,
 	);
 
-	const sep = ' · ';
+	const sep = '   ';
 	parts.push(
 		styled_line(
 			[
@@ -225,7 +225,7 @@ function panel() {
 	parts.push(
 		dot(1231, 968, palette.lime),
 		mono_text(
-			`live · check ${test_command} · passed 2s ago`,
+			`live  check ${test_command} · passed 2s ago`,
 			palette.lime,
 			1260,
 			977,

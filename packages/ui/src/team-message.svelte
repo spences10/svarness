@@ -37,15 +37,18 @@
 
 	let expanded = $derived(open ?? initially_open);
 
-	const summary = $derived(
-		[
-			team_message_title(message, text_width),
+	const summary = $derived.by(() => {
+		const title = team_message_title(message, text_width);
+
+		const details = [
 			commands_summary(commands),
 			team_message_changes(message),
 		]
 			.filter(Boolean)
-			.join(' · '),
-	);
+			.join(', ');
+
+		return details ? title + ': ' + details : title;
+	});
 </script>
 
 {#snippet peer_label()}

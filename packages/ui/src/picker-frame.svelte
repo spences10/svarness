@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { ThemeColors } from '@svarness/presentation';
+	import type { KeyHints, ThemeColors } from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
+	import Hints from './key-hints.svelte';
 	import { get_primitives, type BoxProps } from './primitives.ts';
 
 	let {
@@ -15,11 +16,11 @@
 		theme: ThemeColors;
 		width?: number;
 		height?: BoxProps['height'];
-		footer?: string;
+		footer?: KeyHints | string;
 		children: Snippet;
 	} = $props();
 
-	const { Box, Text } = get_primitives();
+	const { Box } = get_primitives();
 </script>
 
 <Box
@@ -39,7 +40,7 @@
 	{@render children()}
 	{#if footer}
 		<Box marginTop={1}>
-			<Text fg={theme.muted} content={footer} />
+			<Hints {theme} hints={footer} />
 		</Box>
 	{/if}
 </Box>

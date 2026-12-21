@@ -1,4 +1,5 @@
 import { expect, test } from 'vite-plus/test';
+import { hint_text } from '../keys.ts';
 import {
 	check_box,
 	is_command_start,
@@ -72,17 +73,19 @@ test('a draft starts a command name only while it is / and no space', () => {
 });
 
 test('the footer names the keys the picker has', () => {
-	expect(picker_footer({})).toBe(
-		'↑/↓ browse · Enter choose · Esc close',
+	expect(hint_text(picker_footer({}))).toBe(
+		'↑/↓ browse   Enter choose   Esc close',
 	);
 
 	expect(
-		picker_footer({
-			toggle: true,
-			complete: true,
-			legend: '* current',
-		}),
+		hint_text(
+			picker_footer({
+				toggle: true,
+				complete: true,
+				legend: '* current',
+			}),
+		),
 	).toBe(
-		'↑/↓ browse · Space toggle · Tab complete · Enter choose · Esc close · * current',
+		'↑/↓ browse   Space toggle   Tab complete   Enter choose   Esc close   * current',
 	);
 });

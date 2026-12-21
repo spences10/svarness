@@ -90,7 +90,7 @@ test('focus follows a reordered live agent and clamps when the selection disappe
 		}),
 	);
 	expect(view.render()).toContainEqual(
-		expect.objectContaining({ label: 'urgent · needs input' }),
+		expect.objectContaining({ label: 'urgent: needs input' }),
 	);
 	view.key('x');
 	expect(view.stop).toHaveBeenCalledWith('fixer');
@@ -107,7 +107,7 @@ test('saved conversations can be hidden or resumed by ID, not stopped; errors le
 	const view = menu(rows);
 	expect(view.key('x')).toContainEqual(
 		expect.objectContaining({
-			content: expect.stringContaining('Enter resume · h hide'),
+			content: expect.stringContaining('Enter resume   h hide'),
 		}),
 	);
 	expect(view.stop).not.toHaveBeenCalled();

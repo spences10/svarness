@@ -109,7 +109,7 @@ export async function post_update(
 		(
 			await ui.panel({
 				kind: 'input',
-				title: `Post to ${room.name} · no notification`,
+				title: `Post to ${room.name} (no notification)`,
 				placeholder:
 					'Shared with room members. Mentions here are plain text.',
 			})
@@ -133,5 +133,5 @@ export function post_quiet(
 		role: 'user',
 	});
 
-	return `Posted to ${room.name} · nobody notified`;
+	return `Posted to ${room.name}. Nobody was notified.`;
 }

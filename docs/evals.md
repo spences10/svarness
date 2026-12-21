@@ -160,7 +160,7 @@ commands or calling providers. Remove it to run the comparison.
 - Each step takes a `model` and optional `instructions`, `thinking`
   and `tools`. Except for `plan`, `tools` defaults to `full`; `edit`
   excludes shell access. Round and time limits apply per role.
-  [Strategy format](../packages/eval/src/strategy/schema.ts) ·
+  [Strategy format](../packages/eval/src/strategy/schema.ts) •
   [execution](../packages/eval/src/strategy/turn.ts).
 
 ### Try a simpler version

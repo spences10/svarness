@@ -16,7 +16,7 @@ export const compact_id = (id: string) => id.slice(0, 8);
 
 const post_target = (post: RoomPost) =>
 	post.metadata
-		? 'Plan · ' + (post.metadata.report ?? post.metadata.kind)
+		? 'Plan › ' + (post.metadata.report ?? post.metadata.kind)
 		: post.reply_to && post.target === everyone
 			? 'Reply'
 			: '@' + post.target;
@@ -34,7 +34,7 @@ export function post_text(
 	target = post_target(post),
 	text = post.text,
 ) {
-	const prefix = `[Room ${room.name} · ${target}]`;
+	const prefix = `[Room ${room.name} › ${target}]`;
 
 	const reply = post.reply_to
 		? ` reply to ${compact_id(post.reply_to)}`
@@ -48,7 +48,7 @@ export function member_detail(
 	alias?: string,
 ) {
 	const { kind, name, workspace, id, status } = member;
-	if (kind === 'human') return 'Human · terminal notification';
+	if (kind === 'human') return 'Human: terminal notification';
 
 	const detail =
 		kind === 'agent'
@@ -67,7 +67,7 @@ export function member_detail(
 }
 
 export const member_label = (member: RoomMember) =>
-	`@${member.alias} · ${member_detail(member, member.alias)}`;
+	`@${member.alias}: ${member_detail(member, member.alias)}`;
 
 export function room_name_prompt(current?: RoomRecord) {
 	return {
@@ -76,8 +76,8 @@ export function room_name_prompt(current?: RoomRecord) {
 		placeholder: 'Room name',
 		value: current?.name,
 		footer: current
-			? 'Enter rename · Esc cancel'
-			: 'Enter create · Esc cancel',
+			? 'Enter rename   Esc cancel'
+			: 'Enter create   Esc cancel',
 	};
 }
 
@@ -117,8 +117,8 @@ const roster_actions = [
 	{ command: '/room @name', description: 'Notify a member' },
 ];
 export const room_help = roster_actions
-	.map(({ command, description }) => command + ' · ' + description)
-	.join(' · ');
+	.map(({ command, description }) => command + ': ' + description)
+	.join(' • ');
 
 export function room_roster(
 	room: RoomRecord,
@@ -163,7 +163,7 @@ export const room_actions = [
 	{ id: 'listen', label: 'Room listening' },
 	{ id: 'responsibility', label: 'Set member responsibility' },
 	{ id: 'history', label: 'Channel history' },
-	{ id: 'post', label: 'Post update · no notification' },
+	{ id: 'post', label: 'Post update (no notification)' },
 	{ id: 'share', label: 'Share a generated view' },
 	{ id: 'reply', label: 'Reply to a message' },
 	{ id: 'plan', label: 'Shared plan' },
@@ -195,7 +195,7 @@ export function room_menu(rooms: RoomRecord[], active?: RoomRecord) {
 	return {
 		kind: 'pick' as const,
 		title: active
-			? 'Rooms · ' +
+			? 'Rooms › ' +
 				active.name +
 				(active.listening ? ' · listening on' : '')
 			: 'Rooms',
@@ -218,7 +218,7 @@ export function question_label(room: RoomRecord, post: RoomPost) {
 	const id = post.metadata?.owner;
 	if (!id) return message_option(post).label;
 	const owner = room.members.find((member) => member.id === id);
-	return owner_label(owner, id) + ' · ' + preview(post);
+	return owner_label(owner, id) + ': ' + preview(post);
 }
 
 function assignment_label({
@@ -227,16 +227,12 @@ function assignment_label({
 	status,
 	delivery,
 }: TaskActivity) {
-	return [
-		owner_label(owner, task.owner),
-		status,
-		delivery &&
-			(status === 'assigned' || status === 'review') &&
-			'notice ' + delivery,
-		preview(task.latest),
-	]
-		.filter(Boolean)
-		.join(' · ');
+	const notice =
+		delivery && (status === 'assigned' || status === 'review')
+			? ' • notice ' + delivery
+			: '';
+	const name = owner_label(owner, task.owner);
+	return `${name} │ ${status}${notice}: ${preview(task.latest)}`;
 }
 
 export function task_summary(
@@ -246,7 +242,7 @@ export function task_summary(
 	const name = owner_label(owner, task.owner);
 	const report = task.last_report;
 	const lines = [
-		`Task ${compact_id(task.id)} · Owner: ${name} · ` +
+		`Task ${compact_id(task.id)} │ Owner: ${name} │ ` +
 			(view === 'overview'
 				? preview(task.latest)
 				: 'Version: ' + compact_id(task.version)),
@@ -259,10 +255,10 @@ export function task_summary(
 		const label =
 			report.id === task.version ? 'Last report' : 'Previous report';
 		lines.push(
-			`${label}: ${report.metadata?.report} · ` +
+			`${label}: ${report.metadata?.report}` +
 				(view === 'overview'
-					? preview(report)
-					: compact_id(report.id)),
+					? ' │ ' + preview(report)
+					: ' · ' + compact_id(report.id)),
 		);
 	} else lines.push('No shared report for this assignment');
 	if (delivery)
@@ -289,46 +285,35 @@ export function channel_label(
 	if (activity?.task.latest.id === post.id)
 		return assignment_label(activity) + ' · ' + time;
 	if (open && post.metadata?.owner)
-		return 'Open · ' + question_label(room, post) + ' · ' + time;
+		return 'Open │ ' + question_label(room, post) + ' · ' + time;
 	const delivery = results.length ? 'Addressed' : 'Passive';
 	if (!post.metadata && post.reply_to && !results.length && !open)
-		return [
-			preview(post),
-			'@' + post.author,
-			'Reply',
-			delivery,
-			time,
-		].join(' · ');
+		return `${preview(post)} │ @${post.author} • Reply • ${delivery} · ${time}`;
 	if (post.metadata?.report)
-		return [
-			'@' + post.author,
-			post.metadata.report,
-			delivery,
-			preview(post),
-			time,
-		].join(' · ');
-	return [
-		`${time} @${post.author}`,
+		return `@${post.author} │ ${post.metadata.report} • ${delivery}: ${preview(post)} · ${time}`;
+	const target =
+		!post.metadata &&
+		results.length &&
+		!(post.reply_to && post.target === everyone)
+			? ' to ' + post_target(post)
+			: '';
+	const labels = [
 		open && 'Open',
 		post.reply_to && !post.metadata && 'Reply',
 		post.metadata && post_target(post),
-		delivery,
-		!post.metadata &&
-			results.length > 0 &&
-			!(post.reply_to && post.target === everyone) &&
-			post_target(post),
-		preview(post),
+		delivery + target,
 	]
 		.filter(Boolean)
-		.join(' · ');
+		.join(' • ');
+	return `${time} @${post.author} │ ${labels}: ${preview(post)}`;
 }
 
 export function message_option(post: RoomPost) {
 	// Pickers cannot distinguish a passive post from a broadcast without outcomes.
-	const kind = post.metadata ? ' · ' + post_target(post) : '';
+	const kind = post.metadata ? ' │ ' + post_target(post) : '';
 	return {
 		id: post.id,
-		label: `@${post.author}${kind} · ${preview(post)}`,
+		label: `@${post.author}${kind}: ${preview(post)}`,
 		description: compact_id(post.id),
 	};
 }
@@ -341,7 +326,7 @@ export function post_detail(
 	const outcomes = results.map(({ recipient, state }) => {
 		const member = room.members.find((item) => item.id === recipient);
 
-		return `Delivery · ${owner_label(member, recipient)}: ${state}`;
+		return `Delivery to ${owner_label(member, recipient)}: ${state}`;
 	});
 
 	const target =
@@ -349,7 +334,7 @@ export function post_detail(
 	return [
 		new Date(post.time).toLocaleString(),
 		compact_id(post.id) +
-			' · ' +
+			' │ ' +
 			post_text(room, post, target, shared_report_detail(post)),
 		...outcomes,
 	]

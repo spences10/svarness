@@ -41,7 +41,7 @@ function choices(left: readonly LeftSandbox[]) {
 			label: s.probe
 				? 'Delete an image probe’s sandbox'
 				: `Bring back and delete ${s.agent}`,
-			description: `${s.label} · ${s.name}`,
+			description: `${s.label} › ${s.name}`,
 		})),
 	];
 }
@@ -56,7 +56,7 @@ export async function clean_sandboxes(
 		!signal.aborted &&
 		(!startup || setup.session() === startup.session);
 
-	const title = `Sandboxes svarness left in this ${startup ? 'session' : 'workspace'} · Esc keeps them`;
+	const title = `Sandboxes svarness left in this ${startup ? 'session' : 'workspace'}. Esc keeps them.`;
 
 	const found =
 		startup?.found ??
@@ -73,7 +73,7 @@ export async function clean_sandboxes(
 	if (!left.length) {
 		const failed = found.failed
 			.map((x) => `${x.label}: ${x.error}`)
-			.join(' · ');
+			.join(' • ');
 
 		if (failed) throw new Error(failed);
 
@@ -103,10 +103,10 @@ export async function clean_sandboxes(
 
 		const removed = await cleanup_progress(
 			panel,
-			'Sandboxes · bringing changes back…',
+			'Sandboxes: bringing changes back…',
 			setup.remove(chosen),
 		).catch((error) => {
-			throw new Error(`Deleting failed · ${error_text(error)}`);
+			throw new Error(`Deleting failed: ${error_text(error)}`);
 		});
 
 		if (!removed || !current()) break;
@@ -122,7 +122,7 @@ export async function clean_sandboxes(
 					),
 				]
 					.filter(Boolean)
-					.join(' · '),
+					.join(' • '),
 			);
 		left = left.filter((s) => !chosen.includes(s));
 	}

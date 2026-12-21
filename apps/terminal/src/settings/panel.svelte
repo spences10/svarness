@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { error_text } from '@svarness/core';
 	import {
 		initial_section,
 		settings_actions,
@@ -19,8 +18,10 @@
 		Settings,
 	} from '@svarness/app/settings/settings.svelte';
 	import { row_hint } from '@svarness/app/settings/storage-fields';
+	import { error_text } from '@svarness/core';
 	import { read_role, role_path } from '@svarness/model';
 	import {
+		hint_text,
 		token_style,
 		wrap_pieces,
 		type Theme,
@@ -151,7 +152,7 @@
 		// Frame, filter and the gap before the footer.
 		return Math.max(
 			1,
-			dimensions.height - 6 - lines(footer) - details,
+			dimensions.height - 6 - lines(hint_text(footer)) - details,
 		);
 	});
 
@@ -360,7 +361,7 @@
 	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
 {:else}
 	<PickerFrame
-		title={group ? `Settings · ${group.label}` : 'Settings'}
+		title={group ? `Settings › ${group.label}` : 'Settings'}
 		{theme}
 		{width}
 		{footer}

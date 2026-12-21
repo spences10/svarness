@@ -474,7 +474,7 @@ test('a live settings group shows updates and toggle failures, and cleans up', a
 	keys.pressArrow('down');
 	await wait('› Connections');
 	keys.pressEnter();
-	const frame = await wait('Settings · Connections');
+	const frame = await wait('Settings › Connections');
 	expect(frame).toContain('Esc back to settings');
 	expect(frame).toContain('Nothing connected');
 	update([
@@ -494,7 +494,7 @@ test('a live settings group shows updates and toggle failures, and cleans up', a
 	await ui.waitForFrame(
 		(s) =>
 			s.includes('› Connections') &&
-			!s.includes('Settings · Connections'),
+			!s.includes('Settings › Connections'),
 	);
 	slot.found.dispose();
 	expect(stop).toHaveBeenCalledOnce();

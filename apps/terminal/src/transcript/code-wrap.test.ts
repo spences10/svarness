@@ -71,7 +71,7 @@ test('a pinned file widget keeps one line per code line, with indentation, a com
 	const { rows, spans } = await lines_of(ui);
 	const header = rows.findIndex((r) => r.includes('live'));
 
-	expect(rows[header]).toMatch(/live · file .*… · 9s/);
+	expect(rows[header]).toMatch(/live  file .*… · 9s/);
 	expect(rows[header + 1]).toContain('greet.ts · 4 lines');
 
 	const body = rows.slice(header + 2, header + 6);

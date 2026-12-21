@@ -24,7 +24,7 @@ export * from './commands/source.ts';
 
 export * from './rewind.ts';
 
-export { quit_again_text, type Keystroke } from './keys.ts';
+export * from './keys.ts';
 
 export * from './commands/picker.ts';
 
@@ -47,6 +47,7 @@ export {
 	short_model_id,
 	side_usage_text,
 	size_text,
+	stats_text,
 	tokens_text,
 	usage_line,
 	usage_totals_text,

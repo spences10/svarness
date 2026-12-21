@@ -58,7 +58,7 @@ async function task_dependencies(
 	while (choices.length) {
 		const key = await ui.panel({
 			kind: 'pick',
-			title: 'Dependencies · select then Done',
+			title: 'Dependencies: select then Done',
 			options: [
 				{ id: 'done', label: 'Done' },
 				...choices.map((item) => ({
@@ -249,7 +249,7 @@ export async function plan_command(
 		signal,
 	);
 
-	return ['Plan updated · ' + change.kind, delivery]
+	return ['Plan updated: ' + change.kind, delivery]
 		.filter(Boolean)
 		.join('\n');
 }

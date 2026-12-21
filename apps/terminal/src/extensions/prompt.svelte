@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ExtensionPrompt } from '@svarness/domain/harness-api';
+	import { shortcuts } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
@@ -18,7 +19,10 @@
 	const { Box, Text, Input } = get_primitives();
 
 	const footer = $derived(
-		spec.kind === 'busy' ? 'Esc cancel' : 'Enter submit · Esc cancel',
+		shortcuts(spec.kind !== 'busy' && ['Enter', 'submit'], [
+			'Esc',
+			'cancel',
+		]),
 	);
 
 	onKeyPress((key) => {

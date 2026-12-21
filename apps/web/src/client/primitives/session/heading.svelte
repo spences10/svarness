@@ -29,9 +29,9 @@
 
 <header class="session-heading">
 	<nav aria-label="Breadcrumb">
-		<a href="#/observability">Observability</a> /
+		<a href="#/observability">Observability</a> ›
 		<a href="#/observability/sessions">Sessions</a>
-		/ {trace_title_text}
+		› {trace_title_text}
 	</nav>
 	<h1>
 		{info?.title || trace_title_text}
@@ -55,14 +55,20 @@
 		{/if}
 	</h1>
 	{#if workspace}<small>{workspace}</small>{/if}
-	{#if info?.model}<small> · {info.model}</small>{/if}
+	{#if info?.model}<small>
+			{workspace ? ' · ' : ''}{info.model}
+		</small>{/if}
 	{#if info?.used !== undefined}
 		<div class="muted">
-			Context: {info.used.toLocaleString()}{#if info.window}
-				/ {info.window.toLocaleString()}{/if}{#if info.percent !== undefined}
-				({info.percent.toFixed(1)}%){/if}{#if info.estimated}
-				· estimated{/if}{#if info.timestamp}
-				· {new Date(info.timestamp).toLocaleString()}{/if}
+			Context: {info.used.toLocaleString()}
+			{#if info.window}/ {info.window.toLocaleString()}{/if}
+			{#if info.percent !== undefined}({info.percent.toFixed(
+					1,
+				)}%){/if}
+			{#if info.estimated}· estimated{/if}
+			{#if info.timestamp}· {new Date(
+					info.timestamp,
+				).toLocaleString()}{/if}
 		</div>
 	{/if}
 </header>

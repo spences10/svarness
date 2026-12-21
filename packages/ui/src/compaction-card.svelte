@@ -29,7 +29,7 @@
 		{#snippet label(shown)}
 			{compaction_label(compaction)}{shown
 				? ''
-				: ' · click to read the summary'}
+				: '. Click to read the summary.'}
 		{/snippet}
 		{const doc = $derived(MarkdownDocument.parse(compaction.summary))}
 		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />

@@ -16,19 +16,19 @@ type McpSlot = {
 export const mcp_command_info = {
 	name: 'mcp',
 	description:
-		'MCP servers · list, reconnect, enable, disable, login, logout',
+		'MCP servers: list, reconnect, enable, disable, login, logout',
 	takes_args: true,
 } as const;
 
 const mcp_usage =
-	'/mcp · /mcp reconnect|enable|disable|login|logout <server>';
+	'/mcp • /mcp reconnect|enable|disable|login|logout <server>';
 
 const detail_of = (s: ServerStatus) => {
 	if (s.state === 'connected') return `, ${tool_count(s.tools)}`;
 
-	if (s.state === 'sign-in') return ` · /mcp login ${s.name}`;
+	if (s.state === 'sign-in') return `: /mcp login ${s.name}`;
 
-	return s.state === 'failed' ? `, ${s.error}` : '';
+	return s.state === 'failed' ? `: ${s.error}` : '';
 };
 
 const server_line = (s: ServerStatus, label: string = s.source) =>
@@ -98,7 +98,7 @@ async function login(
 ) {
 	const { session } = slot;
 	session.check_sign_in(name);
-	const title = `MCP sign-in · ${name}`;
+	const title = `MCP sign-in › ${name}`;
 	const finding = new AbortController();
 	const cancel = new AbortController();
 	const stopped = AbortSignal.any([signal, cancel.signal]);
@@ -133,17 +133,17 @@ async function login(
 						detail:
 							'If the browser runs on another machine (SSH), paste the address it ends on:',
 						placeholder: 'http://127.0.0.1:…/callback?code=…',
-						footer: 'Enter submit · Esc cancel',
+						footer: 'Enter submit   Esc cancel',
 					},
 					waiting,
 				),
 		});
 
-		return `Signed in · ${server_now(session, name)}. /mcp logout ${name} forgets it.`;
+		return `Signed in. ${server_now(session, name)}. /mcp logout ${name} forgets it.`;
 	} catch (error) {
 		if (stopped.aborted || error instanceof McpSignInCancelledError)
 			return 'Sign-in cancelled.';
-		throw new Error(`${name} sign-in failed · ${error_text(error)}`);
+		throw new Error(`${name} sign-in failed: ${error_text(error)}`);
 	} finally {
 		finding.abort();
 	}
@@ -174,7 +174,7 @@ export async function mcp_command(
 				action === 'enable',
 			);
 
-			return `${server_now(session, name)} · saved in ${path}`;
+			return `${server_now(session, name)}. Saved in ${path}`;
 		}
 
 		case 'login':

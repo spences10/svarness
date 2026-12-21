@@ -10,7 +10,7 @@
 		AuthType,
 	} from '@svarness/model';
 	import { redact } from '@svarness/model/secrets';
-	import type { Theme } from '@svarness/presentation';
+	import { shortcuts, type Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
@@ -118,13 +118,13 @@
 				: 'Choose a classifier in F2 → Model.';
 
 			onlogin(
-				`${type === 'oauth' ? 'Signed in to' : 'Saved the API key for'} ${name} · stored in ${models.auth_path}. ${next}`,
+				`${type === 'oauth' ? 'Signed in to' : 'Saved the API key for'} ${name}. Stored in ${models.auth_path}. ${next}`,
 			);
 		} catch (error) {
 			if (controller.signal.aborted) return;
 
 			onclose(
-				`${name} sign-in failed · ${redact(error_text(error), secrets)}`,
+				`${name} sign-in failed: ${redact(error_text(error), secrets)}`,
 				true,
 			);
 		}
@@ -176,7 +176,7 @@
 
 {#if stage === 'provider'}
 	<CommandPicker
-		title="Log in · choose a provider"
+		title="Log in: choose a provider"
 		options={providers}
 		empty={providers.length ? 'No matches' : 'Loading…'}
 		{theme}
@@ -185,7 +185,7 @@
 	/>
 {:else if stage === 'method'}
 	<CommandPicker
-		title={`Log in · ${name}`}
+		title={`Log in › ${name}`}
 		options={methods.map((m) => ({
 			id: m.type,
 			label: m.label,
@@ -209,9 +209,12 @@
 	/>
 {:else}
 	<PickerFrame
-		title={`Log in · ${name}`}
+		title={`Log in › ${name}`}
 		{theme}
-		footer={pending ? 'Enter submit · Esc cancel' : 'Esc cancel'}
+		footer={shortcuts(!!pending && ['Enter', 'submit'], [
+			'Esc',
+			'cancel',
+		])}
 	>
 		{#each lines as line, i (i)}
 			<Text pre wrap fg={theme.text} content={line} />

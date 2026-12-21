@@ -34,7 +34,7 @@ export async function compact_command(
 
 	return message(
 		compaction
-			? `${compaction_label(compaction)} · click the card to read the summary`
+			? `${compaction_label(compaction)}. Click the card to read the summary.`
 			: 'Nothing to compact: the recent turns are always kept, and nothing older is left.',
 	);
 }
@@ -43,7 +43,7 @@ const compaction_note = (chat: Conversation, turn_index: number) =>
 	chat.messages
 		.slice(chat.turns[turn_index]?.at_message ?? Infinity)
 		.some((m) => m.compaction)
-		? ' · compaction undone, so the turns it summarised are sent in full again'
+		? '. Compaction undone, so the turns it summarised are sent in full again'
 		: '';
 
 export function history_command(services?: AppServices) {
@@ -100,14 +100,14 @@ export function name_command(args: string, source?: AppServices) {
 
 	if (wanted)
 		return message(
-			`Session named · ${services.rename_session(wanted)}`,
+			`Session named: ${services.rename_session(wanted)}`,
 		);
 
 	const current = services.session_title();
 
 	return message(
 		current
-			? `Session name · ${current.title} (${name_source[current.source]})`
+			? `Session name: ${current.title} (${name_source[current.source]})`
 			: 'This session has no name yet. /name <text> names it.',
 	);
 }
@@ -136,7 +136,7 @@ export async function rewind_to(
 	if (action === 'branch') {
 		return {
 			...session_storage(services).branch_session(turn_index),
-			notice: `Branched from ${place} · the original session is unchanged${dropped}.`,
+			notice: `Branched from ${place}. The original session is unchanged${dropped}.`,
 		};
 	}
 
@@ -148,7 +148,7 @@ export async function rewind_to(
 		...result,
 		notice:
 			action === 'files'
-				? `Rewound to ${place} · ${revert_text(result.summary)}${dropped}`
-				: `Rewound to ${place} · files left as they are${dropped}.`,
+				? `Rewound to ${place}: ${revert_text(result.summary)}${dropped}`
+				: `Rewound to ${place}. Files left as they are${dropped}.`,
 	};
 }

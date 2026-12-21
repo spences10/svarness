@@ -53,7 +53,7 @@ export function register_agent_ui(
 		ui.view_conversation({
 			child: agent.child,
 			branch: agent.branch,
-			hint: 'Enter sends to agent · Esc agents',
+			hint: 'Enter sends to agent   Esc agents',
 			send(text) {
 				if (agent.finished)
 					throw new Error(
@@ -132,7 +132,7 @@ export function register_agent_ui(
 				.map(({ name, status, detail }) => ({
 					id: name,
 					label: name,
-					description: detail ? `${status} · ${detail}` : status,
+					description: detail ? `${status}: ${detail}` : status,
 				}));
 		},
 		run(args, ctx) {

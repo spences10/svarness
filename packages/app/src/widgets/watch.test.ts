@@ -68,7 +68,7 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 	});
 	expect(await run('/watch thing abc')).toMatchObject({
 		text: expect.stringContaining(
-			'Watching thing key=abc · widget 1',
+			'Watching thing key=abc (widget #1',
 		),
 	});
 	expect(await run('/widgets')).toMatchObject({
@@ -78,7 +78,7 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 				{
 					rows: [
 						{
-							label: '1 · thing key=abc',
+							label: '#1 thing key=abc',
 							value: 'ok · pinned',
 							tone: 'success',
 						},
@@ -129,11 +129,11 @@ test('the usage source emits now and again after each turn, and stops with its w
 	await sleep(20);
 	expect(texts).toHaveLength(1);
 	expect(texts[0]).toBe(
-		'This workspace · 0 turns · 0 requests · 0 tool calls · 0 in / 0 out · 0.0s',
+		'This workspace: 0 turns  0 requests  0 tool calls  │  ↑0  ↓0  │  0.0s',
 	);
 	await chat.send('go');
 	await sleep(20);
-	expect(texts.at(-1)).toStartWith('This workspace · ');
+	expect(texts.at(-1)).toStartWith('This workspace: ');
 	expect(texts.length).toBeGreaterThanOrEqual(2);
 	const seen = texts.length;
 	control.abort();

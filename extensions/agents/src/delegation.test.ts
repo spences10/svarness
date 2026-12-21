@@ -926,10 +926,10 @@ test('/agent-tree distinguishes same-named workers and follows state without rea
 	await vi.advanceTimersToNextTimerAsync();
 	const rows = feed.rows()!;
 	expect(rows.map((row) => row.label)).toEqual([
-		'idle · api',
-		'running · api › reviewer',
-		'idle · web',
-		'running · web › reviewer',
+		'idle │ api',
+		'running │ api › reviewer',
+		'idle │ web',
+		'running │ web › reviewer',
 	]);
 	expect(rows[0].detail).toContain('Spawn call unavailable');
 	expect(rows[1].detail).toContain('Spawn call: same-call');
@@ -945,7 +945,7 @@ test('/agent-tree distinguishes same-named workers and follows state without rea
 	await vi.advanceTimersToNextTimerAsync();
 	expect(feed.rows()?.[1]).toMatchObject({
 		id: rows[1].id,
-		label: 'idle · api › reviewer',
+		label: 'idle │ api › reviewer',
 	});
 	feed.close();
 	expect(vi.getTimerCount()).toBe(0);

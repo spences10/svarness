@@ -168,7 +168,7 @@ export function composer_tools(host: {
 							.filter((m) => m.text.trim())
 							.reverse(),
 						(m) => ({
-							label: `${m.role} · ${summary(m.text)}`,
+							label: `${m.role}: ${summary(m.text)}`,
 							search: m.text,
 						}),
 					)
@@ -189,7 +189,7 @@ export function composer_tools(host: {
 			);
 		} else if (action === 'search') {
 			const text = await choose(
-				'Search prompts · Enter to edit',
+				'Search prompts   Enter to edit',
 				searchable_prompts(host.prompts()),
 				(text) => ({ label: summary(text), search: text }),
 			);
@@ -207,7 +207,7 @@ export function composer_tools(host: {
 						kind: 'input',
 						title: `Save ${kind}`,
 						placeholder: 'Name',
-						text: 'Workspace text only · recipients and images are not saved.',
+						text: 'Workspace text only. Recipients and images are not saved.',
 					})
 				)?.trim();
 
@@ -230,7 +230,7 @@ export function composer_tools(host: {
 					text: composer.expanded_draft,
 					caret: composer.expanded_caret,
 				});
-				feedback.notice = `Saved ${kind} · ${name}`;
+				feedback.notice = `Saved ${kind}: ${name}`;
 			} else {
 				const items = library
 					.list()
@@ -249,7 +249,7 @@ export function composer_tools(host: {
 					items,
 					(item) => ({
 						label: item.name,
-						description: `${item.kind} · ${summary(item.text)}`,
+						description: `${item.kind}: ${summary(item.text)}`,
 						search: item.text,
 					}),
 				);
@@ -269,7 +269,7 @@ export function composer_tools(host: {
 				else {
 					replace(item.text, item.caret);
 					feedback.notice =
-						'Restored text only · select any recipient again.';
+						'Restored text only. Select any recipient again.';
 				}
 			}
 		}

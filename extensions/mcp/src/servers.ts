@@ -10,10 +10,10 @@ export const tool_count = (n: number) =>
 function server_value(s: ServerStatus): string {
 	const states: Record<ServerStatus['state'], string> = {
 		disabled: 'Off',
-		connecting: 'On · connecting',
-		connected: `On · ${tool_count(s.tools)}`,
-		failed: 'On · failed',
-		'sign-in': 'On · needs sign-in',
+		connecting: 'On │ connecting',
+		connected: `On │ ${tool_count(s.tools)}`,
+		failed: 'On │ failed',
+		'sign-in': 'On │ needs sign-in',
 	};
 
 	return states[s.state];

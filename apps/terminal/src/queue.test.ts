@@ -64,7 +64,7 @@ test('click and ↑ edit queued messages in place; × removes one before deliver
 	await queue('second');
 	await queue('third');
 	const frame = await queue('fourth');
-	expect(frame).toContain('Queued · 3');
+	expect(frame).toContain('Queued: 3');
 	expect(frame).toContain('Ctrl+Enter now');
 	await click_on(ui, frame, 'third');
 	await ui.waitForFrame((s) => !s.includes('third ×'));
@@ -168,7 +168,7 @@ Read the diff and report risks.`,
 
 		await keys.typeText('/skill:');
 		await ui.waitForFrame((s) =>
-			s.includes('› /skill:audit · Review changes'),
+			s.includes('› /skill:audit  Review changes'),
 		);
 		await keys.typeText('au');
 		keys.pressTab();
@@ -247,7 +247,7 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 	await keys.typeText('/ne');
 	await ui.waitForFrame((s) =>
 		s.includes(
-			'/new · Start a fresh workspace session · after the reply',
+			'/new  Start a fresh workspace session (after the reply)',
 		),
 	);
 	keys.pressEnter();
@@ -255,7 +255,7 @@ test('mid-turn, safe commands run at once and conversation commands wait in the 
 	await keys.typeText('/name First draft');
 	keys.pressEnter();
 	await ui.waitForFrame((s) =>
-		s.includes('Session named · First draft'),
+		s.includes('Session named: First draft'),
 	);
 	await keys.typeText('/widgets');
 	keys.pressEnter();

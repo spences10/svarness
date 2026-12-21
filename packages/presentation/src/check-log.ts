@@ -9,7 +9,7 @@ export function check_heading(exit_code: number | null) {
 	const exit =
 		exit_code === null ? 'no exit code' : `exit ${exit_code}`;
 
-	return `${label} · ${exit}`;
+	return `${label} (${exit})`;
 }
 
 export function check_log(output: string, theme: ThemeColors) {

@@ -136,6 +136,25 @@ async function workspace(width = 100) {
 	};
 }
 
+test.each([
+	[40, ['Tab', '^G', 'Esc']],
+	[100, ['Enter', 'Shift+Enter', 'Ctrl+G', 'Esc']],
+] as const)(
+	'the workspace highlights shortcut keys at %i columns',
+	async (width, keys) => {
+		const { nodes } = await workspace(width);
+		const rendered = nodes();
+		const footer = rendered.slice(
+			rendered.findIndex((n) => n.type === 'composer') + 1,
+		);
+		expect(
+			footer.flatMap((n) =>
+				n.type === 'text' && n.bold ? [n.content] : [],
+			),
+		).toEqual(keys);
+	},
+);
+
 test('a session assistant and its user have separate bylines, quotes and message groups', async () => {
 	const {
 		room,
@@ -309,7 +328,7 @@ test('the live channel sends plain messages to the coordinator and respects expl
 	expect(content()).toContain('Ready?');
 	expect(content()).not.toContain('check the release');
 	await click('thread:' + post.id);
-	expect(field().title).toBe('Shared · reply to @peer');
+	expect(field().title).toBe('Shared: reply to @peer');
 	await send('Yes');
 	expect(first.history(room.id).at(-1)).toMatchObject({
 		reply_to: post.id,
@@ -594,6 +613,9 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 		.mockResolvedValueOnce(' support ')
 		.mockResolvedValueOnce(agent.id);
 	await click('new');
+	expect(panel.mock.calls[0][0]).toMatchObject({
+		footer: 'Enter create   Esc cancel',
+	});
 	expect(first.selection(lead.id).current?.name).toBe('support');
 	key('g', true);
 	await click('invite');
@@ -720,9 +742,9 @@ test('mentions, inline replies and selection keep messages in chronological orde
 		open: false,
 	});
 	await click(details);
-	expect(content()).toContain('[Room release · Passive]');
+	expect(content()).toContain('[Room release › Passive]');
 	await click(details);
-	expect(content()).not.toContain('[Room release · Passive]');
+	expect(content()).not.toContain('[Room release › Passive]');
 	key('escape');
 	expect(content().indexOf('Initial question?')).toBeLessThan(
 		content().indexOf('Follow-up'),
@@ -838,12 +860,12 @@ test('the plan shows reported progress separately from presence and preserves th
 	});
 	update();
 	expect(content()).toContain(
-		'Shared plan · 0/1 verified · 1 blocked',
+		'Shared plan │ 0/1 verified  1 blocked',
 	);
 	expect(content()).not.toContain('working…');
 	await field().on_input!('my draft');
 	await click('shared-plan');
-	expect(content()).toContain('Task · Peer · blocked');
+	expect(content()).toContain('Task: Peer │ blocked');
 	expect(content()).toContain('Last report: Waiting on types');
 	key('escape');
 	expect(field().value).toBe('my draft');

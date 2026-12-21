@@ -16,7 +16,11 @@
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
-	import { output_key, panel_theme } from '@svarness/presentation';
+	import {
+		output_key,
+		panel_theme,
+		shortcuts,
+	} from '@svarness/presentation';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {
@@ -461,11 +465,22 @@
 			messages={shown.messages}
 			notice={quit.hint || clipboard.notice}
 			hint={preview
-				? 'Alt+P close preview · Enter send · Shift+Enter newline'
+				? shortcuts(
+						['Alt+P', 'close preview'],
+						['Enter', 'send'],
+						['Shift+Enter', 'newline'],
+					)
 				: expanded
-					? 'Alt+M shrink · Alt+P preview · ^G compose'
+					? shortcuts(
+							['Alt+M', 'shrink'],
+							['Alt+P', 'preview'],
+							['^G', 'compose'],
+						)
 					: composer.has_pastes
-						? '^G expand pasted text · Alt+P preview'
+						? shortcuts(
+								['^G', 'expand pasted text'],
+								['Alt+P', 'preview'],
+							)
 						: (nav.viewed?.hint ?? composer.keys(idle, has_pins))}
 		/>
 	</box>

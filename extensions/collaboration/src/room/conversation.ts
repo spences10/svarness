@@ -47,6 +47,19 @@ function message(body: string, target?: string): ViewNode {
 	return { type: 'markdown', content: mention + gap + content };
 }
 
+function plan_label(
+	kind: string,
+	owner?: string,
+	status?: string,
+	delivery?: string,
+) {
+	const title = owner ? kind + ': ' + owner : kind;
+	const details = [status, delivery && 'notice ' + delivery]
+		.filter(Boolean)
+		.join(' • ');
+	return details ? title + ' │ ' + details : title;
+}
+
 function plan_event(
 	entry: Entry,
 	names: Map<string, string>,
@@ -67,14 +80,7 @@ function plan_event(
 				: 'accent';
 	const kind = change.report ? 'Report' : display_name(change.kind);
 	return text(
-		[
-			kind,
-			owner,
-			status,
-			current?.delivery && 'notice ' + current.delivery,
-		]
-			.filter(Boolean)
-			.join(' · '),
+		plan_label(kind, owner, status, current?.delivery),
 		tone,
 		true,
 	);
@@ -128,9 +134,7 @@ function shared_plan(state: Workspace, channel: Channel): ViewNode[] {
 		rows.push(
 			button(
 				'plan:' + item.id,
-				[display_name(item.kind), owner, task?.status]
-					.filter(Boolean)
-					.join(' · '),
+				plan_label(display_name(item.kind), owner, task?.status),
 				() => state.go({ kind: 'channel' }, item.latest.id),
 			),
 			message(item.latest.text),
@@ -167,7 +171,7 @@ function thread_details(state: Workspace, entry: Entry): ViewNode {
 		type: 'section',
 		id: 'details:' + post.id,
 		label:
-			'Thread · @' + post.author + ' · ' + compact_id(post.sender),
+			'Thread: @' + post.author + ' · ' + compact_id(post.sender),
 		open: state.show_thread,
 		on_toggle(open) {
 			state.show_thread = open;

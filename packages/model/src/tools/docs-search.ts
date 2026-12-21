@@ -100,7 +100,7 @@ export function search_guides(
 					? excerpt.slice(0, 220).replace(/\s+\S*$/, '') + '…'
 					: excerpt;
 
-			return `${target} · ${label}\n${preview}`;
+			return `${target}  ${label}\n${preview}`;
 		})
 		.join('\n\n');
 }

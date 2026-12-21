@@ -6,15 +6,15 @@ import { read_bytes } from '@svarness/local';
 import { mkdir, mkdtemp, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { project_advice, project_results } from './advice.ts';
 import type { Results, RunRecord } from '../results.ts';
+import { project_advice, project_results } from './advice.ts';
 
 const { scratch } = await eval_workspace();
 const workspace = () => mkdtemp(join(scratch, 'advice-'));
 const cheap = 'p/small';
 const large = 'p/large';
 const earlier = '2026-01-01T10:00:00.000Z';
-const missing = 'Project evals · No matching comparison.';
+const missing = 'Project evals: no matching comparison.';
 
 function trial(
 	model: string,
@@ -73,7 +73,7 @@ test('uses only the latest matched comparison, by start time rather than filenam
 	expect(advice).toContain('Cases: login');
 	expect(advice).toContain('check-fix (aaaaaaaaaaaa)');
 	expect(advice).toContain('thinking: high');
-	expect(advice).toContain('1/1 passed · $0.0500/pass · 1.3s/run');
+	expect(advice).toContain('1/1 passed  │  $0.0500/pass  1.3s/run');
 	expect(advice).toContain('every attempt: p/small');
 	expect(advice).toContain('Repeat');
 });
@@ -112,7 +112,7 @@ test('filters before choosing a file and scoring; strategy skills stay with thei
 	);
 	expect(advice).toContain('every attempt: reviewed ($0.1000/pass)');
 	const missing_case = await project_advice(root, 'absent');
-	expect(missing_case).toContain('No matching comparison for absent');
+	expect(missing_case).toContain('no matching comparison for absent');
 	expect(missing_case).toContain('search');
 	expect(missing_case).not.toContain('every attempt:');
 	expect(await project_advice(root)).toContain('search');

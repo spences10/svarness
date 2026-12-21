@@ -161,7 +161,7 @@ export function workflow_tool(
 					text: session.redact(text),
 					...(request.action === 'run' && {
 						shown: session.redact(
-							`Workflow trial · ${request.case_name} · results in .svarness/eval-results/`,
+							`Workflow trial: ${request.case_name} │ results in .svarness/eval-results/`,
 						),
 					}),
 				};

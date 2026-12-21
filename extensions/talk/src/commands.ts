@@ -8,11 +8,11 @@ import { Talk } from './talk.ts';
 const talk_command_info = {
 	name: 'talk',
 	description:
-		'Voice input (hold Space) · setup, on, off, forget, status',
+		'Voice input (hold Space): setup, on, off, forget, status',
 } as const;
 
 const talk_usage =
-	'/talk starts recording · /talk setup · /talk on · /talk off · /talk forget · /talk status';
+	'/talk starts recording • /talk setup • /talk on • /talk off • /talk forget • /talk status';
 
 async function talk_command(
 	args: string,

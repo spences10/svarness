@@ -157,7 +157,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 	await disabled.ready;
 	expect(disabled.info().loaded).toEqual([]);
 	expect(notice_text(disabled.describe())).toContain(
-		'hello (user) · Off',
+		'hello (user): Off',
 	);
 	extensions.toggle(file);
 	disabled.found.dispose();
@@ -337,9 +337,9 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 	extensions.toggle(named);
 	const description = notice_text(slot.describe());
 	expect(description).toContain(
-		'named.mjs (-e) · Off → On after /reload',
+		'named.mjs (-e): Off → On after /reload',
 	);
-	expect(description).toContain('failed.ts (user) · On');
+	expect(description).toContain('failed.ts (user): On');
 	expect(description).toContain('Failed:');
 	expect(description).toContain('F2');
 });

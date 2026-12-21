@@ -71,17 +71,17 @@ for (const width of [48, 120])
 		await keys.typeText('!');
 
 		const shared = await ui.waitForFrame((frame) =>
-			frame.includes('! Shell · shares output with model'),
+			frame.includes('! Shell: shares output with model'),
 		);
 
-		expect(shared).toContain('Enter run · !! local only');
+		expect(shared).toContain('Enter run   !! local only');
 		await keys.typeText('!');
 
 		const local = await ui.waitForFrame((frame) =>
-			frame.includes('!! Shell · local only'),
+			frame.includes('!! Shell: local only'),
 		);
 
-		expect(local).toContain('Enter run · ! share with model');
+		expect(local).toContain('Enter run   ! share with model');
 		keys.pressBackspace();
 		await ui.waitForFrame((frame) =>
 			frame.includes('shares output with model'),
@@ -89,8 +89,7 @@ for (const width of [48, 120])
 		keys.pressBackspace();
 		await ui.waitForFrame(
 			(frame) =>
-				!frame.includes('Shell ·') &&
-				frame.includes('Ask a question'),
+				!frame.includes('Shell:') && frame.includes('Ask a question'),
 		);
 		expect(sent).toEqual([]);
 	});

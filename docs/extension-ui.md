@@ -19,6 +19,34 @@ renders it, so you don't need to import Svelte or OpenTUI. Start with
   [send native audio](#send-native-audio) or
   [register a theme](#register-a-theme).
 
+## UI style guide
+
+_Typography and spacing_
+
+For a picker, supply a label and description separately. For a
+[command report](#command-reports), supply rows with labels and
+values. The terminal handles emphasis and alignment.
+
+For [interactive views](#interactive-views) and plain text:
+
+- Pair each key with its action. In a view, give the key a bold text
+  node and the action a muted one. In a plain footer, separate pairs
+  with three spaces: `Enter save   Esc close`. Keep the most useful
+  pair first.
+- Show a path through screens with `Settings › Personal role`.
+- Introduce a value or an error with a colon:
+  `Build failed: missing file`. Give the next action its own sentence.
+- Separate distinct items with `•`. Keep `·` for secondary details
+  such as `main · clean`.
+- Put two spaces between related counts. Use `│` between groups, not
+  between every value:
+  `12 turns  34 requests  │  ↑42k  ↓8k  │  $0.42  23s`. The arrows
+  mean input and output tokens, respectively.
+
+Check the view at a narrow width too. Use `view.width` to move a group
+onto its own line rather than splitting a shortcut or hiding an
+action.
+
 ## Add a command and an F2 setting
 
 This file adds `/where`. Change _Show folder_ in F2 → Extensions and
@@ -326,7 +354,7 @@ Esc from the list, cancellation and `publish()` without rows all
 return `undefined`. Cleanup runs on unmount, including cancellation
 and reload.
 
-[Example](extension-examples.md#live-feed) ·
+[Example](extension-examples.md#live-feed) •
 [Renderer](../apps/terminal/src/extensions/feed.svelte)
 
 ## Interactive views
@@ -383,8 +411,8 @@ cancel a queued or open view.
   `view.close()`, cancellation, session switch or unload aborts
   `view.signal` and unmounts the view.
 
-[Counter](extension-examples.md#interactive-view) ·
-[Multiline notes](extension-examples.md#multiline-notes) ·
+[Counter](extension-examples.md#interactive-view) •
+[Multiline notes](extension-examples.md#multiline-notes) •
 [Renderer](../apps/terminal/src/extensions/view.svelte)
 
 ### Rich replies

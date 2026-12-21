@@ -37,7 +37,7 @@ test('/session puts the current messaging ID on its own line, even before the fi
 	expect(identity()).toContain(id);
 	services.rename_session('Review');
 	expect(identity()).toEqual([
-		'Session · Review',
+		'Session: Review',
 		'Session ID',
 		id,
 		'Workspace',
@@ -75,7 +75,7 @@ test('/compact says what it did, and that there is nothing when there is nothing
 	chat.restore([...turn(1), ...turn(2), ...turn(3)]);
 
 	expect((await compact_command('', chat)).text).toBe(
-		'Compacted 2 turns · 4.0k → 1.0k tokens · click the card to read the summary',
+		'Compacted 2 turns: 4.0k → 1.0k tokens. Click the card to read the summary.',
 	);
 	expect((await compact_command('', chat)).text).toStartWith(
 		'Nothing to compact',
@@ -94,13 +94,13 @@ test('rewinding at or before a compaction says it is undone; after it, says noth
 	const after = await rewind_to(chat, undefined, 3, 'conversation');
 
 	expect(after.notice).toBe(
-		'Rewound to turn 4 · files left as they are.',
+		'Rewound to turn 4. Files left as they are.',
 	);
 
 	const at = await rewind_to(chat, undefined, 1, 'conversation');
 
 	expect(at.notice).toBe(
-		'Rewound to turn 2 · files left as they are · compaction undone, so the turns it summarised are sent in full again.',
+		'Rewound to turn 2. Files left as they are. Compaction undone, so the turns it summarised are sent in full again.',
 	);
 	expect(chat.messages.some((m) => m.compaction)).toBe(false);
 });
