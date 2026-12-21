@@ -13,7 +13,6 @@
 	import { bordered_frame, get_primitives } from './primitives.ts';
 	import Reply from './reply/content.svelte';
 	import TeamMessage from './team-message.svelte';
-	import Thinking from './thinking.svelte';
 	import UserText from './user-text.svelte';
 
 	let {
@@ -89,28 +88,17 @@
 				<Text fg={theme.muted} content={chip_label(n, image.name)} />
 			{/each}
 		</Box>
-	{:else}
-		{#if message.thinking?.text.trim()}
-			<Thinking
-				thinking={message.thinking}
-				{streaming}
-				{open}
-				{theme}
-				{width}
-			/>
-		{/if}
-		{#if message.text || message.reads?.length}
-			<Reply
-				{message}
-				{latest}
-				{streaming}
-				{theme}
-				{max_lines}
-				{onpin}
-				{compact}
-				{open}
-			/>
-		{/if}
+	{:else if message.text || message.reads?.length || message.thinking?.text.trim()}
+		<Reply
+			{message}
+			{latest}
+			{streaming}
+			{theme}
+			{max_lines}
+			{onpin}
+			{compact}
+			{open}
+		/>
 	{/if}
 	{#if !streaming && message.telemetry}
 		<Text fg={theme.muted} content={usage_line(message.telemetry)} />

@@ -3,6 +3,7 @@ import type {
 	CommandRun,
 	FileChange,
 	ReadActivity,
+	Thinking,
 	ViewRecord,
 	WidgetRecord,
 } from '@svarness/domain';
@@ -19,6 +20,7 @@ export type ReplyParts = {
 	latest?(): CommandRun | undefined;
 	command(index: number): CommandRun | undefined;
 	read?(index: number): ReadActivity | undefined;
+	thinking?(index: number): Thinking | undefined;
 	check(): CheckResult | undefined;
 	compact?(): boolean;
 	open?(): boolean;
@@ -31,7 +33,7 @@ export type ReplyParts = {
 
 const parts_key = Symbol('reply-parts');
 
-export const set_reply_parts = (parts: ReplyParts) =>
+export const set_reply_parts = (parts: ReplyParts | undefined) =>
 	setContext(parts_key, parts);
 
 export const reply_parts = () =>

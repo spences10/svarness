@@ -1,6 +1,7 @@
 import {
 	Conversation,
 	display_reply,
+	thinking_block,
 	view_marker,
 	type ConversationOptions,
 } from '@svarness/core';
@@ -625,15 +626,18 @@ test('old tool context restores exact activity positions without overriding the 
 	});
 });
 
-test('resume preserves reads around edits and checks without replaying them as text', async () => {
+test('resume preserves thinking and reads around edits and checks without replaying them as text', async () => {
 	const { chat, services, saved } = recording_session({
 		writer: memory_writer({ 'a.ts': 'one' }).writer,
 		model: {
 			async reply({ on_event, on_change }) {
 				on_event({ type: 'text', delta: 'Before.' });
+				on_event({ type: 'thinking', delta: 'Inspect.' });
 				on_event({ type: 'read', path: 'a.ts', failed: false });
 				await on_change!({ path: 'a.ts', contents: 'two' });
 				on_event({ type: 'read', path: 'missing.ts', failed: true });
+				on_event({ type: 'thinking', delta: '\n\n' });
+				on_event({ type: 'thinking', delta: 'Try b.' });
 				on_event({ type: 'read', path: 'b.ts', failed: false });
 				on_event({ type: 'text', delta: 'After.' });
 			},
@@ -665,12 +669,17 @@ test('resume preserves reads around edits and checks without replaying them as t
 	expect(reply.check?.exitCode).toBe(0);
 	expect(reply.text).toBe(original);
 	expect(reply.reads).toEqual(legacy.reads);
+	expect(reply.thinking).toEqual(legacy.thinking);
+	expect(thinking_block(reply, 0)?.text).toBe('Inspect.');
+	expect(thinking_block(reply, 1)?.text.trim()).toBe('Try b.');
 	expect(display_reply(reply)).toBe(display);
 	expect(display.split(/\n+/)).toEqual([
 		'Before.',
+		'::thinking(index=0)',
 		'::read(index=0)',
 		'::change(index=0)',
 		'::read(index=1)',
+		'::thinking(index=1)',
 		'::read(index=2)',
 		'After.',
 		'::check',

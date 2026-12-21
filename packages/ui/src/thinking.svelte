@@ -8,6 +8,7 @@
 	import ActivityRow from './activity-row.svelte';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
+	import { set_reply_parts } from './reply/parts.ts';
 	import { ticker } from './ticker.ts';
 
 	let {
@@ -24,8 +25,12 @@
 		width?: number;
 	} = $props();
 
+	// Thinking is its own Markdown document, not a source of reply activity.
+	set_reply_parts(undefined);
+
 	const { Box, text_width } = get_primitives();
 
+	const text = $derived(thinking.text);
 	const active = $derived(streaming && thinking.ms === undefined);
 
 	const tick = ticker(1000);
@@ -41,11 +46,11 @@
 	});
 </script>
 
-<Box marginTop={1} flexShrink={0} paddingLeft={1}>
+<Box flexShrink={0} paddingLeft={1}>
 	<ActivityRow {theme} {open} inline tone="muted">
 		{#snippet label(shown, marker)}
 			{thinking_header(
-				thinking.text,
+				text,
 				elapsed,
 				active,
 				shown,
@@ -53,7 +58,7 @@
 				text_width,
 			)}
 		{/snippet}
-		{@const doc = MarkdownDocument.parse(thinking.text.trim())}
+		{@const doc = MarkdownDocument.parse(text.trim())}
 		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
 	</ActivityRow>
 </Box>

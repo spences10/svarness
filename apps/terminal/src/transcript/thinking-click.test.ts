@@ -34,6 +34,90 @@ test.each([44, 110])(
 	},
 );
 
+test.each([44, 110])(
+	'thinking stays between tools during streaming and after restore at %i columns',
+	async (width) => {
+		const tools = Promise.withResolvers<void>();
+		const finish = Promise.withResolvers<void>();
+
+		const chat = new Conversation({
+			model: {
+				async reply({ on_event }) {
+					on_event({
+						type: 'thinking',
+						delta: 'Plan.\nFind config.',
+					});
+					await tools.promise;
+					on_event({
+						type: 'tool_start',
+						call_id: '1',
+						name: 'read',
+					});
+					on_event({
+						type: 'read',
+						path: 'config.ts',
+						failed: false,
+					});
+					on_event({ type: 'thinking', delta: 'Check.\nRun tests.' });
+					on_event({
+						type: 'tool_start',
+						call_id: '2',
+						name: 'test_suite',
+					});
+					on_event({
+						type: 'tool_end',
+						name: 'test_suite',
+						call_id: '2',
+						started_at: 2,
+						ended_at: 9,
+						is_error: false,
+						result_bytes: 0,
+						detail: { arguments: '{}', output: '', expandable: true },
+					});
+					on_event({ type: 'thinking', delta: 'Summarise.' });
+					await finish.promise;
+					on_event({ type: 'text', delta: 'Finished.' });
+				},
+			},
+		});
+
+		await using ui = await render_transcript({ chat, width });
+		const sent = chat.send('Check config');
+
+		const order =
+			/Find config\..*Read config\.ts.*Run tests\..*test_suite.*Summarise\./s;
+
+		try {
+			await click_on(
+				ui,
+				await ui.frame('Find config.'),
+				'Find config.',
+			);
+			await ui.waitForFrame(
+				(frame) =>
+					frame.includes('Plan.') && frame.includes('Find config.'),
+			);
+			tools.resolve();
+			const live = await ui.frame('Summarise.');
+			expect(live).toContain('Plan.');
+			expect(live).not.toContain('Check.');
+			expect(live).toMatch(order);
+			expect(live.match(/Thought for/g)).toHaveLength(2);
+			expect(live.match(/Thinking…/g)).toHaveLength(1);
+		} finally {
+			tools.resolve();
+			finish.resolve();
+			await sent;
+		}
+
+		chat.restore(chat.messages);
+		const frame = await ui.frame('Finished.');
+		expect(frame).toMatch(order);
+		expect(frame.match(/Thought for/g)).toHaveLength(3);
+		expect(frame).not.toContain('::thinking');
+	},
+);
+
 test('clicking the Thinking header opens the reasoning without selecting text', async () => {
 	const { promise, resolve } = Promise.withResolvers<void>();
 

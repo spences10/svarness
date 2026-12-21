@@ -10,7 +10,7 @@ import {
 import { append_command } from '../command-run.ts';
 import type { Conversation } from '../conversation.svelte.ts';
 import { record_read } from '../markers.ts';
-import { end_thinking } from '../thinking-time.ts';
+import { append_thinking, end_thinking } from '../thinking-time.ts';
 
 export function request_totals(requests: readonly TraceUsage[]) {
 	const totals = empty_request_usage();
@@ -31,12 +31,12 @@ export function record_reply_event(
 	reply: ChatMessage,
 	event: ReplyEvent,
 ) {
-	if (event.type === 'text') {
-		end_thinking(reply);
-		reply.text += event.delta;
-	} else if (event.type === 'thinking') {
-		if (reply.thinking) reply.thinking.text += event.delta;
-	} else if (event.type === 'tool_start') chat.activity = event.name;
+	if (event.type === 'thinking')
+		return append_thinking(reply, event.delta);
+	end_thinking(reply);
+
+	if (event.type === 'text') reply.text += event.delta;
+	else if (event.type === 'tool_start') chat.activity = event.name;
 	else if (event.type === 'skill' || event.type === 'read')
 		record_read(reply, event);
 	else record_telemetry(reply, event, chat.redact);

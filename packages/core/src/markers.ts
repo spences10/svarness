@@ -1,4 +1,5 @@
 import type { ChatMessage, ReplyEvent } from '@svarness/domain';
+import { thinking_positions } from './thinking-time.ts';
 
 const indexed_marker = (name: string) => (index: number) =>
 	`\n\n::${name}(index=${index})\n\n`;
@@ -7,6 +8,7 @@ export const change_marker = indexed_marker('change');
 export const command_marker = indexed_marker('command');
 export const view_marker = indexed_marker('view');
 const read_marker = indexed_marker('read');
+const thinking_marker = indexed_marker('thinking');
 
 export const check_marker = '\n\n::check\n\n';
 
@@ -34,19 +36,35 @@ export function record_read(
 	});
 }
 
-// Reads use offsets into the original text, never the model transcript.
-export function with_read_markers(
+// Merge display-only activity without changing the transcript sent to the model.
+export function with_activity_markers(
 	text: string,
-	reads: ChatMessage['reads'],
+	reads: ChatMessage['reads'] = [],
+	thinking: ChatMessage['thinking'],
 ) {
-	if (!reads?.length) return text;
+	const blocks = thinking_positions(thinking);
+
+	if (!reads.length && !blocks.length) return text;
 	let result = '';
 	let start = 0;
+	let read = 0;
 
-	for (const [index, { at }] of reads.entries()) {
-		result += text.slice(start, at) + read_marker(index);
+	function insert(at: number, marker: string) {
+		result += text.slice(start, at) + marker;
 		start = at;
 	}
+
+	function insert_reads(count: number) {
+		for (; read < count && read < reads.length; read++)
+			insert(reads[read].at, read_marker(read));
+	}
+
+	for (const [index, block] of blocks.entries()) {
+		insert_reads(block.reads);
+		insert(block.at, thinking_marker(index));
+	}
+
+	insert_reads(reads.length);
 
 	return result + text.slice(start);
 }
