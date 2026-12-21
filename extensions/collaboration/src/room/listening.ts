@@ -148,6 +148,7 @@ async function listen(host: RoomHost, member: string, id: string) {
 	].join('\n');
 	if (target.kind === 'agent') {
 		host.request?.(member, {
+			display: room_message(room, post),
 			input: () => current(host, room.id, member) && prompt,
 			reply(text, parts) {
 				const answer = text.trim();
