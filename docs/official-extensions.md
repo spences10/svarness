@@ -76,8 +76,7 @@ Install [Sandboxes](sandboxes.md): `@svarness/sandbox` and
 
 > Install Sandboxes and Agents so agents can work remotely.
 
-Check Docker Cloud or Daytona with `/sandbox`. Remote runs can cost
-money.
+Check Docker Cloud or Daytona with `/sandbox`.
 
 ## Workflows: replay tasks and compare models
 
@@ -85,5 +84,4 @@ Install [Workflows](workflows.md): `@svarness/workflows`.
 
 > Install Workflows so I can replay tasks and compare models.
 
-Run `/eval help` to see how to save a task. Live trials can cost
-money.
+Run `/eval help` to see how to save a task.
