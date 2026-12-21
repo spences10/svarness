@@ -210,13 +210,12 @@ export function read_receipt(
 	if (!path) return;
 
 	if (!failed && context) {
-		const full = resolve(
-			context.cwd,
-			expand_home(path, context.home),
+		const full = path_key(
+			resolve(context.cwd, expand_home(path, context.home)),
 		);
 
 		const skill = skills_for_model(context).find(
-			(s) => s.filePath === full,
+			(s) => path_key(s.filePath) === full,
 		);
 
 		if (skill) return { type: 'skill', name: skill.name };
