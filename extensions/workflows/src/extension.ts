@@ -18,7 +18,7 @@ import {
 } from './capture.ts';
 import { preview_comparison } from './comparison.ts';
 import { eval_turns, save_case, type SaveHost } from './save.ts';
-import { workflow_tool } from './tool.ts';
+import { workflow_tool, type WorkflowApi } from './tool.ts';
 
 export { compare_offline, preview_comparison } from './comparison.ts';
 
@@ -137,14 +137,12 @@ export async function eval_command(
 	return save_result(await save_case(capture, options, signal));
 }
 
-type Api = Pick<
-	HarnessApi,
-	'register_command' | 'register_tool' | 'session' | 'cwd'
->;
+type Api = WorkflowApi & Pick<HarnessApi, 'register_command' | 'register_tool'>;
 
 export function register_workflows(api: Api, engine: Evaluation) {
 	const sources = (session?: ExtensionSession): WorkflowSources => ({
 		case_name_pattern: engine.case_name_pattern,
+		error_text: api.helpers.error_text,
 		model_history: () => session?.model_history(),
 		async eval_advice(name) {
 			if (!session) throw new Error('No active session.');
@@ -153,11 +151,7 @@ export function register_workflows(api: Api, engine: Evaluation) {
 					await engine.project_advice(api.cwd, name),
 				);
 			} catch (error) {
-				throw new Error(
-					session.redact(
-						error instanceof Error ? error.message : String(error),
-					),
-				);
+				throw new Error(session.redact(api.helpers.error_text(error)));
 			}
 		},
 	});

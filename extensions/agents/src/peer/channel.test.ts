@@ -27,6 +27,7 @@ function peer_host(
 	const self = { id: randomUUID(), name, workspace };
 	const receipts: Parameters<ExtensionPeerHost['record']>[] = [];
 	const host: Omit<ExtensionPeerHost, 'queue'> = {
+		helpers: { error_text: String, has_code: () => false },
 		self: () => self,
 		parse_identity: (value) => v.parse(identity, value),
 		parse_letter: (value) => v.parse(letter, value),
@@ -141,6 +142,7 @@ test('a local peer formatter supplies the displayed name and reply destination w
 		name: 'session ' + sender.self.id.slice(0, 8),
 	});
 	expect(direct.text).toBe('private');
+	expect(inbox.notice).toBe('');
 });
 
 test.each([undefined, 'greeter'])(
@@ -161,6 +163,7 @@ test.each([undefined, 'greeter'])(
 			text,
 			...(agent && { agent }),
 		};
+		expect(inbox.notice.split('\n')[0]).toBe('1 unread peer message');
 		if (agent) expect(inbox.notice).toContain('agent "greeter"');
 		expect(JSON.parse(body)).toEqual(letter);
 		const read = inbox

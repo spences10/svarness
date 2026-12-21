@@ -78,8 +78,12 @@ function properties(pattern: string) {
 	} satisfies Record<keyof ReplayRequest, ExtensionJsonObject>;
 }
 
+export type WorkflowApi = Pick<HarnessApi, 'cwd' | 'session'> & {
+	helpers: Pick<HarnessApi['helpers'], 'error_text'>;
+};
+
 export function workflow_tool(
-	api: Pick<HarnessApi, 'cwd' | 'session'>,
+	api: WorkflowApi,
 	engine: Evaluation,
 ): ExtensionTool {
 	const model = v.pipe(
@@ -165,9 +169,7 @@ export function workflow_tool(
 				signal.throwIfAborted();
 				return {
 					is_error: true,
-					text: session.redact(
-						error instanceof Error ? error.message : String(error),
-					),
+					text: session.redact(api.helpers.error_text(error)),
 				};
 			}
 		},

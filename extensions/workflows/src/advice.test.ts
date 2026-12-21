@@ -1,22 +1,14 @@
 import { expect, test, vi } from 'vite-plus/test';
-import type { WorkflowAdvice as ExtensionWorkflowAdvice } from './advice.ts';
-import { workflow_advice } from './advice.ts';
+import { workflow_advice, type WorkflowAdvice } from './advice.ts';
 import { eval_command } from './extension.ts';
 
-const case_name_pattern = '^[a-z-]+$';
+const host = { case_name_pattern: '^[a-z-]+$', error_text: String };
 const project = 'Project evals · latest comparison';
 const history = 'Workspace history: tasks may differ.';
 const signal = new AbortController().signal;
 
-function ask(args: string, services: ExtensionWorkflowAdvice) {
-	return eval_command(
-		args,
-		{ signal },
-		{
-			case_name_pattern,
-			...services,
-		},
-	);
+function ask(args: string, services: Partial<WorkflowAdvice>) {
+	return eval_command(args, { signal }, { ...host, ...services });
 }
 
 test('/eval shows the latest comparison and next steps without querying sessions', async () => {
@@ -75,7 +67,7 @@ test('advice uses the supplied case format and never accepts replay options', as
 	const reads: string[] = [];
 
 	const tool = workflow_advice({
-		case_name_pattern,
+		...host,
 		async eval_advice(name) {
 			reads.push(name ?? 'latest');
 
@@ -100,7 +92,7 @@ test('cancelled advice does not start a read or return a stale result', async ()
 		controller.abort();
 		return project;
 	});
-	const tool = workflow_advice({ case_name_pattern, eval_advice });
+	const tool = workflow_advice({ ...host, eval_advice });
 	await expect(tool.run({}, AbortSignal.abort())).rejects.toThrow();
 	expect(eval_advice).not.toHaveBeenCalled();
 	await expect(tool.run({}, controller.signal)).rejects.toThrow();

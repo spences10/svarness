@@ -9,7 +9,7 @@ import {
 	type SaveHost,
 } from './save.ts';
 
-const host = { case_name_pattern: '^[a-z-]+$' };
+const host = { case_name_pattern: '^[a-z-]+$', error_text: String };
 const signal = new AbortController().signal;
 const saved: SavedCase = {
 	name: 'fix',

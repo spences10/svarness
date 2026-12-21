@@ -29,6 +29,7 @@ export function child_tools(
 
 export type MessagingApi = Pick<
 	HarnessApi,
+	| 'helpers'
 	| 'interactive'
 	| 'session'
 	| 'conversations'
@@ -127,6 +128,7 @@ export function register_messaging(
 		inbox ??= new PeerInbox(
 			{
 				self: () => session().identity(),
+				helpers: api.helpers,
 				queue: api.inbox<PeerLetter>(),
 				parse_identity: (value) => v.parse(peer_identity, value),
 				parse_letter: (value) => v.parse(letter, value),

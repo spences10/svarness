@@ -60,7 +60,7 @@ export default async function register_talk(api: HarnessApi) {
 
 	await talk.load();
 
-	const input = new TalkInput(talk);
+	const input = new TalkInput(talk, api.helpers.error_text);
 
 	api.register_settings_group(talk_settings(talk));
 	api.register_command({

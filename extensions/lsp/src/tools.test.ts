@@ -1,4 +1,3 @@
-import type { ExtensionJsonObject } from 'svarness';
 import {
 	mkdir,
 	mkdtempDisposable,
@@ -8,6 +7,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { ExtensionJsonObject } from 'svarness';
 import { expect, test } from 'vite-plus/test';
 import { StartError, type LspClientLike } from './client.ts';
 import { check_files, summarize } from './diagnostics.ts';
@@ -17,6 +17,10 @@ import { LspSession } from './session.ts';
 import { lsp_tools } from './tools.ts';
 
 const signal = new AbortController().signal;
+const helpers = {
+	error_text: (error: unknown) =>
+		error instanceof Error ? error.message : String(error),
+};
 
 const range = {
 	start: { line: 2, character: 4 },
@@ -74,6 +78,7 @@ function session(
 	const created: string[] = [];
 
 	const s = new LspSession({
+		helpers,
 		cwd: '/w',
 		create_client: (options) => {
 			created.push(options.command);
@@ -175,6 +180,7 @@ test('external files open on request, without automatic checks or external proje
 	const roots: string[] = [];
 
 	const s = new LspSession({
+		helpers,
 		cwd,
 		create_client: ({ root_uri }) => {
 			roots.push(root_uri);
@@ -317,6 +323,7 @@ const paths = [
 
 function offline_session() {
 	return new LspSession({
+		helpers,
 		cwd: '/work',
 		read_file: async (path) => path,
 		create_client: ({ command }) =>

@@ -58,7 +58,7 @@ function fixture() {
 		},
 		set_status: vi.fn<(text: string) => void>(),
 	} satisfies TalkContext;
-	const input = new TalkInput(talk);
+	const input = new TalkInput(talk, (error) => (error as Error).message);
 	const key = (
 		kind: 'press' | 'repeat' | 'release',
 		name = 'space',

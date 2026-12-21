@@ -4,7 +4,7 @@ import { LspSession } from './session.ts';
 import { lsp_tools } from './tools.ts';
 
 export default function register_lsp(api: HarnessApi) {
-	const session = new LspSession({ cwd: api.cwd });
+	const session = new LspSession(api);
 	api.on('dispose', () => session.stop());
 
 	api.register_tools(lsp_tools(session));

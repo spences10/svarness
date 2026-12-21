@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { HarnessApi } from 'svarness';
 import {
 	LspClient,
 	StartError,
@@ -16,9 +17,6 @@ import {
 	workspace_root,
 } from './servers.ts';
 
-const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
-
 type Use<T> =
 	| { ok: true; value: T }
 	| {
@@ -32,6 +30,7 @@ type Failure = { message: string; told: boolean };
 
 type SessionOptions = {
 	cwd: string;
+	helpers: Pick<HarnessApi['helpers'], 'error_text'>;
 	create_client?: (options: ClientOptions) => LspClientLike;
 	read_file?: (path: string) => Promise<string>;
 };
@@ -58,6 +57,7 @@ const server_env = (source: NodeJS.ProcessEnv = process.env) =>
 
 export class LspSession {
 	readonly cwd: string;
+	readonly #error_text;
 	readonly #create: (options: ClientOptions) => LspClientLike;
 	readonly #read: (path: string) => Promise<string>;
 	readonly #clients = new Map<string, Promise<LspClientLike>>();
@@ -65,6 +65,7 @@ export class LspSession {
 
 	constructor(options: SessionOptions) {
 		this.cwd = resolve(options.cwd);
+		this.#error_text = options.helpers.error_text;
 		this.#create = options.create_client ?? ((o) => new LspClient(o));
 		this.#read =
 			options.read_file ?? ((path) => readFile(path, 'utf8'));
@@ -116,7 +117,7 @@ export class LspSession {
 			return failed
 				? this.#again(language, failed)
 				: fail(
-						`${language} language server request failed for ${path}: ${error_text(error)}`,
+						`${language} language server request failed for ${path}: ${this.#error_text(error)}`,
 					);
 		}
 	}
@@ -157,13 +158,13 @@ export class LspSession {
 			env: server_env(),
 		}).catch((error) => {
 			this.#clients.delete(key);
+			const why =
+				error instanceof StartError && error.code === 'ENOENT'
+					? `${server.command} was not found on PATH`
+					: this.#error_text(error);
 			this.#failures.set(key, {
 				told: false,
-				message: start_message(
-					language,
-					server,
-					error instanceof Error ? error : new Error(String(error)),
-				),
+				message: `The ${language} language server is unavailable: ${why}. ${server.install_hint} Not retried this session.`,
 			});
 			throw error;
 		});
@@ -188,16 +189,3 @@ const fail = (message: string): Use<never> => ({
 	message,
 	quiet: false,
 });
-
-function start_message(
-	language: string,
-	server: { command: string; install_hint: string },
-	error: Error,
-) {
-	const why =
-		error instanceof StartError && error.code === 'ENOENT'
-			? `${server.command} was not found on PATH`
-			: error.message;
-
-	return `The ${language} language server is unavailable: ${why}. ${server.install_hint} Not retried this session.`;
-}
