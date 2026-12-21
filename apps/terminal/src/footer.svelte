@@ -1,13 +1,10 @@
 <script lang="ts">
-	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { clip_label } from '@svarness/app/status';
 	import { string_width } from '@svarness/app/string-width';
 	import type { ChatMessage } from '@svarness/domain';
 	import type { ExtensionFooter } from '@svarness/domain/harness-api';
 	import { meter_text, type Theme } from '@svarness/presentation';
 	import { context_meter } from '@svarness/rules';
-	import { getRenderer, onKeyPress } from 'opentui-svelte';
-	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';
 	import Box from './primitives/box.svelte';
 	import Text from './primitives/text.svelte';
@@ -17,29 +14,14 @@
 		hint,
 		messages,
 		item,
-		clipboard_notice,
+		notice,
 	}: {
 		theme: Theme;
 		hint: string;
 		messages: readonly ChatMessage[];
 		item?: ExtensionFooter;
-		clipboard_notice?: string;
+		notice?: string;
 	} = $props();
-
-	const renderer = getRenderer();
-	const quit = new QuitKey();
-
-	onDestroy(() => quit.dispose());
-
-	onKeyPress((key) => {
-		if (!key.ctrl || key.shift || key.meta || key.name !== 'c')
-			return;
-		key.preventDefault();
-
-		if (quit.press()) renderer.destroy();
-	});
-
-	const notice = $derived(quit.hint || clipboard_notice);
 
 	const dimensions = use_dimensions();
 	const meter = $derived(context_meter(messages));

@@ -12,6 +12,7 @@
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
 	import { header_label } from '@svarness/app/models/choices';
+	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
@@ -26,7 +27,7 @@
 		ScrollBoxRenderable,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { onMount, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
 	import { TerminalCommands } from './commands/flow.svelte.ts';
@@ -211,6 +212,13 @@
 	});
 
 	const escape_tap = new EscapeTap();
+	const quit = new QuitKey();
+
+	onDestroy(() => quit.dispose());
+
+	function press_quit() {
+		if (quit.press()) renderer.destroy();
+	}
 
 	function restore_composer_focus() {
 		if (
@@ -225,6 +233,8 @@
 	});
 
 	onKeyPress((key) => {
+		if (key.defaultPrevented) return;
+
 		const action = key_action(key, {
 			panel: blocked(),
 			picker: composer.completions.visible,
@@ -244,7 +254,6 @@
 
 		if (action === 'pass') {
 			if (
-				!key.defaultPrevented &&
 				!key.ctrl &&
 				!key.meta &&
 				!key.super &&
@@ -256,7 +265,20 @@
 			return;
 		}
 
-		if (action === 'theme') show('theme');
+		if (action === 'quit') {
+			if (blocked()) {
+				// Panel listeners run after the app and may consume Ctrl+C.
+				queueMicrotask(() => {
+					if (!key.defaultPrevented && !renderer.isDestroyed)
+						press_quit();
+				});
+
+				return;
+			}
+
+			if (input.plainText) input.clear();
+			press_quit();
+		} else if (action === 'theme') show('theme');
 		else if (action === 'settings') show('settings');
 		else if (action === 'ctrl_enter') void composer.submit(true);
 		else if (action === 'undo') void run('/undo', '');
@@ -388,7 +410,7 @@
 				? extensions.user.found.footer
 				: undefined}
 			messages={shown.messages}
-			clipboard_notice={clipboard.notice}
+			notice={quit.hint || clipboard.notice}
 			hint={nav.viewed?.hint ?? composer.keys(idle, has_pins)}
 		/>
 	</box>

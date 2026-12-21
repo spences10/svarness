@@ -2252,6 +2252,69 @@ test('a panel floats over the conversation, and a click outside it is Esc', asyn
 	await frame_with(ui, 'a half-written thought!');
 });
 
+test('Ctrl+C taken by a composer extension neither clears nor arms quit', async () => {
+	const extensions = offline_extensions();
+	await extensions.user.found.register((api) => {
+		api.on('key', (key, ctx) => {
+			if (!key.ctrl || key.name !== 'c') return;
+			ctx.composer?.insert('!');
+
+			return true;
+		});
+	});
+
+	const ui = await mount(new Conversation({ model: answer }), {
+		extensions,
+	});
+
+	await ui.mockInput.typeText('draft');
+	ui.mockInput.pressKey('c', { ctrl: true });
+	expect(await frame_with(ui, 'draft!')).not.toContain(
+		'Press Ctrl+C again',
+	);
+});
+
+test('only unconsumed Ctrl+C in a panel arms quit, without clearing the composer', async () => {
+	const extensions = offline_extensions();
+
+	const ui = await mount(new Conversation({ model: answer }), {
+		extensions,
+	});
+
+	const keys = ui.mockInput;
+	await keys.typeText('underlying draft');
+	let taken = false;
+
+	const done = extensions.user.context(undefined, 'test').ui.view!({
+		title: 'Review',
+		on_key(key) {
+			if (key.ctrl && key.name === 'c' && !taken) {
+				taken = true;
+
+				return true;
+			}
+		},
+		render: () => ({
+			type: 'text',
+			content: taken ? 'Consumed' : 'Review draft',
+		}),
+	});
+
+	await frame_with(ui, 'Review draft');
+	keys.pressKey('c', { ctrl: true });
+	await frame_with(ui, 'Consumed');
+	keys.pressKey('c', { ctrl: true });
+	keys.pressEscape();
+	await done;
+	expect(await frame_with(ui, 'underlying draft')).toContain(
+		'Press Ctrl+C again',
+	);
+	keys.pressKey('F2');
+	await frame_with(ui, 'Settings');
+	keys.pressKey('c', { ctrl: true });
+	await until(() => ui.renderer.isDestroyed);
+});
+
 test('Ctrl+C clears the draft and says to press again; the second press quits', async () => {
 	const chat = new Conversation({ model: answer });
 	const ui = await mount(chat, { services: services() });

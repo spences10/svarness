@@ -23,6 +23,7 @@ export type KeyPlanContext<K extends PlanKey = PlanKey> = {
 export type KeyAction =
 	| 'pass'
 	| 'handled'
+	| 'quit'
 	| 'theme'
 	| 'settings'
 	| 'ctrl_enter'
@@ -39,9 +40,12 @@ export function key_action<K extends PlanKey>(
 ): KeyAction {
 	const plain = !key.ctrl && !key.meta;
 
-	if (c.panel) return 'pass';
+	if (!c.panel && c.taken(key)) return 'handled';
 
-	if (c.taken(key)) return 'handled';
+	if (key.ctrl && !key.shift && !key.meta && key.name === 'c')
+		return 'quit';
+
+	if (c.panel) return 'pass';
 
 	if (key.name === 'f6') return 'theme';
 
