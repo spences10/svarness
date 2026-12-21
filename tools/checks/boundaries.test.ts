@@ -2,6 +2,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -108,6 +109,29 @@ test('shows consumers of related modules through aliases and re-exports without 
 	expect(
 		review(scripts, new Set(['packages/core/src/send.ts'])),
 	).toEqual([]);
+});
+
+test('resolves a Svelte consumer through a linked workspace package', () => {
+	const source = 'packages/core/src/index.ts';
+
+	const root = fixture({
+		[source]: 'export const title = "hello";',
+		'packages/presentation/src/title.svelte':
+			"<script>\nimport {title} from '@svarness/core';\n</script>",
+	});
+
+	const scope = join(root, 'node_modules/@svarness');
+	mkdirSync(scope, { recursive: true });
+	symlinkSync(
+		join(root, 'packages/core'),
+		join(scope, 'core'),
+		'junction',
+	);
+
+	const { scripts } = inspect_boundaries(root);
+	expect(review(scripts, new Set([source]), true)).toContain(
+		'  packages/presentation/src/title.svelte:2 imports title',
+	);
 });
 
 test('identifies matching bodies across packages, not unrelated declarations with the same name', () => {

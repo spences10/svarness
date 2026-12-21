@@ -1,5 +1,14 @@
 import { basename, dirname, join } from 'node:path';
-import ts from 'typescript6';
+import * as ts from 'typescript/ast';
+import { createFileSystemLayer } from 'typescript/fs';
+import {
+	API,
+	ModuleKind,
+	ModuleResolutionKind,
+	SymbolFlags,
+	type Checker,
+	type Symbol,
+} from 'typescript/sync';
 import { extension_package } from './files.ts';
 import { line_of, tokens_of, type ScriptRegion } from './source.ts';
 
@@ -14,7 +23,7 @@ function implementations(scripts: Scripts) {
 	for (const [file, regions] of scripts) {
 		for (const region of regions) {
 			function visit(node: ts.Node) {
-				ts.forEachChild(node, visit);
+				node.forEachChild(visit);
 
 				if (
 					!ts.isFunctionDeclaration(node) &&
@@ -30,7 +39,7 @@ function implementations(scripts: Scripts) {
 						? node.parent
 						: node;
 
-				const name = declaration.name;
+				const name = 'name' in declaration && declaration.name;
 
 				if (
 					!name ||
@@ -75,42 +84,51 @@ function value_imports(clause: ts.ImportClause) {
 type Importer = { line: number; names: Set<string> };
 
 // Resolve aliases and re-exports against the same sources used for boundary checks.
-function project(scripts: Scripts) {
-	const files = new Map<string, ts.SourceFile>();
-	const owners = new Map<ts.SourceFile, string>();
+function project(api: API, scripts: Scripts) {
+	const files = [...scripts.values()]
+		.flat()
+		.map(({ parsed }) => [parsed.fileName, parsed.text] as const);
 
+	const snapshot = api.createSnapshot({
+		fileSystem: createFileSystemLayer(files),
+		createPrograms: [
+			{
+				rootFiles: files.map(([file]) => file),
+				compilerOptions: {
+					module: ModuleKind.ESNext,
+					moduleResolution: ModuleResolutionKind.Bundler,
+					allowJs: true,
+					noLib: true,
+					types: [],
+				},
+			},
+		],
+	});
+
+	const [program] = snapshot.operation.createdPrograms;
+	const owners = new Map<ts.SourceFile, string>();
+	const sources = new Map<string, ScriptRegion[]>();
+
+	// Symbol queries and declaration comparisons must use nodes from this program.
 	for (const [file, regions] of scripts) {
-		for (const { parsed } of regions) {
-			files.set(parsed.fileName, parsed);
-			owners.set(parsed, file);
-		}
+		sources.set(
+			file,
+			regions.map(({ parsed, line }) => {
+				const source = program.getSourceFile(parsed.fileName)!;
+				owners.set(source, file);
+
+				return { parsed: source, line };
+			}),
+		);
 	}
 
-	const options: ts.CompilerOptions = {
-		module: ts.ModuleKind.ESNext,
-		moduleResolution: ts.ModuleResolutionKind.Bundler,
-		allowJs: true,
-		noLib: true,
-		types: [],
-	};
-
-	const host = ts.createCompilerHost(options);
-	host.getSourceFile = (path) => files.get(path);
-
-	const checker = ts
-		.createProgram([...files.keys()], options, host)
-		.getTypeChecker();
-
-	return { checker, owners };
+	return { checker: program.getProject().checker, owners, sources };
 }
 
-function original(
-	checker: ts.TypeChecker,
-	symbol: ts.Symbol | undefined,
-) {
+function original(checker: Checker, symbol: Symbol | undefined) {
 	if (!symbol) return;
 
-	return symbol.flags & ts.SymbolFlags.Alias
+	return symbol.flags & SymbolFlags.Alias
 		? checker.getAliasedSymbol(symbol)
 		: symbol;
 }
@@ -154,14 +172,14 @@ function public_helpers({
 		if (extension_package(file)) continue;
 
 		for (const prop of source.statements.flatMap(helper_properties)) {
-			if (!prop.name) continue;
+			if (!('name' in prop)) continue;
 			let binding: ts.Node | undefined = prop;
 
 			if (ts.isShorthandPropertyAssignment(prop))
 				binding = original(
 					checker,
 					checker.getShorthandAssignmentValueSymbol(prop),
-				)?.valueDeclaration;
+				)?.valueDeclaration?.resolve();
 			else if (
 				ts.isPropertyAssignment(prop) &&
 				ts.isIdentifier(prop.initializer)
@@ -169,7 +187,7 @@ function public_helpers({
 				binding = original(
 					checker,
 					checker.getSymbolAtLocation(prop.initializer),
-				)?.valueDeclaration;
+				)?.valueDeclaration?.resolve();
 
 			if (binding)
 				helpers.set(binding, 'api.helpers.' + prop.name.getText());
@@ -191,7 +209,8 @@ function consumers(
 			checker.getSymbolAtLocation(name),
 		);
 
-		const declaration = symbol?.valueDeclaration;
+		if (!symbol) return;
+		const declaration = symbol.valueDeclaration?.resolve();
 
 		if (!declaration) return;
 		const source = declaration.getSourceFile();
@@ -205,7 +224,9 @@ function consumers(
 			names: new Set<string>(),
 		};
 
-		importer.names.add(declaration === source ? '*' : symbol.name);
+		importer.names.add(
+			ts.isSourceFile(declaration) ? '*' : symbol.name,
+		);
 		imports.set(file, importer);
 		uses.set(owner, imports);
 	}
@@ -216,7 +237,7 @@ function consumers(
 				if (
 					!ts.isImportDeclaration(node) ||
 					!node.importClause ||
-					node.importClause.isTypeOnly
+					ts.isTypeOnlyImportDeclaration(node.importClause)
 				)
 					continue;
 				const line = line_of(region, node);
@@ -289,10 +310,11 @@ export function review(
 
 	if (!selected.length) return notes;
 	const inspect = new Set<string>();
-	const context = project(scripts);
+	using api = new API();
+	const context = project(api, scripts);
 	const helpers = public_helpers(context);
 
-	for (const matches of implementations(scripts)) {
+	for (const matches of implementations(context.sources)) {
 		if (!matches.some((m) => focus.has(m.file))) continue;
 		notes.push(
 			`Identical bodies — check for one owner: ${matches.map((m) => m.location).join('; ')}`,
@@ -323,7 +345,7 @@ export function review(
 		for (const file of files) inspect.add(file);
 	}
 
-	const uses = consumers(scripts, context);
+	const uses = consumers(context.sources, context);
 
 	for (const file of selected) {
 		const imports = uses.get(file);

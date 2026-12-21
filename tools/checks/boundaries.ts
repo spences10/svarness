@@ -6,6 +6,7 @@ import {
 	resolve,
 	sep,
 } from 'node:path';
+import { API } from 'typescript/sync';
 import * as v from 'valibot';
 import { extension_issues } from './extension/boundaries.ts';
 import {
@@ -275,6 +276,7 @@ type Inspected = {
 };
 
 function inspect_file(
+	api: API,
 	context: PackageContext,
 	file: string,
 	into: Inspected,
@@ -289,7 +291,7 @@ function inspect_file(
 	let regions, imports;
 
 	try {
-		regions = script_regions(file, text);
+		regions = script_regions(api, file, text);
 		imports = region_imports(regions);
 		into.imports.set(name, imports);
 	} catch (error) {
@@ -316,6 +318,7 @@ function inspect_file(
 }
 
 export function inspect_boundaries(root: string) {
+	using api = new API();
 	const listed = packages_in(root);
 
 	const packages = new Map(
@@ -369,13 +372,13 @@ export function inspect_boundaries(root: string) {
 
 		for (const file of package_files(root, path)) {
 			source_count++;
-			inspect_file(context, file, inspected);
+			inspect_file(api, context, file, inspected);
 		}
 	}
 
 	const { issues, scripts } = inspected;
 	issues.push(
-		...extension_issues(root, inspected.imports, scripts),
+		...extension_issues(api, root, inspected.imports, scripts),
 		...test_copy_issues(inspected.tests),
 	);
 

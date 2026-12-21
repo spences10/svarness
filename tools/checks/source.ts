@@ -1,5 +1,6 @@
 import { parse } from 'svelte/compiler';
-import ts from 'typescript6';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 import * as v from 'valibot';
 
 const offsets = v.object({ start: v.number(), end: v.number() });
@@ -16,6 +17,7 @@ export type ScriptRegion = {
 };
 
 export function script_regions(
+	api: API,
 	file: string,
 	source: string,
 ): ScriptRegion[] {
@@ -37,16 +39,22 @@ export function script_regions(
 		});
 	}
 
-	return regions.map((region) => ({
-		line: source.slice(0, region.start).split('\n').length,
-		parsed: ts.createSourceFile(
-			file.endsWith('.svelte') ? `${file}.${region.start}.ts` : file,
-			source.slice(region.start, region.end),
-			ts.ScriptTarget.Latest,
-			true,
-			file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-		),
-	}));
+	return regions.map(({ start, end }) => {
+		using parsed = api.createSourceFile(
+			file.endsWith('.svelte') ? `${file}.${start}.ts` : file,
+			source.slice(start, end),
+			{
+				scriptKind: file.endsWith('x')
+					? ts.ScriptKind.TSX
+					: ts.ScriptKind.TS,
+			},
+		);
+
+		return {
+			line: source.slice(0, start).split('\n').length,
+			parsed: parsed.sourceFile,
+		};
+	});
 }
 
 export function tokens_of(statement: ts.Node) {
@@ -75,7 +83,9 @@ export function line_of(region: ScriptRegion, node: ts.Node) {
 }
 
 export function collect_imports(file: string, source: string) {
-	return region_imports(script_regions(file, source));
+	using api = new API();
+
+	return region_imports(script_regions(api, file, source));
 }
 
 export function region_imports(regions: ScriptRegion[]) {
@@ -94,7 +104,7 @@ export function region_imports(regions: ScriptRegion[]) {
 		}
 
 		function visit(node: ts.Node) {
-			let specifier: ts.Expression | undefined;
+			let specifier: ts.Node | undefined;
 
 			if (
 				ts.isImportDeclaration(node) ||
@@ -111,7 +121,7 @@ export function region_imports(regions: ScriptRegion[]) {
 			) {
 				const path = node.arguments[0];
 
-				if (ts.isStringLiteralLike(path)) asset(path, path.text);
+				if (ts.isStringLiteralLikeNode(path)) asset(path, path.text);
 			} else if (
 				ts.isVariableDeclaration(node) &&
 				node.initializer?.getText(parsed) === 'import.meta.dirname'
@@ -127,7 +137,7 @@ export function region_imports(regions: ScriptRegion[]) {
 				const parts: string[] = [];
 
 				for (const arg of node.arguments.slice(1)) {
-					if (!ts.isStringLiteralLike(arg)) break;
+					if (!ts.isStringLiteralLikeNode(arg)) break;
 					parts.push(arg.text);
 				}
 
@@ -152,14 +162,14 @@ export function region_imports(regions: ScriptRegion[]) {
 				specifier = node.argument.literal;
 			}
 
-			if (specifier && ts.isStringLiteralLike(specifier)) {
+			if (specifier && ts.isStringLiteralLikeNode(specifier)) {
 				imports.push({
 					specifier: specifier.text,
 					line: line_of(region, specifier),
 				});
 			}
 
-			ts.forEachChild(node, visit);
+			node.forEachChild(visit);
 		}
 
 		visit(parsed);
