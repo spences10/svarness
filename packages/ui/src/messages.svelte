@@ -88,7 +88,7 @@
 				<Text fg={theme.muted} content={chip_label(n, image.name)} />
 			{/each}
 		</Box>
-	{:else if message.text || message.reads?.length || message.thinking?.text.trim()}
+	{:else if message.text || message.reads?.length || (open && message.thinking?.text.trim())}
 		<Reply
 			{message}
 			{latest}

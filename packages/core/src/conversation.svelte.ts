@@ -51,7 +51,7 @@ const redirect = new DOMException('Send now', 'AbortError');
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);
 	phase = $state<ConversationPhase>('idle');
-	activity = $state<string>();
+	activity = $state.raw<{ name: string; started_at: number }>();
 	error = $state<string>();
 	run_started_at = $state<number>();
 	turns = $derived(build_turns(this.messages));

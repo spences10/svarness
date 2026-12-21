@@ -10,7 +10,7 @@ export const providers: Step = async ({ say, head, next, num }) => {
 			'',
 			'- `/login` stores an API key, or signs in where the provider offers it. Keys are masked as you type.',
 			'- `/model` picks a provider and model from those with credentials. The session remembers the choice. Use F2 → Model → Save as default or `/model default` to start new sessions with it.',
-			`- The Thinking setting (F2) sets how much a reasoning model reasons, from Off to Max. Step ${num('thinking')} showed the block it fills.`,
+			`- The Thinking setting (F2) sets how much a reasoning model reasons, from Off to Max. Step ${num('thinking')} showed where to read it.`,
 			'- F2 → Model → Codex speed switches OpenAI Codex from Standard to Fast. Fast uses more of your allowance.',
 			'- Provider API key environment variables, such as `OPENAI_API_KEY`, also work.',
 			'- `/extensions` lists loaded files and failures. Use F2 to change which extensions load, then `/reload` to apply changes.',

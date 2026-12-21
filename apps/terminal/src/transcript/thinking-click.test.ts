@@ -19,8 +19,13 @@ test.each([44, 110])(
 		const keys = ui.mockInput;
 		await keys.typeText('Try !');
 		keys.pressArrow('left');
-		await click_on(ui, await ui.frame('Try !'), 'Thought for');
-		await ui.frame('▾ Thought for');
+		ui.ctrl('t');
+		await click_on(
+			ui,
+			await ui.frame('▾ Thought for'),
+			'Thought for',
+		);
+		await ui.frame('▸ Thought for');
 
 		keys.pressArrow('left');
 		await keys.typeText('Écho');
@@ -88,22 +93,17 @@ test.each([44, 110])(
 			/Find config\..*Read config\.ts.*Run tests\..*test_suite.*Summarise\./s;
 
 		try {
-			await click_on(
-				ui,
-				await ui.frame('Find config.'),
-				'Find config.',
-			);
-			await ui.waitForFrame(
-				(frame) =>
-					frame.includes('Plan.') && frame.includes('Find config.'),
-			);
+			const first = await ui.frame('Find config.');
+			expect(first).toMatch(/╭[^\n]*Thinking…/);
 			tools.resolve();
 			const live = await ui.frame('Summarise.');
-			expect(live).toContain('Plan.');
-			expect(live).not.toContain('Check.');
-			expect(live).toMatch(order);
-			expect(live.match(/Thought for/g)).toHaveLength(2);
+			expect(live).not.toMatch(/Thought for|Find config|Run tests/);
 			expect(live.match(/Thinking…/g)).toHaveLength(1);
+			ui.ctrl('t');
+			const history = await ui.frame('Run tests.');
+			expect(history).toMatch(order);
+			expect(history.match(/Thought for/g)).toHaveLength(2);
+			expect(history.match(/Summarise\./g)).toHaveLength(1);
 		} finally {
 			tools.resolve();
 			finish.resolve();
@@ -118,46 +118,35 @@ test.each([44, 110])(
 	},
 );
 
-test('clicking the Thinking header opens the reasoning without selecting text', async () => {
-	const { promise, resolve } = Promise.withResolvers<void>();
-
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event }) {
-				on_event({
-					type: 'thinking',
-					delta: 'Read the file.\nCheck the result.',
-				});
-				await promise;
-				on_event({ type: 'text', delta: 'Done' });
-			},
-		},
-	});
-
+test('clicking a history header toggles reasoning without selecting text', async () => {
 	await using ui = await render_transcript({
-		chat,
-		width: 84,
-		height: 24,
+		messages: [
+			{
+				role: 'assistant',
+				text: 'Done',
+				thinking: {
+					text: 'Read the file.\nCheck the result.',
+					started_at: 0,
+					ms: 1000,
+				},
+			},
+		],
 	});
 
-	const sent = chat.send('why');
+	expect(await ui.frame('Done')).not.toContain('Thought for');
+	ui.ctrl('t');
+	const lines = (await ui.frame('▾ Thought for')).split('\n');
 
-	try {
-		const lines = (await ui.frame('▸ Thinking…')).split('\n');
+	const row = lines.findIndex((line) =>
+		line.includes('▾ Thought for'),
+	);
 
-		const row = lines.findIndex((line) =>
-			line.includes('▸ Thinking…'),
-		);
-
-		const x = lines[row].indexOf('Thinking');
-
-		await ui.mockMouse.doubleClick(x, row);
-		expect(ui.renderer.hasSelection).toBe(false);
-		await ui.mockMouse.click(x, row);
-		expect(await ui.frame('Read the file.')).toContain('▾ Thinking…');
-		expect(ui.renderer.hasSelection).toBe(false);
-	} finally {
-		resolve();
-		await sent;
-	}
+	const x = lines[row].indexOf('Thought');
+	await ui.mockMouse.doubleClick(x, row);
+	expect(ui.renderer.hasSelection).toBe(false);
+	await ui.mockMouse.click(x, row);
+	expect(await ui.frame('▸ Thought for')).toContain(
+		'Check the result.',
+	);
+	expect(ui.renderer.hasSelection).toBe(false);
 });

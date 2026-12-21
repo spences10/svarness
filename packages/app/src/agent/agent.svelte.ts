@@ -79,7 +79,7 @@ export class Child implements ChildConversation {
 
 	get tool() {
 		return this.#state === 'running'
-			? this.#conversation.activity
+			? this.#conversation.activity?.name
 			: undefined;
 	}
 

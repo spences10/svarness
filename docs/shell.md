@@ -65,7 +65,8 @@ trigger these hooks.
 - Each command updates in place as it finishes. Click its row to show
   the full command and output. Failed commands open automatically.
   Click the row or the output to close it. Drag to select text without
-  closing it. The composer shows `Working…` and the elapsed time.
+  closing it. The [composer](../packages/app/src/status.ts) shows
+  `Running command…` and elapsed time.
 - Ctrl+O toggles the running command or the newest output. The
   [terminal](../packages/ui/src/activity-row.svelte) shows the last
   Inline diff lines.

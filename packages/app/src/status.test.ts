@@ -23,6 +23,8 @@ type Chat = Parameters<typeof status_text>[0];
 const chat = (over: Partial<Chat> = {}): Chat => ({
 	phase: 'replying' satisfies Conversation['phase'],
 	run_started_at: 1_000,
+	messages: [],
+	activity: undefined,
 	...over,
 });
 
@@ -35,6 +37,20 @@ test('the composer title carries the running turn time, in step with the clock',
 	expect(
 		status_text(chat({ phase: 'checking' }), '', at(3_000)),
 	).toBe('Reviewing changes… 2s · Esc to stop');
+});
+
+test('tool status times the current activity without repeating long tool names', () => {
+	const status = (name: string) =>
+		status_text(
+			chat({ activity: { name, started_at: 4_000 } }),
+			'',
+			() => 5_000,
+		);
+
+	expect(status('read')).toBe('Reading files… 1s');
+	expect(status('mcp__chrome_devtools__take_screenshot')).toBe(
+		'Running tool… 1s',
+	);
 });
 
 test('the time is left off when idle or reverting', () => {

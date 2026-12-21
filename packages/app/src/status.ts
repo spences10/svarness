@@ -1,5 +1,9 @@
-import type { Conversation } from '@svarness/core';
-import { clip_text, format_elapsed } from '@svarness/presentation';
+import { thinking_block, type Conversation } from '@svarness/core';
+import {
+	clip_text,
+	format_elapsed,
+	thinking_header,
+} from '@svarness/presentation';
 import { now } from './clock.svelte.ts';
 import { string_width } from './string-width.ts';
 
@@ -12,8 +16,19 @@ const progress = {
 	reverting: 'Reverting files…',
 };
 
+const tool_progress = new Map([
+	['run_command', progress.shell],
+	['read', 'Reading files…'],
+	['list', 'Listing files…'],
+	['edit_file', 'Editing files…'],
+	['write_file', 'Writing files…'],
+]);
+
 export function status_text(
-	chat: Pick<Conversation, 'phase' | 'run_started_at'>,
+	chat: Pick<
+		Conversation,
+		'phase' | 'run_started_at' | 'messages' | 'activity'
+	>,
 	busy: string,
 	clock: () => number = now,
 ) {
@@ -23,12 +38,39 @@ export function status_text(
 
 	if (phase === 'idle') return ready_text;
 
-	const time =
-		run_started_at === undefined
-			? ''
-			: ` ${format_elapsed(Math.max(0, clock() - run_started_at))}`;
+	const elapsed = (start: number) => Math.max(0, clock() - start);
 
-	if (phase === 'replying') return 'Working…' + time;
+	const timer = (start?: number) =>
+		start === undefined ? '' : ' ' + format_elapsed(elapsed(start));
+
+	if (phase === 'replying') {
+		const reply = chat.messages.at(-1);
+		const run = reply?.commands?.at(-1);
+
+		if (run?.status === 'running')
+			return progress.shell + timer(run.started_at);
+
+		if (chat.activity) {
+			const { name, started_at } = chat.activity;
+
+			return (
+				(tool_progress.get(name) ?? 'Running tool…') +
+				timer(started_at)
+			);
+		}
+
+		const thought = reply && thinking_block(reply);
+
+		if (thought && thought.ms === undefined)
+			return thinking_header(
+				thought.text,
+				elapsed(thought.started_at),
+			);
+
+		return 'Working…' + timer(run_started_at);
+	}
+
+	const time = timer(run_started_at);
 
 	return `${progress[phase]}${time}${time && ' ·'} Esc to stop`;
 }

@@ -97,13 +97,7 @@
 	{:else if name === 'thinking'}
 		{const thinking = $derived(parts?.thinking?.(Number(args.index)))}
 		{#if thinking}
-			<Thinking
-				{thinking}
-				{streaming}
-				open={parts?.open?.() ?? false}
-				{theme}
-				width={room()}
-			/>
+			<Thinking {thinking} {theme} width={room()} />
 		{/if}
 	{:else if name === 'read'}
 		{const read = $derived(parts?.read?.(Number(args.index)))}

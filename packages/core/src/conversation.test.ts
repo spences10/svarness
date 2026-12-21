@@ -58,7 +58,7 @@ test('streams into the assistant message and replays the transcript on the next 
 	input.on_event({ type: 'text', delta: ' there' });
 	expect(chat.messages.at(-1)!.text).toBe('Hi there');
 	input.on_event({ type: 'tool_start', call_id: 'c', name: 'read' });
-	expect(chat.activity).toBe('read');
+	expect(chat.activity?.name).toBe('read');
 	await chat.send('ignored while busy');
 	pending.resolve();
 	await sent;
