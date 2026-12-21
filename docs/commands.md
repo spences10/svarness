@@ -20,38 +20,38 @@ in order, as queued messages are: `/history`, `/resume`, `/new`,
 also wait by setting `changes: true`. The picker marks waiting
 commands "after the reply". The rest run at once.
 
-| Command          | Does                                                                                        | Page               |
-| ---------------- | ------------------------------------------------------------------------------------------- | ------------------ |
-| `/help`          | Browse commands                                                                             | this page          |
-| `/settings`      | Open settings (F2)                                                                          | settings           |
-| `/theme`         | Choose a color theme (F6)                                                                   | settings           |
-| `/suggest`       | Next-prompt suggestion: on, off, or empty to show it                                        | settings           |
-| `/tools`         | Show workspace tools and limits                                                             | this page          |
-| `/history`       | Resume a saved session in this workspace                                                    | sessions           |
-| `/resume`        | Same as `/history`                                                                          | sessions           |
-| `/new`           | Start a fresh workspace session                                                             | sessions           |
-| `/fork`          | Switch to a copy of this conversation; add a name with `/fork alternative-design`           | undo-rewind-branch |
-| `/session`       | Show this session’s ID, name and workspace                                                  | sessions           |
-| `/name`          | Name this session; empty shows the current name                                             | sessions           |
-| `/reload`        | Reopen this session in place, applying extension edits and pending switches                 | sessions           |
-| `/undo`          | Revert the latest turn with applied edits (Ctrl+Z)                                          | undo-rewind-branch |
-| `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                                             | undo-rewind-branch |
-| `/compact`       | Summarise older turns to free context; text is focus                                        | compaction         |
-| `/usage`         | Show model and tool usage                                                                   | usage              |
-| `/observability` | Open the dashboard in your browser · tui for terminal trace · 24h, 7d, 30d, all for reports | observability      |
-| `/storage`       | Show the database file, its size and row counts; `compact` shrinks it                       | sessions           |
-| `/skills`        | List reusable workflows, skills and which were loaded                                       | skills             |
-| `/skill:name`    | Send the named skill with an optional request; Tab completes the name                       | skills             |
-| `/context`       | Show what fills the context, and its AGENTS.md files                                        | skills             |
-| `/trust`         | Decide whether this folder may load extensions                                              | trust              |
-| `/extensions`    | Show current and pending switches, loaded files and errors                                  | settings           |
-| `/watch`         | Pin a live widget; Tab lists the sources                                                    | widgets            |
-| `/widgets`       | List live widgets                                                                           | widgets            |
-| `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                                          | widgets            |
-| `/pin`           | Move a live widget from a reply to the pinned area                                          | widgets            |
-| `/model`         | Choose the session model; `/model default` saves it for new sessions                        | providers          |
-| `/login`         | Add an API key or sign in to a provider                                                     | providers          |
-| `/logout`        | Remove stored provider credentials                                                          | providers          |
+| Command          | Does                                                                                      | Page               |
+| ---------------- | ----------------------------------------------------------------------------------------- | ------------------ |
+| `/help`          | Browse commands                                                                           | this page          |
+| `/settings`      | Open settings (F2)                                                                        | settings           |
+| `/theme`         | Choose a color theme (F6)                                                                 | settings           |
+| `/suggest`       | Next-prompt suggestion: on, off, or empty to show it                                      | settings           |
+| `/tools`         | Show workspace tools and limits                                                           | this page          |
+| `/history`       | Resume a saved session in this workspace                                                  | sessions           |
+| `/resume`        | Same as `/history`                                                                        | sessions           |
+| `/new`           | Start a fresh workspace session                                                           | sessions           |
+| `/fork`          | Switch to a copy of this conversation; add a name with `/fork alternative-design`         | undo-rewind-branch |
+| `/session`       | Show this session’s ID, name and workspace                                                | sessions           |
+| `/name`          | Name this session; empty shows the current name                                           | sessions           |
+| `/reload`        | Reopen this session in place, applying extension edits and pending switches               | sessions           |
+| `/undo`          | Revert the latest turn with applied edits (Ctrl+Z)                                        | undo-rewind-branch |
+| `/rewind`        | Go back to an earlier turn, or branch (Esc Esc)                                           | undo-rewind-branch |
+| `/compact`       | Summarise older turns to free context; text is focus                                      | compaction         |
+| `/usage`         | Show model and tool usage                                                                 | usage              |
+| `/observability` | Open the dashboard in your browser; tui for terminal trace; 24h, 7d, 30d, all for reports | observability      |
+| `/storage`       | Show the database file, its size and row counts; `compact` shrinks it                     | sessions           |
+| `/skills`        | List reusable workflows, skills and which were loaded                                     | skills             |
+| `/skill:name`    | Send the named skill with an optional request; Tab completes the name                     | skills             |
+| `/context`       | Show what fills the context, and its AGENTS.md files                                      | skills             |
+| `/trust`         | Decide whether this folder may load extensions                                            | trust              |
+| `/extensions`    | Show current and pending switches, loaded files and errors                                | settings           |
+| `/watch`         | Pin a live widget; Tab lists the sources                                                  | widgets            |
+| `/widgets`       | List live widgets                                                                         | widgets            |
+| `/unwatch`       | Stop and unpin a widget by id (^X: the newest pin)                                        | widgets            |
+| `/pin`           | Move a live widget from a reply to the pinned area                                        | widgets            |
+| `/model`         | Choose the session model; `/model default` saves it for new sessions                      | providers          |
+| `/login`         | Add an API key or sign in to a provider                                                   | providers          |
+| `/logout`        | Remove stored provider credentials                                                        | providers          |
 
 ## /tools
 

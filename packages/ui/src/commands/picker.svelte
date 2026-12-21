@@ -2,8 +2,10 @@
 	import type { PickerOption } from '@svarness/domain';
 	import {
 		check_box,
+		type KeyHints,
 		type ThemeColors,
 	} from '@svarness/presentation';
+	import Hints from '../key-hints.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import { opening_rows } from '../reveal-rows.svelte.ts';
 
@@ -26,7 +28,7 @@
 		checked?: ReadonlyMap<string, boolean>;
 		grouped?: boolean;
 		empty?: string;
-		footer?: string;
+		footer?: KeyHints;
 		onchoose: (option: T) => void;
 		onclose?: () => void;
 	} = $props();
@@ -56,7 +58,7 @@
 			option.label}{option.marker
 			? ' ' + option.marker
 			: ''}{option.description
-			? ' · ' + option.description
+			? '  ' + option.description
 			: ''}{#if option.hint}<Span fg={theme.muted}>
 				{' ' + option.hint}
 			</Span>{/if}
@@ -65,5 +67,5 @@
 	<Text fg={theme.warning} content={empty} />
 {/each}
 {#if footer}
-	<Text fg={theme.muted} onclick={onclose} content={footer} />
+	<Hints {theme} hints={footer} onclick={onclose} />
 {/if}

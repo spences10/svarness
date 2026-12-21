@@ -1,5 +1,9 @@
 import type { ExtensionToggle } from '@svarness/domain/harness-api';
-import { path_language, type Segment } from '@svarness/presentation';
+import {
+	path_language,
+	shortcuts,
+	type Segment,
+} from '@svarness/presentation';
 import type { ExtensionRow } from './extension/choices.svelte.ts';
 import type { SettingsGroup } from './extension/settings.svelte.ts';
 import {
@@ -280,34 +284,46 @@ export function settings_key_hint(
 		section: SettingsSection;
 	},
 ) {
-	if (state.editing) return 'Enter save · Esc cancel';
+	const move = ['↑↓', 'move'] as const;
+	const jump = ['PgUp/PgDn', 'section'] as const;
+	const close = ['Esc', 'close'] as const;
+
+	if (state.editing)
+		return shortcuts(['Enter', 'save'], ['Esc', 'cancel']);
 
 	if (!state.space)
-		return row?.kind === 'text'
-			? '↑↓ move · Enter edit · Esc clear filter'
-			: '↑↓ move · Enter choose · Esc clear filter';
+		return shortcuts(
+			move,
+			['Enter', row?.kind === 'text' ? 'edit' : 'choose'],
+			['Esc', 'clear filter'],
+		);
 
 	if (row?.kind === 'heading')
-		return '↑↓ move · Enter or ←→ fold · PgUp/PgDn section · Esc close';
+		return shortcuts(move, ['Enter or ←→', 'fold'], jump, close);
 
 	if (row?.kind === 'action')
-		return '↑↓ move · Enter save · Esc close';
+		return shortcuts(move, ['Enter', 'save'], close);
 
 	if (row?.kind === 'group' || row?.kind === 'file')
-		return '↑↓ move · Enter open · PgUp/PgDn section · Esc close';
-	const leave = state.section ? 'Esc back to settings' : 'Esc close';
+		return shortcuts(move, ['Enter', 'open'], jump, close);
 
-	if (!row) return leave;
+	const leave = state.section
+		? (['Esc', 'back to settings'] as const)
+		: close;
+
+	if (!row) return shortcuts(leave);
 
 	if (row.kind === 'toggle')
-		return `↑↓ move · Enter or ←→ on/off · ${leave}`;
+		return shortcuts(move, ['Enter or ←→', 'on/off'], leave);
 
-	const jump = state.section ? '' : ' · PgUp/PgDn section';
-
-	if (row.kind === 'text')
-		return `↑↓ move · Enter edit${jump} · ${leave}`;
-
-	const change = state.arrows ? '←→ change' : 'Enter/Space pick';
-
-	return `↑↓ move · ${change}${jump} · ${leave}`;
+	return shortcuts(
+		move,
+		row.kind === 'text'
+			? ['Enter', 'edit']
+			: state.arrows
+				? ['←→', 'change']
+				: ['Enter/Space', 'pick'],
+		!state.section && jump,
+		leave,
+	);
 }

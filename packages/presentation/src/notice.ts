@@ -58,7 +58,7 @@ export const notice_box_id = 'command-notice';
 export function notice_text(notice: NoticeContent): string {
 	if (!plain_notice(notice) && !Array.isArray(notice)) {
 		return [
-			[notice.title, notice.summary].filter(Boolean).join(' · '),
+			[notice.title, notice.summary].filter(Boolean).join(': '),
 			notice.lines && notice_text(notice.lines),
 			...notice.sections.flatMap(({ title, text, rows }) => [
 				title,
@@ -66,12 +66,12 @@ export function notice_text(notice: NoticeContent): string {
 				...(rows ?? []).flatMap(({ label, value, detail }) => [
 					value === undefined
 						? label
-						: label + ' · ' + report_value(value),
+						: label + ': ' + report_value(value),
 					detail,
 				]),
 			]),
 			...(notice.actions ?? []).map(
-				({ command, description }) => command + ' · ' + description,
+				({ command, description }) => command + ': ' + description,
 			),
 		]
 			.filter(Boolean)

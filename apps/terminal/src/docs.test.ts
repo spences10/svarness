@@ -8,6 +8,7 @@ import {
 	fields,
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
+import { observability_ranges } from '@svarness/domain';
 import { built_in_tool_names } from '@svarness/model';
 import { notice_text } from '@svarness/presentation';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -42,20 +43,16 @@ test('has_word matches whole words only', () => {
 	expect(has_word('setup, on, off', 'on')).toBe(true);
 });
 
-test('docs/commands.md names every subcommand a command lists', () => {
+test('docs/commands.md lists the trace and report options for /observability', () => {
 	const page = readFileSync(join(docs, 'commands.md'), 'utf8');
 
-	const missing = commands.flatMap((c) => {
-		const row =
-			page.split('\n').find((l) => l.includes(`| \`${c.label}\` `)) ??
-			'';
+	const row =
+		page
+			.split('\n')
+			.find((line) => line.includes('| `/observability`')) ?? '';
 
-		return (c.description.split(' · ')[1]?.split(', ') ?? [])
-			.filter((word) => !has_word(row, word))
-			.map((word) => `${c.label} ${word}`);
-	});
-
-	expect(missing).toEqual([]);
+	for (const option of ['tui', ...observability_ranges])
+		expect(has_word(row, option)).toBe(true);
 });
 
 test('docs/commands.md lists exactly the commands that wait for a reply', () => {
@@ -73,7 +70,7 @@ test('docs/commands.md lists exactly the commands that wait for a reply', () => 
 
 	const marked = (idle: boolean) =>
 		commands_now(idle, commands)
-			.filter((c) => c.description.endsWith('after the reply'))
+			.filter((c) => c.description.endsWith('(after the reply)'))
 			.map((c) => c.label);
 
 	expect(listed.toSorted()).toEqual(waiting.toSorted());

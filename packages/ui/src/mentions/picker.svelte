@@ -47,7 +47,7 @@
 		if (recipients)
 			return scoped ? recipients.scoped_title : recipients.title;
 
-		return 'Workspace files' + (directory ? ' · ' + directory : '');
+		return 'Workspace files' + (directory ? ' › ' + directory : '');
 	});
 
 	const listing = $derived(
@@ -134,7 +134,7 @@
 			{:else}
 				<Text
 					fg={theme.warning}
-					content="Cannot list this directory · Esc close"
+					content="Cannot list this directory   Esc close"
 				/>
 			{/if}
 		{/await}

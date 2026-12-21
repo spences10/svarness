@@ -212,7 +212,7 @@ test('aborting before mount and in the queue leaves other prompts and questions 
 	loading.abort();
 	expect(await skipped).toBeUndefined();
 	expect(await first).toBeUndefined();
-	await frame('Beta · Second');
+	await frame('Beta  Second');
 	keys.pressArrow('down');
 	keys.pressEnter();
 	expect(await pick).toBe('b');

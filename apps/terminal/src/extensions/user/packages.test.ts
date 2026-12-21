@@ -128,7 +128,7 @@ test('project packages wait for trust, are separate from personal installs and n
 	await trust.allow('Load extensions', slot.found.signal);
 	await slot.ready;
 	expect(notice_text(slot.describe())).toContain(
-		`${source}@1.0.0 (project) · On`,
+		`${source}@1.0.0 (project): On`,
 	);
 	expect(slot.info().skill_dirs).toEqual([
 		join(dirname(slot.found.loaded[0]), 'skills'),
@@ -172,7 +172,7 @@ test('pinned packages stay put; updates reload relative imports and keep switche
 	expect(disabled.slot.found.loaded).toEqual([]);
 	expect(disabled.slot.info().skill_dirs).toEqual([]);
 	expect(notice_text(disabled.slot.describe())).toContain(
-		`${source}@2.0.0 (user) · Off`,
+		`${source}@2.0.0 (user): Off`,
 	);
 	disabled.extensions.toggle(id);
 	const next = await load();

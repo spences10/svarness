@@ -22,8 +22,8 @@ test('/storage shows the file, its source, size and row counts', () => {
 	const text = notice_text(storage_notice({ storage }, ''));
 	expect(text).toContain('/data/state.db (saved setting)');
 	expect(text).toContain('81.0 MB on disk');
-	expect(text).toContain('Sessions · 3');
-	expect(text).toContain('Observability events · 12,345');
+	expect(text).toContain('Sessions: 3');
+	expect(text).toContain('Observability events: 12,345');
 });
 
 test('/storage compact says how much space it gave back', () => {

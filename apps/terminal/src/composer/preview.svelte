@@ -35,7 +35,7 @@
 			images && `${images} ${images === 1 ? 'image' : 'images'}`,
 		]
 			.filter(Boolean)
-			.join(' · '),
+			.join('  '),
 	);
 </script>
 
@@ -48,9 +48,7 @@
 	paddingX={1}
 	borderColor={theme.accent}
 	titleColor={theme.accent}
-	title={' ' +
-		clip_label('Preview · ' + destination, width - 5) +
-		' '}
+	title={' ' + clip_label('Preview: ' + destination, width - 5) + ' '}
 >
 	<scrollbox
 		flexGrow={1}

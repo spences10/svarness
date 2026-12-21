@@ -11,7 +11,7 @@ import {
 	test_models,
 } from './test/settings.ts';
 
-const login_title = 'Log in · choose a provider';
+const login_title = 'Log in: choose a provider';
 
 async function mount(
 	models: ModelAccess,
@@ -48,7 +48,7 @@ async function mount(
 		if (launch) await frame(login_title);
 		else await command('/login', login_title);
 		await keys.typeText('OpenAI');
-		await frame('› OpenAI ·');
+		await frame('› OpenAI  ');
 		keys.pressEnter();
 		await frame('Paste a key');
 		keys.pressArrow('down');
@@ -75,7 +75,7 @@ test.each([48, 120])(
 		keys.pressEnter();
 		await frame(`› ${access.models('openai')[0].name}`);
 		keys.pressEnter();
-		await frame('Model · openai/');
+		await frame('Model: openai/');
 	},
 );
 
@@ -179,7 +179,7 @@ test('/login stores an API key without drawing it; /model and /logout use it', a
 	await keys.typeText(`openai/${id}`);
 	await frame(`› ${name}`);
 	keys.pressEnter();
-	await frame(`Model · openai/${id}`);
+	await frame(`Model: openai/${id}`);
 	expect(new Settings(store).model).toBe('');
 	await command('/model default', 'Default for new sessions');
 	expect(new Settings(store).session_model.value).toMatchObject({

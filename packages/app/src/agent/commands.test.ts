@@ -67,16 +67,16 @@ test('/skills lists skills, their source and which were loaded this session', as
 	const text = await ask('/skills', chat);
 	expect(text).toContain('3 found, 1 loaded this session');
 	expect(text).toContain('simplify the skill release');
-	expect(text).toContain('project\nrelease · loaded\nCut a release.');
+	expect(text).toContain('project\nrelease: loaded\nCut a release.');
 	expect(text).toContain('svarness\nreview\nCheck the diff.');
-	expect(text).toContain('shared\ndeploy · not offered to the model');
+	expect(text).toContain('shared\ndeploy: not offered to the model');
 	expect(text).toContain('Warnings\nbad.md');
 	chat.dispose();
 });
 
 test('/context lists the files in the prompt and says when project context is off', () => {
 	expect(context_text(agent_only, true)).toBe(
-		'Context · No request yet, so no sizes to show.\nContext files in the prompt · 1\n/work/AGENTS.md · 120 bytes',
+		'Context: No request yet, so no sizes to show.\nContext files in the prompt: 1\n/work/AGENTS.md: 120 bytes',
 	);
 	expect(context_text(agent_only, false)).toContain(
 		'Project context is off',
@@ -104,7 +104,7 @@ test('/context shows what fills the context, largest first, above the file list'
 				estimated: 38_000,
 				parts: [
 					{ label: 'Your messages', tokens: 22_300 },
-					{ label: 'Tool result · read', tokens: 20_000 },
+					{ label: 'Tool result: read', tokens: 20_000 },
 				],
 			}),
 		},
@@ -112,11 +112,11 @@ test('/context shows what fills the context, largest first, above the file list'
 	);
 
 	expect(text).toStartWith(
-		'Context · 42k of 200k tokens\nWindow: 42300/200000',
+		'Context: 42k of 200k tokens\nWindow: 42300/200000',
 	);
 	expect(text).toContain('scaled to the 42k input tokens');
 	expect(text).toContain('(38k)');
-	expect(text).toContain('Tool result · read · 20k');
+	expect(text).toContain('Tool result: read: 20k');
 	expect(text.indexOf('Your messages')).toBeLessThan(
 		text.indexOf('Tool result'),
 	);

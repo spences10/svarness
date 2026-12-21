@@ -91,7 +91,7 @@ function command_detail(run: CommandRun) {
 		parts.push(run.tool ? duration_text(elapsed) : seconds(elapsed));
 	}
 
-	return parts.join(' · ');
+	return parts.join('  ');
 }
 
 export function command_outcome(run: CommandRun) {
@@ -140,7 +140,7 @@ export function output_heading(
 	const prompt = run.tool ? '' : (run.bang ?? '$') + ' ';
 	const prefix = command_label(run) + ' ' + prompt;
 	const detail = command_detail(run);
-	const suffix = (detail && ' ' + detail) + (latest ? ' · ^O' : '');
+	const suffix = (detail && ' ' + detail) + (latest ? '   ^O' : '');
 
 	if (open) return prefix + run.command + suffix;
 

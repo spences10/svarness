@@ -4,7 +4,7 @@
 		preview_path,
 	} from '@svarness/app/transcript/link-href';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import { path_language } from '@svarness/presentation';
+	import { path_language, shortcuts } from '@svarness/presentation';
 	import {
 		directive_data,
 		get_primitives,
@@ -34,7 +34,7 @@
 	const markdown = $derived(language === 'markdown');
 	const line = $derived(preview_line(href));
 	let source = $derived(line !== undefined);
-	const toggle = $derived(source ? 'Tab render' : 'Tab source');
+	const toggle = $derived(source ? 'render' : 'source');
 
 	onKeyPress((key) => {
 		if (key.name !== 'tab' || !markdown) return;
@@ -54,7 +54,11 @@
 	{theme}
 	{onclose}
 	title="File preview"
-	footer={`Read only · ${markdown ? toggle : 'PgUp/PgDn'} · Esc close`}
+	footer={shortcuts(
+		['', 'Read only'],
+		markdown ? ['Tab', toggle] : ['PgUp/PgDn', ''],
+		['Esc', 'close'],
+	)}
 >
 	{#snippet children(width, center_line)}
 		{#await preview}

@@ -2,8 +2,8 @@
 	import type { ReportRow } from '@svarness/domain';
 	import {
 		bar,
-		report_value,
 		is_stat,
+		report_value,
 		type report_columns,
 		type ThemeColors,
 	} from '@svarness/presentation';
@@ -47,7 +47,7 @@
 				{row.label}
 			</Span>{#if row.value !== undefined}
 				<Span fg={row.tone ? color : theme.muted} bold={!!row.tone}>
-					{' · ' + report_value(row.value)}
+					{': ' + report_value(row.value)}
 				</Span>{/if}
 		</Text>
 	{/if}

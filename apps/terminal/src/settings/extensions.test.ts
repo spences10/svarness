@@ -231,7 +231,7 @@ test.each([48, 120])(
 		await keys.typeText('notebook');
 		await frame('› Notebook');
 		keys.pressEnter();
-		expect(await frame('Settings · Notebook')).toContain(
+		expect(await frame('Settings › Notebook')).toContain(
 			'Preview: s',
 		);
 		await keys.typeText('prefix');

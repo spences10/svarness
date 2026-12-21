@@ -112,7 +112,7 @@ export function context_report(
 	sections.push(
 		info.files.length
 			? {
-					title: `Context files in the prompt · ${info.files.length}`,
+					title: `Context files in the prompt: ${info.files.length}`,
 					collapsed: true,
 					rows: info.files.map((f) => ({
 						label: f.path,

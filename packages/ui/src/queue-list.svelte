@@ -31,7 +31,7 @@
 			<Text
 				fg={theme.accent}
 				bold
-				content={`Queued · ${items.length}`}
+				content={`Queued: ${items.length}`}
 			/>
 			{#if onsend}
 				<Text

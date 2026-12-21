@@ -1,7 +1,7 @@
 import { error_text } from '@svarness/core';
 import type { Choice } from '../commands/commands.ts';
-import { history_options } from './options.ts';
 import type { AppServices } from '../services.ts';
+import { history_options } from './options.ts';
 
 type HistoryHost = {
 	services: () => AppServices | undefined;
@@ -29,7 +29,7 @@ export class HistoryFlow {
 			const services = this.#host.services();
 
 			services?.resume_session(option.id);
-			this.#host.close('Resumed · ' + option.label);
+			this.#host.close('Resumed: ' + option.label);
 		} catch (error) {
 			this.#host.close(error_text(error), true);
 		}

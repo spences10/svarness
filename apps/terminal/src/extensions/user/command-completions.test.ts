@@ -65,7 +65,7 @@ test.each([42, 110])(
 		);
 
 		await keys.typeText('/paint tone b');
-		await frame('› Ocean · Swatch');
+		await frame('› Ocean  Swatch');
 		colours.set('tone blue', 'Sky');
 		await frame('› Sky');
 		keys.pressEscape();

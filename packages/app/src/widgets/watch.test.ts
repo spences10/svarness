@@ -68,7 +68,7 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 	});
 	expect(await run('/watch thing abc')).toMatchObject({
 		text: expect.stringContaining(
-			'Watching thing key=abc · widget 1',
+			'Watching thing key=abc (widget #1',
 		),
 	});
 	expect(await run('/widgets')).toMatchObject({
@@ -78,7 +78,7 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 				{
 					rows: [
 						{
-							label: '1 · thing key=abc',
+							label: '#1 thing key=abc',
 							value: 'ok · pinned',
 							tone: 'success',
 						},

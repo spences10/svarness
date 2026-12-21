@@ -17,5 +17,5 @@ export function revert_text({
 			`${failed.length} failed: ${[...new Set(failed)].join(', ')}`,
 	]
 		.filter(Boolean)
-		.join(' · ');
+		.join('; ');
 }

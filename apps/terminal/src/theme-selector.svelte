@@ -1,9 +1,11 @@
 <script lang="ts">
 	import {
 		picker_start,
+		shortcuts,
 		step_picker,
 		type Theme,
 	} from '@svarness/presentation';
+	import Hints from '@svarness/ui/key-hints.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';
@@ -75,9 +77,12 @@
 	paddingX={1}
 	flexShrink={0}
 >
-	<Text
-		fg={theme.muted}
-		content="↑/↓ try a theme · Enter or click keeps it"
+	<Hints
+		{theme}
+		hints={shortcuts(
+			['↑/↓', 'try a theme'],
+			['Enter', 'or click keeps it'],
+		)}
 	/>
 	{#each palettes.slice(start, start + count) as option, i (option.name)}
 		{const active = $derived(start + i === selected)}

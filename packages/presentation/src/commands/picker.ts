@@ -1,4 +1,5 @@
 import type { PickerOption } from '@svarness/domain';
+import { shortcuts } from '../keys.ts';
 
 export function matching_options<T extends PickerOption>(
 	options: readonly T[],
@@ -46,15 +47,18 @@ export const is_command_start = (draft: string) =>
 	/^\/\S*$/.test(draft);
 
 export const answer_length_hint = (length: number, limit: number) =>
-	length > limit ? `Shorten your answer · ${length}/${limit}` : '';
+	length > limit ? `Shorten your answer: ${length}/${limit}` : '';
 
 export const picker_footer = (state: {
 	toggle?: boolean;
 	complete?: boolean;
 	legend?: string;
 }) =>
-	'↑/↓ browse · ' +
-	(state.toggle ? 'Space toggle · ' : '') +
-	(state.complete ? 'Tab complete · ' : '') +
-	'Enter choose · Esc close' +
-	(state.legend ? ' · ' + state.legend : '');
+	shortcuts(
+		['↑/↓', 'browse'],
+		state.toggle && ['Space', 'toggle'],
+		state.complete && ['Tab', 'complete'],
+		['Enter', 'choose'],
+		['Esc', 'close'],
+		!!state.legend && ['', state.legend],
+	);

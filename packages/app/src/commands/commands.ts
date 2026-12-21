@@ -122,7 +122,7 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'observability',
-		description: `Open the dashboard in your browser · tui for terminal trace · ${observability_ranges.join(', ')} for reports`,
+		description: `Open the dashboard in your browser; tui for terminal trace; ${observability_ranges.join(', ')} for reports`,
 	}),
 	listed_command({
 		name: 'storage',
@@ -232,7 +232,7 @@ export function commands_now(
 				c.changes
 					? {
 							...c,
-							description: c.description + ' · after the reply',
+							description: c.description + ' (after the reply)',
 						}
 					: c,
 			);
@@ -242,7 +242,7 @@ export const tools_help = {
 	title: 'Workspace tools',
 	summary:
 		built_in_tool_names.length +
-		' built in · Extensions can add more.',
+		' built in. Extensions can add more.',
 	sections: [
 		{
 			title: 'Files and commands',

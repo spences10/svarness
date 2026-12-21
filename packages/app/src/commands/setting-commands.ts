@@ -11,7 +11,7 @@ export function suggest_command(args: string, settings: Settings) {
 
 	return message(
 		settings.suggest === 'on'
-			? 'Next-prompt suggestion on · one extra request per turn. /suggest off stops it.'
+			? 'Next-prompt suggestion on: one extra request per turn. /suggest off stops it.'
 			: 'Next-prompt suggestion off.',
 	);
 }

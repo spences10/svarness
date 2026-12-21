@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { scroll_options } from '@svarness/app/scroll-bar';
 	import { pin_layout } from '@svarness/app/widgets/pins';
-	import type { Theme } from '@svarness/presentation';
+	import type { KeyHints, Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
@@ -28,7 +28,7 @@
 		theme: Theme;
 		onclose: () => void;
 		title: string;
-		footer?: string;
+		footer?: KeyHints | string;
 		onmove?: (delta: number) => void;
 		onback?: () => boolean;
 		children: Snippet<

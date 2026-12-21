@@ -116,7 +116,7 @@ test.each([44, 110])(
 
 		const closed = await ui.frame('Edited a.ts');
 		expect(closed).toMatch(
-			/▸ Ran codemode · \^O.*Checking\..*▸ Edited a.ts \+1 −1/s,
+			/▸ Ran codemode   \^O.*Checking\..*▸ Edited a.ts \+1 −1/s,
 		);
 		await click_on(ui, closed, 'Edited a.ts');
 		const expanded = await ui.frame('replacement');
@@ -280,7 +280,7 @@ test.each([44, 110])(
 			await ask(ui);
 			const live = await ui.frame('▸ Running $ build');
 			expect(live).toMatch(
-				/▸ Ran \$ lint.*▸ Running \$ build[^\n]*… · \^O.*╭[^\n]*Running command… \d+s/s,
+				/▸ Ran \$ lint.*▸ Running \$ build[^\n]*…   \^O.*╭[^\n]*Running command… \d+s/s,
 			);
 			expect(live.match(/build;/g)).toHaveLength(1);
 			expect(live).not.toContain('echo last');
@@ -369,7 +369,7 @@ test('a long command keeps whole emoji and leaves room for exit and time', async
 
 	const frame = await ui.frame('exit 0');
 	const header = frame.split('\n').find((l) => l.includes('Ran $'))!;
-	expect(header).toMatch(/git diff (?:👩‍💻)+… exit 0.*s · \^O/);
+	expect(header).toMatch(/git diff (?:👩‍💻)+… exit 0.*s   \^O/);
 });
 
 test('only the newest command card names Ctrl+O', async () => {
@@ -382,7 +382,7 @@ test('only the newest command card names Ctrl+O', async () => {
 
 	const frame = await ui.frame('Ran $ two');
 	expect(frame).toContain('Ran $ one');
-	expect(frame).toMatch(/Ran \$ two[^\n]* · \^O/);
+	expect(frame).toMatch(/Ran \$ two[^\n]*   \^O/);
 	expect(frame.match(/\^O/g)).toHaveLength(1);
 });
 

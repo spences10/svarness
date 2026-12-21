@@ -25,7 +25,7 @@ export const tour_view = {
 		'\t<Chart title="Lines per file" type="bar" rows={data.rows} />',
 		'\t<Box>',
 		'\t\t{#each data.files as f}',
-		'\t\t\t<Text pre>{f.name.padEnd(18, " ")}<Span fg="#888888">{f.lines} lines · {f.kb} KB</Span></Text>',
+		'\t\t\t<Text pre>{f.name.padEnd(18, " ")}<Span fg="#888888">{f.lines} lines  {f.kb} KB</Span></Text>',
 		'\t\t{/each}',
 		'\t</Box>',
 		'\t<Progress value={data.small} max={data.files.length} label="files under 100 lines" />',

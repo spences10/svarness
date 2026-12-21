@@ -1,4 +1,5 @@
 import type { Conversation } from '@svarness/core';
+import { hint_text } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { clip_label, key_hints, status_text } from './status.ts';
 
@@ -7,14 +8,16 @@ test('clipping a title keeps joined emoji together and reserves the ellipsis cel
 });
 
 test('the composer hints follow the current turn', () => {
-	expect(key_hints({ idle: true })).toBe(
-		'/ commands · ^G compose · ^T thinking · ^Z undo · F2 settings · ^C ^C quit',
+	expect(hint_text(key_hints({ idle: true }))).toBe(
+		'/ commands   ^G compose   ^T thinking   ^Z undo   F2 settings   ^C ^C quit',
 	);
 	expect(
-		key_hints({ idle: true, suggestion: true, pins: true }),
-	).toStartWith('Tab take suggestion · ^X unpin · / commands');
-	expect(key_hints({ idle: false })).toBe(
-		'Enter queue · Ctrl+Enter now · Esc stop · / commands · ^G compose · ^T thinking · F2 settings',
+		hint_text(
+			key_hints({ idle: true, suggestion: true, pins: true }),
+		),
+	).toStartWith('Tab take suggestion   ^X unpin   / commands');
+	expect(hint_text(key_hints({ idle: false }))).toBe(
+		'Enter queue   Ctrl+Enter now   Esc stop   / commands   ^G compose   ^T thinking   F2 settings',
 	);
 });
 
@@ -36,7 +39,7 @@ test('the composer title carries the running turn time, in step with the clock',
 
 	expect(
 		status_text(chat({ phase: 'checking' }), '', at(3_000)),
-	).toBe('Reviewing changes… 2s · Esc to stop');
+	).toBe('Reviewing changes… 2s  Esc to stop');
 });
 
 test('tool status times the current activity without repeating long tool names', () => {
@@ -63,5 +66,5 @@ test('the time is left off when idle or reverting', () => {
 
 	expect(
 		status_text(chat({ phase: 'reverting', ...none }), '', clock),
-	).toBe('Reverting files… Esc to stop');
+	).toBe('Reverting files…  Esc to stop');
 });

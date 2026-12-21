@@ -235,7 +235,7 @@ export class UserExtensions {
 			);
 
 			return text ? [text] : [];
-		}).join(' · ');
+		}).join(' • ');
 	}
 
 	get redactions() {

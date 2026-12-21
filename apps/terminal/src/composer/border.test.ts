@@ -305,7 +305,7 @@ test('a narrow border fits the timer and hidden line count during a reply', asyn
 	const { top } = composer_box(frame);
 	const rule = frame.split('\n').find((line) => line.includes('╭'));
 
-	expect(top).toMatch(/Working… \d+s · ↑ \d+ more lines/);
+	expect(top).toMatch(/Working… \d+s  │  ↑ \d+ more lines/);
 	expect(frame).toContain('Esc stop');
 
 	expect(string_width(rule ?? '')).toBeLessThanOrEqual(44);

@@ -6,7 +6,7 @@ import type {
 	RequestRecord,
 } from '@svarness/domain';
 import { request_record } from '@svarness/domain/testing';
-import { themes } from '@svarness/presentation';
+import { hint_text, shortcuts, themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -15,7 +15,12 @@ import { render_app } from './test/app.ts';
 import { frame_with } from './test/frames.ts';
 
 const theme = themes[0];
-const hint = '/ commands · ^T thinking · F2 settings';
+
+const hint = shortcuts(
+	['/', 'commands'],
+	['^T', 'thinking'],
+	['F2', 'settings'],
+);
 
 const request = request_record({
 	ended_at: 1,
@@ -58,8 +63,11 @@ test('the footer shows the last request against the window, right of the hints',
 		cache_write_tokens: 2300,
 	});
 
-	expect(row).toStartWith(hint);
-	expect(row?.trimEnd()).toEndWith('42k / 200k · 21%');
+	expect(row).toStartWith(hint_text(hint));
+	expect(spans.find((s) => s.text.trim() === '^T')?.attributes).toBe(
+		1,
+	);
+	expect(row?.trimEnd()).toEndWith('42k / 200k (21%)');
 
 	const meter = spans.find((s) => s.text.includes('21%'));
 	expect(meter?.fg.toInts()).toEqual(
@@ -75,7 +83,7 @@ test('from 80 percent the meter takes the warning colour', async () => {
 
 	const meter = spans.find((s) => s.text.includes('85%'));
 
-	expect(meter?.text).toContain('170k / 200k · 85%');
+	expect(meter?.text).toContain('170k / 200k (85%)');
 	expect(meter?.fg.toInts()).toEqual(
 		RGBA.fromHex(theme.warning).toInts(),
 	);
@@ -89,7 +97,7 @@ test.each([
 	},
 ])('there is no meter $when', async ({ record }) => {
 	const { frame } = await footer(record);
-	expect(frame).toContain(hint);
+	expect(frame).toContain(hint_text(hint));
 	expect(frame).not.toContain('%');
 });
 
@@ -99,8 +107,9 @@ test('on a narrow terminal the hints give up columns and the meter stays whole',
 		40,
 	);
 
-	expect(row?.trimEnd()).toEndWith('42k / 200k · 21%');
-	expect(row).toContain('…');
+	expect(row?.trimEnd()).toEndWith('42k / 200k (21%)');
+	expect(row).toContain('/ commands   …');
+	expect(row).not.toContain('^T');
 });
 
 test('the app footer shows the meter once a reply has reported its request', async () => {
@@ -122,5 +131,5 @@ test('the app footer shows the meter once a reply has reported its request', asy
 	await ui.renderOnce();
 	expect(ui.captureCharFrame()).not.toContain('200k');
 	await chat.send('hello');
-	await frame_with(ui, '42k / 200k · 21%');
+	await frame_with(ui, '42k / 200k (21%)');
 });

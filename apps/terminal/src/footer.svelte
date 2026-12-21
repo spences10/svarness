@@ -3,10 +3,17 @@
 	import { string_width } from '@svarness/app/string-width';
 	import type { ChatMessage } from '@svarness/domain';
 	import type { ExtensionFooter } from '@svarness/domain/harness-api';
-	import { meter_text, type Theme } from '@svarness/presentation';
+	import {
+		meter_text,
+		type KeyHints,
+		type Theme,
+	} from '@svarness/presentation';
 	import { context_meter } from '@svarness/rules';
+	import { get_primitives } from '@svarness/ui';
+	import Hints from '@svarness/ui/key-hints.svelte';
 	import { use_dimensions } from './dimensions.ts';
 	import Box from './primitives/box.svelte';
+	import { terminal_primitives } from './primitives/index.ts';
 	import Text from './primitives/text.svelte';
 
 	let {
@@ -17,11 +24,13 @@
 		notice,
 	}: {
 		theme: Theme;
-		hint: string;
+		hint: KeyHints | string;
 		messages: readonly ChatMessage[];
 		item?: ExtensionFooter;
 		notice?: string;
 	} = $props();
+
+	get_primitives(terminal_primitives);
 
 	const dimensions = use_dimensions();
 	const meter = $derived(context_meter(messages));
@@ -33,18 +42,13 @@
 
 	const status = $derived(!notice && item ? item.text : '');
 
-	const rest = $derived(notice || hint);
-
-	const keys = $derived(
-		clip_label(
-			(status && rest ? ' · ' : '') + rest,
-			room - string_width(status),
-		),
+	const available = $derived(
+		room - (status ? string_width(status) + 3 : 0),
 	);
 </script>
 
 <Box flexDirection="row" height={1} flexShrink={0}>
-	<Box flexDirection="row" flexGrow={1}>
+	<Box flexDirection="row" gap={3} flexGrow={1}>
 		{#if status}
 			<Text
 				fg={theme.accent}
@@ -52,7 +56,7 @@
 				onclick={() => item?.click()}
 			/>
 		{/if}
-		<Text fg={theme.muted} content={keys} />
+		<Hints {theme} hints={notice || hint} width={available} />
 	</Box>
 	{#if shown}
 		<Text

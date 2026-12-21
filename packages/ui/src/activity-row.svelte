@@ -89,7 +89,7 @@
 			{theme}
 			{onclick}
 			fg={color}
-			pre={pre && shown}
+			{pre}
 			wrap={pre ? shown : brief || !!label}
 			spans={[{ text: marker }, ...(heading?.(shown, marker) ?? [])]}
 		>

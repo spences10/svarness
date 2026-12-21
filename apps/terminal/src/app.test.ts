@@ -779,7 +779,7 @@ test.each(
 			key: '/',
 			first: '/help',
 			second: '/settings',
-			last: '/resume ·',
+			last: '/resume  ',
 		},
 		{ width, key: '@', first: 'a.ts', second: 'b.ts', last: 'h.ts' },
 	]),
@@ -851,14 +851,14 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	expect(settings.theme).toBe(themes[1].name);
 	await keys.typeText('/');
 	await ui.waitForFrame(
-		(s) => s.includes('/help ·') && s.includes('/settings ·'),
+		(s) => s.includes('/help  ') && s.includes('/settings  '),
 	);
 	keys.pressEscape();
-	await ui.waitForFrame((s) => !s.includes('/help ·'));
+	await ui.waitForFrame((s) => !s.includes('/help  '));
 	await keys.typeText('nam');
 
 	const filtered = await ui.waitForFrame(
-		(s) => s.includes('› /name ·') && !s.includes('/help ·'),
+		(s) => s.includes('› /name  ') && !s.includes('/help  '),
 	);
 
 	const rows = filtered.split('\n');
@@ -867,13 +867,13 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 
 	await ui.mockMouse.click(rows[row].indexOf('/name'), row);
 	await ui.waitForFrame(
-		(s) => s.includes('/name') && !s.includes('/name ·'),
+		(s) => s.includes('/name') && !s.includes('› /name'),
 	);
 	expect(named).toEqual([]);
 	await keys.typeText('slash discovery');
 	keys.pressEnter();
 	await ui.waitForFrame((s) =>
-		s.includes('Session named · slash discovery'),
+		s.includes('Session named: slash discovery'),
 	);
 	expect(named).toEqual(['slash discovery']);
 	await keys.typeText('/');
@@ -890,7 +890,7 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	await keys.typeText('/tools');
 	keys.pressEnter();
 	await ui.waitForFrame((s) =>
-		s.includes('codemode · Run JavaScript'),
+		s.includes('codemode: Run JavaScript'),
 	);
 	expect(chat.messages).toEqual([]);
 });
@@ -1094,7 +1094,7 @@ test.each([48, 120])(
 		await frame_with(ui, 'Code Review');
 		keys.pressTab();
 		const frame = await frame_with(ui, 'Check @"Code Review" now');
-		expect(frame).toContain('To · Session · Code Review');
+		expect(frame).toContain('To Session: Code Review');
 		expect(frame).not.toContain('References');
 		await keys.typeText('this ');
 		await frame_with(ui, 'Check @"Code Review" this now');
@@ -1249,7 +1249,7 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 	reject(Error('Unavailable'));
 	await ui.waitForFrame(
 		(s) =>
-			s.includes('Request failed · Unavailable') &&
+			s.includes('Request failed: Unavailable') &&
 			s.includes('original question'),
 	);
 	ui.mockInput.pressEnter();
@@ -1497,10 +1497,10 @@ test.each([
 test('the undo notice names skipped and failed files', () => {
 	expect(
 		revert_text({ reverted: 2, stale: ['greet.ts'], failed: [] }),
-	).toBe('Reverted 2 changes · 1 skipped: greet.ts changed since');
+	).toBe('Reverted 2 changes; 1 skipped: greet.ts changed since');
 	expect(
 		revert_text({ reverted: 0, stale: [], failed: ['a.ts'] }),
-	).toBe('Nothing reverted · 1 failed: a.ts');
+	).toBe('Nothing reverted; 1 failed: a.ts');
 });
 
 test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
@@ -1510,16 +1510,16 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 		ui.mockInput.pressEnter();
 
 		const frame = await ui.waitForFrame((s) =>
-			s.includes('live · file greet.ts'),
+			s.includes('live  file greet.ts'),
 		);
 
-		expect(frame).toContain('Watching file path=greet.ts · widget 1');
+		expect(frame).toContain('Watching file path=greet.ts (widget #1');
 		expect(chat.messages).toEqual([]);
 		await until(() => chat.widgets[0]?.value.status === 'ok');
 		await ui.mockInput.typeText('/widgets');
 		ui.mockInput.pressEnter();
 		await ui.waitForFrame((s) =>
-			s.includes('1 · file path=greet.ts · ok'),
+			s.includes('#1 file path=greet.ts: ok'),
 		);
 		await ui.mockInput.typeText('/unwatch 1');
 		ui.mockInput.pressEnter();
@@ -1528,7 +1528,7 @@ test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
 			s.includes('Stopped widget 1.'),
 		);
 
-		expect(gone).not.toContain('live · file');
+		expect(gone).not.toContain('live  file');
 		expect(chat.widgets).toEqual([]);
 		await ui.mockInput.typeText('/watch shell ls');
 		ui.mockInput.pressEnter();
@@ -1612,7 +1612,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			await frame_with(ui, 'watch the greeting');
 			await ask();
 			frame = await settled('Next: step 3, Pinned widgets');
-			expect(frame).toContain('live · file greet.ts');
+			expect(frame).toContain('live  file greet.ts');
 			expect(chat.widgets.map((w) => w.source)).toEqual(
 				which.sync('git', { nothrow: true })
 					? ['file', 'git_status']
@@ -1672,7 +1672,7 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			await ask('next');
 			frame = await settled('Next: step 10, Shell commands');
-			expect(frame).toMatch(/Step 9 of \d+ · Model-written view/);
+			expect(frame).toMatch(/Step 9 of \d+: Model-written view/);
 			expect(chat.messages.at(-1)!.views?.[0]?.name).toBe(
 				'workspace-files',
 			);
@@ -1681,7 +1681,7 @@ test('the guided tour runs end to end, step by step', async () => {
 
 			await ask('next');
 			frame = await settled('Shell commands is not available');
-			expect(frame).toMatch(/Step 10 of \d+ · Shell commands/);
+			expect(frame).toMatch(/Step 10 of \d+: Shell commands/);
 			expect(frame).toContain('step 11, Usage');
 
 			await ask('next');
@@ -1736,7 +1736,7 @@ test('a widget in a resumed session renders its last value as ended', async () =
 	const ui = await mount(chat);
 
 	const frame = await ui.waitForFrame((s) => s.includes('ended'));
-	expect(frame).toContain('● ended · git_status · last value');
+	expect(frame).toContain('● ended  git_status · last value');
 	expect(frame).toContain('branch main');
 	expect(frame).toContain('M  a.ts');
 	expect(frame).not.toContain('live');
@@ -1812,9 +1812,9 @@ test('Up edits only my queued prompt and leaves incoming mail pending', async ()
 		'peer',
 	);
 
-	await frame_with(ui, 'Queued · 2');
+	await frame_with(ui, 'Queued: 2');
 	keys.pressArrow('up');
-	const frame = await frame_with(ui, 'Queued · 1');
+	const frame = await frame_with(ui, 'Queued: 1');
 	expect(frame).toContain('│ my queued prompt');
 	expect(frame).not.toContain('↑ edit');
 	expect(chat.queue.items).toEqual([mail]);
@@ -2186,9 +2186,9 @@ for (const width of [40, 120]) {
 			s.includes('Archive'),
 		);
 
-		expect(closed).not.toContain('reviewer · ended');
+		expect(closed).not.toContain('reviewer  ended');
 		await ui.mockInput.typeText('/archive r');
-		await frame_with(ui, '› reviewer · ended');
+		await frame_with(ui, '› reviewer  ended');
 		ui.mockInput.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('› reviewer'));
 		expect(resumed).toEqual([]);

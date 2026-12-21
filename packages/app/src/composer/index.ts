@@ -2,14 +2,14 @@ import { clip_label, ready_text } from '../status.ts';
 
 export const shell_modes = {
 	'!': {
-		title: '! Shell · shares output with model',
+		title: '! Shell: shares output with model',
 		tone: 'warning',
-		hint: '!! local only',
+		hint: ['!!', 'local only'],
 	},
 	'!!': {
-		title: '!! Shell · local only',
+		title: '!! Shell: local only',
 		tone: 'success',
-		hint: '! share with model',
+		hint: ['!', 'share with model'],
 	},
 } as const;
 
@@ -26,7 +26,7 @@ export function composer_hint(
 	if (!idle) return 'Add a follow-up…';
 
 	return (
-		suggestion || 'Ask a question · @ file · / command · ! shell…'
+		suggestion || 'Ask a question…   @ file   / command   ! shell'
 	);
 }
 
@@ -76,7 +76,7 @@ export function composer_title(
 		hidden.count ? hidden_lines_text(hidden.count, hidden.above) : '',
 	].filter(Boolean);
 
-	return clip_label(parts.join(' · '), composer_title_room(width));
+	return clip_label(parts.join('  │  '), composer_title_room(width));
 }
 
 export function ctrl_enter_key(key: {

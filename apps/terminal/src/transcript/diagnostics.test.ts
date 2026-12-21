@@ -49,7 +49,7 @@ test.each([44, 110])(
 
 		const closed = await ui.frame('▸ Diagnostics');
 		expect(closed.replace(/\s+/g, ' ')).toContain(
-			'4 files · 1 clean · 3 failed',
+			'4 files 1 clean 3 failed',
 		);
 		expect(closed).not.toContain('one.ts');
 		expect(closed).not.toContain('App.svelte');
@@ -131,7 +131,7 @@ test.each([44, 110])(
 
 		const closed = await ui.frame('Done.');
 		expect(closed.replace(/\s+/g, ' ')).toContain(
-			'▸ Diagnostics · 3 files · 1 with diagnostics · 1 failed · 1 incomplete',
+			'▸ Diagnostics: 3 files 1 with diagnostics 1 failed 1 incomplete',
 		);
 		expect(closed).not.toContain('type error');
 

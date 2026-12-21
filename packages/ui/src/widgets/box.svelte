@@ -12,6 +12,7 @@
 		path_language,
 		widget_file_lines,
 		widget_git_entries,
+		widget_status_prefix,
 		widget_text_lines,
 		widget_tone,
 		type CodeColors,
@@ -69,7 +70,7 @@
 	const head_args = $derived.by(() => {
 		if (!args) return '';
 		const controls = (onpin && live ? 8 : 0) + (onclose ? 2 : 0);
-		const fixed = `● ${live ? 'live' : 'ended'} · ${widget.source}  · ${tail}`;
+		const fixed = `● ${widget_status_prefix(live)}${widget.source}  · ${tail}`;
 		const space = room - controls - text_width(fixed);
 
 		return clip_text(args, Math.max(3, space), text_width);
@@ -97,7 +98,7 @@
 		<Box flexGrow={1} flexShrink={1}>
 			<Text pre fg={theme.muted}>
 				<Span fg={color}>●</Span>
-				{live ? 'live' : 'ended'} · <Span bold fg={theme.text}>
+				{widget_status_prefix(live)}<Span bold fg={theme.text}>
 					{widget.source}
 				</Span>{head_args ? ' ' + head_args : ''} · {tail}
 			</Text>
@@ -179,6 +180,7 @@
 		<Text wrap fg={theme.warning} content={widget.value.text} />
 	{:else if widget.source === 'usage' && live}
 		<Text
+			pre
 			wrap
 			fg={theme.text}
 			content={widget.value.text || 'Loading usage…'}

@@ -56,8 +56,8 @@ test.each([44, 110])(
 		});
 
 		const frame = await ui.frame('ended');
-		expect(frame).toContain('▸ Check passed · exit 0');
-		expect(frame).toContain('▸ Check failed · exit 2');
+		expect(frame).toContain('▸ Check passed (exit 0)');
+		expect(frame).toContain('▸ Check failed (exit 2)');
 		expect(frame).toContain('assertion');
 		expect(frame).toContain('got 2');
 		expect(frame).not.toContain('[31m');

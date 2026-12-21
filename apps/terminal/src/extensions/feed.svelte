@@ -6,6 +6,7 @@
 	import {
 		clip_line,
 		picker_start,
+		shortcuts,
 		step_picker,
 	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
@@ -148,8 +149,9 @@
 		return true;
 	}}
 	footer={expanded
-		? '↑↓ scroll · Esc back'
-		: (spec.footer ?? `↑↓ move · Enter ${action} · Esc close`)}
+		? shortcuts(['↑↓', 'scroll'], ['Esc', 'back'])
+		: (spec.footer ??
+			shortcuts(['↑↓', 'move'], ['Enter', action], ['Esc', 'close']))}
 >
 	{#snippet children(width)}
 		{#if spec.text || spec.detail || spec.error}

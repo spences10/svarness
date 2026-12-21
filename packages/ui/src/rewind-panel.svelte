@@ -4,10 +4,12 @@
 		clip_line,
 		picker_start,
 		rewind_actions,
+		shortcuts,
 		step_picker,
 		type RewindChoice,
 		type ThemeColors,
 	} from '@svarness/presentation';
+	import Hints from './key-hints.svelte';
 	import PickerFrame from './picker-frame.svelte';
 	import { get_primitives } from './primitives.ts';
 
@@ -97,9 +99,9 @@
 			<Span fg={theme.accent}>{pad(key, 6)}</Span>{label}
 		</Text>
 	{/each}
-	<Text
-		fg={theme.muted}
+	<Hints
+		{theme}
 		onclick={onclose}
-		content="↑/↓ select · Esc cancel"
+		hints={shortcuts(['↑/↓', 'select'], ['Esc', 'cancel'])}
 	/>
 </PickerFrame>

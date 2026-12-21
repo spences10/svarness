@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { clip_label } from '@svarness/app/status';
-	import { get_primitives } from '@svarness/ui';
 	import {
 		clock_text,
 		money,
@@ -8,6 +7,7 @@
 		type Theme,
 		type VisiblePrompt,
 	} from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
 
 	let {
 		prompt,
@@ -31,7 +31,7 @@
 
 	const title = $derived(
 		`Prompt ${prompt.ordinal + 1}` +
-			(prompt.count > 1 ? ` · Run ${run.number}` : ''),
+			(prompt.count > 1 ? ` › Run ${run.number}` : ''),
 	);
 
 	const duration = $derived(
@@ -56,7 +56,7 @@
 				text_width(title + badge + duration + text + field) + 8 <=
 					width
 			)
-				text += ' · ' + field;
+				text += '  ' + field;
 		}
 
 		return text;

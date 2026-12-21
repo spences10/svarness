@@ -97,7 +97,7 @@ test('each reply takes one command snapshot for all its requests and the breakdo
 		'svarness_docs',
 	);
 	expect(requests[1].systemPrompt).toBe(requests[0].systemPrompt);
-	expect(labels()).not.toContain('System prompt · Capabilities');
+	expect(labels()).not.toContain('System prompt: Capabilities');
 
 	await chat.send('second');
 	expect(requests[2].systemPrompt).toContain('/late-command');
@@ -105,7 +105,7 @@ test('each reply takes one command snapshot for all its requests and the breakdo
 		'svarness_docs',
 	);
 	commands = '';
-	expect(labels()).toContain('System prompt · Capabilities');
+	expect(labels()).toContain('System prompt: Capabilities');
 });
 
 test('each turn replaces only the role, falling back when missing or blank', async () => {
@@ -1228,7 +1228,7 @@ test('a follow-up reuses complete native rounds once, without adding tool payloa
 		.breakdown?.(chat.messages)
 		?.parts.map((p) => p.label);
 
-	expect(labels).toContain('Tool result · read');
+	expect(labels).toContain('Tool result: read');
 	expect(labels).toContain('Tool calls');
 
 	await chat.rewind(0, { files: false });

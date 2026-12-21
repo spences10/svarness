@@ -73,10 +73,10 @@
 >
 	{#snippet label(shown, marker)}
 		{#if marker}
-			{heading} · {shown ? command : brief}
+			{heading}: {shown ? command : brief}
 		{:else}
-			<Span bold>{heading}</Span>
-			<Span fg={theme.muted}>· {command}</Span>
+			<Span bold>{heading}:</Span>
+			<Span fg={theme.muted}>{command}</Span>
 		{/if}
 	{/snippet}
 	{@render output_text(log.full)}

@@ -20,7 +20,7 @@ export function widgets_command(chat: Conversation) {
 			chat.widgets.length
 				? {
 						rows: chat.widgets.map((w) => ({
-							label: w.id + ' · ' + widget_label(w),
+							label: '#' + w.id + ' ' + widget_label(w),
 							value: w.value.status + widget_place(w),
 							tone:
 								w.value.status === 'ok'
@@ -63,7 +63,7 @@ export function watch_command(args: string, chat: Conversation) {
 	const widget = chat.watch(source, values);
 
 	return message(
-		`Watching ${widget_label(widget)} · widget ${widget.id} · pinned · /unwatch ${widget.id} or × to stop`,
+		`Watching ${widget_label(widget)} (widget #${widget.id}, pinned). Use /unwatch ${widget.id} or × to stop`,
 	);
 }
 

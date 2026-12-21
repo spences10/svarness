@@ -415,7 +415,7 @@ for (const width of [40, 120]) {
 			await ui.renderOnce();
 			await keys.typeText('/observability tui');
 			keys.pressEnter();
-			await see('Session trace · Live');
+			await see('Session trace: Live');
 			log.record(where, 0, request(now));
 			await see('request');
 			log.record(where, 0, {
@@ -425,7 +425,7 @@ for (const width of [40, 120]) {
 			});
 			await see('running');
 			await keys.typeText('p');
-			await see('Session trace · Paused');
+			await see('Session trace: Paused');
 			log.record(
 				where,
 				0,
@@ -442,7 +442,7 @@ for (const width of [40, 120]) {
 			keys.pressEnter();
 			expect(await see('File missing')).not.toContain('[33m');
 			keys.pressEscape();
-			await see('Session trace · Live');
+			await see('Session trace: Live');
 			await keys.typeText('f');
 			await see('request');
 			keys.pressArrow('left');

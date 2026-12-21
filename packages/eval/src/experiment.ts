@@ -2,12 +2,12 @@ import { thinking_values } from '@svarness/domain';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import * as v from 'valibot';
-import { adopt_strategy } from './strategy/adopt.ts';
 import type { EvalCase } from './cases.ts';
 import type { live_sources } from './live.ts';
 import { observed_pick, type ModelSummary } from './results.ts';
 import type { ModelSource } from './run.ts';
 import { read_eval_skill } from './skill.ts';
+import { adopt_strategy } from './strategy/adopt.ts';
 import {
 	read_strategy,
 	strategy_variants,
@@ -143,7 +143,7 @@ export function preview_plan(plan: TrialPlan, trials: number) {
 	const turns = roles * trials;
 
 	return [
-		`${attempts} attempt${attempts === 1 ? '' : 's'} · at most ${turns} agent turn${turns === 1 ? '' : 's'} (each can make multiple requests)`,
+		`${attempts} attempt${attempts === 1 ? '' : 's'}, at most ${turns} agent turn${turns === 1 ? '' : 's'} (each can make multiple requests)`,
 		...plan.models,
 		...plan.strategies.map(
 			(s) =>

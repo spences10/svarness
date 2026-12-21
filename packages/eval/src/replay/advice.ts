@@ -128,10 +128,10 @@ function setup_line(row: ModelSummary, results: Results) {
 		: `Model ${row.model}`;
 
 	const passed = Math.round(row.runs * row.all_pass_rate);
-	const errors = row.errors ? ` · errors: ${row.errors}` : '';
+	const errors = row.errors ? `, errors: ${row.errors}` : '';
 	const time = (row.mean_duration_ms / 1000).toFixed(1);
 
-	return `${setup}: ${passed}/${row.runs} passed${errors} · ${per_pass(row)}/pass · ${time}s/run`;
+	return `${setup}: ${passed}/${row.runs} passed${errors}  │  ${per_pass(row)}/pass  ${time}s/run`;
 }
 
 type SavedComparison = {
@@ -168,7 +168,7 @@ function comparison_lines({
 
 	const lines = [
 		`Project evals · ${date} UTC · ${file}`,
-		`Cases: ${cases.slice(0, 4).join(', ')}${extra} · ${trials} per case per setup`,
+		`Cases: ${cases.slice(0, 4).join(', ')}${extra}; ${trials} per case per setup`,
 	];
 
 	if (!strategies?.length || skill)
@@ -196,7 +196,7 @@ export async function project_advice(
 	const scope =
 		case_name && label(case_name) ? ` for ${case_name}` : '';
 
-	const missing = `Project evals · No matching comparison${scope}.`;
+	const missing = `Project evals: no matching comparison${scope}.`;
 	const dir = project_results(await realpath(workspace));
 
 	if ((await realpath(dir).catch(() => undefined)) !== dir)

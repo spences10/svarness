@@ -46,7 +46,7 @@ test('a team result is one collapsed row that a click opens; a question shows it
 
 	const frame = await ui.frame('Result from agent fix-review-223');
 	expect(frame).toContain(
-		'▸ Result from agent fix-review-223 · 2 commands run, 1 failed · 1 change (click to expand)',
+		'▸ Result from agent fix-review-223: 2 commands run, 1 failed, 1 change (click to expand)',
 	);
 	expect(frame).not.toContain('Team message');
 	expect(frame).not.toContain('Fixed the review.');

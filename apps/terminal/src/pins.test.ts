@@ -75,7 +75,7 @@ async function two_pins(width: number) {
 function check_width(frame: string, width: number) {
 	const lines = frame.split('\n');
 
-	for (const header of ['Session trace', '● live · note']) {
+	for (const header of ['Session trace', '● live  note']) {
 		const line = lines.find((l) => l.includes(header))!;
 		expect(line.length - line.indexOf(header)).toBe(width);
 	}
@@ -93,7 +93,7 @@ test('F2 sets a shared width for pins and trace that survives a narrow resize', 
 	await see('text=alpha');
 	await keys.typeText('/observability trace');
 	keys.pressEnter();
-	await see('Session trace · Live');
+	await see('Session trace: Live');
 	keys.pressKey('p', { ctrl: true });
 	check_width(await see('Ctrl+X ×'), 60);
 	keys.pressKey('F2');
@@ -196,7 +196,7 @@ test.each([84, 140])(
 		const shown = await ui.waitForFrame((s) => s.includes('inreply'));
 		expect(shown).not.toContain('^X unpin');
 		const inline = shown.split('\n');
-		expect(row(inline, 'live · note')).toBe(row(inline, 'Look:') + 2);
+		expect(row(inline, 'live  note')).toBe(row(inline, 'Look:') + 2);
 		await ui.mockInput.typeText('/pin 1');
 		ui.mockInput.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Pinned widget 1.'));
@@ -205,21 +205,21 @@ test.each([84, 140])(
 			s.includes('^X unpin'),
 		);
 
-		expect(moved.split('live · note')).toHaveLength(2);
+		expect(moved.split('live  note')).toHaveLength(2);
 		const pinned = moved.split('\n');
 		expect(row(pinned, 'done.')).toBe(row(pinned, 'Look:') + 2);
 		ui.mockInput.pressKey('a', { ctrl: true });
 		await ui.mockInput.typeText('/watch note text=mine');
 		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('live · note text=mine'));
+		await ui.waitForFrame((s) => s.includes('live  note text=mine'));
 		ui.mockInput.pressKey('x', { ctrl: true });
 
 		const remaining = await ui.waitForFrame(
-			(s) => !s.includes('live · note text=mine'),
+			(s) => !s.includes('live  note text=mine'),
 		);
 
 		expect(remaining).toContain('^X unpin');
-		expect(remaining).toContain('live · note text=inreply');
+		expect(remaining).toContain('live  note text=inreply');
 		await ui.mockInput.typeText('/unwatch 1');
 		ui.mockInput.pressEnter();
 
@@ -228,7 +228,7 @@ test.each([84, 140])(
 		);
 
 		const ended = gone.split('\n');
-		expect(row(ended, 'ended · note')).toBe(row(ended, 'Look:') + 2);
+		expect(row(ended, 'ended  note')).toBe(row(ended, 'Look:') + 2);
 		expect(gone).not.toContain('^X unpin');
 	},
 );
@@ -244,7 +244,7 @@ test.each([140, 84])(
 			(s) => !s.includes('alpha'),
 		);
 
-		expect(remaining).toContain('live · note text=bravo');
+		expect(remaining).toContain('live  note text=bravo');
 		expect(alpha.live).toBe(false);
 		expect(chat.widgets).toEqual([bravo]);
 	},

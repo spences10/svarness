@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { error_text } from '@svarness/core';
+	import { default_role, save_role } from '@svarness/model';
+	import { shortcuts, type Theme } from '@svarness/presentation';
+	import Hints from '@svarness/ui/key-hints.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
-	import { default_role, save_role } from '@svarness/model';
-	import type { Theme } from '@svarness/presentation';
 
 	let {
 		path,
@@ -35,7 +36,7 @@
 </script>
 
 <box
-	title=" Settings · Personal role "
+	title=" Settings › Personal role "
 	border
 	borderStyle="rounded"
 	borderColor={theme.accent}
@@ -59,10 +60,12 @@
 			editor = el.renderable;
 		}}></textarea>
 	{#if error}<text fg={theme.danger} content={error}></text>{/if}
-	<text
-		fg={theme.muted}
-		content={contents === undefined
-			? 'Create role.md? Ctrl+S create · Esc cancel'
-			: 'Ctrl+S save · Esc cancel'}
-	></text>
+	<Hints
+		{theme}
+		hints={shortcuts(
+			contents === undefined && ['', 'Create role.md?'],
+			['Ctrl+S', contents === undefined ? 'create' : 'save'],
+			['Esc', 'cancel'],
+		)}
+	/>
 </box>

@@ -2,6 +2,7 @@ import { thinking_block, type Conversation } from '@svarness/core';
 import {
 	clip_text,
 	format_elapsed,
+	shortcuts,
 	thinking_header,
 } from '@svarness/presentation';
 import { now } from './clock.svelte.ts';
@@ -72,7 +73,7 @@ export function status_text(
 
 	const time = timer(run_started_at);
 
-	return `${progress[phase]}${time}${time && ' ·'} Esc to stop`;
+	return `${progress[phase]}${time}  Esc to stop`;
 }
 
 export const clip_label = (label: string, width: number) =>
@@ -88,22 +89,20 @@ export function key_hints({
 	idle: boolean;
 	suggestion?: boolean;
 	pins?: boolean;
-}): string {
-	const busy_keys = 'Enter queue · Ctrl+Enter now · Esc stop';
-
-	return [
-		idle && suggestion && 'Tab take suggestion',
-		pins && '^X unpin',
-		!idle && (shell ? 'Enter queue · Esc stop' : busy_keys),
-		'/ commands',
-		'^G compose',
-		'^T thinking',
-		idle && '^Z undo',
-		'F2 settings',
-		idle && '^C ^C quit',
-	]
-		.filter(Boolean)
-		.join(' · ');
+}) {
+	return shortcuts(
+		idle && suggestion && ['Tab', 'take suggestion'],
+		pins && ['^X', 'unpin'],
+		!idle && ['Enter', 'queue'],
+		!idle && !shell && ['Ctrl+Enter', 'now'],
+		!idle && ['Esc', 'stop'],
+		['/', 'commands'],
+		['^G', 'compose'],
+		['^T', 'thinking'],
+		idle && ['^Z', 'undo'],
+		['F2', 'settings'],
+		idle && ['^C ^C', 'quit'],
+	);
 }
 
 export function tab_key(

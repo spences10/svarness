@@ -439,7 +439,7 @@ test('a command shows its status, command and the end of its output; one saved w
 		parts: parts('done'),
 	});
 
-	expect(done).toContain('Failed $ pnpm test exit 1 · 2.5s');
+	expect(done).toContain('Failed $ pnpm test exit 1  2.5s');
 	expect(done).toContain('… 14 earlier lines');
 	expect(done).toContain('line 20');
 	expect(done).not.toContain('line 14\n');
