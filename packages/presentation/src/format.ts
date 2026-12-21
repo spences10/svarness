@@ -149,13 +149,17 @@ export function reply_ms({ requests, tools }: Telemetry) {
 		: 0;
 }
 
+export function short_model_id(id: string): string {
+	return id.slice(id.lastIndexOf('/') + 1);
+}
+
 export function usage_line(telemetry: Telemetry) {
 	const { requests } = telemetry;
 	const model = requests.findLast((r) => r.model)?.model;
 	const totals = request_totals(requests);
 
 	return [
-		model,
+		model && short_model_id(model),
 		requests_text(totals.rounds),
 		tokens_text(totals.input_tokens, totals.output_tokens),
 		totals.cost_usd > 0 ? money(totals.cost_usd) : undefined,

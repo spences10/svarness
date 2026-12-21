@@ -39,6 +39,17 @@ test('a reply took from its first start to its last end, as /usage sums it', () 
 	expect(reply_ms({ requests: [], tools: [] })).toBe(0);
 });
 
+test('reply usage shows the model ID without its routing path', () => {
+	const model =
+		'accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast';
+
+	const requests = [request_record({ model })];
+
+	expect(usage_line({ requests, tools: [] })).toStartWith(
+		'deepseek-v4p1-flash-1017-ultrafast · 1 request',
+	);
+});
+
 test('age uses elapsed seconds or whole minutes', () => {
 	expect(ago(0, 3000)).toBe('3s ago');
 	expect(ago(0, 125_000)).toBe('2m ago');

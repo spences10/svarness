@@ -44,6 +44,7 @@ export {
 	percent_text,
 	scope_label,
 	seconds,
+	short_model_id,
 	side_usage_text,
 	size_text,
 	tokens_text,

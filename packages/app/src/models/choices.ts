@@ -1,13 +1,10 @@
 import { split_model_id } from '@svarness/model';
+import { short_model_id } from '@svarness/presentation';
 import type { Choice } from '../commands/commands.ts';
 import type { ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 
 export const thinking_marker = '◆';
-
-function short_id(id: string): string {
-	return id.slice(id.lastIndexOf('/') + 1);
-}
 
 export async function model_options(
 	models: ModelServices,
@@ -37,7 +34,7 @@ export async function model_options(
 		group,
 		hint:
 			(seen.get(m.name.toLowerCase()) ?? 0) > 1
-				? short_id(m.id)
+				? short_model_id(m.id)
 				: undefined,
 		marker: m.thinking.length ? thinking_marker : undefined,
 		legend: `${thinking_marker} thinking`,
