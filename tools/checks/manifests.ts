@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import ts from 'typescript6';
+import type { API } from 'typescript/sync';
 
 const bundled = v.optional(
 	v.union([v.boolean(), v.array(v.string())]),
@@ -87,8 +87,12 @@ export function manifest_references(text: string) {
 	return refs;
 }
 
-export function config_references(file: string, text: string) {
-	const result = ts.parseConfigFileTextToJson(file, text);
+export function config_references(
+	api: API,
+	file: string,
+	text: string,
+) {
+	const result = api.parseConfigFileTextToJson(file, text);
 
 	if (result.error) throw new Error('Invalid TypeScript config');
 

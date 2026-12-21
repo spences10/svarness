@@ -19,7 +19,7 @@
 		"./*.svelte": "./src/*.svelte"
 	},
 	"scripts": {
-		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+		"check": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings"
 	},
 	"dependencies": {
 		"@svarness/core": "workspace:*",
@@ -33,7 +33,7 @@
 	"devDependencies": {
 		"opentui-svelte": "catalog:",
 		"svelte-check": "catalog:",
-		"typescript": "catalog:typescript6"
+		"typescript": "catalog:"
 	},
 	"peerDependencies": {
 		"opentui-svelte": "catalog:"

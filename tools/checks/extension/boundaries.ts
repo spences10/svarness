@@ -7,6 +7,7 @@ import {
 	resolve,
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { API } from 'typescript/sync';
 import * as v from 'valibot';
 import { package_of } from '../externals.ts';
 import {
@@ -81,6 +82,7 @@ function violation(
 }
 
 function references(
+	api: API,
 	root: string,
 	file: string,
 	scripts: Map<string, ScriptRegion[]>,
@@ -89,7 +91,7 @@ function references(
 	const text = readFileSync(absolute, 'utf8');
 
 	if (!file.endsWith('.json')) {
-		const regions = script_regions(absolute, text);
+		const regions = script_regions(api, absolute, text);
 
 		if (
 			extension_package(file) &&
@@ -105,12 +107,13 @@ function references(
 	const paths =
 		basename(file) === 'package.json'
 			? manifest_references(text)
-			: config_references(file, text);
+			: config_references(api, file, text);
 
 	return paths.map((specifier) => ({ specifier, line: 1 }));
 }
 
 export function extension_issues(
+	api: API,
 	root: string,
 	collected: ReadonlyMap<string, SourceImport[]>,
 	scripts: Map<string, ScriptRegion[]>,
@@ -144,7 +147,7 @@ export function extension_issues(
 	for (const file of boundary_files(root)) {
 		try {
 			const imports =
-				collected.get(file) ?? references(root, file, scripts);
+				collected.get(file) ?? references(api, root, file, scripts);
 
 			for (const { specifier, line } of imports) {
 				const problem = violation(root, file, specifier, names);

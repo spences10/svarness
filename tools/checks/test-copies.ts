@@ -1,4 +1,4 @@
-import ts from 'typescript6';
+import * as ts from 'typescript/ast';
 import type { BoundaryIssue } from './files.ts';
 import { tokens_of } from './source.ts';
 
@@ -42,7 +42,7 @@ export function test_windows(
 
 	function visit(node: ts.Node) {
 		if (ts.isBlock(node)) scan(node);
-		ts.forEachChild(node, visit);
+		node.forEachChild(visit);
 	}
 
 	visit(parsed);
