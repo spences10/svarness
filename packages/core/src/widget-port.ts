@@ -5,6 +5,7 @@ import type {
 	WidgetRecord,
 	WidgetSource,
 } from '@svarness/domain';
+import { max_widget_arg_chars } from '@svarness/domain';
 import type { Conversation } from './conversation.svelte.ts';
 import { widget_marker } from './markers.ts';
 import { widget_label as label } from './transcript.ts';
@@ -92,7 +93,10 @@ export function checked_source(
 		)
 			throw new Error(`${source} needs ${key}: ${spec.description}`);
 
-		if (typeof value === 'string' && value.length > 4096)
+		if (
+			typeof value === 'string' &&
+			value.length > max_widget_arg_chars
+		)
 			throw new Error(`${key} is too long.`);
 	}
 

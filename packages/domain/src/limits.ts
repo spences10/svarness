@@ -1,3 +1,7 @@
+export const day_ms = 24 * 60 * 60 * 1000;
+
+export const max_widget_arg_chars = 4096;
+
 export const max_script_chars = 16_384;
 
 export const max_output_chars = 16_384;

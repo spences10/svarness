@@ -1,4 +1,5 @@
 import {
+	day_ms,
 	observability_ranges,
 	type ObservabilityRange,
 	type ObservabilityRangeName,
@@ -19,9 +20,9 @@ export const is_overview_empty = ({
 	!turns && !requests && !tool_calls && !nested_tool_calls;
 
 const range_ms = {
-	'24h': 86_400_000,
-	'7d': 604_800_000,
-	'30d': 2_592_000_000,
+	'24h': day_ms,
+	'7d': 7 * day_ms,
+	'30d': 30 * day_ms,
 };
 
 export function observability_range(

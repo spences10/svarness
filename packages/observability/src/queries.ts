@@ -9,10 +9,10 @@ import type {
 	SessionsFilter,
 	ToolScope,
 } from '@svarness/domain';
+import { day_ms } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { session_key, type Where } from './rows.ts';
 
-const day_ms = 86_400_000;
 const slowest_count = 5;
 const recent_session_count = 5;
 const failure_count = 50;
