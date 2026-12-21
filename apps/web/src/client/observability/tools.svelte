@@ -22,13 +22,13 @@
 
 	const tools = $derived(data.tools);
 
-	const calls = $derived(
-		tools.reduce((sum, tool) => sum + tool.calls, 0),
-	);
+	const counts = (tools: ObservabilityTools['tools']) => ({
+		calls: tools.reduce((sum, tool) => sum + tool.calls, 0),
+		errors: tools.reduce((sum, tool) => sum + tool.errors, 0),
+	});
 
-	const errors = $derived(
-		tools.reduce((sum, tool) => sum + tool.errors, 0),
-	);
+	const { calls, errors } = $derived(counts(tools));
+	const nested = $derived(counts(data.nested_tools));
 
 	const total = $derived(
 		tools.reduce((sum, tool) => sum + tool.total_ms, 0),
@@ -51,20 +51,20 @@
 			detail: `${compact(calls)} ${calls_label}`,
 		},
 		{
-			label: 'Failed calls',
+			label: 'Failed direct calls',
 			value: errors,
 			detail: worst?.errors
 				? `Most from ${worst.label ?? worst.name} (${worst.errors})`
-				: 'No failed calls',
+				: 'No failed direct calls',
 			danger: errors > 0,
 		},
 		{
-			label: 'Error rate',
+			label: 'Direct error rate',
 			value: percent_text(calls ? errors / calls : 0),
 			detail: `${errors} of ${calls} ${calls_label}`,
 		},
 		{
-			label: 'Time in tools',
+			label: 'Direct tool time',
 			value: duration_text(total),
 			detail: calls
 				? `${duration_text(total / calls)} per call`
@@ -130,6 +130,11 @@
 	<p class="muted">{observability_empty}</p>
 {:else}
 	<StatTiles label="Tool totals" {stats} />
+	{#if nested.calls}
+		<p>
+			Nested codemode calls: {nested.calls} · {nested.errors} failed
+		</p>
+	{/if}
 	<div class="report-grid">
 		<section class="card">
 			<header>

@@ -69,6 +69,50 @@ test('project links use the full workspace and keep the range; shown cost covers
 	);
 });
 
+test('a successful codemode call can contain a failed nested read', () => {
+	const call = (name: string, ms: number, errors: number) => ({
+		name,
+		calls: 1,
+		errors,
+		total_ms: ms,
+		p50_ms: ms,
+		p95_ms: ms,
+		max_ms: ms,
+	});
+
+	const { body } = render(Tools, {
+		props: {
+			data: {
+				tools: [call('codemode', 100, 0)],
+				nested_tools: [call('read', 50, 1)],
+				failures: [
+					{
+						ts: 1000,
+						workspace: '/w',
+						tool_name: 'read',
+						session_id: 's',
+						turn_id: 't',
+						call_id: 'read-1',
+						span_id: 2,
+						tool_scope: 'nested',
+						error_text: 'missing',
+						exit_code: null,
+					},
+				],
+			},
+		},
+	});
+
+	expect(body).not.toContain('No failed calls');
+	expect(body).toContain('No failed direct calls');
+	expect(body).toContain('Direct error rate');
+	expect(body).toContain('0 of 1 call');
+	expect(body).toContain('Nested codemode calls: 1 · 1 failed');
+	expect(body).toContain('>Nested<');
+	expect(body).toContain('#/session/s?span=2');
+	expect(body).toContain('missing');
+});
+
 test('tool totals count calls, not failure samples; each failed call links directly to its trace span', () => {
 	const { body } = render(Tools, {
 		props: {
@@ -104,7 +148,7 @@ test('tool totals count calls, not failure samples; each failed call links direc
 						turn_id: 'def',
 						call_id: 'ghi',
 						span_id: 17,
-						tool_scope: 'nested',
+						tool_scope: 'direct',
 						error_text: '\x1b[33mbad <input>\x1b[0m',
 						exit_code: 2,
 					},
@@ -114,8 +158,7 @@ test('tool totals count calls, not failure samples; each failed call links direc
 	});
 
 	expect(body).toContain('2 of 4 calls');
-	expect(body).toContain('Nested codemode calls');
-	expect(body).toContain('>Nested<');
+	expect(body).toContain('Nested codemode calls: 10 · 1 failed');
 	expect(body).toContain('#/session/abc?span=17');
 	expect(body).toContain('exit 2');
 	expect(body).toContain('bad &lt;input');

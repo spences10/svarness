@@ -100,17 +100,22 @@ delivery receipts. The offline demo does not connect to peers.
   off. The request is listed in `/usage` under side requests (see
   usage). [packages/model/src/name.ts](../packages/model/src/name.ts),
   [packages/app/src/naming.ts](../packages/app/src/naming.ts).
-- `/history` lists the 100 most recently updated sessions in this
-  workspace. Type a word from a coordinator question or answer to
-  search older sessions. Choose a coordinator to resume, or choose a
-  nested agent to read its saved transcript without switching
-  sessions. Hidden agents are listed too; Esc returns to history.
-  Opening or searching does not run the model.
-- `/resume` opens the same list as `/history`.
-- [Read rows](../packages/core/src/markers.ts) keep their place among
-  edits and commands when you resume. The row records the path and
-  whether the read failed. Clicking a successful read previews the
-  current file, not a saved copy.
+- `/history` and `/resume` open the same
+  [session picker](../packages/app/src/history/options.ts). It lists
+  the 100 most recently updated non-agent sessions in this workspace.
+  Type to [search](../packages/history/src/search.ts) titles and
+  messages across non-agent sessions, including older ones. Saved
+  agents appear under their parents, including nested agents and those
+  hidden from the panel. Choose a session or an `ended` agent to
+  [resume its conversation](../packages/app/src/history/flow.svelte.ts).
+  Live agents cannot be resumed. Opening or searching the list does
+  not run the model.
+- [Thinking blocks](../packages/core/src/thinking-time.ts) and
+  [read rows](../packages/core/src/markers.ts) keep their place among
+  edits and commands when you resume. Sessions without saved thinking
+  positions show one block above the reply.
+- Each read row records the path and whether the read failed. Clicking
+  a successful read previews the current file, not a saved copy.
 - `/reload` builds the app again in the terminal it is in and reopens
   the session you were in: the screen and the process stay, and
   everything svarness opened at startup is opened again — the
@@ -148,13 +153,9 @@ delivery receipts. The offline demo does not connect to peers.
   its unhidden saved agents that are no longer live in the panel as
   `ended`
   ([packages/app/src/agent/ended-agents.svelte.ts](../packages/app/src/agent/ended-agents.svelte.ts));
-  see [agents](agents.md). A new session or a branch has none.
-  `/history` lists each agent under its coordinator, and choosing one
-  resumes it like any session: in this workspace, with the tools the
-  app has now, since the worktree or sandbox it ran in may be gone. It
-  stays linked to its coordinator for display, and the coordinator's
-  list does not move it. An agent that is still running cannot be
-  resumed.
+  see [agents](agents.md). A new session or a branch has none. A
+  resumed agent stays linked to its coordinator and uses the current
+  workspace and tools, even if its worktree or sandbox is gone.
   [packages/history/src/index.ts](../packages/history/src/index.ts).
 - Widgets in replies stop on new session, rewind past them, or quit; a
   resumed session shows them as `● ended`. Pinned widgets are saved

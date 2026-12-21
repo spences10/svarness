@@ -761,7 +761,7 @@ function tree_command() {
 	});
 	const { provider, command, unload } = registered_provider();
 
-	function open() {
+	function open(redact?: (text: string) => string) {
 		const controller = new AbortController();
 		const publish =
 			vi.fn<(rows?: readonly ExtensionFeedRow[]) => void>();
@@ -776,6 +776,7 @@ function tree_command() {
 
 		void command.run('', {
 			signal: controller.signal,
+			session: redact && { redact },
 			ui: { panel },
 		} as ExtensionContext);
 
@@ -880,6 +881,23 @@ test('only the named child can send to its delegated peer and still report to it
 		await direct.run({ text: 'wrong sender' }, signal),
 	).toMatchObject({ is_error: true, text: 'Session changed.' });
 	expect(send).toHaveBeenCalledTimes(2);
+});
+
+test('/agent-tree masks session secrets in both the spawn call and the task', () => {
+	const { provider, open } = tree_command();
+	const team = provider.create(scripted_host(async () => 'done'));
+	team.spawn({
+		name: 'docs',
+		call: 'call private-value',
+		task: 'use private-value',
+	});
+	const feed = open((text) =>
+		text.replaceAll('private-value', '[masked]'),
+	);
+	expect(feed.rows()?.[0].detail).toContain(
+		'Spawn call: call [masked]\nTask: use [masked]',
+	);
+	feed.close();
 });
 
 test('/agent-tree distinguishes same-named workers and follows state without reading mail', async () => {

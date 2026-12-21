@@ -1,11 +1,9 @@
 import { request_totals } from '@svarness/core';
-import { workspace_env } from '@svarness/local';
+import { run_check } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
-import { spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Readable } from 'node:stream';
 import { read_results } from '../results.ts';
 import type { ModelSource } from '../run.ts';
 import { headless_turn } from '../turn.ts';
@@ -27,27 +25,14 @@ export async function run_argv(
 	argv: readonly string[],
 	env?: Record<string, string>,
 ): Promise<ArgvResult> {
-	const child = spawn(argv[0]!, argv.slice(1), {
-		cwd: dir,
-		stdio: ['ignore', 'pipe', 'pipe'],
-		env: workspace_env(env),
-	});
+	const { exitCode, output } = await run_check(
+		dir,
+		argv,
+		undefined,
+		env,
+	);
 
-	const text = (stream: Readable) =>
-		stream
-			.setEncoding('utf8')
-			.toArray()
-			.then((parts) => parts.join(''));
-
-	const [out, err, code] = await Promise.all([
-		text(child.stdout),
-		text(child.stderr),
-		new Promise<number>((resolve) =>
-			child.once('close', (exit) => resolve(exit ?? 1)),
-		),
-	]);
-
-	return { code, output: `${out}${err}`.slice(-max_output) };
+	return { code: exitCode ?? 1, output: output.slice(-max_output) };
 }
 
 async function must(dir: string, argv: readonly string[]) {

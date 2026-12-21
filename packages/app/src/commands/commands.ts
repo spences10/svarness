@@ -66,13 +66,12 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'history',
-		description:
-			'Resume a workspace session or read an agent transcript',
+		description: 'Resume a workspace session or an ended agent',
 		changes: true,
 	}),
 	listed_command({
 		name: 'resume',
-		description: 'Same as /history',
+		description: 'Open the same session picker as /history',
 		changes: true,
 	}),
 	listed_command({
