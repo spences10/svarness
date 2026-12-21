@@ -6,6 +6,7 @@ import type {
 	WorkspaceResult,
 } from 'svarness';
 import { error_text } from './checked-tool.ts';
+import { team_display } from './support.ts';
 
 export type AgentSpec = ChildSpec & { workspace?: string };
 export type AgentWorkspace = LocalWorkspace | ProvidedWorkspace;
@@ -91,15 +92,22 @@ export class Agent implements ChildConversation {
 		return this.child.error;
 	}
 	get report() {
-		const { text, commands } = this.child.report;
+		const { text, commands, changes } = this.child.report;
 		return {
 			text: text || '(The reply has no text.)',
+			changes,
 			commands: commands?.filter((run) => run.tool !== 'codemode'),
 		};
 	}
 
 	deliver(...args: Parameters<ChildConversation['deliver']>) {
-		return this.child.deliver(...args);
+		const [text, mail, receipt, display] = args;
+		return this.child.deliver(
+			text,
+			mail,
+			receipt,
+			display ?? (mail && team_display(mail)),
+		);
 	}
 	run() {
 		return this.child.run();

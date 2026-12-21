@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import type { PeerLetter } from 'svarness';
+import type { MessageDisplay, PeerLetter } from 'svarness';
 import * as v from 'valibot';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { open_peer_channel } from './channel.ts';
@@ -76,13 +76,18 @@ function queued_peer(
 	formats?: () => readonly unknown[],
 ) {
 	const { host, self } = peer_host('review');
-	const pending: { mail: PeerLetter; prompt: string }[] = [];
+	const pending: {
+		mail: PeerLetter;
+		prompt: string;
+		display?: MessageDisplay;
+	}[] = [];
 	const inbox = new PeerInbox(
 		{
 			...host,
 			queue: {
 				pending,
-				deliver: (mail, prompt) => pending.push({ mail, prompt }),
+				deliver: (mail, prompt, _source, _receipt, display) =>
+					pending.push({ mail, prompt, display }),
 				detach: vi.fn(),
 				interrupt: vi.fn(),
 				take: () => pending.splice(0).map(({ mail }) => mail),
@@ -115,6 +120,10 @@ test('a local peer formatter supplies the displayed name and reply destination w
 	await sender.channel.send(self.id, 'private', signal);
 	const [header, body] = pending[0].prompt.split('\n');
 	expect(header).toBe('Reply with post_reply.');
+	expect(pending.map((item) => item.display)).toEqual([
+		{ sender: '@reviewer · #release', body: 'Ready?' },
+		{ sender: 'session ' + sender.self.id.slice(0, 8), body: 'private' },
+	]);
 	expect(JSON.parse(body)).toMatchObject({
 		from: { id: sender.self.id, name: '@reviewer · #release' },
 		text: 'Ready?',

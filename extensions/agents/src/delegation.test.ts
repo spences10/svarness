@@ -500,6 +500,12 @@ test.each([
 			preview,
 			mail,
 			expect.any(Function),
+			expect.objectContaining({
+				sender: 'ana',
+				heading: 'Result from agent ana',
+				body: prefix + tail,
+				expanded: false,
+			}),
 		);
 		const tools = team.tools();
 		const wait = tools.find((tool) => tool.name === 'agent_wait')!;
