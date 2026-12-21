@@ -76,6 +76,29 @@ beforeAll(async () => {
 
 afterAll(() => vi.unstubAllEnvs());
 
+test('improve rejects when the executable is missing', async () => {
+	await expect(
+		run_argv(scratch, [join(scratch, 'missing-command')]),
+	).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+test('improve keeps the exit code and last 20,000 characters of output', async () => {
+	const result = await run_argv(
+		scratch,
+		[
+			process.execPath,
+			'-e',
+			"process.stderr.write('x'.repeat(40000) + process.env.SUFFIX); process.exitCode = 7;",
+		],
+		{ SUFFIX: 'end' },
+	);
+
+	expect(result).toEqual({
+		code: 7,
+		output: 'end'.padStart(20_000, 'x'),
+	});
+});
+
 test('pnpm run eval runs a tool turn and reports provider failures', async () => {
 	const out = join(scratch, 'results.json');
 
