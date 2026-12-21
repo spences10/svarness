@@ -26,6 +26,7 @@ const indexes = ['index.ts', 'index.js'];
 export type ExtensionFile = {
 	file: string;
 	label?: string;
+	display?: string;
 	id?: string;
 };
 
@@ -53,6 +54,10 @@ export function extension_files(folder: string): ExtensionFile[] {
 				return pkg.extensions.map((entry) => ({
 					file: join(path, entry),
 					label: pkg.name,
+					display:
+						pkg.extensions.length > 1
+							? `${pkg.display} · ${entry}`
+							: pkg.display,
 				}));
 
 			const index = indexes.find((name) =>

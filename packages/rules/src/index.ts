@@ -22,6 +22,11 @@ export {
 	published_description,
 } from './docs.ts';
 
+export {
+	extension_display_name,
+	match_registry_spec,
+} from './extension-package.ts';
+
 export { apply_edits } from './file-edits.ts';
 
 export { image_mime } from './images.ts';

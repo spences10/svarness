@@ -248,6 +248,7 @@ export class ExtensionLoader {
 			entry.id ?? entry.file,
 			`${file_label(entry)} (${scope})`,
 			entry.file,
+			entry.display,
 		);
 	}
 

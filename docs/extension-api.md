@@ -316,6 +316,7 @@ function. In your package's `package.json`, list its entry files:
 	"keywords": ["svarness-extension"],
 	"files": ["dist"],
 	"svarness": {
+		"displayName": "Review",
 		"extensions": ["./dist/index.js"]
 	}
 }
