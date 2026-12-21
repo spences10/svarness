@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vite-plus';
 import { doc_href, has_description } from './src/lib/docs/links.ts';
+import { discover_extensions } from './src/lib/server/registry.ts';
 
 const docs_folder = fileURLToPath(
 	new URL('../../docs/', import.meta.url),
@@ -30,6 +31,28 @@ export default defineConfig({
 		},
 	},
 	plugins: [
+		{
+			name: 'extension-catalogue',
+			configureServer(server) {
+				let catalogue:
+					| ReturnType<typeof discover_extensions>
+					| undefined;
+
+				server.middlewares.use(
+					'/api/extensions',
+					async (_request, response) => {
+						try {
+							catalogue ??= discover_extensions();
+							response.setHeader('Content-Type', 'application/json');
+							response.end(JSON.stringify(await catalogue));
+						} catch {
+							catalogue = undefined;
+							response.writeHead(503).end();
+						}
+					},
+				);
+			},
+		},
 		tailwindcss(),
 		mdsvex({
 			extensions: ['.md'],

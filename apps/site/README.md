@@ -83,18 +83,30 @@ the generated files before replacing local variants. Dependencies in
 
 Cloudflare builds and deploys the site itself: the Cloudflare GitHub
 app watches the repository, and every push to `main` runs a Workers
-build. There is no workflow, token or wrangler file in the repository.
-The settings live in the dashboard (Workers & Pages → svarness →
-Settings → Build):
+build. The [Worker config](../../wrangler.jsonc) serves the static
+assets and schedules the extension catalogue refresh. The settings
+live in the dashboard (Workers & Pages → svarness → Settings → Build):
 
 - Production branch: `main`
 - Build command: `pnpm run site:build`
-- Deploy command:
-  `npx wrangler deploy --assets=apps/site/build --name=svarness --compatibility-date=2026-12-06`
-  (`--assets` uploads the built folder as a static site)
+- Deploy command: `npx wrangler deploy` from the repository root
 - Node and pnpm: found from `engines` and `packageManager` in the root
   `package.json`
 
 `svarness.com` is a custom domain on that Worker. CI
 (`.github/workflows/ci.yml`) still runs the site's checks and tests on
 every push.
+
+## Extension catalogue
+
+[The Worker](src/worker.ts) reads npm hourly and replaces the
+`EXTENSIONS` KV catalogue after a successful refresh. Wrangler
+[provisions the namespace](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning)
+on first deploy. Until the first refresh, the page shows the built-in
+guides from [official extensions](../../docs/official-extensions.md).
+
+To preview the production route with local KV, run
+`pnpm run site:build` then `npx wrangler dev --test-scheduled`. In
+another terminal run
+`curl http://localhost:8787/cdn-cgi/handler/scheduled` to populate KV,
+then open <http://localhost:8787/extensions>.
