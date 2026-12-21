@@ -70,7 +70,7 @@
 
 <PickerFrame title="Rewind" {theme}>
 	{#each ordered.slice(start, start + rows) as turn, i (turn.index)}
-		{@const active = start + i === selected}
+		{const active = $derived(start + i === selected)}
 		<Text
 			pre
 			fg={active ? theme.accent : theme.text}

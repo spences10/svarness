@@ -51,9 +51,9 @@
 		</span>
 	</h2>
 	{#each prompt.runs as run (run.turn_id)}
-		{@const open = view.open(run, selected)}
-		{@const running = run.turn_id === active_turn}
-		{@const note = notes(run.reverted, run.number > 1)}
+		{const open = $derived(view.open(run, selected))}
+		{const running = $derived(run.turn_id === active_turn)}
+		{const note = $derived(notes(run.reverted, run.number > 1))}
 		<details class="trace-run" {open}>
 			<summary
 				class="trace-run-head"

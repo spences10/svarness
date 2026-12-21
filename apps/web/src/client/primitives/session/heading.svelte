@@ -36,7 +36,7 @@
 	<h1>
 		{info?.title || trace_title_text}
 		{#if id}
-			{@const session_id = id}
+			{const session_id = $derived(id)}
 			<Tooltips>
 				{#snippet children(Trigger)}
 					<Trigger

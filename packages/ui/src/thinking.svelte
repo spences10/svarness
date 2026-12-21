@@ -58,7 +58,7 @@
 				text_width,
 			)}
 		{/snippet}
-		{@const doc = MarkdownDocument.parse(text.trim())}
+		{const doc = $derived(MarkdownDocument.parse(text.trim()))}
 		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
 	</ActivityRow>
 </Box>

@@ -188,7 +188,7 @@
 			<Text fg={theme.text} pre wrap content={current.detail} />
 		{:else}
 			{#each rows.slice(start, start + count) as row, i (row)}
-				{@const active = start + i === index}
+				{const active = $derived(start + i === index)}
 				<Text
 					fg={active ? theme.accent : theme.text}
 					pre

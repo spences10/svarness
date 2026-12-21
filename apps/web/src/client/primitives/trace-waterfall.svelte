@@ -62,12 +62,14 @@
 	{#snippet children(Trigger)}
 		<ul class="trace-spans">
 			{#each run.spans as span (span.id)}
-				{@const current = span.id === selected}
-				{@const place = time_bar(
-					span.started_at,
-					span.ended_at ?? run.ended_at,
-					prompt.from,
-					prompt.to,
+				{const current = $derived(span.id === selected)}
+				{const place = $derived(
+					time_bar(
+						span.started_at,
+						span.ended_at ?? run.ended_at,
+						prompt.from,
+						prompt.to,
+					),
 				)}
 				<li>
 					<Trigger

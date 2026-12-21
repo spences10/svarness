@@ -31,7 +31,7 @@
 				? ''
 				: ' · click to read the summary'}
 		{/snippet}
-		{@const doc = MarkdownDocument.parse(compaction.summary)}
+		{const doc = $derived(MarkdownDocument.parse(compaction.summary))}
 		<Markdown node={doc.root} {theme} fg={theme.muted} {width} />
 	</ActivityRow>
 </Box>

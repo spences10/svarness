@@ -145,7 +145,7 @@
 		height={showing ? count : undefined}
 	>
 		{#each rows.slice(start, start + opening()) as entry, i (entry)}
-			{@const active = i + start === selected}
+			{const active = $derived(i + start === selected)}
 			<Text pre onclick={() => pick(entry, false)} fg={theme.text}>
 				<Span fg={theme.accent}>
 					{active ? '› ' : '  '}

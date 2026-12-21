@@ -187,10 +187,11 @@
 	{#if grouped}
 		<Box flexDirection="row" backgroundColor={theme.surface}>
 			{#each items as item, i (i)}
-				{@const label =
+				{const label = $derived(
 					tab_width < 8
 						? String(i + 1)
-						: clip_label(item.title || item.question, tab_width - 3)}
+						: clip_label(item.title || item.question, tab_width - 3),
+				)}
 				<Box
 					width={tab_width}
 					backgroundColor={i === index ? theme.accent : theme.surface}

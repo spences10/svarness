@@ -105,7 +105,7 @@
 		{@render children()}
 	</Box>
 {:else if node.type === 'section'}
-	{@const section = node}
+	{const section = $derived(node)}
 	<Box {...layout} overflow="hidden">
 		<ActivityRow inline {theme} open={section.open} brief>
 			{#snippet header(shown)}
@@ -147,16 +147,16 @@
 				{interact}
 			/>
 		{:else}
-			{@const field = node}
-			{@const value = field.value ?? draft ?? ''}
-			{@const change = (next: string) => {
+			{const field = $derived(node)}
+			{const value = $derived(field.value ?? draft ?? '')}
+			{const change = (next: string) => {
 				// OpenTUI also emits input when applying a rendered value.
 				if (next === draft) return;
 				draft = next;
 				if (field.on_input && next !== field.value)
 					void interact(() => field.on_input?.(next));
 			}}
-			{@const submit = () =>
+			{const submit = () =>
 				void interact(() =>
 					field.on_submit?.(field.value ?? draft ?? ''),
 				)}
@@ -204,7 +204,7 @@
 		{:else if node.type === 'view'}
 			<RenderedView record={node} {theme} />
 		{:else if node.type === 'markdown'}
-			{@const doc = MarkdownDocument.parse(node.content)}
+			{const doc = $derived(MarkdownDocument.parse(node.content))}
 			<Markdown node={doc.root} {theme} />
 		{/if}
 	</Box>

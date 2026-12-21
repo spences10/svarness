@@ -26,7 +26,9 @@
 		<text fg={theme.muted} content={`+${hidden} more pinned`}></text>
 	{/if}
 	{#each shown as widget (widget.id)}
-		{@const tone = widget_tone(widget.live, widget.value.status)}
+		{const tone = $derived(
+			widget_tone(widget.live, widget.value.status),
+		)}
 		<box flexDirection="row" height={1} flexShrink={0}>
 			<text
 				fg={theme.muted}

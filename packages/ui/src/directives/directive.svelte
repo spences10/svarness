@@ -57,14 +57,16 @@
 </script>
 
 {#if checked.ok && visible}
-	{@const args = checked.args}
-	{@const activity = activity_row(
-		parts,
-		name,
-		Number(args.index),
-		theme,
-		room,
-		text_width,
+	{const args = $derived(checked.args)}
+	{const activity = $derived(
+		activity_row(
+			parts,
+			name,
+			Number(args.index),
+			theme,
+			room,
+			text_width,
+		),
 	)}
 	{#if activity}
 		<ActivityRow {theme} {...activity} />
@@ -93,7 +95,7 @@
 	{:else if name === 'view'}
 		<View index={Number(args.index)} {theme} />
 	{:else if name === 'thinking'}
-		{@const thinking = parts?.thinking?.(Number(args.index))}
+		{const thinking = $derived(parts?.thinking?.(Number(args.index)))}
 		{#if thinking}
 			<Thinking
 				{thinking}
@@ -104,10 +106,12 @@
 			/>
 		{/if}
 	{:else if name === 'read'}
-		{@const read = parts?.read?.(Number(args.index))}
+		{const read = $derived(parts?.read?.(Number(args.index)))}
 		{#if read}
-			{@const href = read.failed ? '' : link_href(read.path, 'path')}
-			{@const text = read_label(read.path, read.failed)}
+			{const href = $derived(
+				read.failed ? '' : link_href(read.path, 'path'),
+			)}
+			{const text = $derived(read_label(read.path, read.failed))}
 			<ActivityRow
 				{theme}
 				inline

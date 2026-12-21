@@ -128,7 +128,9 @@
 	{:else if role === 'link'}
 		{@render inline_link(n, flat)}
 	{:else if role === 'directive'}
-		{@const { text, style } = inline_directive(n, colors, link_href)}
+		{const { text, style } = $derived(
+			inline_directive(n, colors, link_href),
+		)}
 		{#if style.href}
 			<Link href={style.href} fg={style.fg}>{text}</Link>
 		{:else}
@@ -169,7 +171,7 @@
 {/snippet}
 
 {#snippet inline_link(n: MarkdownNode, flat: boolean)}
-	{@const target = link_target(n, link_href)}
+	{const target = $derived(link_target(n, link_href))}
 	<Link href={link_href(href_of(n))} fg={colors.link}>
 		{@render inline(n.children, n, flat, true)}{#if target}
 			<Span fg={theme.muted}>{' (' + target + ')'}</Span>
@@ -187,11 +189,10 @@
 	<Text fg={theme.text} pre>
 		<Span fg={theme.border}>
 			│
-		</Span>{#each widths as width, c (c)}{@const cell =
-				cells[c]}{@const pad = cell_padding(
-				used.get(cell) ?? 0,
-				width,
-				alignments[c],
+		</Span>{#each widths as width, c (c)}{const cell = $derived(
+				cells[c],
+			)}{const pad = $derived(
+				cell_padding(used.get(cell) ?? 0, width, alignments[c]),
 			)}{pad[0]}{#if cell}{#if bold}<Span bold>
 						{@render inline(cell.children, cell, true)}
 					</Span>{:else}{@render inline(
@@ -203,16 +204,12 @@
 {/snippet}
 
 {#snippet table(n: MarkdownNode)}
-	{@const layout = table_layout(
-		n,
-		available,
-		colors,
-		link_href,
-		text_width,
+	{const layout = $derived(
+		table_layout(n, available, colors, link_href, text_width),
 	)}
-	{@const alignments = Array.isArray(n.attrs.alignments)
-		? n.attrs.alignments
-		: []}
+	{const alignments = $derived(
+		Array.isArray(n.attrs.alignments) ? n.attrs.alignments : [],
+	)}
 	{#if fits(layout)}
 		<Box flexShrink={0}>
 			<Text
@@ -259,18 +256,20 @@
 {/snippet}
 
 {#snippet list(n: MarkdownNode)}
-	{@const items = nodes_of(n, 'list_item')}
-	{@const ordered = n.attrs.ordered === true}
-	{@const start = Number(n.attrs.start ?? 1)}
-	{@const tight = n.attrs.tight === true}
-	{@const has_tasks = items.some(
-		(item) => typeof item.attrs.checked === 'boolean',
+	{const items = $derived(nodes_of(n, 'list_item'))}
+	{const ordered = $derived(n.attrs.ordered === true)}
+	{const start = $derived(Number(n.attrs.start ?? 1))}
+	{const tight = $derived(n.attrs.tight === true)}
+	{const has_tasks = $derived(
+		items.some((item) => typeof item.attrs.checked === 'boolean'),
 	)}
-	{@const ordered_width = String(start + items.length - 1).length + 2}
-	{@const plain_width = ordered ? ordered_width : 2}
-	{@const marker_width = has_tasks
-		? Math.max(4, plain_width)
-		: plain_width}
+	{const ordered_width = $derived(
+		String(start + items.length - 1).length + 2,
+	)}
+	{const plain_width = $derived(ordered ? ordered_width : 2)}
+	{const marker_width = $derived(
+		has_tasks ? Math.max(4, plain_width) : plain_width,
+	)}
 	{#each items as item, i (item.id)}
 		<Box
 			flexDirection="row"
@@ -355,7 +354,7 @@
 <Box flexShrink={0}>
 	{#each groups as group, i (group.key)}
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
-			{@const fold = 'fold' in group && group.fold}
+			{const fold = $derived('fold' in group && group.fold)}
 			{#if fold && fold.summary}
 				<ActivityRow
 					{theme}

@@ -127,7 +127,7 @@
 		</p>
 		<div class="grid gap-5 md:grid-cols-2">
 			{#each data.extensions as item (item.name)}
-				{@const value = installation(item)}
+				{const value = $derived(installation(item))}
 				<article
 					class="flex min-w-0 flex-col rounded-lg border bg-card/40 p-5 sm:p-6"
 				>

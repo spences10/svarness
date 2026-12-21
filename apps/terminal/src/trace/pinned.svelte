@@ -70,7 +70,7 @@
 		<Text fg={theme.muted} content="Ctrl+X ×" onclick={onclose} />
 	</Box>
 	{#if run}
-		{@const extent = trace_extent([run])}
+		{const extent = $derived(trace_extent([run]))}
 		{#each run.spans.slice(-rows) as span (span.id)}
 			<Waterfall
 				{span}

@@ -57,7 +57,7 @@
 {/snippet}
 
 {#each messages as message (message)}
-	{@const streaming = message === active}
+	{const streaming = $derived(message === active)}
 	{#if message.compaction}
 		<CompactionCard
 			compaction={message.compaction}

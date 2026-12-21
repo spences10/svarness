@@ -154,9 +154,9 @@
 					<thead>
 						<tr>
 							{#each headings as heading, i (heading)}
-								{@const direction = descending
-									? 'descending'
-									: 'ascending'}
+								{const direction = $derived(
+									descending ? 'descending' : 'ascending',
+								)}
 								<th aria-sort={sort === i ? direction : undefined}>
 									{heading}{#if sort === i}{descending
 											? ' ↓'

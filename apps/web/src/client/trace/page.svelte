@@ -202,7 +202,7 @@
 	{#if trace && !trace.events.length}
 		<p class="muted">{trace_empty_text}</p>
 	{:else if trace && activity}
-		{@const snapshot = trace}
+		{const snapshot = $derived(trace)}
 		{#if trace.capped}<p class="warning">{trace_capped_text}</p>{/if}
 		<StatTiles label="Session totals" stats={activity.stats} />
 		{#if activity.turns.length}<TurnChart

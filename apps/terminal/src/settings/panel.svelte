@@ -379,11 +379,11 @@
 			cursor_color={theme.accent}
 		/>
 		{#each visible as f, n (f.key)}
-			{@const i = first + n}
-			{@const active = i === at}
-			{@const height = hint_height(f.key)}
-			{@const offset = indent(f)}
-			{@const marked = active && offset > 0}
+			{const i = $derived(first + n)}
+			{const active = $derived(i === at)}
+			{const height = $derived(hint_height(f.key))}
+			{const offset = $derived(indent(f))}
+			{const marked = $derived(active && offset > 0)}
 			<Box
 				border={marked ? ['left'] : []}
 				borderColor={marked ? theme.accent : undefined}
@@ -409,9 +409,8 @@
 					/>
 				</Box>
 				{#if height}
-					{@const parts = settings_help(
-						hint(f),
-						settings.database?.location.path,
+					{const parts = $derived(
+						settings_help(hint(f), settings.database?.location.path),
 					)}
 					<Box
 						paddingLeft={2}

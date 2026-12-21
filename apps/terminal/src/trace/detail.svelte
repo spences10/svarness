@@ -107,9 +107,8 @@
 		{/if}
 		{#if detail.output !== null && detail.output !== detail.error_text}
 			<Text fg={theme.accent} content="Output" />
-			{@const language = output_language(
-				detail.name,
-				detail.arguments,
+			{const language = $derived(
+				output_language(detail.name, detail.arguments),
 			)}
 			{#if language}
 				<SourceText text={detail.output} {language} {theme} />

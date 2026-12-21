@@ -345,7 +345,7 @@
 		<JumpPill {theme} {scroll} />
 		<box flexShrink={0} marginTop={composer_gap(dimensions.height)}>
 			{#if composer.completions.commands || composer.completions.args}
-				{@const args = composer.completions.args}
+				{const args = $derived(composer.completions.args)}
 				<CommandPicker
 					title={args?.title ?? 'Commands'}
 					options={args?.options ?? commands.listed}

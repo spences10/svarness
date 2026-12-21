@@ -90,7 +90,7 @@
 		{#if line.kind === 'rule'}
 			<Text fg={border} content={line.text} />
 		{:else}
-			{@const bold = line.bold}
+			{const bold = $derived(line.bold)}
 			<Text fg={text} pre>
 				<Span fg={border}>
 					│

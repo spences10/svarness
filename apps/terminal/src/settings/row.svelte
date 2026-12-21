@@ -67,7 +67,7 @@
 	{/if}
 </box>
 {#if editor}
-	{@const field = editor}
+	{const field = $derived(editor)}
 	<input
 		flexGrow={1}
 		value={'save' in field ? field.value : settings.get(field.key)}
@@ -108,11 +108,13 @@
 		content={f.kind === 'action' ? 'Enter' : 'Open ›'}
 	></text>
 {:else if active && f.key === 'badge_style'}
-	{@const preview = status_badge(
-		settings.shown(f),
-		'info',
-		theme,
-		settings.badge_style,
+	{const preview = $derived(
+		status_badge(
+			settings.shown(f),
+			'info',
+			theme,
+			settings.badge_style,
+		),
 	)}
 	<Text pre {...preview.style} content={preview.text} />
 {:else}

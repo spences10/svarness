@@ -64,7 +64,7 @@
 			{#if !file.text}
 				<Text fg={theme.muted} content="(empty file)" />
 			{:else if markdown && !source}
-				{@const doc = MarkdownDocument.parse(file.text)}
+				{const doc = $derived(MarkdownDocument.parse(file.text))}
 				<Markdown node={doc.root} {theme} {width} />
 			{:else}
 				<SourceText

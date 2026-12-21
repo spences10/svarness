@@ -45,11 +45,14 @@
 			{/if}
 		</Box>
 		{#each items as item, i (item.id)}
-			{@const prefix =
-				item.kind === 'steer' ? 'Next step' : `${i + 1}.`}
-			{@const images = item.images
-				? ` [${item.images} image${item.images === 1 ? '' : 's'}]`
-				: ''}
+			{const prefix = $derived(
+				item.kind === 'steer' ? 'Next step' : `${i + 1}.`,
+			)}
+			{const images = $derived(
+				item.images
+					? ` [${item.images} image${item.images === 1 ? '' : 's'}]`
+					: '',
+			)}
 			<Box flexDirection="row" flexShrink={0} gap={1}>
 				<Text fg={theme.muted} content={prefix} />
 				<Text

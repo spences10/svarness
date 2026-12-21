@@ -27,7 +27,7 @@
 </script>
 
 {#each rows as row, i (i)}
-	{@const color = row.tone ? theme[row.tone] : theme.text}
+	{const color = $derived(row.tone ? theme[row.tone] : theme.text)}
 	{#if fits && is_stat(row)}
 		<Text pre fg={theme.muted}>
 			{row.label}{' '.repeat(

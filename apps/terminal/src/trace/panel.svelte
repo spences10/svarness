@@ -181,8 +181,8 @@
 				{/if}
 				<Box flexGrow={1}>
 					{#each visible as row (row.key)}
-						{@const active = row === list.current}
-						{@const onclick = () => list.activate(row)}
+						{const active = $derived(row === list.current)}
+						{const onclick = () => list.activate(row)}
 						{#if row.span}
 							<Waterfall
 								{theme}

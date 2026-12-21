@@ -69,7 +69,7 @@
 						</Span>{:else}{part.text}{/if}{/each}
 			</Text>
 		{:else}
-			{@const node = notice_node(parts)}
+			{const node = $derived(notice_node(parts))}
 			{#if node}
 				{#key node}<Directive {node} {theme} />{/key}
 			{/if}

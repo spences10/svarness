@@ -70,9 +70,10 @@
 			aria-label={chrome_copy.nav_label}
 		>
 			{#each sections as section (section.path)}
-				{@const active =
+				{const active = $derived(
 					page.url.pathname === section.path ||
-					page.url.pathname.startsWith(`${section.path}/`)}
+						page.url.pathname.startsWith(`${section.path}/`),
+				)}
 				<a
 					class={[
 						'relative',

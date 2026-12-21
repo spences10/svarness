@@ -80,7 +80,7 @@
 		content="↑/↓ try a theme · Enter or click keeps it"
 	/>
 	{#each palettes.slice(start, start + count) as option, i (option.name)}
-		{@const active = start + i === selected}
+		{const active = $derived(start + i === selected)}
 		<Text
 			pre
 			fg={active ? theme.background : theme.text}
