@@ -4,18 +4,19 @@ import type {
 	ObservabilitySession,
 	SessionTrace,
 } from '@svarness/domain';
-import { dashboard_context } from './context.ts';
-import { dashboard_response, dashboard_trace } from './response.ts';
-import { local_server, type LocalServer } from './local-server.ts';
+import { redaction_snapshot } from '@svarness/observability';
 import type { AppServices } from '../services.ts';
 import type { SessionStores } from '../session/services.svelte.ts';
+import { dashboard_context } from './context.ts';
+import { local_server, type LocalServer } from './local-server.ts';
+import { dashboard_response, dashboard_trace } from './response.ts';
 
 function named_reports(
 	log: NonNullable<SessionStores['observability']>,
 	history: SessionStores['history'],
 ): ObservabilityReports {
 	function named(rows: ObservabilitySession[]) {
-		const mask = log.redact.snapshot?.() ?? log.redact;
+		const mask = redaction_snapshot(log.redact);
 
 		const names = history.names(
 			rows.map((row) => [row.workspace, row.session_id]),

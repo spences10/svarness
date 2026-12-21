@@ -4,17 +4,18 @@ import {
 	type DashboardContext,
 	type SessionTrace,
 } from '@svarness/domain';
+import { clean_title } from '@svarness/history';
+import {
+	max_error_chars,
+	prompt_preview_limit,
+	redaction_snapshot,
+} from '@svarness/observability';
 import {
 	context_consumption,
 	context_gauge,
 	last_request,
 	request_context,
 } from '@svarness/rules';
-import { clean_title } from '@svarness/history';
-import {
-	max_error_chars,
-	prompt_preview_limit,
-} from '@svarness/observability';
 import type { SessionStores } from '../session/services.svelte.ts';
 
 function retained_request(trace: SessionTrace) {
@@ -70,8 +71,7 @@ export function dashboard_context(
 	);
 
 	try {
-		const redact =
-			observability.redact.snapshot?.() ?? observability.redact;
+		const redact = redaction_snapshot(observability.redact);
 
 		const label = (value?: string | null) =>
 			value ? redact(value).slice(0, max_error_chars) : undefined;

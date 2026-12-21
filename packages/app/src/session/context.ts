@@ -4,9 +4,12 @@ import type {
 	JsonValue,
 	RequestRecord,
 } from '@svarness/domain';
-import { locate_request, message_request } from '@svarness/rules';
 import { redact_text } from '@svarness/local';
-import type { Redact } from '@svarness/observability';
+import {
+	redaction_snapshot,
+	type Redact,
+} from '@svarness/observability';
+import { locate_request, message_request } from '@svarness/rules';
 import * as v from 'valibot';
 
 const masked = new WeakMap<unknown[], unknown[]>();
@@ -16,10 +19,9 @@ function saved_rounds(messages: unknown[], redact?: Redact) {
 
 	if (previous?.length === messages.length) return previous;
 
-	const mask =
-		redact?.snapshot?.() ??
-		redact ??
-		((s: string) => redact_text(s).text);
+	const mask = redaction_snapshot(
+		redact ?? ((text) => redact_text(text).text),
+	);
 
 	const json = JSON.stringify(messages, (key, value: JsonValue) => {
 		if (v.is(v.string(), value)) return mask(value);

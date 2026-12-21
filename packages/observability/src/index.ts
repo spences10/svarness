@@ -6,7 +6,7 @@ import { event_columns } from './columns.ts';
 import { delivery_reader, delivery_writer } from './deliveries.ts';
 import { model_history } from './model-history.ts';
 import { outcome_recorder } from './outcomes.ts';
-import type { Redact } from './payload.ts';
+import { redaction_snapshot, type Redact } from './payload.ts';
 import { observability_queries } from './queries.ts';
 import { event_count, pruner } from './retention.ts';
 import {
@@ -48,7 +48,11 @@ export type { EvalLabel } from './rows.ts';
 
 export { observe_model, type ObservedScope } from './observe.ts';
 
-export { max_error_chars, max_payload_chars } from './payload.ts';
+export {
+	max_error_chars,
+	max_payload_chars,
+	redaction_snapshot,
+} from './payload.ts';
 
 export { percentile } from './queries.ts';
 
@@ -228,7 +232,7 @@ export function open_observability(
 		record_delivery: log_writer(delivery_writer(db, now), on_error),
 		delivery_report: delivery_reader(db, flush),
 		model_history: (workspace: string) =>
-			model_history(db, workspace, redact.snapshot?.() ?? redact),
+			model_history(db, workspace, redaction_snapshot(redact)),
 		...prompt_previews(redact),
 		redact,
 		on_trace_change(notify: (session: string) => void) {

@@ -2,6 +2,9 @@ export type Redact = ((text: string) => string) & {
 	snapshot?: () => (text: string) => string;
 };
 
+export const redaction_snapshot = (redact: Redact) =>
+	redact.snapshot?.() ?? redact;
+
 export const max_payload_chars = 32_000;
 
 export const max_error_chars = 2_000;
