@@ -46,7 +46,11 @@
 	const host = editor_host();
 	const view = view_editors();
 	const dimensions = use_dimensions();
-	const history = new PromptHistory(() => field.history ?? []);
+
+	const history = new PromptHistory(() => field.history ?? [], {
+		deduplicate: false,
+	});
+
 	let input: TextareaRenderable;
 	let draft = $state('');
 	let caret = $state(0);
@@ -79,7 +83,12 @@
 	);
 
 	onMount(() => {
-		const entry = { draft: handle, key };
+		const entry = {
+			draft: handle,
+			key,
+			file_picker: () => !!mention,
+		};
+
 		const name = id;
 		view.fields.set(name, entry);
 
@@ -113,12 +122,12 @@
 
 	function complete({ id }: { id: string }) {
 		if (!matches) return;
-		const { start, end = caret } = matches;
-		set_draft(
-			input,
-			value.slice(0, start) + id + value.slice(end),
-			start + id.length,
-		);
+		const { start, end = caret, on_complete } = matches;
+		const next = value.slice(0, start) + id + value.slice(end);
+		void interact(() => {
+			on_complete?.(id);
+			set_draft(input, next, start + id.length);
+		});
 		dismiss();
 	}
 
@@ -167,7 +176,10 @@
 			);
 
 			if (next !== undefined) {
-				set_draft(input, next.text, next.caret);
+				void interact(() => {
+					field.on_recall?.(next.index);
+					set_draft(input, next.text, next.caret);
+				});
 
 				return true;
 			}

@@ -855,14 +855,21 @@ clear a controlled draft after saving.
 - Enter calls `on_submit(text, images)`. Shift+Enter adds a line. Set
   `submit_key: 'ctrl+enter'` for plain Enter to add a line instead.
   The host never runs commands or sends this text to chat.
-- Pass `history` oldest first. Up on the first line and Down on the
-  last line recall these entries, not the chat history.
+- Pass `history` oldest first. Up and Down browse these entries only
+  at the first and last visual rows. The optional `on_recall(index)`
+  receives the original array index, or `undefined` when restoring the
+  draft. Use it to restore metadata such as a selected recipient.
 - Return a title, a replacement `start` and picker `options` from
   `get_completions(text, caret)`. Up and Down select a match. Tab or
   Enter replaces text from `start` to `end` (default: the caret) with
-  its `id`. Offsets count UTF-16 units. Esc dismisses the picker.
+  its `id`. Offsets count UTF-16 units. Esc dismisses the picker. The
+  result can include `on_complete(id)`. Both completion and recall
+  callbacks run before `on_input`, even when the text stays the same
+  and there is no input event.
 - Set `files: true` for the workspace file picker after `@` when there
-  are no custom matches. File references remain text.
+  are no custom matches. File references remain text. While that
+  picker is open, Ctrl+G previews files before the view handles
+  navigation.
 - Set `images: true` to resolve local image paths on submit. Valid
   paths become numbered markers with corresponding base64 images.
   Otherwise the callback receives the original text and an empty list.

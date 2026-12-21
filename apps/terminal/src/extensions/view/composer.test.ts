@@ -87,6 +87,55 @@ test.each([38, 108])(
 	},
 );
 
+test('a completion can address typed text and equal history entries keep independent destinations', async () => {
+	const runtime = offline_extensions();
+	const { keys, frame } = await render_extension(runtime, 75);
+	let recipient = 'main';
+
+	const done = runtime.user.context(undefined, 'test').ui.view!({
+		title: 'Channel',
+		render: () => ({
+			type: 'composer',
+			title: 'Notify ' + recipient,
+			history: ['hey @amy', 'hey @amy'],
+			on_recall(index) {
+				recipient = index === undefined ? 'amy' : 'entry ' + index;
+			},
+			get_completions(text) {
+				if (text !== 'hey @amy') return;
+
+				return {
+					title: 'Members',
+					start: 4,
+					options: [{ id: '@amy', label: 'Amy' }],
+					on_complete(id) {
+						recipient = id.slice(1);
+					},
+				};
+			},
+		}),
+	});
+
+	await frame('Notify main');
+	await keys.typeText('hey @amy');
+	await frame('Members');
+	keys.pressTab();
+	await frame('Notify amy');
+
+	for (const [dir, target] of [
+		['up', 'entry 1'],
+		['up', 'entry 0'],
+		['down', 'entry 1'],
+		['down', 'amy'],
+	] as const) {
+		keys.pressArrow(dir);
+		await frame('Notify ' + target);
+	}
+
+	keys.pressEscape();
+	await done;
+});
+
 test('editor handles and opt-in extension keys target only the focused field', async () => {
 	const runtime = offline_extensions();
 	let retained: ExtensionComposer | undefined;
@@ -164,6 +213,9 @@ test('file completion inserts a path; opt-in image submission uses workspace fil
 		extensions,
 		cwd: dir,
 		services: test_services({
+			async read_file() {
+				return 'file preview contents';
+			},
 			async list_files() {
 				return { entries: ['my file.ts'], omitted: false };
 			},
@@ -172,10 +224,17 @@ test('file completion inserts a path; opt-in image submission uses workspace fil
 
 	const { mockInput: keys } = ui;
 	const submit = vi.fn();
+	const navigate = vi.fn();
 
 	const done = extensions.user.context(undefined, 'test').ui.view!({
 		title: 'Files',
 		on_key(key) {
+			if (key.ctrl && key.name === 'g') {
+				navigate();
+
+				return true;
+			}
+
 			return key.name === 'tab';
 		},
 		render: () => ({
@@ -190,6 +249,9 @@ test('file completion inserts a path; opt-in image submission uses workspace fil
 	await ui.waitForFrame((s) => s.includes('Add files'));
 	await keys.typeText('@my');
 	await ui.waitForFrame((s) => s.includes('my file.ts'));
+	keys.pressKey('g', { ctrl: true });
+	expect(navigate).not.toHaveBeenCalled();
+	await ui.waitForFrame((s) => s.includes('file preview contents'));
 	keys.pressTab();
 	await keys.typeText('f');
 	await ui.waitForFrame(
@@ -198,6 +260,8 @@ test('file completion inserts a path; opt-in image submission uses workspace fil
 	keys.pressEnter();
 	await ui.waitForFrame((s) => s.includes('@"my file.ts"'));
 	expect(submit).not.toHaveBeenCalled();
+	keys.pressKey('g', { ctrl: true });
+	expect(navigate).toHaveBeenCalledOnce();
 	await keys.pasteBracketedText('picture.png');
 	keys.pressEnter();
 	await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());

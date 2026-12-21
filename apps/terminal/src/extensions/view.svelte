@@ -161,6 +161,15 @@
 			return;
 		const input = extension_key(event);
 
+		// The file picker's advertised preview key takes precedence over view navigation.
+		if (
+			input.ctrl &&
+			input.name === 'g' &&
+			current &&
+			fields.get(current.id)?.file_picker()
+		)
+			return;
+
 		if (failure === undefined && spec.on_key) {
 			try {
 				if (spec.on_key(input, context) || context.signal.aborted) {

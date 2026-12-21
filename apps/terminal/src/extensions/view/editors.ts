@@ -15,6 +15,7 @@ export const [editor_host, provide_editor_host] = createContext<{
 export type ViewEditor = {
 	draft(signal: AbortSignal): ExtensionComposer | undefined;
 	key(event: ExtensionKeyEvent): boolean | 'picker';
+	file_picker(): boolean;
 };
 
 export const [view_editors, provide_view_editors] = createContext<{
