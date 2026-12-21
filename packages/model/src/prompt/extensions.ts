@@ -4,6 +4,7 @@ import { docs_tool_name } from '../tools/docs.ts';
 export type ExtensionsInfo = {
 	folders: { path: string; scope: 'user' | 'project' }[];
 	loaded: string[];
+	names?: Readonly<Record<string, string>>;
 	skill_dirs?: string[];
 	failed: { file: string; error: string }[];
 };
@@ -19,13 +20,15 @@ export function extensions_text(
 	options: { docs: boolean },
 ) {
 	if (!info) return '';
-	const { folders, loaded, failed } = info;
+	const { folders, loaded, failed, names } = info;
+
+	const label = (file: string) =>
+		`${names?.[file] ?? extension_name(file)} (${file})`;
 
 	const list = [
-		...loaded.map((file) => `${extension_name(file)} (${file})`),
+		...loaded.map(label),
 		...failed.map(
-			({ file, error }) =>
-				`${extension_name(file)} (${file}) failed to load: ${error}`,
+			({ file, error }) => `${label(file)} failed to load: ${error}`,
 		),
 	];
 

@@ -20,9 +20,6 @@ const team_kind_titles = {
 	message: 'Message',
 } satisfies Record<MailKind, string>;
 
-export const peer_unread_text = (count: number) =>
-	`${count} unread peer ${count === 1 ? 'message' : 'messages'}`;
-
 export type TeamSender =
 	| { kind: 'agent'; name: string }
 	| { kind: 'system' }

@@ -99,10 +99,10 @@ test('contributions disappear immediately and shutdown waits for async cleanup',
 			cleaned();
 		});
 	});
-	expect(slot.found.notice).toBe('Working');
+	expect(slot.found.notices).toMatchObject([{ text: 'Working' }]);
 	expect(slot.found.footer?.text).toBe('Details');
 	slot.found.dispose();
-	expect(slot.found.notice).toBe('');
+	expect(slot.found.notices).toEqual([]);
 	expect(slot.found.footer).toBeUndefined();
 
 	const done = slot.found
@@ -132,7 +132,7 @@ test('a failing display callback leaves other contributions usable', async () =>
 		api.register_notice(() => 'Ready');
 		api.register_footer(() => ({ text: 'Open', click: broken }));
 	}, 'working');
-	expect(slot.found.notice).toBe('Ready');
+	expect(slot.found.notices).toMatchObject([{ text: 'Ready' }]);
 	const item = slot.found.footer;
 	expect(item?.text).toBe('Open');
 	item?.click();

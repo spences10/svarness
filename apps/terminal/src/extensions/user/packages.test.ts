@@ -133,6 +133,9 @@ test('project packages wait for trust, are separate from personal installs and n
 	expect(slot.info().skill_dirs).toEqual([
 		join(dirname(slot.found.loaded[0]), 'skills'),
 	]);
+	expect(slot.info().names?.[slot.found.loaded[0]]).toBe(
+		`${source}@1.0.0`,
+	);
 	expect(await slot.run('pkg', '')).toEqual({
 		kind: 'message',
 		text: '1.0.0:a',

@@ -7,7 +7,7 @@ tags: [extensions, contributing]
 
 Extension files and installed packages use the same
 [HarnessApi](../packages/domain/src/harness-api/index.ts) and
-[registry](../apps/terminal/src/extensions/user/registry.ts). The
+[registry](../packages/app/src/extensions/registry.ts). The
 [build](../apps/terminal/build.ts) publishes the types with
 `svarness`. See [Custom extensions](custom-extensions.md) for the API
 and [Extension examples](extension-examples.md) for copyable tool
@@ -17,17 +17,15 @@ rules.
 
 The [terminal](../apps/terminal/src/extensions/index.ts) loads
 extensions in live sessions. The offline demo does not load
-extensions. The
-[file loader](../apps/terminal/src/extensions/user/index.ts) checks
-switches by absolute path for loose files and by scope, package name
-and relative path for
+extensions. The [file loader](../packages/app/src/extensions/load.ts)
+checks switches by absolute path for loose files and by scope, package
+name and relative path for
 [npm entries](custom-extensions.md#install-an-npm-extension). Only
 trusted projects supply extensions automatically.
 
 [FileRegistrations](../packages/app/src/extensions/registrations.ts)
-collects each file's contributions. The terminal registry publishes
-those contributions together when setup succeeds. `UserSlot.info()`
-passes
+collects each file's contributions. The registry publishes those
+contributions together when setup succeeds. `UserSlot.info()` passes
 [registered skill directories](custom-extensions.md#ship-skills-with-an-extension)
 to [skill discovery](../packages/model/src/context/agent/context.ts).
 `session_commands` combines core commands with the registered
@@ -44,7 +42,7 @@ switches.
 
 The [live session](../apps/terminal/src/live-model.ts) connects
 settings, conversations and tools. The
-[registry](../apps/terminal/src/extensions/user/registry.ts) exposes
+[registry](../packages/app/src/extensions/registry.ts) exposes
 [session handles](custom-extensions.md#use-the-current-session) and
 [child conversations](custom-extensions.md#child-conversations).
 Extensions register their own tools and UI and

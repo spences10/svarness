@@ -62,7 +62,6 @@ export * from './queue.ts';
 export { thinking_header } from './thinking.ts';
 
 export {
-	peer_unread_text,
 	team_message_changes,
 	team_message_title,
 	user_message_parts,

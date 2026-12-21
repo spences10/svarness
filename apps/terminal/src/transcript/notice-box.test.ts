@@ -1,5 +1,6 @@
 import { context_report } from '@svarness/app/agent/commands';
 import { storage_notice } from '@svarness/app/commands/storage-command';
+import type { ExtensionNotice } from '@svarness/app/services';
 import type { StartupNotice } from '@svarness/presentation';
 import { themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
@@ -10,7 +11,7 @@ import NoticeBox from './notice-box.svelte';
 async function notice_frame(
 	startup_notice: StartupNotice,
 	width: number,
-	extra: { notice?: string; peer?: string } = {},
+	extra: { notice?: string; notices?: ExtensionNotice[] } = {},
 ) {
 	await using ui = await testRender(NoticeBox, {
 		width,
@@ -107,13 +108,20 @@ for (const width of [36, 100]) {
 		expect(await frame_with(ui, 'AGENTS.md')).toContain('120 bytes');
 	});
 
-	test(`a peer receipt shows its unread count at ${width} columns`, async () => {
-		const peer = 'Peer message from "Ada": ::test';
+	test(`extension notices stay separate at ${width} columns`, async () => {
+		const notices = [
+			{ id: 'one', text: 'Working' },
+			{ id: 'two', text: 'Build results\nAll tests passed' },
+		];
 
-		const frame = await notice_frame({ text: '' }, width, { peer });
+		const frame = await notice_frame({ text: '' }, width, {
+			notices,
+		});
 
-		expect(frame).toContain('▸ 1 unread peer message');
-		expect(frame).not.toContain(peer);
+		expect(frame).toContain('Working');
+		expect(frame).toContain('▸ Build results');
+		expect(frame).not.toContain('All tests passed');
+		expect(frame).not.toContain('peer message');
 	});
 
 	test(`reload callouts at ${width} columns keep the outcome and startup warnings visible`, async () => {

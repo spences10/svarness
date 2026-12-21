@@ -1,3 +1,9 @@
+import {
+	extension_files,
+	project_folders,
+	user_folders,
+} from '@svarness/app/extensions/files';
+import { blocked_reason } from '@svarness/app/extensions/tool-hooks';
 import { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
@@ -21,13 +27,7 @@ import {
 	user_extension_workspace,
 	write_fixture as write,
 } from '../../test/extensions.ts';
-import {
-	load_user_extensions,
-	project_extensions_folder,
-	user_extensions_folder,
-} from './index.ts';
-import { extension_files } from './load.ts';
-import { blocked_reason } from './registry.ts';
+import { load_user_extensions } from './index.ts';
 
 let cwd: string;
 let auth_path: string;
@@ -62,7 +62,7 @@ const signal = () => new AbortController().signal;
 
 test('a missing tool descriptor reports how to upgrade without partial registration', async () => {
 	write(
-		join(user_extensions_folder(auth_path), 'old.mjs'),
+		join(user_folders(auth_path).path, 'old.mjs'),
 		`export default api => {
 			api.register_command({name:'old', description:'Old', run(){}});
 			api.register_tool(api.removed_tool);
@@ -80,10 +80,7 @@ test('a missing tool descriptor reports how to upgrade without partial registrat
 test('a file in the user folder loads, and its handlers block, ask and rewrite', async () => {
 	const questions = new Questions();
 
-	const guard_file = join(
-		user_extensions_folder(auth_path),
-		'guard.ts',
-	);
+	const guard_file = join(user_folders(auth_path).path, 'guard.ts');
 
 	write(guard_file, guard);
 
@@ -134,7 +131,7 @@ test('a file in the user folder loads, and its handlers block, ask and rewrite',
 });
 
 test('a folder package uses its declared entry for loading and its switch', async () => {
-	const root = join(user_extensions_folder(auth_path), 'hello');
+	const root = join(user_folders(auth_path).path, 'hello');
 	const file = join(root, 'dist', 'main.mjs');
 	write(
 		join(root, 'package.json'),
@@ -167,6 +164,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 	const slot = open(new ExtensionSettings(store));
 	await slot.ready;
 	expect(slot.info().loaded).toEqual([file]);
+	expect(slot.info().names?.[file]).toBe('hello');
 	expect(slot.found.tools.map((tool) => tool.name)).toEqual([
 		'greet',
 	]);
@@ -174,7 +172,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 });
 
 test('a file that fails is named with the reason, and the others still load', async () => {
-	const folder = user_extensions_folder(auth_path);
+	const folder = user_folders(auth_path).path;
 
 	write(join(folder, 'a-broken.ts'), 'export default 1;');
 	write(
@@ -204,7 +202,7 @@ test('a file that fails is named with the reason, and the others still load', as
 });
 
 test('only successful files contribute skill directories, resolved beside each entry or absolute', async () => {
-	const folder = user_extensions_folder(auth_path);
+	const folder = user_folders(auth_path).path;
 	write(
 		join(folder, 'bad.mjs'),
 		`export default api => {
@@ -232,7 +230,7 @@ test('only successful files contribute skill directories, resolved beside each e
 });
 
 test('a project extension loads only once the folder is trusted, and -e loads at once', async () => {
-	const project = join(project_extensions_folder(cwd), 'p.ts');
+	const project = join(project_folders(cwd).path, 'p.ts');
 	const named = join(cwd, 'named.ts');
 	const questions = new Questions();
 
@@ -289,11 +287,11 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 	using db = open_database(':memory:');
 	const store = open_settings(db);
 	const saved = new ExtensionSettings(store);
-	const folder = user_extensions_folder(auth_path);
+	const folder = user_folders(auth_path).path;
 	const named = join(cwd, 'named.mjs');
 	const personal = join(folder, 'personal.mjs');
 	const fresh = join(folder, 'new', 'index.js');
-	const project = join(project_extensions_folder(cwd), 'project.mjs');
+	const project = join(project_folders(cwd).path, 'project.mjs');
 	const marker = join(cwd, 'imported');
 
 	const script = `import { writeFileSync } from 'node:fs';
@@ -347,9 +345,13 @@ test('disabled and untrusted code is never imported, even on fresh edits', async
 });
 
 test('an edit check uses the same workspace and secrets and releases its temporary resources', async () => {
-	const path = join(user_extensions_folder(auth_path), 'probe.mjs');
+	const path = join(user_folders(auth_path).path, 'probe.mjs');
 	const slot = load_user_extensions({ auth_path, cwd });
 	await slot.ready;
+	let runtime_url: string | undefined;
+	await slot.found.register((api) => {
+		runtime_url = api.runtime_url;
+	});
 	await slot
 		.context(undefined, path)
 		.secrets.set('key', 'test-value');
@@ -358,6 +360,7 @@ test('an edit check uses the same workspace and secrets and releases its tempora
 		`import { writeFileSync } from 'node:fs';
 		export default async api => {
 			if (await api.secrets.get('key') !== 'test-value') throw new Error('Missing key');
+			if (api.runtime_url !== ${JSON.stringify(runtime_url)}) throw new Error('Wrong runtime URL');
 			api.on('dispose', () => writeFileSync(api.cwd + '/probe', api.config_dir));
 		}`,
 	);
@@ -545,7 +548,7 @@ test('the published declarations only refer to types shipped beside them', () =>
 });
 
 test('an edited file loads as edited the next time, in the same process (/reload)', async () => {
-	const file = join(user_extensions_folder(auth_path), 'say.ts');
+	const file = join(user_folders(auth_path).path, 'say.ts');
 
 	const reason = async () => {
 		const slot = load_user_extensions({

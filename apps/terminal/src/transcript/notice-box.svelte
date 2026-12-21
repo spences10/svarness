@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ExtensionNotice } from '@svarness/app/services';
 	import {
 		notice_box_id,
 		type NoticeContent,
@@ -7,18 +8,18 @@
 	} from '@svarness/presentation';
 	import { get_primitives, set_block_theme } from '@svarness/ui';
 	import { Callout } from '@svarness/ui/blocks';
+	import Notice from '@svarness/ui/extension-notice.svelte';
 	import NoticeLines from '@svarness/ui/notice-box.svelte';
-	import PeerNotice from '@svarness/ui/peer-notice.svelte';
 	import { terminal_primitives } from '../primitives/index.ts';
 
 	let {
 		notice,
 		startup_notice,
-		peer,
+		notices,
 		error,
 		theme,
 	}: {
-		peer?: string;
+		notices?: readonly ExtensionNotice[];
 		error?: string;
 		notice?: NoticeContent;
 		startup_notice?: StartupNotice;
@@ -50,7 +51,9 @@
 		{#if text}<NoticeLines notice={text} {theme} />{/if}
 	</box>
 {/if}
-{#if peer}<PeerNotice {peer} {theme} />{/if}
+{#each notices ?? [] as item (item.id)}
+	<Notice text={item.text} {theme} />
+{/each}
 {#if error}<text
 		marginTop={1}
 		fg={theme.danger}

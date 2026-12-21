@@ -136,12 +136,17 @@ export class PeerInbox {
 	}
 
 	get notice() {
-		return this.#queued.pending
+		const pending = this.#queued.pending;
+		const count = pending.length;
+		if (!count) return '';
+		const summary = `${count} unread peer ${count === 1 ? 'message' : 'messages'}`;
+		const details = pending
 			.map(
 				({ mail: { from, text, agent } }: { mail: AgentLetter }) =>
 					`Peer message from ${agent ? 'agent ' + JSON.stringify(agent) + ' in ' : ''}${JSON.stringify(from.name)} in ${JSON.stringify(from.workspace)} (${from.id}): ${JSON.stringify(text)}`,
 			)
 			.join('\n');
+		return summary + '\n' + details;
 	}
 
 	async #send(

@@ -1,19 +1,3 @@
-import { ConversationScopes } from '@svarness/app/agent/slot';
-import { extension_event_bus } from '@svarness/app/extensions/event-bus';
-import { extension_helpers } from '@svarness/app/extensions/helpers';
-import { ExtensionKeys } from '@svarness/app/extensions/keys';
-import {
-	ExtensionLifecycle,
-	type ExtensionContextFor,
-} from '@svarness/app/extensions/lifecycle';
-import { FileRegistrations } from '@svarness/app/extensions/registrations';
-import {
-	extension_tool_hooks,
-	type ToolHookContext,
-} from '@svarness/app/extensions/tool-hooks';
-import type { LiveContext } from '@svarness/app/extensions/types';
-import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
-import { open_url } from '@svarness/app/system';
 import type {
 	ExtensionContext,
 	ExtensionInbox,
@@ -26,8 +10,31 @@ import type {
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
 import * as v from 'valibot';
+import { ConversationScopes } from '../agent/slot.ts';
+import { ExtensionSettings } from '../settings/extension/settings.svelte.ts';
+import { open_url } from '../system.ts';
+import { extension_event_bus } from './event-bus.ts';
+import { extension_helpers } from './helpers.ts';
+import { ExtensionKeys } from './keys.ts';
+import {
+	ExtensionLifecycle,
+	type ExtensionContextFor,
+} from './lifecycle.ts';
+import { FileRegistrations } from './registrations.ts';
+import {
+	extension_tool_hooks,
+	type ToolHookContext,
+} from './tool-hooks.ts';
+import type { LiveContext } from './types.ts';
 
-export { blocked_reason } from '@svarness/app/extensions/tool-hooks';
+type RegistryOptions = Pick<
+	LiveContext,
+	'trust' | 'interactive' | 'extensions'
+> & {
+	cwd?: string;
+	config_dir?: string;
+	runtime_url?: string;
+};
 
 export class UserExtensions {
 	readonly #files: FileRegistrations[] = [];
@@ -35,6 +42,7 @@ export class UserExtensions {
 	readonly #cwd: string;
 	readonly #interactive: boolean;
 	readonly #config_dir: string;
+	readonly #runtime_url: string;
 	readonly #settings: ExtensionSettings;
 	readonly #trust: LiveContext['trust'];
 	readonly #keys = new ExtensionKeys();
@@ -84,17 +92,19 @@ export class UserExtensions {
 		return this.package_ids.get(file) ?? file;
 	}
 
-	constructor(
+	constructor({
 		cwd = process.cwd(),
-		settings = new ExtensionSettings(),
-		trust?: LiveContext['trust'],
+		extensions = new ExtensionSettings(),
+		trust,
 		config_dir = cwd,
 		interactive = true,
-	) {
+		runtime_url = import.meta.url,
+	}: RegistryOptions = {}) {
+		this.#runtime_url = runtime_url;
 		this.#cwd = cwd;
 		this.#config_dir = config_dir;
 		this.#interactive = interactive;
-		this.#settings = settings;
+		this.#settings = extensions;
 		this.#trust = trust;
 
 		if (trust) {
@@ -189,14 +199,14 @@ export class UserExtensions {
 		return undefined;
 	}
 
-	get notice() {
+	get notices() {
 		return this.#registered((file) => {
 			const text = this.#display(file, 'notice', () =>
 				file.notice?.(),
 			);
 
-			return text ? [text] : [];
-		}).join('\n');
+			return text ? [{ id: file.file, text }] : [];
+		});
 	}
 
 	get mentions() {
@@ -423,9 +433,7 @@ export class UserExtensions {
 		};
 
 		return {
-			runtime_url: import.meta.url.endsWith('.ts')
-				? new URL('../../main.ts', import.meta.url).href
-				: import.meta.url,
+			runtime_url: this.#runtime_url,
 			cwd: this.#cwd,
 			session: (signal) => {
 				signal.throwIfAborted();

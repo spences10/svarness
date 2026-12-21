@@ -86,4 +86,4 @@ Project trust does not control these:
 - The eval cases' check:
   [packages/eval/src/eval/trust.ts](../packages/eval/src/eval/trust.ts).
 - What a trusted project file may add:
-  [extension loading](../apps/terminal/src/extensions/user/index.ts).
+  [extension loading](../packages/app/src/extensions/load.ts).

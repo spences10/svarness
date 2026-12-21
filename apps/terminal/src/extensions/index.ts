@@ -5,7 +5,7 @@ import type { ChangeReporter } from '@svarness/core';
 import type { ExtensionKeyEvent } from '@svarness/domain/harness-api';
 import { mount_questions } from '../questions/index.ts';
 import type { ExtensionHost } from './extension.ts';
-import { UserSlot } from './user/index.ts';
+import { load_user_extensions, UserSlot } from './user/index.ts';
 
 export type { ExtensionPanel } from './extension.ts';
 
@@ -17,10 +17,9 @@ export type ExtensionRuntime = {
 function start(live?: LiveContext): ExtensionRuntime {
 	const questions = live?.questions ?? new Questions();
 
-	const options = live ?? { cwd: '', auth_path: '' };
-	const slot = new UserSlot({ ...options, questions });
-
-	if (live) slot.load(live.trust);
+	const slot = live
+		? load_user_extensions({ ...live, questions })
+		: new UserSlot({ cwd: '', auth_path: '', questions });
 
 	return { user: slot, questions };
 }

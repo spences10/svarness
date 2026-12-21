@@ -1,3 +1,5 @@
+import { user_folders } from '@svarness/app/extensions/files';
+import { UserExtensions } from '@svarness/app/extensions/registry';
 import {
 	fields,
 	Settings,
@@ -9,11 +11,7 @@ import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import {
-	load_user_extensions,
-	user_extensions_folder,
-} from '../index.ts';
-import { UserExtensions } from '../registry.ts';
+import { load_user_extensions } from '../index.ts';
 
 test('a theme extension can be added, edited and removed without losing the saved choice', async () => {
 	const tmp = temp_folder('theme-extension-');
@@ -21,7 +19,7 @@ test('a theme extension can be added, edited and removed without losing the save
 	using db = open_database(':memory:');
 	const store = open_settings(db);
 	const auth_path = join(tmp, 'auth.json');
-	const folder = user_extensions_folder(auth_path);
+	const folder = user_folders(auth_path).path;
 	mkdirSync(folder);
 	const file = join(folder, 'desk.mjs');
 

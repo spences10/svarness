@@ -335,7 +335,9 @@
 					notice={feedback.notice}
 					{startup_notice}
 					{theme}
-					peer={nav.viewed ? '' : services?.peer_notice?.()}
+					notices={nav.viewed
+						? undefined
+						: services?.extension_notices?.()}
 					error={shown.error}
 				/>
 			</scrollbox>

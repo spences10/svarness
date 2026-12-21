@@ -242,8 +242,8 @@ absolute or relative to the extension entry file. For `dist/index.js`
 above, include `dist/skills/review/SKILL.md` in the package. For a
 loose `review/index.ts`, put it in `review/skills/review/SKILL.md`.
 
-The [registry](../apps/terminal/src/extensions/user/registry.ts) adds
-the directory only when the enabled extension loads successfully. Run
+The [registry](../packages/app/src/extensions/registry.ts) adds the
+directory only when the enabled extension loads successfully. Run
 `/reload` after changing the registration, then check `/skills`. See
 [Skills](skills.md) for the file format and discovery rules.
 
@@ -1021,7 +1021,9 @@ indicator text for the current session, or without text to clear it.
 Register readers for a clickable footer item (`api.register_footer`),
 a text notice (`api.register_notice`) or a usage detail for a name
 (`api.register_usage_detail`). Call `api.invalidate()` when a dynamic
-contribution changes.
+contribution changes. Each
+[notice](../packages/ui/src/extension-notice.svelte) shows its first
+line. Click it to reveal any remaining lines as plain text.
 
 Use `session.enqueue(text, receipt?, display?)` for a steering
 message. The model receives `text`. An optional
@@ -1175,8 +1177,8 @@ values, not file paths. The [same value requirements](#store-a-secret)
 apply. The host ignores reader errors without logging them.
 
 Call `stop()` to unregister.
-[Unloading](../apps/terminal/src/extensions/user/registry.ts) removes
-the reader. This masks logs, not what the model receives.
+[Unloading](../packages/app/src/extensions/registry.ts) removes the
+reader. This masks logs, not what the model receives.
 
 ## Handle tools and results
 
@@ -1359,10 +1361,9 @@ Only `name` is required. Other fields inherit from a built-in `base`
 `bold` and `italic` for each `syntax` token. The terminal uses its own
 font.
 
-Source:
-[extension folders and confirmations](../apps/terminal/src/extensions/user/index.ts),
-[loader](../apps/terminal/src/extensions/user/load.ts),
-[handlers](../apps/terminal/src/extensions/user/registry.ts),
+Source: [extension folders](../packages/app/src/extensions/files.ts),
+[loader](../packages/app/src/extensions/load.ts),
+[handlers](../packages/app/src/extensions/registry.ts),
 [settings](../packages/app/src/settings/extension/choices.svelte.ts)
 and
 [theme validation](../packages/app/src/settings/registered-theme.ts).
