@@ -46,6 +46,7 @@
 	},
 	"svarness": {
 		"displayName": "MCP",
+		"image": "https://svarness.com/og/extension-mcp.png",
 		"extensions": [
 			"./dist/registration.mjs"
 		]

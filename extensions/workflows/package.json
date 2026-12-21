@@ -44,6 +44,8 @@
 		"vite-plus": "1.11.1"
 	},
 	"svarness": {
+		"displayName": "Workflows",
+		"image": "https://svarness.com/og/extension-workflows.png",
 		"extensions": [
 			"./dist/extension.mjs"
 		]

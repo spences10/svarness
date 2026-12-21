@@ -1,9 +1,37 @@
 import { doc_href, doc_path } from '#lib/docs/links.ts';
+import { card_path, type Card } from '#lib/og/cards.ts';
 import {
 	doc_headings,
 	doc_source,
 	published_slugs,
 } from '#lib/server/docs.ts';
+
+const manifests = import.meta.glob<{
+	name: string;
+	description: string;
+	svarness: { displayName?: string; image?: string };
+}>('$repo/extensions/*/package.json', {
+	import: 'default',
+	eager: true,
+});
+
+export const extension_previews = new Map<string, Card>();
+
+for (const { name, description, svarness } of Object.values(
+	manifests,
+)) {
+	const slug = svarness?.image?.match(
+		/\/og\/(extension-[\w-]+)\.png$/,
+	)?.[1];
+
+	if (slug && svarness.displayName)
+		extension_previews.set(name, {
+			slug,
+			title: svarness.displayName,
+			description,
+			category: name,
+		});
+}
 
 // The cards and the docs tool use the same package names and prompts.
 const guide = 'official-extensions';
@@ -29,8 +57,11 @@ function extension_card(section: string) {
 			`Invalid extension in docs/${guide}.md: ${heading}`,
 		);
 
+	const preview = extension_previews.get(packages[0]);
+
 	return {
-		name: match[1],
+		name: preview?.title ?? match[1],
+		image: preview && card_path(preview),
 		href,
 		packages,
 		prompt: quote.slice(2),

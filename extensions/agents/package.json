@@ -44,6 +44,8 @@
 		"vite-plus": "1.11.1"
 	},
 	"svarness": {
+		"displayName": "Agents",
+		"image": "https://svarness.com/og/extension-agents.png",
 		"extensions": [
 			"./dist/extension.mjs"
 		]

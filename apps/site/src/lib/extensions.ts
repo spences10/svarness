@@ -32,6 +32,7 @@ export function extension_cards(
 		return {
 			...guide,
 			name: listing?.displayName || guide.name,
+			image: guide.image ?? listing?.image,
 			listing,
 		};
 	});
@@ -40,6 +41,7 @@ export function extension_cards(
 		cards.push({
 			name: extension_display_name(listing.name, listing.displayName),
 			packages: [listing.name],
+			image: listing.image,
 			prompt: 'Install this svarness extension.',
 			next: listing.description,
 			listing,

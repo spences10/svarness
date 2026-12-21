@@ -43,6 +43,8 @@
 		"vite-plus": "1.11.1"
 	},
 	"svarness": {
+		"displayName": "Collaboration",
+		"image": "https://svarness.com/og/extension-collaboration.png",
 		"extensions": [
 			"./dist/index.mjs"
 		]

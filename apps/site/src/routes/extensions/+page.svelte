@@ -320,26 +320,26 @@
 									{listing.monthly.toLocaleString('en')} monthly downloads
 								</span>{/if}
 						</p>
-						{#if listing.video}
-							<video
-								class="mt-4 w-full rounded-lg"
-								muted
-								controls
-								playsinline
-								preload="none"
-								src={listing.video}
-								poster={listing.image}
-								aria-label={item.name + ' preview'}
-							></video>
-						{:else if listing.image}
-							<img
-								class="mt-4 w-full rounded-lg"
-								loading="lazy"
-								referrerpolicy="no-referrer"
-								src={listing.image}
-								alt={item.name + ' preview'}
-							/>
-						{/if}
+					{/if}
+					{#if listing?.video}
+						<video
+							class="mt-4 w-full rounded-lg"
+							muted
+							controls
+							playsinline
+							preload="none"
+							src={listing.video}
+							poster={item.image}
+							aria-label={item.name + ' preview'}
+						></video>
+					{:else if item.image}
+						<img
+							class="mt-4 w-full rounded-lg"
+							loading="lazy"
+							referrerpolicy="no-referrer"
+							src={item.image}
+							alt={item.name + ' preview'}
+						/>
 					{/if}
 					<p class="my-5 flex-1">
 						{#each item.next.split('`') as part, i (i)}{#if i % 2}<code

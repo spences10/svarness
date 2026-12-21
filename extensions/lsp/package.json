@@ -45,6 +45,7 @@
 	},
 	"svarness": {
 		"displayName": "LSP",
+		"image": "https://svarness.com/og/extension-lsp.png",
 		"extensions": [
 			"./dist/extension.mjs"
 		]

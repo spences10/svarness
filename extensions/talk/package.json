@@ -48,6 +48,8 @@
 		"ws": "8.23.4"
 	},
 	"svarness": {
+		"displayName": "Talk",
+		"image": "https://svarness.com/og/extension-talk.png",
 		"extensions": [
 			"./dist/commands.mjs"
 		]

@@ -44,6 +44,7 @@
 	},
 	"svarness": {
 		"displayName": "Ask User",
+		"image": "https://svarness.com/og/extension-ask-user.png",
 		"extensions": [
 			"./dist/extension.mjs"
 		]
