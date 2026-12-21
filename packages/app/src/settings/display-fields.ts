@@ -65,7 +65,7 @@ export const display_fields = [
 	{
 		key: 'diff_lines',
 		label: 'Inline diff',
-		hint: 'How many diff lines to show for each edit in the transcript.',
+		hint: 'Lines per diff, lines kept visible at the end of command output, and lines before a long prompt folds.',
 		kind: 'choice',
 		options: [
 			{ value: '6', label: '6 lines' },

@@ -1,3 +1,4 @@
+import type { SyntaxToken } from '@svarness/domain';
 import { tokenize as bash } from '@twinkleplop/bash';
 import type { LanguageFactory, LanguageFn } from '@twinkleplop/core';
 import { tokenize as css } from '@twinkleplop/css';
@@ -12,7 +13,6 @@ import { tokenize as sql } from '@twinkleplop/sql';
 import { tokenize as svelte } from '@twinkleplop/svelte';
 import { tokenize as typescript } from '@twinkleplop/typescript';
 import { tokenize as yaml } from '@twinkleplop/yaml';
-import type { SyntaxToken } from '@svarness/domain';
 import type { CodeColors } from './theme/palettes.ts';
 
 const factories: Record<string, LanguageFactory> = {
@@ -56,9 +56,12 @@ const aliases: Record<string, string> = {
 
 const compiled = new Map<string, LanguageFn>();
 
+export function code_label(info: unknown) {
+	return typeof info === 'string' ? info.trim() : '';
+}
+
 export function language_of(info: unknown): string | undefined {
-	if (typeof info !== 'string') return undefined;
-	const word = info.trim().split(/[\s{]/)[0].toLowerCase();
+	const word = code_label(info).split(/[\s{]/)[0].toLowerCase();
 	const name = aliases[word] ?? word;
 
 	return Object.hasOwn(factories, name) ? name : undefined;

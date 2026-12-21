@@ -5,6 +5,7 @@ import {
 	diff_rows,
 	path_language,
 } from './code-lines.ts';
+import { diff_lines } from './diff.ts';
 
 test('the language comes from the file extension', () => {
 	expect(path_language('src/a.ts')).toBe('typescript');
@@ -38,18 +39,27 @@ test('clipping keeps indentation and ends in an ellipsis', () => {
 	]);
 });
 
-test('diff rows split the marker from highlighted code', () => {
-	const rows = diff_rows(
-		['@@ -1 +1 @@', '- let a = 1;', '+ const a = 2;'],
-		'typescript',
+test('the visible diff keeps code highlighting aligned across newline notes', () => {
+	const { lines, added } = diff_lines(
+		'let a = 1;',
+		'const a = 2;\nconst b = 3;\n',
 	);
 
-	expect(rows.map((r) => [r.kind, r.marker])).toEqual([
-		['hunk', ''],
-		['del', '- '],
-		['add', '+ '],
+	const rows = diff_rows(lines.slice(0, 4), 'typescript');
+
+	expect(added).toBe(2);
+	expect(
+		rows.map((r) => [
+			r.marker,
+			r.segments.map((s) => s.text).join(''),
+		]),
+	).toEqual([
+		['', '@@ -1 +1 @@'],
+		['- ', 'let a = 1;'],
+		['', '\\ No newline at end of file'],
+		['+ ', 'const a = 2;'],
 	]);
-	expect(rows[2].segments.some((s) => s.token === 'keyword')).toBe(
+	expect(rows[3].segments.some((s) => s.token === 'keyword')).toBe(
 		true,
 	);
 });

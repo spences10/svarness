@@ -18,12 +18,12 @@
 		type MentionTarget,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
-	import CodeText from '../code-text.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import {
 		opening_rows,
 		reveal_rows,
 	} from '../reveal-rows.svelte.ts';
+	import StyledText from '../styled-text.svelte';
 
 	let {
 		files,
@@ -166,7 +166,7 @@
 				<Text fg={theme.muted} content="Loading…" />
 			{:then body}
 				{#each preview_lines(body).slice(0, visible()) as row, i (i)}
-					<CodeText {theme} segments={row} width={room - 1} />
+					<StyledText {theme} segments={row} width={room - 1} />
 				{/each}
 			{:catch}
 				<Text fg={theme.warning} content="Preview unavailable" />

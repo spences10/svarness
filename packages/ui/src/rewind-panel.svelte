@@ -25,20 +25,21 @@
 		onclose: () => void;
 	} = $props();
 
-	const { Box, Text, Span, on_key } = get_primitives();
+	const { Box, Text, Span, on_key, text_width } = get_primitives();
 
 	const ordered = $derived(turns.toReversed());
 	let selected = $state(0);
 
 	const start = $derived(picker_start(selected, rows));
-	const text_width = 34;
+	const turn_width = 34;
 	const files_width = 24;
 
-	const pad = (text: string, width: number) => text.padEnd(width);
+	const pad = (text: string, width: number) =>
+		text + ' '.repeat(Math.max(0, width - text_width(text)));
 
 	const files_of = (turn: Turn) =>
 		turn.files.length
-			? clip_line(turn.files.join(', '), files_width)
+			? clip_line(turn.files.join(', '), files_width, text_width)
 			: '';
 
 	function choose(action: RewindChoice) {
@@ -78,8 +79,8 @@
 			{(active ? '› ' : '  ') +
 				pad(String(turn.index + 1), 3) +
 				pad(
-					clip_line(turn.user_text, text_width),
-					text_width + 1,
+					clip_line(turn.user_text, turn_width, text_width),
+					turn_width + 1,
 				)}<Span fg={theme.muted}>
 				{files_of(turn) ||
 					(turn.changes_applied ? '' : 'no file changes')}

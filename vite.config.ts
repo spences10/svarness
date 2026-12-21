@@ -89,7 +89,6 @@ export default defineConfig({
 			},
 			{
 				files: [
-					'packages/ui/src/code.svelte',
 					'packages/ui/src/markdown.svelte',
 					'packages/ui/src/reply/content.svelte',
 					'apps/terminal/src/directives/directives.test.ts',

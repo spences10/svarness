@@ -1,4 +1,5 @@
-import { cut_to } from './format.ts';
+import { clip_text } from './code-lines.ts';
+import type { TextWidth } from './markdown/text.ts';
 
 export const rewind_actions = [
 	{
@@ -12,6 +13,10 @@ export const rewind_actions = [
 
 export type RewindChoice = (typeof rewind_actions)[number]['action'];
 
-export function clip_line(text: string, width: number): string {
-	return cut_to(text.replace(/\s+/g, ' ').trim(), width);
+export function clip_line(
+	text: string,
+	width: number,
+	measure: TextWidth,
+): string {
+	return clip_text(text.replace(/\s+/g, ' ').trim(), width, measure);
 }

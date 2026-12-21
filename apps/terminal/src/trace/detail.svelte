@@ -14,7 +14,7 @@
 		type Theme,
 	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
-	import LogText from '@svarness/ui/log-text.svelte';
+	import StyledText from '@svarness/ui/styled-text.svelte';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import SourceText from '../primitives/source-text.svelte';
 
@@ -87,7 +87,7 @@
 			/>
 		{/if}
 		{#if detail.error_text}
-			<LogText
+			<StyledText
 				body={ansi_log(detail.error_text, theme)}
 				{theme}
 				fg={theme.danger}
@@ -114,7 +114,11 @@
 			{#if language}
 				<SourceText text={detail.output} {language} {theme} />
 			{:else}
-				<LogText body={ansi_log(detail.output, theme)} {theme} wrap />
+				<StyledText
+					body={ansi_log(detail.output, theme)}
+					{theme}
+					wrap
+				/>
 			{/if}
 		{/if}
 		{#if detail.truncated}

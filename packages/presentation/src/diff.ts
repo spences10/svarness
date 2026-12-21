@@ -1,5 +1,3 @@
-import type { Theme } from './theme/palettes.ts';
-
 const max_cells = 4_000_000;
 
 type Change = [0 | 1 | -1, string];
@@ -74,64 +72,77 @@ export function diff(
 	return out;
 }
 
-export function preview(before: string, after: string): string {
-	if (before === after) return '(no changes)';
-	const lines = (s: string) => s.match(/[^\n]*\n|[^\n]+$/g) ?? [];
-	const changes = diff(lines(before), lines(after));
-	const output: string[] = [];
+const gutters = {
+	add: { marker: '+ ', color: 'success' },
+	del: { marker: '- ', color: 'danger' },
+	ctx: { marker: '  ', color: 'text' },
+	hunk: { marker: '', color: 'accent' },
+	note: { marker: '', color: 'warning' },
+	unchanged: { marker: '', color: 'text' },
+} as const;
+
+function diff_line(kind: keyof typeof gutters, text: string) {
+	return { kind, text, ...gutters[kind] };
+}
+
+export type DiffLine = ReturnType<typeof diff_line>;
+
+const kinds = { 1: 'del', [-1]: 'add', 0: 'ctx' } as const;
+
+export function diff_lines(before: string, after: string) {
+	if (before === after)
+		return {
+			lines: [diff_line('unchanged', '(no changes)')],
+			added: 0,
+			removed: 0,
+		};
+
+	const split = (s: string) => s.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+	const changes = diff(split(before), split(after));
+	const lines: DiffLine[] = [];
 
 	let old_line = 1,
 		new_line = 1,
+		added = 0,
+		removed = 0,
 		in_hunk = false;
 
 	for (let i = 0; i < changes.length; i++) {
-		const [kind, line] = changes[i];
+		const [op, line] = changes[i];
+		const kind = kinds[op];
 
 		const visible =
-			kind !== 0 ||
+			kind !== 'ctx' ||
 			changes.slice(Math.max(0, i - 2), i + 3).some(([k]) => k !== 0);
 
 		if (visible) {
-			if (!in_hunk) output.push(`@@ -${old_line} +${new_line} @@`);
-			const marks: Record<number, string> = { 1: '- ', [-1]: '+ ' };
+			if (!in_hunk)
+				lines.push(
+					diff_line('hunk', `@@ -${old_line} +${new_line} @@`),
+				);
 
-			output.push(
-				(marks[kind] ?? '  ') +
-					line.replace(/\n$/, '').replace(/\r/g, '␍'),
+			lines.push(
+				diff_line(kind, line.replace(/\n$/, '').replace(/\r/g, '␍')),
 			);
 
 			if (!line.endsWith('\n'))
-				output.push('\\ No newline at end of file');
+				lines.push(diff_line('note', '\\ No newline at end of file'));
 		}
 
 		in_hunk = visible;
 
-		if (kind !== -1) old_line++;
+		if (kind === 'add') added++;
+		else old_line++;
 
-		if (kind !== 1) new_line++;
+		if (kind === 'del') removed++;
+		else new_line++;
 	}
 
-	return output.join('\n');
+	return { lines, added, removed };
 }
 
-export function diff_lines(before: string, after: string): string[] {
-	return preview(before, after).split('\n');
-}
-
-export function line_color(
-	line: string,
-	theme: Pick<
-		Theme,
-		'success' | 'danger' | 'accent' | 'warning' | 'text'
-	>,
-) {
-	if (line.startsWith('+ ')) return theme.success;
-
-	if (line.startsWith('- ')) return theme.danger;
-
-	if (line.startsWith('@@')) return theme.accent;
-
-	if (line.startsWith('\\')) return theme.warning;
-
-	return theme.text;
+export function preview(before: string, after: string): string {
+	return diff_lines(before, after)
+		.lines.map(({ marker, text }) => marker + text)
+		.join('\n');
 }

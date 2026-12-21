@@ -24,7 +24,7 @@
 		answer: (id?: string) => void;
 	} & PanelProps = $props();
 
-	const { Text, on_key } = get_primitives();
+	const { Text, on_key, text_width } = get_primitives();
 	const dimensions = use_dimensions();
 
 	const schema = v.array(
@@ -167,6 +167,7 @@
 					content={clip_line(
 						(active ? '› ' : '  ') + row.label,
 						width,
+						text_width,
 					)}
 				/>
 			{:else}

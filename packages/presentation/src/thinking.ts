@@ -1,9 +1,7 @@
 import { inline_plain } from '@svarness/markdown';
-import {
-	cut_to,
-	disclosure_marker,
-	format_elapsed,
-} from './format.ts';
+import { clip_text } from './code-lines.ts';
+import { format_elapsed } from './format.ts';
+import type { TextWidth } from './markdown/text.ts';
 
 export const thinking_label = (active: boolean, ms: number) =>
 	(active ? 'Thinking… ' : 'Thought for ') + format_elapsed(ms);
@@ -20,14 +18,15 @@ export function thinking_header(
 	active: boolean,
 	open: boolean,
 	width: number,
+	measure: TextWidth,
 ) {
-	const header =
-		disclosure_marker(open) + thinking_label(active, elapsed);
+	const header = thinking_label(active, elapsed);
 
-	const room = width - header.length - 3;
+	const prefix = header + ' · ';
+	const room = width - measure(prefix);
 
 	if (open || room < 2) return header;
-	const tail = cut_to(latest_line(text), room);
+	const tail = clip_text(latest_line(text), room, measure);
 
-	return tail ? `${header} · ${tail}` : header;
+	return tail ? prefix + tail : header;
 }

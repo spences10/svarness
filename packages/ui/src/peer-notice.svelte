@@ -3,7 +3,7 @@
 		peer_unread_text,
 		type CodeColors,
 	} from '@svarness/presentation';
-	import ClickRow from './click-row.svelte';
+	import ActivityRow from './activity-row.svelte';
 	import { get_primitives } from './primitives.ts';
 
 	let { peer, theme }: { peer: string; theme: CodeColors } = $props();
@@ -13,7 +13,7 @@
 </script>
 
 <Box marginTop={1} flexShrink={0}>
-	<ClickRow summary={peer_unread_text(count)} {theme}>
+	<ActivityRow inline summary={peer_unread_text(count)} {theme}>
 		<Text fg={theme.text} content={peer} pre wrap />
-	</ClickRow>
+	</ActivityRow>
 </Box>

@@ -113,11 +113,15 @@ export function reveal_rows(
 		const duration = (from: number, to: number) =>
 			from === to ? 0 : row_duration(total()) * Math.abs(to - from);
 
-		progress = Tween.of(() => Number(open()), {
+		const tween = Tween.of(() => Number(open()), {
 			get duration() {
 				return primitives.reduced_motion() ? 0 : duration;
 			},
 		});
+
+		progress = tween;
+
+		return () => void tween.set(tween.target, { duration: 0 });
 	});
 
 	return () => {

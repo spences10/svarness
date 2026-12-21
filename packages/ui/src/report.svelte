@@ -8,7 +8,7 @@
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
-	import ClickRow from './click-row.svelte';
+	import ActivityRow from './activity-row.svelte';
 	import { bordered_frame, get_primitives } from './primitives.ts';
 	import ReportRows from './report-rows.svelte';
 
@@ -53,9 +53,9 @@
 	{#each report?.sections ?? [] as section, i (i)}
 		<Box marginTop={i || section.title ? 1 : 0} flexShrink={0}>
 			{#if section.collapsed && section.title}
-				<ClickRow {theme} summary={section.title} brief>
+				<ActivityRow inline {theme} summary={section.title} brief>
 					{@render section_body(section)}
-				</ClickRow>
+				</ActivityRow>
 			{:else}
 				{#if section.title}<Text
 						fg={theme.text}

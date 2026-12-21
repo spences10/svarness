@@ -2,6 +2,7 @@
 	import { chip_label, composer_command } from '@svarness/core';
 	import type { ChatMessage } from '@svarness/domain';
 	import {
+		newest_run,
 		usage_line,
 		user_message_parts,
 		type CodeColors,
@@ -42,6 +43,8 @@
 	const { Box, Text } = get_primitives();
 
 	const open = $derived(folds_open ?? false);
+
+	const latest = $derived(newest_run(messages));
 
 	const active = $derived(
 		replying
@@ -99,6 +102,7 @@
 		{#if message.text || message.reads?.length}
 			<Reply
 				{message}
+				{latest}
 				{streaming}
 				{theme}
 				{max_lines}

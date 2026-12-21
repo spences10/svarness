@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { display_reply } from '@svarness/core';
-	import type { ChatMessage } from '@svarness/domain';
+	import type { ChatMessage, CommandRun } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import {
 		reply_activity,
@@ -13,6 +13,7 @@
 
 	let {
 		message,
+		latest,
 		streaming,
 		theme,
 		compact = false,
@@ -21,6 +22,7 @@
 		onpin = () => {},
 	}: {
 		message: ChatMessage;
+		latest?: CommandRun;
 		streaming: boolean;
 		theme: CodeColors;
 		compact?: boolean;
@@ -44,13 +46,12 @@
 	const widget = (id: number) =>
 		message.widgets?.find((w) => w.id === id && !w.pinned);
 
-	const activity = $derived(
-		reply_activity(doc.blocks, compact, widget),
-	);
+	const activity = $derived(reply_activity(doc.blocks, widget));
 
 	set_reply_parts({
 		changes: () => message.changes,
 		read: (index) => message.reads?.[index],
+		latest: () => latest,
 		command: (index) => message.commands?.[index],
 		check: () => message.check,
 		compact: () => compact,
@@ -69,6 +70,5 @@
 		{theme}
 		{streaming}
 		display={activity.display}
-		{open}
 	/>
 </Box>

@@ -10,7 +10,8 @@ import type {
 } from '@svarness/domain';
 import { delivery_parts } from '@svarness/rules';
 import * as v from 'valibot';
-import { cut_to } from './format.ts';
+import { clip_text } from './code-lines.ts';
+import type { TextWidth } from './markdown/text.ts';
 
 const team_kind_titles = {
 	result: 'Result',
@@ -161,7 +162,11 @@ export function user_message_parts({
 	return command === (commands?.length ?? 0) ? messages : [whole];
 }
 
-export function team_message_title(message: TeamMessage, max = 80) {
+export function team_message_title(
+	message: TeamMessage,
+	measure: TextWidth,
+	max = 80,
+) {
 	if (message.kind === 'peer')
 		return `Message from ${message.sender}`;
 
@@ -185,7 +190,7 @@ export function team_message_title(message: TeamMessage, max = 80) {
 
 	if (!first) return who;
 
-	return `${who}: ${cut_to(first, max)}`;
+	return `${who}: ${clip_text(first, max, measure)}`;
 }
 
 export function team_message_changes(message: TeamMessage) {

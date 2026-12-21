@@ -16,11 +16,7 @@
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
-	import {
-		output_key,
-		panel_theme,
-		track_messages,
-	} from '@svarness/presentation';
+	import { output_key, panel_theme } from '@svarness/presentation';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {
@@ -117,8 +113,6 @@
 		shown,
 		input,
 	}));
-
-	track_messages(() => shown.display_messages);
 
 	const blocked = () => !!panel;
 
@@ -245,7 +239,8 @@
 			ctrl_enter: ctrl_enter_key(key),
 			remove_chip: () => composer.remove_chip(),
 			recall: (d) => composer.recall(d),
-			scrolled: (k) => scroll.key(k) || output_key(k),
+			scrolled: (k) =>
+				scroll.key(k) || output_key(k, shown.display_messages),
 			ready,
 			idle,
 			draft: composer.draft,

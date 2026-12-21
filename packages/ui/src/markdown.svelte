@@ -18,8 +18,7 @@
 		text_pieces,
 		type CodeColors,
 	} from '@svarness/presentation';
-	import ClickRow from './click-row.svelte';
-	import Code from './code.svelte';
+	import ActivityRow from './activity-row.svelte';
 	import { directive_data } from './directives/data.ts';
 	import Directive from './directives/directive.svelte';
 	import {
@@ -28,6 +27,8 @@
 	} from './markdown-groups.ts';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
+	import { reply_fold, reply_parts } from './reply/parts.ts';
+	import StyledText from './styled-text.svelte';
 	import WrappedTable from './wrapped-table.svelte';
 
 	let {
@@ -38,11 +39,9 @@
 		gap = 1,
 		width,
 		display,
-		open = false,
 	}: {
 		node: MarkdownNode;
 		display?: BlockDisplay;
-		open?: boolean;
 		theme: CodeColors;
 		streaming?: boolean;
 		fg?: string;
@@ -58,6 +57,7 @@
 	const available = $derived(width ?? room());
 
 	const data = directive_data();
+	const parts = reply_parts();
 
 	const colors = $derived({
 		...theme,
@@ -307,7 +307,7 @@
 					' '}{/if}{@render inline(n.children, n)}
 		</Text>
 	{:else if n.kind === 'code_fence'}
-		<Code
+		<StyledText
 			code={plain_text(n)}
 			info={n.attrs.info}
 			{theme}
@@ -357,15 +357,15 @@
 		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
 			{@const fold = 'fold' in group && group.fold}
 			{#if fold && fold.summary}
-				<ClickRow
-					summary={fold.summary}
-					foldable={fold.foldable}
+				<ActivityRow
 					{theme}
-					{open}
+					inline
 					brief
+					summary={fold.summary}
+					{...reply_fold(parts, fold.parts.length > 0)}
 				>
 					{@render blocks(fold.parts)}
-				</ClickRow>
+				</ActivityRow>
 			{:else if fold}
 				{@render blocks(fold.parts)}
 			{:else if 'node' in group}

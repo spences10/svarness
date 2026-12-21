@@ -8,9 +8,9 @@
 	} from '@svarness/presentation';
 	import { notice_column, set_bar_column } from '../bar-labels.ts';
 	import Directive from '../directives/directive.svelte';
-	import LogText from '../log-text.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import Report from '../report.svelte';
+	import StyledText from '../styled-text.svelte';
 	import { notice_node } from './node.ts';
 
 	let {
@@ -45,7 +45,7 @@
 {#snippet body()}
 	{#each lines as parts, l (l)}
 		{#if Array.isArray(parts) && parts.every((part) => part.role === 'failure')}
-			<LogText
+			<StyledText
 				body={themed_log(parts, theme)}
 				{theme}
 				fg={theme.danger}

@@ -126,7 +126,7 @@ not raise the provider's limit.
 | Git diff      | Off, Colour, Accent, Muted, Plain  | Off      | Tracked lines added and removed since `HEAD`, e.g. `+296 -89`. Colour uses the theme’s addition and deletion colours.               |
 | Activity      | Compact, Expanded                  | Compact  | Compact folds diffs and saved check output. Commands, reads and skills remain. Click Diagnostics for the [per-file report](lsp.md). |
 | Status badges | Solid, Padded, Soft, Quiet         | Solid    | Preview the style on the selected value. Applies to [inline statuses](components.md#inline-directives) in all replies.              |
-| Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Diff lines per edit in the transcript, and lines of your own message shown before it folds                                          |
+| Inline diff   | 6, 12, 24 lines, Full              | 12 lines | Lines per edit, lines of command output shown from the end, and lines of your own message shown before it folds                     |
 | Widget width  | 42, 60, 72, 90 cols                | 60 cols  | Preferred width of the terminal column for [pinned widgets](widgets.md#pinned-widgets) and the live trace.                          |
 | Reduce motion | Off, On                            | Off      | Skip animations without changing the saved Splash or Title spinner choices.                                                         |
 | Splash        | On, No animation, Off              | On       | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside        |

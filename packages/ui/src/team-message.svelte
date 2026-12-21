@@ -9,7 +9,7 @@
 		type TeamMessage,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
-	import ClickRow from './click-row.svelte';
+	import ActivityRow from './activity-row.svelte';
 	import CommandHistory from './commands/history.svelte';
 	import { get_primitives } from './primitives.ts';
 
@@ -27,7 +27,7 @@
 		body: Snippet<[string]>;
 	} = $props();
 
-	const { Text, Span } = get_primitives();
+	const { Span, text_width } = get_primitives();
 
 	const initially_open = $derived(
 		message.kind === 'question' || message.kind === 'message',
@@ -37,7 +37,7 @@
 
 	const summary = $derived(
 		[
-			team_message_title(message),
+			team_message_title(message, text_width),
 			commands_summary(commands),
 			team_message_changes(message),
 		]
@@ -46,27 +46,22 @@
 	);
 </script>
 
-{#snippet peer_header(
-	_: boolean,
-	onclick: (() => void) | undefined,
-	marker: string,
-)}
-	<Text fg={theme.accent} {onclick} wrap>
-		{marker}{#each mention_parts(summary) as part, i (i)}<Span
-				fg={part.path
-					? theme.user
-					: i === 0
-						? theme.accent
-						: theme.muted}
-				bold={!!part.path || i === 0}
-			>
-				{part.text}
-			</Span>{/each}
-	</Text>
+{#snippet peer_label()}
+	{#each mention_parts(summary) as part, i (i)}<Span
+			fg={part.path
+				? theme.user
+				: i === 0
+					? theme.accent
+					: theme.muted}
+			bold={!!part.path || i === 0}
+		>
+			{part.text}
+		</Span>{/each}
 {/snippet}
 
-<ClickRow
-	header={message.kind === 'peer' ? peer_header : undefined}
+<ActivityRow
+	inline
+	label={message.kind === 'peer' ? peer_label : undefined}
 	{summary}
 	{theme}
 	open={expanded}
@@ -76,4 +71,4 @@
 	{#if commands.length}
 		<CommandHistory {commands} {theme} {open} />
 	{/if}
-</ClickRow>
+</ActivityRow>

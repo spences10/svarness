@@ -1,7 +1,6 @@
 <script lang="ts">
 	import {
 		cap_message,
-		disclosure_marker,
 		markup_colors,
 		mention_parts,
 		more_lines_hint,
@@ -10,9 +9,9 @@
 		type CodeColors,
 		type MessageBlock,
 	} from '@svarness/presentation';
-	import ClickRow from './click-row.svelte';
-	import Code from './code.svelte';
+	import ActivityRow from './activity-row.svelte';
 	import { get_primitives } from './primitives.ts';
+	import StyledText from './styled-text.svelte';
 
 	let {
 		text,
@@ -38,7 +37,11 @@
 {#snippet blocks(list: MessageBlock[])}
 	{#each list as block, i (i)}
 		{#if block.kind === 'fence'}
-			<Code code={block.code + '\n'} info={block.info} {theme} />
+			<StyledText
+				code={block.code + '\n'}
+				info={block.info}
+				{theme}
+			/>
 		{:else}
 			<Text fg={theme.user} pre wrap>
 				{#each block.pieces as piece, j (j)}{#if piece.code}<Span
@@ -58,16 +61,10 @@
 
 {@render blocks(capped.head)}
 {#if capped.hidden}
-	<ClickRow {theme} {open} brief>
-		{#snippet header(shown, onclick)}
-			<Text
-				fg={theme.muted}
-				{onclick}
-				content={disclosure_marker(shown, true) +
-					more_lines_text(capped.hidden) +
-					(shown ? '' : more_lines_hint)}
-			/>
+	<ActivityRow {theme} {open} inline large tone="muted">
+		{#snippet label(shown)}
+			{more_lines_text(capped.hidden)}{shown ? '' : more_lines_hint}
 		{/snippet}
 		{@render blocks(capped.rest)}
-	</ClickRow>
+	</ActivityRow>
 {/if}

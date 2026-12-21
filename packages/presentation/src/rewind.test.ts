@@ -2,15 +2,17 @@ import { describe, expect, test } from 'vite-plus/test';
 import { clip_line, rewind_actions } from './rewind.ts';
 
 describe('clip_line', () => {
+	const measure = (text: string) => text.length;
+
 	test('puts the text on one line', () => {
-		expect(clip_line('  fix\n the   greeting ', 40)).toBe(
+		expect(clip_line('  fix\n the   greeting ', 40, measure)).toBe(
 			'fix the greeting',
 		);
 	});
 
 	test('ends a long line in an ellipsis within the width', () => {
-		expect(clip_line('abcdefghij', 5)).toBe('abcd…');
-		expect(clip_line('abcde', 5)).toBe('abcde');
+		expect(clip_line('abcdefghij', 5, measure)).toBe('abcd…');
+		expect(clip_line('abcde', 5, measure)).toBe('abcde');
 	});
 });
 

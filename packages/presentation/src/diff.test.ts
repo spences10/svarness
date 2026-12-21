@@ -1,35 +1,45 @@
 import { expect, test } from 'vite-plus/test';
-import { diff, diff_lines, line_color, preview } from './diff.ts';
-import { themes } from './theme/palettes.ts';
+import { diff, diff_lines, preview } from './diff.ts';
 
 test('an unchanged file previews as no changes', () => {
 	expect(preview('a\n', 'a\n')).toBe('(no changes)');
-	expect(diff_lines('a\n', 'a\n')).toEqual(['(no changes)']);
+	expect(diff_lines('a\n', 'a\n')).toMatchObject({
+		lines: [{ kind: 'unchanged', marker: '' }],
+		added: 0,
+		removed: 0,
+	});
 });
 
 test('a changed line shows a hunk header, the removal and the addition', () => {
-	expect(diff_lines('a\nb\nc\n', 'a\nB\nc\n')).toEqual([
-		'@@ -1 +1 @@',
-		'  a',
-		'- b',
-		'+ B',
-		'  c',
-	]);
+	expect(preview('a\nb\nc\n', 'a\nB\nc\n')).toBe(
+		'@@ -1 +1 @@\n  a\n- b\n+ B\n  c',
+	);
 });
 
 test('a missing final newline is marked, and carriage returns are visible', () => {
-	expect(diff_lines('a', 'a\n')).toContain(
+	expect(preview('a', 'a\n')).toContain(
 		'\\ No newline at end of file',
 	);
-	expect(diff_lines('x\r\n', 'y\r\n').join('\n')).toContain('x␍');
+	expect(preview('x\r\n', 'y\r\n')).toContain('x␍');
 });
 
-test('diff lines are coloured by their marker', () => {
-	const theme = themes[0];
-	expect(line_color('+ a', theme)).toBe(theme.success);
-	expect(line_color('- a', theme)).toBe(theme.danger);
-	expect(line_color('@@ -1 +1 @@', theme)).toBe(theme.accent);
-	expect(line_color('  a', theme)).toBe(theme.text);
+test('source text that looks like a diff marker does not change the gutter or totals', () => {
+	const { lines, added, removed } = diff_lines(
+		'+ context\n+ old\n',
+		'+ context\n- new\n@@ header',
+	);
+
+	expect([added, removed]).toEqual([2, 1]);
+	expect(
+		lines.map((l) => [l.kind, l.marker, l.color, l.text]),
+	).toEqual([
+		['hunk', '', 'accent', '@@ -1 +1 @@'],
+		['ctx', '  ', 'text', '+ context'],
+		['del', '- ', 'danger', '+ old'],
+		['add', '+ ', 'success', '- new'],
+		['add', '+ ', 'success', '@@ header'],
+		['note', '', 'warning', '\\ No newline at end of file'],
+	]);
 });
 
 test('diff aligns moved and inserted lines, removals before additions', () => {

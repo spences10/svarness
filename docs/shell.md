@@ -65,10 +65,9 @@ trigger these hooks.
 - Each command updates in place as it finishes. Click its row to show
   the full command and output. Failed commands open automatically.
   Click the row or the output to close it. Drag to select text without
-  closing it. The composer shows `Working…` and the elapsed time. Read
-  paths appear only in the live session, not on resume.
+  closing it. The composer shows `Working…` and the elapsed time.
 - Ctrl+O toggles the running command or the newest output. The
-  [terminal](../packages/ui/src/commands/view.svelte) shows the last
+  [terminal](../packages/ui/src/activity-row.svelte) shows the last
   Inline diff lines.
   [Saved commands](../packages/history/src/transcript.ts) keep the
   last 16,384 UTF-16 code units.

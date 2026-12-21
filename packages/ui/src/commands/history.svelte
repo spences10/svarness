@@ -7,7 +7,7 @@
 		command_tone,
 		type ThemeColors,
 	} from '@svarness/presentation';
-	import ClickRow from '../click-row.svelte';
+	import ActivityRow from '../activity-row.svelte';
 	import { get_primitives } from '../primitives.ts';
 
 	let {
@@ -23,11 +23,12 @@
 	const { Text } = get_primitives();
 </script>
 
-<ClickRow
+<ActivityRow
+	inline
 	summary={commands_summary(commands)}
 	{theme}
 	{open}
-	fg={theme.muted}
+	tone="muted"
 >
 	{#each commands as run, i (i)}
 		<Text
@@ -35,4 +36,4 @@
 			content={`${command_one_line(run.command)} - ${command_outcome(run)}`}
 		/>
 	{/each}
-</ClickRow>
+</ActivityRow>
