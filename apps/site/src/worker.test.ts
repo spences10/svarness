@@ -13,11 +13,29 @@ function bindings() {
 				store.set(key, value);
 			},
 		},
-		ASSETS: { fetch: async () => new Response('static page') },
+		ASSETS: {
+			fetch: async (request: Request) =>
+				new Response(
+					JSON.stringify([
+						{ name: 'built', path: new URL(request.url).pathname },
+					]),
+				),
+		},
 	};
 }
 
 const request = new Request('https://svarness.com/api/extensions');
+
+test('the first request serves the built catalogue before the first scheduled refresh', async () => {
+	const response = await worker.fetch(request, bindings());
+	expect(response.status).toBe(200);
+	expect(response.headers.get('content-type')).toBe(
+		'application/json',
+	);
+	expect(await response.json()).toEqual([
+		{ name: 'built', path: '/api/extensions' },
+	]);
+});
 
 test('the scheduled refresh follows npm pages and publishes metadata, not package code or publisher email', async () => {
 	const env = bindings();
@@ -68,7 +86,6 @@ test('the scheduled refresh follows npm pages and publishes metadata, not packag
 	onTestFinished(() => {
 		vi.unstubAllGlobals();
 	});
-	expect((await worker.fetch(request, env)).status).toBe(503);
 	const event = { cron: '0 * * * *' };
 	await worker.scheduled(event, env);
 	const response = await worker.fetch(request, env);

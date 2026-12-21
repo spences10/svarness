@@ -23,9 +23,23 @@ export default {
 		if (new URL(request.url).pathname !== '/api/extensions')
 			return ASSETS.fetch(request);
 
-		const catalogue = await EXTENSIONS.get(key);
+		const catalogue = await EXTENSIONS.get(key).catch((error) => {
+			console.warn(
+				'Could not read the extension catalogue from KV:',
+				error,
+			);
 
-		if (!catalogue) return new Response(null, { status: 503 });
+			return null;
+		});
+
+		// The prerendered SvelteKit endpoint is available even before the first cron run.
+		if (!catalogue) {
+			const asset = await ASSETS.fetch(request);
+			const response = new Response(asset.body, asset);
+			response.headers.set('Content-Type', 'application/json');
+
+			return response;
+		}
 
 		return new Response(catalogue, {
 			headers: {
