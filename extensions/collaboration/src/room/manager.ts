@@ -90,7 +90,7 @@ async function reply(
 
 	const selected = await ui.panel({
 		kind: 'pick',
-		title: `Reply · ${room.name}`,
+		title: `Reply: ${room.name}`,
 		options: posts.reverse().map(message_option),
 	});
 
@@ -109,7 +109,7 @@ async function reply(
 		rest ||
 		(await ui.panel({
 			kind: 'input',
-			title: `Reply in ${room.name} · notify @${author.alias}`,
+			title: `Reply in ${room.name}: notify @${author.alias}`,
 			text: post.text,
 		}));
 
@@ -242,13 +242,13 @@ export async function manage_rooms(
 			(await ui.panel({
 				kind: 'pick',
 				title:
-					'Listening · ' +
+					'Listening › ' +
 					current.name +
-					(current.listening ? ' · on' : ' · off'),
+					(current.listening ? ': on' : ': off'),
 				text: 'Other members can read along and contribute. Listening can start paid model turns.',
 				options: [
-					{ id: 'on', label: 'On · read along' },
-					{ id: 'off', label: 'Off · addressed turns only' },
+					{ id: 'on', label: 'On: read along' },
+					{ id: 'off', label: 'Off: addressed turns only' },
 				],
 			}));
 		if (!mode || signal.aborted) return;
@@ -267,7 +267,7 @@ export async function manage_rooms(
 			? members.find((m) => m.alias === alias.replace(/^@/, ''))?.id
 			: await ui.panel({
 					kind: 'pick',
-					title: 'Member responsibility · ' + current.name,
+					title: 'Member responsibility: ' + current.name,
 					options: members.map((m) => ({
 						id: m.id,
 						label: '@' + m.alias,
@@ -282,7 +282,7 @@ export async function manage_rooms(
 			? words.join(' ')
 			: await ui.panel({
 					kind: 'input',
-					title: 'Shared responsibility · @' + member.alias,
+					title: 'Shared responsibility: @' + member.alias,
 					value: member.responsibility,
 					allow_empty: true,
 					placeholder: 'Blank clears the responsibility',

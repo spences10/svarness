@@ -373,7 +373,7 @@ test('a local room post delivers the author and body separately from model instr
 	);
 	const [prompt, receipt] = enqueue.mock.calls[0];
 	expect(prompt).toContain(
-		'[Room release · @lead] @lead: Testing again',
+		'[Room release › @lead] @lead: Testing again',
 	);
 	receipt('steer');
 	expect(host.store.settle).toHaveBeenCalledWith(
@@ -469,6 +469,6 @@ test('provider reload closes the store and resumes fresh rooms without opening l
 	writer.host.store.create('fresh', lead);
 	writer.close!();
 	const resumed = load();
-	expect(resumed.title).toHaveBeenCalledWith('Room · fresh');
+	expect(resumed.title).toHaveBeenCalledWith('Room: fresh');
 	resumed.dispose();
 });

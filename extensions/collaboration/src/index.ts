@@ -19,7 +19,7 @@ import { worker_activity } from './worker-activity.ts';
 const room_command_info = {
 	name: 'room',
 	description:
-		'Open rooms and direct messages · list to manage · listen on/off · responsibility @name · share a view · plan for tasks',
+		'Open rooms and direct messages: list to manage • listen on/off • responsibility @name • share a view • plan for tasks',
 };
 
 export default function register_collaboration(api: HarnessApi) {
@@ -42,7 +42,7 @@ export default function register_collaboration(api: HarnessApi) {
 		const { rooms, current } = store.selection(self.id);
 		const name = current?.name;
 
-		title(name && 'Room · ' + name);
+		title(name && 'Room: ' + name);
 
 		if (rooms.length) connection.retain(self);
 
@@ -90,7 +90,7 @@ export default function register_collaboration(api: HarnessApi) {
 
 	const mentions: MentionProvider = {
 		command,
-		title: 'Files · Sessions · Agents',
+		title: 'Files • Sessions • Agents',
 		scoped_title: 'Room members',
 		targets: async (only, signal) =>
 			host ? participant_targets(host, command, only, signal) : [],

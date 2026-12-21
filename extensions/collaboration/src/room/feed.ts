@@ -33,7 +33,7 @@ export function live_room(
 ): ExtensionFeed {
 	return {
 		kind: 'feed',
-		title: title + ' · ' + room.name,
+		title: title + ' › ' + room.name,
 		empty,
 		subscribe: (publish) =>
 			watch((current) =>
@@ -73,12 +73,12 @@ function overview(
 	const detail = members.map((member, i) => {
 		const { id, alias, kind, presence, agent_status } = member;
 		return [
-			`@${alias} · ${kind} · ${presence} · ${compact_id(id)}`,
+			`@${alias}: ${kind} │ ${presence} · ${compact_id(id)}`,
 			room.members[i].responsibility,
 			agent_status && 'Local agent: ' + agent_status,
 		]
 			.filter(Boolean)
-			.join(' · ');
+			.join(' │ ');
 	});
 
 	const summary: string[] = [];
@@ -86,7 +86,7 @@ function overview(
 		'',
 		'Listening: ' +
 			(room.listening ? 'on' : 'off') +
-			' · /room listen',
+			' │ /room listen',
 		'Online means reachable. Only room posts and reports show work.',
 	);
 	if (open.length) {
@@ -94,7 +94,7 @@ function overview(
 		for (const post of open) detail.push(question_label(room, post));
 	}
 	if (tasks.size) {
-		detail.push('', 'Tasks · shared reports only');
+		detail.push('', 'Tasks (shared reports only)');
 		const counts = new Map<string, number>();
 		for (const activity of tasks.values()) {
 			const { status } = activity;
@@ -111,7 +111,7 @@ function overview(
 	detail.push('', room_help, '/room reply to notify the author');
 	return {
 		id: 'members:' + room.id,
-		label: summary.join(' · '),
+		label: summary.join('  '),
 		detail: detail.join('\n'),
 	};
 }

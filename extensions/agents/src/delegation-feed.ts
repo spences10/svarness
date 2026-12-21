@@ -8,7 +8,7 @@ function rows(team: Team, redact: (text: string) => string) {
 		for (const agent of current.agents) {
 			const { name, status, task, call } = agent;
 			const path = [...parents, name];
-			const label = `${status} · ${path.join(' › ')}`;
+			const label = `${status} │ ${path.join(' › ')}`;
 
 			result.push({
 				// Names are unique within a team, not across sibling teams.

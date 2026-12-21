@@ -59,8 +59,8 @@ test('a decision flags indirect dependencies without reassigning work to a reuse
 	);
 	posts.push(decision);
 	const rows = plan_rows(room, posts);
-	expect(rows[1].label).toContain('Review · Former member');
-	expect(rows[2].label).toContain('Review · @review');
+	expect(rows[1].label).toContain('Review │ Former member');
+	expect(rows[2].label).toContain('Review │ @review');
 	expect(threads(posts)[0]).toEqual([question, decision]);
 	posts.push(
 		update('Document v2', { ...docs.metadata!, item: docs.id }),

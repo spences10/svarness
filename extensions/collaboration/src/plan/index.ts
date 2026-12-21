@@ -163,13 +163,10 @@ export function plan_rows(room: RoomRecord, posts: RoomPost[]) {
 		const reason = review.get(id);
 		const status = reason ? 'Review' : state;
 
-		const label = [
-			status,
-			item.owner && owner(item.owner),
-			latest.text.split('\n')[0],
-		]
-			.filter(Boolean)
-			.join(' · ');
+		const title = item.owner
+			? status + ' │ ' + owner(item.owner)
+			: status;
+		const label = title + ': ' + latest.text.split('\n')[0];
 
 		const history = versions.map((post) => {
 			const source = post.reply_to && sources.get(post.reply_to);
@@ -184,7 +181,7 @@ export function plan_rows(room: RoomRecord, posts: RoomPost[]) {
 					(key) =>
 						'Depends on: ' +
 						compact_id(key) +
-						' · ' +
+						' │ ' +
 						items.get(key)?.latest.text,
 				),
 				source &&
