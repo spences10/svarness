@@ -109,7 +109,14 @@ function create_live_model(
 	const resized_images: ResizeCache = new Map();
 
 	const model = bind_model(
-		async (context, signal, on_text, on_thinking, audio) => {
+		async (
+			context,
+			signal,
+			on_text,
+			on_thinking,
+			audio,
+			on_thinking_end,
+		) => {
 			const { models, chosen, reasoning } = await resolve(!!audio);
 
 			signal.throwIfAborted();
@@ -135,6 +142,7 @@ function create_live_model(
 				signal,
 				on_text,
 				on_thinking,
+				on_thinking_end,
 			);
 
 			return { ...message, context_window: chosen.contextWindow };

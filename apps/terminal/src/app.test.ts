@@ -617,66 +617,53 @@ test('Esc stops a streaming reply', async () => {
 	expect(chat.phase).toBe('idle');
 });
 
-test('Thinking shows the latest line and elapsed time collapsed, and Ctrl+T expands it', async () => {
-	let finish!: () => void;
-
-	const done = new Promise<void>((resolve) => {
-		finish = resolve;
-	});
-
-	let started!: () => void;
-
-	const ready = new Promise<void>((resolve) => {
-		started = resolve;
-	});
+test('thinking stays on the composer until the provider ends it, before a tool runs', async () => {
+	const ready = Promise.withResolvers<ReplyInput>();
+	const finish = Promise.withResolvers<void>();
 
 	const chat = new Conversation({
 		model: {
-			async reply({ on_event }) {
-				on_event({
-					type: 'thinking',
-					delta: 'First consider the cache.\nThen read config.ts',
-				});
-				started();
-				await done;
-				on_event({ type: 'text', delta: 'All done' });
+			async reply(input) {
+				ready.resolve(input);
+				await finish.promise;
 			},
 		},
 	});
 
 	const ui = await mount(chat);
-
 	await ui.mockInput.typeText('why');
 	ui.mockInput.pressEnter();
-	await ready;
+	const { on_event } = await ready.promise;
 
-	const collapsed = await ui.waitForFrame((s) =>
-		s.includes('▸ Thinking… 0s · Then read config.ts'),
-	);
-
-	expect(collapsed).not.toContain('First consider the cache');
-	ui.mockInput.pressKey('t', { ctrl: true });
-
-	const open = await ui.waitForFrame(
-		(s) =>
-			s.includes('First consider the cache') &&
-			s.includes('Then read config.ts'),
-	);
-
-	expect(open).toContain('▾ Thinking…');
-	finish();
-
-	const settled = await ui.waitForFrame(
-		(s) => s.includes('All done') && s.includes('▾ Thought for'),
-	);
-
-	expect(settled).toContain('Then read config.ts');
-	ui.mockInput.pressKey('t', { ctrl: true });
-	await ui.waitForFrame(
-		(s) =>
-			s.includes('▸ Thought for') &&
-			!s.includes('First consider the cache'),
-	);
+	try {
+		on_event({
+			type: 'thinking',
+			delta: 'First consider the cache.\nThen read `config.ts`',
+		});
+		const thinking = await frame_with(ui, 'Then read config.ts');
+		expect(thinking).toMatch(
+			/╭[^\n]*Thinking… \d+s · Then read config\.ts/,
+		);
+		expect(thinking).not.toContain('First consider the cache');
+		ui.mockInput.pressKey('t', { ctrl: true });
+		await ui.renderOnce();
+		expect(ui.captureCharFrame().match(/Thinking…/g)).toHaveLength(1);
+		on_event({ type: 'thinking_end' });
+		const ended = await frame_with(ui, '▾ Thought for');
+		expect(ended).toContain('First consider the cache');
+		expect(ended).toContain('Working…');
+		expect(ended).not.toContain('Thinking…');
+		ui.mockInput.pressKey('t', { ctrl: true });
+		on_event({ type: 'tool_start', call_id: '1', name: 'read' });
+		const tool = await frame_with(ui, 'Reading files…');
+		expect(tool).not.toMatch(/Thought for|Then read config/);
+		on_event({ type: 'text', delta: 'All done' });
+		expect(await frame_with(ui, 'All done')).not.toContain(
+			'Reading files…',
+		);
+	} finally {
+		finish.resolve();
+	}
 });
 
 test('a slow reply with no reasoning text only shows progress in the composer', async () => {
@@ -1658,8 +1645,9 @@ test('the guided tour runs end to end, step by step', async () => {
 			frame = await settled('Next: step 6, Undo, rewind and branch');
 			expect(frame).toContain('▸ Edited greet.ts');
 			keys.pressKey('t', { ctrl: true });
-			frame = await frame_with(ui, 'return `Hello, ${name}!`;');
-			expect(frame).toContain('▾ Edited greet.ts');
+			await ui.waitForFrame((s) =>
+				/▾ Edited greet\.ts.*return `Hello, \$\{name\}!`;/s.test(s),
+			);
 
 			const original = 'return "Hello";';
 			expect(await file('greet.ts')).toContain('Hello, ${name}!');

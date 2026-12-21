@@ -1123,8 +1123,9 @@ test('thinking deltas go to on_thinking, not the reply text, and hops are separa
 		signal,
 		(d) => seen.push(d),
 		(d) => thoughts.push(d),
+		() => seen.push('thinking ended'),
 	);
-	expect(seen).toEqual(['Hi']);
+	expect(seen).toEqual(['thinking ended', 'Hi']);
 	expect(thoughts).toEqual(['Let me ', 'look.']);
 
 	let requests = 0;

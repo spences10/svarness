@@ -31,12 +31,18 @@ export function record_reply_event(
 	reply: ChatMessage,
 	event: ReplyEvent,
 ) {
+	if (event.type === 'thinking' || event.type === 'text')
+		chat.activity = undefined;
+
 	if (event.type === 'thinking')
 		return append_thinking(reply, event.delta);
 	end_thinking(reply);
 
+	if (event.type === 'thinking_end') return;
+
 	if (event.type === 'text') reply.text += event.delta;
-	else if (event.type === 'tool_start') chat.activity = event.name;
+	else if (event.type === 'tool_start')
+		chat.activity = { name: event.name, started_at: Date.now() };
 	else if (event.type === 'skill' || event.type === 'read')
 		record_read(reply, event);
 	else record_telemetry(reply, event, chat.redact);

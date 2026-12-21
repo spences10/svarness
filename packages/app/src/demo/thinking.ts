@@ -3,24 +3,18 @@ import type { Step } from './step.ts';
 export const thinking: Step = async ({ think, say, head, next }) => {
 	await think('**Looking at what the user asked**\n', 900);
 	await think(
-		'They want to see the Thinking block, so I should stream some reasoning before I answer.\n',
+		'They want to see the Thinking block, so I’ll show where to find it.\n',
 		900,
 	);
-	await think(
-		'A collapsed block shows a timer and my latest line; opening it shows all of this as Markdown.\n',
-		600,
-	);
+	await think('Checking how to open the history.\n', 600);
 	await head();
 	await say(
 		[
-			'The Thinking block above is the reasoning I streamed before this answer. Collapsed, it shows `Thinking…` with a timer while it runs, then `Thought for` and the time, with the latest line of reasoning.',
+			'While I was thinking, the composer showed a timer and the latest line of reasoning.',
 			'',
-			'- Click its header, or the chevron, to open or close that block.',
-			'- Ctrl+T opens or closes every thinking block.',
+			'Try: press Ctrl+T to see my reasoning above this answer. Click its heading to fold one block, or press Ctrl+T again to hide the history.',
 			'',
-			'A live model sends its own reasoning, and only if it has any. The Thinking level (Off to Max) is a setting: F2, for reasoning models. This scripted model streams it to show you the block.',
-			'',
-			'Try: press Ctrl+T now, then again to close it.',
+			'This demo is scripted. With a live model, you only see reasoning if the model sends it. F2 → Thinking sets how much it reasons.',
 			'',
 			next(),
 		].join('\n'),

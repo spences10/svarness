@@ -280,9 +280,9 @@ test.each([44, 110])(
 			await ask(ui);
 			const live = await ui.frame('▸ Running $ build');
 			expect(live).toMatch(
-				/▸ Ran \$ lint.*▸ Running \$ build[^\n]*… · \^O.*╭[^\n]*Working… \d+s/s,
+				/▸ Ran \$ lint.*▸ Running \$ build[^\n]*… · \^O.*╭[^\n]*Running command… \d+s/s,
 			);
-			expect(live.match(/\$ build/g)).toHaveLength(1);
+			expect(live.match(/build;/g)).toHaveLength(1);
 			expect(live).not.toContain('echo last');
 			expect(live).not.toContain('Output (live)');
 			await click_on(ui, live, '▸ Running');

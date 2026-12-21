@@ -55,7 +55,7 @@ export function thinking_positions(thinking?: Thinking) {
 
 export function thinking_block(
 	{ thinking }: ChatMessage,
-	index: number,
+	index = (thinking?.blocks?.length ?? 1) - 1,
 ): Thinking | undefined {
 	if (!thinking) return;
 	const blocks = thinking_positions(thinking);

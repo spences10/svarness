@@ -35,6 +35,7 @@ type Display = Map<number, false | ActivityFold>;
 export function reply_activity(
 	blocks: readonly MarkdownNode[],
 	widget: (id: number) => WidgetRecord | undefined,
+	show_thinking: (index: number) => boolean,
 ) {
 	const owners = new Set<number>();
 	const seen = new Set<string>();
@@ -65,6 +66,9 @@ export function reply_activity(
 
 		if (
 			seen.has(record) ||
+			(name === 'thinking' &&
+				checked.ok &&
+				!show_thinking(Number(checked.args.index))) ||
 			(name === 'widget' &&
 				checked.ok &&
 				!widget(Number(checked.args.id)))

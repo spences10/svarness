@@ -108,14 +108,19 @@ test(
 	() =>
 		with_step('show your thinking', async (ui) => {
 			await ui.waitForFrame((s) => s.includes('Thinking… '));
-			await ui.waitForFrame((s) => /▸ Thought for [1-9]/.test(s));
+
+			const done = await ui.waitForFrame((s) =>
+				s.includes('Next: step 5'),
+			);
+
+			expect(done).not.toContain('Thought for');
 			ui.mockInput.pressKey('t', { ctrl: true });
 
 			const open = await ui.waitForFrame((s) =>
 				s.includes('They want to see the Thinking block'),
 			);
 
-			expect(open).toContain('▾');
+			expect(open).toMatch(/▾ Thought for [1-9]/);
 			expect(open).toContain('Looking at what the user asked');
 		}),
 	30_000,

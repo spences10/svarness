@@ -9,21 +9,21 @@ description:
 - Level: the Thinking setting (F2) is Off, Minimal, Low, Medium, High,
   Extra high or Max. Only levels the chosen model accepts are offered;
   it shows for reasoning models.
-- Display: reasoning appears as a collapsible block in the reply.
-  Collapsed it shows `▸ Thinking… 12s` (or `Thought for 12s`) and the
-  latest line of reasoning, with inline markdown (`**bold**`) removed.
-  Expanded, the reasoning renders as markdown. The block appears only
-  when the model sends reasoning text.
-- Click the header (chevron) to open or close one block; Ctrl+T opens
-  or closes them all, along with the folded rest of a long message of
-  your own.
+- When the model sends reasoning, the composer shows `Thinking…`,
+  elapsed time and the latest line. When reasoning ends, the same spot
+  shows a short status such as `Reading files… 1s` or `Working… 4s`.
+- Press Ctrl+T to show completed reasoning between the tools and
+  answers it preceded. Click a heading to fold or reopen one block.
+  Press Ctrl+T again to hide the history. This also toggles
+  [other folded content](keys.md).
 - Summaries: pi-ai asks OpenAI Responses and Codex models for an
   `auto` reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to
   `concise` or `detailed` to ask for another one, and
   `SVARNESS_DEBUG_PAYLOAD=1` to print the outgoing `reasoning` field
   to stderr (run with `2>payload.log`).
 
-Source:
+Source: [packages/app/src/status.ts](../packages/app/src/status.ts),
+[packages/model/src/protocol.ts](../packages/model/src/protocol.ts),
 [packages/model/src/reasoning-summary.ts](../packages/model/src/reasoning-summary.ts),
 [packages/ui/src/messages.svelte](../packages/ui/src/messages.svelte),
 [packages/ui/src/thinking.svelte](../packages/ui/src/thinking.svelte).
