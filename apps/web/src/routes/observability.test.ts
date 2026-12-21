@@ -34,7 +34,7 @@ function reports() {
 		tools(range) {
 			asked.push({ view: 'tools', range });
 
-			return { tools: [], failures: [] };
+			return { tools: [], nested_tools: [], failures: [] };
 		},
 	};
 

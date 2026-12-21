@@ -1,4 +1,5 @@
 import type { JsonValue } from './extra-tools.ts';
+import type { ToolScope } from './observability-report.ts';
 import type { TokenTotals, TraceUsage } from './usage.ts';
 
 export type TraceSpanKind = 'request' | 'tool' | 'check';
@@ -7,6 +8,7 @@ export type TraceSpan = TraceUsage & {
 	id: number;
 	kind: TraceSpanKind;
 	parent_id?: number;
+	tool_scope?: ToolScope;
 	name: string;
 	started_at: number;
 	ended_at: number | null;
@@ -28,6 +30,7 @@ export type TraceRun = TokenTotals & {
 	spans: readonly TraceSpan[];
 	requests: number;
 	tools: number;
+	nested_tools: number;
 	failures: number;
 	reverted: 'undo' | 'rewind' | null;
 };

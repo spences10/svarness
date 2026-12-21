@@ -48,6 +48,8 @@ test('project links use the full workspace and keep the range; shown cost covers
 						turns: 2,
 						tool_calls: 3,
 						tool_errors: 1,
+						nested_tool_calls: 5,
+						nested_tool_errors: 2,
 						cost_usd: 1.25,
 						input_tokens: 100,
 						output_tokens: 50,
@@ -57,6 +59,8 @@ test('project links use the full workspace and keep the range; shown cost covers
 		},
 	});
 
+	expect(body).toContain('1 / 3 direct');
+	expect(body).toContain('2 / 5 nested');
 	expect(body).toContain('repo · /two/repo');
 	expect(body).toContain('1 shown · $1.25');
 	expect(body).toContain('#/session/abc%2Fdef');
@@ -80,6 +84,17 @@ test('tool totals count calls, not failure samples; each failed call links direc
 						max_ms: 500,
 					},
 				],
+				nested_tools: [
+					{
+						name: 'read',
+						calls: 10,
+						errors: 1,
+						total_ms: 100,
+						p50_ms: 10,
+						p95_ms: 10,
+						max_ms: 10,
+					},
+				],
 				failures: [
 					{
 						ts: 1000,
@@ -89,6 +104,7 @@ test('tool totals count calls, not failure samples; each failed call links direc
 						turn_id: 'def',
 						call_id: 'ghi',
 						span_id: 17,
+						tool_scope: 'nested',
 						error_text: '\x1b[33mbad <input>\x1b[0m',
 						exit_code: 2,
 					},
@@ -98,6 +114,8 @@ test('tool totals count calls, not failure samples; each failed call links direc
 	});
 
 	expect(body).toContain('2 of 4 calls');
+	expect(body).toContain('Nested codemode calls');
+	expect(body).toContain('>Nested<');
 	expect(body).toContain('#/session/abc?span=17');
 	expect(body).toContain('exit 2');
 	expect(body).toContain('bad &lt;input');

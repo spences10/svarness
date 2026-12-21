@@ -104,6 +104,28 @@ test('a seeded log shows the overview, the tools table and the failures', () => 
 	expect(text).toContain('Live trace: /observability tui');
 });
 
+test('a caught nested failure is listed separately from the direct call rate', () => {
+	const log = store();
+	const where = { workspace: '/w', session_id: 's' };
+	log.record(where, 0, {
+		type: 'tool_start',
+		name: 'codemode',
+		call_id: 'codemode-' + now,
+	});
+	log.record(where, 0, {
+		type: 'tool_start',
+		name: 'read',
+		call_id: 'read-' + now,
+		parent_call_id: 'codemode-' + now,
+	});
+	log.record(where, 0, tool('read', now, 50, 'missing'));
+	log.record(where, 0, tool('codemode', now, 100));
+	const text = observability_text(log, '24h');
+	expect(text).toContain('Direct tool calls 1 · Failed 0 (0%)');
+	expect(text).toContain('Nested codemode calls 1 · Failed 1');
+	expect(text).toContain('nested read · missing');
+});
+
 test('reports retain masked labels without merging or relabelling distinct tools', () => {
 	using db = open_database(':memory:');
 

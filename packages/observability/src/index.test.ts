@@ -1,12 +1,4 @@
 import { open_database } from '@svarness/sqlite';
-import {
-	request_event,
-	rows,
-	tool_start,
-	tool_end,
-	test_session as where,
-	type Row,
-} from './test/tool.ts';
 import { expect, test } from 'vite-plus/test';
 import {
 	max_payload_chars,
@@ -14,6 +6,14 @@ import {
 	retention_events,
 	type ObservabilityOptions,
 } from './index.ts';
+import {
+	request_event,
+	rows,
+	tool_end,
+	tool_start,
+	test_session as where,
+	type Row,
+} from './test/tool.ts';
 
 const redact = (text: string) =>
 	text
@@ -56,7 +56,7 @@ test('creates the tables and views, and records the schema version', () => {
 			db,
 			"SELECT version FROM schema_versions WHERE module = 'observability'",
 		),
-	).toEqual([{ version: 5 }]);
+	).toEqual([{ version: 6 }]);
 });
 
 test('opening twice keeps the rows', () => {

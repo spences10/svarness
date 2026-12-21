@@ -11,8 +11,8 @@ Recorded as numbers only, in the local database:
 - Per model request: provider, model, tokens (input, output, cache
   read, cache write), cost, start and end time, stop reason. A failed
   request stores a generic error.
-- Per tool call: tool name, start and end time, error flag, result
-  size in bytes.
+- Per completed direct tool call: name, start and end time, error
+  flag, result size in bytes.
 - Per side request (made beside the conversation: the next-prompt
   suggestion, a session's automatic name, a compaction summary): kind,
   provider, model, tokens, cost, start and end time, stop reason. A
@@ -20,6 +20,11 @@ Recorded as numbers only, in the local database:
 - Not recorded here: prompts, replies, tool arguments, tool output,
   provider error text. Tool arguments and results are in the separate
   [observability log](observability.md).
+
+A [codemode script](commands.md) counts as one direct call. Its nested
+calls appear separately in
+[observability](observability.md#what-is-recorded), not in
+[reply telemetry](../packages/core/src/reply/telemetry.ts).
 
 The [session report](../packages/app/src/session/trace.ts) includes
 the current session and its [direct agents](agents.md) in the totals,

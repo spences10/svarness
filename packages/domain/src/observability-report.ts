@@ -19,14 +19,22 @@ export type ObservabilityRangeName =
 export const default_observability_range =
 	'7d' satisfies ObservabilityRangeName;
 
-export type ObservabilityTotals = RequestUsage & {
-	sessions: number;
-	turns: number;
-	requests: number;
+export type ToolScope = 'direct' | 'nested';
+
+type ToolCounts = {
 	tool_calls: number;
 	tool_errors: number;
-	error_rate: number;
+	nested_tool_calls: number;
+	nested_tool_errors: number;
 };
+
+export type ObservabilityTotals = RequestUsage &
+	ToolCounts & {
+		sessions: number;
+		turns: number;
+		requests: number;
+		error_rate: number;
+	};
 
 export type ObservabilityDay = {
 	day: string;
@@ -45,17 +53,16 @@ export type ObservabilityTool = {
 	total_ms: number;
 };
 
-export type ObservabilitySession = TokenTotals & {
-	session_id: string;
-	title?: string;
-	model?: string | null;
-	workspace: string;
-	turns: number;
-	tool_calls: number;
-	tool_errors: number;
-	first_at: number;
-	last_at: number;
-};
+export type ObservabilitySession = TokenTotals &
+	ToolCounts & {
+		session_id: string;
+		title?: string;
+		model?: string | null;
+		workspace: string;
+		turns: number;
+		first_at: number;
+		last_at: number;
+	};
 
 export type ObservabilityFailure = {
 	ts: number;
@@ -64,6 +71,7 @@ export type ObservabilityFailure = {
 	turn_id: string;
 	call_id: string;
 	span_id: number;
+	tool_scope: ToolScope;
 	tool_name: string;
 	label?: string | null;
 	error_text: string;
@@ -91,6 +99,7 @@ export type ObservabilitySessions = {
 
 export type ObservabilityTools = {
 	tools: ObservabilityTool[];
+	nested_tools: ObservabilityTool[];
 	failures: ObservabilityFailure[];
 };
 

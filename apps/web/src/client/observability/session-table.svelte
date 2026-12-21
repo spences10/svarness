@@ -28,7 +28,7 @@
 	const orders = {
 		last_at: 'Most recent',
 		turns: 'Most turns',
-		tool_errors: 'Most tool errors',
+		tool_errors: 'Most direct tool errors',
 		cost_usd: 'Highest cost',
 	};
 
@@ -45,7 +45,7 @@
 	const headings = $derived([
 		'Session',
 		'Turns',
-		'Tool errors',
+		'Errors / calls',
 		'Tokens',
 		'Cost',
 		...(recent ? [] : ['Elapsed']),
@@ -112,8 +112,17 @@
 									</Trigger>
 								</td>
 								<td class="num">{s.turns}</td>
-								<td class={['num', { danger: s.tool_errors > 0 }]}>
-									{s.tool_errors} / {s.tool_calls}
+								<td class="num">
+									<span class={{ danger: s.tool_errors > 0 }}>
+										{s.tool_errors} / {s.tool_calls} direct
+									</span>
+									{#if s.nested_tool_calls}
+										<br /><span
+											class={{ danger: s.nested_tool_errors > 0 }}
+										>
+											{s.nested_tool_errors} / {s.nested_tool_calls} nested
+										</span>
+									{/if}
 								</td>
 								<td class="num">
 									{compact(s.input_tokens + s.output_tokens)}

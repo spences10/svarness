@@ -140,6 +140,24 @@ test('recorded child sessions link from the launching span, not from other calls
 	expect(out).not.toContain('Sessions started by tool2');
 });
 
+test('trace totals count completed direct calls while retaining nested and open spans', () => {
+	const { tools, turns, stats } = activity(
+		span(1, { name: 'codemode', ended_at: 1400, duration_ms: 300 }),
+		span(2, { parent_id: 1, failed: true }),
+		span(3, { ended_at: null, duration_ms: null }),
+	);
+
+	expect(tools).toHaveLength(3);
+	expect(turns[0].tool_ms).toBe(300);
+	expect(stats).toContainEqual(
+		expect.objectContaining({
+			label: 'Direct tool calls',
+			value: 1,
+			detail: '0 failed',
+		}),
+	);
+});
+
 test('elapsed chart separates parallel work from gaps and keeps completed call totals', () => {
 	const { turns } = activity(
 		span(1, { ended_at: 1300, duration_ms: 200 }),

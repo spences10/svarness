@@ -1,3 +1,4 @@
+import type { ToolScope } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import type { EventColumns } from './columns.ts';
 
@@ -11,13 +12,14 @@ export type LoggedEvent = Where &
 		turn_id: string;
 		turn_ordinal: number;
 		sequence: number;
+		tool_scope?: ToolScope;
 	};
 
 const insert_sql = `INSERT INTO events
 	(workspace, session_id, turn_id, turn_ordinal, sequence, ts, type, provider, model,
 	payload_json, truncated, call_id, tool_name, is_error, error_text, exit_code,
-	duration_ms, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+	duration_ms, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, tool_scope)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 export function row_writer(db: Database) {
 	const insert = db.prepare(insert_sql);
@@ -47,6 +49,7 @@ export function row_writer(db: Database) {
 				r.cache_read_tokens,
 				r.cache_write_tokens,
 				r.cost_usd,
+				r.tool_scope ?? null,
 			);
 	});
 }

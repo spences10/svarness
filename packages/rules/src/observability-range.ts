@@ -14,7 +14,9 @@ export const is_overview_empty = ({
 	turns,
 	requests,
 	tool_calls,
-}: ObservabilityTotals) => !turns && !requests && !tool_calls;
+	nested_tool_calls,
+}: ObservabilityTotals) =>
+	!turns && !requests && !tool_calls && !nested_tool_calls;
 
 const range_ms = {
 	'24h': 86_400_000,

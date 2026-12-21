@@ -224,12 +224,16 @@ function overview_lines({
 	totals: t,
 	latency,
 }: Pick<ObservabilityOverview, 'totals' | 'latency'>) {
+	const calls = t.nested_tool_calls
+		? 'Direct tool calls'
+		: 'Tool calls';
+
 	const failed = `Failed ${t.tool_errors} (${percent_text(t.error_rate)})`;
 
 	const lines = [
 		[
 			...report_row(
-				`Turns ${t.turns} · Requests ${t.requests} · Tool calls ${t.tool_calls} · `,
+				`Turns ${t.turns} · Requests ${t.requests} · ${calls} ${t.tool_calls} · `,
 			),
 			...report_row(failed, t.tool_errors ? 'failure' : undefined),
 		],
@@ -317,20 +321,36 @@ export function observability_notice(
 			report_row(observability_empty),
 			dashboard_links(base, range_name, tools_url, []),
 		];
-	const { tools, failures } = reports.tools(range);
+	const { tools, nested_tools, failures } = reports.tools(range);
+	const { nested_tool_calls, nested_tool_errors } = overview.totals;
 
 	return [
 		header,
 		...overview_lines(overview),
 		dashboard_links(base, range_name, tools_url, failures),
-		report_row('Tools, failing first', 'heading'),
+		report_row(
+			nested_tool_calls
+				? 'Direct tools, failing first'
+				: 'Tools, failing first',
+			'heading',
+		),
 		...tools_table(tools, tools_url),
+		...(nested_tool_calls
+			? [
+					report_row(
+						`Nested codemode calls ${nested_tool_calls} · Failed ${nested_tool_errors}`,
+						'heading',
+					),
+					...tools_table(nested_tools, tools_url),
+				]
+			: []),
 		report_row(failures_title, 'heading'),
 		...(failures.length
 			? failures.slice(0, failures_shown).flatMap((f) => {
 					const error = f.error_text.trim() || 'no error text';
 
-					const head = `${ago(f.ts, now)} · ${table_name(f.tool_name, f.label)} · `;
+					const scope = f.tool_scope === 'nested' ? 'nested ' : '';
+					const head = `${ago(f.ts, now)} · ${scope}${table_name(f.tool_name, f.label)} · `;
 
 					return wrap_error(head, error, notice_width(columns));
 				})

@@ -1,5 +1,5 @@
 import { error_text } from '@svarness/core';
-import type { ReplyEvent } from '@svarness/domain';
+import type { ReplyEvent, ToolScope } from '@svarness/domain';
 import type { Database } from '@svarness/sqlite';
 import { apply_schema, read_sql } from '@svarness/sqlite';
 import { event_columns } from './columns.ts';
@@ -36,6 +36,10 @@ const turn_span_times = read_sql(
 
 const deliveries = read_sql(
 	new URL('./migrations/005-message-deliveries.sql', import.meta.url),
+);
+
+const tool_accounting = read_sql(
+	new URL('./migrations/006-tool-accounting.sql', import.meta.url),
 );
 
 export { observe_mail, type Delivery } from './deliveries.ts';
@@ -115,21 +119,45 @@ function prompt_previews(redact: Redact) {
 function active_runs() {
 	const turns = new Map<
 		string,
-		{ ordinal: number; id: string; sequence: number }
+		{
+			ordinal: number;
+			id: string;
+			sequence: number;
+			nested: Set<string>;
+		}
 	>();
 
 	return {
 		current: (where: Where) => turns.get(session_key(where))?.id,
-		next(where: Where, ordinal: number) {
+		next(where: Where, ordinal: number, event: ReplyEvent) {
 			const session = session_key(where);
 			let turn = turns.get(session);
 
 			if (turn?.ordinal !== ordinal) {
-				turn = { ordinal, id: crypto.randomUUID(), sequence: 0 };
+				turn = {
+					ordinal,
+					id: crypto.randomUUID(),
+					sequence: 0,
+					nested: new Set(),
+				};
 				turns.set(session, turn);
 			}
 
+			let tool_scope: ToolScope | undefined;
+
+			if (
+				event.type === 'tool_start' &&
+				event.parent_call_id !== undefined
+			)
+				turn.nested.add(event.call_id);
+
+			if (event.type === 'tool_end')
+				tool_scope = turn.nested.delete(event.call_id)
+					? 'nested'
+					: 'direct';
+
 			return {
+				tool_scope,
 				turn_id: turn.id,
 				turn_ordinal: ordinal,
 				sequence: turn.sequence++,
@@ -155,13 +183,14 @@ export function open_observability(
 	apply_schema(
 		db,
 		'observability',
-		5,
-		observability_schema + deliveries,
+		6,
+		observability_schema + deliveries + tool_accounting,
 		[
 			{ version: 2, sql: eval_runs },
 			{ version: 3, sql: turn_outcomes },
 			{ version: 4, sql: turn_span_times },
 			{ version: 5, sql: deliveries },
+			{ version: 6, sql: tool_accounting },
 		],
 	);
 
@@ -215,7 +244,7 @@ export function open_observability(
 			buffer.push({
 				...where,
 				...columns,
-				...runs.next(where, turn_ordinal),
+				...runs.next(where, turn_ordinal, event),
 			});
 
 			if (columns.type === 'tool_end' || buffer.length >= flush_at)
