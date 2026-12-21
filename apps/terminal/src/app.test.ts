@@ -355,6 +355,25 @@ test('Tab switches a rendered Markdown preview to source and back without reread
 	await ui.waitForFrame((s) => !/^.*╭/.test(s));
 });
 
+test.each([48, 120])(
+	'Home and End stay on the current composer line at %i columns',
+	async (width) => {
+		const ui = await mount(new Conversation({ model: answer }), {
+			width,
+		});
+
+		const keys = ui.mockInput;
+		await keys.pasteBracketedText('first\nmiddle\nlast');
+		await frame_with(ui, 'middle');
+		keys.pressArrow('up');
+		keys.pressKey('HOME');
+		keys.pressKey('[');
+		keys.pressKey('END');
+		keys.pressKey(']');
+		await frame_with(ui, '[middle]');
+	},
+);
+
 test('right-click pastes once at the caret without sending or opening a panel', async () => {
 	const chat = new Conversation({ model: answer });
 	const ui = await mount(chat);

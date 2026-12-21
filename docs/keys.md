@@ -19,6 +19,7 @@ Handler: `onKeyPress` in
 | Ctrl+G in `@`                | Show or hide a preview of the selected file                                      |
 | Tab in a picker              | Complete the highlighted entry without sending                                   |
 | Tab on an empty composer     | Take the suggested next prompt into the composer; never sends                    |
+| Home / End in the composer   | Move to the start / end of the current line                                      |
 | Up / Down in the composer    | Recall your prompts (this session, then the workspace)                           |
 | Up (empty composer, queue)   | Take your newest queued item back to edit                                        |
 | Backspace after `[Image #n]` | Remove that image attachment                                                     |
