@@ -924,6 +924,9 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../domain
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../rules
       '@svarness/sqlite':
         specifier: workspace:*
         version: link:../sqlite
@@ -1051,6 +1054,9 @@ importers:
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../markdown
+      '@svarness/rules':
+        specifier: workspace:*
+        version: link:../rules
       '@twinkleplop/bash':
         specifier: 'catalog:'
         version: 0.1.10

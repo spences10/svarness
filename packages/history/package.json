@@ -6,6 +6,7 @@
 	"scripts": {},
 	"dependencies": {
 		"@svarness/domain": "workspace:*",
+		"@svarness/rules": "workspace:*",
 		"@svarness/sqlite": "workspace:*"
 	}
 }

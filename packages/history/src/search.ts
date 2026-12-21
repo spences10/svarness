@@ -1,4 +1,5 @@
-import type { RecallHit } from '@svarness/domain';
+import type { ChatMessage, RecallHit } from '@svarness/domain';
+import { prompt_texts } from '@svarness/rules';
 import type { Database } from '@svarness/sqlite';
 
 export type SessionSummary = {
@@ -39,15 +40,15 @@ function prompt_reader(db: Database) {
 		ORDER BY t.ordinal DESC, m.ordinal DESC LIMIT 1`);
 
 	const prompts = db.prepare<
-		{ text: string },
-		[string, string, number]
-	>(`SELECT m.text FROM messages m
+		{ text: string; delivery: string | null },
+		[string, string, number, number]
+	>(`SELECT m.text, json_extract(m.parts_json, '$.delivery') AS delivery FROM messages m
 		JOIN turns t ON t.id = m.turn_id
 		JOIN sessions s ON s.workspace = t.workspace AND s.id = t.session_id
 		WHERE t.workspace = ? AND t.session_id <> ? AND m.role = 'user'
 			AND s.agent_of IS NULL
 		ORDER BY s.updated DESC, s.rowid DESC, t.ordinal DESC, m.ordinal DESC
-		LIMIT ?`);
+		LIMIT ? OFFSET ?`);
 
 	return {
 		prompt_context: (workspace: string, id: string) => ({
@@ -58,11 +59,31 @@ function prompt_reader(db: Database) {
 			workspace: string,
 			except_session: string,
 			limit = 200,
-		) =>
-			prompts
-				.all(workspace, except_session, limit)
-				.map((row) => row.text)
-				.reverse(),
+		) => {
+			const entries: string[] = [];
+
+			// Mail must not use up the workspace prompt limit.
+			for (let offset = 0; entries.length < limit; offset += limit) {
+				const rows = prompts.all(
+					workspace,
+					except_session,
+					limit,
+					offset,
+				);
+
+				for (const row of rows) {
+					const delivery: ChatMessage['delivery'] = row.delivery
+						? JSON.parse(row.delivery)
+						: undefined;
+
+					entries.push(...prompt_texts(row.text, delivery).reverse());
+				}
+
+				if (rows.length < limit) break;
+			}
+
+			return entries.slice(0, limit).reverse();
+		},
 	};
 }
 

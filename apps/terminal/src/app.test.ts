@@ -1761,9 +1761,15 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 		);
 	}
 
+	await chat.send_batch([
+		{ text: 'team report', delivery: { team: true } },
+		{ text: 'typed during reply' },
+		{ text: 'room instructions', delivery: { peer: true } },
+	]);
 	await keys.typeText('draft');
 
 	for (const expected of [
+		'typed during reply',
 		'second prompt',
 		'first prompt',
 		'from last session',
@@ -1776,7 +1782,41 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 	await ui.waitForFrame((s) => composer(s).includes('first prompt'));
 	keys.pressArrow('down');
 	keys.pressArrow('down');
+	keys.pressArrow('down');
 	await ui.waitForFrame((s) => composer(s).includes('draft'));
+});
+
+test('Up edits only my queued prompt and leaves incoming mail pending', async () => {
+	const chat = new Conversation({ model: answer });
+
+	const ui = await render_app(chat, {
+		settings: new Settings(),
+		earlier_prompts: () => ['my last prompt'],
+	});
+
+	const keys = ui.mockInput;
+	chat.queue.add('my queued prompt');
+
+	const mail = chat.queue.add(
+		'incoming room post',
+		[],
+		'steer',
+		undefined,
+		'peer',
+	);
+
+	await frame_with(ui, 'Queued · 2');
+	keys.pressArrow('up');
+	const frame = await frame_with(ui, 'Queued · 1');
+	expect(frame).toContain('│ my queued prompt');
+	expect(frame).not.toContain('↑ edit');
+	expect(chat.queue.items).toEqual([mail]);
+
+	for (const _ of 'my queued prompt') keys.pressBackspace();
+	await frame_with(ui, 'Ask a question');
+	keys.pressArrow('up');
+	await frame_with(ui, 'my last prompt');
+	expect(chat.queue.items).toEqual([mail]);
 });
 
 async function image_draft() {

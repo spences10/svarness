@@ -40,7 +40,9 @@
 					content="[Send now]"
 				/>
 			{/if}
-			<Text fg={theme.muted} content="↑ edit" />
+			{#if items.some((item) => item.recallable)}
+				<Text fg={theme.muted} content="↑ edit" />
+			{/if}
 		</Box>
 		{#each items as item, i (item.id)}
 			{@const prefix =

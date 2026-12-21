@@ -39,6 +39,7 @@ export const package_policy = {
 			'@svarness/directives',
 			'@svarness/domain',
 			'@svarness/markdown',
+			'@svarness/rules',
 		],
 		runtime_agnostic: true,
 	},
@@ -54,7 +55,11 @@ export const package_policy = {
 		runtime_agnostic: true,
 	},
 	'@svarness/history': {
-		packages: ['@svarness/domain', '@svarness/sqlite'],
+		packages: [
+			'@svarness/domain',
+			'@svarness/rules',
+			'@svarness/sqlite',
+		],
 	},
 	'@svarness/settings': { packages: ['@svarness/sqlite'] },
 	'@svarness/telemetry': {

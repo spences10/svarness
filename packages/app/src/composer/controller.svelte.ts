@@ -8,6 +8,7 @@ import {
 	type MentionProvider,
 	type MentionTarget,
 } from '@svarness/presentation';
+import { is_prompt } from '@svarness/rules';
 import type { ConversationNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { apply_completion } from '../commands/completion.ts';
@@ -159,13 +160,13 @@ export class Composer {
 		if (!input) return false;
 		const text = input.plainText;
 
-		if (
-			direction === 'up' &&
-			!text &&
-			!this.#deps.nav.viewed &&
-			this.#deps.chat().queue.items.length
-		)
-			return this.edit_queued();
+		if (direction === 'up' && !text && !this.#deps.nav.viewed) {
+			const queued = this.#deps
+				.chat()
+				.queue.items.findLast((item) => is_prompt(item.delivery));
+
+			if (queued) return this.edit_queued(queued.id);
+		}
 
 		const next = this.#deps.prompts.recall(
 			direction,
@@ -180,7 +181,7 @@ export class Composer {
 		return true;
 	}
 
-	edit_queued(id?: number) {
+	edit_queued(id: number) {
 		if (this.#deps.panel() || this.#deps.nav.viewed || this.draft)
 			return false;
 		const item = this.#deps.chat().queue.take(id);

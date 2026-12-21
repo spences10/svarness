@@ -8,6 +8,7 @@ import type {
 	MailKind,
 	MessageDisplay,
 } from '@svarness/domain';
+import { delivery_parts } from '@svarness/rules';
 import * as v from 'valibot';
 import { cut_to } from './format.ts';
 
@@ -141,31 +142,23 @@ export function user_message_parts({
 		return [whole];
 	}
 
-	const parts: UserPart[] = [];
-	let offset = 0;
+	const parts = delivery_parts(text, delivery);
+
+	if (!parts) return [whole];
 	let command = 0;
 
-	for (const part of delivery) {
-		const { length, commands: count } = part;
+	const messages = parts.map(({ text, source }) => {
+		const start = command;
+		command += source.commands;
 
-		if (parts.length) {
-			if (!text.startsWith('\n\n', offset)) return [whole];
-			offset += 2;
-		}
+		return {
+			text,
+			team: delivered_message(source, text),
+			commands: commands?.slice(start, command),
+		};
+	});
 
-		const body = text.slice(offset, offset + length);
-		parts.push({
-			text: body,
-			team: delivered_message(part, body),
-			commands: commands?.slice(command, command + count),
-		});
-		offset += length;
-		command += count;
-	}
-
-	return offset === text.length && command === (commands?.length ?? 0)
-		? parts
-		: [whole];
+	return command === (commands?.length ?? 0) ? messages : [whole];
 }
 
 export function team_message_title(message: TeamMessage, max = 80) {
