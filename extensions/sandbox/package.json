@@ -45,6 +45,8 @@
 		"vite-plus": "1.11.1"
 	},
 	"svarness": {
+		"displayName": "Sandbox",
+		"image": "https://svarness.com/og/extension-sandbox.png",
 		"extensions": [
 			"./dist/registration.mjs"
 		]
