@@ -4,16 +4,48 @@
 	import PackageManagerPicker from '#lib/components/landing/package-manager-picker.svelte';
 	import SelectionPicker from '#lib/components/selection-picker.svelte';
 	import Seo from '#lib/components/seo.svelte';
+	import * as Select from '#lib/components/ui/select/index.ts';
 	import { doc_path } from '#lib/docs/links.ts';
+	import {
+		extension_cards,
+		filter_cards,
+		type Card,
+		type Listing,
+	} from '#lib/extensions.ts';
 	import {
 		chrome_copy,
 		install_prompt,
 		launch_command,
 	} from '#lib/messaging.ts';
 	import { package_manager } from '#lib/package-manager.svelte.ts';
+	import { browser } from '$app/env';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const filters = [
+		{
+			key: 'type',
+			label: 'Extension type',
+			items: [
+				{ value: 'all', label: 'All extensions' },
+				{ value: 'official', label: 'Official' },
+				{ value: 'community', label: 'Community' },
+			],
+		},
+		{
+			key: 'sort',
+			label: 'Sort extensions',
+			items: [
+				{ value: 'default', label: 'Official first' },
+				{ value: 'downloads', label: 'Most downloads' },
+				{ value: 'name', label: 'Name A–Z' },
+			],
+		},
+	];
 
 	const methods = [
 		{ id: 'chat', label: 'Ask in chat' },
@@ -24,9 +56,39 @@
 	const terminal = $derived(method === 'terminal');
 	let project = $state(false);
 
-	function installation(
-		item: PageProps['data']['extensions'][number],
-	) {
+	let listings = $state.raw<Listing[] | null>();
+
+	const current = $derived(page.shallow?.url ?? page.url);
+
+	const params = $derived(
+		new URLSearchParams(browser ? current.search : ''),
+	);
+
+	const cards = $derived(
+		extension_cards(data.extensions, listings ?? []),
+	);
+
+	const results = $derived(filter_cards(cards, params));
+	const publisher = $derived(params.get('name'));
+
+	onMount(async () => {
+		try {
+			const response = await fetch('/api/extensions');
+			listings = response.ok ? await response.json() : null;
+		} catch {
+			listings = null;
+		}
+	});
+
+	function change(key: string, value: string) {
+		const url = new URL(current.href);
+
+		if (value) url.searchParams.set(key, value);
+		else url.searchParams.delete(key);
+		void goto(url, { shallow: true, replace: true });
+	}
+
+	function installation(item: Card) {
 		if (!terminal) return install_prompt(item, project);
 
 		const scope = project ? ' --project' : '';
@@ -45,7 +107,7 @@
 <Seo
 	title={chrome_copy.extensions}
 	path="/extensions"
-	description="Browse official svarness extensions, copy an install command or ask in chat. Find community packages and learn to write your own."
+	description="Find official and community svarness extensions by name or publisher, copy an install command or ask in chat."
 />
 
 <main class="mx-auto max-w-page px-gutter py-[clamp(2rem,5vw,4rem)]">
@@ -66,8 +128,8 @@
 				class="mt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-sm"
 				aria-label="Extension types"
 			>
-				<a href="#official">Official</a><a href="#community">
-					Community
+				<a href="#official">Browse extensions</a><a href="#community">
+					Publish
 				</a><a href="#custom">Custom</a>
 			</nav>
 		</div>
@@ -86,19 +148,65 @@
 
 	<section
 		id="official"
-		aria-labelledby="official-title"
+		aria-label="Extension catalogue"
 		class="py-9"
 	>
-		<h2
-			id="official-title"
-			class="font-mono text-2xl font-bold text-heading"
-		>
-			Official extensions
-		</h2>
-		<p class="mt-2 text-secondary-foreground">
-			Maintained by the svarness team. None are installed with the
-			CLI. <a href={doc_path('official-extensions')}>
-				Choose an extension
+		<div class="flex flex-wrap items-center gap-3">
+			<label
+				class="flex min-w-0 flex-1 basis-64 items-center gap-3 rounded-lg border border-input bg-card px-3 focus-within:border-primary"
+			>
+				<Icon name="search" />
+				<input
+					type="search"
+					aria-label="Search extensions"
+					placeholder="Search extensions or publishers"
+					class="min-w-0 flex-1 py-2.5 outline-none"
+					value={params.get('q') ?? ''}
+					oninput={(event) => change('q', event.currentTarget.value)}
+				/>
+			</label>
+			{#each filters as { key, label, items } (key)}
+				{const selected = $derived(
+					items.find((item) => item.value === params.get(key)) ??
+						items[0],
+				)}
+				<Select.Root
+					type="single"
+					{items}
+					value={selected.value}
+					allowDeselect={false}
+					onValueChange={(value) =>
+						change(key, value === items[0].value ? '' : value)}
+				>
+					<Select.Trigger
+						aria-label={label}
+						class={key === 'type' ? 'h-12 w-36' : 'h-12 w-42'}
+					>
+						{selected.label}
+					</Select.Trigger>
+					<Select.Content>
+						{#each items as item (item.value)}
+							<Select.Item {...item} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			{/each}
+		</div>
+		{#if publisher}
+			<button
+				class="mt-3 rounded-lg border px-3 py-1 font-mono text-sm wrap-anywhere hover:border-primary"
+				onclick={() => change('name', '')}
+				aria-label={`Remove publisher filter: ${publisher}`}
+			>
+				Publisher: {publisher} ×
+			</button>
+		{/if}
+		<p class="mt-4 text-secondary-foreground">
+			Extensions run with your permissions. Review the publisher and
+			code before installing. <a
+				href={doc_path('official-extensions')}
+			>
+				Choose an official extension
 			</a>
 			or
 			<a href={doc_path('installing-extensions')}>
@@ -131,11 +239,36 @@
 					trusted workspace
 				</a>.{:else}Personal extensions load in every workspace.{/if}
 		</p>
+		<p role="status" class="mb-4 text-sm text-secondary-foreground">
+			{#if listings === null}
+				Live catalogue unavailable. Only the official guides are
+				available. <a
+					href="https://www.npmjs.com/search?q=keywords%3Asvarness-extension"
+				>
+					Search npm
+				</a>
+			{:else if listings === undefined && browser}
+				Loading catalogue…
+			{:else if !results.length}
+				No extensions match these filters.
+			{:else}
+				{results.length}
+				{results.length === 1 ? 'extension' : 'extensions'}
+			{/if}
+			{#if params.size}<button
+					class="ml-2 text-link underline"
+					onclick={() =>
+						goto(page.url.pathname, { shallow: true, replace: true })}
+				>
+					Clear filters
+				</button>{/if}
+		</p>
 		<div class="grid gap-5 md:grid-cols-2">
-			{#each data.extensions as item (item.name)}
+			{#each results as item (item.packages[0])}
+				{const listing = $derived(item.listing)}
 				{const value = $derived(installation(item))}
 				<article
-					class="flex min-w-0 flex-col rounded-lg border bg-card/40 p-5 sm:p-6"
+					class="flex min-w-0 flex-col rounded-lg border bg-card/40 p-5 wrap-anywhere sm:p-6"
 				>
 					<div
 						class="flex flex-wrap items-baseline justify-between gap-2"
@@ -143,13 +276,19 @@
 						<h3 class="font-mono text-xl font-semibold text-heading">
 							{item.name}
 						</h3>
-						<a
-							class="font-mono text-sm"
-							href={item.href}
-							aria-label={`${item.name} guide`}
-						>
-							Guide <Icon name="next" size={14} />
-						</a>
+						{#if item.href}
+							<a
+								class="font-mono text-sm"
+								href={item.href}
+								aria-label={`${item.name} guide`}
+							>
+								Official guide <Icon name="next" size={14} />
+							</a>
+						{:else}<span
+								class="font-mono text-sm text-secondary-foreground"
+							>
+								Community
+							</span>{/if}
 					</div>
 					<p
 						class="mt-2 flex flex-wrap gap-x-3 font-mono text-[0.8125rem]"
@@ -166,6 +305,42 @@
 							</span>
 						{/each}
 					</p>
+					{#if listing}
+						<p
+							class="mt-2 flex flex-wrap gap-x-4 text-sm text-secondary-foreground"
+						>
+							{#if listing.publisher}<button
+									class="text-link hover:underline"
+									onclick={() =>
+										change('name', listing.publisher ?? '')}
+								>
+									By {listing.publisher}
+								</button>{/if}
+							{#if listing.monthly !== undefined}<span>
+									{listing.monthly.toLocaleString('en')} monthly downloads
+								</span>{/if}
+						</p>
+						{#if listing.video}
+							<video
+								class="mt-4 w-full rounded-lg"
+								muted
+								controls
+								playsinline
+								preload="none"
+								src={listing.video}
+								poster={listing.image}
+								aria-label={item.name + ' preview'}
+							></video>
+						{:else if listing.image}
+							<img
+								class="mt-4 w-full rounded-lg"
+								loading="lazy"
+								referrerpolicy="no-referrer"
+								src={listing.image}
+								alt={item.name + ' preview'}
+							/>
+						{/if}
+					{/if}
 					<p class="my-5 flex-1">
 						{#each item.next.split('`') as part, i (i)}{#if i % 2}<code
 									class="text-code"
@@ -197,9 +372,12 @@
 				Community extensions
 			</h2>
 			<p class="my-3 max-w-[55ch]">
-				Other developers can publish packages on npm. Check the
-				publisher and review the code first. Extensions run with your
-				permissions.
+				Publish on npm with the <a
+					href={doc_path('extension-api') +
+						'#publish-an-npm-extension'}
+				>
+					<code>svarness-extension</code> keyword
+				</a> to appear here.
 			</p>
 			<div class="flex flex-wrap gap-x-5 gap-y-2">
 				<a

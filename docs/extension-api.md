@@ -328,6 +328,16 @@ more distinct `.js`, `.mjs` or `.cjs` files inside the package. Test
 with `svarness -e ./dist/index.js` and check `npm pack --dry-run`
 includes every entry and its imports before publishing to npm.
 
+Add the `svarness-extension` keyword for discovery in the
+[extension catalogue](https://svarness.com/extensions). The catalogue
+checks npm hourly. Link to your packages with
+`https://svarness.com/extensions?name=YOUR_NPM_USERNAME`.
+
+Use `svarness.displayName` for a short name in F2 and the catalogue.
+The install command still uses the npm package name. Optional
+`svarness.image` and `svarness.video` fields take HTTPS preview URLs.
+With both, the image is the video poster.
+
 ## Ship skills with an extension
 
 Call `api.register_skills` during setup, once per directory:
