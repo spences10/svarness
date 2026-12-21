@@ -25,6 +25,7 @@ import {
 	observability_title,
 	observability_unavailable,
 	percent_text,
+	stats_text,
 	tokens_text,
 	trace_hash,
 	wrap_pieces,
@@ -192,7 +193,7 @@ function dashboard_links(
 ): NoticePart[] {
 	if (!base)
 		return report_row(
-			'Live trace: /observability tui · Browser: /observability',
+			'Live trace: /observability tui   Browser: /observability',
 		);
 
 	const ids = [...new Set(failures.map((f) => f.session_id))].slice(
@@ -203,15 +204,15 @@ function dashboard_links(
 	return [
 		{ text: 'Dashboard: ', role: 'heading' },
 		{ text: 'Live trace', href: base + trace_hash({}) },
-		{ text: ' · ' },
+		{ text: '   ' },
 		{
 			text: 'Overview',
 			href: base + observability_hash({ view: 'overview', range }),
 		},
-		{ text: ' · ' },
+		{ text: '   ' },
 		{ text: 'Tools', href: tools_url },
 		...ids.flatMap((id) => [
-			{ text: ' · ' },
+			{ text: '   ' },
 			{
 				text: `Trace ${id.slice(0, 8)}`,
 				href: base + trace_hash({ session: id }),
@@ -233,24 +234,31 @@ function overview_lines({
 	const lines = [
 		[
 			...report_row(
-				`Turns ${t.turns} · Requests ${t.requests} · ${calls} ${t.tool_calls} · `,
+				`Turns ${t.turns}  Requests ${t.requests}  ${calls} ${t.tool_calls}  `,
 			),
 			...report_row(failed, t.tool_errors ? 'failure' : undefined),
 		],
 		report_row(
-			tokens_text(t.input_tokens, t.output_tokens) +
-				(t.cache_read_tokens
-					? ` · ${compact(t.cache_read_tokens)} cache read`
-					: ''),
+			stats_text([
+				tokens_text(t.input_tokens, t.output_tokens),
+				t.cache_read_tokens
+					? `${compact(t.cache_read_tokens)} cache read`
+					: undefined,
+			]),
 		),
 	];
 
-	if (t.cost_usd) lines[0].push({ text: ` · ${money(t.cost_usd)}` });
+	if (t.cost_usd)
+		lines[0].push({ text: `  │  ${money(t.cost_usd)}` });
 
 	if (latency)
 		lines.push(
 			report_row(
-				`Model latency · p50 ${duration_text(latency.p50_ms)} · p95 ${duration_text(latency.p95_ms)}`,
+				'Model latency: ' +
+					stats_text([
+						`p50 ${duration_text(latency.p50_ms)}`,
+						`p95 ${duration_text(latency.p95_ms)}`,
+					]),
 			),
 		);
 
@@ -280,7 +288,7 @@ export async function observability_command(
 
 		return {
 			kind: 'message',
-			text: `${label} · ${url}\nPrivate link · closes when you exit. Terminal trace: /observability tui`,
+			text: `${label}: ${url}\nThis private link closes when you exit. Terminal trace: /observability tui`,
 		} as const;
 	}
 
@@ -311,7 +319,7 @@ export function observability_notice(
 		base + observability_hash({ view: 'tools', range: range_name });
 
 	const header = report_row(
-		`${observability_title} · ${observability_range_labels[range_name]}`,
+		`${observability_title} › ${observability_range_labels[range_name]}`,
 		'heading',
 	);
 
@@ -338,7 +346,7 @@ export function observability_notice(
 		...(nested_tool_calls
 			? [
 					report_row(
-						`Nested codemode calls ${nested_tool_calls} · Failed ${nested_tool_errors}`,
+						`Nested codemode calls ${nested_tool_calls}  Failed ${nested_tool_errors}`,
 						'heading',
 					),
 					...tools_table(nested_tools, tools_url),
@@ -350,7 +358,7 @@ export function observability_notice(
 					const error = f.error_text.trim() || 'no error text';
 
 					const scope = f.tool_scope === 'nested' ? 'nested ' : '';
-					const head = `${ago(f.ts, now)} · ${scope}${table_name(f.tool_name, f.label)} · `;
+					const head = `${ago(f.ts, now)} ${scope}${table_name(f.tool_name, f.label)}: `;
 
 					return wrap_error(head, error, notice_width(columns));
 				})

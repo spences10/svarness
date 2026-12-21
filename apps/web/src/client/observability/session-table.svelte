@@ -56,7 +56,8 @@
 {#if !recent}
 	<header>
 		<h2>Sessions</h2>
-		<span class="muted">{sessions.length} shown · {money(cost)}</span>
+		<span class="muted">{sessions.length} shown</span>
+		<span class="muted">{money(cost)}</span>
 		<select aria-label="Sort sessions" bind:value={order}>
 			{#each Object.entries(orders) as [value, label] (value)}
 				<option {value}>{label}</option>

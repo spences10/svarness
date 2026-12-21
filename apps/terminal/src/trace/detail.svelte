@@ -6,10 +6,12 @@
 		clock_text,
 		money,
 		output_language,
+		shortcuts,
 		span_not_found_text,
 		span_output_cut_text,
 		span_time_text,
 		span_unfinished_text,
+		stats_text,
 		tokens_text,
 		type Theme,
 	} from '@svarness/presentation';
@@ -51,14 +53,19 @@
 	{theme}
 	{onclose}
 	title="Trace details"
-	footer="↑↓ scroll · PgUp/PgDn · Esc back"
+	footer={shortcuts(
+		['↑↓', 'scroll'],
+		['PgUp/PgDn', ''],
+		['Esc', 'back'],
+	)}
 >
 	{#if detail}
 		<Text fg={theme.accent} bold wrap content={detail.name} />
 		<Text
+			pre
 			fg={theme.muted}
 			wrap
-			content={`Prompt ${detail.turn_ordinal + 1} · ${clock_text(detail.started_at)} · ${span_time_text(detail.duration_ms)}`}
+			content={`Prompt ${detail.turn_ordinal + 1} · ${clock_text(detail.started_at)}  ${span_time_text(detail.duration_ms)}`}
 		/>
 		{#if detail.ended_at === null}
 			<Text fg={theme.warning} wrap content={span_unfinished_text} />
@@ -71,19 +78,22 @@
 		{/if}
 		{#if detail.kind === 'request'}
 			<Text
+				pre
 				fg={theme.text}
 				wrap
-				content={[
-					detail.provider,
-					detail.stop_reason,
-					tokens_text(
-						detail.input_tokens ?? 0,
-						detail.output_tokens ?? 0,
-					),
-					detail.cost_usd && money(detail.cost_usd),
-				]
-					.filter(Boolean)
-					.join(' · ')}
+				content={stats_text(
+					[
+						detail.provider ?? undefined,
+						detail.stop_reason ?? undefined,
+					],
+					[
+						tokens_text(
+							detail.input_tokens ?? 0,
+							detail.output_tokens ?? 0,
+						),
+					],
+					[detail.cost_usd ? money(detail.cost_usd) : undefined],
+				)}
 			/>
 		{/if}
 		{#if detail.error_text}

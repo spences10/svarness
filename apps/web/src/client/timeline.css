@@ -42,11 +42,19 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.25rem 0.9rem;
+	gap: 0.25rem 1.25rem;
 	border-top: 1px solid var(--line);
 	padding: 0.55rem 0.3rem;
 	cursor: pointer;
 	font-size: 0.8rem;
+}
+.trace-stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.6rem;
+}
+.trace-stats > span {
+	white-space: pre;
 }
 .trace-run-head strong {
 	color: var(--accent);

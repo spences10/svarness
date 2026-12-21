@@ -523,10 +523,10 @@ test('a usage directive in a reply shows live totals from the app services', asy
 
 	await ui.mockInput.typeText('hi');
 	ui.mockInput.pressEnter();
-	await ui.waitForFrame((s) => s.includes('This session · 1 turn'));
+	await ui.waitForFrame((s) => s.includes('This session: 1 turn'));
 	await ui.mockInput.typeText('again');
 	ui.mockInput.pressEnter();
-	await ui.waitForFrame((s) => s.includes('This session · 3 turns'));
+	await ui.waitForFrame((s) => s.includes('This session: 3 turns'));
 });
 
 test('a command runs at once, and the reply shows its block and its output', async () => {
@@ -1316,7 +1316,7 @@ test('a finished reply shows one usage line, and /usage prints session and works
 	await keys.typeText('hello');
 	keys.pressEnter();
 	await ui.waitForFrame((s) =>
-		s.includes('gpt-x · 1 request · 12k in / 450 out · $0.01 · 2.5s'),
+		s.includes('gpt-x  1 request  │  ↑12k  ↓450  │  $0.01  2.5s'),
 	);
 	await keys.typeText('/usage');
 	keys.pressEnter();

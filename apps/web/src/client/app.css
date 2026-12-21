@@ -353,7 +353,7 @@ main h3 {
 .stat-tiles small {
 	display: block;
 	overflow: hidden;
-	white-space: nowrap;
+	white-space: pre;
 	text-overflow: ellipsis;
 	font-size: 0.8rem;
 }

@@ -5,11 +5,6 @@ import type {
 	UsageTotals,
 } from '@svarness/domain';
 import {
-	context_meter,
-	last_request,
-	request_context,
-} from '@svarness/rules';
-import {
 	agent_usage_text,
 	compact,
 	scope_label,
@@ -18,6 +13,11 @@ import {
 	type NoticeLine,
 	type NoticePart,
 } from '@svarness/presentation';
+import {
+	context_meter,
+	last_request,
+	request_context,
+} from '@svarness/rules';
 import type { AppServices } from './services.ts';
 
 const tool_parts = (tools: ToolUsage[]): NoticePart[] =>
@@ -50,7 +50,7 @@ export function usage_notice(
 	const lines: NoticeLine[] = [
 		[
 			{ text: scope_label('session'), role: 'heading' },
-			{ text: ` · ${usage_totals_text(totals)}` },
+			{ text: `: ${usage_totals_text(totals)}` },
 		],
 	];
 
@@ -92,23 +92,21 @@ export function usage_notice(
 		lines.push(
 			{
 				directive: 'chart',
-				args: { title: 'Top tools · calls' },
+				args: { title: 'Top tools (calls)' },
 				body: tools.map((t) => `${t.name}: ${t.calls}`),
 			},
 			tool_parts(tools),
 		);
 
 	if (side)
-		lines.push([
-			{ text: `Side requests · ${side_usage_text(side)}` },
-		]);
+		lines.push([{ text: `Side requests: ${side_usage_text(side)}` }]);
 
 	if (agents?.length)
 		lines.push({
 			directive: 'details',
 			args: { summary: `Agents (${agents.length})` },
 			body: agents
-				.map((a) => `Agent · ${agent_usage_text(a)}`)
+				.map((a) => `Agent ${agent_usage_text(a)}`)
 				.join('\n'),
 		});
 	lines.push(workspace_details(services.usage('workspace')));
@@ -158,11 +156,11 @@ function workspace_details({
 }: UsageSummary): NoticeLine {
 	const rows = [usage_totals_text(totals)];
 
-	if (side) rows.push(`Side requests · ${side_usage_text(side)}`);
+	if (side) rows.push(`Side requests: ${side_usage_text(side)}`);
 
 	if (tools.length)
 		rows.push(
-			`Top tools · ${tool_parts(tools)
+			`Top tools: ${tool_parts(tools)
 				.map((p) => p.text)
 				.join('')}`,
 		);

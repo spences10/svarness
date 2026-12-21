@@ -39,15 +39,14 @@
 		new Map(
 			turns.map((turn) => [
 				turn.label,
-				[
-					`Turn ${turn.label}`,
+				`Turn ${turn.label}: ${[
 					turn.interrupted && 'Interrupted',
 					turn.running && 'Running',
 					!turn.running && turn.unfinished && 'No end event',
 					`${duration_text(turn.elapsed_ms)} elapsed`,
 				]
 					.filter(Boolean)
-					.join(' · '),
+					.join(', ')}`,
 			]),
 		),
 	);
@@ -84,12 +83,12 @@
 	<ul class="chart-values">
 		{#each turns as turn (turn.run.turn_id)}
 			<li>
-				{headers.get(turn.label)} · {visible
+				{headers.get(turn.label)}. {visible
 					.map(
 						({ key, label }) =>
-							`${label} ${duration_text(turn[key])}`,
+							`${label}: ${duration_text(turn[key])}`,
 					)
-					.join(' · ')}
+					.join(' • ')}
 			</li>
 		{/each}
 	</ul>

@@ -8,6 +8,7 @@
 		span_output_cut_text,
 		span_time_text,
 		span_unfinished_text,
+		tokens_text,
 	} from '@svarness/presentation';
 	import HighlightedCode from '../highlighted-code.svelte';
 	import LogText from '../log-text.svelte';
@@ -24,12 +25,6 @@
 		request: 'model request',
 		check: 'check command',
 	};
-
-	const tokens = $derived(
-		span.input_tokens === null
-			? ''
-			: `${compact(span.input_tokens)} in · ${compact(span.output_tokens ?? 0)} out · ${compact(span.cache_read_tokens ?? 0)} cache read`,
-	);
 </script>
 
 <article class="trace-detail" aria-label="Span {span.name}">
@@ -56,7 +51,7 @@
 		{/if}
 		{#each [['Requested model', [span.provider, span.model]
 					.filter(Boolean)
-					.join(' / ')], ['Responding model', span.response_model]] as [label, value] (label)}
+					.join(' › ')], ['Responding model', span.response_model]] as [label, value] (label)}
 			{#if value}
 				<div>
 					<dt>{label}</dt>
@@ -70,10 +65,17 @@
 				<dd>{span.stop_reason}</dd>
 			</div>
 		{/if}
-		{#if tokens}
+		{#if span.input_tokens !== null}
 			<div>
 				<dt>Tokens</dt>
-				<dd>{tokens}</dd>
+				<dd class="trace-stats">
+					<span>
+						{tokens_text(span.input_tokens, span.output_tokens ?? 0)}
+					</span>
+					<span>
+						{compact(span.cache_read_tokens ?? 0)} cache read
+					</span>
+				</dd>
 			</div>
 		{/if}
 		{#if span.cost_usd !== null}

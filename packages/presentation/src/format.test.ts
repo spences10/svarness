@@ -46,7 +46,7 @@ test('reply usage shows the model ID without its routing path', () => {
 	const requests = [request_record({ model })];
 
 	expect(usage_line({ requests, tools: [] })).toStartWith(
-		'deepseek-v4p1-flash-1017-ultrafast · 1 request',
+		'deepseek-v4p1-flash-1017-ultrafast  1 request',
 	);
 });
 
@@ -91,9 +91,7 @@ test('compact counts use millions in token summaries and context meters', () => 
 		'1.5B',
 		'112B',
 	]);
-	expect(tokens_text(4_042_000, 112_300_000)).toBe(
-		'4.0M in / 112M out',
-	);
+	expect(tokens_text(4_042_000, 112_300_000)).toBe('↑4.0M  ↓112M');
 	expect(
 		meter_text({
 			used: 4_042_000,
@@ -154,5 +152,5 @@ test('an agent line includes optional usage details', () => {
 	expect(agent_usage_text(agent)).not.toContain('remote');
 	expect(
 		agent_usage_text({ ...agent, detail: 'remote 1m 2s' }),
-	).toEndWith(' · remote 1m 2s');
+	).toEndWith('  │  remote 1m 2s');
 });

@@ -47,6 +47,7 @@ export {
 	short_model_id,
 	side_usage_text,
 	size_text,
+	stats_text,
 	tokens_text,
 	usage_line,
 	usage_totals_text,

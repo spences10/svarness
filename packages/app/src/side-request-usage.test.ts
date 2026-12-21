@@ -1,7 +1,7 @@
 import type { ChatModel } from '@svarness/domain';
 import { request_record } from '@svarness/domain/testing';
-import { until } from '@svarness/test-support';
 import { notice_text } from '@svarness/presentation';
+import { until } from '@svarness/test-support';
 import { setImmediate } from 'node:timers/promises';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_test_session } from './test/session.ts';
@@ -60,8 +60,8 @@ test('a suggestion and a name are recorded in usage, apart from the turn', async
 	expect(chat.messages.at(-1)?.telemetry?.requests).toHaveLength(1);
 
 	const text = notice_text(usage_notice(services));
-	expect(text).toContain('1 turn · 1 request · 0 tool calls');
-	expect(text).toContain('Side requests · naming x1 $0.02');
+	expect(text).toContain('1 turn  1 request  0 tool calls');
+	expect(text).toContain('Side requests: naming x1 $0.02');
 	expect(text).toContain('suggestion x1 $0.01');
 });
 

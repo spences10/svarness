@@ -113,7 +113,7 @@
 					!running && unfinished && 'open',
 				]
 					.filter(Boolean)
-					.join(' · ');
+					.join(' • ');
 				return {
 					id: run.turn_id,
 					failed: run.failures > 0,

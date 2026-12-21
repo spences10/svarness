@@ -101,7 +101,12 @@
 		/>
 	{/if}
 	{#if !streaming && message.telemetry}
-		<Text fg={theme.muted} content={usage_line(message.telemetry)} />
+		<Text
+			pre
+			wrap
+			fg={theme.muted}
+			content={usage_line(message.telemetry)}
+		/>
 	{/if}
 {:else}
 	{@render empty?.()}

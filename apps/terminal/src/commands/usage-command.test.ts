@@ -27,7 +27,7 @@ const usage = () => ({
 });
 
 const summary =
-	'This session · 1 turn · 1 request · 1 tool call (1 failed) · 1.2k in / 50 out · $0.01 · 2.0s';
+	'This session: 1 turn  1 request  1 tool call (1 failed)  │  ↑1.2k  ↓50  │  $0.01  2.0s';
 
 test('a usage widget started mid-reply reads immediately and refreshes only at idle', () => {
 	const { chat, sources, close } = open_test_session();
@@ -172,7 +172,7 @@ for (const width of [44, 110]) {
 		expect(columns).toHaveLength(8);
 		expect(new Set(columns).size).toBe(1);
 		const frame = rows.join(' ').replace(/[│\s]+/g, ' ');
-		expect(frame).toContain(summary);
+		expect(frame).toContain(summary.replace(/[│\s]+/g, ' '));
 		expect(frame).toContain('Review · p/small');
 		expect(frame).toMatch(/Context .*25%/);
 		expect(frame).toContain('Cache hits ██████████░░░░░░░░░░ 50%');
@@ -180,14 +180,14 @@ for (const width of [44, 110]) {
 		expect(frame).toContain('read ████████████████████ 1');
 		expect(frame).toContain('read x1 (1 failed) 12ms');
 		expect(frame).toContain('▸ This workspace');
-		expect(frame).not.toContain('Top tools · read x1');
+		expect(frame).not.toContain('Top tools: read x1');
 
 		const row = rows.findIndex((line) =>
 			line.includes('This workspace'),
 		);
 
 		await ui.mockMouse.click(3, row);
-		const opened = await frame_with(ui, 'Top tools · read x1');
+		const opened = await frame_with(ui, 'Top tools: read x1');
 		expect(opened).toContain('▾ This workspace');
 	});
 }

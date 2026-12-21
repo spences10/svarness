@@ -208,12 +208,12 @@ test('usage reads the app data from context and again when the revision changes'
 	);
 
 	try {
-		expect(frame()).toContain('This workspace · 0 turns · 1 request');
+		expect(frame()).toContain('This workspace: 0 turns  1 request');
 		expect(frame()).toContain('1.5k');
 		expect(frame()).toContain('2.5s');
 		await chat.send('hi');
 		await ui.renderOnce();
-		expect(frame()).toContain('1 turn · 2 requests');
+		expect(frame()).toContain('1 turn  2 requests');
 
 		data.usage = () => {
 			throw new Error('Usage history unavailable.');
@@ -522,8 +522,8 @@ test('tree, progress, usage and details from @svarness/ui draw the same frames a
 		'',
 		'Steps done  ' + '█'.repeat(12) + '░'.repeat(8) + ' 60%',
 		'',
-		'This workspace · 2 turns · 3 requests · 4 tool calls · 12k',
-		'in / 800 out · $0.01 · 4.2s',
+		'This workspace: 2 turns  3 requests  4 tool calls  │  ↑12k',
+		'↓800  │  $0.01  4.2s',
 		'',
 		'Details:',
 		'',

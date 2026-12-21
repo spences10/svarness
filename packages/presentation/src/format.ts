@@ -111,15 +111,26 @@ export type ShownTotals = Omit<
 const requests_text = (count: number) =>
 	`${count} ${count === 1 ? 'request' : 'requests'}`;
 
+export function stats_text(...groups: (string | undefined)[][]) {
+	return groups
+		.map((group) => group.filter(Boolean).join('  '))
+		.filter(Boolean)
+		.join('  │  ');
+}
+
 export function usage_totals_text(t: ShownTotals) {
-	return (
-		`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'} · ` +
-		`${requests_text(t.requests)} · ` +
-		`${t.tools} tool ${t.tools === 1 ? 'call' : 'calls'}` +
-		(t.tool_errors ? ` (${t.tool_errors} failed)` : '') +
-		` · ${tokens_text(t.input_tokens, t.output_tokens)}` +
-		(t.cost_usd ? ' · ' + money(t.cost_usd) : '') +
-		` · ${seconds(t.duration_ms)}`
+	return stats_text(
+		[
+			`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'}`,
+			requests_text(t.requests),
+			`${t.tools} tool ${t.tools === 1 ? 'call' : 'calls'}` +
+				(t.tool_errors ? ` (${t.tool_errors} failed)` : ''),
+		],
+		[tokens_text(t.input_tokens, t.output_tokens)],
+		[
+			t.cost_usd ? money(t.cost_usd) : undefined,
+			seconds(t.duration_ms),
+		],
 	);
 }
 
@@ -133,12 +144,17 @@ export const side_usage_text = (side: readonly SideUsage[]) =>
 		.join(', ');
 
 export const agent_usage_text = (agent: AgentUsage) =>
-	`${agent.name} · ${requests_text(agent.requests)} · ${tokens_text(agent.input_tokens, agent.output_tokens)}` +
-	(agent.cost_usd ? ` · ${money(agent.cost_usd)}` : '') +
-	(agent.detail ? ` · ${agent.detail}` : '');
+	stats_text(
+		[agent.name + ':', requests_text(agent.requests)],
+		[tokens_text(agent.input_tokens, agent.output_tokens)],
+		[
+			agent.cost_usd ? money(agent.cost_usd) : undefined,
+			agent.detail,
+		],
+	);
 
 export const tokens_text = (input: number, output: number) =>
-	`${compact(input)} in / ${compact(output)} out`;
+	stats_text(['↑' + compact(input), '↓' + compact(output)]);
 
 export function reply_ms({ requests, tools }: Telemetry) {
 	const spans = [...requests, ...tools];
@@ -158,15 +174,17 @@ export function usage_line(telemetry: Telemetry) {
 	const model = requests.findLast((r) => r.model)?.model;
 	const totals = request_totals(requests);
 
-	return [
-		model && short_model_id(model),
-		requests_text(totals.rounds),
-		tokens_text(totals.input_tokens, totals.output_tokens),
-		totals.cost_usd > 0 ? money(totals.cost_usd) : undefined,
-		seconds(reply_ms(telemetry)),
-	]
-		.filter(Boolean)
-		.join(' · ');
+	return stats_text(
+		[
+			model ? short_model_id(model) : undefined,
+			requests_text(totals.rounds),
+		],
+		[tokens_text(totals.input_tokens, totals.output_tokens)],
+		[
+			totals.cost_usd > 0 ? money(totals.cost_usd) : undefined,
+			seconds(reply_ms(telemetry)),
+		],
+	);
 }
 
 export const percent_text = (share: number) =>

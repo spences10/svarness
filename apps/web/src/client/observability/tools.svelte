@@ -115,7 +115,7 @@
 				{
 					value: tool.errors,
 					text: tool.errors
-						? `${tool.errors} · ${percent_text(tool.errors / tool.calls)}`
+						? `${tool.errors} (${percent_text(tool.errors / tool.calls)})`
 						: '0',
 					danger: tool.errors > 0,
 				},
@@ -132,7 +132,7 @@
 	<StatTiles label="Tool totals" {stats} />
 	{#if nested.calls}
 		<p>
-			Nested codemode calls: {nested.calls} · {nested.errors} failed
+			Nested codemode calls: {nested.calls} ({nested.errors} failed)
 		</p>
 	{/if}
 	<div class="report-grid">
@@ -173,10 +173,10 @@
 												</span>{/if}
 											<time>{ago(f.ts, Date.now())}</time>
 											<small class="muted">
-												{project_label(f.workspace)} · session {f.session_id.slice(
+												{project_label(f.workspace)} › session {f.session_id.slice(
 													0,
 													8,
-												)} · turn {f.turn_id.slice(0, 8)} · call {f.call_id}
+												)} › turn {f.turn_id.slice(0, 8)} › call {f.call_id}
 											</small>
 											<pre><LogText
 													text={f.error_text ||
@@ -198,7 +198,7 @@
 			</Tooltips>
 		</section>
 		<section class="card">
-			<h2>Slowest direct tools · p95</h2>
+			<h2>Slowest direct tools (p95)</h2>
 			<ToolChart tools={slowest} field="p95_ms" />
 		</section>
 	</div>

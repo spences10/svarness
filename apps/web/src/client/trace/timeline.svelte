@@ -2,9 +2,9 @@
 	import type { TraceRun } from '@svarness/domain';
 	import {
 		clock_text,
-		compact,
 		money,
 		span_time_text,
+		tokens_text,
 		trace_rerun_text,
 		trace_rewound_text,
 		trace_undone_text,
@@ -35,7 +35,7 @@
 	const notes = (reverted: TraceRun['reverted'], again: boolean) =>
 		[reverted && reverted_text[reverted], again && trace_rerun_text]
 			.filter(Boolean)
-			.join(' · ');
+			.join('. ');
 </script>
 
 <section
@@ -44,10 +44,9 @@
 >
 	<h2>
 		Prompt {prompt.ordinal + 1}
+		<span class="muted">{clock_text(prompt.from)}</span>
 		<span class="muted">
-			{clock_text(prompt.from)} · {span_time_text(
-				prompt.to - prompt.from,
-			)}
+			{span_time_text(prompt.to - prompt.from)}
 		</span>
 	</h2>
 	{#each prompt.runs as run (run.turn_id)}
@@ -77,15 +76,18 @@
 					</span>
 				{/if}
 				{#if note}<span class="warning">{note}</span>{/if}
-				<span class="muted">
-					{run.requests} requests · {run.tools} direct tool calls
-					{#if run.nested_tools}
-						· {run.nested_tools} nested{/if}
+				<span class="trace-stats muted">
+					<span>{run.requests} requests</span>
+					<span>{run.tools} direct tool calls</span>
+					{#if run.nested_tools}<span>
+							{run.nested_tools} nested
+						</span>{/if}
 				</span>
-				<span class="muted">
-					{compact(run.input_tokens)} in · {compact(
-						run.output_tokens,
-					)} out{run.cost_usd ? ` · ${money(run.cost_usd)}` : ''}
+				<span class="trace-stats muted">
+					<span>
+						{tokens_text(run.input_tokens, run.output_tokens)}
+					</span>
+					{#if run.cost_usd}<span>{money(run.cost_usd)}</span>{/if}
 				</span>
 				<span class="trace-elapsed">
 					{span_time_text(run.ended_at - run.started_at)} elapsed
