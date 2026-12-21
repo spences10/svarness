@@ -19,6 +19,7 @@ Handler: `onKeyPress` in
 | Ctrl+G in `@`                | Show or hide a preview of the selected file                                      |
 | Tab in a picker              | Complete the highlighted entry without sending                                   |
 | Tab on an empty composer     | Take the suggested next prompt into the composer; never sends                    |
+| Ctrl+G in chat               | [Composer menu](#writing-a-message): preview, search, quote, save                |
 | Home / End in the composer   | Move to the start / end of the current line                                      |
 | Up / Down in the composer    | Recall your prompts (this session, then the workspace)                           |
 | Up (empty composer, queue)   | Take your newest queued item back to edit                                        |
@@ -79,3 +80,59 @@ foot, recent iTerm2); Alt+Enter does the same, for terminals without
 it.
 
 The agents panel's keys are in [agents](agents.md).
+
+## Writing a message
+
+[Ctrl+G](../apps/terminal/src/composer/tools.svelte.ts) opens the main
+composer menu. Type part of an action name to find it. In the file
+picker Ctrl+G previews the file instead.
+
+| Key                             | Action                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| Alt+P                           | Toggle a live Markdown preview with the destination, references and estimated tokens    |
+| Alt+M                           | Expand or shrink the editor without moving the caret                                    |
+| Ctrl+R                          | Search your previous prompts. Enter edits a copy; Esc leaves the draft alone.           |
+| Ctrl+S                          | Save a named text draft for this workspace                                              |
+| Alt+Q                           | Quote selected transcript text, or choose a message to quote                            |
+| Alt+E                           | Edit the draft in an [external editor](../packages/app/src/composer/external-editor.ts) |
+| Shift+Home / Shift+End          | Select to the start / end of this line                                                  |
+| Ctrl+Left / Ctrl+Right          | Move by word                                                                            |
+| Ctrl+] / Ctrl+Alt+]             | Type a character to jump forward / backward on this line. Esc cancels.                  |
+| Ctrl+Backspace / Ctrl+Delete    | Delete the preceding / following word                                                   |
+| Ctrl+U / Ctrl+K / Ctrl+W        | Cut to line start / line end / previous word                                            |
+| Ctrl+Y / Alt+Y                  | Paste the last cut / cycle through earlier cuts                                         |
+| Ctrl+Z with text / Ctrl+Shift+Z | Undo an edit / redo it                                                                  |
+| Ctrl+- / Ctrl+.                 | Undo / redo editing, including when the field is empty                                  |
+| Ctrl+B / Alt+I / Alt+C          | Wrap the selection in strong, emphasis or inline code markup                            |
+| Tab / Shift+Tab                 | Indent / outdent selected lines, list items and code                                    |
+
+[Shift+Enter](../apps/terminal/src/primitives/composer-edit.ts)
+continues a list or task, and leaves a list on an empty item. After an
+opening code fence it inserts the closing fence and puts the caret
+between them. Ctrl+J also adds a line in terminals that distinguish it
+from Enter. Plain Enter still sends. Up and Down move through wrapped
+rows before browsing history. Returning to the draft restores the
+caret and selected recipient.
+
+[Preview](../apps/terminal/src/composer/panes.svelte) sits beside the
+editor when there is room, otherwise above it. Alt+P and Alt+M also
+work in room composers. The main
+[transcript](../packages/ui/src/user-text.svelte) renders your
+Markdown without turning example directives into live components. Use
+Ctrl+G → Copy message as Markdown for the original source.
+
+- Stash draft puts the current draft aside for a quick question.
+  Restore or swap it from Ctrl+G in the same conversation. A stash is
+  in memory, including attachments and the recipient.
+- Save draft and Save as snippet write only the text to the
+  [workspace library](../packages/history/src/draft-library.ts) in the
+  local database. Open saved draft restores the caret. Insert snippet
+  adds text at the caret. Select recipients again and reattach images.
+  Delete saved draft or snippet removes a saved entry.
+- A [large text paste](../packages/app/src/composer/pastes.ts) in chat
+  (over ten lines or 1,000 characters) can appear as a marker. Preview
+  and send use the full text. Choose Expand pasted text to edit it.
+- The external editor uses `VISUAL`, then `EDITOR`, then `vi` or
+  Windows Notepad. For a graphical editor, set its wait flag, for
+  example `EDITOR="code --wait"`. Save and exit to return without
+  sending.

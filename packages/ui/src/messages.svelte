@@ -53,7 +53,7 @@
 </script>
 
 {#snippet body(text: string)}
-	<UserText {text} {theme} {open} {max_lines} />
+	<UserText {text} {theme} {open} {max_lines} width={width - 3} />
 {/snippet}
 
 {#each messages as message (message)}

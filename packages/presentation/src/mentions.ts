@@ -1,12 +1,34 @@
+import { composer_lines } from './composer-lines.ts';
 import type { MentionTarget } from './mention-search.ts';
 
 function* tokens(text: string) {
-	for (const match of text.matchAll(
-		/(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"]*)/gu,
-	)) {
-		const end = match.index + match[0].length;
-		const start = end - match[1].length - 1;
-		yield { start, end, raw: match[1] };
+	if (!text.includes('@')) return;
+
+	for (const line of composer_lines(text)) {
+		if (line.kind !== 'text') continue;
+		const pattern = /(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"]*)/gu;
+		let match;
+
+		while ((match = pattern.exec(line.text))) {
+			const end = pattern.lastIndex;
+			const start = end - match[1].length - 1;
+
+			const code = line.inline.find(
+				(span) => start >= span.start && start < span.end,
+			);
+
+			if (code) {
+				// A quoted example can otherwise consume the rest of the line.
+				pattern.lastIndex = code.end;
+				continue;
+			}
+
+			yield {
+				start: line.start + start,
+				end: line.start + end,
+				raw: match[1],
+			};
+		}
 	}
 }
 
@@ -63,15 +85,25 @@ export const mention_token = (name: string) =>
 export type DirectAddress = {
 	start: number;
 	token: string;
-	target: Exclude<MentionTarget, { command: string }>;
+	target: MentionTarget;
 };
+
+export function addressed_command(
+	target: Extract<MentionTarget, { command: string }>,
+	body: string,
+) {
+	return target.command + ' @' + target.name + ' ' + body;
+}
 
 export function address_draft(
 	draft: string,
 	mention: Mention,
 	target: MentionTarget,
 ) {
-	if ('send' in target) {
+	if (
+		'send' in target ||
+		(!mention.scoped && draft.slice(0, mention.start).trim())
+	) {
 		const next = insert_mention(draft, mention, target.name, false);
 
 		const address: DirectAddress = {
@@ -83,15 +115,11 @@ export function address_draft(
 		return { ...next, address };
 	}
 
-	const head = mention.scoped
-		? ''
-		: draft.slice(0, mention.start).trimStart();
-
-	const prefix = target.command + ' @' + target.name + ' ';
+	const prefix = addressed_command(target, '');
 
 	return {
-		text: prefix + head + draft.slice(mention.end).trimStart(),
-		caret: prefix.length + head.length,
+		text: prefix + draft.slice(mention.end).trimStart(),
+		caret: prefix.length,
 		address: undefined,
 	};
 }

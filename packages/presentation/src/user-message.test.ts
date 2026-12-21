@@ -1,117 +1,76 @@
+import { MarkdownNode, plain_text } from '@svarness/markdown';
 import { expect, test } from 'vite-plus/test';
-import { cap_message, split_message } from './user-message.ts';
+import { cap_message, user_markdown } from './user-message.ts';
 
-const text_of = (blocks: ReturnType<typeof split_message>) =>
-	blocks
-		.map((b) =>
-			b.kind === 'fence'
-				? b.code
-				: b.pieces.map((p) => p.text).join(''),
-		)
-		.join('\n');
+function nodes(root: MarkdownNode): MarkdownNode[] {
+	return [
+		root,
+		...root.children.flatMap((child) =>
+			child instanceof MarkdownNode ? nodes(child) : [],
+		),
+	];
+}
 
-const verbatim = [
+test.each([
+	'::widget(id=1)',
 	'\t::widget(id=1)',
 	'    ::command(id=1)',
-	'a\n\n\t::widget(id=1)',
-	'\t:::callout(kind=warning)\n\tDANGER\n\t:::',
-	'~~~\n::widget(id=1)\n~~~',
-	'::change(index=0)\n\n:::details(summary=a)\nbody\n:::',
-	'std::vec[0]',
-	'x:y[1]',
-	'a :b[c] d',
-	' import x from "y"',
+	'    :::callout(kind=warning)\n    body\n    :::',
+	'::change(index=0)',
+	'::view(index=0)',
+	':::details(summary="one two")\n*body*\n::widget(id=1)\n:::',
+	':::callout(kind=warning)\nunclosed',
+	'a :file[link](path="a b.ts") and :key[Ctrl+K]',
+	'std::vec[0] and x:y[1] and a :b[c] d',
+	'import x from "y"',
 	'import {\n  a,\n  b,\n} from "y"',
 	'[1]: http://a.com',
 	'[^note]: text',
-	'# comment',
-	'__init__ and "_x_" and *files*',
-	'C:\\*\\_x and \\\\server\\share',
-	'Traceback:\n    File "a.py", line 1\n        raise X',
-	'a:\n  b:\n    - c',
-	'[x](javascript:alert(1)) ![i](http://a/b.png)',
-	'one\n\n\n\ntwo',
-	'{#if a}\nhi\n{/if} {@html x} <b>x</b> <!-- c --> <Foo bar={1} />',
-	'---\na: b\n---\nhello',
-	'> ```\n> ::widget(id=1)\n> ```',
-	'  \t trailing spaces   ',
-	'a `unclosed span and ``` three',
-	'    ```\n    ::widget(id=1)\n    ```',
-];
+	'{#if a}hi{/if} <b>x</b> <!-- c --> <Foo bar={1} />',
+	'---\na: b\n---',
+])('user source stays visible without components: %j', (source) => {
+	const root = user_markdown(source);
 
-test.each(verbatim)('%j is one plain text, as typed', (input) => {
-	const blocks = split_message(input);
-
-	expect(blocks.map((b) => b.kind)).toEqual(['text']);
-	expect(text_of(blocks)).toBe(input);
+	expect(plain_text(root)).toBe(source);
+	expect(
+		nodes(root).some((n) => n.kind.startsWith('directive_')),
+	).toBe(false);
 });
 
-test('an import line with a code span, and a fence opened inside a list, lose nothing but backticks', () => {
-	expect(text_of(split_message('import `x` from "y"'))).toBe(
-		'import x from "y"',
+test('nested components are literal in quotes, lists and tables', () => {
+	const root = user_markdown(
+		'> ::usage(scope=session)\n\n- ::widget(id=1)\n\n| A |\n|---|\n| :key[Ctrl+K] |',
 	);
-	expect(
-		split_message('- ```\n  ::widget(id=1)\n  ```').map(
-			(b) => b.kind,
-		),
-	).toEqual(['text', 'fence']);
-	expect(text_of(split_message('- ```\n  ::widget(id=1)\n'))).toBe(
-		'- ```\n  ::widget(id=1)\n',
-	);
-});
 
-test('a closed fence with a language is a code block; the text around it stays', () => {
 	expect(
-		split_message('before\n```ts\nlet a = 1;\n```\nafter'),
+		nodes(root)
+			.filter((n) => n.kind.startsWith('literal'))
+			.map(plain_text),
 	).toEqual([
-		{ kind: 'text', pieces: [{ text: 'before', code: false }] },
-		{ kind: 'fence', code: 'let a = 1;', info: 'ts' },
-		{ kind: 'text', pieces: [{ text: 'after', code: false }] },
+		'::usage(scope=session)',
+		'::widget(id=1)',
+		':key[Ctrl+K]',
 	]);
 });
 
-test('an unclosed fence runs to the end and is still code', () => {
-	expect(split_message('```\n::widget(id=1)\n{a}')).toEqual([
-		{ kind: 'fence', code: '::widget(id=1)\n{a}', info: '' },
-	]);
-});
-
-test('a longer fence holds shorter ones, and a tilde fence is text', () => {
-	expect(split_message('````md\n```\nx\n```\n````')).toEqual([
-		{ kind: 'fence', code: '```\nx\n```', info: 'md' },
-	]);
-	expect(split_message(' ```\nx\n  ```')).toEqual([
-		{ kind: 'fence', code: 'x', info: '' },
-	]);
-});
-
-test('inline spans are code, matched by run length on one line', () => {
-	expect(split_message('use `a b` and ``x ` y`` now')).toEqual([
-		{
-			kind: 'text',
-			pieces: [
-				{ text: 'use ', code: false },
-				{ text: 'a b', code: true },
-				{ text: ' and ', code: false },
-				{ text: 'x ` y', code: true },
-				{ text: ' now', code: false },
-			],
-		},
-	]);
-	expect(text_of(split_message('a `b\nc` d'))).toBe('a `b\nc` d');
-});
-
-test('CRLF input is shown with plain line breaks', () => {
-	expect(text_of(split_message('a\r\nb\r\n```\r\nx\r\n```'))).toBe(
-		'a\nb\nx',
+test('code keeps delimiters inside longer runs, and an unclosed fence runs to the end', () => {
+	const root = user_markdown(
+		'use ``x ` y``\n````md\n```\nx\n```\n````\n```\n::widget(id=1)',
 	);
+
+	expect(
+		nodes(root)
+			.filter((n) => n.kind.startsWith('code_'))
+			.map(plain_text),
+	).toEqual(['x ` y', '```\nx\n```', '::widget(id=1)']);
 });
 
-test('a lone carriage return is shown as a mark, never passed on or turned into a line break', () => {
-	const blocks = split_message('a\rb\r\nc\r\r');
-
-	expect(text_of(blocks)).toBe('a␍b\nc␍␍');
-	expect(JSON.stringify(blocks)).not.toContain('\\r');
+test('CRLF breaks lines and a lone carriage return is a visible mark', () => {
+	expect(cap_message('a\rb\r\nc\r\r', Infinity)).toEqual({
+		head: 'a␍b\nc␍␍',
+		rest: '',
+		hidden: 0,
+	});
 });
 
 test('a 10,000 line paste splits and caps quickly', () => {
@@ -123,45 +82,48 @@ test('a 10,000 line paste splits and caps quickly', () => {
 	lines.splice(5000, 0, '```ts', 'let a = 1;', '```');
 
 	const start = performance.now();
-	const blocks = split_message(lines.join('\n'));
-	const { hidden } = cap_message(blocks, 12);
+	const { head, hidden } = cap_message(lines.join('\n'), 12);
 
 	expect(performance.now() - start).toBeLessThan(500);
 	expect(hidden).toBe(10_001 - 12);
+	expect(head).toBe(lines.slice(0, 12).join('\n'));
 });
 
-test('a message within the cap is not cut', () => {
-	const blocks = split_message('a\nb\nc');
+test('a message within the cap is not cut, excluding the fence delimiters', () => {
+	const text = 'a\n```ts\nb\n```\nc';
 
-	expect(cap_message(blocks, 3)).toEqual({
-		head: blocks,
-		rest: [],
+	expect(cap_message(text, 3)).toEqual({
+		head: text,
+		rest: '',
 		hidden: 0,
 	});
 });
 
-test('a long text is cut after the cap and the hidden lines are counted', () => {
-	const blocks = split_message('1\n2 `x`\n3\n4\n5');
-	const { head, rest, hidden } = cap_message(blocks, 2);
-
-	expect(hidden).toBe(3);
-	expect(text_of(head)).toBe('1\n2 x');
-	expect(text_of(rest)).toBe('3\n4\n5');
+test('a fold keeps the Markdown source of both halves', () => {
+	expect(cap_message('1\n2 `x`\n3\n4\n5', 2)).toEqual({
+		head: '1\n2 `x`',
+		rest: '3\n4\n5',
+		hidden: 3,
+	});
 });
 
 test('a fence cut by the cap stays a fence on both sides', () => {
 	const { head, rest, hidden } = cap_message(
-		split_message('a\n```js\n1\n2\n3\n```\nz'),
+		'a\n```js\n1\n2\n3\n```\nz',
 		3,
 	);
 
 	expect(hidden).toBe(2);
-	expect(head).toEqual([
-		{ kind: 'text', pieces: [{ text: 'a', code: false }] },
-		{ kind: 'fence', code: '1\n2', info: 'js' },
-	]);
-	expect(rest).toEqual([
-		{ kind: 'fence', code: '3', info: 'js' },
-		{ kind: 'text', pieces: [{ text: 'z', code: false }] },
-	]);
+
+	for (const [source, code] of [
+		[head, '1\n2'],
+		[rest, '3'],
+	]) {
+		const fence = nodes(user_markdown(source)).find(
+			(n) => n.kind === 'code_fence',
+		);
+
+		expect(fence?.attrs.info).toBe('js');
+		expect(fence && plain_text(fence)).toBe(code);
+	}
 });

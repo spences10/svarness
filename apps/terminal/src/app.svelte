@@ -21,6 +21,7 @@
 	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {
 		ScrollBoxRenderable,
+		stripAnsiSequences,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { onDestroy, onMount, untrack } from 'svelte';
@@ -31,6 +32,8 @@
 	import ComposerBox from './composer/box.svelte';
 	import CommandPicker from './composer/command-picker.svelte';
 	import ComposerExtras from './composer/extras.svelte';
+	import ComposerPanes from './composer/panes.svelte';
+	import { composer_tools } from './composer/tools.svelte.ts';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
 	import { use_composer } from './extensions/composer.ts';
@@ -71,6 +74,7 @@
 	let theme = $derived(settings.active_theme);
 	let framed = $derived(panel_theme(theme));
 	let input: TextareaRenderable;
+	const get_input = () => input;
 	const renderer = getRenderer();
 	const scroll = new ScrollWatch();
 
@@ -79,7 +83,7 @@
 		services: get_services,
 		settings: () => settings,
 		models: () => models,
-		input: () => input,
+		input: get_input,
 		composer: () => composer,
 		field: () => field,
 		scroll,
@@ -176,18 +180,19 @@
 
 	let folds_open = $state<boolean>();
 
+	const prompt_list = () =>
+		session_prompts(
+			shown.display_messages,
+			nav.viewed ? undefined : earlier_prompts,
+		);
+
 	const composer = new Composer({
 		...field.editor,
 		chat: get_chat,
 		nav,
 		user_sent: () => extensions.user.found.user_sent(),
 		feedback,
-		prompts: new PromptHistory(() =>
-			session_prompts(
-				shown.display_messages,
-				nav.viewed ? undefined : earlier_prompts,
-			),
-		),
+		prompts: new PromptHistory(prompt_list),
 		cwd: () => cwd,
 		panel: blocked,
 		complete_args: (text) =>
@@ -200,6 +205,34 @@
 		run,
 		scroll_bottom: () => scroll.bottom(),
 	});
+
+	const tools = composer_tools({
+		composer,
+		feedback,
+		input: get_input,
+		services: get_services,
+		shown: () => shown,
+		prompts: prompt_list,
+		open: queued.open,
+		copy: clipboard.copy_text,
+	});
+
+	const preview = $derived(
+		tools.preview && !composer.completions.visible,
+	);
+
+	const expanded = $derived(
+		!composer.completions.visible && tools.expanded,
+	);
+
+	const destination = $derived(
+		composer.address?.target.name ??
+			nav.viewed?.child.name ??
+			composer.shell?.title ??
+			(composer.draft.trimStart().startsWith('/')
+				? 'Command'
+				: services?.session_name?.() || 'Main chat'),
+	);
 
 	onMount(() => {
 		if (launch) void commands.start(launch, extensions);
@@ -234,6 +267,7 @@
 			picker: composer.completions.visible,
 			taken: (k) =>
 				field.key(k) ||
+				tools.key(k) ||
 				(!composer.completions.visible && nav.key(k, composer.draft)),
 			tab: () => tab_key(shown, input),
 			ctrl_enter: ctrl_enter_key(key),
@@ -372,7 +406,9 @@
 			{/if}
 			<ComposerExtras
 				{theme}
-				draft={composer.completions.visible ? '' : composer.body}
+				draft={composer.completions.visible
+					? ''
+					: composer.expanded_body}
 				address={composer.address?.target}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
@@ -383,23 +419,39 @@
 					input?.focus();
 				}}
 			/>
-			<ComposerBox
-				{services}
-				{settings}
-				{status}
-				mention_title={nav.viewed
-					? undefined
-					: extensions.user.found.mention_title}
-				view={nav.viewed}
-				focused={!blocked()}
-				active={ready}
-				shell={composer.shell}
-				placeholder={composer.hint(idle, shown.suggestion)}
-				onchange={() => composer.sync()}
-				onready={(el) => (input = el)}
-				onsubmit={() => composer.submit()}
-				onpaste={(e) => composer.paste(e)}
-			/>
+			<ComposerPanes
+				{theme}
+				{preview}
+				{expanded}
+				{destination}
+				text={composer.expanded_body}
+				images={composer.chips.length}
+			>
+				{#snippet children(tall)}
+					<ComposerBox
+						expanded={tall}
+						{services}
+						{settings}
+						{status}
+						mention_title={nav.viewed
+							? undefined
+							: extensions.user.found.mention_title}
+						view={nav.viewed}
+						focused={!blocked()}
+						active={ready}
+						shell={composer.shell}
+						placeholder={composer.hint(idle, shown.suggestion)}
+						onchange={() => composer.sync()}
+						onready={(el) => (input = el)}
+						onsubmit={() => composer.submit()}
+						onpaste={(e) =>
+							composer.paste(
+								e,
+								stripAnsiSequences(new TextDecoder().decode(e.bytes)),
+							)}
+					/>
+				{/snippet}
+			</ComposerPanes>
 		</box>
 		<Footer
 			{theme}
@@ -408,7 +460,13 @@
 				: undefined}
 			messages={shown.messages}
 			notice={quit.hint || clipboard.notice}
-			hint={nav.viewed?.hint ?? composer.keys(idle, has_pins)}
+			hint={preview
+				? 'Alt+P close preview · Enter send · Shift+Enter newline'
+				: expanded
+					? 'Alt+M shrink · Alt+P preview · ^G compose'
+					: composer.has_pastes
+						? '^G expand pasted text · Alt+P preview'
+						: (nav.viewed?.hint ?? composer.keys(idle, has_pins))}
 		/>
 	</box>
 	{#if panel}

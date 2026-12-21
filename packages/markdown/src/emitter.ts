@@ -1,8 +1,10 @@
 import { WireEmitter, type NodeKind } from '@mdsvex/parse';
+import { kind_to_string } from '@mdsvex/parse/utils';
 
 const mustache = 4;
 
 export class MarkdownEmitter extends WireEmitter {
+	literal?: ReadonlySet<string>;
 	#source = '';
 	#starts = new Map<number, number>();
 	#ends = new Map<number, number>();
@@ -20,7 +22,22 @@ export class MarkdownEmitter extends WireEmitter {
 		extra: number,
 		pending: boolean,
 	) {
-		if (kind === mustache) this.#starts.set(id, start);
+		if (
+			kind === mustache ||
+			this.literal?.has(kind_to_string(kind))
+		) {
+			// Block offsets omit leading indentation; keep it for top-level source.
+			const line =
+				this.literal && parent === 0
+					? this.#source.lastIndexOf('\n', start - 1) + 1
+					: start;
+
+			this.#starts.set(
+				id,
+				this.#source.slice(line, start).trim() ? start : line,
+			);
+		}
+
 		super.open(id, kind, start, parent, extra, pending);
 	}
 
@@ -44,7 +61,13 @@ export class MarkdownEmitter extends WireEmitter {
 					this.#ends.get(id),
 				);
 
-				out.push(['T', id, text]);
+				// A literal container replaces its parsed children, including nested directives.
+				if (this.literal) out.push(['X', id]);
+				out.push([
+					'T',
+					id,
+					this.literal ? text.replace(/\n$/, '') : text,
+				]);
 				this.#starts.delete(id);
 				this.#ends.delete(id);
 			}

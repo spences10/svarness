@@ -55,17 +55,20 @@ someone shares room history without sending a notification.
   ask teammates for input or assign work. This can start model turns.
   To share a quiet update, use `/room post` in chat. Shift+Enter adds a line.
 - Start with `@name` to notify that member instead, or `@all` for the
-  other members. Use ↑/↓ and Tab, Enter or a click to complete a name.
-  Search by the short display name or full alias. If you pick a name
-  after typing a message, completion puts the address first.
+  other members. You can also type `@` after your message, search by
+  short name or full alias, and pick with ↑/↓ and Tab, Enter or a click.
+  The [composer](src/workspace.ts) keeps the alias where you picked it
+  and shows who will be notified in the title. Editing or deleting the
+  alias clears the selection. Inline names you type or paste without
+  picking a member are just text.
 - Type `@` and a path to pick a workspace file. For example,
   `@api review @src/index.ts` notifies api and shares the path, not
   the file contents. Matching members take priority until you have
   a recipient. Keep typing a path to narrow the search to files.
-- Up and Down recall your own messages for the current destination
-  while the workspace is open. Rooms, member filters, replies and
-  private messages keep separate drafts and histories. The composer
-  also accepts extension shortcuts such as Talk dictation.
+- Up and Down recall your messages and selected recipients for the
+  current destination while the workspace is open. Rooms, member
+  filters, replies and private messages keep separate drafts and
+  histories. The composer also accepts shortcuts such as Talk dictation.
 - Click a [sidebar heading](src/workspace-layout.ts) or focus it and
   press Enter or Space to expand or collapse it. F2 → Reduce motion
   makes the sidebar, _Details_ and _Thread_ open and close instantly.

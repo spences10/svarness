@@ -423,6 +423,7 @@ export function bind_session_services(
 	}
 
 	const services: AppServices = {
+		library: history.library(workspace),
 		list_sessions(query) {
 			flush();
 

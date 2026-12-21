@@ -14,6 +14,12 @@ import {
 	directory,
 	invitation_choices,
 } from './participants.ts';
+import {
+	member_query,
+	post_body,
+	RoomDrafts,
+	type Draft,
+} from './room/draft.ts';
 import { channel_snapshot, type RoomWatch } from './room/feed.ts';
 import { room_names } from './room/layout.ts';
 import {
@@ -32,23 +38,6 @@ import { workspace_layout } from './workspace-layout.ts';
 
 const leading_address = /^\s*@(\S*)/;
 
-function member_query(text: string, caret: number) {
-	// Consume quoted paths as one reference, including spaces and @ signs.
-	for (const match of text.matchAll(
-		/(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"]*)/gu,
-	)) {
-		const end = match.index + match[0].length;
-		const at = end - match[1].length - 1;
-		if (caret <= at) return;
-		if (caret <= end && !match[1].startsWith('"'))
-			return {
-				at,
-				end,
-				prefix: text.slice(at + 1, caret).toLowerCase(),
-			};
-	}
-}
-
 type Page =
 	| { kind: 'channel'; member?: string }
 	| { kind: 'direct'; peer: RoomParticipant }
@@ -63,7 +52,7 @@ export type Channel = ReturnType<typeof channel_snapshot>;
 export class Workspace {
 	readonly self: string;
 	readonly host: RoomHost;
-	readonly drafts = new Map<string, string>();
+	readonly composers = new Map<string, RoomDrafts>();
 	readonly sending = new Set<string>();
 	rooms: RoomRecord[] = [];
 	room?: RoomRecord;
@@ -76,7 +65,6 @@ export class Workspace {
 	navigation = false;
 	readonly collapsed = new Set(['direct']);
 	unread: Unread = new Map();
-	readonly history = new Map<string, string[]>();
 	names = new Map<string, string>();
 	show_identity = false;
 	show_thread = false;
@@ -120,6 +108,13 @@ export class Workspace {
 		return `room:${this.room?.id}:${this.member?.id ?? ''}`;
 	}
 
+	get drafts() {
+		return this.composers.getOrInsertComputed(
+			this.draft_id,
+			() => new RoomDrafts(),
+		);
+	}
+
 	get input_id() {
 		return 'compose:' + this.draft_id;
 	}
@@ -144,21 +139,16 @@ export class Workspace {
 		if (!room || page.kind !== 'channel' || member || thread) return;
 		const mention = member_query(text, caret);
 		if (!mention) return;
-		const { at, end, prefix } = mention;
-		const head = text.slice(0, at);
-		const inline = !!head.trim();
-		// Like chat, move a selected address to the front, never over another recipient.
-		if (inline && this.address(head).alias) return;
-		const start = inline ? 0 : at;
-		const body =
-			text[end] === ' ' && head.endsWith(' ')
-				? head.slice(0, -1)
-				: head;
-		const suffix = inline
-			? ' ' + body
-			: end === text.length
-				? ' '
-				: '';
+		const { start, prefix } = mention;
+		const drafts = this.drafts;
+		const { recipient } = drafts.current;
+		if (recipient && recipient.start !== start) return;
+		const head = text.slice(0, start);
+		if (this.address({ value: head }).alias) return;
+		// Step over an existing space so typing resumes before the suffix.
+		const space = text[mention.end] === ' ';
+		const end = mention.end + Number(space);
+		const suffix = space || mention.end === text.length ? ' ' : '';
 		const options: {
 			id: string;
 			label: string;
@@ -183,12 +173,18 @@ export class Workspace {
 		if (host.everyone.startsWith(prefix))
 			add(host.everyone, 'Everyone in #' + room.name);
 		if (options.length)
-			return { title: 'Room members', start, end, options };
-	}
-
-	edit(id: string, value: string) {
-		this.drafts.set(id, value);
-		this.notice = '';
+			return {
+				title: 'Room members',
+				start,
+				end,
+				options,
+				on_complete(id) {
+					drafts.edit(head + id + text.slice(end), {
+						start,
+						alias: id.slice(1).trimEnd(),
+					});
+				},
+			};
 	}
 
 	mark_read() {
@@ -284,6 +280,9 @@ export class Workspace {
 		this.thread = thread;
 		this.notice = '';
 
+		// A remounted editor starts history from the visible draft.
+		const drafts = this.composers.get(this.draft_id);
+		if (drafts) drafts.before_recall = undefined;
 		if (page.kind === 'direct')
 			this.messages = this.host.store.direct_history(
 				this.self,
@@ -374,8 +373,7 @@ export class Workspace {
 			throw new Error('Room changed. Check the destination.');
 	}
 
-	// Only a leading address in the main channel changes the destination.
-	address(value: string) {
+	address({ value, recipient }: Draft) {
 		const post = this.entry?.post;
 
 		if (post) {
@@ -396,26 +394,31 @@ export class Workspace {
 			this.member.id !== room_sender(this.room, this.self)
 		)
 			return { alias: this.member.alias, body: value.trim() };
-		const match = leading_address.exec(value);
-
-		if (!match) return { body: value.trim() };
-		const alias = match[1];
-		const missing =
+		const missing = (alias: string) =>
 			alias !== this.host.everyone &&
 			!this.room?.members.some((m) => m.alias === alias);
-		// A file at the start of a post isn't a recipient. Keep unknown
-		// addresses visible as errors rather than losing a notification.
-		if (
-			missing &&
-			alias &&
-			(alias.startsWith('"') ||
-				existsSync(resolve(this.host.self().workspace, alias)))
-		)
-			return { body: value.trim() };
+		const match = leading_address.exec(value);
+		if (match) {
+			const alias = match[1];
+			const unknown = missing(alias);
+			// Leading files are message text. A typed address takes precedence.
+			const file =
+				unknown &&
+				alias &&
+				(alias.startsWith('"') ||
+					existsSync(resolve(this.host.self().workspace, alias)));
+			if (!file)
+				return {
+					alias,
+					body: value.slice(match[0].length).trim(),
+					missing: unknown,
+				};
+		}
+		if (!recipient) return { body: value.trim() };
 		return {
-			alias,
-			body: value.slice(match[0].length).trim(),
-			missing,
+			alias: recipient.alias,
+			body: post_body(value, recipient),
+			missing: missing(recipient.alias),
 		};
 	}
 
@@ -432,6 +435,10 @@ export class Workspace {
 			return;
 
 		if (host.self().id !== this.self) return view.close();
+		const drafts = this.drafts;
+		drafts.edit(value);
+		drafts.before_recall = undefined;
+		const draft = drafts.current;
 		this.sending.add(id);
 		this.notice = '';
 
@@ -452,7 +459,7 @@ export class Workspace {
 				}
 			} else if (room && page.kind === 'channel') {
 				this.check_room(room);
-				const { alias, body, missing } = this.address(text);
+				const { alias, body, missing } = this.address(draft);
 
 				if (missing || !body)
 					throw new Error(
@@ -468,10 +475,8 @@ export class Workspace {
 				);
 			} else return;
 
-			const history = this.history.get(id) ?? [];
-			history.push(value);
-			this.history.set(id, history);
-			if (this.drafts.get(id) === value) this.drafts.delete(id);
+			drafts.history.push(draft);
+			if (drafts.current === draft) drafts.edit('');
 			this.read();
 
 			if (id === this.draft_id) this.notice = notice;

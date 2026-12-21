@@ -2,6 +2,7 @@ import { apply_schema, type Database } from '@svarness/sqlite';
 import { open_agents } from './agents.ts';
 import { open_branches } from './branches.ts';
 import { handoff_channels } from './channel-handoff.ts';
+import { draft_library } from './draft-library.ts';
 import { open_mailbox } from './mailbox.ts';
 import { history_schema, migrations } from './migrations.ts';
 import { open_model_selection } from './model-selection.ts';
@@ -21,6 +22,8 @@ export function legacy_data(
 		return handoff_channels(db, destination);
 	throw new Error('Unknown legacy data: ' + key);
 }
+
+export type { SavedDraft } from './draft-library.ts';
 
 export type { SavedModel } from './model-selection.ts';
 
@@ -50,6 +53,7 @@ export function open_history(db: Database) {
 
 	return {
 		save,
+		library: (workspace: string) => draft_library(db, workspace),
 		selection: open_model_selection(db),
 		mailbox: open_mailbox(db),
 		save_agent: agents.save,

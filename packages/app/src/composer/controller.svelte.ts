@@ -2,6 +2,7 @@ import { shell_prefix, type Conversation } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
 import {
 	address_draft,
+	addressed_command,
 	insert_mention,
 	message_body,
 	update_address,
@@ -23,19 +24,28 @@ import {
 	type CompletionSources,
 } from './completions.svelte.ts';
 import { composer_hint, set_draft, shell_modes } from './index.ts';
-import type { PromptHistory } from './prompt-history.ts';
+import {
+	expand_pastes,
+	mark_paste,
+	move_pastes,
+	paste_marker,
+	type PasteInput,
+} from './pastes.ts';
+import type {
+	HistoryInput,
+	PromptHistory,
+} from './prompt-history.ts';
 import { RecipientDrafts } from './recipient-drafts.svelte.ts';
 
-export type ComposerInput = {
-	plainText: string;
-	readonly isDestroyed: boolean;
-	cursorOffset: number;
-	editBuffer: { stringIndexToCellOffset(index: number): number };
-	replaceText(text: string): void;
-	setText(text: string): void;
-	clear(): void;
-	focus(): void;
-};
+export type ComposerInput = HistoryInput &
+	PasteInput & {
+		readonly isDestroyed: boolean;
+		cursorOffset: number;
+		replaceText(text: string): void;
+		setText(text: string): void;
+		clear(): void;
+		focus(): void;
+	};
 
 export type ComposerEditor = {
 	input: () => ComposerInput;
@@ -70,6 +80,16 @@ export class Composer {
 	}
 	readonly completions: Completions;
 	readonly chips = $derived(this.attached.chips(this.draft));
+	readonly #pastes = $derived.by(() =>
+		this.draft ? this.#recipients.current.pastes : [],
+	);
+	readonly has_pastes = $derived(this.#pastes.length > 0);
+	readonly expanded_draft = $derived(
+		expand_pastes(this.draft, this.#pastes),
+	);
+	readonly expanded_caret = $derived(
+		expand_pastes(this.draft, this.#pastes, this.caret).length,
+	);
 	readonly #deps: ComposerDeps;
 
 	constructor(deps: ComposerDeps) {
@@ -126,6 +146,67 @@ export class Composer {
 		});
 	}
 
+	#reset_history() {
+		this.#deps.prompts.reset();
+		this.#recipients.reset_history();
+	}
+
+	get stashed() {
+		return this.#recipients.stashed;
+	}
+
+	stash() {
+		if (!this.#recipients.stash()) return false;
+		this.#reset_history();
+		this.sync();
+
+		return true;
+	}
+
+	restore_stash() {
+		if (!this.#recipients.restore_stash()) return false;
+		this.#reset_history();
+		this.sync();
+
+		return true;
+	}
+
+	replace_draft(text: string, caret = text.length) {
+		this.#reset_history();
+		this.#recipients.current.address = undefined;
+		this.attached.restore([]);
+		this.back.take();
+		const input = this.#input;
+		input.setText(text);
+		input.cursorOffset =
+			input.editBuffer.stringIndexToCellOffset(caret);
+		this.sync();
+	}
+
+	edit_draft(text: string, caret = text.length) {
+		const address = this.#expanded_address;
+		const previous = this.expanded_draft;
+		this.#reset_history();
+		set_draft(this.#input, text, caret);
+		this.sync();
+		this.#recipients.current.address =
+			address && update_address(address, previous, text);
+	}
+
+	expand_pastes() {
+		if (!this.has_pastes) return false;
+		this.edit_draft(this.expanded_draft, this.expanded_caret);
+
+		return true;
+	}
+
+	#edit(text: string, caret = text.length) {
+		const pastes = move_pastes(this.draft, text, this.#pastes);
+		set_draft(this.#input, text, caret);
+
+		for (const paste of pastes) mark_paste(this.#input, paste);
+	}
+
 	switch_recipient() {
 		if (!this.#recipients.switch_to(this.#deps.nav.conversation))
 			return false;
@@ -143,6 +224,13 @@ export class Composer {
 		this.draft = input.plainText;
 		this.caret = this.#deps.caret_index();
 		const recipient = this.#recipients.current;
+
+		if (this.draft !== previous) {
+			this.#deps.prompts.edited(this.draft);
+
+			if (!this.#deps.prompts.browsing)
+				this.#recipients.reset_history();
+		}
 
 		if (recipient.address && this.draft !== previous)
 			recipient.address = update_address(
@@ -170,13 +258,13 @@ export class Composer {
 
 		const next = this.#deps.prompts.recall(
 			direction,
-			text,
-			this.caret,
+			input,
+			this.#deps.caret_index(),
 		);
 
-		if (next === undefined) return false;
-		this.#recipients.current.address = undefined;
-		set_draft(input, next);
+		if (!next) return false;
+		this.#recipients.recall(next.text, next.index === undefined);
+		this.sync();
 
 		return true;
 	}
@@ -207,10 +295,7 @@ export class Composer {
 		const args = this.completions.args;
 
 		if (args)
-			set_draft(
-				input,
-				apply_completion(this.draft, args.query, option),
-			);
+			this.#edit(apply_completion(this.draft, args.query, option));
 		else {
 			input.clear();
 			this.#deps.insert(option.label + ' ');
@@ -228,10 +313,24 @@ export class Composer {
 		return this.#recipients.current.address;
 	}
 
-	get body() {
-		return this.address
-			? message_body(this.draft, this.address)
-			: this.draft;
+	get #expanded_address() {
+		const address = this.address;
+
+		if (!address || !this.has_pastes) return address;
+
+		return {
+			...address,
+			start: expand_pastes(this.draft, this.#pastes, address.start)
+				.length,
+		};
+	}
+
+	get expanded_body() {
+		const address = this.#expanded_address;
+
+		return address
+			? message_body(this.expanded_draft, address)
+			: this.expanded_draft;
 	}
 
 	choose_target = (target: MentionTarget) => {
@@ -245,7 +344,7 @@ export class Composer {
 			target,
 		);
 
-		set_draft(this.#input, text, caret);
+		this.#edit(text, caret);
 
 		this.#recipients.current.address = address;
 		this.dismissed = text;
@@ -257,23 +356,45 @@ export class Composer {
 
 		if (!mention) return;
 		const next = insert_mention(this.draft, mention, path, browse);
-		set_draft(this.#input, next.text, next.caret);
+		this.#edit(next.text, next.caret);
 
 		if (!browse) this.dismissed = next.text;
 		this.#input.focus();
 	};
 
-	paste(event: { bytes: Uint8Array; preventDefault(): void }) {
+	paste(event: { preventDefault(): void }, pasted: string) {
 		if (this.#deps.panel()) return event.preventDefault();
-		const text = new TextDecoder().decode(event.bytes);
+
+		const text = pasted
+			.replace(/\r\n?/g, '\n')
+			.replace(/[^\P{Cc}\t\n]/gu, '');
+
 		const { feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 
 		if (shell_prefix(this.draft) || shell_prefix(text)) return;
 
-		if (!find_image_paths(text, cwd).length) return;
-		event.preventDefault();
 		const recipient = this.#recipients.current;
+
+		if (!find_image_paths(text, cwd).length) {
+			if (text.trimStart().startsWith('/')) return;
+			const marker = paste_marker(text, recipient.paste_id + 1);
+
+			if (!marker) return;
+			event.preventDefault();
+			recipient.paste_id++;
+			this.#deps.insert(marker);
+			const end = this.#deps.caret_index();
+			mark_paste(this.#input, {
+				start: end - marker.length,
+				end,
+				text,
+			});
+
+			return;
+		}
+
+		event.preventDefault();
 		void recipient.attached
 			.attach(text, cwd, this.draft)
 			.then((done) => {
@@ -291,27 +412,31 @@ export class Composer {
 		const removed = remove_chip_before(input.plainText, this.caret);
 
 		if (!removed) return false;
-		set_draft(input, removed.text, removed.caret);
+		this.#edit(removed.text, removed.caret);
 
 		return true;
 	}
 
-	async #send_direct(original: string) {
+	async #send_addressed(original: string) {
 		const recipient = this.#recipients.current;
 		const address = recipient.address;
 
 		if (!address) return;
 		const { target } = address;
 		const { feedback } = this.#deps;
-		const body = this.body.trim();
+		const body = this.expanded_body.trim();
 		feedback.clear();
 
 		if (!body)
 			return feedback.fail('Write a message for the recipient.');
 
 		if (this.chips.length)
-			return feedback.fail(
-				'Agent and session messages are text only.',
+			return feedback.fail('Addressed messages are text only.');
+
+		if ('command' in target)
+			return this.#deps.run(
+				addressed_command(target, body),
+				original,
 			);
 
 		await feedback.working('Sending message', async () => {
@@ -335,9 +460,9 @@ export class Composer {
 
 		if (this.switch_recipient()) return;
 
-		if (this.address) this.sync();
+		this.sync();
 		const original = input.plainText;
-		const text = original.trim();
+		const text = this.expanded_draft.trim();
 
 		if (!text) {
 			if (send_now && !nav.viewed) chat.send_now();
@@ -345,9 +470,9 @@ export class Composer {
 			return;
 		}
 
-		this.#deps.prompts.reset();
+		this.#reset_history();
 
-		if (this.address) return this.#send_direct(original);
+		if (this.address) return this.#send_addressed(original);
 
 		if (text.startsWith('/')) return this.#deps.run(text, original);
 

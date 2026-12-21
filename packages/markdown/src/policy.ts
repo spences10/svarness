@@ -59,6 +59,7 @@ export function inline_role(
 		case 'soft_break':
 			return 'soft_break';
 		case 'mustache':
+		case 'literal':
 			return 'literal';
 		default:
 			return 'other';

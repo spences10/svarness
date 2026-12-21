@@ -20,12 +20,14 @@
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { flushSync, onMount } from 'svelte';
 	import CommandPicker from '../composer/command-picker.svelte';
+	import ComposerPanes from '../composer/panes.svelte';
 	import { use_dimensions } from '../dimensions.ts';
 	import { use_editor } from '../extensions/composer.ts';
 	import {
 		editor_host,
 		view_editors,
 	} from '../extensions/view/editors.ts';
+	import { should_indent } from './composer-edit.ts';
 	import ComposerField from './composer-field.svelte';
 
 	let {
@@ -45,12 +47,18 @@
 	const host = editor_host();
 	const view = view_editors();
 	const dimensions = use_dimensions();
-	const history = new PromptHistory(() => field.history ?? []);
+
+	const history = new PromptHistory(() => field.history ?? [], {
+		deduplicate: false,
+	});
+
 	let input: TextareaRenderable;
 	let draft = $state('');
 	let caret = $state(0);
 	let dismissed = $state<string>();
 	let notice = $state('');
+	let preview = $state(false);
+	let expanded = $state(false);
 	const value = $derived(field.value ?? draft);
 	const open = $derived(active && value !== dismissed);
 
@@ -63,6 +71,7 @@
 	);
 
 	const mention = $derived(files && mention_at(value, caret));
+	const picker = $derived(!!matches?.options.length || !!mention);
 
 	const {
 		editor,
@@ -78,7 +87,12 @@
 	);
 
 	onMount(() => {
-		const entry = { draft: handle, key };
+		const entry = {
+			draft: handle,
+			key,
+			file_picker: () => !!mention,
+		};
+
 		const name = id;
 		view.fields.set(name, entry);
 
@@ -96,6 +110,7 @@
 		const text = node.plainText;
 
 		if (text === draft) return;
+		history.edited(text);
 		draft = text;
 		dismissed = undefined;
 		notice = '';
@@ -111,12 +126,12 @@
 
 	function complete({ id }: { id: string }) {
 		if (!matches) return;
-		const { start, end = caret } = matches;
-		set_draft(
-			input,
-			value.slice(0, start) + id + value.slice(end),
-			start + id.length,
-		);
+		const { start, end = caret, on_complete } = matches;
+		const next = value.slice(0, start) + id + value.slice(end);
+		void interact(() => {
+			on_complete?.(id);
+			set_draft(input, next, start + id.length);
+		});
 		dismiss();
 	}
 
@@ -136,15 +151,37 @@
 
 		if (event.kind === 'release') return false;
 
+		if (
+			event.meta &&
+			!event.shift &&
+			!event.ctrl &&
+			(event.name === 'p' || event.name === 'm')
+		) {
+			if (event.kind === 'press') {
+				if (event.name === 'p') preview = !preview;
+				else expanded = !expanded;
+			}
+
+			return true;
+		}
+
 		if (ctrl_enter_key(event)) {
 			submit();
 
 			return true;
 		}
 
+		if (
+			event.name === 'tab' &&
+			!event.ctrl &&
+			!event.meta &&
+			should_indent(input)
+		)
+			return 'picker' as const;
+
 		if (event.ctrl || event.meta || event.shift) return false;
 
-		if (matches?.options.length || mention) return 'picker' as const;
+		if (picker) return 'picker' as const;
 
 		if (
 			field.history &&
@@ -152,12 +189,15 @@
 		) {
 			const next = history.recall(
 				event.name,
-				input.plainText,
+				input,
 				editor.caret_index(),
 			);
 
 			if (next !== undefined) {
-				set_draft(input, next);
+				void interact(() => {
+					field.on_recall?.(next.index);
+					set_draft(input, next.text, next.caret);
+				});
 
 				return true;
 			}
@@ -213,19 +253,30 @@
 		onclose={dismiss}
 	/>
 {/if}
-<ComposerField
+<ComposerPanes
 	{theme}
-	{value}
-	focused={active}
-	label={() => notice || field.title || ''}
-	tint={field.tone && theme[field.tone]}
-	placeholder={field.placeholder ?? ''}
-	onready={(node) => {
-		input = node;
-		cursor();
-	}}
-	onchange={change}
-	oncursor={cursor}
-	enter_newline={field.submit_key === 'ctrl+enter'}
-	onsubmit={submit}
-/>
+	preview={preview && !picker}
+	expanded={expanded && !picker}
+	destination={field.title ?? 'Message'}
+	text={value}
+>
+	{#snippet children(tall)}
+		<ComposerField
+			expanded={tall}
+			{theme}
+			{value}
+			focused={active}
+			label={() => notice || field.title || ''}
+			tint={field.tone && theme[field.tone]}
+			placeholder={field.placeholder ?? ''}
+			onready={(node) => {
+				input = node;
+				cursor();
+			}}
+			onchange={change}
+			oncursor={cursor}
+			enter_newline={field.submit_key === 'ctrl+enter'}
+			onsubmit={submit}
+		/>
+	{/snippet}
+</ComposerPanes>

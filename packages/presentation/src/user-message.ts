@@ -1,3 +1,5 @@
+import { MarkdownDocument } from '@svarness/markdown';
+import { closing_fence, opening_fence } from './composer-lines.ts';
 import { line_noun } from './format.ts';
 
 export const more_lines_text = (count: number) =>
@@ -5,226 +7,69 @@ export const more_lines_text = (count: number) =>
 
 export const more_lines_hint = ' · click or ^T';
 
-export const carriage_return_mark = '␍';
+// These are source in a prompt, not components, imports or hidden metadata.
+const literal = new Set([
+	'directive_inline',
+	'directive_leaf',
+	'directive_container',
+	'html',
+	'html_comment',
+	'svelte_tag',
+	'svelte_block',
+	'frontmatter',
+	'import_statement',
+	'definition',
+	'footnote_definition',
+]);
 
-export type MessagePiece = { text: string; code: boolean };
+export const user_markdown = (source: string) =>
+	MarkdownDocument.parse(source, literal).root;
 
-export type MessageBlock =
-	| { kind: 'text'; pieces: MessagePiece[] }
-	| { kind: 'fence'; code: string; info: string };
+// Fold before parsing so a closed paste only builds Markdown for visible lines.
+export function cap_message(text: string, max: number) {
+	const source = text.replace(/\r\n/g, '\n').replace(/\r/g, '␍');
+	const full = { head: source, rest: '', hidden: 0 };
 
-const fence_open = /^ {0,3}(`{3,})([^`]*)$/;
-const fence_close = /^ {0,3}(`{3,})[ \t]*$/;
+	if (max === Infinity) return full;
+	const lines = source.split('\n');
 
-function span_pieces(line: string): MessagePiece[] {
-	const pieces: MessagePiece[] = [];
-	let plain = '';
-	let at = 0;
-
-	while (at < line.length) {
-		if (line[at] !== '`') {
-			plain += line[at++];
-			continue;
-		}
-
-		let end = at;
-
-		while (line[end] === '`') end++;
-
-		const run = end - at;
-		let close = end;
-		let found = -1;
-
-		while (close < line.length) {
-			if (line[close] !== '`') {
-				close++;
-				continue;
-			}
-
-			let stop = close;
-
-			while (line[stop] === '`') stop++;
-
-			if (stop - close === run) {
-				found = close;
-				break;
-			}
-
-			close = stop;
-		}
-
-		if (found < 0) {
-			plain += line.slice(at, end);
-			at = end;
-			continue;
-		}
-
-		if (plain) pieces.push({ text: plain, code: false });
-
-		plain = '';
-		pieces.push({ text: line.slice(end, found), code: true });
-		at = found + run;
-	}
-
-	if (plain) pieces.push({ text: plain, code: false });
-
-	return pieces;
-}
-
-function text_block(lines: string[]): MessageBlock | undefined {
-	if (lines.length === 1 && !lines[0]) return;
-
-	const pieces: MessagePiece[] = [];
-
-	lines.forEach((line, i) => {
-		if (i) pieces.push({ text: '\n', code: false });
-
-		pieces.push(...span_pieces(line));
-	});
-
-	return { kind: 'text', pieces: merge_plain(pieces) };
-}
-
-function merge_plain(pieces: MessagePiece[]): MessagePiece[] {
-	const out: MessagePiece[] = [];
-
-	for (const piece of pieces) {
-		const last = out.at(-1);
-
-		if (last && !last.code && !piece.code) last.text += piece.text;
-		else out.push({ ...piece });
-	}
-
-	return out;
-}
-
-export function split_message(text: string): MessageBlock[] {
-	const lines = text
-		.replace(/\r\n/g, '\n')
-		.replace(/\r/g, carriage_return_mark)
-		.split('\n');
-
-	const blocks: MessageBlock[] = [];
-	let plain: string[] = [];
-
-	const flush = () => {
-		const block = plain.length ? text_block(plain) : undefined;
-
-		if (block) blocks.push(block);
-
-		plain = [];
-	};
+	if (lines.length <= max) return full;
+	let total = 0;
+	let cut = -1;
+	let close = '';
+	let reopen = '';
 
 	for (let i = 0; i < lines.length; i++) {
-		const open = fence_open.exec(lines[i]);
+		if (total === max && cut < 0) cut = i;
+		const open = opening_fence(lines[i]);
 
 		if (!open) {
-			plain.push(lines[i]);
+			total++;
 			continue;
 		}
 
-		flush();
+		// Delimiters don't count. Both halves of a split fence keep its language.
+		const start = i;
 
-		const body: string[] = [];
+		for (i++; i < lines.length; i++)
+			if (closing_fence(lines[i], open.marker)) break;
 
-		for (i++; i < lines.length; i++) {
-			const close = fence_close.exec(lines[i]);
+		const count = Math.max(1, i - start - 1);
 
-			if (close && close[1].length >= open[1].length) break;
-
-			body.push(lines[i]);
+		if (total < max && total + count > max) {
+			cut = start + 1 + max - total;
+			close = '\n' + open.marker;
+			reopen = lines[start] + '\n';
 		}
 
-		blocks.push({
-			kind: 'fence',
-			code: body.join('\n'),
-			info: open[2].trim(),
-		});
+		total += count;
 	}
 
-	flush();
+	if (total <= max) return full;
 
-	return blocks;
-}
-
-const text_line_count = (text: string) => text.split('\n').length;
-
-export const block_lines = (block: MessageBlock) =>
-	block.kind === 'fence'
-		? text_line_count(block.code)
-		: text_line_count(block.pieces.map((p) => p.text).join(''));
-
-function to_lines(pieces: MessagePiece[]): MessagePiece[][] {
-	const lines: MessagePiece[][] = [[]];
-
-	for (const piece of pieces) {
-		if (piece.code) {
-			lines.at(-1)?.push(piece);
-			continue;
-		}
-
-		piece.text.split('\n').forEach((part, i) => {
-			if (i) lines.push([]);
-
-			if (part) lines.at(-1)?.push({ text: part, code: false });
-		});
-	}
-
-	return lines;
-}
-
-function from_lines(lines: MessagePiece[][]): MessagePiece[] {
-	const pieces: MessagePiece[] = [];
-
-	lines.forEach((line, i) => {
-		if (i) pieces.push({ text: '\n', code: false });
-
-		pieces.push(...line);
-	});
-
-	return merge_plain(pieces);
-}
-
-export function cap_message(blocks: MessageBlock[], max: number) {
-	const total = blocks.reduce((n, b) => n + block_lines(b), 0);
-
-	if (!(total > max)) return { head: blocks, rest: [], hidden: 0 };
-
-	const head: MessageBlock[] = [];
-	const rest: MessageBlock[] = [];
-	let left = max;
-
-	for (const block of blocks) {
-		const lines = block_lines(block);
-
-		if (left >= lines) {
-			head.push(block);
-			left -= lines;
-			continue;
-		}
-
-		if (left > 0 && block.kind === 'fence') {
-			const code = block.code.split('\n');
-
-			head.push({ ...block, code: code.slice(0, left).join('\n') });
-			rest.push({ ...block, code: code.slice(left).join('\n') });
-		} else if (left > 0 && block.kind === 'text') {
-			const lines = to_lines(block.pieces);
-
-			head.push({
-				kind: 'text',
-				pieces: from_lines(lines.slice(0, left)),
-			});
-			rest.push({
-				kind: 'text',
-				pieces: from_lines(lines.slice(left)),
-			});
-		} else {
-			rest.push(block);
-		}
-
-		left = 0;
-	}
-
-	return { head, rest, hidden: total - max };
+	return {
+		head: lines.slice(0, cut).join('\n') + close,
+		rest: reopen + lines.slice(cut).join('\n'),
+		hidden: total - max,
+	};
 }

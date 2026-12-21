@@ -54,6 +54,7 @@ export function key_hints({
 		pins && '^X unpin',
 		!idle && (shell ? 'Enter queue · Esc stop' : busy_keys),
 		'/ commands',
+		'^G compose',
 		'^T thinking',
 		idle && '^Z undo',
 		'F2 settings',

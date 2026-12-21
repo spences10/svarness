@@ -16,6 +16,7 @@ const inline_kinds = new Set([
 	'hard_break',
 	'soft_break',
 	'mustache',
+	'literal',
 	'html',
 	'html_comment',
 	'svelte_tag',

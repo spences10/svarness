@@ -221,10 +221,10 @@ function navigation(
 	};
 }
 
-function destination(state: Workspace, value: string) {
+function destination(state: Workspace) {
 	if (state.page.kind === 'direct')
 		return 'Private · ' + peer_name(state, state.page.peer);
-	const { alias, missing } = state.address(value);
+	const { alias, missing } = state.address(state.drafts.current);
 	if (missing) return 'Shared · choose a room member';
 	if (!alias)
 		return (
@@ -240,13 +240,13 @@ function composer(state: Workspace, width: number): ViewNode[] {
 	const { page, room, draft_id: id } = state;
 	if (page.kind !== 'direct' && !(page.kind === 'channel' && room))
 		return [];
-	const value = state.drafts.get(id) ?? '';
+	const { drafts } = state;
 	const direct = page.kind === 'direct';
 	const tone: Tone = direct ? 'warning' : 'accent';
 	const field = {
 		id: state.input_id,
-		value,
-		title: fit(destination(state, value), width - 8),
+		value: drafts.current.value,
+		title: fit(destination(state), width - 8),
 		tone,
 		placeholder: direct
 			? 'Send a private message'
@@ -255,7 +255,10 @@ function composer(state: Workspace, width: number): ViewNode[] {
 				: width < 48
 					? 'Message · @name or @all'
 					: 'Message the room · @name or @all to notify · @ file',
-		on_input: (next: string) => state.edit(id, next),
+		on_input: (next: string) => {
+			drafts.edit(next);
+			state.notice = '';
+		},
 		on_submit: (next: string) => state.submit(id, next),
 	};
 	if (!('composer' in state.view))
@@ -266,7 +269,8 @@ function composer(state: Workspace, width: number): ViewNode[] {
 			...field,
 			files: true,
 			extension_keys: true,
-			history: state.history.get(id) ?? [],
+			history: drafts.history.map((draft) => draft.value),
+			on_recall: (index) => drafts.recall(index),
 			get_completions: (text, caret) =>
 				state.completions(text, caret),
 		},

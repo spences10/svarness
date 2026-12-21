@@ -90,6 +90,49 @@ test('bare @ surfaces recent references and edits, then direct children, with no
 	]);
 });
 
+test('code examples are literal for completion, previews and recent files', () => {
+	const draft = [
+		'👋 @before `see @inline` and ``try ` @nested``',
+		'````ts',
+		'// @inside',
+		'```',
+		'// @stillInside',
+		'````',
+		'`example @"unfinished` @after',
+	].join('\n');
+
+	for (const name of [
+		'@inline',
+		'@nested',
+		'@inside',
+		'@stillInside',
+	])
+		expect(
+			mention_at(draft, draft.indexOf(name) + 2),
+		).toBeUndefined();
+
+	expect(mention_at(draft, draft.length)).toMatchObject({
+		start: draft.indexOf('@after'),
+		query: 'after',
+	});
+	expect(
+		mention_parts(draft)
+			.map((part) => part.text)
+			.join(''),
+	).toBe(draft);
+	expect(recent_mentions([{ role: 'user', text: draft }])).toEqual([
+		'after',
+		'before',
+	]);
+});
+
+test.each(['try `read @fi', '```ts\n// @fi'])(
+	'no picker while typing an unfinished example: %s',
+	(draft) => {
+		expect(mention_at(draft, draft.length)).toBeUndefined();
+	},
+);
+
 test('only the selected agent token routes the message, not another matching name', () => {
 	const draft = 'read @scout with @sc';
 

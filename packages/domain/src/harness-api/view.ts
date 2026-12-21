@@ -93,6 +93,8 @@ export type ViewCompletions = {
 	/** Defaults to the caret. */
 	end?: number;
 	options: Extract<ExtensionPrompt, { kind: 'pick' }>['options'];
+	/** Called before on_input, including when choosing leaves the text unchanged. */
+	on_complete?(option_id: string): void;
 };
 
 /** A multiline editor with no chat, shell or command dispatch. */
@@ -106,6 +108,8 @@ export type ViewComposer = {
 	on_input?: Edit;
 	/** Oldest first. Up and Down recall only these entries. */
 	history?: readonly string[];
+	/** Before on_input: index in history, or undefined when restoring the draft. */
+	on_recall?(index: number | undefined): void;
 	/** Return matches at the caret, or undefined to fall back to file completion. */
 	get_completions?(
 		text: string,

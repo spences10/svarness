@@ -7,7 +7,7 @@ import { temp_folder } from '@svarness/test-support';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RGBA } from 'opentui-svelte/core';
+import { RGBA, TextareaRenderable } from 'opentui-svelte/core';
 import { expect, test } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';
 import { frame_with } from '../test/frames.ts';
@@ -34,6 +34,17 @@ test('the label is padded, cut to the room the title leaves, and hidden without 
 	).toBeLessThanOrEqual(40 - 4 - 17 - 1);
 });
 
+function insert_draft(
+	ui: Awaited<ReturnType<typeof render_app>>,
+	text: string,
+) {
+	const input = ui.renderer.currentFocusedRenderable;
+
+	if (!(input instanceof TextareaRenderable))
+		throw new Error('Expected a focused composer');
+	input.insertText(text);
+}
+
 async function composer_app(
 	width: number,
 	name = '',
@@ -58,7 +69,7 @@ async function composer_app(
 	const last = text ? text.split('\n').at(-1) : '';
 
 	if (text) {
-		await ui.mockInput.pasteBracketedText(text);
+		insert_draft(ui, text);
 		await frame_with(ui, last ?? '');
 	}
 
@@ -244,7 +255,7 @@ test('the box grows with the draft and numbers it past a few lines', async () =>
 	expect(body).toEqual(['1 aa', '2 bb', '3 cc', '4 dd']);
 });
 
-test('a long paste grows to a third of the terminal and counts the rest', async () => {
+test('a long draft grows to a third of the terminal and counts the rest', async () => {
 	const lines = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`);
 
 	const { ui } = await composer_app(
@@ -285,7 +296,8 @@ test('a narrow border fits the timer and hidden line count during a reply', asyn
 	await ui.mockInput.typeText('question');
 	ui.mockInput.pressEnter();
 	await frame_with(ui, 'Working…');
-	await ui.mockInput.pasteBracketedText(
+	insert_draft(
+		ui,
 		Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join('\n'),
 	);
 

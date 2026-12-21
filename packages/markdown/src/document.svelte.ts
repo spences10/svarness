@@ -112,8 +112,9 @@ export class MarkdownDocument {
 		this.root.kind = 'root';
 	}
 
-	static parse(source: string) {
+	static parse(source: string, literal?: ReadonlySet<string>) {
 		const doc = new MarkdownDocument();
+		doc.#emitter.literal = literal;
 		doc.#load(source);
 
 		return doc;
@@ -180,7 +181,7 @@ export class MarkdownDocument {
 	}
 
 	reset() {
-		this.#emitter = new MarkdownEmitter();
+		this.#emitter.reset();
 		this.#parser = new PFMParser(this.#emitter);
 		this.#parser.init();
 		this.#source = this.#held = this.#fed = '';
@@ -274,6 +275,9 @@ export class MarkdownDocument {
 			const parent = this.#nodes.get(parent_id);
 
 			if (!parent) return;
+
+			if (this.#emitter.literal?.has(kind))
+				kind = block_kinds.has(kind) ? 'literal_block' : 'literal';
 			node = new MarkdownNode(id, kind, extra, pending);
 			parent.children.push(node);
 			this.#parents.set(id, parent);

@@ -99,6 +99,20 @@ async function workspace(width = 100) {
 			view,
 		);
 
+	async function pick(text: string, caret = text.length) {
+		await field().on_input!(text);
+		const input = field();
+		const match = input.get_completions!(text, caret)!;
+		const id = match.options[0].id;
+		const value =
+			text.slice(0, match.start) +
+			id +
+			text.slice(match.end ?? caret);
+		match.on_complete!(id);
+		await input.on_input!(value);
+		return { value, caret: match.start + id.length };
+	}
+
 	async function send(text: string) {
 		await field().on_input!(text);
 		await field().on_submit!(text, []);
@@ -117,6 +131,7 @@ async function workspace(width = 100) {
 		field,
 		content,
 		key,
+		pick,
 		send,
 	};
 }
@@ -342,8 +357,8 @@ test('leading members take precedence and file references stay in the message', 
 	const complete = field().get_completions!;
 	expect(complete('  @pe check this', 5)).toMatchObject({
 		start: 2,
-		end: 5,
-		options: [{ id: '@peer' }],
+		end: 6,
+		options: [{ id: '@peer ' }],
 	});
 	expect(complete('@peer see @src', 14)).toBeUndefined();
 	expect(complete('@src/', 5)).toBeUndefined();
@@ -364,7 +379,7 @@ test('leading members take precedence and file references stay in the message', 
 });
 
 test('picking a short name after prose addresses the message without losing the draft', async () => {
-	const { first, room, peer, field, update, send, host } =
+	const { first, room, peer, field, update, send, host, pick } =
 		await workspace();
 	const alias = 'collaboration-session-context-transcripts';
 	const writer = { ...peer, id: 'transcripts', alias };
@@ -375,14 +390,12 @@ test('picking a short name after prose addresses the message without losing the 
 	const draft = 'sweet! @transc';
 	const choice = complete(draft, draft.length)!;
 	expect(choice).toMatchObject({
-		start: 0,
+		start: 'sweet! '.length,
 		end: draft.length,
-		options: [
-			{ label: '@Transcripts', id: '@' + alias + ' sweet! ' },
-		],
+		options: [{ label: '@Transcripts', id: '@' + alias + ' ' }],
 	});
-	const addressed = choice.options[0].id;
-	await field().on_input!(addressed);
+	const { value: addressed } = await pick(draft);
+	expect(field().value).toBe('sweet! @' + alias + ' ');
 	expect(field().title).toContain('notify @Transcripts');
 	await send(addressed);
 	expect(first.history(room.id).at(-1)).toMatchObject({
@@ -392,11 +405,17 @@ test('picking a short name after prose addresses the message without losing the 
 	expect(
 		vi.mocked(host.deliver).mock.calls.map(([to]) => to.id),
 	).toEqual([writer.id]);
-	const middle = '👋 @pe check @src/index.ts';
-	const edit = complete(middle, '👋 @pe'.length)!;
-	expect(edit.options[0].id + middle.slice(edit.end)).toBe(
-		'@peer 👋 check @src/index.ts',
-	);
+	const middle = '👋 @pejunk check @src/index.ts';
+	const edit = await pick(middle, '👋 @pe'.length);
+	expect(edit.value).toBe('👋 @peer check @src/index.ts');
+	expect(edit.value.slice(edit.caret)).toBe('check @src/index.ts');
+	await field().on_input!('  Hello ' + edit.value);
+	expect(field().title).toContain('notify @peer');
+	await send(field().value + '!');
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		target: peer.alias,
+		text: 'Hello 👋 check @src/index.ts!',
+	});
 	for (const text of [
 		'email me@peer',
 		'read @src/index.ts',
@@ -404,6 +423,99 @@ test('picking a short name after prose addresses the message without losing the 
 		'see @"docs @pe',
 	])
 		expect(complete(text, text.length)).toBeUndefined();
+});
+
+test('editing the selected occurrence clears it without routing to incidental names or code', async () => {
+	const { field, pick, first, room, send } = await workspace();
+	for (const text of [
+		'example `see @pe`',
+		'```ts\n// @pe\n```',
+		'~~~\n@pe\n~~~',
+	])
+		expect(
+			field().get_completions!(text, text.indexOf('@pe') + 3),
+		).toBeUndefined();
+	await pick('check @pe');
+	await send('check @peer and @peer ');
+	expect(first.history(room.id).at(-1)?.text).toBe('check and @peer');
+	await pick('ask @peer and @pe');
+	await field().on_input!('ask @peer and @peer2 ');
+	expect(field().title).toContain('Ask @coordinator');
+	await send('ask @peer and @peer ');
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		target: 'coordinator',
+		text: 'ask @peer and @peer',
+	});
+	const { value } = await pick('example @all');
+	expect(field().title).toContain('notify @all');
+	await field().on_input!('```\n' + value);
+	expect(field().title).toContain('Ask @coordinator');
+	await send('```\n' + value + '\n```');
+	expect(first.history(room.id).at(-1)?.target).toBe('coordinator');
+});
+
+test('room drafts and history recall restore the pick, even for identical text', async () => {
+	const { field, first, room, other, click, send, pick } =
+		await workspace();
+	const { value } = await pick('check @pe');
+	await send(value);
+	await send(value);
+	expect(first.history(room.id).map((post) => post.target)).toEqual([
+		'peer',
+		'coordinator',
+	]);
+	const original = await pick('ship @all');
+	await click('room:' + other.id);
+	expect(field().title).not.toContain('notify');
+	await click('room:' + room.id);
+	expect(field().title).toContain('notify @all');
+	const recall = async (index?: number, draft = original.value) => {
+		const input = field();
+		input.on_recall!(index);
+		await input.on_input!(
+			index === undefined ? draft : input.history![index],
+		);
+	};
+	await recall(1);
+	expect(field().title).toContain('Ask @coordinator');
+	await recall(0);
+	expect(field().title).toContain('notify @peer');
+	await recall(1);
+	expect(field().title).toContain('Ask @coordinator');
+	await recall();
+	expect(field().title).toContain('notify @all');
+	await send(field().value!);
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		target: 'all',
+		text: 'ship',
+	});
+
+	// Reopening the room starts a fresh history browse from the visible draft.
+	await field().on_input!(value);
+	await recall(0);
+	await click('room:' + other.id);
+	await click('room:' + room.id);
+	await recall(2);
+	await recall(undefined, value);
+	expect(field().title).toContain('notify @peer');
+});
+
+test('a leading file keeps the inline recipient, but a leading address overrides it', async () => {
+	const { field, first, room, pick, send } = await workspace();
+	const { value } = await pick('@"my docs/file.md" check @pe');
+	await send(value);
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		target: 'peer',
+		text: '@"my docs/file.md" check',
+	});
+	await pick('check @pe');
+	await field().on_input!('@all check @peer ');
+	expect(field().title).toContain('notify @all');
+	await send(field().value!);
+	expect(first.history(room.id).at(-1)).toMatchObject({
+		target: 'all',
+		text: 'check @peer',
+	});
 });
 
 test('a direct message is private to the pair, masked at rest and never shared or replayed', async () => {
