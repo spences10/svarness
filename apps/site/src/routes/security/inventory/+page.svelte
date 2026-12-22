@@ -1,5 +1,9 @@
 <script lang="ts">
+	import CopyButton from '#lib/components/copy-button.svelte';
+	import Icon from '#lib/components/icon.svelte';
 	import Seo from '#lib/components/seo.svelte';
+	import * as Accordion from '#lib/components/ui/accordion/index.ts';
+	import Button from '#lib/components/ui/button/button.svelte';
 	import { chrome_copy } from '#lib/messaging.ts';
 	import { security_card } from '#lib/og/cards.ts';
 	import { site } from '#lib/site.ts';
@@ -17,9 +21,9 @@
 />
 
 <main class="mx-auto max-w-4xl px-gutter py-[clamp(2.5rem,6vw,5rem)]">
-	<a class="font-mono text-sm" href={resolve('/security')}>
-		{chrome_copy.security}
-	</a>
+	<Button variant="link" size="sm" href={resolve('/security')}>
+		<Icon name="previous" size={16} />{chrome_copy.security}
+	</Button>
 	<h1
 		class="mt-4 font-mono text-[clamp(1.65rem,5vw,2rem)] font-semibold tracking-tight text-heading"
 	>
@@ -38,9 +42,11 @@
 		<a href="#verify">How to verify a download</a>
 	</p>
 
-	<ul class="my-8 divide-y border-y">
+	<Accordion.Root type="multiple" class="my-8 border-t">
 		{#each data.reports as report (report.file)}
-			<li class="py-5">
+			{const spec = $derived(`${report.name}@${report.version}`)}
+			{const command = $derived(`npm view ${spec} dist.integrity`)}
+			<Accordion.Item value={report.file} class="pt-5">
 				<div
 					class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
 				>
@@ -62,27 +68,37 @@
 									: 'review notes'}{/if}
 						</p>
 					</div>
-					<a
-						class="inline-flex items-center gap-2 font-mono text-sm"
+					<Button
+						variant="outline"
+						size="sm"
 						href={resolve('/security/sbom/[file]', {
 							file: report.file,
 						})}
 						download={report.file}
 					>
-						Download CycloneDX JSON<span class="sr-only">
-							for {report.name}
-							{report.version}
+						<Icon name="arrow-down" size={16} /> Download CycloneDX JSON<span
+							class="sr-only"
+						>
+							for {spec}
 							{report.platform}
 						</span>
-					</a>
+					</Button>
 				</div>
-				<details class="mt-2 text-sm">
-					<summary
-						class="w-fit cursor-pointer text-secondary-foreground hover:text-link"
-					>
-						Integrity and licence details
-					</summary>
-					<div class="mt-3 rounded-lg bg-card p-4">
+				<Accordion.Trigger
+					class="py-3 text-sm font-medium text-secondary-foreground [&_svg]:size-4"
+				>
+					<span>
+						Integrity and licence details<span class="sr-only">
+							for {spec}
+							{report.platform}
+						</span>
+					</span>
+				</Accordion.Trigger>
+				<Accordion.Content
+					hiddenUntilFound
+					class="max-w-none text-sm text-foreground"
+				>
+					<div class="rounded-lg bg-card p-4">
 						<p>
 							<a
 								href={`https://www.npmjs.com/package/${report.name}/v/${report.version}`}
@@ -94,12 +110,24 @@
 								Source {report.revision.slice(0, 8)}
 							</a>
 						</p>
-						<code class="mt-3 block wrap-anywhere">
-							npm view {report.name}@{report.version} dist.integrity
-						</code>
-						<code class="mt-2 block break-all text-code">
-							{report.integrity}
-						</code>
+						<div class="mt-3 flex items-center gap-2">
+							<code class="min-w-0 flex-1 wrap-anywhere">
+								{command}
+							</code>
+							<CopyButton
+								value={command}
+								label={`Copy npm command for ${spec}`}
+							/>
+						</div>
+						<div class="mt-2 flex items-center gap-2">
+							<code class="min-w-0 flex-1 break-all text-code">
+								{report.integrity}
+							</code>
+							<CopyButton
+								value={report.integrity}
+								label={`Copy checksum for ${spec}`}
+							/>
+						</div>
 						{#if report.modified}
 							<p class="mt-3">
 								The source checkout was modified for this inspection. <a
@@ -121,10 +149,10 @@
 							</ul>
 						{/if}
 					</div>
-				</details>
-			</li>
+				</Accordion.Content>
+			</Accordion.Item>
 		{/each}
-	</ul>
+	</Accordion.Root>
 
 	<section class="prose">
 		<h2 id="verify">How to verify a download</h2>
