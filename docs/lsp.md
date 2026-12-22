@@ -51,8 +51,9 @@ provides `tsserver.js`.
   project file (`package.json`, `tsconfig.json`, `svelte.config.js`,
   ...), or the workspace itself. For files outside the workspace,
   svarness uses the workspace as the root. A server starts on first
-  use for each language and root and stays open until `/reload` or
-  exit.
+  use for each language and root. If it exits unexpectedly, the next
+  request starts a new server. Reloading or quitting stops all
+  servers.
 - A server that cannot start is reported once, with how to install it,
   and is not started again that session. Later calls get a short
   "reported earlier" answer.

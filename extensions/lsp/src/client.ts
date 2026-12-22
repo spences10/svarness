@@ -25,6 +25,7 @@ export type ClientOptions = {
 	language_id: (uri: string) => string;
 	env?: NodeJS.ProcessEnv;
 	request_timeout_ms?: number;
+	on_close?: () => void;
 };
 
 export type LspClientLike = {
@@ -147,6 +148,8 @@ export class LspClient implements LspClientLike {
 			this.#pull = capabilities.diagnosticProvider !== undefined;
 			this.#send({ method: 'initialized', params: {} });
 			this.#ready = true;
+			if (this.#options.on_close)
+				this.#events.once('closed', this.#options.on_close);
 		} catch (error) {
 			await this.stop();
 			throw error;

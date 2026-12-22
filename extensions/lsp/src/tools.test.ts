@@ -9,7 +9,11 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { ExtensionJsonObject } from 'svarness';
 import { expect, test } from 'vite-plus/test';
-import { StartError, type LspClientLike } from './client.ts';
+import {
+	LspClient,
+	StartError,
+	type LspClientLike,
+} from './client.ts';
 import { check_files, summarize } from './diagnostics.ts';
 import type { Diagnostic } from './protocol.ts';
 import { report_changes } from './report.ts';
@@ -295,6 +299,40 @@ test('one server per language starts once and stops with the session', async () 
 	expect(client.started).toBe(2);
 	await s.stop();
 	expect(client.stopped).toBe(2);
+});
+
+test('concurrent lookups share one replacement after the server exits', async () => {
+	let starts = 0;
+	let text = 'x';
+	const s = new LspSession({
+		helpers,
+		cwd: '/w',
+		read_file: async () => text,
+		create_client(options) {
+			starts++;
+			return new LspClient({
+				...options,
+				command: process.execPath,
+				args: [join(import.meta.dirname, 'fake-server.ts')],
+			});
+		},
+	});
+	const lookup = () =>
+		run(s, 'lsp_hover', { file: 'a.ts', line: 0, character: 0 });
+	try {
+		expect((await lookup()).text).toBe('a number');
+		text = 'EXIT';
+		expect((await lookup()).text).toContain('language server closed');
+		text = 'x';
+		const results = await Promise.all([lookup(), lookup()]);
+		expect(results.map((r) => r.text)).toEqual([
+			'a number',
+			'a number',
+		]);
+		expect(starts).toBe(2);
+	} finally {
+		await s.stop();
+	}
 });
 
 const missing_server = () =>

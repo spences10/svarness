@@ -163,6 +163,10 @@ export class LspSession {
 			root_uri: pathToFileURL(root).href,
 			language_id: language_id_of,
 			env: server_env(),
+			on_close: () => {
+				if (this.#clients.get(key) === started)
+					this.#clients.delete(key);
+			},
 		}).catch((error) => {
 			this.#clients.delete(key);
 			const why =
