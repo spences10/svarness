@@ -27,7 +27,14 @@ workspace (including `../`), absolute or start with `~/`.
 
 ## Servers
 
-Servers are found on `PATH`, one per language:
+In a trusted workspace, the extension uses the nearest installed
+TypeScript 7 or later for JavaScript and TypeScript files. It looks
+from the server root up to the workspace root and runs the project’s
+`tsc --lsp --stdio`. A nearer TypeScript 6 installation takes
+precedence over a hoisted TypeScript 7 installation and uses the
+fallback below.
+
+Otherwise, the extension uses these commands on `PATH`:
 
 | Files                                                 | Command                              |
 | ----------------------------------------------------- | ------------------------------------ |
@@ -37,15 +44,16 @@ Servers are found on `PATH`, one per language:
 | `.go`                                                 | `gopls serve`                        |
 | `.rs`                                                 | `rust-analyzer`                      |
 
-`typescript-language-server` needs `typescript` installed in the
-workspace.
+`typescript-language-server` needs a TypeScript installation that
+provides `tsserver.js`.
 
 - For workspace files, the server root is the nearest folder with a
   project file (`package.json`, `tsconfig.json`, `svelte.config.js`,
   ...), or the workspace itself. For files outside the workspace,
   svarness uses the workspace as the root. A server starts on first
-  use for each language and root and stays open until `/reload` or
-  exit.
+  use for each language and root. If it exits unexpectedly, the next
+  request starts a new server. Reloading or quitting stops all
+  servers.
 - A server that cannot start is reported once, with how to install it,
   and is not started again that session. Later calls get a short
   "reported earlier" answer.
