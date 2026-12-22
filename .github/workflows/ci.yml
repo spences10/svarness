@@ -53,8 +53,13 @@ jobs:
       - name: Test the observability dashboard
         working-directory: apps/terminal
         run: |
-          pnpm exec playwright install --with-deps --only-shell chromium
-          pnpm run test:browser
+          version=$(node -p 'require("playwright/package.json").version')
+          docker run --rm --init --shm-size=1g \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$(node -p 'process.execPath'):/usr/local/bin/node:ro" \
+            -w /workspace/apps/terminal \
+            "mcr.microsoft.com/playwright:v${version}-noble" \
+            npm run test:browser
 
       - name: Build
         run: pnpm run build
