@@ -79,8 +79,8 @@ function reply_hint(
 	].join('\n');
 }
 
-function shared_notice(room: RoomRecord, post: RoomPost) {
-	return 'Room post ' + post.id + '\n' + post_text(room, post);
+function shared_notice(post: RoomPost) {
+	return `Room post ${post.id}\nRead the message with room_history using this post ID.`;
 }
 
 // The wire text is only a lookup hint. The local store supplies identity and reply scope.
@@ -97,7 +97,7 @@ export function room_presentation(host: RoomHost, mail: PeerLetter) {
 	const room = host.store
 		.list(mail.to)
 		.find((r) => r.id === post.room);
-	if (!room || mail.text !== shared_notice(room, post)) return;
+	if (!room || mail.text !== shared_notice(post)) return;
 	if (
 		!host.store
 			.outcomes(id)
@@ -188,7 +188,7 @@ async function deliver_post(
 		text =
 			id === self.id
 				? reply_hint(host, room, post, id) + '\n' + text
-				: shared_notice(room, post);
+				: shared_notice(post);
 	}
 
 	const receipt = (outcome: MailOutcome) => {
@@ -212,7 +212,15 @@ async function deliver_post(
 			return `@${alias}: notified`;
 		}
 		if (recipient.kind === 'agent' && host.request) {
-			request_reply(host, host.request, room, post, id, text, receipt);
+			request_reply(
+				host,
+				host.request,
+				room,
+				post,
+				id,
+				text,
+				receipt,
+			);
 			return `@${alias}: sent`;
 		}
 		if (id === self.id)

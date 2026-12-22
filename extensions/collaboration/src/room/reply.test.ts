@@ -6,7 +6,7 @@ import { room_fixture } from './fixture.ts';
 
 const signal = new AbortController().signal;
 
-test('an addressed post carries a verified room sender and a public reply route independent of the selected room', async () => {
+test('a long post reaches an online session with its sender and reply route even in another room', async () => {
 	const { first, open, room, lead, peer } = store_fixture();
 	const { host } = room_fixture();
 	first.invite(room.id, peer);
@@ -32,20 +32,22 @@ test('an addressed post carries a verified room sender and a public reply route 
 		});
 		return 'Queued';
 	});
+	const message = 'x'.repeat(2_000);
 	await send_room(
 		sender,
 		first.selection(lead.id).current!,
 		{ alias: peer.alias },
-		'hello from the room',
+		message,
 		signal,
 	);
+	expect(text).not.toContain(message);
 	const [post] = first.history(room.id);
 	expect(
 		room_presentation(receiver, { from: peer, to: peer.id, text }),
 	).toBeUndefined();
 	expect(notice).toEqual({
 		sender: '@alex · #release',
-		text: 'hello from the room',
+		text: message,
 		reply: expect.stringContaining('room_reply with post ' + post.id),
 	});
 	expect(notice?.reply).toContain('room_history');
@@ -257,8 +259,9 @@ test('ordinary private text and unverified references do not acquire room reply 
 	const letter = {
 		from: lead,
 		to: peer.id,
-		text: `Room post ${post.id}\n[Room release › @peer] @coordinator: hello`,
+		text: `Room post ${post.id}\nRead the message with room_history using this post ID.`,
 	};
+	expect(room_presentation(receiver, letter)?.text).toBe('hello');
 	expect(
 		room_presentation(receiver, {
 			...letter,
