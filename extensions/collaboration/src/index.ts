@@ -3,7 +3,11 @@ import type {
 	MentionProvider,
 	PeerLetter,
 } from 'svarness';
-import { receive_pending, room_presentation } from './delivery.ts';
+import {
+	local_members,
+	receive_pending,
+	room_presentation,
+} from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import { room_messaging } from './messaging.ts';
 import { participant_targets } from './participants.ts';
@@ -70,12 +74,15 @@ export default function register_collaboration(api: HarnessApi) {
 
 		function poll() {
 			try {
+				// Process exit alone doesn't change SQLite's data version.
+				const members = local_members(connection);
+				for (const id of members) connection.store.recover(id);
 				const next = connection.store.revision();
 
 				if (next === revision) return;
 				revision = next;
 				refresh(connection);
-				void receive_pending(connection).catch((error) =>
+				void receive_pending(connection, members).catch((error) =>
 					connection.notify(String(error)),
 				);
 			} catch (error) {
