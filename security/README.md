@@ -89,7 +89,18 @@ non-sensitive questions, use
 ## What has been verified?
 
 Last reviewed: 2026-12-22. This is maintainer evidence, not a SOC 2
-report or independent approval. The runtime baseline is
+report or independent approval.
+
+For
+[svarness 0.21.1 and eight extension releases](https://github.com/svarness/svarness/actions/runs/51114215860),
+we verified npm registry signatures and provenance against the
+[release commit](https://github.com/svarness/svarness/commit/37c2ccab3df8d258946ac405cc969f3390679b6a),
+the staging workflow and each tarball’s SHA-512. The
+[Linux x64 inventories](inventory.md) describe those archives and the
+dependencies observed during installation. Review notes are not
+licence clearance.
+
+The runtime baseline is
 [405f0c92](https://github.com/svarness/svarness/tree/405f0c92e0d930d4b49d3cf27bd69c45b6599964)
 (CLI manifest `0.21.0`). The [workstation rehearsal](pilot.md) used
 local builds of `0.20.0` and `0.21.0` on Linux with a simulated
