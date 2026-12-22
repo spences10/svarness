@@ -16,6 +16,7 @@ import View from './view.svelte';
 export type ExtensionHost = Partial<
 	Pick<
 		ExtensionContext['ui'],
+		| 'copy_text'
 		| 'saved_conversations'
 		| 'parent_conversation'
 		| 'resume_conversation'

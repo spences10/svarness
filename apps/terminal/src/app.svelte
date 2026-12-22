@@ -132,6 +132,7 @@
 		{
 			theme: () => theme,
 			report,
+			copy_text: clipboard.copy_text,
 			open_panel: queued.open,
 			view_conversation: (view, signal) => nav.show(view, signal),
 			saved_conversations,
@@ -218,7 +219,9 @@
 		shown: () => shown,
 		prompts: prompt_list,
 		open: queued.open,
-		copy: clipboard.copy_text,
+		copy: async (text) => {
+			await clipboard.copy_text(text);
+		},
 	});
 
 	const preview = $derived(

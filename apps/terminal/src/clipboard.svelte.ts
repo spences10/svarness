@@ -41,19 +41,21 @@ export function use_clipboard(
 	const copy = (selection: { getSelectedText(): string } | null) =>
 		copy_text(selection?.getSelectedText() ?? '');
 
-	async function copy_text(text: string) {
-		if (!text.trim()) return;
+	async function copy_text(text: string): Promise<boolean> {
+		if (!text.trim()) return false;
 
 		const result = await clipboard
 			.writeText(text, { destination: 'best-available' })
 			.catch(() => undefined);
 
-		if (
+		const copied =
 			result?.host.status === 'written' ||
-			result?.terminal.status === 'attempted'
-		)
-			report(`Copied ${text.length} characters`);
+			result?.terminal.status === 'attempted';
+
+		if (copied) report(`Copied ${text.length} characters`);
 		else report('Could not copy to clipboard');
+
+		return copied;
 	}
 
 	async function paste(event: MouseEvent) {

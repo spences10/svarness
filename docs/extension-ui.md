@@ -432,6 +432,12 @@ cancel a queued or open view.
 [Multiline notes](extension-examples.md#multiline-notes) •
 [Renderer](../apps/terminal/src/extensions/view.svelte)
 
+Use `await ctx.ui.copy_text?.(text)` to copy text from a command or
+view. It returns `true` if the host clipboard accepted the write or
+the terminal received a copy request. The terminal cannot confirm that
+the system clipboard changed. In `on_key`, start the copy and return
+`true` synchronously to consume the shortcut.
+
 ### Rich replies
 
 A `view` node takes a `name`, a [restricted template](views.md) and

@@ -269,6 +269,8 @@ export type ExtensionContext = {
 		input(question: string): Promise<string | undefined>;
 		secret(question: string): Promise<string | undefined>;
 		notify(text: string): void;
+		/** True for a host write or terminal copy attempt, not a confirmed paste. */
+		copy_text?(text: string): Promise<boolean>;
 	};
 };
 

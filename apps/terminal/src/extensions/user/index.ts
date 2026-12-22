@@ -101,6 +101,7 @@ export class UserSlot {
 
 		const id = this.found.identity(source);
 		const open = this.host?.open_panel;
+		const copy_text = this.host?.copy_text;
 
 		const lifetime = (cancel?: AbortSignal) =>
 			cancel ? AbortSignal.any([signal, cancel]) : signal;
@@ -131,6 +132,13 @@ export class UserSlot {
 				...extension_ui(this.#questions, signal, (text) =>
 					this.found.notify(text),
 				),
+				copy_text:
+					copy_text &&
+					((text) => {
+						signal.throwIfAborted();
+
+						return copy_text(text);
+					}),
 				view_conversation: (view) => {
 					signal.throwIfAborted();
 
