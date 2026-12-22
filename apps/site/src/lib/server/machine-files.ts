@@ -1,5 +1,5 @@
 import { doc_path } from '#lib/docs/links.ts';
-import { docs_copy, product } from '#lib/messaging.ts';
+import { chrome_copy, docs_copy, product } from '#lib/messaging.ts';
 import { absolute_url, site } from '#lib/site.ts';
 import { docs } from './docs.ts';
 import { doc_markdown } from './markdown.ts';
@@ -21,6 +21,7 @@ export const xml_text = (text: string) =>
 const about = [
 	`Install and run: \`${product.install}\` in the project to work on (Node 26.4 or later). \`${product.demo}\` is an offline tour with a scripted model.`,
 	`Source: ${site.repository}. Package: ${site.npm}.`,
+	`[${chrome_copy.security}](${absolute_url('/security')})`,
 ];
 
 export function llms_index() {
@@ -72,6 +73,7 @@ export function sitemap() {
 		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
 		sitemap_entry('/'),
 		sitemap_entry('/about'),
+		sitemap_entry('/security'),
 		sitemap_entry('/extensions'),
 		sitemap_entry('/changelog'),
 		sitemap_entry('/docs'),

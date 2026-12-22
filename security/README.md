@@ -1,32 +1,103 @@
-# Security review for svarness
+# Security & Trust
 
-Review the local CLI without extensions first. Adding an extension, an
-external tool server or a hosted sandbox changes which systems can see
-code or run commands. This is maintainer evidence, not a SOC 2 report
-or an independent approval.
+svarness runs on your workstation. It can read and edit files, run
+commands and send code to the model provider you choose. Here’s what
+to check before using it with a private repository.
 
-Last reviewed: 2026-12-22. Use the revision containing
-[this guide](./) for the examples and inventory script. Record its
-`git rev-parse HEAD` separately from the application under test. The
-runtime baseline is
+[Report a vulnerability privately](https://github.com/svarness/svarness/security/advisories/new)
+
+## What leaves my machine?
+
+A model request can include project instructions, conversation history
+and tool results. For example, after a model asks to read a file, the
+next request can include its contents. Masking a secret in an activity
+log does not remove it from that request.
+
+The [data-flow inventory](data-flows.md) includes an offline example
+that shows how a file reaches the next request. Review extensions,
+external tool servers and hosted sandboxes separately. They can send
+data to services other than your model provider.
+
+## What can the agent access?
+
+Local tools and extensions can use your operating system permissions,
+including access to files outside the repository. Declining workspace
+trust prevents project extensions from loading. It does not isolate
+shell commands or exclude project instructions from the model’s
+context.
+
+See the [threat model](threat-model.md) and
+[workspace trust guide](../docs/trust.md) before opening an unfamiliar
+project.
+
+## What stays on disk?
+
+The CLI stores credentials, settings and session history locally. File
+permissions are not encryption. Removing the CLI does not delete your
+profile. The [local data guide](local-data.md) covers storage
+locations, expiry, logout and removal. Check provider retention and
+workstation backups separately.
+
+The local observability dashboard is separate from the
+[hosted website and extension catalogue](../apps/site/README.md#deploy).
+You can [export activity](activity.md) without copying prompts or tool
+output into the [sample format](examples/activity-export.jsonl).
+Records can expire or be changed locally. They do not prove who took
+an action or provide a tamper-resistant audit log.
+
+## Can my team enforce a policy?
+
+Selecting a default provider does not restrict users to it. The
+[optional policy example](pilot.md#optional-decision-record) records a
+model’s request to run a command, not commands typed directly into the
+shell. Use device, identity and network controls for mandatory
+restrictions.
+
+Start the [workstation pilot](pilot.md) with a pinned CLI version, one
+approved provider and no extensions. Check the active settings before
+adding an extension or connecting another service.
+
+## How do I verify a release?
+
+svarness is [MIT licensed](../LICENSE). The maintainer reviews package
+versions before publishing. Your team chooses which CLI and extension
+versions to install. See the
+[release and recovery procedure](../docs/releases.md).
+
+Generate a
+[software bill of materials (SBOM) and licence inventory](inventory.md)
+for each package. Compare the archive’s integrity with npm before
+using the report. Matching version numbers alone do not establish that
+the files match. A local build does not prove registry provenance or
+that all required notices are present.
+
+## How do I report a vulnerability?
+
+Sign in to GitHub and
+[submit a private report](https://github.com/svarness/svarness/security/advisories/new).
+The maintainer monitors private reports. The latest stable release of
+the CLI and each official extension is supported for security fixes.
+There is no guaranteed response or fix time. See the
+[security policy](https://github.com/svarness/svarness/security/policy)
+for what to include.
+
+See [incident response](response.md) for how reports are handled. For
+non-sensitive questions, use
+[public support](https://github.com/svarness/.github/blob/main/SUPPORT.md).
+
+## What has been verified?
+
+Last reviewed: 2026-12-22. This is maintainer evidence, not a SOC 2
+report or independent approval. The runtime baseline is
 [405f0c92](https://github.com/svarness/svarness/tree/405f0c92e0d930d4b49d3cf27bd69c45b6599964)
 (CLI manifest `0.21.0`). The [workstation rehearsal](pilot.md) used
 local builds of `0.20.0` and `0.21.0` on Linux with a simulated
-provider. No released npm archive is certified by those tests.
+provider. Those tests do not certify a published npm archive.
 
-## Reviewer questions
-
-| Question                                              | Evidence and limits                                                                                                                                                                                                                                               |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where does it run?                                    | The CLI runs on the workstation. The [pilot](pilot.md) checks the effective model, extensions, upgrade and rollback. The [hosted site and extension catalogue](../apps/site/README.md#deploy) are separate from the local dashboard.                              |
-| Can it act on files outside a repository?             | Yes. Tools and extensions can use the operating system permissions of the user. Project trust is not process isolation. See the [threat model](threat-model.md).                                                                                                  |
-| What leaves the machine?                              | [Request inventory and offline probe](data-flows.md). A model request can include project instructions, conversation content and tool results. Approval of a model provider does not approve other endpoints, extension traffic or commands.                      |
-| Who controls retention?                               | The operator controls [local settings, credentials, history and removal](local-data.md). File modes are not encryption. The customer must check provider terms, backups and device controls independently.                                                        |
-| Can administrators enforce a provider or tool policy? | Selecting a default is not enforcement. The [optional decision example](pilot.md#optional-decision-record) covers model tool calls, not direct shell input. Use device, identity and network controls for mandatory restrictions.                                 |
-| Can activity be audited?                              | [Masking evidence and opt-in export](activity.md) include a reproducible [sample](examples/activity-export.jsonl). Records can expire or be changed locally. The example does not establish user identity or tamper resistance.                                   |
-| How are updates reviewed?                             | [Release access, review and recovery](../docs/releases.md). The maintainer reviews versions before publishing. Customers choose the installed version and separately review extensions.                                                                           |
-| What licences and binaries ship?                      | [MIT licence](../LICENSE). Generate the [per-package CycloneDX and licence inventory](inventory.md) and check it against the actual archive. Registry provenance and notice completeness are not established by a successful local build.                         |
-| How do we report a problem?                           | [Private vulnerability reporting](https://github.com/svarness/svarness/security/advisories/new), [response procedure](response.md) and [public support](https://github.com/svarness/.github/blob/main/SUPPORT.md). No contractual response time is asserted here. |
+Use the
+[review files](https://github.com/svarness/svarness/tree/main/security)
+for the examples and inventory script. Record the checkout’s
+`git rev-parse HEAD` separately from the application under test.
 
 ## Independent pilot record
 
@@ -48,9 +119,8 @@ customer configuration decisions. Repeat failed steps before sign-off.
 4. [Roll back and remove the pilot](pilot.md#roll-back-and-remove).
    Check for residual data and revoke the test account separately.
 
-The independent pilot is
-[open](https://github.com/svarness/svarness/issues/882). Keep account
-details, raw traces and recovery material private.
+[Track the independent pilot](https://github.com/svarness/svarness/issues/882).
+Keep account details, raw traces and recovery material private.
 
 ## Refresh at release
 

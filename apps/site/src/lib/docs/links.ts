@@ -22,7 +22,7 @@ export const has_description = (source: string) =>
 function linked_file(url: string, from: string) {
 	if (url.startsWith('#') || URL.canParse(url)) return undefined;
 
-	return new URL(url, `https://repository/${doc_file(from)}`);
+	return new URL(url, `https://repository/${from}`);
 }
 
 function docs_slug({ pathname }: URL) {
@@ -37,12 +37,20 @@ function docs_slug({ pathname }: URL) {
 }
 
 export function linked_doc(url: string, from: string) {
-	const file = linked_file(url, from);
+	const file = linked_file(url, doc_file(from));
 
 	return file && docs_slug(file);
 }
 
 export function doc_href(
+	url: string,
+	from: string,
+	published: ReadonlySet<string>,
+) {
+	return repository_href(url, doc_file(from), published);
+}
+
+export function repository_href(
 	url: string,
 	from: string,
 	published: ReadonlySet<string>,

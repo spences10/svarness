@@ -5,6 +5,7 @@ import { sitemap } from './machine-files.ts';
 it.each([
 	'/changelog',
 	'/about',
+	'/security',
 	'/extensions',
 	'/docs/observability',
 ])('includes %s in the sitemap', (path) => {
