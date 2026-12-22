@@ -28,7 +28,7 @@
 		stripAnsiSequences,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { onDestroy, onMount, untrack } from 'svelte';
+	import { flushSync, onDestroy, onMount, untrack } from 'svelte';
 	import type { AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
 	import { TerminalCommands } from './commands/flow.svelte.ts';
@@ -43,10 +43,12 @@
 	import { use_composer } from './extensions/composer.ts';
 	import { offline_extensions } from './extensions/index.ts';
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
+	import { SideViews } from './extensions/side-view.svelte.ts';
 	import { provide_editor_host } from './extensions/view/editors.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import PanelLayer from './primitives/panel-layer.svelte';
+	import DockedView from './primitives/docked-view.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import JumpPill from './transcript/jump-pill.svelte';
@@ -116,13 +118,15 @@
 	let ready = $derived(!feedback.busy && idle);
 	let shown = $derived(nav.conversation ?? chat);
 
+	const side = new SideViews();
+
 	const clipboard = use_clipboard(get_services, () => ({
-		panel: panel ?? false,
+		panel: panel ?? side.focused,
 		shown,
 		input,
 	}));
 
-	const blocked = () => !!panel;
+	const blocked = () => !!panel || side.focused;
 
 	const field = use_composer(
 		() => input,
@@ -134,6 +138,7 @@
 			report,
 			copy_text: clipboard.copy_text,
 			open_panel: queued.open,
+			side_view: side.open,
 			view_conversation: (view, signal) => nav.show(view, signal),
 			saved_conversations,
 			parent_conversation: () => services?.agent_parent?.(),
@@ -269,6 +274,20 @@
 	onKeyPress((key) => {
 		if (key.defaultPrevented) return;
 
+		if (
+			!panel &&
+			side.current &&
+			key.meta &&
+			!key.ctrl &&
+			!key.shift &&
+			key.name === 's'
+		) {
+			key.preventDefault();
+			flushSync(() => (side.focused = !side.focused));
+
+			return;
+		}
+
 		const action = key_action(key, {
 			panel: blocked(),
 			picker: composer.completions.visible,
@@ -346,7 +365,21 @@
 		paddingX={dimensions.width >= 64 ? 2 : 1}
 	>
 		<Header {theme} label={header_label(models, settings, mode)} />
+		{#snippet side_view()}
+			{#if side.current}
+				{#key side.current}
+					<DockedView
+						item={side.current}
+						active={!panel && side.focused}
+						activate={() => (side.focused = true)}
+						open_panel={queued.open}
+						theme={framed}
+					/>
+				{/key}
+			{/if}
+		{/snippet}
 		<Pins
+			side={side.current ? side_view : undefined}
 			widgets={pinned}
 			preferred={Number(settings.widget_width)}
 			{theme}
@@ -384,7 +417,11 @@
 			</scrollbox>
 		</Pins>
 		<JumpPill {theme} {scroll} />
-		<box flexShrink={0} marginTop={composer_gap(dimensions.height)}>
+		<box
+			flexShrink={0}
+			marginTop={composer_gap(dimensions.height)}
+			onMouseDown={() => (side.focused = false)}
+		>
 			{#if composer.completions.commands || composer.completions.args}
 				{const args = $derived(composer.completions.args)}
 				<CommandPicker

@@ -22,6 +22,7 @@ export type ExtensionHost = Partial<
 		| 'resume_conversation'
 	>
 > & {
+	side_view?(view: ExtensionView, signal: AbortSignal): void;
 	view_conversation?(
 		view?: Parameters<ExtensionContext['ui']['view_conversation']>[0],
 		signal?: AbortSignal,
@@ -143,14 +144,18 @@ const view_spec = v.object({
 	on_key: v.optional(v.function()),
 });
 
+export function validate_view(spec: ExtensionView) {
+	if (!v.is(view_spec, spec))
+		throw new Error('Invalid extension view.');
+}
+
 export async function show_view(
 	open: ExtensionHost['open_panel'],
 	spec: ExtensionView,
 	signal: AbortSignal,
 ) {
 	await show_panel(open, signal, (answer) => {
-		if (!v.is(view_spec, spec))
-			throw new Error('Invalid extension view.');
+		validate_view(spec);
 
 		const view = new ViewTab();
 

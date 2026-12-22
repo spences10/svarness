@@ -15,6 +15,7 @@
 	import ViewTree from '../primitives/view-tree.svelte';
 	import type { ViewTab } from '../tab-title.svelte.ts';
 	import type {
+		ExtensionHost,
 		ExtensionPanel,
 		PanelProps,
 		prompt_user,
@@ -29,20 +30,29 @@
 	let {
 		spec,
 		tab,
+		side,
 		prompt,
 		signal,
 		answer,
 		theme,
-	}: PanelProps & {
+	}: Pick<PanelProps, 'theme'> & {
 		spec: ExtensionView;
-		tab: ViewTab;
+		tab?: ViewTab;
+		side?: {
+			area: { width: number; height: number };
+			active: boolean;
+			activate: () => void;
+			open_panel: ExtensionHost['open_panel'];
+		};
 		prompt: typeof prompt_user;
 		signal: AbortSignal;
 		answer: () => void;
 	} = $props();
 
 	const { Box, Text } = get_primitives();
-	const size = use_dimensions();
+	const terminal = use_dimensions();
+	const size = $derived(side?.area ?? terminal);
+	const active = $derived(!side || side.active);
 	const inset = $derived(spec.frame === false ? 0 : 2);
 	const lifetime = new AbortController();
 	let frame = $state.raw<ReturnType<typeof view_frame>>();
@@ -62,7 +72,12 @@
 
 	const context: ViewContext = {
 		get composer() {
-			if (overlay || failure !== undefined || selected === undefined)
+			if (
+				!active ||
+				overlay ||
+				failure !== undefined ||
+				selected === undefined
+			)
 				return;
 
 			return fields.get(selected)?.draft(context.signal);
@@ -83,7 +98,9 @@
 			try {
 				frame = view_frame(spec.render(context));
 				selected = current?.id;
-				tab.title = v.parse(v.optional(v.string()), spec.tab_title);
+
+				if (tab)
+					tab.title = v.parse(v.optional(v.string()), spec.tab_title);
 			} catch (cause) {
 				failure = error_text(cause);
 			}
@@ -92,11 +109,15 @@
 			if (!context.signal.aborted) selected = id;
 		},
 		panel(request, cancel) {
-			const active = cancel
+			const request_signal = cancel
 				? AbortSignal.any([context.signal, cancel])
 				: context.signal;
 
-			return prompt(prompts.open, request, active);
+			return prompt(
+				side?.open_panel ?? prompts.open,
+				request,
+				request_signal,
+			);
 		},
 		close() {
 			if (context.signal.aborted) return;
@@ -157,7 +178,12 @@
 	}
 
 	function key(event: Parameters<typeof extension_key>[0]) {
-		if (overlay || event.defaultPrevented || context.signal.aborted)
+		if (
+			!active ||
+			overlay ||
+			event.defaultPrevented ||
+			context.signal.aborted
+		)
 			return;
 		const input = extension_key(event);
 
@@ -219,7 +245,11 @@
 		event.preventDefault();
 	}
 
-	onResize(context.refresh);
+	export function refresh() {
+		context.refresh();
+	}
+
+	if (untrack(() => !side)) onResize(refresh);
 
 	onKeyPress(key);
 
@@ -233,10 +263,17 @@
 		? {}
 		: {
 				border: true,
-				title: spec.title + '   Esc close',
+				title:
+					spec.title +
+					(side
+						? active
+							? '   Alt+S chat   Esc close'
+							: '   Alt+S focus'
+						: '   Esc close'),
 				titleColor: theme.accent,
-				borderColor: theme.border,
+				borderColor: side && active ? theme.accent : theme.border,
 			}}
+	onclick={side?.activate}
 	backgroundColor={theme.surface}
 	overflow="hidden"
 >
@@ -253,8 +290,11 @@
 					<ViewTree
 						item={frame.root}
 						{theme}
-						focused={overlay ? undefined : current?.id}
-						focus={context.focus}
+						focused={overlay || !active ? undefined : current?.id}
+						focus={(id) => {
+							side?.activate();
+							context.focus(id);
+						}}
 						{interact}
 					/>
 				{/key}

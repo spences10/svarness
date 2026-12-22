@@ -432,6 +432,17 @@ cancel a queued or open view.
 [Multiline notes](extension-examples.md#multiline-notes) •
 [Renderer](../apps/terminal/src/extensions/view.svelte)
 
+### Side views
+
+Use `ctx.ui.side_view?.(spec, signal)` to open the same view beside
+chat, or below the transcript in a narrow terminal. It takes focus and
+returns immediately. Alt+S switches focus without closing the view or
+clearing the chat draft. Only the focused view receives keys. Esc in
+the view closes it. Opening another side view replaces it and aborts
+its `view.signal`. A side view shares the
+[pin column](widgets.md#pinned-widgets) and leaves the terminal tab
+title unchanged.
+
 Use `await ctx.ui.copy_text?.(text)` to copy text from a command or
 view. It returns `true` if the host clipboard accepted the write or
 the terminal received a copy request. The terminal cannot confirm that

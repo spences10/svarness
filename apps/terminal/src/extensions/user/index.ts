@@ -102,6 +102,7 @@ export class UserSlot {
 		const id = this.found.identity(source);
 		const open = this.host?.open_panel;
 		const copy_text = this.host?.copy_text;
+		const side_view = this.host?.side_view;
 
 		const lifetime = (cancel?: AbortSignal) =>
 			cancel ? AbortSignal.any([signal, cancel]) : signal;
@@ -139,6 +140,9 @@ export class UserSlot {
 
 						return copy_text(text);
 					}),
+				side_view:
+					side_view &&
+					((spec, cancel) => side_view(spec, lifetime(cancel))),
 				view_conversation: (view) => {
 					signal.throwIfAborted();
 

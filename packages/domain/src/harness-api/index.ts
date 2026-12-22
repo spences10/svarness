@@ -253,6 +253,12 @@ export type ExtensionContext = {
 			view: ExtensionView,
 			signal?: AbortSignal,
 		) => Promise<void>;
+		/**
+		 * Open and focus a view alongside chat, replacing the previous side view.
+		 * Returns immediately. Alt+S switches focus; Esc in the view closes it.
+		 * Cancellation, session changes and unload close it too.
+		 */
+		side_view?: (view: ExtensionView, signal?: AbortSignal) => void;
 		view_conversation(view?: ConversationView): void;
 		saved_conversations(): readonly SavedConversation[];
 		parent_conversation(): string | undefined;
