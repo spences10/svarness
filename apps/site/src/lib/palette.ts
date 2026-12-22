@@ -63,6 +63,13 @@ const pages: PaletteEntry[] = [
 		href: '/changelog',
 	},
 	{
+		label: 'Release inventories',
+		detail: 'SBOM, licences and integrity',
+		kind: 'page',
+		icon: 'tag',
+		href: '/security/inventory',
+	},
+	{
 		label: chrome_copy.security,
 		detail: 'Privacy and vulnerability reporting',
 		kind: 'page',

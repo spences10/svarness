@@ -58,6 +58,9 @@ export function repository_href(
 	const file = linked_file(url, from);
 
 	if (!file) return undefined;
+
+	if (file.pathname === '/security/inventory.md' && !file.hash)
+		return '/security/inventory';
 	const doc = docs_slug(file);
 
 	return doc && published.has(doc)

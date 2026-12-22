@@ -74,6 +74,7 @@ export function sitemap() {
 		sitemap_entry('/'),
 		sitemap_entry('/about'),
 		sitemap_entry('/security'),
+		sitemap_entry('/security/inventory'),
 		sitemap_entry('/extensions'),
 		sitemap_entry('/changelog'),
 		sitemap_entry('/docs'),

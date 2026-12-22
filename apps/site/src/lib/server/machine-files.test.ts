@@ -6,6 +6,7 @@ it.each([
 	'/changelog',
 	'/about',
 	'/security',
+	'/security/inventory',
 	'/extensions',
 	'/docs/observability',
 ])('includes %s in the sitemap', (path) => {
