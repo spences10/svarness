@@ -9,6 +9,10 @@ it('offers the current launcher, demo scenes and each theme as commands', () => 
 	const matches = (query: string) =>
 		palette_results(actions, [], query);
 
+	expect(matches('security')[0]).toMatchObject({
+		kind: 'page',
+		href: '/security',
+	});
 	expect(matches('demo copy')).toMatchObject([
 		{ command: 'pnpx svarness --demo' },
 	]);

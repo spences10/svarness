@@ -14,6 +14,9 @@
 		>
 			<li><a href={resolve('/about')}>About</a></li>
 			<li>
+				<a href={resolve('/security')}>{chrome_copy.security}</a>
+			</li>
+			<li>
 				<a href={resolve('/extensions')}>{chrome_copy.extensions}</a>
 			</li>
 			<li>

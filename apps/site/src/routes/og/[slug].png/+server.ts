@@ -1,4 +1,9 @@
-import { doc_card, docs_card, site_card } from '#lib/og/cards.ts';
+import {
+	doc_card,
+	docs_card,
+	security_card,
+	site_card,
+} from '#lib/og/cards.ts';
 import { docs } from '#lib/server/docs.ts';
 import { extension_previews } from '#lib/server/extensions.ts';
 import { render_card } from '#lib/server/og/render.ts';
@@ -9,6 +14,7 @@ export const prerender = true;
 
 const all_cards = [
 	site_card,
+	security_card,
 	docs_card,
 	...docs.map(doc_card),
 	...extension_previews.values(),

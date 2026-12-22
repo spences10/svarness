@@ -2,6 +2,7 @@ import { load_doc } from '#lib/docs/documents.ts';
 import { doc_groups, group_docs } from '#lib/docs/groups.ts';
 import { doc_path } from '#lib/docs/links.ts';
 import { search_docs } from '#lib/docs/search.ts';
+import Review from '$repo/security/README.md';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vite-plus/test';
 import {
@@ -109,6 +110,18 @@ describe('docs', () => {
 		for (const section of doc_sections)
 			expect(Boolean(section.heading)).toBe(Boolean(section.id));
 	});
+});
+
+it('resolves security evidence from its own directory and guides on the site', () => {
+	const links = hrefs(render(Review).body);
+
+	expect(links).toContain('/docs/trust');
+	expect(links).toContain(
+		'https://github.com/svarness/svarness/blob/main/security/pilot.md#optional-decision-record',
+	);
+	expect(links).toContain(
+		'https://github.com/svarness/svarness/security/advisories/new',
+	);
 });
 
 describe('docs search', () => {

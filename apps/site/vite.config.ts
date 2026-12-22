@@ -6,11 +6,13 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vite-plus';
-import { doc_href, has_description } from './src/lib/docs/links.ts';
+import {
+	has_description,
+	repository_href,
+} from './src/lib/docs/links.ts';
 
-const docs_folder = fileURLToPath(
-	new URL('../../docs/', import.meta.url),
-);
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const docs_folder = root + 'docs/';
 
 const published = new Set(
 	readdirSync(docs_folder)
@@ -35,14 +37,13 @@ export default defineConfig({
 			extensions: ['.md'],
 			heading_ids: true,
 			components: ['#lib/markdown/components.ts'],
-			rewrite: (url, { filename }) =>
-				filename?.startsWith(docs_folder)
-					? doc_href(
-							url,
-							filename.slice(docs_folder.length, -'.md'.length),
-							published,
-						)
-					: undefined,
+			rewrite(url, { filename }) {
+				if (!filename?.startsWith(root)) return;
+				const file = filename.slice(root.length);
+
+				if (file.startsWith('docs/') || file.startsWith('security/'))
+					return repository_href(url, file, published);
+			},
 		}),
 		sveltekit({
 			adapter: adapter({ strict: true }),

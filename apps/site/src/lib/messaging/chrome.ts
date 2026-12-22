@@ -5,6 +5,7 @@ export const chrome_copy = {
 	docs: 'Docs',
 	extensions: 'Extensions',
 	about: 'About svarness',
+	security: 'Security & Trust',
 	changelog: 'What’s new',
 	github: 'GitHub',
 	npm: 'npm',

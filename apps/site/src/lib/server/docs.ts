@@ -84,8 +84,13 @@ export const docs: readonly DocLink[] = doc_menu.flatMap(group_docs);
 
 const sections_of = (slug: string) => texts.get(slug)?.sections ?? [];
 
-export const doc_headings = (slug: string): DocHeading[] =>
-	sections_of(slug).flatMap(({ id, heading, depth }) =>
+export const doc_headings = (slug: string) =>
+	outline_headings(sections_of(slug));
+
+export const outline_headings = (
+	sections: DocumentText['sections'],
+): DocHeading[] =>
+	sections.flatMap(({ id, heading, depth }) =>
 		id && (depth === 2 || depth === 3)
 			? [{ id, text: heading, depth }]
 			: [],

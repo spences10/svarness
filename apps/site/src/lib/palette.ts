@@ -63,6 +63,13 @@ const pages: PaletteEntry[] = [
 		href: '/changelog',
 	},
 	{
+		label: chrome_copy.security,
+		detail: 'Privacy and vulnerability reporting',
+		kind: 'page',
+		icon: 'book',
+		href: '/security',
+	},
+	{
 		label: chrome_copy.about,
 		detail: 'Overview',
 		kind: 'page',

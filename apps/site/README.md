@@ -37,8 +37,10 @@ the generated files before replacing local variants. Dependencies in
   tool (`list_docs` in `packages/model/src/tools/docs.ts`). The
   sidebar order is `src/lib/docs/groups.ts`; a published doc missing
   from it fails `src/lib/server/docs.test.ts`.
-- Links in the docs: to another published doc become `/docs/<page>`;
-  to any other file lead to `github.com/svarness/svarness/blob/main/`
+- [Security & Trust](../../security/README.md) is the source for
+  `/security`. Its headings also supply the page outline.
+- Links in the docs and security index: published guides open at
+  `/docs/<page>`; other local files open on GitHub
   (`src/lib/docs/links.ts`).
 - Ctrl+K or Cmd+K opens the command palette on every page. Its actions
   (`src/lib/palette.ts`) include pages, command copying, demos and

@@ -18,6 +18,14 @@ export const site_card: Card = {
 	category: chrome_copy.card.site,
 };
 
+export const security_card: Card = {
+	slug: 'security',
+	title: chrome_copy.security,
+	description:
+		'What svarness sends to your model provider, what stays on your machine and how to review a deployment or report a vulnerability.',
+	category: chrome_copy.card.site,
+};
+
 export const docs_card: Card = {
 	slug: 'docs',
 	title: docs_copy.title,
