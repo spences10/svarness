@@ -190,6 +190,9 @@ type a step's phrase, its number or `next`. Steps are defined in
 
 ## Safety
 
+For deployment and security reviews, see the
+[evidence index](https://github.com/svarness/svarness/blob/main/security/README.md).
+
 Live chat sends conversation history and tool results to the model.
 Local tools read and write files as you.
 [Shell commands](docs/shell.md) inherit your environment, including
