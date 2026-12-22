@@ -85,17 +85,22 @@ Cloudflare builds and deploys the site itself: the Cloudflare GitHub
 app watches the repository, and every push to `main` runs a Workers
 build. The [Worker config](../../wrangler.jsonc) serves the static
 assets and schedules the extension catalogue refresh. The settings
-live in the dashboard (Workers & Pages → svarness → Settings → Build):
+live in the dashboard (Workers & Pages → svarness → Settings →
+Builds):
 
 - Production branch: `main`
 - Build command: `pnpm run site:build`
-- Deploy command: `npx wrangler deploy` from the repository root
+- Deploy command from the repository root:
+  `npx wrangler deploy --assets=apps/site/build --name=svarness --compatibility-date=2026-12-06`
 - Node and pnpm: found from `engines` and `packageManager` in the root
   `package.json`
 
 `svarness.com` is a custom domain on that Worker. CI
-(`.github/workflows/ci.yml`) still runs the site's checks and tests on
-every push.
+([workflow](../../.github/workflows/ci.yml)) checks the site on pull
+requests targeting `main` and pushes to `main`. To verify a
+deployment, match the merged commit to the production build in Workers
+& Pages, then check the live site and
+[catalogue endpoint](https://svarness.com/api/extensions).
 
 ## Extension catalogue
 
