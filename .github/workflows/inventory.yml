@@ -1,0 +1,29 @@
+name: Release inventory
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pack and inspect each package in a clean install
+        run:
+          node scripts/release-inventory.ts "$RUNNER_TEMP/inventory"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inventory-${{ github.sha }}
+          path: ${{ runner.temp }}/inventory/
+          if-no-files-found: error

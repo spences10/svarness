@@ -2,6 +2,7 @@
 	"extends": "../../tsconfig.json",
 	"include": [
 		"src",
+		"build.ts",
 		"capture.ts",
 		"cli.ts",
 		"../../tools/vitest/matchers.ts"

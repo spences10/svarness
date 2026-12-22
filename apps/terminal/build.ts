@@ -44,6 +44,28 @@ await rm(dist, { recursive: true, force: true });
 
 const sql = sql_assets(join(here, '../..'));
 
+// The release inventory needs inputs from all three bundles, not the
+// build tool dependency tree. Keep local paths outside the tarball.
+const inputs = new Set<string>();
+
+const report =
+	process.argv[2] === '--bundle-inputs' && process.argv[3];
+
+const inventory: Plugin[] = report
+	? [
+			{
+				name: 'bundle-inputs',
+				generateBundle(_, bundle) {
+					for (const chunk of Object.values(bundle)) {
+						if (chunk.type !== 'chunk') continue;
+
+						for (const id of chunk.moduleIds) inputs.add(id);
+					}
+				},
+			},
+		]
+	: [];
+
 const svelte_options = await resolve_options({
 	configFile: join(here, 'svelte.config.ts'),
 });
@@ -107,7 +129,12 @@ for (const entry of [
 	await build({
 		configFile: false,
 		logLevel: 'warn',
-		plugins: [sql_as_text, sql.plugin, ...svelte_terminal],
+		plugins: [
+			sql_as_text,
+			sql.plugin,
+			...svelte_terminal,
+			...inventory,
+		],
 		define: { SVARNESS_PREBUILT: 'true' },
 		ssr: {
 			noExternal: true,
@@ -141,10 +168,12 @@ await mkdir(web_dist, { recursive: true });
 
 await writeFile(
 	join(web_dist, 'dashboard.js'),
-	await build_dashboard(),
+	await build_dashboard(inventory),
 );
 
 await writeFile(join(web_dist, 'app.css'), await stylesheet());
+
+if (report) await writeFile(report, JSON.stringify([...inputs]));
 
 async function emit_script(source: string, out: string) {
 	const { code } = await transformWithOxc(
