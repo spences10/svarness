@@ -2,10 +2,8 @@
 
 ## Report privately
 
-Use the
-[organisation’s security policy](https://github.com/svarness/.github/blob/main/SECURITY.md)
-for the CLI, official extensions, dashboard, website or release
-process. Sign in to GitHub to
+For the CLI, official extensions, dashboard, website or release
+process, sign in to GitHub to
 [report privately](https://github.com/svarness/svarness/security/advisories/new).
 Keep follow-up there, not in a public issue, pull request or update
 dashboard.
@@ -17,12 +15,9 @@ session databases. Revoke exposed credentials at the provider. For a
 third-party extension, use its maintainer’s security policy and report
 any host impact here separately.
 
-The
-[policy reviewed](https://github.com/svarness/.github/blob/c76c85104ecf4394586a196a60c3d70ad4b510b2/SECURITY.md)
-does not specify supported releases or response times. The repository
-owner needs to confirm privately who monitors reports and receives
-notifications, and agree on version support and response expectations
-before publishing commitments. A form alone does not verify delivery.
+The maintainer monitors the private reports. See the
+[security policy](https://github.com/svarness/.github/blob/main/SECURITY.md#supported-versions-and-follow-up)
+for supported versions and response expectations.
 
 ## What the existing checks cover
 
@@ -106,8 +101,7 @@ the review can use this manual procedure even without an alert:
 
 ## Respond to an incident
 
-This is a proposed division of responsibilities, not a support
-commitment.
+These steps describe how to handle a report, not a response deadline.
 
 1. The maintainer handling the private report acknowledges receipt,
    assesses urgency and records the impact and evidence above.
