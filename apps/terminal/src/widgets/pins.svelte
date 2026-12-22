@@ -15,6 +15,7 @@
 
 	let {
 		children,
+		side,
 		widgets,
 		preferred,
 		theme,
@@ -24,6 +25,7 @@
 		onclose,
 	}: {
 		children: Snippet;
+		side?: Snippet;
 		widgets: readonly Widget[];
 		preferred: number;
 		theme: Theme;
@@ -41,7 +43,7 @@
 	);
 
 	const reserved = $derived(
-		column && (trace || widgets.length) ? column + 1 : 0,
+		column && (side || trace || widgets.length) ? column + 1 : 0,
 	);
 
 	reserve_pin_space(() => reserved);
@@ -68,10 +70,21 @@
 	{/if}
 {/snippet}
 
-<Box flexDirection="row" flexGrow={1} height={1}>
+<Box
+	flexDirection={side && !column ? 'column' : 'row'}
+	flexGrow={1}
+	height={1}
+>
 	{@render children()}
-	{#if reserved}
-		<Box width={reserved} flexShrink={0}>{@render pins()}</Box>
+	{#if reserved || side}
+		<Box
+			width={reserved || '100%'}
+			height={column ? '100%' : '50%'}
+			flexShrink={0}
+		>
+			{@render side?.()}
+			{#if column}{@render pins()}{/if}
+		</Box>
 	{/if}
 </Box>
 {#if !column}{@render pins()}{/if}

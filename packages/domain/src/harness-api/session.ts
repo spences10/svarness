@@ -1,7 +1,7 @@
 import type { MailOutcome } from '../agents.js';
 import type { SessionPeer } from '../peer-mail.js';
 import type { UsageTotals } from '../usage.js';
-import type { ExtensionJsonObject } from './index.js';
+import type { ExtensionJsonObject, ExtensionReply } from './index.js';
 import type { ExtensionMessage } from './view.js';
 
 type SessionEvent = {
@@ -107,7 +107,9 @@ export type ExtensionSession = {
 	/** Opt in to masked Markdown and view parts alongside the text fallback. */
 	history(options?: {
 		structured?: boolean;
-	}): readonly ExtensionMessage[];
+		/** Include the same masked edits as a reply action. */
+		changes?: boolean;
+	}): readonly (ExtensionMessage & Pick<ExtensionReply, 'changes'>)[];
 	model(): { provider?: string; model?: string; thinking?: string };
 	/** Ask the classifier selected in F2. Unavailable or cancelled calls return undefined. */
 	classify(input: {

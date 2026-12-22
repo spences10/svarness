@@ -1,4 +1,4 @@
-import type { ChangeReport } from '../change-report.js';
+import type { ChangeReport, FileChange } from '../change-report.js';
 import type { CommandReport } from '../command/report.js';
 import type { ExtensionTool, ToolOutcome } from '../extra-tools.js';
 import type { MentionProvider } from '../peer-mail.js';
@@ -19,7 +19,7 @@ import type {
 	ExtensionSetting,
 	ExtensionSettingsGroup,
 } from './settings.js';
-import type { ExtensionView } from './view.js';
+import type { ExtensionMessage, ExtensionView } from './view.js';
 import type {
 	WorkspaceAdapter,
 	WorkspaceOperations,
@@ -220,6 +220,23 @@ export type SavedConversation = {
 
 export type ExtensionFooter = { text: string; click(): void };
 
+/** Display content from one assistant reply, not the current working tree. */
+export type ExtensionReply = Readonly<
+	Pick<ExtensionMessage, 'text' | 'parts'>
+> & {
+	/** Recorded edits in order. An omitted change has no saved file contents. */
+	readonly changes?: readonly Readonly<FileChange>[];
+};
+
+export type ExtensionReplyAction = {
+	readonly label: string;
+	readonly visible?: (reply: ExtensionReply) => boolean;
+	run(
+		reply: ExtensionReply,
+		ctx: ExtensionContext,
+	): ExtensionAnswer<void>;
+};
+
 export type ExtensionContext = {
 	readonly call_token?: object;
 	cwd: string;
@@ -253,6 +270,12 @@ export type ExtensionContext = {
 			view: ExtensionView,
 			signal?: AbortSignal,
 		) => Promise<void>;
+		/**
+		 * Open and focus a view alongside chat, replacing the previous side view.
+		 * Returns immediately. Alt+S switches focus; Esc in the view closes it.
+		 * Cancellation, session changes and unload close it too.
+		 */
+		side_view?: (view: ExtensionView, signal?: AbortSignal) => void;
 		view_conversation(view?: ConversationView): void;
 		saved_conversations(): readonly SavedConversation[];
 		parent_conversation(): string | undefined;
@@ -269,6 +292,8 @@ export type ExtensionContext = {
 		input(question: string): Promise<string | undefined>;
 		secret(question: string): Promise<string | undefined>;
 		notify(text: string): void;
+		/** True for a host write or terminal copy attempt, not a confirmed paste. */
+		copy_text?(text: string): Promise<boolean>;
 	};
 };
 
@@ -336,6 +361,8 @@ export type HarnessApi = {
 	/** A queue attached to the active conversation. */
 	inbox<T>(): ExtensionInbox<T>;
 	register_footer(read: () => ExtensionFooter | undefined): void;
+	/** Add a clickable action to matching completed assistant replies. */
+	register_reply_action(action: ExtensionReplyAction): void;
 	register_notice(read: () => string): void;
 	register_usage_detail(
 		read: (name: string) => string | undefined,

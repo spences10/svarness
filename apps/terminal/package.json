@@ -75,6 +75,7 @@
 		"@svarness/views": "workspace:*",
 		"@svarness/web": "workspace:*",
 		"@types/which": "catalog:",
+		"diff": "catalog:",
 		"opentui-svelte": "catalog:",
 		"playwright": "catalog:",
 		"svelte-check": "catalog:",

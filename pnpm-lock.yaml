@@ -300,6 +300,9 @@ catalogs:
     clsx:
       specifier: ^2.1.1
       version: 2.1.1
+    diff:
+      specifier: 9.0.0
+      version: 9.0.0
     es-module-lexer:
       specifier: ^3.0.0
       version: 3.0.6
@@ -606,6 +609,9 @@ importers:
       '@types/which':
         specifier: 'catalog:'
         version: 3.0.5
+      diff:
+        specifier: 'catalog:'
+        version: 9.0.0
       opentui-svelte:
         specifier: 'catalog:'
         version: 0.0.2(svelte@5.62.0)(typescript@7.1.2)(web-tree-sitter@0.25.10)
@@ -692,6 +698,18 @@ importers:
         specifier: 1.11.1
         version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(svelte@5.62.0)(typescript@7.1.2)(yaml@2.9.1)
 
+  extensions/git:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+      vite-plus:
+        specifier: 1.11.1
+        version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(svelte@5.62.0)(typescript@7.1.2)(yaml@2.9.1)
+
   extensions/lsp:
     devDependencies:
       '@types/node':
@@ -736,6 +754,18 @@ importers:
       valibot:
         specifier: 1.6.0
         version: 1.6.0(typescript@7.1.2)
+      vite-plus:
+        specifier: 1.11.1
+        version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(svelte@5.62.0)(typescript@7.1.2)(yaml@2.9.1)
+
+  extensions/sqlite-explorer:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
       vite-plus:
         specifier: 1.11.1
         version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(svelte@5.62.0)(typescript@7.1.2)(yaml@2.9.1)

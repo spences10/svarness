@@ -1,0 +1,1 @@
+# @svarness/sqlite-explorer

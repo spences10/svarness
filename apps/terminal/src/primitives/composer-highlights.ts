@@ -55,6 +55,7 @@ export function composer_highlights(
 	input: TextareaRenderable,
 	owner: NativeResourceOwner,
 	theme: Theme,
+	source_language?: string,
 ) {
 	const colors = markup_colors(theme);
 
@@ -77,7 +78,7 @@ export function composer_highlights(
 
 	function update() {
 		const draft = input.plainText;
-		const lines = composer_lines(draft);
+		const lines = composer_lines(draft, source_language);
 		buffer.clearAllHighlights();
 
 		function painter(row: number): Paint {

@@ -24,7 +24,7 @@ import {
 import { QueuedMail } from '../agent/queued-mail.svelte.ts';
 import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
-import { extension_parts } from './reply.ts';
+import { extension_changes, extension_parts } from './reply.ts';
 import { session_records } from './session-records.ts';
 
 export type CommandSession = {
@@ -120,7 +120,10 @@ function command_calls(
 	};
 }
 
-function command_history(chat: Conversation, structured = false) {
+function command_history(
+	chat: Conversation,
+	options?: Parameters<ExtensionSession['history']>[0],
+) {
 	const mask = chat.redact && redaction_snapshot(chat.redact);
 
 	return Object.freeze(
@@ -130,7 +133,8 @@ function command_history(chat: Conversation, structured = false) {
 			return Object.freeze({
 				role: message.role,
 				text: mask?.(text) ?? text,
-				...(structured && extension_parts(message, mask)),
+				...(options?.structured && extension_parts(message, mask)),
+				...(options?.changes && extension_changes(message, mask)),
 			});
 		}),
 	);
@@ -288,7 +292,7 @@ export function extension_session(
 		history(options) {
 			check();
 
-			return command_history(host.chat, options?.structured);
+			return command_history(host.chat, options);
 		},
 		model() {
 			check();

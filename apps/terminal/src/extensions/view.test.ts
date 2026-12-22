@@ -1,7 +1,9 @@
 import { Conversation } from '@svarness/core';
 import type { ViewContext } from '@svarness/domain/harness-api';
+import { until } from '@svarness/test-support';
 import { expect, test, vi } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';
+import { host_clipboard } from '../test/env.ts';
 import {
 	documented_extension,
 	extension_workspace,
@@ -470,5 +472,45 @@ test('a following scroll area pauses above the bottom and resumes at the end', a
 	context.refresh();
 	await frame('entry 14');
 	keys.pressEscape();
+	await done;
+});
+
+test('a view can consume Ctrl+C to copy a selected result', async () => {
+	const extensions = offline_extensions();
+
+	const ui = await render_app(
+		new Conversation({ model: { async reply() {} } }),
+		{ extensions, exit_on_ctrl_c: false },
+	);
+
+	const context = extensions.user.context(undefined, 'test');
+	const copy_text = (text: string) => context.ui.copy_text?.(text);
+	host_clipboard.writeText.mockClear();
+	host_clipboard.writeText.mockResolvedValueOnce({
+		status: 'written',
+	});
+
+	const done = context.ui.view!({
+		title: 'Results',
+		on_key(key) {
+			if (key.kind === 'press' && key.ctrl && key.name === 'c') {
+				void copy_text('selected result');
+
+				return true;
+			}
+		},
+		render: () => ({
+			type: 'text',
+			content: 'selected result',
+		}),
+	});
+
+	await ui.waitForFrame((frame) => frame.includes('selected result'));
+	ui.mockInput.pressKey('c', { ctrl: true });
+	await until(() => host_clipboard.writeText.mock.calls.length > 0);
+	expect(host_clipboard.writeText.mock.calls.at(-1)?.[0]).toBe(
+		'selected result',
+	);
+	ui.mockInput.pressEscape();
 	await done;
 });

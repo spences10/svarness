@@ -263,6 +263,7 @@
 	{#snippet children(tall)}
 		<ComposerField
 			expanded={tall}
+			language={field.language}
 			{theme}
 			{value}
 			focused={active}

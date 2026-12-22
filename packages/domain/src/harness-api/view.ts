@@ -48,17 +48,17 @@ export type ViewContext = {
 	focus: (id: string) => void;
 	/** Open a prompt above this view. Esc cancels only the prompt and restores view focus. */
 	panel?: ExtensionContext['ui']['panel'];
-	/** Close this view and resolve the caller's pending ui.view promise. */
+	/** Close this view. For ui.view, also resolve the caller's promise. */
 	close: () => void;
 };
 
-/** A full-screen terminal view. Keep application state in the extension. */
+/** A full-screen or side view. Keep application state in the extension. */
 export type ExtensionView = {
-	/** Set false to use the whole terminal without a border, title or Esc hint. */
+	/** Set false to use the available area without a border, title or Esc hint. */
 	frame?: boolean;
 	/** Shown in the frame alongside the Esc hint. */
 	title: string;
-	/** Temporary terminal tab label, read on refresh. A getter can follow the selected item. */
+	/** Temporary terminal tab label for full-screen views, read on refresh. A getter can follow the selected item. */
 	readonly tab_title?: string;
 	/** Return the current tree synchronously. Called after mount, on resize, on refresh and after handled actions. */
 	render(context: ViewContext): ViewNode;
@@ -100,6 +100,8 @@ export type ViewCompletions = {
 /** A multiline editor with no chat, shell or command dispatch. */
 export type ViewComposer = {
 	type: 'composer';
+	/** Highlight the whole draft as source code instead of Markdown. */
+	language?: string;
 	title?: string;
 	tone?: Tone;
 	placeholder?: string;

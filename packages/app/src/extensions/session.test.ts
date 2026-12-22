@@ -146,6 +146,32 @@ test('structured history preserves view positions, masks snapshots and leaves th
 	expect(chat.messages[0].views![0].data).toEqual({
 		label: 'secret',
 	});
+	chat.restore([
+		{
+			role: 'assistant',
+			text: 'Edit',
+			changes: [
+				{
+					path: 'example',
+					before: 'secret',
+					after: 'new secret',
+					status: 'applied',
+				},
+			],
+		},
+	]);
+	expect(session.history()[0]).not.toHaveProperty('changes');
+	expect(session.history({ structured: true })[0]).not.toHaveProperty(
+		'changes',
+	);
+	expect(session.history({ changes: true })[0].changes).toEqual([
+		{
+			path: 'example',
+			before: 'masked',
+			after: 'new masked',
+			status: 'applied',
+		},
+	]);
 });
 
 test('switching away and back cannot revive an earlier command; disposal ends the latest one', async () => {

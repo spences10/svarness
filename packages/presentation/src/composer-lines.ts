@@ -61,13 +61,19 @@ export type ComposerLine = {
 	inline: CodeSpan[];
 };
 
-export function composer_lines(text: string): ComposerLine[] {
+export function composer_lines(
+	text: string,
+	language?: string,
+): ComposerLine[] {
 	let fence: { marker: string; language?: string } | undefined;
 	let start = 0;
 
 	return text.split('\n').map((line): ComposerLine => {
 		const row = { start, text: line };
 		start += line.length + 1;
+
+		if (language)
+			return { ...row, kind: 'code', language, inline: [] };
 
 		if (fence) {
 			const kind = closing_fence(line, fence.marker)

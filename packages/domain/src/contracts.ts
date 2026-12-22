@@ -1,3 +1,4 @@
+import type { FileChange } from './change-report.ts';
 import type {
 	CommandOutcome,
 	CommandRecord,
@@ -23,6 +24,8 @@ import type { ImageAttachment } from './image.ts';
 import type { RequestUsage } from './usage.ts';
 import type { TraceSubcall } from './workspace-contracts.ts';
 
+export type { ChangeStatus, FileChange } from './change-report.ts';
+
 export type { ViewRecord } from './harness-api/view.ts';
 
 export type { ImageAttachment } from './image.ts';
@@ -45,25 +48,6 @@ export type CheckResult = {
 	command: string;
 	exitCode: number | null;
 	output: string;
-};
-
-export type ChangeStatus =
-	| 'applying'
-	| 'applied'
-	| 'stale'
-	| 'failed'
-	| 'reverted'
-	| 'pending'
-	| 'declined'
-	| 'blocked';
-
-export type FileChange = {
-	path: string;
-	before: string | null;
-	after: string;
-	status: ChangeStatus;
-	error?: string;
-	omitted?: boolean;
 };
 
 export type RequestRecord = RequestUsage & {

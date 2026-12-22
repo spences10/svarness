@@ -73,7 +73,13 @@ export async function live_extension_session(
 	bind_live_services(session, opened);
 	await slot.ready;
 
-	return { slot, chat, stores, services: session.services };
+	return {
+		slot,
+		chat,
+		stores,
+		services: session.services,
+		extensions: opened.extensions,
+	};
 }
 
 export function documented_extension(cwd: string, file: string) {

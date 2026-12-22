@@ -10,7 +10,9 @@ unless [Reduce motion](settings.md) is on. Typing filters immediately.
 Tab completes without running; Enter runs. The table lists the
 [core commands](../packages/app/src/commands/commands.ts).
 [Extensions](settings.md#extensions) register additional commands at
-startup. Run `/reload` to apply changes.
+startup, including [`/git`](git.md) and
+[`/sqlite`](sqlite-explorer.md) when installed. Run `/reload` to apply
+changes.
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,

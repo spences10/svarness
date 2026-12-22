@@ -25,6 +25,7 @@
 		folds_open,
 		compact = true,
 		onpin = () => {},
+		reply_actions,
 		empty,
 	}: {
 		messages: readonly ChatMessage[];
@@ -36,6 +37,9 @@
 		folds_open: boolean | undefined;
 		compact?: boolean;
 		onpin?: (id: number) => void;
+		reply_actions?: (
+			message: ChatMessage,
+		) => readonly { label: string; click(): void }[];
 		empty?: Snippet;
 	} = $props();
 
@@ -99,6 +103,20 @@
 			{compact}
 			{open}
 		/>
+		{#if !streaming && reply_actions && message.role === 'assistant'}
+			{const actions = $derived(reply_actions(message))}
+			{#if actions.length}
+				<Box flexDirection="row" gap={2} flexShrink={0}>
+					{#each actions as action, index (index)}
+						<Text
+							fg={theme.accent}
+							content={action.label}
+							onclick={action.click}
+						/>
+					{/each}
+				</Box>
+			{/if}
+		{/if}
 	{/if}
 	{#if !streaming && message.telemetry}
 		<Text

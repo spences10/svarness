@@ -1,5 +1,6 @@
 import type {
 	ExtensionEvents,
+	ExtensionReplyAction,
 	ExtensionSettingsGroup,
 	HarnessApi,
 	MentionProvider,
@@ -27,6 +28,7 @@ type ResourceApi = Pick<
 	| 'register_usage_detail'
 	| 'register_notice'
 	| 'register_footer'
+	| 'register_reply_action'
 	| 'register_command'
 	| 'register_skills'
 	| 'register_settings_group'
@@ -41,6 +43,7 @@ export class FileRegistrations {
 	readonly redactions = new ExtensionRedactions();
 	mentions?: MentionProvider;
 	footer?: Parameters<HarnessApi['register_footer']>[0];
+	readonly reply_actions: ExtensionReplyAction[] = [];
 	notice?: () => string;
 	usage_detail?: (name: string) => string | undefined;
 	indicator?: { text: string; session?: string };
@@ -107,6 +110,7 @@ export class FileRegistrations {
 			this.#offers.size > 0 ||
 			!!this.mentions ||
 			!!this.footer ||
+			this.reply_actions.length > 0 ||
 			!!this.notice
 		);
 	}
@@ -138,6 +142,10 @@ export class FileRegistrations {
 			register_footer: (read) => {
 				during_setup('footer');
 				this.footer = read;
+			},
+			register_reply_action: (action) => {
+				during_setup('reply actions');
+				this.reply_actions.push(action);
 			},
 			register_notice: (read) => {
 				during_setup('notices');

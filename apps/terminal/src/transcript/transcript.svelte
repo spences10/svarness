@@ -4,6 +4,7 @@
 	import { splash_facts, type Theme } from '@svarness/presentation';
 	import Messages from '@svarness/ui/messages.svelte';
 	import Splash from '@svarness/ui/splash.svelte';
+	import type { ComponentProps } from 'svelte';
 	import { use_chat_width } from '../dimensions.ts';
 	import { version } from '../version.ts';
 
@@ -13,6 +14,7 @@
 		welcome,
 		folds_open,
 		settings,
+		reply_actions,
 	}: {
 		chat: Conversation;
 		theme: Theme;
@@ -22,6 +24,7 @@
 			Settings,
 			'activity_display' | 'diff_lines' | 'splash' | 'project'
 		>;
+		reply_actions?: ComponentProps<typeof Messages>['reply_actions'];
 	} = $props();
 
 	const chat_width = use_chat_width();
@@ -47,6 +50,7 @@
 	compact={settings.activity_display === 'compact'}
 	{folds_open}
 	onpin={(id) => chat.pin(id)}
+	{reply_actions}
 >
 	{#snippet empty()}
 		{#if settings.splash !== 'off'}

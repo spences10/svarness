@@ -85,6 +85,7 @@ svarness to start two reviewers. Open `/room review` and use
 `/room invite` to add them.
 
 [Browse official extensions](https://svarness.com/extensions) for
+[Git](docs/git.md), [SQLite Explorer](docs/sqlite-explorer.md),
 dictation, code navigation, MCP servers, sandboxes, questions or
 replays. Extensions are optional and install for every workspace by
 default. Ask for “this project only” to limit the installation.
@@ -95,7 +96,9 @@ default. Ask for “this project only” to limit the installation.
 
 - Ask for a change, open the [diff](docs/file-edits.md) in the reply
   and click a command to follow its output. Type `/` to browse
-  [commands](docs/commands.md).
+  [commands](docs/commands.md). Choose
+  [Review diff](docs/diff-review.md) to browse recorded edits beside
+  chat without an extension.
 - [Find files and folders with `@`](docs/mentions.md) or attach
   [images](docs/images.md). Ctrl+G previews a file, Enter inserts its
   path.

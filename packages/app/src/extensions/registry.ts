@@ -2,6 +2,7 @@ import type {
 	ExtensionContext,
 	ExtensionInbox,
 	ExtensionKeyEvent,
+	ExtensionReply,
 	ExtensionSecrets,
 	ExtensionSession,
 	ExtensionSessionStart,
@@ -177,6 +178,12 @@ export class UserExtensions {
 		}
 	}
 
+	get has_reply_actions() {
+		this.#subscribe();
+
+		return this.#files.some((file) => file.reply_actions.length > 0);
+	}
+
 	get footer() {
 		this.#subscribe();
 
@@ -197,6 +204,35 @@ export class UserExtensions {
 		}
 
 		return undefined;
+	}
+
+	reply_actions(reply: ExtensionReply, context: ExtensionContextFor) {
+		this.#subscribe();
+
+		return this.#files.flatMap((file) =>
+			file.reply_actions.flatMap((action) => {
+				const visible = this.#display(
+					file,
+					'reply action visibility',
+					() => action.visible?.(reply) ?? true,
+				);
+
+				if (!visible) return [];
+
+				return [
+					{
+						label: action.label,
+						click: () => {
+							if (this.signal.aborted) return;
+
+							void this.#deliver(file.file, 'reply action', () =>
+								action.run(reply, context(file.file)),
+							);
+						},
+					},
+				];
+			}),
+		);
 	}
 
 	get notices() {

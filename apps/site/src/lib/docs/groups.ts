@@ -30,7 +30,13 @@ export const doc_groups: readonly DocGroup<string>[] = [
 			},
 			{
 				title: 'Review changes',
-				docs: ['file-edits', 'shell', 'undo-rewind-branch', 'evals'],
+				docs: [
+					'file-edits',
+					'diff-review',
+					'shell',
+					'undo-rewind-branch',
+					'evals',
+				],
 			},
 			{
 				title: 'Inspect replies',
@@ -56,6 +62,10 @@ export const doc_groups: readonly DocGroup<string>[] = [
 				docs: ['official-extensions', 'installing-extensions'],
 			},
 			{ title: 'Talk to the model', docs: ['talk', 'ask-user'] },
+			{
+				title: 'Inspect code and data',
+				docs: ['git', 'sqlite-explorer'],
+			},
 			{ title: 'Connect tools', docs: ['mcp', 'lsp'] },
 			{
 				title: 'Coordinate work',

@@ -11,11 +11,13 @@
 		PromptHistory,
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
+	import { extension_reply } from '@svarness/app/extensions/reply';
 	import { header_label } from '@svarness/app/models/choices';
 	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
+	import type { ChatMessage } from '@svarness/domain';
 	import {
 		output_key,
 		panel_theme,
@@ -28,7 +30,7 @@
 		stripAnsiSequences,
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
-	import { onDestroy, onMount, untrack } from 'svelte';
+	import { flushSync, onDestroy, onMount, untrack } from 'svelte';
 	import type { AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
 	import { TerminalCommands } from './commands/flow.svelte.ts';
@@ -43,12 +45,15 @@
 	import { use_composer } from './extensions/composer.ts';
 	import { offline_extensions } from './extensions/index.ts';
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
+	import { SideViews } from './extensions/side-view.svelte.ts';
 	import { provide_editor_host } from './extensions/view/editors.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
 	import PanelLayer from './primitives/panel-layer.svelte';
+	import DockedView from './primitives/docked-view.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
+	import { review_action } from './transcript/diff-review.ts';
 	import JumpPill from './transcript/jump-pill.svelte';
 	import { use_links } from './transcript/links.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
@@ -116,13 +121,42 @@
 	let ready = $derived(!feedback.busy && idle);
 	let shown = $derived(nav.conversation ?? chat);
 
+	const reply_actions = (message: ChatMessage) => {
+		const { user } = extensions;
+
+		if (
+			!user.found.has_reply_actions &&
+			!message.changes?.length &&
+			!message.text.includes('```')
+		)
+			return [];
+		const reply = extension_reply(message, shown.redact);
+
+		if (!reply) return [];
+
+		const actions = user.found.reply_actions(reply, (source) =>
+			user.context(undefined, source),
+		);
+
+		const review = review_action(reply, (view) =>
+			side.open(
+				view,
+				services?.session_signal?.() ?? user.found.signal,
+			),
+		);
+
+		return review ? [review, ...actions] : actions;
+	};
+
+	const side = new SideViews();
+
 	const clipboard = use_clipboard(get_services, () => ({
-		panel: panel ?? false,
+		panel: panel ?? side.focused,
 		shown,
 		input,
 	}));
 
-	const blocked = () => !!panel;
+	const blocked = () => !!panel || side.focused;
 
 	const field = use_composer(
 		() => input,
@@ -132,7 +166,9 @@
 		{
 			theme: () => theme,
 			report,
+			copy_text: clipboard.copy_text,
 			open_panel: queued.open,
+			side_view: side.open,
 			view_conversation: (view, signal) => nav.show(view, signal),
 			saved_conversations,
 			parent_conversation: () => services?.agent_parent?.(),
@@ -218,7 +254,9 @@
 		shown: () => shown,
 		prompts: prompt_list,
 		open: queued.open,
-		copy: clipboard.copy_text,
+		copy: async (text) => {
+			await clipboard.copy_text(text);
+		},
 	});
 
 	const preview = $derived(
@@ -265,6 +303,20 @@
 
 	onKeyPress((key) => {
 		if (key.defaultPrevented) return;
+
+		if (
+			!panel &&
+			side.current &&
+			key.meta &&
+			!key.ctrl &&
+			!key.shift &&
+			key.name === 's'
+		) {
+			key.preventDefault();
+			flushSync(() => (side.focused = !side.focused));
+
+			return;
+		}
 
 		const action = key_action(key, {
 			panel: blocked(),
@@ -343,7 +395,21 @@
 		paddingX={dimensions.width >= 64 ? 2 : 1}
 	>
 		<Header {theme} label={header_label(models, settings, mode)} />
+		{#snippet side_view()}
+			{#if side.current}
+				{#key side.current}
+					<DockedView
+						item={side.current}
+						active={!panel && side.focused}
+						activate={() => (side.focused = true)}
+						open_panel={queued.open}
+						theme={framed}
+					/>
+				{/key}
+			{/if}
+		{/snippet}
 		<Pins
+			side={side.current ? side_view : undefined}
 			widgets={pinned}
 			preferred={Number(settings.widget_width)}
 			{theme}
@@ -368,6 +434,7 @@
 					{welcome}
 					{folds_open}
 					{settings}
+					{reply_actions}
 				/>
 				<NoticeBox
 					notice={feedback.notice}
@@ -381,7 +448,11 @@
 			</scrollbox>
 		</Pins>
 		<JumpPill {theme} {scroll} />
-		<box flexShrink={0} marginTop={composer_gap(dimensions.height)}>
+		<box
+			flexShrink={0}
+			marginTop={composer_gap(dimensions.height)}
+			onMouseDown={() => (side.focused = false)}
+		>
 			{#if composer.completions.commands || composer.completions.args}
 				{const args = $derived(composer.completions.args)}
 				<CommandPicker

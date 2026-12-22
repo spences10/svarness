@@ -29,7 +29,9 @@ ID, name and workspace. Use `title()` and `rename(title)` for its
 title. `model()` reads the current selection. `history()` returns a
 snapshot of masked user and assistant text, without attachments or
 hidden thinking. Pass `{ structured: true }` for
-[rich replies](extension-ui.md#rich-replies).
+[rich replies](extension-ui.md#rich-replies). Pass `{ changes: true }`
+to include the recorded file edits available to
+[reply actions](extension-ui.md#side-views-and-reply-actions).
 
 `await ctx.session.models()` returns a read-only snapshot of chat
 models from
