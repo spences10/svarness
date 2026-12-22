@@ -1,7 +1,7 @@
 ---
 name: ui-check
 # prettier-ignore
-description: Use when building or changing the terminal UI, observability dashboard or website reels, to check the affected screens before calling it done.
+description: Use when building or changing the terminal UI, observability dashboard, website pages or reels.
 ---
 
 # Checking UI in the terminal, dashboard and reels
@@ -37,6 +37,26 @@ verify each button's `aria-keyshortcuts` matches the key that works.
 If both interfaces show a figure, compare it for the same recorded
 input. Check the underlying contract or calculation, not identical
 phrasing or layout (`.agents/skills/one-source/SKILL.md`).
+
+## Website pages
+
+- Follow the [site guide](../../../apps/site/README.md#site-ui). Reuse
+  the local shadcn-svelte primitives in
+  `apps/site/src/lib/components/ui/` for interactive controls. Use
+  existing copy controls, icons, theme tokens and navigation patterns.
+  Keep semantic links for navigation and preserve file downloads.
+- Keep content with its owner. For example, the
+  [security index](../../../security/README.md) supplies the page and
+  outline; [inventory files](../../../security/sbom/) supply release
+  details. Check link rewriting, section anchors, metadata, palette,
+  sitemap and machine-readable links when relevant.
+- Run `pnpm --filter @svarness/site run check`,
+  `pnpm --filter @svarness/site run test` and `pnpm run site:build`.
+  Start a fresh `pnpm run site:preview` for the built assets. Check
+  desktop and narrow mobile widths, keyboard use, focus, wrapping,
+  themes, copy results and downloads as applicable. Verify downloaded
+  bytes, not just link labels. Check the browser for failed requests.
+  Use [site-deploy](../site-deploy/SKILL.md) after merge.
 
 ## Website reels
 
