@@ -139,6 +139,100 @@ steps 1, 3, 4, 5 and 9 headlessly, then loads the observability
 dashboard script and stylesheet. It prints an `OK` line for each check
 and exits 0 on success.
 
+## Rehearse npm staging
+
+The [stage workflow](../.github/workflows/stage.yml) is manual. A
+push, merge or tag never dispatches it. It defaults to a dry run. It
+does not change package versions, commit, tag or approve a release.
+Use [npm stage](https://docs.npmjs.com/cli/v11/commands/npm-stage/)
+with npm 11.15 or newer. Check the npm CLI available on the runner.
+
+From the reviewed checkout with workspace dependencies installed:
+
+```sh
+out=$(mktemp -d)
+pnpm exec changeset publish-plan --output "$out/plan.json"
+node tools/checks/staging.ts "$out/plan.json" "$out/release"
+cat "$out/release/stage-plan.json"
+```
+
+The [preparation script](../tools/checks/staging.ts) only runs
+`npm stage publish --dry-run`. It uses the current manifest versions,
+not unapplied changesets. An empty plan is normal after publication.
+To preview pending bumps before merging, run `pnpm run version` in a
+disposable checkout first. Never stage from that rehearsal checkout.
+
+In GitHub Actions, select _Rehearse or stage npm releases_, leave
+`stage` unchecked and run on the revision to inspect. Leave `packages`
+blank for all pending versions, or specify space-separated exact
+`name@version` entries from the plan. The same list can be passed as
+one quoted third argument to the local script. Tag-only entries are
+not publishable. Each selected package is packed once by the
+[inventory builder](../scripts/release-inventory.ts). The dry run
+checks npm's package identity and SHA-512 against those bytes.
+Download the run artefact for the tarballs, inventories, installation
+lockfiles and `stage-plan.json`. A dry run does not test OIDC or sign
+provenance.
+
+## Stage for manual approval
+
+This path needs separate owner approval and configuration before first
+use. Keep the [local release](#publish) path separate: running
+`pnpm run release` publishes directly, not to staging.
+
+1. The repository owner sets up the GitHub environment `npm-stage` for
+   the reviewed `main` branch only. The npm owner configures a
+   [trusted publisher](https://docs.npmjs.com/trusted-publishers/) on
+   each participating package independently, including the unscoped
+   CLI: GitHub Actions, repository `svarness/svarness`, workflow
+   filename `stage.yml`, environment `npm-stage`. Allow staging only,
+   not direct publishing or dist-tag management. Check with
+   `npm trust list PACKAGE`. Do not add an npm token to Actions.
+2. After the version PR merges, confirm the intended `main` SHA and
+   successful required checks. Run the workflow on `main` with `stage`
+   checked and explicit `name@version` entries. This run packs and
+   rehearses again. Inspect this run’s evidence, not an earlier build.
+   Only the separate staging job gets OIDC permission. It does not
+   check out code or install dependencies. It checks the downloaded
+   archive digest before requesting staging with provenance.
+3. The authorised npm maintainer uses `npm stage list` and
+   `npm stage view STAGE_ID` to check the package, version, publisher
+   and dist-tag. Run `npm stage download STAGE_ID` in an empty folder.
+   Compare `openssl dgst -sha512 -binary FILE.tgz | openssl base64 -A`
+   with the value after `sha512-` in that run’s plan. Inspect the
+   contents before approving. To go live, the maintainer explicitly
+   approves the selected stage with 2FA on npm or with
+   `npm stage approve STAGE_ID`. CI never approves it.
+4. For each approved release, verify the registry archive against the
+   plan. Create the annotated `PACKAGE@VERSION` Git tag at the exact
+   workflow SHA, not a later `main`, then
+   [record the matching inventory](../security/inventory.md#record-a-report-after-publication).
+   Staging is independent of the local Changesets publish command, so
+   it does not create Git tags.
+
+If the run is interrupted, check npm for already staged or published
+versions before retrying. Reject unwanted stages with
+`npm stage reject STAGE_ID`. Retry only the missing versions. For an
+unexpected publisher or archive, stop and follow
+[release access recovery](#recover-release-access) before resuming.
+
+## Verify provenance after approval
+
+For each published version, compare
+`npm view PACKAGE@VERSION dist.integrity` with the approved plan and
+inspect `npm view PACKAGE@VERSION dist.attestations --json`. Install
+that exact version in a fresh, disposable npm project with
+`--ignore-scripts`, then run `npm audit signatures`. In the verified
+provenance statement check the subject SHA-512 against the downloaded
+tarball, the repository against
+`https://github.com/svarness/svarness`, the workflow against
+`.github/workflows/stage.yml` and the source commit against the
+reviewed GitHub run SHA. Record the version, run link, registry
+evidence and result in
+[#875](https://github.com/svarness/svarness/issues/875). If provenance
+is absent or mismatched, report it as unverified. A matching checksum
+or registry signature alone is not provenance.
+
 ## Publish
 
 The owner publishes locally after an interactive npm login:
