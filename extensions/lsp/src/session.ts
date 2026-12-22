@@ -30,6 +30,7 @@ type Failure = { message: string; told: boolean };
 
 type SessionOptions = {
 	cwd: string;
+	trusted?: () => boolean;
 	helpers: Pick<HarnessApi['helpers'], 'error_text'>;
 	create_client?: (options: ClientOptions) => LspClientLike;
 	read_file?: (path: string) => Promise<string>;
@@ -58,6 +59,7 @@ const server_env = (source: NodeJS.ProcessEnv = process.env) =>
 export class LspSession {
 	readonly cwd: string;
 	readonly #error_text;
+	readonly #trusted;
 	readonly #create: (options: ClientOptions) => LspClientLike;
 	readonly #read: (path: string) => Promise<string>;
 	readonly #clients = new Map<string, Promise<LspClientLike>>();
@@ -65,6 +67,7 @@ export class LspSession {
 
 	constructor(options: SessionOptions) {
 		this.cwd = resolve(options.cwd);
+		this.#trusted = options.trusted;
 		this.#error_text = options.helpers.error_text;
 		this.#create = options.create_client ?? ((o) => new LspClient(o));
 		this.#read =
@@ -148,7 +151,11 @@ export class LspSession {
 		const existing = this.#clients.get(key);
 
 		if (existing) return existing;
-		const server = server_for(language)!;
+		const server = server_for(
+			language,
+			root,
+			this.#trusted?.() ? this.cwd : undefined,
+		)!;
 
 		const started = this.#start({
 			command: server.command,

@@ -27,7 +27,14 @@ workspace (including `../`), absolute or start with `~/`.
 
 ## Servers
 
-Servers are found on `PATH`, one per language:
+In a trusted workspace, the extension uses the nearest installed
+TypeScript 7 or later for JavaScript and TypeScript files. It looks
+from the server root up to the workspace root and runs the project’s
+`tsc --lsp --stdio`. A nearer TypeScript 6 installation takes
+precedence over a hoisted TypeScript 7 installation and uses the
+fallback below.
+
+Otherwise, the extension uses these commands on `PATH`:
 
 | Files                                                 | Command                              |
 | ----------------------------------------------------- | ------------------------------------ |
@@ -37,8 +44,8 @@ Servers are found on `PATH`, one per language:
 | `.go`                                                 | `gopls serve`                        |
 | `.rs`                                                 | `rust-analyzer`                      |
 
-`typescript-language-server` needs `typescript` installed in the
-workspace.
+`typescript-language-server` needs a TypeScript installation that
+provides `tsserver.js`.
 
 - For workspace files, the server root is the nearest folder with a
   project file (`package.json`, `tsconfig.json`, `svelte.config.js`,

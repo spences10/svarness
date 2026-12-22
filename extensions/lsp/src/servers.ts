@@ -1,4 +1,4 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import {
 	dirname,
 	extname,
@@ -21,7 +21,7 @@ const servers: readonly ServerConfig[] = [
 		command: 'typescript-language-server',
 		args: ['--stdio'],
 		install_hint:
-			'Install it with: npm install -g typescript typescript-language-server',
+			'Install TypeScript 7 in the project, or for older projects run npm install -g typescript-language-server.',
 	},
 	{
 		language: 'svelte',
@@ -95,8 +95,48 @@ export const language_of = (file: string) =>
 export const language_id_of = (file: string) =>
 	language_ids.get(extension_of(file)) ?? 'plaintext';
 
-export const server_for = (language: string) =>
-	servers.find((server) => server.language === language);
+function* project_directories(start: string, cwd: string) {
+	for (let dir = start; ; dir = dirname(dir)) {
+		yield dir;
+		if (dir === cwd || dirname(dir) === dir) return;
+	}
+}
+
+function native_typescript(root: string, cwd: string) {
+	// Don't skip a project's older compiler in favour of a hoisted one.
+	const pkg = project_directories(root, cwd)
+		.map((dir) => join(dir, 'node_modules', 'typescript'))
+		.find((dir) => existsSync(join(dir, 'package.json')));
+	if (!pkg) return;
+
+	try {
+		const manifest = readFileSync(join(pkg, 'package.json'), 'utf8');
+		const { version } = JSON.parse(manifest);
+		const tsc = join(pkg, 'bin', 'tsc');
+		if (Number.parseInt(version, 10) >= 7 && existsSync(tsc))
+			return tsc;
+	} catch {
+		// Unreadable package metadata: use the server on PATH.
+	}
+}
+
+export function server_for(
+	language: string,
+	root: string,
+	trusted_cwd?: string,
+): ServerConfig | undefined {
+	if (language === 'typescript' && trusted_cwd) {
+		const tsc = native_typescript(root, trusted_cwd);
+		if (tsc)
+			return {
+				language,
+				command: process.execPath,
+				args: [tsc, '--lsp', '--stdio'],
+				install_hint: 'Check the project’s TypeScript installation.',
+			};
+	}
+	return servers.find((server) => server.language === language);
+}
 
 export function workspace_file(file: string, cwd: string) {
 	const local = (path: string) =>
@@ -114,16 +154,9 @@ export function workspace_file(file: string, cwd: string) {
 export function workspace_root(file: string, cwd: string) {
 	if (!workspace_file(file, cwd)) return cwd;
 
-	for (
-		let path = dirname(relative(cwd, file));
-		path !== '.';
-		path = dirname(path)
-	) {
-		const directory = join(cwd, path);
-
-		if (workspace_markers.some((m) => existsSync(join(directory, m))))
-			return directory;
-	}
-
-	return cwd;
+	return (
+		project_directories(dirname(file), cwd).find((dir) =>
+			workspace_markers.some((m) => existsSync(join(dir, m))),
+		) ?? cwd
+	);
 }

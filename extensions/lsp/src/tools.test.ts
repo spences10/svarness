@@ -5,14 +5,15 @@ import {
 	writeFile,
 } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { ExtensionJsonObject } from 'svarness';
 import { expect, test } from 'vite-plus/test';
 import { StartError, type LspClientLike } from './client.ts';
 import { check_files, summarize } from './diagnostics.ts';
 import type { Diagnostic } from './protocol.ts';
 import { report_changes } from './report.ts';
+import { server_for } from './servers.ts';
 import { LspSession } from './session.ts';
 import { lsp_tools } from './tools.ts';
 
@@ -210,6 +211,70 @@ test('external files open on request, without automatic checks or external proje
 			.text,
 	).toContain('function f');
 	expect(roots).toEqual([pathToFileURL(cwd).href]);
+});
+
+test('a nested project uses hoisted TypeScript 7 for cold references and diagnostics', async () => {
+	await using folder = await mkdtempDisposable(
+		join(tmpdir(), 'svarness-lsp-'),
+	);
+	const cwd = folder.path;
+	const app = join(cwd, 'app');
+	await mkdir(app);
+	await mkdir(join(cwd, 'node_modules'));
+	await symlink(
+		dirname(
+			fileURLToPath(import.meta.resolve('typescript/package.json')),
+		),
+		join(cwd, 'node_modules', 'typescript'),
+		'junction',
+	);
+	await writeFile(join(app, 'tsconfig.json'), '{}');
+	await writeFile(join(app, 'a.ts'), 'export const value = 1;');
+	await writeFile(
+		join(app, 'b.ts'),
+		"import { value } from './a'; const x: string = value;",
+	);
+	const s = new LspSession({ cwd, helpers, trusted: () => true });
+	try {
+		const refs = await run(s, 'lsp_references', {
+			file: 'app/a.ts',
+			line: 0,
+			character: 13,
+		});
+		expect(refs.text).toContain('b.ts:1:');
+		const checks = await run(s, 'lsp_diagnostics', {
+			files: ['app/b.ts'],
+		});
+		expect(checks.text).toContain('2322');
+	} finally {
+		await s.stop();
+	}
+});
+
+test('a local TypeScript 6 project keeps the classic server even under TypeScript 7', async () => {
+	await using folder = await mkdtempDisposable(
+		join(tmpdir(), 'svarness-lsp-'),
+	);
+	const cwd = folder.path;
+	const app = join(cwd, 'app');
+	for (const [dir, version] of [
+		[cwd, '7.0.2'],
+		[app, '6.0.3'],
+	]) {
+		const pkg = join(dir, 'node_modules', 'typescript');
+		await mkdir(join(pkg, 'bin'), { recursive: true });
+		await writeFile(
+			join(pkg, 'package.json'),
+			JSON.stringify({ version }),
+		);
+		await writeFile(join(pkg, 'bin', 'tsc'), '');
+	}
+	const classic = {
+		command: 'typescript-language-server',
+		args: ['--stdio'],
+	};
+	expect(server_for('typescript', app, cwd)).toMatchObject(classic);
+	expect(server_for('typescript', cwd)).toMatchObject(classic);
 });
 
 test('one server per language starts once and stops with the session', async () => {
