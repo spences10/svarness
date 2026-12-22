@@ -1,7 +1,7 @@
 ---
 name: commit-groups
 # prettier-ignore
-description: Use when asked to commit svarness work, to split it into logical commits with a formatted tree and a changeset, without pushing.
+description: Use when committing svarness work or deciding which published packages need Changesets.
 ---
 
 # Commits in logical groups
@@ -15,10 +15,18 @@ or touch a stash you did not make.
 
 - Run `pnpm run format`. If formatting changes files after a commit,
   make a new commit; amend only when the user asks.
-- A user-visible change to the `svarness` package gets a changeset in
-  `.changeset/`, committed with the change it describes. Summary about
-  fifteen words, user-facing, lowest fitting bump (patch unless it is
-  a new feature).
+- Check the staged and unstaged diffs and untracked files. Stage only
+  the reviewed change. Check `git diff --cached --check` before
+  committing.
+- Include a
+  [changeset](../../../docs/releases.md#prepare-release-intent) with
+  each user-visible package change. Check what ships, including
+  bundled guides, README links and npm metadata. Select the CLI and
+  affected extensions independently. Use a short user-facing summary
+  and the lowest fitting bump. Check `pnpm exec changeset status`.
+- Website, CI or contributor-only work does not require a package
+  bump. A [version PR](../prepare-release/SKILL.md) consumes pending
+  changesets; do not create a new bump for the version update itself.
 
 ## Grouping
 
