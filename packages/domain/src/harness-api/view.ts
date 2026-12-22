@@ -100,6 +100,8 @@ export type ViewCompletions = {
 /** A multiline editor with no chat, shell or command dispatch. */
 export type ViewComposer = {
 	type: 'composer';
+	/** Highlight the whole draft as source code instead of Markdown. */
+	language?: string;
 	title?: string;
 	tone?: Tone;
 	placeholder?: string;

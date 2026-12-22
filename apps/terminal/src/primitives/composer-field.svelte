@@ -24,6 +24,7 @@
 		focused,
 		active = focused,
 		tint,
+		language,
 		label,
 		placeholder,
 		value,
@@ -40,6 +41,7 @@
 		focused: boolean;
 		active?: boolean;
 		tint?: string;
+		language?: string;
 		label: (hidden: ReturnType<typeof hidden_lines>) => string;
 		placeholder: string;
 		value?: string;
@@ -184,6 +186,7 @@
 					el.renderable,
 					renderer.nativeScene,
 					theme,
+					language,
 				)}
 			{@attach (el) => {
 				const field = el.renderable;

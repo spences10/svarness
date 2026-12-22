@@ -12,6 +12,7 @@ import {
 import * as v from 'valibot';
 
 const string = v.string();
+const default_redact = (text: string) => redact_text(text).text;
 
 function view_part(
 	view: ViewRecord,
@@ -53,9 +54,7 @@ export function extension_parts(
 ) {
 	if (message.role !== 'assistant' || !message.views?.length) return;
 
-	const mask = redaction_snapshot(
-		redact ?? ((text) => redact_text(text).text),
-	);
+	const mask = redaction_snapshot(redact ?? default_redact);
 
 	const parts = reply_content(message).map(
 		(piece): ExtensionReplyPart =>
@@ -67,20 +66,16 @@ export function extension_parts(
 	return { parts };
 }
 
-export function extension_reply(
+export function extension_changes(
 	message: ChatMessage,
 	redact?: Redact,
-): ExtensionReply | undefined {
-	if (message.role !== 'assistant') return;
-
-	const mask = redaction_snapshot(
-		redact ?? ((text) => redact_text(text).text),
-	);
-
-	const parts = extension_parts(message, mask)?.parts;
+) {
+	if (message.role !== 'assistant' || !message.changes?.length)
+		return;
+	const mask = redaction_snapshot(redact ?? default_redact);
 
 	// Keep the recorded strings, but don't mask whole files just to show a label.
-	const changes = message.changes?.map(
+	const changes = message.changes.map(
 		({ path, status, before, after, omitted, error }) =>
 			Object.freeze({
 				path: mask(path),
@@ -96,9 +91,22 @@ export function extension_reply(
 			}),
 	);
 
+	return { changes: Object.freeze(changes) };
+}
+
+export function extension_reply(
+	message: ChatMessage,
+	redact?: Redact,
+): ExtensionReply | undefined {
+	if (message.role !== 'assistant') return;
+
+	const mask = redaction_snapshot(redact ?? default_redact);
+
+	const parts = extension_parts(message, mask)?.parts;
+
 	return Object.freeze({
 		text: mask(transcript_text(message)),
 		...(parts && { parts: Object.freeze(parts) }),
-		...(changes && { changes: Object.freeze(changes) }),
+		...extension_changes(message, mask),
 	});
 }

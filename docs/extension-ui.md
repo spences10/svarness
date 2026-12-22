@@ -567,6 +567,9 @@ clear a controlled draft after saving.
 - Enter calls `on_submit(text, images)`. Shift+Enter adds a line. Set
   `submit_key: 'ctrl+enter'` for plain Enter to add a line instead.
   The host never runs commands or sends this text to chat.
+- Set `language: 'sql'` or another supported code language to
+  highlight the whole draft while typing. The submitted text stays
+  unchanged.
 - Pass `history` oldest first. Up and Down browse these entries only
   at the first and last visual rows. The optional `on_recall(index)`
   receives the original array index, or `undefined` when restoring the
