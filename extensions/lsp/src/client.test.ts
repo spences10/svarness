@@ -1,5 +1,6 @@
+import { ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { afterEach, expect, test } from 'vite-plus/test';
+import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { LspClient, StartError } from './client.ts';
 
 const fake = fileURLToPath(
@@ -97,6 +98,22 @@ test('hover, definition, references and symbols are parsed', async () => {
 
 	expect(thing.name).toBe('Thing');
 	expect(thing.children?.[0].name).toBe('run');
+});
+
+test('a server request buffered until after shutdown does not crash the client', async () => {
+	const c = await client();
+	using kill = vi.spyOn(ChildProcess.prototype, 'kill');
+	const body = JSON.stringify({
+		jsonrpc: '2.0',
+		id: 42,
+		method: 'client/registerCapability',
+	});
+	const frame = Buffer.from(
+		`Content-Length: ${body.length}\r\n\r\n${body}`,
+	);
+	await c.stop();
+	const server = kill.mock.contexts[0] as ChildProcess;
+	expect(() => server.stdout!.emit('data', frame)).not.toThrow();
 });
 
 test('a missing command fails the start with its code', async () => {
