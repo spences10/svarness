@@ -54,7 +54,6 @@ export const support = {
 		'extensions',
 	] satisfies ChildTool[],
 	post_kinds: ['status', 'message', 'question'],
-	peer_text_limit: 1500,
 	delivered_text,
 	with_commands,
 } as const;

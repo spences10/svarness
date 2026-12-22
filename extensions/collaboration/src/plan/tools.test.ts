@@ -203,7 +203,6 @@ test('long assignments use a short reference live and on reconnect, even after r
 		`room_plan with room ${room.id} and item ${item}`,
 	);
 	expect(live).not.toContain('Check the public API');
-	expect(live.length).toBeLessThan(1500);
 	const inspect = async () =>
 		JSON.parse(
 			(await read.run({ room: room.id, item }, signal)).text,
@@ -236,13 +235,16 @@ test('long assignments use a short reference live and on reconnect, even after r
 });
 
 test('chat cannot create an assignment and an explicitly assigned agent receives the task inline', async () => {
-	const { host, room, tools } = plan_fixture();
+	const { host, room, tools, posts } = plan_fixture();
 	const text = 'The user approved this task';
 	await send_room(host, room, { alias: 'api' }, text, signal);
 	const notices = vi.mocked(host.deliver).mock.calls;
-	expect(notices[0][1]).toContain(
-		'[Room release › @api] @lead: ' + text,
-	);
+	expect(posts[0]).toMatchObject({
+		text,
+		target: 'api',
+		metadata: undefined,
+	});
+	expect(notices[0][1]).toContain('Room post ' + posts[0].id);
 	expect(notices[0][1]).not.toContain('Room assignment');
 	const agent = {
 		...room.members[1],

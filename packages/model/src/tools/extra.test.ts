@@ -102,6 +102,19 @@ test('an extension tool image reaches the model, and an oversized one is left ou
 	});
 });
 
+test('without the sidecar, long extension results mark the omission and keep the end', async () => {
+	const {
+		results: [[failed, text]],
+	} = await run(
+		[call('echo', { text: 'start' + 'x'.repeat(40_000) + 'end' })],
+		[echo],
+	);
+
+	expect(failed).toBe(false);
+	expect(text).toMatch(/^echo "start.*\n\[output omitted\]\n.*end"$/);
+	expect(text.length).toBeLessThanOrEqual(32_000);
+});
+
 const scripted: ExtraTool = {
 	...echo,
 	name: 'demo_docs__find',
@@ -231,6 +244,31 @@ test('codemode gets the tools scripts may call, with their results as they are',
 			]),
 		],
 	]);
+});
+
+test('codemode can read the end of a large extension result before returning its own output', async () => {
+	const { results } = await run(
+		[call('codemode', { code: 'read the last item' })],
+		[
+			{
+				...scripted,
+				run: async () => ({
+					text: JSON.stringify(['x'.repeat(40_000), 'last']),
+				}),
+			},
+		],
+		{
+			...running_scripts(),
+			async codemode(_, signal, tools) {
+				const tool = tools!.find((t) => t.name === scripted.name)!;
+				const result = await tool.run({}, signal);
+
+				return JSON.parse(result.text).at(-1);
+			},
+		},
+	);
+
+	expect(results).toEqual([[false, 'last']]);
 });
 
 test('a script-only call runs the supplied tool and gets its own call id', async () => {

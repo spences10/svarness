@@ -943,6 +943,47 @@ test('a large script result is stored and answered with a receipt and a 2 KiB pr
 	expect(text.split('X').length - 1).toBe(2048);
 });
 
+test('extension results store the full post-hook text and keep images and errors in the reply', async () => {
+	const { store, captured } = memory_context();
+	const text = 'first post\n' + 'x'.repeat(40_000) + '\nnewest post';
+
+	const {
+		tool_results: [result],
+	} = await tool_reply('Done.', {
+		context: store,
+		calls: [tool_call('1', 'inbox', {})],
+		extra_tools: [
+			{
+				name: 'inbox',
+				description: 'Read mail.',
+				parameters: { type: 'object' },
+				async run() {
+					return {
+						text: text + ' private',
+						is_error: true,
+						images: [{ data: 'abc', mime: 'image/png' }],
+					};
+				},
+			},
+		],
+		hooks: {
+			after: async (_, result) => result.text.replace(' private', ''),
+		},
+	});
+
+	expect(captured).toEqual([
+		{ tool: 'inbox', summary: 'inbox', text },
+	]);
+	expect(result.isError).toBe(true);
+	expect(result.content).toEqual([
+		{
+			type: 'text',
+			text: expect.stringContaining('stored as context source src1'),
+		},
+		{ type: 'image', data: 'abc', mimeType: 'image/png' },
+	]);
+});
+
 test('without a context store a large script result keeps its status, start and end', async () => {
 	const { tool_results: results } = await run_with(
 		[tool_call('1', 'codemode', { code: 'return data' })],

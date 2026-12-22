@@ -1,8 +1,6 @@
 import type { Tool, ToolCall } from '@earendil-works/pi-ai';
-import type { ExtraTool } from '@svarness/domain';
+import type { ExtraTool, ToolDisplay } from '@svarness/domain';
 import { invalid_args, tool_error, tool_result } from './result.ts';
-
-const result_limit = 32_000;
 
 const image_limit = 7_000_000;
 
@@ -28,8 +26,13 @@ export async function run_extra(
 	tool: ExtraTool,
 	signal: AbortSignal,
 	on_tool: (name: string) => void,
-	full_text = false,
+	display: ToolDisplay,
 ) {
+	if (tool.label?.trim()) display.label = tool.label;
+
+	if (tool.expandable !== undefined)
+		display.expandable = tool.expandable;
+
 	if (call.argumentsError !== undefined || !call.arguments)
 		return invalid_args(call);
 	on_tool(call.name);
@@ -46,13 +49,12 @@ export async function run_extra(
 		);
 
 		const left_out = (images?.length ?? 0) - sent.length;
-		const output = full_text ? text : text.slice(0, result_limit);
 
 		return tool_result(
 			call,
 			left_out > 0
-				? `${output}\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
-				: output,
+				? `${text}\n[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
+				: text,
 			!!is_error,
 			sent,
 		);

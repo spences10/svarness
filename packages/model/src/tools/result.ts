@@ -61,31 +61,36 @@ export function bounded_result(
 	summary: string,
 	context?: ContextStore,
 ) {
-	if (text.length <= max_output_chars)
-		return tool_result(call, text, is_error);
+	return tool_result(
+		call,
+		bounded_text(call.name, text, context, max_output_chars, summary),
+		is_error,
+	);
+}
+
+export function bounded_text(
+	tool: string,
+	text: string,
+	context: ContextStore | undefined,
+	limit: number,
+	summary = tool,
+) {
+	if (text.length <= limit) return text;
 
 	if (!context) {
 		const marker = '\n[output omitted]\n';
-		const half = Math.floor((max_output_chars - marker.length) / 2);
+		const half = Math.floor((limit - marker.length) / 2);
 
-		return tool_result(
-			call,
-			text.slice(0, half) + marker + text.slice(-half),
-			is_error,
-		);
+		return text.slice(0, half) + marker + text.slice(-half);
 	}
 
 	const title = summary.slice(0, 200);
 
 	const { id, bytes, lines, chunks } = context.capture({
-		tool: call.name,
+		tool,
 		summary: title,
 		text,
 	});
 
-	return tool_result(
-		call,
-		`Output of ${title} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${text.slice(0, preview_limit)}`,
-		is_error,
-	);
+	return `Output of ${title} was ${bytes} bytes (${lines} lines), stored as context source ${id} in ${chunks} chunks. Use context_search or context_get to retrieve parts.\n\nPreview:\n${text.slice(0, preview_limit)}`;
 }

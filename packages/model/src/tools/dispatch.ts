@@ -3,11 +3,12 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type {
-	ExtraTool,
-	ReplyInput,
-	ToolDisplay,
-	WorkspaceTools,
+import {
+	max_extension_output_chars,
+	type ExtraTool,
+	type ReplyInput,
+	type ToolDisplay,
+	type WorkspaceTools,
 } from '@svarness/domain';
 import { change_tools, run_change_call } from './change.ts';
 import {
@@ -28,7 +29,7 @@ import {
 	recall_tools,
 	run_recall,
 } from './recall.ts';
-import { tool_result } from './result.ts';
+import { bounded_text, tool_result } from './result.ts';
 import { run_view, view_tools } from './view.ts';
 import {
 	run_widget,
@@ -145,7 +146,12 @@ function script_tools(
 						name,
 						arguments: args,
 					},
-					{ ...scope, signal, context: input.context },
+					{
+						...scope,
+						signal,
+						context: input.context,
+						full_text: true,
+					},
 					() => signal.throwIfAborted(),
 					tools,
 				);
@@ -184,7 +190,6 @@ function dispatch(
 		views,
 		recall,
 		signal,
-		extra_tools,
 	} = input;
 
 	if (docs_dir && call.name === docs_tool_name)
@@ -220,22 +225,6 @@ function dispatch(
 
 	if (context && context_tools.some((t) => t.name === call.name))
 		return run_context(call, context, on_tool);
-
-	const extra =
-		!own_tools(input, tools, docs_dir).some(
-			(t) => t.name === call.name,
-		) &&
-		extra_tools?.find((t) => t.name === call.name && declared(t));
-
-	if (extra) {
-		const { label, expandable } = extra;
-
-		if (label?.trim()) display.label = label;
-
-		if (expandable !== undefined) display.expandable = expandable;
-
-		return run_extra(call, extra, signal, on_tool, input.full_text);
-	}
 
 	if (tools)
 		return run_tool(tools, call, signal, on_tool, context, {
@@ -296,9 +285,36 @@ export async function run_call(
 ) {
 	const display: ToolDisplay = {};
 
+	const extra =
+		input.extra_tools?.length &&
+		!own_tools(input, tools, docs_dir).some(
+			(t) => t.name === call.name,
+		) &&
+		input.extra_tools.find(
+			(t) => t.name === call.name && declared(t),
+		);
+
 	const result = await hooked(call, input, () =>
-		dispatch(call, input, on_tool, display, tools, docs_dir),
+		extra
+			? run_extra(call, extra, input.signal, on_tool, display)
+			: dispatch(call, input, on_tool, display, tools, docs_dir),
 	);
+
+	// Store only the text left by result hooks, never the unmasked original.
+	const block = result.content[0];
+
+	if (
+		extra &&
+		!input.full_text &&
+		!input.signal.aborted &&
+		block?.type === 'text'
+	)
+		block.text = bounded_text(
+			call.name,
+			block.text,
+			input.context,
+			max_extension_output_chars,
+		);
 
 	return { result, display };
 }

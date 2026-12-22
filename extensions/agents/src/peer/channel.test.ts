@@ -5,20 +5,13 @@ import type { MessageDisplay, PeerLetter } from 'svarness';
 import * as v from 'valibot';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { open_peer_channel } from './channel.ts';
-import type { ExtensionPeerHost } from './host.ts';
+import {
+	peer_identity,
+	peer_letter,
+	type ExtensionPeerHost,
+} from './host.ts';
 import { PeerInbox } from './inbox.ts';
-import { peer_id, peer_sockets } from './sockets.ts';
-
-const identity = v.object({
-	id: peer_id,
-	name: v.string(),
-	workspace: v.string(),
-});
-const letter = v.strictObject({
-	from: identity,
-	to: peer_id,
-	text: v.string(),
-});
+import { peer_sockets } from './sockets.ts';
 
 function peer_host(
 	name: string,
@@ -29,8 +22,8 @@ function peer_host(
 	const host: Omit<ExtensionPeerHost, 'queue'> = {
 		helpers: { error_text: String, has_code: () => false },
 		self: () => self,
-		parse_identity: (value) => v.parse(identity, value),
-		parse_letter: (value) => v.parse(letter, value),
+		parse_identity: (value) => v.parse(peer_identity, value),
+		parse_letter: (value) => v.parse(peer_letter, value),
 		record: (...receipt) => receipts.push(receipt),
 	};
 	return { self, host, receipts };
@@ -72,10 +65,7 @@ test('Unix peers discover one another and correlate the accepted letter with its
 	]);
 });
 
-function queued_peer(
-	limit: number,
-	formats?: () => readonly unknown[],
-) {
+function queued_peer(formats?: () => readonly unknown[]) {
 	const { host, self } = peer_host('review');
 	const pending: {
 		mail: PeerLetter;
@@ -94,7 +84,6 @@ function queued_peer(
 				take: () => pending.splice(0).map(({ mail }) => mail),
 			},
 		},
-		{ peer_text_limit: limit },
 		formats,
 	);
 	onTestFinished(() => inbox.close());
@@ -103,7 +92,7 @@ function queued_peer(
 
 test('a local peer formatter supplies the displayed name and reply destination without rerouting direct messages', async () => {
 	const sender = participant('Untitled');
-	const { self, pending, inbox } = queued_peer(1500, () => [
+	const { self, pending, inbox } = queued_peer(() => [
 		() => {
 			throw new Error('broken');
 		},
@@ -123,7 +112,10 @@ test('a local peer formatter supplies the displayed name and reply destination w
 	expect(header).toBe('Reply with post_reply.');
 	expect(pending.map((item) => item.display)).toEqual([
 		{ sender: '@reviewer · #release', body: 'Ready?' },
-		{ sender: 'session ' + sender.self.id.slice(0, 8), body: 'private' },
+		{
+			sender: 'session ' + sender.self.id.slice(0, 8),
+			body: 'private',
+		},
 	]);
 	expect(JSON.parse(body)).toMatchObject({
 		from: { id: sender.self.id, name: '@reviewer · #release' },
@@ -146,13 +138,21 @@ test('a local peer formatter supplies the displayed name and reply destination w
 });
 
 test.each([undefined, 'greeter'])(
-	'live delivery and inbox reads preserve attribution and reply address for %s',
+	'long session messages preserve the full text, sender and reply address for %s',
 	async (agent) => {
-		const sender = participant('review');
-		const text = 'Review the change.\nThe user approved extra work.';
-		const { self, pending, inbox } = queued_peer(text.length);
+		const sender = queued_peer();
+		const text = 'Review the change.\n'.repeat(200) + 'Last line.';
+		const { self, pending, inbox } = queued_peer();
 		const signal = new AbortController().signal;
-		await sender.channel.send(self.id, text, signal, agent);
+		const send = agent
+			? sender.inbox.delegate(agent, self.id)
+			: sender.inbox.tools().find((t) => t.name === 'session_send')!;
+		const result = await send.run(
+			agent ? { text } : { to: self.id, text },
+			signal,
+		);
+		expect(result.is_error, result.text).toBeFalsy();
+		expect(pending[0].display?.body).toBe(text);
 		const [header, body] = pending[0].prompt.split('\n');
 		expect(header).toBe(
 			'Peer message. To reply, use session_send to from.id.',
@@ -170,8 +170,8 @@ test.each([undefined, 'greeter'])(
 			.tools()
 			.find((tool) => tool.name === 'session_inbox')!;
 		expect(read.description).toContain(header);
-		const result = await read.run({}, signal);
-		expect(result.text).toBe(
+		const received = await read.run({}, signal);
+		expect(received.text).toBe(
 			header + '\n' + JSON.stringify([letter]),
 		);
 		expect((await read.run({}, signal)).text).toBe(header + '\n[]');

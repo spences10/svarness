@@ -6,10 +6,7 @@ import type {
 import * as v from 'valibot';
 import { checked_tool, string_parameter } from '../checked-tool.ts';
 import { peer_tool_names } from '../tools.ts';
-import {
-	open_peer_channel,
-	type AgentLetter,
-} from './channel.ts';
+import { open_peer_channel, type AgentLetter } from './channel.ts';
 import type { ExtensionPeerHost } from './host.ts';
 import { peer_id } from './sockets.ts';
 
@@ -62,10 +59,7 @@ function present(
 	return mail;
 }
 
-type PeerSupport = { peer_text_limit: number };
-
-const peer_text = (limit: number) =>
-	v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(limit));
+const peer_text = v.pipe(v.string(), v.trim(), v.minLength(1));
 
 export class PeerInbox {
 	#session = new AbortController();
@@ -74,18 +68,15 @@ export class PeerInbox {
 		ReturnType<ExtensionInbox<PeerLetter>['detach']>
 	>();
 	readonly #queued: ExtensionInbox<PeerLetter>;
-	readonly #support: PeerSupport;
 	readonly #id: () => string;
 	readonly #channel: ReturnType<typeof open_peer_channel>;
 
 	constructor(
 		host: ExtensionPeerHost,
-		support: PeerSupport,
 		formats: () => readonly unknown[] = () => [],
 	) {
 		this.#id = () => host.self().id;
 		this.#queued = host.queue;
-		this.#support = support;
 		this.#channel = open_peer_channel(host, (mail, id) =>
 			this.#receive(present(mail, formats()), (outcome) =>
 				host.record(
@@ -162,7 +153,6 @@ export class PeerInbox {
 
 	delegate(agent: string, to: string) {
 		const owner = this.#id();
-		const { peer_text_limit } = this.#support;
 
 		return checked_tool(
 			peer_tool_names.send,
@@ -173,7 +163,7 @@ export class PeerInbox {
 				},
 				required: ['text'],
 			},
-			v.strictObject({ text: peer_text(peer_text_limit) }),
+			v.strictObject({ text: peer_text }),
 			({ text }, signal) => {
 				if (this.#id() !== owner) throw new Error('Session changed.');
 				const active = AbortSignal.any([
@@ -189,7 +179,6 @@ export class PeerInbox {
 	tools() {
 		const channel = this.#channel;
 		const { list, send, inbox: read } = peer_tool_names;
-		const { peer_text_limit } = this.#support;
 
 		return [
 			checked_tool(
@@ -212,7 +201,7 @@ export class PeerInbox {
 				},
 				v.strictObject({
 					to: peer_id,
-					text: peer_text(peer_text_limit),
+					text: peer_text,
 				}),
 				({ to, text }, signal) => this.#send(to, text, signal),
 			),

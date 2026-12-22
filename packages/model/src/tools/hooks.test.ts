@@ -144,7 +144,7 @@ test('an after hook replaces the text the model reads', async () => {
 	expect(text_of(result)).toBe('contents of [hidden].md');
 });
 
-test('only parsed calls reach hooks, which can mask clipped errors without losing images', async () => {
+test('only parsed calls reach hooks, which can mask full errors without losing images', async () => {
 	const seen: string[] = [];
 	const text = 'x'.repeat(32_000);
 	const images = [{ data: 'abc', mime: 'image/png' }];
@@ -159,7 +159,7 @@ test('only parsed calls reach hooks, which can mask clipped errors without losin
 		},
 		async after(_, result) {
 			seen.push('after');
-			expect(result).toEqual({ text, is_error: true });
+			expect(result).toEqual({ text: text + 'tail', is_error: true });
 
 			return '[masked]';
 		},
