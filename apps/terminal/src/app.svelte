@@ -53,6 +53,7 @@
 	import DockedView from './primitives/docked-view.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
+	import { review_action } from './transcript/diff-review.ts';
 	import JumpPill from './transcript/jump-pill.svelte';
 	import { use_links } from './transcript/links.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
@@ -121,13 +122,30 @@
 	let shown = $derived(nav.conversation ?? chat);
 
 	const reply_actions = (message: ChatMessage) => {
+		const { user } = extensions;
+
+		if (
+			!user.found.has_reply_actions &&
+			!message.changes?.length &&
+			!message.text.includes('```')
+		)
+			return [];
 		const reply = extension_reply(message, shown.redact);
 
-		return reply
-			? extensions.user.found.reply_actions(reply, (source) =>
-					extensions.user.context(undefined, source),
-				)
-			: [];
+		if (!reply) return [];
+
+		const actions = user.found.reply_actions(reply, (source) =>
+			user.context(undefined, source),
+		);
+
+		const review = review_action(reply, (view) =>
+			side.open(
+				view,
+				services?.session_signal?.() ?? user.found.signal,
+			),
+		);
+
+		return review ? [review, ...actions] : actions;
 	};
 
 	const side = new SideViews();
@@ -416,9 +434,7 @@
 					{welcome}
 					{folds_open}
 					{settings}
-					reply_actions={extensions.user.found.has_reply_actions
-						? reply_actions
-						: undefined}
+					{reply_actions}
 				/>
 				<NoticeBox
 					notice={feedback.notice}

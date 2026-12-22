@@ -25,6 +25,9 @@ to see its diff. Click the heading or the diff to close it. The file
 tools read and write any path the operating system lets the svarness
 process use.
 
+[Diff Review](diff-review.md) keeps a reply’s edits beside chat while
+you keep typing.
+
 - The [local writer](../packages/local/src/workspace/tools.ts) shows
   workspace files with relative paths. For example,
   `/work/app/..notes` appears as `..notes` when the workspace is

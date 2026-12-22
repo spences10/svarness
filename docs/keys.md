@@ -43,6 +43,7 @@ Handler: `onKeyPress` in
 | Esc in the panel             | Return from an agent to its picker row, or close the picker                      |
 | Ctrl+T                       | Toggle activity, thinking, compaction summaries, team messages and long prompts  |
 | Ctrl+O                       | Open or close the newest shell or codemode output                                |
+| Tab / Shift+Tab in a diff    | Next or previous change in the [reply snapshot](diff-review.md)                  |
 | Alt+S with a side view open  | Switch focus between chat and the extension side view                            |
 | Ctrl+P                       | Pin the newest live widget still in its reply                                    |
 | Ctrl+X                       | Unpin the trace if pinned, otherwise the newest pinned widget                    |

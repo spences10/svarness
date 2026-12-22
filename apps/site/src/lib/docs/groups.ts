@@ -30,7 +30,13 @@ export const doc_groups: readonly DocGroup<string>[] = [
 			},
 			{
 				title: 'Review changes',
-				docs: ['file-edits', 'shell', 'undo-rewind-branch', 'evals'],
+				docs: [
+					'file-edits',
+					'diff-review',
+					'shell',
+					'undo-rewind-branch',
+					'evals',
+				],
 			},
 			{
 				title: 'Inspect replies',

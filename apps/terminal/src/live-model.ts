@@ -23,6 +23,7 @@ import {
 	session_commands,
 	start_extensions,
 } from './extensions/index.ts';
+import { review_tool } from './transcript/diff-review.ts';
 
 type LaunchFlags = Pick<
 	LiveLaunch,
@@ -58,6 +59,13 @@ function start_session(
 		interactive: !flags?.print,
 		add_themes: (registered) => settings.add_themes(registered),
 	});
+
+	if (!flags?.print) {
+		void extensions.user.found.register(
+			(api) => api.register_tool(review_tool(api)),
+			'open_diff_review',
+		);
+	}
 
 	const agent = live.create_agent_source(
 		cwd,
