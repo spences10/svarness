@@ -6,11 +6,16 @@ description:
 
 # Context sidecar
 
-When [shell](../packages/model/src/tools/command.ts) or
-[codemode output](../packages/model/src/tools/workspace.ts) exceeds
-16,384 UTF-16 code units, the sidecar stores the text locally. The
-model gets a source ID, byte and chunk counts, and the first 2,048
-code units. The byte count is not the threshold.
+The sidecar stores large tool results locally. The model gets a source
+ID, byte and chunk counts, and the first 2,048 UTF-16 code units. The
+[thresholds](../packages/domain/src/limits.ts) apply to text, not
+bytes:
+
+- Shell and codemode: over 16,384 UTF-16 code units.
+- Extension tools, including MCP: over 32,000 UTF-16 code units after
+  [result hooks](extension-api.md#handle-tools-and-results) run. When
+  a codemode script calls an extension, the script gets the full
+  result. The sidecar applies to the script's output.
 
 - `context_search {query}`: search stored chunks by keyword.
 - `context_get {id, from?, to?}`: read chunks by source ID and
@@ -18,8 +23,8 @@ code units. The byte count is not the threshold.
   you where to continue.
 
 [File reads](commands.md#tools) return pages directly, with or without
-the sidecar. With Context sidecar off in F2, long shell and codemode
-results show the beginning and end of the output. See
+the sidecar. With Context sidecar off in F2, long results show the
+beginning and end with an omission marker between them. See
 [output handling](../packages/model/src/tools/result.ts) and
 [context tools](../packages/model/src/tools/context.ts).
 

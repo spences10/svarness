@@ -58,7 +58,7 @@ and owns the renderer.
 
 The [tool runner](../packages/model/src/tools/extra.ts) passes the
 model’s arguments to `run`. To opt into schema validation, use a
-[checked tool](extension-api.md#handle-tools-and-results). Model
-results include up to 32,000 characters of text. For tools that return
-images, it skips any image over 7 million base64 characters and adds a
-note to the result.
+[checked tool](extension-api.md#handle-tools-and-results). Large text
+results go to the [context sidecar](context-sidecar.md) after result
+hooks run. The runner skips images over 7 million base64 characters
+and adds a note to the result.
