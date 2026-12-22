@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
 import which from 'which';
 import { sample_rate } from './provider.ts';
 
@@ -42,18 +43,32 @@ export const pw_record: Recorder = (on) => {
 	);
 
 	const child = spawn(command, args, {
-		stdio: ['ignore', 'pipe', 'ignore'],
+		stdio: ['ignore', 'pipe', 'pipe'],
 	});
 
 	let stopped = false;
+	let last_error = '';
 
+	function fail(reason: string) {
+		if (stopped) return;
+		stopped = true;
+		on.error(`Recording failed: ${reason}`);
+	}
+
+	createInterface({ input: child.stderr }).on('line', (line) => {
+		last_error = line.trim() || last_error;
+	});
 	child.stdout.on('data', (chunk: Buffer) => {
 		if (!stopped) on.data(new Uint8Array(chunk));
 	});
-	child.once('error', (error) => {
-		if (stopped) return;
-		stopped = true;
-		on.error(`Recording failed: ${error.message}`);
+	child.once('error', (error) => fail(error.message));
+	// stderr can still have data after exit. Wait for both pipes to close.
+	child.once('close', (code, signal) => {
+		if (code === 0) return;
+		const reason = signal
+			? `stopped by ${signal}`
+			: `exited with code ${code}`;
+		fail(last_error || `pw-record ${reason}.`);
 	});
 
 	return {
