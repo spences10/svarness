@@ -156,4 +156,7 @@ latest Changeset. Run it after reviewing and committing the versions.
 
 Publishing creates a local `<package-name>@<version>` tag for each
 release. The script does not push commits or tags or create a GitHub
-Release.
+Release. Once npm serves the new version,
+[record the matching inventory](../security/inventory.md#record-a-report-after-publication)
+for each published package. A candidate report alone is not release
+evidence.

@@ -38,10 +38,12 @@ the generated files before replacing local variants. Dependencies in
   sidebar order is `src/lib/docs/groups.ts`; a published doc missing
   from it fails `src/lib/server/docs.test.ts`.
 - [Security & Trust](../../security/README.md) is the source for
-  `/security`. Its headings also supply the page outline.
+  `/security`. Its headings also supply the page outline. The
+  [recorded inventories](../../security/sbom/) supply the release
+  downloads at `/security/inventory`.
 - Links in the docs and security index: published guides open at
-  `/docs/<page>`; other local files open on GitHub
-  (`src/lib/docs/links.ts`).
+  `/docs/<page>` and the inventory guide opens the release downloads;
+  other local files open on GitHub (`src/lib/docs/links.ts`).
 - Ctrl+K or Cmd+K opens the command palette on every page. Its actions
   (`src/lib/palette.ts`) include pages, command copying, demos and
   themes. It shares `/docs/search.json` and section ranking with

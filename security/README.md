@@ -64,12 +64,13 @@ versions before publishing. Your team chooses which CLI and extension
 versions to install. See the
 [release and recovery procedure](../docs/releases.md).
 
-Generate a
-[software bill of materials (SBOM) and licence inventory](inventory.md)
-for each package. Compare the archive’s integrity with npm before
-using the report. Matching version numbers alone do not establish that
-the files match. A local build does not prove registry provenance or
-that all required notices are present.
+[Download release inventories](inventory.md) for the CLI and official
+extensions. Each CycloneDX software bill of materials (SBOM) lists
+versions, declared licences and detected native binaries. Check the
+package, platform and npm archive integrity before relying on it.
+Matching version numbers alone do not establish that the files match.
+A matching checksum does not prove who built a package or that all
+required notices are present.
 
 ## How do I report a vulnerability?
 

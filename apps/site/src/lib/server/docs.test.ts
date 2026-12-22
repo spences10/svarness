@@ -116,6 +116,7 @@ it('resolves security evidence from its own directory and guides on the site', (
 	const links = hrefs(render(Review).body);
 
 	expect(links).toContain('/docs/trust');
+	expect(links).toContain('/security/inventory');
 	expect(links).toContain(
 		'https://github.com/svarness/svarness/blob/main/security/pilot.md#optional-decision-record',
 	);
