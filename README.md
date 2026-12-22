@@ -85,6 +85,7 @@ svarness to start two reviewers. Open `/room review` and use
 `/room invite` to add them.
 
 [Browse official extensions](https://svarness.com/extensions) for
+[Git](docs/git.md), [SQLite Explorer](docs/sqlite-explorer.md),
 dictation, code navigation, MCP servers, sandboxes, questions or
 replays. Extensions are optional and install for every workspace by
 default. Ask for “this project only” to limit the installation.

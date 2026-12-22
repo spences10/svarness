@@ -27,5 +27,5 @@ assistant reply with that recorded path.
 - _Reply text_ shows a unified patch quoted in a `diff` or `patch`
   code block. It does not mean the patch was applied.
 
-Neither source reads the working tree. To see current changes, run
-`! git diff` in a Git repository.
+Neither source reads the working tree. Use [Git](git.md) to review
+what is on disk now or stage files for a commit.
