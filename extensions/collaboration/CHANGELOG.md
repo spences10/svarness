@@ -1,5 +1,12 @@
 # @svarness/collaboration
 
+## 0.4.4
+
+### Patch Changes
+
+- 71bf2da: Recover interrupted room deliveries for sessions and local agents
+  without repeating deliveries still in progress.
+
 ## 0.4.3
 
 ### Patch Changes
