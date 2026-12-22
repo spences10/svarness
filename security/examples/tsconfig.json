@@ -1,0 +1,10 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"paths": {
+			"svarness": ["../../packages/domain/src/harness-api/index.ts"]
+		}
+	},
+	"include": ["*.ts"],
+	"files": ["../../tools/svelte.d.ts"]
+}
