@@ -29,24 +29,19 @@ export const peer_identity = v.strictObject({
 	workspace: v.pipe(v.string(), v.minLength(1), v.maxLength(4096)),
 });
 
-export const peer_letter = (limit: number) =>
-	v.strictObject({
-		from: peer_identity,
-		to: peer_id,
-		text: v.pipe(
-			v.string(),
-			v.minLength(1),
-			v.maxLength(limit),
-			v.check((text) => {
-				for (const char of text) {
-					const code = char.charCodeAt(0);
-					if (
-						code === 127 ||
-						(code < 32 && !'\t\n\f\r'.includes(char))
-					)
-						return false;
-				}
-				return true;
-			}),
-		),
-	});
+export const peer_letter = v.strictObject({
+	from: peer_identity,
+	to: peer_id,
+	text: v.pipe(
+		v.string(),
+		v.minLength(1),
+		v.check((text) => {
+			for (const char of text) {
+				const code = char.charCodeAt(0);
+				if (code === 127 || (code < 32 && !'\t\n\f\r'.includes(char)))
+					return false;
+			}
+			return true;
+		}),
+	),
+});

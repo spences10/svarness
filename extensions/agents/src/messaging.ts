@@ -8,7 +8,6 @@ import * as v from 'valibot';
 import { peer_identity, peer_letter } from './peer/host.ts';
 import { PeerInbox } from './peer/inbox.ts';
 import type { AgentRequest } from './requests.ts';
-import { support } from './support.ts';
 import type { Team } from './team.ts';
 import { bindings } from './tools.ts';
 
@@ -48,7 +47,6 @@ export function register_messaging(
 	if (!api.interactive) return () => undefined;
 	const sessions = new Map<string, ExtensionSession>();
 	const lifetime = new AbortController();
-	const letter = peer_letter(support.peer_text_limit);
 
 	function session(signal = lifetime.signal) {
 		const handle = api.session(signal);
@@ -131,13 +129,12 @@ export function register_messaging(
 				helpers: api.helpers,
 				queue: api.inbox<PeerLetter>(),
 				parse_identity: (value) => v.parse(peer_identity, value),
-				parse_letter: (value) => v.parse(letter, value),
+				parse_letter: (value) => v.parse(peer_letter, value),
 				record: (local, post, recipient, outcome) =>
 					sessions
 						.get(local)
 						?.record_delivery('peer', post, recipient, outcome),
 			},
-			support,
 			() => api.provided('agents.peer-format'),
 		);
 		inbox.switch_session(true);
