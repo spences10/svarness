@@ -45,6 +45,11 @@ jobs:
       - name: Run tests
         run: pnpm run test
 
+      - name: Check the security examples
+        run: |
+          pnpm exec tsc -p security/examples
+          node --experimental-ffi --import opentui-svelte/register --test security/examples/activity-export.test.ts
+
       - name: Test the observability dashboard
         working-directory: apps/terminal
         run: |
