@@ -1,5 +1,14 @@
 # @svarness/agents
 
+## 0.3.2
+
+### Patch Changes
+
+- 734a33e: Show a package-specific preview image and short name in the extension
+  catalogue.
+- aeed598: Separate shortcuts, conversation details and status counts in agent
+  and room views.
+
 ## 0.3.1
 
 ### Patch Changes

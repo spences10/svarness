@@ -1,5 +1,14 @@
 # @svarness/talk
 
+## 0.2.2
+
+### Patch Changes
+
+- 734a33e: Show a package-specific preview image and short name in the extension
+  catalogue.
+- 4b78f65: Make extension shortcuts, report labels and error messages easier to
+  scan.
+
 ## 0.2.1
 
 ### Patch Changes

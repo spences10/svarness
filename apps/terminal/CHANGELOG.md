@@ -1,5 +1,36 @@
 # svarness
 
+## 0.21.0
+
+### Minor Changes
+
+- df911b1: Show short package names in F2 and let extension authors
+  set a custom display name.
+
+### Patch Changes
+
+- 258faab: Show live thinking and brief tool updates on the composer.
+  Press Ctrl+T to review completed reasoning.
+- 64ca68c: Stop the thinking timer when reasoning ends, before the
+  model finishes preparing a tool call.
+- 929737b: Explain when to use frames, rails, dividers and grids in
+  the extension UI style guide.
+- 43f0836: Explain how to list npm extensions in the catalogue and add
+  image or video previews.
+- 7af9658: Point agents building extensions to the built-in guide on
+  shortcut labels, spacing and typography.
+- 093a3f0: Group usage figures and distinguish input and output tokens
+  in the terminal and dashboard.
+- 82ef41b: Follow a duplicate receipt bug through investigation,
+  independent reviews, reusable skills, model comparisons and team
+  checks.
+- 505bf0f: Give terminal pickers, questions and extension views the
+  same rounded corners and title spacing as Settings.
+- 5295a08: Reply footers now show the model ID without the provider’s
+  routing path.
+- 4e3cd7b: Highlight shortcut keys, keep hints together on narrow
+  screens and clarify labels, errors and navigation.
+
 ## 0.20.0
 
 ### Minor Changes

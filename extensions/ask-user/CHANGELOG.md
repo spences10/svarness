@@ -1,5 +1,14 @@
 # @svarness/ask-user-tool
 
+## 0.1.1
+
+### Patch Changes
+
+- 734a33e: Show a package-specific preview image and short name in the extension
+  catalogue.
+- 4d59d37: Show Ask User, LSP and MCP by their familiar names in F2 and the
+  extension catalogue.
+
 ## 0.1.0
 
 ### Minor Changes

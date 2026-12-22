@@ -1,5 +1,14 @@
 # @svarness/sandbox
 
+## 0.3.1
+
+### Patch Changes
+
+- 734a33e: Show a package-specific preview image and short name in the extension
+  catalogue.
+- 4b78f65: Make extension shortcuts, report labels and error messages easier to
+  scan.
+
 ## 0.3.0
 
 ### Minor Changes
