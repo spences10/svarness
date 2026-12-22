@@ -1,5 +1,30 @@
 # svarness
 
+## 0.22.0
+
+### Minor Changes
+
+- c8aec76: Extensions can keep an interactive view open alongside
+  chat. Press Alt+S to switch focus without losing your draft or your
+  place in the view.
+- 80eca51: Extensions can copy text to the clipboard from commands and
+  interactive views.
+- 08dba87: Extensions can add actions to completed assistant replies
+  and use the text, structured content and file edits recorded in the
+  selected reply.
+- e401e8c: Choose Review diff on an assistant reply to browse its
+  edits and patches beside chat. Switch files with Tab and return to
+  your draft with Alt+S. No extension is needed.
+- 2444857: Extensions can highlight code while you type in a view and
+  reopen recorded file edits from session history.
+
+### Patch Changes
+
+- 40f3730: Find Git and SQLite Explorer in the official extension list
+  and read their guides offline.
+- 8d01290: Stop now ends the turn even when an extension's tool call
+  or result handler never finishes.
+
 ## 0.21.1
 
 ### Patch Changes

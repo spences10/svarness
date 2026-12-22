@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/sqlite-explorer",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Explore SQLite tables, inspect fields and run SQL in the terminal.",
 	"keywords": [
 		"database",
