@@ -432,7 +432,7 @@ cancel a queued or open view.
 [Multiline notes](extension-examples.md#multiline-notes) •
 [Renderer](../apps/terminal/src/extensions/view.svelte)
 
-### Side views
+### Side views and reply actions
 
 Use `ctx.ui.side_view?.(spec, signal)` to open the same view beside
 chat, or below the transcript in a narrow terminal. It takes focus and
@@ -442,6 +442,32 @@ the view closes it. Opening another side view replaces it and aborts
 its `view.signal`. A side view shares the
 [pin column](widgets.md#pinned-widgets) and leaves the terminal tab
 title unchanged.
+
+Register a reply action during setup to show a label on matching
+assistant replies. The click handler receives the selected reply's
+text and optional [structured parts](#rich-replies). For recorded file
+edits, `reply.changes` has the path, status and masked before and
+after text from that reply, not the current working tree. Check
+`omitted` before using file contents from history. For example:
+
+```ts
+api.register_reply_action({
+	label: 'Read alongside chat',
+	visible: (reply) => Boolean(reply.text),
+	run(reply, ctx) {
+		ctx.ui.side_view?.({
+			title: 'Reply',
+			render: () => ({
+				type: 'scroll',
+				grow: 1,
+				children: reply.parts ?? [
+					{ type: 'markdown', content: reply.text },
+				],
+			}),
+		});
+	},
+});
+```
 
 Use `await ctx.ui.copy_text?.(text)` to copy text from a command or
 view. It returns `true` if the host clipboard accepted the write or

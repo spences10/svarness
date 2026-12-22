@@ -11,11 +11,13 @@
 		PromptHistory,
 		session_prompts,
 	} from '@svarness/app/composer/prompt-history';
+	import { extension_reply } from '@svarness/app/extensions/reply';
 	import { header_label } from '@svarness/app/models/choices';
 	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
 	import { status_text, tab_key } from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
+	import type { ChatMessage } from '@svarness/domain';
 	import {
 		output_key,
 		panel_theme,
@@ -117,6 +119,16 @@
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
 	let shown = $derived(nav.conversation ?? chat);
+
+	const reply_actions = (message: ChatMessage) => {
+		const reply = extension_reply(message, shown.redact);
+
+		return reply
+			? extensions.user.found.reply_actions(reply, (source) =>
+					extensions.user.context(undefined, source),
+				)
+			: [];
+	};
 
 	const side = new SideViews();
 
@@ -404,6 +416,9 @@
 					{welcome}
 					{folds_open}
 					{settings}
+					reply_actions={extensions.user.found.has_reply_actions
+						? reply_actions
+						: undefined}
 				/>
 				<NoticeBox
 					notice={feedback.notice}

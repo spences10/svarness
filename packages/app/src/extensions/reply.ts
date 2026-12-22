@@ -1,6 +1,9 @@
-import { reply_content } from '@svarness/core';
+import { reply_content, transcript_text } from '@svarness/core';
 import type { ChatMessage, ViewRecord } from '@svarness/domain';
-import type { ExtensionReplyPart } from '@svarness/domain/harness-api';
+import type {
+	ExtensionReply,
+	ExtensionReplyPart,
+} from '@svarness/domain/harness-api';
 import { redact_text } from '@svarness/local';
 import {
 	redaction_snapshot,
@@ -62,4 +65,40 @@ export function extension_parts(
 	);
 
 	return { parts };
+}
+
+export function extension_reply(
+	message: ChatMessage,
+	redact?: Redact,
+): ExtensionReply | undefined {
+	if (message.role !== 'assistant') return;
+
+	const mask = redaction_snapshot(
+		redact ?? ((text) => redact_text(text).text),
+	);
+
+	const parts = extension_parts(message, mask)?.parts;
+
+	// Keep the recorded strings, but don't mask whole files just to show a label.
+	const changes = message.changes?.map(
+		({ path, status, before, after, omitted, error }) =>
+			Object.freeze({
+				path: mask(path),
+				status,
+				get before() {
+					return before === null ? null : mask(before);
+				},
+				get after() {
+					return mask(after);
+				},
+				...(omitted && { omitted }),
+				...(error !== undefined && { error: mask(error) }),
+			}),
+	);
+
+	return Object.freeze({
+		text: mask(transcript_text(message)),
+		...(parts && { parts: Object.freeze(parts) }),
+		...(changes && { changes: Object.freeze(changes) }),
+	});
 }
