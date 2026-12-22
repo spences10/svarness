@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -13,78 +14,103 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  BASE:
+    ${{ github.event.pull_request.base.sha || github.event.before }}
+
 jobs:
-  ci:
+  changes:
     runs-on: ubuntu-26.04
     outputs:
-      docs_only: ${{ steps.changes.outputs.docs_only }}
-
+      plan: ${{ steps.select.outputs.plan }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - id: select
+        env:
+          PRE_MERGE:
+            ${{ github.event_name == 'pull_request' &&
+            !github.event.pull_request.draft }}
+        run: node tools/checks/ci.ts
+
+  verify:
+    needs: changes
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.changes.outputs.plan).tasks }}
+    steps:
+      - &host
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/extensions/
-
-      - name: Verify the host checkout has no extension source
+      - &isolated
+        name: Verify the host checkout has no extension source
         run: test ! -e extensions
-
-      - name: Detect standalone Markdown changes
-        id: changes
-        env:
-          BASE:
-            &base ${{ github.event.pull_request.base.sha ||
-            github.event.before }}
-        run: |
-          # Compare both sides of renames. Unknown paths and missing bases run full CI.
-          if git diff --quiet --no-renames "$BASE" HEAD -- . \
-            ':(exclude)AGENTS.md' \
-            ':(exclude,glob).agents/skills/*/SKILL.md' \
-            ':(exclude).changeset/README.md' \
-            ':(exclude)apps/reels/README.md' \
-            ':(exclude)apps/site/README.md' \
-            ':(exclude)security/activity.md' \
-            ':(exclude)security/data-flows.md' \
-            ':(exclude)security/inventory.md' \
-            ':(exclude)security/local-data.md' \
-            ':(exclude)security/pilot.md' \
-            ':(exclude)security/response.md' \
-            ':(exclude)security/threat-model.md'; then
-            echo 'docs_only=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      - &pnpm
+        uses: pnpm/action-setup@v6
+      - &node
+        uses: actions/setup-node@v7
         with:
           node-version-file: package.json
           cache: pnpm
-
-      - name: Install dependencies
+      - &install
         run: pnpm install --frozen-lockfile
 
-      - name: Check formatting
-        if: steps.changes.outputs.docs_only == 'true'
+      - name: Check standalone Markdown formatting
+        if: matrix.task == 'format'
         run: pnpm exec vp fmt --check
 
-      - name: Check (lint, format, boundaries, types)
-        if: &full_ci steps.changes.outputs.docs_only != 'true'
+      - name: Check lint, formatting, boundaries, types and defaults
+        if: matrix.task == 'checks'
         run: pnpm run check
 
-      - name: Run tests
-        if: *full_ci
-        run: pnpm run test
-
       - name: Check the security examples
-        if: *full_ci
+        if: matrix.task == 'checks'
         run: |
           pnpm exec tsc -p security/examples
           node --experimental-ffi --import opentui-svelte/register --test security/examples/activity-export.test.ts
 
+      - name:
+          Check both sides of the extension boundary and test the site
+        if: matrix.task == 'checks'
+        run: |
+          git sparse-checkout disable
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            export SVARNESS_REVIEW_BASE="$BASE"
+          fi
+          pnpm run check:boundaries
+          pnpm --filter @svarness/site run test
+
+      - name: Run host test shard
+        if: contains(matrix.task, '/')
+        env:
+          SHARD: ${{ matrix.task }}
+        run: pnpm exec vp test run --shard="$SHARD"
+
+      - name: Test the terminal and its embedded dashboard
+        if: matrix.task == 'apps'
+        run:
+          pnpm exec vp test run --project=apps/terminal
+          --project=apps/web
+
+      - name: Build the site with extension manifests
+        if: matrix.task == 'site'
+        run: |
+          git sparse-checkout disable
+          pnpm run site:build
+
       - name: Test the observability dashboard
-        if: *full_ci
+        if: matrix.task == 'browser'
         working-directory: apps/terminal
         run: |
           version=$(node -p 'require("playwright/package.json").version')
@@ -95,12 +121,18 @@ jobs:
             "mcr.microsoft.com/playwright:v${version}-noble" \
             npm run test:browser
 
-      - name: Build
-        if: *full_ci
-        run: pnpm run build
-
+  pack:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.plan).pack
+    runs-on: ubuntu-26.04
+    steps:
+      - *host
+      - *isolated
+      - *pnpm
+      - *node
+      - *install
+      - run: pnpm run build
       - name: Pack and smoke-test the tarball
-        if: *full_ci
         env:
           SVARNESS_DB_PATH: ':memory:'
         run: |
@@ -118,25 +150,15 @@ jobs:
           npx svarness --smoke
           npx svarness eval --help | grep -q 'svarness eval run'
           test -f node_modules/svarness/dist/eval-checks/file-text.js
-
-      - name: Check both sides of the extension boundary
-        if: *full_ci
-        env:
-          SVARNESS_REVIEW_BASE: *base
-        run: |
-          git sparse-checkout disable
-          pnpm run check:boundaries
-
       - uses: actions/upload-artifact@v7
-        if: *full_ci
         with:
           name: packed-cli
           path: ${{ runner.temp }}/packed-cli/*.tgz
           if-no-files-found: error
 
   extensions:
-    needs: ci
-    if: needs.ci.outputs.docs_only != 'true'
+    needs: [changes, pack]
+    if: fromJSON(needs.changes.outputs.plan).extensions[0] != null
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -147,17 +169,38 @@ jobs:
             /extensions/
             /tools/checks/files.ts
             /tools/checks/extension/ci.ts
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-
       - uses: actions/download-artifact@v8
         with:
           name: packed-cli
           path: ${{ runner.temp }}/packed-cli
-
       - name: Typecheck, build and test independent packages
-        run:
-          node tools/checks/extension/ci.ts extensions
-          "$RUNNER_TEMP/packed-cli"
+        env:
+          PACKAGES:
+            ${{
+            toJSON(fromJSON(needs.changes.outputs.plan).extensions) }}
+        shell: bash
+        run: |
+          jq -j '.[] | ., "\u0000"' <<< "$PACKAGES" |
+            xargs -0 -n 1 -P 2 node tools/checks/extension/ci.ts extensions "$RUNNER_TEMP/packed-cli"
+
+  # Keep the required check stable regardless of the selected matrix.
+  ci:
+    needs: [changes, verify, pack]
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Confirm all selected checks passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          VERIFY: ${{ needs.verify.result }}
+          PACK: ${{ needs.pack.result }}
+          EXPECTED:
+            ${{ fromJSON(needs.changes.outputs.plan || '{}').pack &&
+            'success' || 'skipped' }}
+        run: |
+          test "$CHANGES" = success
+          test "$VERIFY" = success
+          test "$PACK" = "$EXPECTED"

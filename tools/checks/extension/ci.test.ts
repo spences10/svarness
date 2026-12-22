@@ -79,10 +79,15 @@ test('the isolated checkout handles zero packages and runs all three scripts aga
 
 	execFileSync('tar', ['czf', 'cli.tgz', 'package'], options);
 
-	const run = () =>
+	const run = (...selection: string[]) =>
 		execFileSync(
 			process.execPath,
-			['tools/checks/extension/ci.ts', 'extensions', '.'],
+			[
+				'tools/checks/extension/ci.ts',
+				'extensions',
+				'.',
+				...selection,
+			],
 			options,
 		);
 
@@ -107,9 +112,10 @@ test('the isolated checkout handles zero packages and runs all three scripts aga
 		console.log('ran:' + process.env.npm_lifecycle_event);
 	`,
 	);
-	expect(run().match(/ran:[\w:]+/g)).toEqual([
-		'ran:check:api',
-		'ran:build',
-		'ran:test',
-	]);
+	const scripts = ['ran:check:api', 'ran:build', 'ran:test'];
+
+	expect(run().match(/ran:[\w:]+/g)).toEqual(scripts);
+	// An unselected package with no scripts must never run.
+	root.put('extensions/two/package.json', '{}');
+	expect(run('extensions/one').match(/ran:[\w:]+/g)).toEqual(scripts);
 }, 20_000);
