@@ -73,6 +73,7 @@ export function room_fixture() {
 		remove: vi.fn(),
 		delete: vi.fn(),
 		revision: vi.fn(),
+		recover: vi.fn(),
 		pending: vi.fn(),
 		claim: vi.fn(),
 		settle: vi.fn(),

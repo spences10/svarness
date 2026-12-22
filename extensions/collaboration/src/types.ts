@@ -97,6 +97,7 @@ export type RoomStore = ListeningStore & {
 	lookup(session: string, post: string): RoomPost | undefined;
 	outcomes(post: string): ChannelOutcome[];
 	room_outcomes(channel: string): Map<string, ChannelOutcome[]>;
+	recover(recipient: string): void;
 	pending(recipient: string): RoomPost[];
 	claim(recipient: string, post: string): boolean;
 	settle(

@@ -37,6 +37,7 @@ export function init_posts(db: DatabaseSync) {
 			recipient TEXT NOT NULL,
 			state TEXT NOT NULL,
 			legacy_claim INTEGER NOT NULL DEFAULT 0,
+			claim_pid INTEGER,
 			PRIMARY KEY (post, recipient)
 		);
 		CREATE INDEX IF NOT EXISTS room_inbox ON room_deliveries(recipient, state);
@@ -56,6 +57,16 @@ export function init_posts(db: DatabaseSync) {
 			.get()
 	)
 		db.exec('ALTER TABLE room_posts ADD COLUMN role TEXT');
+	if (
+		!db
+			.prepare(
+				"SELECT 1 FROM pragma_table_info('room_deliveries') WHERE name = 'claim_pid'",
+			)
+			.get()
+	)
+		db.exec(
+			'ALTER TABLE room_deliveries ADD COLUMN claim_pid INTEGER',
+		);
 }
 
 // Keep the text fallback in room_posts. Only the room renderer loads the
@@ -213,12 +224,28 @@ function post_writer(
 			}
 			for (const id of ids) {
 				const state = online?.has(id) ? 'claimed' : 'pending';
-				sql.run`INSERT INTO room_deliveries (post, recipient, state)
-					VALUES (${row.id}, ${id}, ${state})`;
+				sql.run`INSERT INTO room_deliveries (post, recipient, state, claim_pid)
+					VALUES (${row.id}, ${id}, ${state}, ${state === 'claimed' ? process.pid : null})`;
 			}
 			if (options.read_along) queue_listeners(sql, row);
 			return row;
 		});
+}
+
+// A reload can leave a live queue holding a receipt. Only a missing process
+// proves that its claim is abandoned. Older package rows have no owner PID.
+function abandoned(pid: number | null) {
+	if (pid === null) return true;
+	try {
+		process.kill(pid, 0);
+		return false;
+	} catch (error) {
+		return (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ESRCH'
+		);
+	}
 }
 
 type Posts = Pick<
@@ -228,6 +255,7 @@ type Posts = Pick<
 	| 'lookup'
 	| 'outcomes'
 	| 'room_outcomes'
+	| 'recover'
 	| 'pending'
 	| 'claim'
 	| 'settle'
@@ -290,6 +318,18 @@ export function open_posts(
 				})[];
 			return Map.groupBy(rows, (row) => row.post);
 		},
+		recover(recipient) {
+			const owners = sql.all`SELECT DISTINCT claim_pid FROM room_deliveries
+				WHERE recipient = ${recipient} AND state = 'claimed'
+				AND legacy_claim = 0 AND claim_pid IS NOT ${process.pid}`;
+			for (const { claim_pid } of owners) {
+				if (!abandoned(claim_pid as number | null)) continue;
+				// Another connection may already have reclaimed or settled these rows.
+				sql.run`UPDATE room_deliveries SET state = 'pending', claim_pid = NULL
+					WHERE recipient = ${recipient} AND state = 'claimed'
+					AND legacy_claim = 0 AND claim_pid IS ${claim_pid}`;
+			}
+		},
 		pending(recipient) {
 			return sql.all`SELECT p.* FROM room_deliveries d
 				JOIN room_posts p ON d.post = p.id
@@ -297,7 +337,7 @@ export function open_posts(
 				ORDER BY p.rowid`.map(read);
 		},
 		claim(recipient, post) {
-			const result = sql.run`UPDATE room_deliveries SET state = 'claimed'
+			const result = sql.run`UPDATE room_deliveries SET state = 'claimed', claim_pid = ${process.pid}
 				WHERE recipient = ${recipient} AND post = ${post} AND state = 'pending'`;
 			return result.changes === 1;
 		},
@@ -305,8 +345,9 @@ export function open_posts(
 			// A local queue can confirm consumption after /reload closed our connection.
 			using late = sql.db.isOpen ? undefined : reopen();
 			const current = late?.createTagStore() ?? sql;
-			current.run`UPDATE room_deliveries SET state = ${outcome}
-				WHERE recipient = ${recipient} AND post = ${post} AND state = 'claimed' AND legacy_claim = 0`;
+			current.run`UPDATE room_deliveries SET state = ${outcome}, claim_pid = NULL
+				WHERE recipient = ${recipient} AND post = ${post} AND state = 'claimed'
+				AND legacy_claim = 0 AND claim_pid = ${process.pid}`;
 		},
 	};
 }

@@ -1,3 +1,5 @@
+import { fork } from 'node:child_process';
+import { once } from 'node:events';
 import {
 	mkdtempDisposableSync,
 	readdirSync,
@@ -105,15 +107,47 @@ test('the same profile joins existing and new rooms once across restarts', () =>
 	);
 });
 
+function room_database(path: string) {
+	const folder = join(path, 'collaboration');
+	const file = readdirSync(folder).find(
+		(name) => name.startsWith('rooms-') && name.endsWith('.db'),
+	)!;
+	return new DatabaseSync(join(folder, file));
+}
+
+test('upgrade recovers only local package claims and leaves host claims for reconciliation', () => {
+	const { connect, dir, room, lead, peer, post } = migration();
+	const first = connect();
+	const recipients = [lead.id, peer.id];
+	const original = first.host.store.outcomes(post.id);
+	const draft = first.host.store.post(
+		room.id,
+		lead.id,
+		'all',
+		'news',
+		recipients,
+		{
+			online: new Set(recipients),
+		},
+	);
+	first.close!();
+	using db = room_database(dir.path);
+	db.exec('ALTER TABLE room_deliveries DROP COLUMN claim_pid');
+	const { store } = connect().host;
+	store.recover(peer.id);
+	expect(store.pending(peer.id)).toEqual([draft]);
+	expect(store.outcomes(draft.id)).toEqual([
+		{ recipient: lead.id, state: 'claimed' },
+		{ recipient: peer.id, state: 'pending' },
+	]);
+	expect(store.outcomes(post.id)).toEqual(original);
+});
+
 test('the upgrade enables existing rooms once and never replays old messages', () => {
 	const { connect, dir, lead, room } = migration();
 	const first = connect();
 	first.close!();
-	const folder = join(dir.path, 'collaboration');
-	const file = readdirSync(folder).find(
-		(name) => name.startsWith('rooms-') && name.endsWith('.db'),
-	)!;
-	using db = new DatabaseSync(join(folder, file));
+	using db = room_database(dir.path);
 	db.exec(
 		'DROP TRIGGER listen_on_create; DELETE FROM room_listening',
 	);
@@ -145,11 +179,7 @@ test('upgrading a room recognizes old passive replies without relabelling typed 
 	);
 	first.close!();
 
-	const folder = join(dir.path, 'collaboration');
-	const file = readdirSync(folder).find(
-		(name) => name.startsWith('rooms-') && name.endsWith('.db'),
-	)!;
-	using db = new DatabaseSync(join(folder, file));
+	using db = room_database(dir.path);
 	db.exec('ALTER TABLE room_posts DROP COLUMN role');
 
 	const reopened = connect().host.store;
@@ -423,7 +453,7 @@ test('local deliveries use the session queue; peers and workers use Agents', asy
 	expect(send).toHaveBeenCalledTimes(1);
 });
 
-test('provider reload closes the store and resumes fresh rooms without opening legacy storage', () => {
+function room_session() {
 	const { dir, messaging, snapshot, lead } = migration();
 	Object.assign(snapshot, {
 		rooms: [],
@@ -431,6 +461,7 @@ test('provider reload closes the store and resumes fresh rooms without opening l
 		posts: [],
 		deliveries: [],
 	});
+	const enqueue = vi.fn();
 	function load() {
 		let dispose!: () => void;
 		let start!: (event: { signal: AbortSignal }) => void;
@@ -447,6 +478,8 @@ test('provider reload closes the store and resumes fresh rooms without opening l
 			session: () => ({
 				redact: messaging.redact,
 				id: () => lead.id,
+				enqueue,
+				record_delivery: vi.fn(),
 				title: () => lead.name,
 				legacy: (key: string, destination: string) => {
 					expect(key).toBe('collaboration');
@@ -463,6 +496,65 @@ test('provider reload closes the store and resumes fresh rooms without opening l
 		start({ signal: messaging.lifetime() });
 		return { dispose, title };
 	}
+	return { dir, messaging, lead, load, enqueue };
+}
+
+test('a reconnect recovers interrupted session and agent claims without stealing live deliveries', async () => {
+	const { dir, messaging, lead, load, enqueue } = room_session();
+	const request = vi.fn<NonNullable<RoomMessaging['request']>>();
+	messaging.request = request;
+	messaging.local_ids = () => ['agent'];
+	const writer = connect_rooms(dir.path, messaging);
+	onTestFinished(writer.close!);
+	const { store } = writer.host;
+	const room = store.create('work', lead);
+	store.invite(room.id, {
+		...lead,
+		kind: 'agent',
+		id: 'agent',
+		alias: 'api',
+		owner: lead.id,
+	});
+	const pending = store.post(room.id, lead.id, 'api', 'agent task', [
+		'agent',
+	]);
+	using child = fork(
+		new URL('./test/claimant.ts', import.meta.url),
+		[dir.path, room.id, lead.id, pending.id],
+		{ execArgv: [] },
+	);
+	const exited = once(child, 'exit');
+	const [ready] = await Promise.race([
+		once(child, 'message'),
+		exited,
+	]);
+	expect(ready).toBe('ready');
+	const live = load();
+	await new Promise((done) => setImmediate(done));
+	live.dispose();
+	expect(enqueue).not.toHaveBeenCalled();
+	expect(request).not.toHaveBeenCalled();
+	child.kill('SIGKILL');
+	await exited;
+
+	// Both connections try to take the same deliveries before either confirms.
+	const resumed = load();
+	onTestFinished(resumed.dispose);
+	const other = load();
+	onTestFinished(other.dispose);
+	await new Promise((done) => setImmediate(done));
+	expect(request).toHaveBeenCalledOnce();
+	expect(request.mock.calls[0][1].input()).toContain('agent task');
+	expect(enqueue).toHaveBeenCalledOnce();
+	expect(enqueue.mock.calls[0][0]).toContain('session note');
+	request.mock.calls[0][1].receipt('steer');
+	enqueue.mock.calls[0][1]('inbox');
+	for (const post of store.history(room.id))
+		expect(store.outcomes(post.id)[0].state).toBe('delivered');
+});
+
+test('provider reload closes the store and resumes fresh rooms without opening legacy storage', () => {
+	const { dir, messaging, lead, load } = room_session();
 	const initial = load();
 	initial.dispose();
 	const writer = connect_rooms(dir.path, messaging);

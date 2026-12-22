@@ -376,13 +376,19 @@ async function publish_room(
 	return { post, delivery: results.join('\n') };
 }
 
-export async function receive_pending(host: RoomHost) {
+export function local_members(host: RoomHost) {
+	const local =
+		host.local_ids?.() ?? host.agents().map((agent) => agent.id);
+	return [host.self().id, ...local];
+}
+
+export async function receive_pending(
+	host: RoomHost,
+	members = local_members(host),
+) {
 	const signal = host.lifetime();
 	const { store } = host;
 
-	const local =
-		host.local_ids?.() ?? host.agents().map((agent) => agent.id);
-	const members = [host.self().id, ...local];
 	for (const id of members) {
 		const pending = store.pending(id);
 

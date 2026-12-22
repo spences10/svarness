@@ -221,8 +221,14 @@ On first connection the [package](src/handoff.ts) saves its destination ID in
 folder. Each host database has a separate `rooms-<source hash>.db`
 in that directory. The [import](src/store/index.ts) commits the complete
 snapshot and its completion marker together before checking mail.
-The store uses `api.helpers.redact` to mask imported and new post text. Legacy claims stay
+The store masks imported and new post text. Legacy claims stay
 claimed until the old session reports an outcome.
+
+[Delivery claims](src/posts.ts) record the process handling each post.
+If it exits before confirming delivery, the session or its local agent
+can pick the post up again. Reloading does not release a live process's
+claim. Restart all sessions together when upgrading: earlier versions
+of Collaboration did not record which process held a claim.
 
 If import stops, correct the reported error and run `/reload` with
 the same configuration folder. Disabling or removing Collaboration
