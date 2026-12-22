@@ -5,10 +5,14 @@ import {
 import { commands } from '@svarness/app/commands/commands';
 import { test_stores } from '@svarness/app/test/stores';
 import { Conversation, transcript_text } from '@svarness/core';
-import type { ExtensionTool } from '@svarness/domain/harness-api';
+import type {
+	ExtensionContext,
+	ExtensionTool,
+	ExtensionToolCall,
+} from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import { bind_model, run_call } from '@svarness/model';
-import { expect, onTestFinished, test } from 'vite-plus/test';
+import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { extension_workspace } from '../test/extensions.ts';
 import {
 	extension_ports,
@@ -95,6 +99,61 @@ test('direct tool rows keep their masked label through reload without renaming c
 		{ tool: name, command: 'Find masked', output },
 	]);
 });
+
+test.each(['tool_call', 'tool_result'] as const)(
+	'Stop ends the turn while a %s handler is still pending',
+	async (event) => {
+		const runtime = offline_extensions();
+		const entered = Promise.withResolvers<AbortSignal>();
+		const pending = Promise.withResolvers<void>();
+		const tool = echo('lookup');
+		const run = vi.spyOn(tool, 'run');
+		await runtime.user.found.register((api) => {
+			api.register_tool(tool);
+			api.on(event, (_: ExtensionToolCall, ctx: ExtensionContext) => {
+				entered.resolve(ctx.signal);
+
+				return pending.promise;
+			});
+		});
+
+		const requests = [
+			fauxAssistantMessage([fauxToolCall('lookup', {})], {
+				stopReason: 'toolUse',
+			}),
+		];
+
+		const chat = new Conversation({
+			model: bind_model(async (_, _signal, on_text) => {
+				const request = requests.shift();
+
+				if (request) return request;
+				on_text?.('Next turn.');
+
+				return fauxAssistantMessage('Next turn.');
+			}),
+			...extension_ports(runtime),
+		});
+
+		onTestFinished(() => {
+			pending.resolve();
+			chat.dispose();
+			runtime.user.found.dispose();
+		});
+
+		const turn = chat.send('go');
+		const signal = await entered.promise;
+		chat.stop();
+		await turn;
+		expect(signal.aborted).toBe(true);
+		expect(chat.phase).toBe('idle');
+		expect(chat.messages.at(-1)?.text).toContain('Stopped');
+		expect(chat.messages.at(-1)?.tool_context).toBeUndefined();
+		expect(run).toHaveBeenCalledTimes(event === 'tool_call' ? 0 : 1);
+		await chat.send('continue');
+		expect(chat.messages.at(-1)?.text).toBe('Next turn.');
+	},
+);
 
 test('an extension that only registers a command offers no tools', async () => {
 	const runtime = offline_extensions();

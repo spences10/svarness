@@ -10,6 +10,7 @@ import {
 	type ToolDisplay,
 	type WorkspaceTools,
 } from '@svarness/domain';
+import { addAbortListener } from 'node:events';
 import { change_tools, run_change_call } from './change.ts';
 import {
 	command_tool,
@@ -244,6 +245,21 @@ export function tool_result_text(result: ToolResultMessage) {
 		.join('\n');
 }
 
+// Stop waiting even if a hook ignores cancellation. Never use its late result.
+async function wait_for_hook(
+	answer: Promise<string | undefined> | undefined,
+	signal: AbortSignal,
+) {
+	if (!answer) return;
+	const stopped = Promise.withResolvers<never>();
+
+	using _listener = addAbortListener(signal, () =>
+		stopped.reject(signal.reason),
+	);
+
+	return await Promise.race([answer, stopped.promise]);
+}
+
 async function hooked(
 	call: ToolCall,
 	{ hooks, signal }: Pick<ReplyInput, 'hooks' | 'signal'>,
@@ -251,7 +267,11 @@ async function hooked(
 ): Promise<ToolResultMessage> {
 	if (!hooks || call.argumentsError !== undefined) return run();
 	const seen = { name: call.name, input: call.arguments ?? {} };
-	const reason = await hooks.before?.(seen, signal);
+
+	const reason = await wait_for_hook(
+		hooks.before?.(seen, signal),
+		signal,
+	);
 
 	if (reason !== undefined) return tool_result(call, reason, true);
 	signal.throwIfAborted();
@@ -259,9 +279,12 @@ async function hooked(
 
 	if (signal.aborted) return result;
 
-	const replaced = await hooks.after?.(
-		seen,
-		{ text: tool_result_text(result), is_error: result.isError },
+	const replaced = await wait_for_hook(
+		hooks.after?.(
+			seen,
+			{ text: tool_result_text(result), is_error: result.isError },
+			signal,
+		),
 		signal,
 	);
 
