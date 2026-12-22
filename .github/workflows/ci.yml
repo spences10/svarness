@@ -16,6 +16,8 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-26.04
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
 
     steps:
       - uses: actions/checkout@v7
@@ -29,6 +31,30 @@ jobs:
       - name: Verify the host checkout has no extension source
         run: test ! -e extensions
 
+      - name: Detect standalone Markdown changes
+        id: changes
+        env:
+          BASE:
+            &base ${{ github.event.pull_request.base.sha ||
+            github.event.before }}
+        run: |
+          # Compare both sides of renames. Unknown paths and missing bases run full CI.
+          if git diff --quiet --no-renames "$BASE" HEAD -- . \
+            ':(exclude)AGENTS.md' \
+            ':(exclude,glob).agents/skills/*/SKILL.md' \
+            ':(exclude).changeset/README.md' \
+            ':(exclude)apps/reels/README.md' \
+            ':(exclude)apps/site/README.md' \
+            ':(exclude)security/activity.md' \
+            ':(exclude)security/data-flows.md' \
+            ':(exclude)security/inventory.md' \
+            ':(exclude)security/local-data.md' \
+            ':(exclude)security/pilot.md' \
+            ':(exclude)security/response.md' \
+            ':(exclude)security/threat-model.md'; then
+            echo 'docs_only=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v7
@@ -39,18 +65,26 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check formatting
+        if: steps.changes.outputs.docs_only == 'true'
+        run: pnpm exec vp fmt --check
+
       - name: Check (lint, format, boundaries, types)
+        if: &full_ci steps.changes.outputs.docs_only != 'true'
         run: pnpm run check
 
       - name: Run tests
+        if: *full_ci
         run: pnpm run test
 
       - name: Check the security examples
+        if: *full_ci
         run: |
           pnpm exec tsc -p security/examples
           node --experimental-ffi --import opentui-svelte/register --test security/examples/activity-export.test.ts
 
       - name: Test the observability dashboard
+        if: *full_ci
         working-directory: apps/terminal
         run: |
           version=$(node -p 'require("playwright/package.json").version')
@@ -62,9 +96,11 @@ jobs:
             npm run test:browser
 
       - name: Build
+        if: *full_ci
         run: pnpm run build
 
       - name: Pack and smoke-test the tarball
+        if: *full_ci
         env:
           SVARNESS_DB_PATH: ':memory:'
         run: |
@@ -84,15 +120,15 @@ jobs:
           test -f node_modules/svarness/dist/eval-checks/file-text.js
 
       - name: Check both sides of the extension boundary
+        if: *full_ci
         env:
-          SVARNESS_REVIEW_BASE:
-            ${{ github.event.pull_request.base.sha ||
-            github.event.before }}
+          SVARNESS_REVIEW_BASE: *base
         run: |
           git sparse-checkout disable
           pnpm run check:boundaries
 
       - uses: actions/upload-artifact@v7
+        if: *full_ci
         with:
           name: packed-cli
           path: ${{ runner.temp }}/packed-cli/*.tgz
@@ -100,6 +136,7 @@ jobs:
 
   extensions:
     needs: ci
+    if: needs.ci.outputs.docs_only != 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
