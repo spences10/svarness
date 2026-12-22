@@ -31,13 +31,20 @@ export function check_installed_host(directory: string) {
 	}
 }
 
-export function check_extensions(root: string, tarball: string) {
+export function check_extensions(
+	root: string,
+	tarball: string,
+	selected?: string,
+) {
 	const packages = extension_directories(root);
+
+	if (selected !== undefined && !packages.includes(selected))
+		throw new Error('Unknown extension: ' + selected);
 
 	if (!packages.length)
 		console.log('No independent extensions to check.');
 
-	for (const folder of packages) {
+	for (const folder of selected ? [selected] : packages) {
 		console.log(`Checking ${folder} against ${basename(tarball)}`);
 
 		using work = mkdtempDisposableSync(
@@ -76,7 +83,7 @@ export function check_extensions(root: string, tarball: string) {
 }
 
 if (import.meta.main) {
-	const [mode, directory] = process.argv.slice(2);
+	const [mode, directory, selected] = process.argv.slice(2);
 
 	if (mode === 'host') check_installed_host(directory);
 	else if (mode === 'extensions') {
@@ -86,6 +93,10 @@ if (import.meta.main) {
 
 		if (archives.length !== 1)
 			throw new Error('Expected one packed CLI.');
-		check_extensions(process.cwd(), join(directory, archives[0]));
+		check_extensions(
+			process.cwd(),
+			join(directory, archives[0]),
+			selected,
+		);
 	} else throw new Error('Expected host or extensions.');
 }
