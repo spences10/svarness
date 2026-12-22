@@ -221,7 +221,7 @@ for (const file of await readdir(docs_source)) {
 }
 
 const raw_base =
-	'https://raw.githubusercontent.com/spences10/svarness/main/';
+	'https://raw.githubusercontent.com/svarness/svarness/main/';
 
 await copyFile(join(here, '../..', 'LICENSE'), join(here, 'LICENSE'));
 

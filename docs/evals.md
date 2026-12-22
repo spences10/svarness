@@ -351,9 +351,9 @@ arguments unless inside single or double quotes. No shell expansion.
 `/eval save [name]` without `--turn` picks the last eligible turn.
 Without a check, add one to the saved case before running it. With no
 name, one is made from the session name, or from the prompt. Workflows
-[parses the save arguments](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts)
+[parses the save arguments](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/capture.ts)
 and
-[exports the selected turn](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/save.ts)
+[exports the selected turn](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/save.ts)
 to the [evaluation library](../packages/eval/src/library/index.ts).
 [Case files](../packages/eval-case/src/write-case.ts) use the same
 format as the replay runner.

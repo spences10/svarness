@@ -53,7 +53,7 @@ pnpm exec changeset pack --out-dir "$(mktemp -d)"
 ```
 
 Each extension builds its JavaScript entry during `prepack`. See the
-[extension checks](https://github.com/spences10/svarness/blob/main/extensions/README.md)
+[extension checks](https://github.com/svarness/svarness/blob/main/extensions/README.md)
 for testing against a packed CLI.
 
 ## Check the CLI

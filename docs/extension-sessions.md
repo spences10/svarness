@@ -96,7 +96,7 @@ export default function (api: HarnessApi) {
 
 Pass `{ structured: true }` as the third argument when you need the
 full text of a structured result. Parse and validate it yourself, as
-[Agents](https://github.com/spences10/svarness/blob/main/extensions/agents/src/messaging.ts)
+[Agents](https://github.com/svarness/svarness/blob/main/extensions/agents/src/messaging.ts)
 does for peer discovery.
 
 ### Read session usage
@@ -151,7 +151,7 @@ not a roster of another extension's children.
   use `ctx.ui.saved_conversations()`, `ctx.ui.parent_conversation()`
   and `ctx.ui.resume_conversation(id)`.
 
-[Agents](https://github.com/spences10/svarness/blob/main/extensions/agents/src/extension.ts)
+[Agents](https://github.com/svarness/svarness/blob/main/extensions/agents/src/extension.ts)
 registers a tool source for its team and peer inbox. It listens for
 `user_sent` to update the roster and `session_end` to detach the team.
 
@@ -186,12 +186,12 @@ show a change count. The same display works with `child.deliver` and
 `session.record_delivery(channel, post, recipient, outcome)` records a
 receipt, not a new message.
 
-[Collaboration](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/messaging.ts)
+[Collaboration](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/messaging.ts)
 checks the `agents.messaging` value supplied by Agents. It owns room
 storage and imports saved records through
 `session.legacy('collaboration', destination)`. This returns unknown
 data. Retries need the same
-[stored destination ID](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/handoff.ts).
+[stored destination ID](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/handoff.ts).
 
 ## Turns and replay
 
@@ -206,16 +206,16 @@ provides data, not a replay runner:
 - `can_write()` checks write access. `await allow_run(reason)` checks
   command access and project trust and returns a boolean.
 
-[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
+[Workflows](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/extension.ts)
 resolves the CLI's
 [evaluation library](../packages/eval/src/library/index.ts) relative
 to `api.runtime_url`. It registers `/eval`, `workflow` and
 `workflow_advice` directly. The extension
-[parses save arguments](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts)
+[parses save arguments](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/capture.ts)
 and
-[passes the selected turn handle to the library](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/save.ts).
+[passes the selected turn handle to the library](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/save.ts).
 Its
-[tool](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/tool.ts)
+[tool](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/tool.ts)
 allows only `inspect`, `preview` and `verify` through
 `session.call_tool`. Verification runs project checks and requires
 [trust](trust.md).
@@ -237,7 +237,7 @@ For an existing local checkout, use `await scope.checkout?.(root)`
 instead. Check for `undefined` before creating the child. Your
 extension creates and cleans up the checkout.
 
-[Sandboxes](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/registration.ts)
+[Sandboxes](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/registration.ts)
 offers a `WorkspaceManager` under the key `workspace`. Agents reads
 that value and calls `open(provider, name, files)`. The manager
 decides whether to use the optional user file plan. It returns the
@@ -259,11 +259,11 @@ limit. It returns the response without following redirects. Pass
 The [Sandboxes extension](sandboxes.md) reads
 `api.provided('sandbox.provider')`. To contribute a provider, call
 `api.provide('sandbox.provider', entry)` during setup. The
-[entry contract](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/contracts.ts)
+[entry contract](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/contracts.ts)
 belongs to Sandboxes, not the CLI. Its `load()` returns a factory for
 opening, listing, checking and deleting sandboxes.
 
-[Sandboxes](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/providers/registered.ts)
+[Sandboxes](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/registered.ts)
 validates each entry and skips invalid or duplicate IDs. Support
 `open` or `none` networking and omit `key`. The provider implements
 the isolation.

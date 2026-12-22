@@ -3,9 +3,9 @@
 [![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
 [![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
 [![npm version](https://img.shields.io/npm/v/@svarness/workflows?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/workflows)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/spences10/svarness/blob/main/LICENSE)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/svarness/svarness/blob/main/LICENSE)
 
-[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/spences10/svarness/main/assets/readme-hero.png)](https://svarness.com)
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/svarness/svarness/main/assets/readme-hero.png)](https://svarness.com)
 
 Save a coding task and replay it with different models. Compare
 results, time and cost, or ask for advice based on previous runs.
@@ -38,21 +38,21 @@ save a skill.
 ### Run with a scripted fixture
 
 The
-[entry point](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
+[entry point](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/extension.ts)
 exports `preview_comparison(attempts)` and
 `compare_offline({ attempts, signal, open })`. Both default to one
 attempt per case and setup. The caller supplies isolated scripted
 teams for integration tests. The fixture implements `ScriptedSession`,
 not the CLI’s `ExtensionSession`.
 
-1. [The runner](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/comparison.ts)
+1. [The runner](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/comparison.ts)
    calls `open` for each attempt with `pattern`, `case_name`,
    one-based `attempt`, `expected` and the abort `signal`. Return a
    fresh `session`, `check()` and `close()`. Start with empty
    `api.txt` and `docs.txt`. Keep the scripted model, thinking and
    slot budget the same. Close the session and discard its workspace
    and room before the next attempt.
-2. [Dispatch](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/attempt.ts)
+2. [Dispatch](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/attempt.ts)
    uses the fixture’s `agents` and `call_tool` methods. Agents start with
    `ready`, or
    `ready: delegate writes to a private worker named worker` for
@@ -67,7 +67,7 @@ not the CLI’s `ExtensionSession`.
    `api/worker` and `docs/worker`. Missing routing evidence cannot
    verify a pass. Mark independent reviews with `review: true`.
 
-[Results](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/metrics.ts)
+[Results](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/metrics.ts)
 include individual `runs`, per-case and setup `summaries`, and display
 `text`. Elapsed time includes setup, checks and teardown. Overlap
 requires intersecting work intervals from different actors. Repeated
@@ -83,11 +83,11 @@ missing measurements instead of substituting zero.
 
 ## Replay tools
 
-[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/extension.ts)
+[Workflows](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/extension.ts)
 registers `/eval`,
-[`workflow_advice`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/advice.ts)
+[`workflow_advice`](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/advice.ts)
 for saved comparisons and workspace history, and
-[`workflow`](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/tool.ts)
+[`workflow`](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/tool.ts)
 for replays. Advice never starts a trial.
 
 Ask to inspect earlier turns, capture a case or preview a comparison
@@ -95,10 +95,10 @@ without running checks. Verification runs project checks without a
 trial model. Only `run` makes paid model calls. The tool description
 tells the model to run trials only when you ask.
 
-[The replay tool](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/replay.ts)
+[The replay tool](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/replay.ts)
 requests workspace trust before checks or trials. Calls from other
 commands can only inspect, preview or verify. The extension loads the
-[evaluation library](https://github.com/spences10/svarness/blob/main/packages/eval/src/library/index.ts)
+[evaluation library](https://github.com/svarness/svarness/blob/main/packages/eval/src/library/index.ts)
 shipped with the CLI, resolving it relative to `api.runtime_url`.
 
 ## Save a turn
@@ -111,7 +111,7 @@ by number:
 /eval save fix --turn 2 -- node --test "login test.js"
 ```
 
-[Workflows](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/capture.ts)
+[Workflows](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/capture.ts)
 selects the optional name, turn number and check from the original
 command tokens. After `--`, quotes group words and preserve empty
 arguments and literal backslashes. No shell runs. The
@@ -121,7 +121,7 @@ The library writes the case under `.svarness/evals/` without running
 the check. Review the files before sharing or running them.
 
 Run `/eval help` to check the command without running a trial. See
-[Workflows](https://github.com/spences10/svarness/blob/main/docs/workflows.md)
+[Workflows](https://github.com/svarness/svarness/blob/main/docs/workflows.md)
 for replay examples.
 
-[Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)
+[Build and test with the packed CLI](https://github.com/svarness/svarness/blob/main/extensions/README.md)

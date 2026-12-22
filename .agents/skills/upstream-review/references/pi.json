@@ -3,7 +3,7 @@
 	"baseline": {
 		"tag": "v1.10.0",
 		"commit": "23b38e60d3506a7fefc2b31db65e680f4d7a8350",
-		"reason": "Version used before removing the coding agent in https://github.com/spences10/svarness/issues/556."
+		"reason": "Version used before removing the coding agent in https://github.com/svarness/svarness/issues/556."
 	},
 	"areas": [
 		{

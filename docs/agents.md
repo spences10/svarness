@@ -37,7 +37,7 @@ Regular prompts still go to your own conversation.
 ```
 
 - `/room` opens the
-  [Collaboration workspace](https://github.com/spences10/svarness/tree/main/extensions/collaboration#workspace).
+  [Collaboration workspace](https://github.com/svarness/svarness/tree/main/extensions/collaboration#workspace).
   Select a room for the whole conversation, a member for their shared
   posts, or a direct message recipient for private delivery. In a
   room, Enter notifies the coordinator unless you address someone
@@ -52,7 +52,7 @@ Regular prompts still go to your own conversation.
   delivery uses the complete saved session ID. An invite adds the room
   to the recipient's list without starting a turn.
 - By default, unaddressed teammates
-  [read along](https://github.com/spences10/svarness/tree/main/extensions/collaboration#let-teammates-read-along)
+  [read along](https://github.com/svarness/svarness/tree/main/extensions/collaboration#let-teammates-read-along)
   and flag impacts on their work. This can start paid turns. Use
   `/room responsibility` to describe each member’s work and
   `/room listen off` to stop listening in that room. Use
@@ -121,9 +121,9 @@ interrupted dispatch with an unknown outcome is not replayed. Separate
 database files and in-memory sessions do not share room storage.
 
 The
-[Collaboration store](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/store/index.ts)
+[Collaboration store](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/store/index.ts)
 imports saved rooms using the
-[history import](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/handoff.ts).
+[history import](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/handoff.ts).
 Back up the collaboration directory under the configuration folder
 with the session database.
 
@@ -167,7 +167,7 @@ with the session database.
   workspace, not the original checkout. Agents in isolated workspaces
   keep team tools but not other inherited extension tools.
 - A worktree agent is told the folder of its worktree with its task
-  ([worktree setup](https://github.com/spences10/svarness/blob/main/extensions/agents/src/checkout.ts)).
+  ([worktree setup](https://github.com/svarness/svarness/blob/main/extensions/agents/src/checkout.ts)).
 - `tools` lists what the agent keeps beyond reading: `write`, `shell`,
   `views`, `recall`, `extensions`. Default: all of them.
 - `agent_wait` returns empty when the turn stops or when the selected
@@ -227,7 +227,7 @@ its branch `agents/<name>`:
 
 1. It pushes the branch to the remote your current branch follows and
    opens a pull request into that branch with `gh`
-   ([branch publishing](https://github.com/spences10/svarness/blob/main/extensions/agents/src/land-branch.ts)).
+   ([branch publishing](https://github.com/svarness/svarness/blob/main/extensions/agents/src/land-branch.ts)).
    You are not asked: the agents panel shows the pull request's URL on
    the agent's row and the coordinator is told. Your checkout is not
    touched.
@@ -235,7 +235,7 @@ its branch `agents/<name>`:
    `gh` is missing, not signed in or the remote is not GitHub),
    nothing is pushed and you are asked once whether to merge it, with
    its diffstat, labelled with the agent. The
-   [merge prompt](https://github.com/spences10/svarness/blob/main/extensions/agents/src/branch/review.ts)
+   [merge prompt](https://github.com/svarness/svarness/blob/main/extensions/agents/src/branch/review.ts)
    waits its turn if another question is open. The choices are Merge,
    which merges into the checkout’s current branch, and Not now, which
    leaves the branch as it is; ↑ and ↓ choose, Enter answers, and Esc
@@ -287,7 +287,7 @@ ancestor with your checkout.
    their path under the sandbox's root, where step 2 put them; the
    [host](../apps/terminal/src/live-model.ts) supplies a user file
    plan.
-   [Sandboxes](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/registration.ts)
+   [Sandboxes](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/registration.ts)
    uses it only when Sandbox user files is on at agent start. The
    sandbox copies these files (`~/.agents` and instructions from
    folders above the repository) into `.svarness-user/` under the
@@ -352,7 +352,7 @@ it again. A queued delivery interrupted before confirmation appears as
 ## The agents panel
 
 `/agents` opens a full-screen
-[picker](https://github.com/spences10/svarness/blob/main/extensions/agents/src/navigation.ts).
+[picker](https://github.com/svarness/svarness/blob/main/extensions/agents/src/navigation.ts).
 You can also click the status counts in the footer. The picker shows
 each agent’s name, status, current tool or latest update, and branch.
 Agents waiting for user input appear first.

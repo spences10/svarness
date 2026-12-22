@@ -6,7 +6,7 @@ import {
 	with_absolute_links,
 } from './links.ts';
 
-const repository = 'https://github.com/spences10/svarness/blob/main';
+const repository = 'https://github.com/svarness/svarness/blob/main';
 const published = new Set(['file-edits', 'shell']);
 
 describe('doc_href', () => {

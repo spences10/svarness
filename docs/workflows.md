@@ -35,7 +35,7 @@ would do on this task.
 > happened next. Don't change anything.
 
 The
-[session trace](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/trace.ts)
+[session trace](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/trace.ts)
 can show failed calls. A later successful call doesn't prove the
 problem was fixed. You can't resume a live chat at a failed tool call.
 
@@ -68,7 +68,7 @@ the list:
 > `provider/fast`. Don't run it yet.
 
 The
-[chat tool](https://github.com/spences10/svarness/blob/main/extensions/workflows/src/tool.ts)
+[chat tool](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/tool.ts)
 takes one case at a time, with one attempt per setup by default.
 Preview shows the plan without starting trials. Trials make extra paid
 requests. The tool description tells the model to run them only when

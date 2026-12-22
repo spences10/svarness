@@ -12,7 +12,7 @@ is a machine at a provider where an agent's tools can run instead of
 on this one. The model loop, the mailbox and every model key stay in
 svarness; only the agent's tools and a copy of the repository go in.
 The
-[provider contract](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/contracts.ts)
+[provider contract](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/contracts.ts)
 also lets an extension
 [add a provider](extension-sessions.md#add-a-sandbox-provider).
 

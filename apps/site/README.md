@@ -38,7 +38,7 @@ the generated files before replacing local variants. Dependencies in
   sidebar order is `src/lib/docs/groups.ts`; a published doc missing
   from it fails `src/lib/server/docs.test.ts`.
 - Links in the docs: to another published doc become `/docs/<page>`;
-  to any other file lead to `github.com/spences10/svarness/blob/main/`
+  to any other file lead to `github.com/svarness/svarness/blob/main/`
   (`src/lib/docs/links.ts`).
 - Ctrl+K or Cmd+K opens the command palette on every page. Its actions
   (`src/lib/palette.ts`) include pages, command copying, demos and

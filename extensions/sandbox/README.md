@@ -3,13 +3,13 @@
 [![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
 [![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
 [![npm version](https://img.shields.io/npm/v/@svarness/sandbox?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/sandbox)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/spences10/svarness/blob/main/LICENSE)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/svarness/svarness/blob/main/LICENSE)
 
-[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/spences10/svarness/main/assets/readme-hero.png)](https://svarness.com)
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/svarness/svarness/main/assets/readme-hero.png)](https://svarness.com)
 
 Run agent tools in Docker Cloud or Daytona sandboxes while the model
 and its credentials stay on your machine. To start agents, also
-install the [Agents extension](https://github.com/spences10/svarness/tree/main/extensions/agents).
+install the [Agents extension](https://github.com/svarness/svarness/tree/main/extensions/agents).
 
 ## Install
 
@@ -34,7 +34,7 @@ The panel shows each image's result. Left-over sandbox prompt controls
 recovery at startup in interactive sessions.
 
 The extension registers
-[these fields](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/setup/preferences.ts).
+[these fields](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/setup/preferences.ts).
 Existing choices carry over.
 
 ## Providers
@@ -51,7 +51,7 @@ validates these values and skips invalid entries and duplicate IDs.
 
 ## Provider keys
 
-[Key storage](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/setup/keys.ts)
+[Key storage](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/setup/keys.ts)
 keeps each provider's key in the host's extension secrets (`api.secrets`), named by
 provider id (`daytona`, `docker-cloud`). The host keeps them in one
 owner-only file and masks the values in logs. `/sandbox key` and
@@ -64,9 +64,9 @@ least 8 characters.
 ## Testing
 
 The tests use temporary Git repositories, mocked HTTP and a
-[local provider](https://github.com/spences10/svarness/blob/main/extensions/sandbox/src/testing/offline-provider.ts) that does not isolate
+[local provider](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/testing/offline-provider.ts) that does not isolate
 commands. Use `/sandbox` with an empty configuration to check provider
 status. Image probes with real keys can incur provider charges.
-See [Sandboxes](https://github.com/spences10/svarness/blob/main/docs/sandboxes.md).
+See [Sandboxes](https://github.com/svarness/svarness/blob/main/docs/sandboxes.md).
 
-[Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)
+[Build and test with the packed CLI](https://github.com/svarness/svarness/blob/main/extensions/README.md)

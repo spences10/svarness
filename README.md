@@ -2,7 +2,7 @@
 
 ![svarness: a terminal coding agent built with Svelte and OpenTUI](assets/readme-hero.png)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/spences10/svarness/ci.yml?branch=main&label=CI)](https://github.com/spences10/svarness/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/svarness/svarness/ci.yml?branch=main&label=CI)](https://github.com/svarness/svarness/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/svarness)](https://www.npmjs.com/package/svarness)
 [![npm downloads](https://img.shields.io/npm/dm/svarness)](https://www.npmjs.com/package/svarness)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -61,12 +61,12 @@ _Migrating from `/web`:_ For the last release with the browser twin,
 run `npx svarness@0.12.0` and type `/web` in the terminal.
 
 From source
-([github.com/spences10/svarness](https://github.com/spences10/svarness)),
+([github.com/svarness/svarness](https://github.com/svarness/svarness)),
 pnpm is the package manager and Vitest (through Vite+) the test
 runner:
 
 ```sh
-git clone https://github.com/spences10/svarness.git
+git clone https://github.com/svarness/svarness.git
 cd svarness
 pnpm install --frozen-lockfile
 pnpm run start                # same flags, e.g. pnpm run start --demo

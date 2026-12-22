@@ -48,7 +48,7 @@ and highlights fenced code blocks.
 
 Pending mail stays with its session across `/new` and `/resume` in the
 same process. Reloading or quitting discards undelivered mail. The
-[Agents extension](https://github.com/spences10/svarness/blob/main/extensions/agents/src/messaging.ts)
+[Agents extension](https://github.com/svarness/svarness/blob/main/extensions/agents/src/messaging.ts)
 connects discovery and transport to the
 [session](../packages/app/src/extensions/session.ts) for identity and
 delivery receipts. The offline demo does not connect to peers.

@@ -3,13 +3,13 @@
 [![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
 [![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
 [![npm version](https://img.shields.io/npm/v/@svarness/collaboration?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/collaboration)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/spences10/svarness/blob/main/LICENSE)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/svarness/svarness/blob/main/LICENSE)
 
-[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/spences10/svarness/main/assets/readme-hero.png)](https://svarness.com)
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/svarness/svarness/main/assets/readme-hero.png)](https://svarness.com)
 
 Bring agents and live svarness sessions into a room. Address a
 message to one member or the whole room, follow replies and share a
-plan. Rooms require the [Agents extension](https://github.com/spences10/svarness/tree/main/extensions/agents).
+plan. Rooms require the [Agents extension](https://github.com/svarness/svarness/tree/main/extensions/agents).
 
 ## Install
 
@@ -26,9 +26,9 @@ The [entry](src/index.ts) registers `/room`, mention targets and plan
 tools. [Messaging](src/messaging.ts) checks the `agents.messaging`
 value supplied by Agents for discovery and delivery.
 The package owns [room storage](src/store/index.ts),
-[recipient discovery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/participants.ts),
-[delivery](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/delivery.ts), [threads](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/room/feed.ts) and the
-[plan format](https://github.com/spences10/svarness/blob/main/extensions/collaboration/src/types.ts).
+[recipient discovery](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/participants.ts),
+[delivery](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/delivery.ts), [threads](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/room/feed.ts) and the
+[plan format](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/types.ts).
 
 ### Workspace
 
@@ -91,7 +91,7 @@ someone shares room history without sending a notification.
   send privately. Select _Details_ for the full ID and workspace.
   Check the composer title before sending. Only messages
   sent through this view appear in its private history, not model
-  replies, the agent mailbox or the [@ picker](https://github.com/spences10/svarness/blob/main/docs/mentions.md#message-a-session-or-agent).
+  replies, the agent mailbox or the [@ picker](https://github.com/svarness/svarness/blob/main/docs/mentions.md#message-a-session-or-agent).
   The [store](src/store/index.ts) saves masked text by sender and recipient
   ID in the local Collaboration database, separately from room posts.
   Both sessions need the same database to see the same history.
@@ -99,7 +99,7 @@ someone shares room history without sending a notification.
   and Ctrl+G to reach the room list. On narrow terminals the list
   occupies its own screen. Esc goes back or closes the workspace.
 
-The [workspace](src/workspace.ts) uses the [host composer](https://github.com/spences10/svarness/blob/main/docs/extension-ui.md#reuse-the-composer-in-a-view).
+The [workspace](src/workspace.ts) uses the [host composer](https://github.com/svarness/svarness/blob/main/docs/extension-ui.md#reuse-the-composer-in-a-view).
 Older hosts with `ctx.ui.view` use a multiline input instead. Without a
 view, `/room` opens the selected room’s live feed or the room manager.
 Use `/room list` to manage rooms and `/room history` for the feed.
@@ -181,7 +181,7 @@ Atlas to research.” Open `/room research` in that session and send
 
 ### Share generated views
 
-Run a CLI with [rich replies](https://github.com/spences10/svarness/blob/main/docs/extension-ui.md#rich-replies)
+Run a CLI with [rich replies](https://github.com/svarness/svarness/blob/main/docs/extension-ui.md#rich-replies)
 and update Agents and Collaboration in each session. Open the destination
 with `/room`, return to chat with Esc, then run `/room share` and pick
 one saved view. It posts quietly, without the surrounding chat. Select
@@ -304,4 +304,4 @@ not run a command or notify its author.
 The tools are available to live sessions connected to Collaboration,
 even before they join a room. Private workers never inherit them.
 
-[Build and test with the packed CLI](https://github.com/spences10/svarness/blob/main/extensions/README.md)
+[Build and test with the packed CLI](https://github.com/svarness/svarness/blob/main/extensions/README.md)

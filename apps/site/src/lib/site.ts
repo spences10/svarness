@@ -1,6 +1,6 @@
 export const site = {
 	url: 'https://svarness.com',
-	repository: 'https://github.com/spences10/svarness',
+	repository: 'https://github.com/svarness/svarness',
 	npm: 'https://www.npmjs.com/package/svarness',
 	language: 'en-GB',
 } as const;

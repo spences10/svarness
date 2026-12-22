@@ -86,7 +86,7 @@ extensions, [install the ones you use](official-extensions.md).
 
 1. Record `svarness --version`, `svarness list` and
    `svarness list --project`. Check the
-   [CLI release notes](https://github.com/spences10/svarness/blob/main/apps/terminal/CHANGELOG.md)
+   [CLI release notes](https://github.com/svarness/svarness/blob/main/apps/terminal/CHANGELOG.md)
    for API changes. The
    [installer](../packages/app/src/extensions/package/store.ts) checks
    package names, versions and entry files, not API compatibility.

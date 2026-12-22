@@ -8,15 +8,15 @@
 		"workflows",
 		"evals"
 	],
-	"homepage": "https://github.com/spences10/svarness/tree/main/extensions/workflows#readme",
+	"homepage": "https://github.com/svarness/svarness/tree/main/extensions/workflows#readme",
 	"bugs": {
-		"url": "https://github.com/spences10/svarness/issues"
+		"url": "https://github.com/svarness/svarness/issues"
 	},
 	"license": "MIT",
 	"author": "Scott Spence",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/spences10/svarness.git",
+		"url": "git+https://github.com/svarness/svarness.git",
 		"directory": "extensions/workflows"
 	},
 	"files": [
