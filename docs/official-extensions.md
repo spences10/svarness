@@ -1,8 +1,9 @@
 ---
 title: Official extensions you can install
 description:
-  Install extensions for voice input, background agents, shared rooms,
-  questions, language servers, MCP, sandboxes or replays.
+  Choose and install extensions for Git, SQLite, voice input, agents,
+  shared rooms, questions, language servers, MCP, sandboxes or
+  replays.
 ---
 
 # Official extensions you can install
@@ -51,6 +52,26 @@ Install [Ask User](ask-user.md): `@svarness/ask-user-tool`.
 > Install Ask User so the model can offer me choices in chat.
 
 Ask for two ways to solve a problem and pick one from a list.
+
+## Git: stage files and commit
+
+Install [Git](git.md): `@svarness/git`.
+
+> Install Git so I can review my working tree and commit selected
+> files.
+
+Run `/git` to compare staged and unstaged changes. Press Space on a
+file to stage it.
+
+## SQLite Explorer: browse tables and run SQL
+
+Install [SQLite Explorer](sqlite-explorer.md):
+`@svarness/sqlite-explorer`.
+
+> Install SQLite Explorer so I can inspect tables and run SQL queries.
+
+Run `/sqlite` and choose a database. Click a table to see its fields
+without running the suggested query.
 
 ## Language servers: find definitions and check for errors
 
