@@ -18,12 +18,6 @@ import { build } from 'vite-plus/pack';
 import { extension_directories } from '../tools/checks/files.ts';
 
 const root = resolve(import.meta.dirname, '..');
-const output = process.argv[2];
-
-if (!output)
-	throw new Error('Pass a new output directory for the inventory.');
-
-const destination = resolve(output);
 
 function run(cwd: string, command: string, ...args: string[]) {
 	return execFileSync(command, args, {
@@ -231,7 +225,7 @@ function bundled_package(id: string) {
 	return id.match(/^(.+\/node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1];
 }
 
-async function inventory(directory: string) {
+async function inventory(directory: string, destination: string) {
 	using temp = mkdtempDisposableSync(
 		join(tmpdir(), 'svarness-sbom-'),
 	);
@@ -308,6 +302,8 @@ async function inventory(directory: string) {
 			existing.properties.push(property('origin', 'bundled'));
 	}
 
+	const integrity = `sha512-${hash.toString('base64')}`;
+
 	const bom = {
 		bomFormat: 'CycloneDX',
 		specVersion: '1.5',
@@ -320,7 +316,7 @@ async function inventory(directory: string) {
 			},
 			properties: [
 				property('archive', basename(archive)),
-				property('integrity', `sha512-${hash.toString('base64')}`),
+				property('integrity', integrity),
 				property('revision', revision),
 				property('modified', String(modified)),
 				property('platform', platform),
@@ -338,12 +334,34 @@ async function inventory(directory: string) {
 		JSON.stringify(bom, null, 2) + '\n',
 	);
 	console.log(`${id}: ${components.size} components on ${platform}`);
+
+	return { name, version, archive: basename(archive), integrity };
 }
 
-mkdirSync(destination);
+export async function build_inventories(
+	destination: string,
+	selected?: ReadonlySet<string>,
+) {
+	const archives = [];
+	mkdirSync(destination);
 
-for (const directory of [
-	'apps/terminal',
-	...extension_directories(root),
-])
-	await inventory(directory);
+	for (const directory of [
+		'apps/terminal',
+		...extension_directories(root),
+	]) {
+		const { name, version } = manifest(join(root, directory));
+
+		if (selected && !selected.has(name + '@' + version)) continue;
+		archives.push(await inventory(directory, destination));
+	}
+
+	return archives;
+}
+
+if (import.meta.main) {
+	const output = process.argv[2];
+
+	if (!output)
+		throw new Error('Pass a new output directory for the inventory.');
+	await build_inventories(resolve(output));
+}

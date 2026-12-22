@@ -1,0 +1,95 @@
+name: Rehearse or stage npm releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description:
+          Space-separated name@version entries (blank rehearses all
+          pending versions)
+        type: string
+        required: false
+      stage:
+        description:
+          Submit the named versions to npm for manual approval
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-26.04
+    outputs:
+      releases: ${{ steps.pack.outputs.releases }}
+      node: ${{ steps.pack.outputs.node }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Inspect the selected tarballs and rehearse staging
+        id: pack
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          STAGE: ${{ inputs.stage }}
+        run: |
+          if [[ "$STAGE" == true && ( "$GITHUB_REF" != refs/heads/main || -z "${PACKAGES//[[:space:]]/}" ) ]]; then
+            echo 'Staging requires main and explicit name@version entries.' >&2
+            exit 1
+          fi
+          plan="$RUNNER_TEMP/publish-plan.json"
+          out="$RUNNER_TEMP/release"
+          pnpm exec changeset publish-plan --output "$plan"
+          node tools/checks/staging.ts "$plan" "$out" "$PACKAGES"
+          echo "releases=$(jq -c . "$out/stage-plan.json")" >> "$GITHUB_OUTPUT"
+          echo "node=$(node --version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          name: release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+
+  stage:
+    needs: prepare
+    if:
+      inputs.stage && github.ref == 'refs/heads/main' &&
+      needs.prepare.outputs.releases != '[]'
+    runs-on: ubuntu-26.04
+    environment: npm-stage
+    permissions:
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.prepare.outputs.releases) }}
+    name: Stage ${{ matrix.release.spec }} for approval
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ needs.prepare.outputs.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/release
+      - name:
+          Stage the inspected bytes without running package scripts
+        env:
+          ARCHIVE: ${{ matrix.release.archive }}
+          INTEGRITY: ${{ matrix.release.integrity }}
+          TAG: ${{ matrix.release.tag }}
+        run: |
+          file="$RUNNER_TEMP/release/$ARCHIVE"
+          actual="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+          test "$actual" = "$INTEGRITY"
+          npm stage publish "$file" --ignore-scripts --access=public --provenance --tag="$TAG"

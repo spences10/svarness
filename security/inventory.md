@@ -37,9 +37,10 @@ identify the builder. Check
 `npm view PACKAGE@VERSION dist.attestations --json` and run
 `npm audit signatures` in a disposable registry installation. Verify
 the attested repository, workflow and revision separately. Do not
-infer provenance from a valid registry signature.
-[Trusted publishing](https://github.com/svarness/svarness/issues/875)
-is deferred.
+infer provenance from a valid registry signature. See
+[post-approval verification](../docs/releases.md#verify-provenance-after-approval)
+for the expected workflow and source. A staging rehearsal is not proof
+that npm published an attestation.
 
 ## Historical reports
 
