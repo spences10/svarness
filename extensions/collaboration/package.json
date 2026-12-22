@@ -35,7 +35,7 @@
 		"build": "vp pack --no-config src/index.ts",
 		"test": "vp test run",
 		"prepack": "npm run build",
-		"check:api": "tsc --noEmit --ignoreConfig --target esnext --module nodenext --types node --strict --skipLibCheck --allowImportingTsExtensions src/*.ts src/*/*.ts"
+		"check:api": "tsc"
 	},
 	"devDependencies": {
 		"@types/node": "26.6.12",

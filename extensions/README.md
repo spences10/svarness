@@ -1,11 +1,9 @@
 # Independent extensions
 
 Each folder is an independent `@svarness` package. Its `package.json`
-sets public npm access and lists the JavaScript entry under
-`svarness.extensions`. The CLI does not install these packages by
-default. The [loader](../docs/installing-extensions.md#load-an-extension-automatically) accepts the
-built entry with `-e` or discovers a package folder in a personal or
-trusted project extension directory.
+lists the built entry under `svarness.extensions`. The CLI does not
+install these packages by default. Use `-e` or
+[load an extension automatically](../docs/installing-extensions.md#load-an-extension-automatically).
 
 ## Check all packages
 
@@ -19,9 +17,24 @@ pnpm run check:boundaries
 node tools/checks/extension/ci.ts extensions "$packed"
 ```
 
-The [CI runner](../tools/checks/extension/ci.ts) copies each package to
-a temporary directory, installs its development dependencies and the
-packed CLI, then runs `check:api`, `build` and `test` in that order.
+The [CI runner](../tools/checks/extension/ci.ts) installs each package
+with the packed CLI in a temporary directory, then runs `check:api`,
+`build` and `test`.
+
+## Check types in the workspace
+
+The language server and `check:api` use each package’s
+`tsconfig.json`. To share the packed CLI across extensions, run from
+the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+npm install --prefix extensions --no-save --package-lock=false "$packed"/svarness-*.tgz
+pnpm --filter './extensions/*' run check:api
+```
+
+A package’s own `node_modules/svarness` takes precedence over
+`extensions/node_modules/svarness`.
 
 ## Try one package
 
