@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/lsp",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "Offer code navigation tools and check changed files for diagnostics.",
 	"keywords": [
 		"svarness",

@@ -1,5 +1,14 @@
 # @svarness/collaboration
 
+## 0.4.3
+
+### Patch Changes
+
+- 0e8c386: Deliver long room posts to online sessions without cutting off the
+  message or losing its reply thread.
+- 405f0c9: Point npm package pages, issue trackers and README links to the new
+  svarness GitHub organisation.
+
 ## 0.4.2
 
 ### Patch Changes
