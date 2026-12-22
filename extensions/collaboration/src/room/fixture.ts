@@ -30,7 +30,7 @@ export function room_fixture() {
 		sender,
 		target,
 		text,
-		recipients,
+		_recipients,
 		options,
 	) => {
 		const metadata = options?.update?.change;

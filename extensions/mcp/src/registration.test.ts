@@ -87,7 +87,7 @@ function load(cwd: string) {
 		if (closed) return;
 		closed = true;
 		unsubscribe();
-		await handlers.dispose?.();
+		return handlers.dispose?.();
 	}
 
 	onTestFinished(close);
