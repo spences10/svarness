@@ -443,7 +443,12 @@ test('rejects incomplete replies', async () => {
 			content,
 		}));
 
-		await rejects(model.reply(input()));
+		await rejects(model.reply(input()), {
+			message:
+				stop_reason === 'length'
+					? /output limit/
+					: 'Incomplete chat reply.',
+		});
 	}
 });
 

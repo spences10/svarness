@@ -321,6 +321,11 @@ export function bind_model(
 
 				if (reply.stopReason === 'stop' && calls.length === 0) return;
 
+				if (reply.stopReason === 'length')
+					throw new Error(
+						"The reply reached the model's output limit and was cut off.",
+					);
+
 				if (reply.stopReason !== 'toolUse' || !calls.length)
 					throw new Error('Incomplete chat reply.');
 
