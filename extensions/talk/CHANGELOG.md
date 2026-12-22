@@ -1,5 +1,14 @@
 # @svarness/talk
 
+## 0.2.3
+
+### Patch Changes
+
+- 405f0c9: Point npm package pages, issue trackers and README links to the new
+  svarness GitHub organisation.
+- 65e0287: Show the recorder's error when PipeWire stops unexpectedly during
+  dictation or a voice note.
+
 ## 0.2.2
 
 ### Patch Changes

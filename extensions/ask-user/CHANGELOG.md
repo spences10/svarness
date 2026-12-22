@@ -1,5 +1,12 @@
 # @svarness/ask-user-tool
 
+## 0.1.2
+
+### Patch Changes
+
+- 405f0c9: Point npm package pages, issue trackers and README links to the new
+  svarness GitHub organisation.
+
 ## 0.1.1
 
 ### Patch Changes

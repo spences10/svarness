@@ -1,5 +1,18 @@
 # svarness
 
+## 0.21.1
+
+### Patch Changes
+
+- 55eef65: Keep large extension results searchable in the context
+  sidecar instead of silently cutting them off.
+- 7915097: Explain when a reply is cut off because the model reached
+  its output limit.
+- 17ac528: Link the CLI README to deployment guidance, data flows and
+  reproducible security review examples.
+- 405f0c9: Point npm package pages, issue trackers and README links to
+  the new svarness GitHub organisation.
+
 ## 0.21.0
 
 ### Minor Changes

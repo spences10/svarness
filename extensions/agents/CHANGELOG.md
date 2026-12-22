@@ -1,5 +1,14 @@
 # @svarness/agents
 
+## 0.3.3
+
+### Patch Changes
+
+- d94c03f: Allow sessions and delegated agents to send messages longer than 1,500
+  characters.
+- 405f0c9: Point npm package pages, issue trackers and README links to the new
+  svarness GitHub organisation.
+
 ## 0.3.2
 
 ### Patch Changes
