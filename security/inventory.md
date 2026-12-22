@@ -1,13 +1,69 @@
-# Inspect a release candidate
+# Release inventories
 
-The [inventory script](../scripts/release-inventory.ts) produces a
-CycloneDX 1.5 JSON file beside each packed CLI and extension. Each
-report describes _that tarball on that platform_, not every install of
-the version. Nothing is published to npm.
+[Download the reports](https://svarness.com/security/inventory) or
+[browse the versioned JSON files](sbom/). Each CycloneDX 1.5 report
+covers one npm archive and the dependencies observed on one platform.
+The licence inventory is part of the JSON, not a separate attestation.
+
+## Verify a published archive
+
+From the repository root with npm, jq and OpenSSL, choose the report
+for your exact version. This example downloads the package without
+installing or executing it. The SHA-512 covers the tarball, not the
+report.
+
+```sh
+(
+  set -eu
+  report=security/sbom/svarness-0.21.0-linux-x64.cdx.json
+  spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
+  expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
+  revision=$(jq -r '.metadata.properties[] | select(.name=="svarness:revision").value' "$report")
+  test "$(git rev-parse "refs/tags/$spec^{commit}")" = "$revision"
+  d=$(mktemp -d)
+  trap 'rm -rf -- "$d"' EXIT
+  cd "$d"
+  test "$(npm view "$spec" dist.integrity)" = "$expected"
+  archive=$(npm pack --ignore-scripts --silent "$spec")
+  actual="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+  test "$actual" = "$expected"
+  echo "Matched $spec"
+)
+```
+
+Fetch the release tag first if your checkout lacks it. If any check
+fails, do not use the report for that release. Matching bytes do not
+identify the builder. Check
+`npm view PACKAGE@VERSION dist.attestations --json` and run
+`npm audit signatures` in a disposable registry installation. Verify
+the attested repository, workflow and revision separately. Do not
+infer provenance from a valid registry signature.
+[Trusted publishing](https://github.com/svarness/svarness/issues/875)
+is deferred.
+
+## Historical reports
+
+The first nine reports cover the CLI and extension releases tagged at
+[6c945480](https://github.com/svarness/svarness/tree/6c945480654b091938c7a39873dde673f2d17c47).
+The tags predate the
+[inventory tooling](https://github.com/svarness/svarness/commit/b007e0218b9dfc4be9ec78b5b033ba7b14997308).
+We added the input collector to a disposable checkout, hence
+`svarness:modified=true`. We left the shipped dashboard builder intact
+and collected its inputs in a separate build that produced identical
+JavaScript. The CLI build used `NODE_ENV=production` and the original
+checkout location because generated Svelte identifiers varied by path.
+
+On 2026-12-22, all nine rebuilt archives matched the npm downloads
+byte for byte. Each report was checked against a clean Linux x64
+install using Node 26.15.0 and npm 11.21.3 with cached packages and
+install scripts disabled. This is a snapshot of the dependency
+resolution at inspection, not a reconstruction of every original
+install.
 
 ## Generate the reports
 
-Use a clean checkout of the candidate containing this script and all
+Use a clean checkout of the candidate containing the
+[inventory script](../scripts/release-inventory.ts) and all
 `extensions/`. The older runtime baseline in the [index](README.md)
 does not contain the inventory tool. Use the Node and pnpm versions in
 the [root manifest](../package.json) and npm with `npm sbom` support.
@@ -29,34 +85,26 @@ review, retain the matching reports with the release evidence before
 the run expires. A locally modified checkout is marked
 `svarness:modified=true`; it is not evidence of a clean release build.
 
-## Match the bytes before using a report
+## Record a report after publication
 
-For example, from the output directory, with `jq` and `openssl`:
+Keep each candidate report with its original archive. After an
+authorised release, run the following from a checkout with the release
+tags, passing only the packages just published:
 
 ```sh
-set -eu
-set -- svarness-*.cdx.json
-report=$1
-archive=$(jq -r '.metadata.properties[] | select(.name=="svarness:archive").value' "$report")
-expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
-actual="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
-test "$actual" = "$expected"
-# Only for an already published version:
-spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
-test "$(npm view "$spec" dist.integrity)" = "$expected"
+node apps/site/record-inventory.ts "$out/inventory/svarness-VERSION.cdx.json"
+pnpm exec vp fmt security/sbom
 ```
 
-For an extension set `report` to its own file instead. If either
-comparison fails, do not attribute the report to the npm package.
-Packing the same revision again does not guarantee byte identity.
-Integrity does not establish who built the package. Check
-`npm view "$spec" dist.attestations --json` and use
-`npm audit signatures` in a disposable npm install to verify registry
-signatures and available attestations. A successful signature check
-alone does not establish provenance. Verify the attested repository,
-workflow and revision; record missing evidence as unverified.
-[Trusted publishing](https://github.com/svarness/svarness/issues/875)
-is deferred.
+Replace `VERSION` with the published version. The
+[recorder](../apps/site/record-inventory.ts) checks the archive
+against the report, the package tag against the recorded revision and
+the integrity against the public npm registry. It writes versioned
+reports under `security/sbom/` without overwriting existing files. It
+does not publish packages or certify the dependency list. Review the
+provenance of the report itself, any checkout changes and the licence
+flags before submitting the reports in a pull request. The website
+builds downloads from those files without registry access.
 
 ## Replay the dependency resolution
 
