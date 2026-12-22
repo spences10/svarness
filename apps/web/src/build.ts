@@ -50,7 +50,9 @@ declare const SVARNESS_PREBUILT: boolean;
 const prebuilt = (name: string) =>
 	readFile(join(import.meta.dirname, 'web', name), 'utf8');
 
-export async function build_dashboard(): Promise<string> {
+export async function build_dashboard(
+	extra: Plugin[] = [],
+): Promise<string> {
 	if (typeof SVARNESS_PREBUILT !== 'undefined')
 		return prebuilt('dashboard.js');
 
@@ -59,7 +61,7 @@ export async function build_dashboard(): Promise<string> {
 	const result = await build({
 		configFile: false,
 		logLevel: 'silent',
-		plugins,
+		plugins: [...plugins, ...extra],
 		build: {
 			write: false,
 			minify: true,
