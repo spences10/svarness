@@ -13,10 +13,11 @@ and tool results. For example, after a model asks to read a file, the
 next request can include its contents. Masking a secret in an activity
 log does not remove it from that request.
 
-The [data-flow inventory](data-flows.md) includes an offline example
-that shows how a file reaches the next request. Review extensions,
-external tool servers and hosted sandboxes separately. They can send
-data to services other than your model provider.
+The [data-flow inventory](data-flows.md) covers the Git and SQLite
+Explorer tools and includes an offline example that shows how a file
+reaches the next request. Review extensions, external tool servers and
+hosted sandboxes separately. They can send data to services other than
+your model provider.
 
 ## What can the agent access?
 
@@ -92,15 +93,30 @@ Last reviewed: 2026-12-22. This is maintainer evidence, not a SOC 2
 report or independent approval.
 
 For
-[svarness 0.21.1 and eight extension releases](https://github.com/svarness/svarness/actions/runs/51114215860),
-we verified npm registry signatures and provenance against the
-[release commit](https://github.com/svarness/svarness/commit/37c2ccab3df8d258946ac405cc969f3390679b6a),
-the staging workflow and each tarball’s SHA-512. The
-[Linux x64 inventories](inventory.md) describe those archives and the
-dependencies observed during installation. Review notes are not
-licence clearance.
+[svarness 0.22.0](https://github.com/svarness/svarness/releases/tag/svarness%400.22.0),
+we verified the npm registry signatures for all four packages below.
+Each published tarball matched its release archive and
+[Linux x64 inventory](inventory.md) by SHA-512. All four Git tags
+point to
+[commit f2e58fdb](https://github.com/svarness/svarness/commit/f2e58fdba10004a4f18e13e49f9eaa9edb0986b0).
 
-The runtime baseline is
+- [CLI 0.22.0](https://www.npmjs.com/package/svarness/v/0.22.0) and
+  [Collaboration 0.4.4](https://www.npmjs.com/package/@svarness/collaboration/v/0.4.4):
+  npm provenance verified against the published bytes, repository,
+  commit and
+  [staging workflow run](https://github.com/svarness/svarness/actions/runs/51177627409).
+- [Git 0.1.0](https://www.npmjs.com/package/@svarness/git/v/0.1.0) and
+  [SQLite Explorer 0.1.0](https://www.npmjs.com/package/@svarness/sqlite-explorer/v/0.1.0):
+  the first releases were staged locally. Their bytes matched the
+  [rehearsal archives](https://github.com/svarness/svarness/actions/runs/51176215110),
+  but npm lists no provenance attestations. Build provenance is
+  unverified.
+
+The recorded install lockfiles reproduced the inventory’s installed
+components on Linux x64. Licence and notice flags are for manual
+review, not licence clearance.
+
+The earlier runtime baseline is
 [405f0c92](https://github.com/svarness/svarness/tree/405f0c92e0d930d4b49d3cf27bd69c45b6599964)
 (CLI manifest `0.21.0`). The [workstation rehearsal](pilot.md) used
 local builds of `0.20.0` and `0.21.0` on Linux with a simulated

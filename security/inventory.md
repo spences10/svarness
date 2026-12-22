@@ -15,7 +15,7 @@ report.
 ```sh
 (
   set -eu
-  report=security/sbom/svarness-0.21.1-linux-x64.cdx.json
+  report=security/sbom/svarness-0.22.0-linux-x64.cdx.json
   spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
   expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
   revision=$(jq -r '.metadata.properties[] | select(.name=="svarness:revision").value' "$report")
@@ -41,6 +41,27 @@ infer provenance from a valid registry signature. See
 [post-approval verification](../docs/releases.md#verify-provenance-after-approval)
 for the expected workflow and source. A staging rehearsal is not proof
 that npm published an attestation.
+
+## Release 0.22.0
+
+The
+[release commit](https://github.com/svarness/svarness/commit/f2e58fdba10004a4f18e13e49f9eaa9edb0986b0)
+produced four reports on Linux x64 with Node 26.15.1 and npm 11.21.3.
+The CLI and Collaboration reports came from the
+[staging run](https://github.com/svarness/svarness/actions/runs/51177627409).
+For Git and SQLite Explorer we used the
+[rehearsal reports](https://github.com/svarness/svarness/actions/runs/51176215110)
+only after matching the locally staged and published archives byte for
+byte. See the [verification results](README.md#what-has-been-verified)
+for the provenance distinction.
+
+On Linux x64 with Node 26.15.0 and npm 11.21.3, the recorded lockfiles
+reproduced the installed package URLs. A cache-preferred CLI install
+resolved a nested `@aws-sdk/token-providers` to 3.1195.0 instead of
+3.1196.0. A fresh registry check matched the recorded versions and
+integrities. The CLI report flags 12 packages without a top-level
+notice or licence file and one bundled package,
+`svelte-toolbelt@0.10.7`, for licence review.
 
 ## Historical reports
 

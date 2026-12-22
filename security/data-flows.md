@@ -84,6 +84,39 @@ or configuration. Provider use, retention and onward sharing require
 evidence from each operator; cache settings do not establish those
 terms.
 
+## Release 0.22.0 changes
+
+These observations apply to
+[f2e58fdb](https://github.com/svarness/svarness/tree/f2e58fdba10004a4f18e13e49f9eaa9edb0986b0),
+not the earlier baseline above. The offline file-read probe below was
+repeated on Linux x64 with Node 26.15.0. Startup made no intercepted
+requests. The file marker appeared only in the second of two mocked
+requests. No Node socket connection was attempted.
+
+- [Diff Review](../docs/diff-review.md) uses recorded edits and quoted
+  patches rather than reading the working tree. Extensions can request
+  masked file snapshots through
+  [session history](../packages/app/src/extensions/session.ts) or
+  receive them in
+  [reply actions](../packages/app/src/extensions/reply.ts).
+- [Git 0.1.0](../extensions/git/src/extension.ts) runs local Git with
+  the workspace environment. Staging changes the index. Committing
+  runs Git with the message on standard input and can invoke
+  configured hooks. The `open_git` tool returns a close message, not
+  the diff.
+- [SQLite Explorer 0.1.0](../extensions/sqlite-explorer/src/view.ts)
+  opens the selected database. Table selection reads schema metadata.
+  Ctrl+Enter runs the
+  [SQL statement](../extensions/sqlite-explorer/src/sqlite.ts),
+  including writes. Ctrl+C on a selected row sends its column names
+  and values to the
+  [clipboard](../apps/terminal/src/clipboard.svelte.ts). The
+  `open_sqlite` tool returns a close message, not query results.
+
+The model can supply a file path when opening a view. These tool
+results do not limit what other tools, extensions or local processes
+can read.
+
 ## Offline observations
 
 | Scenario                                          | Observed destination                                               | Observed fields or result                                                                                                                                                                                                       |
