@@ -21,44 +21,55 @@ for supported versions and response expectations.
 
 ## What the existing checks cover
 
-Reviewed
-[405f0c9](https://github.com/svarness/svarness/tree/405f0c92e0d930d4b49d3cf27bd69c45b6599964)
-on 2026-12-22. Both
-[CI jobs](https://github.com/svarness/svarness/actions/runs/51064250901)
-passed. [Renovate](../renovate.json) tracks updates on the existing
+[Dependabot alerts](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
+flag known advisories against GitHub’s default-branch dependency
+graph. [Renovate](../renovate.json) handles update pull requests and
+the
 [Dependency Dashboard #4](https://github.com/svarness/svarness/issues/4).
-The dashboard is mutable; the snapshot reviewed was updated at 09:10
-UTC.
+Dependabot security update PRs are off. Neither a green build nor an
+empty alert list proves that every shipped dependency was checked.
 
-- CLI and build: all 63 [catalogue](../pnpm-workspace.yaml) names
-  appeared on the dashboard. [CI](../.github/workflows/ci.yml)
-  installs the frozen lockfile without extension source, builds the
-  CLI and smoke-tests a fresh npm install of the tarball.
-- Extensions: all eight extension manifests appeared. The separate
-  [extension job](../tools/checks/extension/ci.ts) installs each
-  against the packed CLI with `--include=dev --no-audit`, then checks
-  the API, builds and tests. That install is not the workspace lock
-  resolution.
-- GitHub Actions: the dashboard listed the action references used by
-  both jobs in `ci.yml`. Renovate groups action updates. The version
-  tags in the workflow are not evidence of the exact commits run.
+Release maintainer: review
+[private alerts](https://github.com/svarness/svarness/security/dependabot)
+when notified and check the list directly during release review. Check
+[notification preferences](https://github.com/settings/notifications)
+and repository watch settings separately. Enabling alerts does not
+verify delivery. Keep alert details and dispositions private.
 
-Neither dashboard entries nor passing CI demonstrate advisory
-coverage. There is no explicit advisory check in this workflow. Do not
-rely on an automated notice.
+### Coverage check
 
-For the repository owner to verify privately:
+On 2026-12-22, we compared GitHub’s dependency graph export with
+[1488c4bb](https://github.com/svarness/svarness/tree/1488c4bb30a2a4a03c4a93aa065907dfddd74a62).
+To repeat from the default branch, run
+`gh api repos/svarness/svarness/dependency-graph/sbom`. Compare the
+URL-decoded package identifiers in
+`.sbom.packages[].externalRefs[].referenceLocator` with these inputs:
 
-1. Compare the
-   [dependency graph](https://github.com/svarness/svarness/network/dependencies)
-   with both lockfile documents, the extension manifests and workflow
-   references. Check for transitive packages, not just direct entries.
-2. Confirm which ecosystems and inputs receive advisory checks, who
-   receives notifications and whether delivery is verified. Record
-   missing inputs or unconfirmed delivery as gaps, not a clean result.
-3. Decide who reviews notices between releases, how often and whether
-   to change automation. Use the manual review below for uncovered
-   inputs.
+- _Workspace:_ All 508 npm package and version pairs in the second
+  [lockfile](../pnpm-lock.yaml) document appeared in the graph. This
+  includes transitive dependencies. Match the exact versions, not
+  unresolved `catalog:` entries. The dashboard also listed all eight
+  official extension manifests.
+- _Build tools:_ The first lockfile document’s pnpm package and 16
+  platform packages were absent, as was the separate Node runtime
+  entry. Check the versions actually used against
+  [pnpm advisories](https://github.com/pnpm/pnpm/security/advisories)
+  and
+  [Node security releases](https://nodejs.org/en/blog/vulnerability).
+- _Actions:_ All five distinct action names and major versions used by
+  [CI](../.github/workflows/ci.yml) and the
+  [inventory workflow](../.github/workflows/inventory.yml) appeared.
+  Resolve tags to the commits in the run logs. Check the Playwright
+  container separately; it is not a workflow action.
+- _Installed packages:_ The
+  [Linux x64 candidate inventory](https://github.com/svarness/svarness/actions/runs/51078285383)
+  used the same workspace lockfile but contained 19 installed package
+  and version pairs absent from the graph. These are coverage
+  differences, not findings. Compare the `installed` and `bundled`
+  entries in each [inventory](inventory.md) against advisory ranges
+  for the actual archive and platform. The
+  [extension job](../tools/checks/extension/ci.ts) also resolves its
+  own installation outside the frozen workspace tree.
 
 ## Review a dependency notice
 
