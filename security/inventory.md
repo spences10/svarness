@@ -15,7 +15,7 @@ report.
 ```sh
 (
   set -eu
-  report=security/sbom/svarness-0.21.0-linux-x64.cdx.json
+  report=security/sbom/svarness-0.21.1-linux-x64.cdx.json
   spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
   expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
   revision=$(jq -r '.metadata.properties[] | select(.name=="svarness:revision").value' "$report")
