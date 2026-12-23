@@ -473,7 +473,7 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 test('a demo edit applies at once and shows the inline diff', () =>
 	with_demo(async (ui, chat, cwd) => {
 		const frame = await fix_greeting(ui, chat);
-		const summary = '▸ Edited greet.ts';
+		const summary = '› Edited greet.ts';
 		expect(frame).toContain(summary);
 		expect(frame.split('Edited greet.ts')).toHaveLength(2);
 		expect(frame).toMatch(/Edited greet\.ts.*Updated greet\.ts/s);
@@ -482,7 +482,7 @@ test('a demo edit applies at once and shows the inline diff', () =>
 		const row = rows.findIndex((line) => line.includes(summary));
 		await ui.mockMouse.click(rows[row].indexOf(summary), row);
 		const details = await frame_with(ui, 'return `Hello, ${name}!`;');
-		expect(details.split('\n')[row]).toContain('▾ Edited greet.ts');
+		expect(details.split('\n')[row]).toContain('⌄ Edited greet.ts');
 		expect(details).toContain('return "Hello";');
 		ui.mockInput.pressKey('\x1b[1;5F');
 		await frame_with(ui, 'Updated greet.ts to greet by name.');
@@ -568,16 +568,16 @@ test('a command runs at once, and the reply shows its block and its output', asy
 	const done = await ui.waitForFrame((s) => s.includes('All done.'));
 
 	expect(ran).toEqual(['pnpm test']);
-	expect(done).toContain('▸ Ran $ pnpm test');
+	expect(done).toContain('› Ran $ pnpm test');
 	expect(done).not.toContain('3 pass');
 	ui.mockInput.pressKey('o', { ctrl: true });
 	const output = await ui.waitForFrame((s) => s.includes('3 pass'));
-	expect(output).toContain('Ran $ pnpm test exit 0');
+	expect(output).toContain('Ran $ pnpm test  exit 0');
 	ui.mockInput.pressKey('o', { ctrl: true });
 
 	const closed = await ui.waitForFrame((s) => !s.includes('3 pass'));
 
-	expect(closed).toContain('▸ Ran $ pnpm test');
+	expect(closed).toContain('› Ran $ pnpm test');
 });
 
 test('Esc stops a streaming reply', async () => {
@@ -648,11 +648,11 @@ test('thinking stays on the composer until the provider ends it, before a tool r
 		expect(thinking).not.toMatch(/First consider|Then read/);
 		ui.mockInput.pressKey('t', { ctrl: true });
 		const live = await frame_with(ui, 'Then read config.ts');
-		expect(live).toContain('▾ Thinking…');
+		expect(live).toContain('⌄ Thinking…');
 		on_event({ type: 'thinking', delta: ' and its tests' });
 		await frame_with(ui, 'config.ts and its tests');
 		on_event({ type: 'thinking_end' });
-		const ended = await frame_with(ui, '▾ Thought for');
+		const ended = await frame_with(ui, '⌄ Thought for');
 		expect(ended).toContain('First consider the cache');
 		expect(ended).toContain('Working…');
 		expect(ended).not.toContain('Thinking…');
@@ -1651,10 +1651,10 @@ test('the guided tour runs end to end, step by step', async () => {
 				20_000,
 			);
 			frame = await settled('Next: step 6, Undo, rewind and branch');
-			expect(frame).toContain('▸ Edited greet.ts');
+			expect(frame).toContain('› Edited greet.ts');
 			keys.pressKey('t', { ctrl: true });
 			await ui.waitForFrame((s) =>
-				/▾ Edited greet\.ts.*return `Hello, \$\{name\}!`;/s.test(s),
+				/⌄ Edited greet\.ts.*return `Hello, \$\{name\}!`;/s.test(s),
 			);
 
 			const original = 'return "Hello";';

@@ -119,15 +119,14 @@ export function command_row(
 		ontoggle: fold.toggle,
 		lead: run.script ? 0 : 1 + Number(!!tail.hidden),
 		heading(shown: boolean, marker: string) {
-			const text = output_heading(run, {
+			return output_heading(run, {
 				open: shown,
 				marker,
 				room: room(),
 				measure,
 				latest: latest(),
+				theme,
 			});
-
-			return [{ text }];
 		},
 		lines() {
 			const lines: ThemedText[] = [];

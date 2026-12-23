@@ -17,13 +17,11 @@
 		message,
 		commands = [],
 		theme,
-		open,
 		body,
 	}: {
 		message: TeamMessage;
 		commands?: readonly CommandRun[];
 		theme: CodeColors;
-		open?: boolean;
 		body: Snippet<[string]>;
 	} = $props();
 
@@ -34,8 +32,6 @@
 			? (message.expanded ?? false)
 			: message.kind === 'question' || message.kind === 'message',
 	);
-
-	let expanded = $derived(open ?? initially_open);
 
 	const summary = $derived.by(() => {
 		const title = team_message_title(message, text_width);
@@ -65,17 +61,16 @@
 {/snippet}
 
 <ActivityRow
-	inline
+	item="team_message"
 	label={message.kind === 'peer' && !message.heading
 		? peer_label
 		: undefined}
 	{summary}
 	{theme}
-	open={expanded}
-	ontoggle={() => (expanded = !expanded)}
+	open={initially_open}
 >
 	{@render body(message.body)}
 	{#if commands.length}
-		<CommandHistory {commands} {theme} {open} />
+		<CommandHistory {commands} {theme} />
 	{/if}
 </ActivityRow>

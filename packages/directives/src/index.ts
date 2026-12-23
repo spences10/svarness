@@ -6,6 +6,7 @@ export {
 	find_spec,
 	specs,
 	type ArgSpec,
+	type DirectiveName,
 	type DirectiveSpec,
 } from './specs.ts';
 

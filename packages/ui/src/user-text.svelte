@@ -2,7 +2,6 @@
 	import type { ImageArea } from '@svarness/domain';
 	import {
 		cap_message,
-		more_lines_hint,
 		more_lines_text,
 		user_markdown,
 		type CodeColors,
@@ -15,14 +14,12 @@
 		theme,
 		width,
 		area = 'transcript',
-		open = false,
 		max_lines = Infinity,
 	}: {
 		text: string;
 		theme: CodeColors;
 		width?: number;
 		area?: ImageArea;
-		open?: boolean;
 		max_lines?: number;
 	} = $props();
 
@@ -36,10 +33,12 @@
 
 {@render body(capped.head)}
 {#if capped.hidden}
-	<ActivityRow {theme} {open} inline large tone="muted">
-		{#snippet label(shown)}
-			{more_lines_text(capped.hidden)}{shown ? '' : more_lines_hint}
-		{/snippet}
+	<ActivityRow
+		item="prompt"
+		{theme}
+		summary={more_lines_text(capped.hidden)}
+		tone="muted"
+	>
 		{@render body(capped.rest)}
 	</ActivityRow>
 {/if}

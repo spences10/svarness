@@ -7,7 +7,6 @@
 	} from '@svarness/presentation';
 	import ActivityRow from '../activity-row.svelte';
 	import { get_primitives } from '../primitives.ts';
-	import { reply_fold, reply_parts } from '../reply/parts.ts';
 	import StyledText from '../styled-text.svelte';
 
 	let {
@@ -15,20 +14,17 @@
 		exit_code,
 		output,
 		theme,
-		inline = false,
 		width,
 	}: {
 		command: string;
 		exit_code: number | null;
 		output: string;
 		theme: ThemeColors;
-		inline?: boolean;
 		width?: number;
 	} = $props();
 
 	const { Span, text_width, text_room } = get_primitives();
 	const room = text_room();
-	const parts = reply_parts();
 	const cells = $derived(width ?? room());
 	const passed = $derived(exit_code === 0);
 	const heading = $derived(check_heading(exit_code));
@@ -64,20 +60,14 @@
 {/snippet}
 
 <ActivityRow
+	item="check"
 	{theme}
-	{inline}
-	click_body
-	{...reply_fold(parts, foldable)}
+	{foldable}
 	tone={passed ? 'success' : 'danger'}
 	collapsed={preview ? collapsed : undefined}
 >
-	{#snippet label(shown, marker)}
-		{#if marker}
-			{heading}: {shown ? command : brief}
-		{:else}
-			<Span bold>{heading}:</Span>
-			<Span fg={theme.muted}>{command}</Span>
-		{/if}
+	{#snippet label(shown)}
+		<Span bold>{heading}:</Span> {shown ? command : brief}
 	{/snippet}
 	{@render output_text(log.full)}
 </ActivityRow>

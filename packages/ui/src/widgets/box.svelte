@@ -116,7 +116,6 @@
 	</Box>
 	{#if check}
 		<CheckOutput
-			inline
 			{theme}
 			{width}
 			command={check.command}

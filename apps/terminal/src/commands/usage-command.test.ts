@@ -179,7 +179,7 @@ for (const width of [44, 110]) {
 		expect(frame).toContain('p/small ████████████████████ 0.012');
 		expect(frame).toContain('read ████████████████████ 1');
 		expect(frame).toContain('read x1 (1 failed) 12ms');
-		expect(frame).toContain('▸ This workspace');
+		expect(frame).toContain('› This workspace');
 		expect(frame).not.toContain('Top tools: read x1');
 
 		const row = rows.findIndex((line) =>
@@ -188,6 +188,6 @@ for (const width of [44, 110]) {
 
 		await ui.mockMouse.click(3, row);
 		const opened = await frame_with(ui, 'Top tools: read x1');
-		expect(opened).toContain('▾ This workspace');
+		expect(opened).toContain('⌄ This workspace');
 	});
 }

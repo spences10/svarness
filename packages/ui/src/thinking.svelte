@@ -39,8 +39,8 @@
 	});
 </script>
 
-<Box flexShrink={0} paddingLeft={1}>
-	<ActivityRow {theme} open inline tone="muted">
+<Box flexShrink={0}>
+	<ActivityRow item="thinking" {theme} tone="muted">
 		{#snippet label(shown, marker)}
 			{live
 				? 'Thinking…'

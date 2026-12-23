@@ -11,11 +11,8 @@ import type {
 
 export const usage_unavailable = 'Usage is not available.';
 
-export function disclosure_marker(open: boolean, large = false) {
-	if (large) return open ? '▼ ' : '▶ ';
-
-	return open ? '▾ ' : '▸ ';
-}
+export const disclosure_marker = (open: boolean) =>
+	open ? '⌄ ' : '› ';
 
 export const line_noun = (count: number) =>
 	count === 1 ? 'line' : 'lines';

@@ -11,6 +11,7 @@
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './commands/history.svelte';
 	import CompactionCard from './compaction-card.svelte';
+	import { set_fold_state } from './folds.ts';
 	import {
 		bordered_frame,
 		get_primitives,
@@ -52,6 +53,8 @@
 
 	const open = $derived(folds_open ?? false);
 
+	set_fold_state({ all: () => folds_open, compact: () => compact });
+
 	const latest = $derived(newest_run(messages));
 
 	const active = $derived(
@@ -62,18 +65,13 @@
 </script>
 
 {#snippet body(text: string)}
-	<UserText {text} {theme} {open} {max_lines} width={width - 3} />
+	<UserText {text} {theme} {max_lines} width={width - 3} />
 {/snippet}
 
 {#each messages as message, i (message)}
 	{const streaming = $derived(message === active)}
 	{#if message.compaction}
-		<CompactionCard
-			compaction={message.compaction}
-			{open}
-			{theme}
-			{width}
-		/>
+		<CompactionCard compaction={message.compaction} {theme} {width} />
 	{/if}
 	{#if message.role === 'user' && !composer_command(message)}
 		<Box
@@ -83,17 +81,11 @@
 		>
 			{#each user_message_parts(message) as { text, team, commands }, index (index)}
 				{#if team}
-					<TeamMessage
-						message={team}
-						{commands}
-						{theme}
-						open={folds_open}
-						{body}
-					/>
+					<TeamMessage message={team} {commands} {theme} {body} />
 				{:else}
 					{@render body(text)}
 					{#if commands?.length}
-						<CommandHistory {commands} {theme} {open} />
+						<CommandHistory {commands} {theme} />
 					{/if}
 				{/if}
 			{/each}
@@ -118,8 +110,6 @@
 			{theme}
 			{max_lines}
 			{onpin}
-			{compact}
-			{open}
 		/>
 		{#if !streaming && reply_actions && message.role === 'assistant'}
 			{const actions = $derived(reply_actions(message))}

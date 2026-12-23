@@ -108,7 +108,7 @@
 {:else if node.type === 'section'}
 	{const section = $derived(node)}
 	<Box {...layout} overflow="hidden">
-		<ActivityRow inline {theme} open={section.open} brief>
+		<ActivityRow item="view_section" {theme} open={section.open}>
 			{#snippet header(shown)}
 				<box onMouseDown={select} {@attach reveal}>
 					<Text

@@ -53,7 +53,11 @@
 	{#each report?.sections ?? [] as section, i (i)}
 		<Box marginTop={i || section.title ? 1 : 0} flexShrink={0}>
 			{#if section.collapsed && section.title}
-				<ActivityRow inline {theme} summary={section.title} brief>
+				<ActivityRow
+					item="notice_section"
+					{theme}
+					summary={section.title}
+				>
 					{@render section_body(section)}
 				</ActivityRow>
 			{:else}

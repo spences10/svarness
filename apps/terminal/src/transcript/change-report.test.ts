@@ -68,7 +68,7 @@ test.each([44, 110])(
 		});
 
 		const closed = await ui.frame('Plain Markdown.');
-		expect(closed).toContain(`▸ ${summary}`);
+		expect(closed).toContain(`› ${summary}`);
 		expect(closed).not.toContain('guide.md');
 		expect(closed).not.toContain('Missing');
 		await click_on(ui, closed, 'Links ·');
@@ -86,7 +86,7 @@ test.each([44, 110])(
 		ui.settings.activity_display = 'expanded';
 		const expanded = await ui.frame('Check the anchor');
 		expect(expanded).toContain(summary);
-		expect(expanded).not.toContain('▸ Links');
+		expect(expanded).not.toContain('› Links');
 		expect(loaded_skills(ui.chat.messages)).toEqual([]);
 		const replay = model_message(ui.chat.messages[0]).text;
 		expect(replay).toBe(messages[0].text);

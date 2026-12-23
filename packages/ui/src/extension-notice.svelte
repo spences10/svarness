@@ -10,7 +10,7 @@
 
 <Box marginTop={1} flexShrink={0}>
 	{#if split > 0 && split < text.length - 1}
-		<ActivityRow inline summary={text.slice(0, split)} {theme}>
+		<ActivityRow item="notice" summary={text.slice(0, split)} {theme}>
 			<Text
 				fg={theme.text}
 				content={text.slice(split + 1)}

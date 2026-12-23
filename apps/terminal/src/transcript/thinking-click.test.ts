@@ -22,10 +22,10 @@ test.each([44, 110])(
 		ui.ctrl('t');
 		await click_on(
 			ui,
-			await ui.frame('▾ Thought for'),
+			await ui.frame('⌄ Thought for'),
 			'Thought for',
 		);
-		await ui.frame('▸ Thought for');
+		await ui.frame('› Thought for');
 
 		keys.pressArrow('left');
 		await keys.typeText('Écho');
@@ -137,17 +137,17 @@ test('clicking a history header toggles reasoning without selecting text', async
 
 	expect(await ui.frame('Done')).not.toContain('Thought for');
 	ui.ctrl('t');
-	const lines = (await ui.frame('▾ Thought for')).split('\n');
+	const lines = (await ui.frame('⌄ Thought for')).split('\n');
 
 	const row = lines.findIndex((line) =>
-		line.includes('▾ Thought for'),
+		line.includes('⌄ Thought for'),
 	);
 
 	const x = lines[row].indexOf('Thought');
 	await ui.mockMouse.doubleClick(x, row);
 	expect(ui.renderer.hasSelection).toBe(false);
 	await ui.mockMouse.click(x, row);
-	expect(await ui.frame('▸ Thought for')).toContain(
+	expect(await ui.frame('› Thought for')).toContain(
 		'Check the result.',
 	);
 	expect(ui.renderer.hasSelection).toBe(false);

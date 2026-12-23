@@ -13,7 +13,7 @@
 	const { Span } = get_primitives();
 </script>
 
-<ActivityRow {theme}>
+<ActivityRow item="skill" {theme}>
 	{#snippet label()}
 		<Span bold>{skill_loaded_text}</Span>
 		<Span fg={theme.muted}>{String(args.name ?? '')}</Span>

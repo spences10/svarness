@@ -5,7 +5,13 @@
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
-	import { bordered_frame, get_primitives } from './primitives.ts';
+	import {
+		fold_rule,
+		fold_state,
+		items,
+		type FoldItem,
+	} from './folds.ts';
+	import { get_primitives } from './primitives.ts';
 	import {
 		full_duration_rows,
 		reveal_rows,
@@ -13,12 +19,10 @@
 	import StyledText from './styled-text.svelte';
 
 	let {
+		item,
 		theme,
 		tone = 'accent',
-		inline = false,
 		summary,
-		brief = summary === undefined,
-		large = false,
 		pre = false,
 		header,
 		label,
@@ -28,17 +32,14 @@
 		lines,
 		collapsed,
 		lead = 0,
-		open = false,
+		open,
 		foldable = true,
 		ontoggle,
-		click_body = !inline,
 	}: Partial<ActivityContent> & {
+		item: FoldItem;
 		theme: ThemeColors;
 		tone?: keyof ThemeColors;
-		inline?: boolean;
 		summary?: string;
-		brief?: boolean;
-		large?: boolean;
 		pre?: boolean;
 		header?: Snippet<[shown: boolean]>;
 		label?: Snippet<[shown: boolean, marker: string]>;
@@ -49,23 +50,44 @@
 		open?: boolean;
 		foldable?: boolean;
 		ontoggle?: () => void;
-		click_body?: boolean;
 	} = $props();
 
-	const { Box, Text, Span } = get_primitives();
+	const { Box, Text } = get_primitives();
 	const color = $derived(theme[tone]);
-	const details = $derived(!!(lines || children));
-	const can_fold = $derived(details && foldable);
-	let flipped = $state(false);
-	const shown = $derived(!can_fold || open !== flipped);
 
-	const marker = $derived(
-		can_fold ? disclosure_marker(shown, large) : '',
+	const heading_color = $derived(
+		tone === 'danger' || tone === 'muted' ? color : theme.text,
 	);
+
+	const line = $derived(items[item].line);
+
+	const beside = $derived(
+		line === 'none'
+			? {}
+			: {
+					border: ['left'] as const,
+					borderColor: line === 'border' ? theme.border : color,
+					paddingLeft: 1,
+				},
+	);
+
+	const details = $derived(!!(lines || children));
+	const folds = fold_state();
+	const rule = $derived(fold_rule(item, folds, open));
+	const can_fold = $derived(details && foldable && rule.foldable);
+	const open_first = $derived(rule.open);
+	const all = $derived(rule.all);
+
+	// A click lasts until the default changes or Ctrl+T sets every row.
+	const start = $derived({ open: open_first, all });
+	let expanded = $derived(start.open);
+	const shown = $derived(!can_fold || expanded);
+
+	const marker = $derived(can_fold ? disclosure_marker(shown) : '');
 
 	function toggle() {
 		if (ontoggle) ontoggle();
-		else flipped = !flipped;
+		else expanded = !expanded;
 	}
 
 	let height = $state(full_duration_rows);
@@ -81,50 +103,44 @@
 	const onclick = $derived(can_fold ? toggle : undefined);
 </script>
 
-{#snippet row()}
+<Box flexShrink={0}>
 	{#if header}
 		{@render header(shown)}
 	{:else}
 		<StyledText
 			{theme}
 			{onclick}
-			fg={color}
+			fg={heading_color}
 			{pre}
-			wrap={pre ? shown : brief || !!label}
-			spans={[{ text: marker }, ...(heading?.(shown, marker) ?? [])]}
+			wrap={!pre || shown}
+			spans={[
+				{ text: marker, style: { fg: color } },
+				...(heading?.(shown, marker) ?? []),
+			]}
 		>
 			{#if label}{@render label(
 					shown,
 					marker,
-				)}{:else if summary}{summary}{#if !brief && can_fold}<Span
-						fg={theme.muted}
-					>
-						{shown ? ' (click to collapse)' : ' (click to expand)'}
-					</Span>{/if}{/if}
+				)}{:else if summary}{summary}{/if}
 		</StyledText>
 	{/if}
 	{#if error}
-		<Box flexShrink={0} ontextclick={onclick}>
+		<Box flexShrink={0} {...beside} ontextclick={onclick}>
 			<Text fg={theme.danger} content={error} />
 		</Box>
 	{/if}
 	{#if count}
 		<Box
 			flexShrink={0}
+			{...beside}
 			height={count + base < height ? count + base : undefined}
 			overflow="hidden"
-			ontextclick={click_body ? onclick : undefined}
+			ontextclick={onclick}
 		>
-			<Box
-				flexShrink={0}
-				on_height={(rows) => (height = rows)}
-				border={brief ? false : ['left']}
-				borderColor={brief ? undefined : theme.border}
-				paddingLeft={brief ? 0 : 1}
-			>
+			<Box flexShrink={0} on_height={(rows) => (height = rows)}>
 				{#if lines}
-					{#each lines() as line, i (i)}
-						<StyledText {...line} />
+					{#each lines() as row, i (i)}
+						<StyledText {...row} frame="label" />
 					{/each}
 				{:else}
 					{@render children?.()}
@@ -134,18 +150,11 @@
 	{:else if collapsed}
 		<Box
 			flexShrink={0}
+			{...beside}
 			on_height={(rows) => (preview_height = rows)}
-			ontextclick={click_body ? onclick : undefined}
+			ontextclick={onclick}
 		>
 			{@render collapsed()}
 		</Box>
 	{/if}
-{/snippet}
-
-{#if inline}
-	{@render row()}
-{:else}
-	<Box {...bordered_frame(color, theme)}>
-		{@render row()}
-	</Box>
-{/if}
+</Box>

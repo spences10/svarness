@@ -21,6 +21,8 @@ widths (`apps/terminal/src/demo-tour.test.ts`).
   in components rendered without that context, such as
   `header.svelte`. Raw OpenTUI tags remain only where a component
   needs an event, handle or option the primitives do not expose.
+- [`packages/ui/src/folds.ts`](../../../packages/ui/src/folds.ts)
+  lists how each transcript item folds. `ActivityRow` applies it.
 - Chevrons expand, pin controls act, links open and paths resolve.
 - Markdown renders without stray markers in headers, thinking or tool
   output. Tables and borders survive wrapping. Long output clears the

@@ -6,6 +6,7 @@
 		".": "./src/primitives.ts",
 		"./blocks": "./src/blocks.ts",
 		"./command-*.svelte": "./src/commands/*.svelte",
+		"./folds": "./src/folds.ts",
 		"./directive.svelte": "./src/directives/directive.svelte",
 		"./mention-*.svelte": "./src/mentions/*.svelte",
 		"./pinned-column.svelte": "./src/widgets/pinned-column.svelte",

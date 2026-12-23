@@ -26,7 +26,7 @@ test('a marker-only legacy report cannot hide the next user message', async () =
 
 	const frame = await ui.frame('Show my question?');
 	expect(frame).toContain('::check');
-	expect(frame).not.toContain('▸ Result from agent');
+	expect(frame).not.toContain('› Result from agent');
 });
 
 test('inbox display survives a resume without parsing the model instructions', async () => {
@@ -73,7 +73,7 @@ test('inbox display survives a resume without parsing the model instructions', a
 	await using ui = await render_transcript({ width: 110, chat });
 	const frame = await ui.frame(mail.text);
 	expect(frame).toContain(
-		'▾ Question from agent ana · m3: 1 command run, 2 changes',
+		'⌄ Question from agent ana · m3: 1 command run, 2 changes',
 	);
 	expect(frame).not.toContain(prompt);
 });
@@ -106,7 +106,7 @@ test.each([44, 110])(
 		expect(chat.messages[0].text).toBe(prompt);
 
 		const folded = await ui.frame(
-			'▸ Message from @scott · #messages-sent',
+			'› Message from @scott · #messages-sent',
 		);
 
 		expect(folded).not.toContain('Try test');
@@ -167,7 +167,7 @@ test.each([44, 110])(
 			],
 		});
 
-		const closed = await ui.frame('▸ Message from @ana · #review');
+		const closed = await ui.frame('› Message from @ana · #review');
 		expect(closed).not.toContain('Ready to ship?');
 		await click_on(ui, closed, 'Message from');
 		const open = await ui.frame('Please confirm.');
@@ -201,7 +201,7 @@ test.each([44, 110])(
 
 		const open = await frame_with(ui, 'Rex');
 		expect(open).toContain('::check');
-		expect(open).toContain('▾ 2 unread peer messages');
+		expect(open).toContain('⌄ 2 unread peer messages');
 		expect(open).toContain('/other');
 		expect(open).toContain('Ada');
 	},

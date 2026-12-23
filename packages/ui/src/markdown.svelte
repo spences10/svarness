@@ -9,6 +9,7 @@
 	} from '@svarness/markdown';
 	import {
 		cell_padding,
+		code_label,
 		href_of,
 		inline_directive,
 		link_target,
@@ -19,9 +20,11 @@
 		text_pieces,
 		type CodeColors,
 	} from '@svarness/presentation';
+	import type { Snippet } from 'svelte';
 	import ActivityRow from './activity-row.svelte';
 	import { directive_data } from './directives/data.ts';
 	import Directive from './directives/directive.svelte';
+	import { foldable_rows, is_activity } from './folds.ts';
 	import {
 		image_runs,
 		markdown_groups,
@@ -29,7 +32,6 @@
 	} from './markdown-groups.ts';
 	import Markdown from './markdown.svelte';
 	import { get_primitives } from './primitives.ts';
-	import { reply_fold, reply_parts } from './reply/parts.ts';
 	import StyledText from './styled-text.svelte';
 	import WrappedTable from './wrapped-table.svelte';
 
@@ -77,7 +79,6 @@
 	const available = $derived(width ?? room());
 
 	const data = directive_data();
-	const parts = reply_parts();
 
 	const colors = $derived({
 		...theme,
@@ -86,8 +87,25 @@
 		mention: user ? theme.accent : undefined,
 	});
 
+	const folds_blocks = $derived(area === 'transcript' && !user);
+
 	const table_text = $derived(user ? theme.user : theme.text);
 	const groups = $derived(markdown_groups(node, display));
+
+	function activity(index: number) {
+		const group = groups[index];
+
+		if ('items' in group) return false;
+
+		return (
+			!!group.fold ||
+			(group.node.kind === 'directive_leaf' &&
+				is_activity(String(group.node.attrs.name)))
+		);
+	}
+
+	const follows = (index: number) =>
+		activity(index) && activity(index - 1);
 
 	const fits = (layout: { widths: number[]; natural: number[] }) =>
 		layout.widths.every((w, c) => w === layout.natural[c]);
@@ -233,13 +251,55 @@
 	</Text>
 {/snippet}
 
+{#snippet long_block(
+	item: 'code' | 'table',
+	kind: string,
+	size: string,
+	body: Snippet,
+)}
+	<ActivityRow
+		{item}
+		{theme}
+		pre
+		heading={() => [
+			{ text: kind, style: { bold: true } },
+			{ text: ' • ' + size, style: { fg: theme.muted } },
+		]}
+	>
+		{@render body()}
+	</ActivityRow>
+{/snippet}
+
 {#snippet table(n: MarkdownNode)}
+	{const rows = $derived(nodes_of(n, 'table_row').length)}
+	{const folds = $derived(folds_blocks && rows > foldable_rows)}
 	{const layout = $derived(
-		table_layout(n, available, colors, link_href, text_width),
+		table_layout(
+			n,
+			// The row's line and padding take two columns.
+			folds ? available - 2 : available,
+			colors,
+			link_href,
+			text_width,
+		),
 	)}
 	{const alignments = $derived(
 		Array.isArray(n.attrs.alignments) ? n.attrs.alignments : [],
 	)}
+	{#snippet body()}
+		{@render table_body(layout, alignments)}
+	{/snippet}
+	{#if folds}
+		{@render long_block('table', 'Table', `${rows} rows`, body)}
+	{:else}
+		{@render body()}
+	{/if}
+{/snippet}
+
+{#snippet table_body(
+	layout: ReturnType<typeof table_layout>,
+	alignments: unknown[],
+)}
 	{#if fits(layout)}
 		<Box flexShrink={0}>
 			<Text
@@ -368,12 +428,30 @@
 	{:else if n.kind === 'literal_block'}
 		<Text fg={fg ?? theme.text} pre wrap content={plain_text(n)} />
 	{:else if n.kind === 'code_fence'}
-		<StyledText
-			code={plain_text(n) + (user ? '\n' : '')}
-			info={n.attrs.info}
-			{theme}
-			streaming={streaming && !n.closed}
-		/>
+		{const code = $derived(plain_text(n))}
+		{const lines = $derived(
+			code.replace(/\n$/, '').split('\n').length,
+		)}
+		{const folds = $derived(folds_blocks && lines > foldable_rows)}
+		{#snippet body()}
+			<StyledText
+				frame={folds ? 'none' : undefined}
+				code={code + (user ? '\n' : '')}
+				info={n.attrs.info}
+				{theme}
+				streaming={streaming && !n.closed}
+			/>
+		{/snippet}
+		{#if folds}
+			{@render long_block(
+				'code',
+				code_label(n.attrs.info) || 'Code',
+				`${lines} lines`,
+				body,
+			)}
+		{:else}
+			{@render body()}
+		{/if}
 	{:else if n.kind === 'block_quote'}
 		<Box
 			flexShrink={0}
@@ -427,15 +505,14 @@
 
 <Box flexShrink={0}>
 	{#each groups as group, i (group.key)}
-		<Box flexShrink={0} marginTop={i > 0 ? gap : 0}>
+		<Box flexShrink={0} marginTop={i > 0 && !follows(i) ? gap : 0}>
 			{const fold = $derived('fold' in group && group.fold)}
 			{#if fold && fold.summary}
 				<ActivityRow
+					item="report"
 					{theme}
-					inline
-					brief
 					summary={fold.summary}
-					{...reply_fold(parts, fold.parts.length > 0)}
+					foldable={fold.parts.length > 0}
 				>
 					{@render blocks(fold.parts)}
 				</ActivityRow>

@@ -15,7 +15,7 @@ export type DirectiveSpec = {
 	internal?: boolean;
 };
 
-export const specs: readonly DirectiveSpec[] = [
+const list = [
 	{
 		name: 'status',
 		kind: 'inline',
@@ -182,7 +182,11 @@ export const specs: readonly DirectiveSpec[] = [
 		example: '::view(index=0)',
 		internal: true,
 	},
-];
+] as const satisfies readonly DirectiveSpec[];
+
+export type DirectiveName = (typeof list)[number]['name'];
+
+export const specs: readonly DirectiveSpec[] = list;
 
 export const find_spec = (name: unknown) =>
 	typeof name === 'string'
