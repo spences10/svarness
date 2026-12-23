@@ -116,12 +116,12 @@ the server lists them, or patterns where `*` matches any characters.
 An exact name wins over patterns; among patterns the first match wins.
 Same values and rules as Pi's `mcp.json`.
 
-| Exposure   | The model                                                                   |
-| ---------- | --------------------------------------------------------------------------- |
-| `direct`   | is declared the tool and can call it, also from codemode. Default.          |
-| `codemode` | is not declared the tool; codemode scripts call it as `tools.<name>(args)`. |
-| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.   |
-| `hidden`   | cannot reach the tool.                                                      |
+| Exposure   | The model                                                                            |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `direct`   | is declared the tool and can call it, also from codemode.                            |
+| `codemode` | is not declared the tool; codemode scripts call it as `tools.<name>(args)`. Default. |
+| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.            |
+| `hidden`   | cannot reach the tool.                                                               |
 
 `codemode-deferred` is read as `codemode`. A connected server is
 listed in the system prompt by its namespace (`mcp__<server>`) and one
@@ -135,7 +135,11 @@ line, so the model learns what the server is for without its tools'
 descriptions being repeated. The line appears once the server is
 connected, so the system prompt changes then.
 
-The default is `direct`.
+The default is `codemode`, so a server costs one line in the system
+prompt, not the schema of every tool in each request. A script gets
+text only: set `direct` for tools whose images the model should see,
+such as screenshots, with
+`"toolExposure": { "*screenshot*": "direct" }`.
 
 ## Codemode
 

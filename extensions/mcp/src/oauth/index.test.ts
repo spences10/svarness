@@ -41,7 +41,7 @@ test('loopback sign-in connects, stores tokens 0600 and survives a new session',
 		source: 'user',
 		state: 'sign-in',
 		tools: 0,
-		exposure: 'direct',
+		exposure: 'codemode',
 	});
 
 	let page = '';

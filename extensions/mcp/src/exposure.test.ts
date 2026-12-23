@@ -6,9 +6,9 @@ import { exposure_fields, tool_exposure } from './exposure.ts';
 const parse = (entry: ExtensionJsonObject) =>
 	v.parse(exposure_fields, entry);
 
-test('an entry without exposure is direct', () => {
+test('an entry without exposure is codemode', () => {
 	expect(parse({})).toEqual({
-		exposure: 'direct',
+		exposure: 'codemode',
 		tool_exposure: {},
 	});
 });
@@ -48,5 +48,5 @@ test('a pattern matches its other characters literally', () => {
 	const exposures = parse({ toolExposure: { 'a.b*': 'hidden' } });
 
 	expect(tool_exposure(exposures, 'a.bc')).toBe('hidden');
-	expect(tool_exposure(exposures, 'axbc')).toBe('direct');
+	expect(tool_exposure(exposures, 'axbc')).toBe('codemode');
 });
