@@ -884,10 +884,10 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	keys.pressArrow('down');
 	keys.pressArrow('down');
 	keys.pressEnter();
-	await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
+	await ui.waitForFrame((s) => s.includes(`› ${themes[1].name}`));
 	keys.pressArrow('up');
 	keys.pressEnter();
-	await ui.waitForFrame((s) => !s.includes(`▶ ${themes[0].name}`));
+	await ui.waitForFrame((s) => !s.includes(`› ${themes[0].name}`));
 	expect(settings.theme).toBe(themes[0].name);
 	expect(saved).toEqual([themes[0].name]);
 	await keys.typeText('/tools');

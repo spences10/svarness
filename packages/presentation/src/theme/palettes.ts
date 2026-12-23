@@ -5,6 +5,7 @@ export type Theme = ThemePalette;
 
 export type ThemeColors = Pick<
 	Theme,
+	| 'background'
 	| 'surface'
 	| 'text'
 	| 'muted'

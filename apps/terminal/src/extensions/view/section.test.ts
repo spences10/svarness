@@ -108,10 +108,10 @@ test.each([38, 108])(
 		expect(closed).not.toContain('Read');
 		const rows = closed.split('\n');
 		const y = rows.findIndex((row) => row.includes('Files'));
-		expect(rows[y]).toMatch(/^│\s*› Files/);
+		expect(rows[y]).toMatch(/^│› › Files/);
 		await ui.mockMouse.click(rows[y].indexOf('Files'), y);
 		const opening = await frame('⌄ Files');
-		expect(opening.split('\n')[y]).toMatch(/^│\s*⌄ Files/);
+		expect(opening.split('\n')[y]).toMatch(/^│› ⌄ Files/);
 		expect(opening).toContain('Read');
 		expect(opening).not.toContain('Last line');
 		await frame('Last line');

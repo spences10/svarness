@@ -1,5 +1,6 @@
 import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import {
+	disclosure_marker,
 	path_language,
 	shortcuts,
 	type Segment,
@@ -230,7 +231,7 @@ function with_headings(
 			{
 				kind: 'heading',
 				key: `section:${s.id}`,
-				label: (folded ? '▸ ' : '▾ ') + s.title,
+				label: disclosure_marker(!folded) + s.title,
 				hint: folded ? s.hint : '',
 				id: s.id,
 				count: own.length,

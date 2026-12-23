@@ -6,6 +6,7 @@
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import Hints from '../key-hints.svelte';
+	import ListRow from '../list-row.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import { opening_rows } from '../reveal-rows.svelte.ts';
 
@@ -47,13 +48,12 @@
 	{#if grouped && (i === 0 || option.group !== options[i - 1].group)}
 		<Text fg={theme.muted} content={option.group ?? ''} />
 	{/if}
-	<Text
-		pre
-		fg={i === selected ? theme.accent : theme.text}
+	<ListRow
+		active={i === selected}
+		{theme}
 		onclick={() => onchoose(option)}
 	>
-		{(i === selected ? '› ' : '  ') +
-			(grouped ? '  ' : '') +
+		{(grouped ? '  ' : '') +
 			check_box(checked?.get(option.id)) +
 			option.label}{option.marker
 			? ' ' + option.marker
@@ -62,7 +62,7 @@
 			: ''}{#if option.hint}<Span fg={theme.muted}>
 				{' ' + option.hint}
 			</Span>{/if}
-	</Text>
+	</ListRow>
 {:else}
 	<Text fg={theme.warning} content={empty} />
 {/each}

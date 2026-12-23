@@ -57,8 +57,7 @@
 		pre
 		bold={f.kind === 'heading'}
 		fg={active ? theme.accent : theme.text}
-		content={(active ? '› ' : '  ') +
-			clip_label(f.label, label_width)}
+		content={'  ' + clip_label(f.label, label_width)}
 	/>
 </Box>
 <Box width={2} flexShrink={0}>

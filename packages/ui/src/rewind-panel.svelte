@@ -10,6 +10,7 @@
 		type ThemeColors,
 	} from '@svarness/presentation';
 	import Hints from './key-hints.svelte';
+	import ListRow from './list-row.svelte';
 	import PickerFrame from './picker-frame.svelte';
 	import { get_primitives } from './primitives.ts';
 
@@ -73,13 +74,8 @@
 <PickerFrame title="Rewind" {theme}>
 	{#each ordered.slice(start, start + rows) as turn, i (turn.index)}
 		{const active = $derived(start + i === selected)}
-		<Text
-			pre
-			fg={active ? theme.accent : theme.text}
-			onclick={() => (selected = start + i)}
-		>
-			{(active ? '› ' : '  ') +
-				pad(String(turn.index + 1), 3) +
+		<ListRow {active} {theme} onclick={() => (selected = start + i)}>
+			{pad(String(turn.index + 1), 3) +
 				pad(
 					clip_line(turn.user_text, turn_width, text_width),
 					turn_width + 1,
@@ -87,7 +83,7 @@
 				{files_of(turn) ||
 					(turn.changes_applied ? '' : 'no file changes')}
 			</Span>
-		</Text>
+		</ListRow>
 	{:else}
 		<Text fg={theme.warning} content="No turns to rewind to." />
 	{/each}

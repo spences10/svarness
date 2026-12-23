@@ -4,6 +4,7 @@ import { themes } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
 import { sync_terminal_background } from './terminal-background.svelte.ts';
 import { render_app } from './test/app.ts';
+import { mark_accent } from './test/selection.ts';
 
 async function render_chooser(
 	saved: string,
@@ -30,8 +31,8 @@ async function render_chooser(
 		keys: ui.mockInput,
 		mouse: ui.mockMouse,
 		selected: (name: string) =>
-			ui.waitForFrame((s) => s.includes(`▶ ${name}`)),
-		closed: () => ui.waitForFrame((s) => !s.includes('▶')),
+			ui.waitForFrame((s) => s.includes(`› ${name}`)),
+		closed: () => ui.waitForFrame((s) => !s.includes('›')),
 		async [Symbol.asyncDispose]() {
 			await ui.dispose();
 			chat.dispose();
@@ -41,6 +42,7 @@ async function render_chooser(
 
 test('F6 previews without saving; Escape restores the personal theme and Enter keeps the preview', async () => {
 	const personal = { ...themes[0], name: 'Desk', accent: '#77bbcc' };
+	mark_accent(personal.accent);
 	await using ui = await render_chooser(personal.name);
 	ui.settings.add_themes([personal]);
 

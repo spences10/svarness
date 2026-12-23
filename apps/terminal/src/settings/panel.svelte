@@ -384,11 +384,8 @@
 			{const active = $derived(i === at)}
 			{const height = $derived(hint_height(f.key))}
 			{const offset = $derived(indent(f))}
-			{const marked = $derived(active && offset > 0)}
 			<Box
-				border={marked ? ['left'] : []}
-				borderColor={marked ? theme.accent : undefined}
-				paddingLeft={offset - Number(marked)}
+				paddingLeft={offset}
 				backgroundColor={active ? theme.background : theme.surface}
 				flexShrink={0}
 			>

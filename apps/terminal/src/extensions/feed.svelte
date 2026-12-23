@@ -5,11 +5,13 @@
 	} from '@svarness/domain/harness-api';
 	import {
 		clip_line,
+		disclosure_marker,
 		picker_start,
 		shortcuts,
 		step_picker,
 	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
+	import ListRow from '@svarness/ui/list-row.svelte';
 	import { onMount } from 'svelte';
 	import * as v from 'valibot';
 	import { use_dimensions } from '../dimensions.ts';
@@ -185,19 +187,20 @@
 				fg={theme.accent}
 				wrap
 				onclick={() => activate(current)}
-				content={'⌄ ' + current.label}
+				content={disclosure_marker(true) + current.label}
 			/>
 			<Text fg={theme.text} pre wrap content={current.detail} />
 		{:else}
 			{#each rows.slice(start, start + count) as row, i (row)}
 				{const active = $derived(start + i === index)}
-				<Text
-					fg={active ? theme.accent : theme.text}
-					pre
+				<ListRow
+					{active}
+					{theme}
 					onclick={() => activate(row)}
 					content={clip_line(
-						(active ? '› ' : '  ') + row.label,
-						width,
+						(spec.selectable ? '' : disclosure_marker(false)) +
+							row.label,
+						width - 2,
 						text_width,
 					)}
 				/>
