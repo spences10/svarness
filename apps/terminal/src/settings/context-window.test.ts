@@ -12,7 +12,7 @@ test.each([60, 110])(
 		const ui = await render_settings(settings, width, 24);
 		const keys = ui.mockInput;
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
+		await ui.waitForFrame((s) => s.includes('› › Model'));
 		await keys.typeText('window');
 		await ui.waitForFrame((s) => /› Context window +872000/.test(s));
 		keys.pressEnter();

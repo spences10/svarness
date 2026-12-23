@@ -73,7 +73,7 @@ function overview(
 	const detail = members.map((member, i) => {
 		const { id, alias, kind, presence, agent_status } = member;
 		return [
-			`@${alias}: ${kind} │ ${presence} · ${compact_id(id)}`,
+			`@${alias}: ${kind} │ ${presence} • ${compact_id(id)}`,
 			room.members[i].responsibility,
 			agent_status && 'Local agent: ' + agent_status,
 		]

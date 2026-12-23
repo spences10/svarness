@@ -47,7 +47,7 @@ test.each([44, 110])(
 			}),
 		});
 
-		const closed = await ui.frame('▸ Diagnostics');
+		const closed = await ui.frame('› Diagnostics');
 		expect(closed.replace(/\s+/g, ' ')).toContain(
 			'4 files 1 clean 3 failed',
 		);
@@ -96,7 +96,7 @@ test('live replies fold change reports but not saved-format prose', async () => 
 	await ui.frame('SVARNESS');
 	ui.chat.messages.push({ role: 'assistant', text: report! });
 
-	const closed = await ui.frame('▸ Review · 1 file · 1 failed');
+	const closed = await ui.frame('› Review · 1 file · 1 failed');
 	expect(closed).not.toContain('offline');
 	expect(closed).toContain('Example text');
 	await click_on(ui, closed, 'Review');
@@ -131,7 +131,7 @@ test.each([44, 110])(
 
 		const closed = await ui.frame('Done.');
 		expect(closed.replace(/\s+/g, ' ')).toContain(
-			'▸ Diagnostics: 3 files 1 with diagnostics 1 failed 1 incomplete',
+			'› Diagnostics: 3 files 1 with diagnostics 1 failed 1 incomplete',
 		);
 		expect(closed).not.toContain('type error');
 
@@ -140,10 +140,14 @@ test.each([44, 110])(
 		expect(details).toContain('Skill loaded');
 		expect(details).toContain('type error');
 
+		// Ctrl+T opens every row, so one already open stays open.
+		ui.ctrl('t');
+		await ui.renderOnce();
+		expect(ui.captureCharFrame()).toContain('type error');
 		ui.ctrl('t');
 		const toggled = await ui.gone('type error');
 		expect(toggled).toContain('Skill loaded');
-		ui.ctrl('t');
+		await click_on(ui, toggled, 'Diagnostics');
 		await ui.waitForFrame(
 			(s) => s.includes('type error') && s.includes('Skill loaded'),
 		);

@@ -25,6 +25,8 @@ user-controlled extensions.
   necessarily wording or controls. Keep raw OpenTUI in terminal
   primitives. Dashboard buttons name shortcuts with
   `aria-keyshortcuts`.
+- The [style guide](docs/style-guide.md) covers terminal colour,
+  frames, separators and folding, and names the code for each.
 - Keep extension features, docs and tests in `extensions/<folder>`.
   Extensions consume the published `svarness` API. The host builds
   without them. Keep host API changes separate from feature work.

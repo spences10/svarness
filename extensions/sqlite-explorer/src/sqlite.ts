@@ -79,7 +79,7 @@ export function table_fields(db: SqliteDatabase, table: string) {
 				field.dflt_value !== null && 'DEFAULT ' + field.dflt_value,
 			]
 				.filter(Boolean)
-				.join(' · '),
+				.join(' • '),
 		}));
 }
 

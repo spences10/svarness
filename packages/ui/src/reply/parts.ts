@@ -22,8 +22,6 @@ export type ReplyParts = {
 	read?(index: number): ReturnType<typeof read_activity>;
 	thinking?(index: number): Thinking | undefined;
 	check(): CheckResult | undefined;
-	compact?(): boolean;
-	open?(): boolean;
 	widget(id: number): WidgetRecord | undefined;
 	view(index: number): ViewRecord | undefined;
 	diff_lines(): number;
@@ -38,16 +36,6 @@ export const set_reply_parts = (parts: ReplyParts | undefined) =>
 
 export const reply_parts = () =>
 	getContext<ReplyParts | undefined>(parts_key);
-
-export function reply_fold(
-	parts: ReplyParts | undefined,
-	foldable: boolean,
-) {
-	return {
-		open: parts?.open?.(),
-		foldable: foldable && (parts ? !!parts.compact?.() : true),
-	};
-}
 
 export function activity_row(
 	parts: ReplyParts | undefined,
@@ -64,14 +52,19 @@ export function activity_row(
 		const run = parts.command(index);
 
 		return (
-			run && command_row(run, layout, () => parts.latest?.() === run)
+			run && {
+				item: 'command' as const,
+				row: command_row(run, layout, () => parts.latest?.() === run),
+			}
 		);
 	}
 
 	const change = parts.changes()?.[index];
 
-	if (!change) return;
-	const row = change_row(change, layout);
-
-	return { ...row, ...reply_fold(parts, row.foldable) };
+	return (
+		change && {
+			item: 'change' as const,
+			row: change_row(change, layout),
+		}
+	);
 }

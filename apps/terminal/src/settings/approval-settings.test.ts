@@ -27,7 +27,7 @@ async function approvals(
 
 	onTestFinished(async () => ui.dispose());
 
-	return await ui.waitForFrame((s) => s.includes('▾ Trust'));
+	return await ui.waitForFrame((s) => s.includes('⌄ Trust'));
 }
 
 for (const width of [52, 100])

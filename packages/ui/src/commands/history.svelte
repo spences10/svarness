@@ -13,21 +13,18 @@
 	let {
 		commands,
 		theme,
-		open = false,
 	}: {
 		commands: readonly CommandRun[];
 		theme: ThemeColors;
-		open?: boolean;
 	} = $props();
 
 	const { Text } = get_primitives();
 </script>
 
 <ActivityRow
-	inline
+	item="sent_commands"
 	summary={commands_summary(commands)}
 	{theme}
-	{open}
 	tone="muted"
 >
 	{#each commands as run, i (i)}

@@ -96,7 +96,12 @@ export const doc_groups: readonly DocGroup<string>[] = [
 			},
 			{
 				title: 'API reference',
-				docs: ['extension-api', 'extension-ui', 'extension-sessions'],
+				docs: [
+					'extension-api',
+					'extension-ui',
+					'extension-sessions',
+					'style-guide',
+				],
 			},
 		],
 	},

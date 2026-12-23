@@ -99,7 +99,7 @@ test('a local peer formatter supplies the displayed name and reply destination w
 		(mail: PeerLetter) =>
 			mail.text === 'shared'
 				? {
-						sender: '@reviewer · #release',
+						sender: '@reviewer • #release',
 						text: 'Ready?',
 						reply: 'Reply with post_reply.',
 					}
@@ -111,14 +111,14 @@ test('a local peer formatter supplies the displayed name and reply destination w
 	const [header, body] = pending[0].prompt.split('\n');
 	expect(header).toBe('Reply with post_reply.');
 	expect(pending.map((item) => item.display)).toEqual([
-		{ sender: '@reviewer · #release', body: 'Ready?' },
+		{ sender: '@reviewer • #release', body: 'Ready?' },
 		{
 			sender: 'session ' + sender.self.id.slice(0, 8),
 			body: 'private',
 		},
 	]);
 	expect(JSON.parse(body)).toMatchObject({
-		from: { id: sender.self.id, name: '@reviewer · #release' },
+		from: { id: sender.self.id, name: '@reviewer • #release' },
 		text: 'Ready?',
 	});
 	expect(pending[1].prompt).toContain('use session_send to from.id');

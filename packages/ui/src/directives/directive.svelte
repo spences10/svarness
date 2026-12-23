@@ -82,7 +82,7 @@
 		),
 	)}
 	{#if activity}
-		<ActivityRow {theme} {...activity} />
+		<ActivityRow item={activity.item} {theme} {...activity.row} />
 	{:else if Draw}
 		<Draw {node} {args} {theme} {streaming} />
 	{:else if name === 'callout'}
@@ -90,7 +90,11 @@
 			<Markdown {node} {theme} {streaming} {area} {directory} />
 		</Callout>
 	{:else if name === 'details'}
-		<ActivityRow inline summary={String(args.summary)} {theme}>
+		<ActivityRow
+			item="details"
+			summary={String(args.summary)}
+			{theme}
+		>
 			<Markdown {node} {theme} {streaming} {area} {directory} />
 		</ActivityRow>
 	{:else if name === 'progress'}
@@ -129,8 +133,8 @@
 			)}
 			{const text = $derived(read_label(read.path, read.failed))}
 			<ActivityRow
+				item="read"
 				{theme}
-				inline
 				tone={read.failed ? 'danger' : 'muted'}
 			>
 				{#snippet label()}

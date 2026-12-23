@@ -123,9 +123,9 @@ async function open_extensions(settings: Settings, width: number) {
 		ui.waitForFrame((s) => s.includes(text));
 
 	keys.pressKey('F2');
-	await frame('› ▸ Model');
+	await frame('› › Model');
 	keys.pressKey('\x1b[5~');
-	await frame('› ▸ Extensions');
+	await frame('› › Extensions');
 	keys.pressEnter();
 
 	return { keys, frame };
@@ -138,7 +138,7 @@ test.each([48, 120])(
 		const settings = new Settings(store);
 		const read = notes(settings);
 		const { keys, frame } = await open_extensions(settings, width);
-		expect(await frame('Note mode')).toContain('▾ Extensions');
+		expect(await frame('Note mode')).toContain('⌄ Extensions');
 		keys.pressArrow('down');
 		const selected = await frame('› Notes');
 		expect(selected).toContain('‹ On ›');
@@ -151,7 +151,7 @@ test.each([48, 120])(
 		expect(await frame('‹ On ›')).not.toContain('Pending:');
 		expect(new Settings(store).extensions.active(file)).toBe(true);
 		await keys.typeText('note mode');
-		expect(await frame('‹ Short ›')).not.toContain('▾ Extensions');
+		expect(await frame('‹ Short ›')).not.toContain('⌄ Extensions');
 		keys.pressArrow('right');
 		await frame('‹ Full ›');
 		expect(read()).toBe('f');
@@ -232,7 +232,7 @@ test.each([48, 120])(
 		const { keys, frame } = await open_extensions(settings, width);
 		const open = await frame('Other');
 		expect(open).toMatch(
-			/▾ Extensions.*\n.*Notes +On.*\n.*Notebook +Open ›.*\n.*Other +On/,
+			/⌄ Extensions.*\n.*Notes +On.*\n.*Notebook +Open ›.*\n.*Other +On/,
 		);
 		expect(open).not.toContain('Note mode');
 		await keys.typeText('notebook');
@@ -256,7 +256,7 @@ test.each([48, 120])(
 		keys.pressEscape();
 		await frame('› Note mode');
 		keys.pressEscape();
-		await frame('› ▸ Model');
+		await frame('› › Model');
 		await keys.typeText('note mode');
 		await frame('‹ Short ›');
 		keys.pressArrow('right');
@@ -395,7 +395,7 @@ test.each([48, 120])(
 		expect(await frame('Enter edit')).toContain('dev=base');
 		expect(read()).toEqual(['dev=base', 2]);
 		keys.pressArrow('down');
-		await frame('›   Job limit');
+		await frame('› Job limit');
 		keys.pressEnter();
 		await frame('Enter save');
 		keys.pressBackspace();

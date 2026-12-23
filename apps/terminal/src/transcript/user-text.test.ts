@@ -179,7 +179,7 @@ for (const width of [50, 110])
 			async (ui, first) => {
 				const lines = first.split('\n');
 				const at = lines.findIndex((l) => l.includes('more lines'));
-				const x = lines[at].indexOf('▶');
+				const x = lines[at].indexOf('›');
 
 				await ui.mockMouse.click(x, at);
 
@@ -187,7 +187,7 @@ for (const width of [50, 110])
 					s.includes('row 12'),
 				);
 
-				expect(opening).toContain('▼ 19 more lines');
+				expect(opening).toContain('⌄ 19 more lines');
 				expect(opening).not.toContain('row 29');
 				const open = await ui.waitForFrame((s) => s.includes('end'));
 				expect(open).toContain('row 29');
@@ -198,7 +198,7 @@ for (const width of [50, 110])
 					(s) => !s.includes('end'),
 				);
 
-				expect(closing).toContain('▶ 19 more lines');
+				expect(closing).toContain('› 19 more lines');
 				expect(closing).toContain('row 12');
 
 				const shut = await ui.waitForFrame(
@@ -212,7 +212,7 @@ for (const width of [50, 110])
 
 		expect(closed).toContain('row 11');
 		expect(closed).not.toContain('row 12');
-		expect(closed).toContain('▶ 19 more lines');
+		expect(closed).toContain('› 19 more lines');
 	});
 
 test('a blank line at the end of a fence is kept, and a lone carriage return is a mark', async () => {
@@ -248,17 +248,14 @@ test('Ctrl+T opens and closes the fold of every long message, and a click flips 
 
 	expect(closed).not.toContain('aa12');
 	expect(closed).not.toContain('bb12');
-	expect(
-		closed.match(/▶ 8 more lines \(click or \^T\)/g),
-	).toHaveLength(2);
+	expect(closed.match(/› 8 more lines/g)).toHaveLength(2);
 
 	ui.mockInput.pressKey('t', { ctrl: true });
 
 	const open = await ui.waitForFrame((s) => s.includes('bb19'));
 
 	expect(open).toContain('aa19');
-	expect(open.match(/▼ 8 more lines/g)).toHaveLength(2);
-	expect(open).not.toContain('click or ^T');
+	expect(open.match(/⌄ 8 more lines/g)).toHaveLength(2);
 
 	ui.mockInput.pressKey('t', { ctrl: true });
 	await ui.waitForFrame((s) => !s.includes('bb19'));
@@ -266,12 +263,12 @@ test('Ctrl+T opens and closes the fold of every long message, and a click flips 
 	const lines = closed.split('\n');
 	const at = lines.findIndex((l) => l.includes('more lines'));
 
-	await ui.mockMouse.click(lines[at].indexOf('▶'), at);
+	await ui.mockMouse.click(lines[at].indexOf('›'), at);
 
 	const one = await ui.waitForFrame((s) => s.includes('aa19'));
 
 	expect(one).not.toContain('bb19');
-	expect(one.match(/▶ 8 more lines/g)).toHaveLength(1);
+	expect(one.match(/› 8 more lines/g)).toHaveLength(1);
 });
 
 test('a message within the cap has no line that opens it', async () => {

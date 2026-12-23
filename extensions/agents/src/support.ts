@@ -15,8 +15,8 @@ export function team_display(mail: Mail): MessageDisplay {
 	const title = preview
 		? 'From ' + sender(mail)
 		: kind[0].toUpperCase() + kind.slice(1) + ' from agent ' + from;
-	const question = kind === 'question' ? ' · ' + id : '';
-	const reply = reply_to ? ' · in reply to ' + reply_to : '';
+	const question = kind === 'question' ? ' • ' + id : '';
+	const reply = reply_to ? ' • in reply to ' + reply_to : '';
 	return {
 		sender: from,
 		body: text,

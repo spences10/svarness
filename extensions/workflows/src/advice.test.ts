@@ -3,7 +3,7 @@ import { workflow_advice, type WorkflowAdvice } from './advice.ts';
 import { eval_command } from './extension.ts';
 
 const host = { case_name_pattern: '^[a-z-]+$', error_text: String };
-const project = 'Project evals · latest comparison';
+const project = 'Project evals • latest comparison';
 const history = 'Workspace history: tasks may differ.';
 const signal = new AbortController().signal;
 

@@ -445,9 +445,9 @@ for (const width of [40, 120]) {
 			await see('request');
 			keys.pressArrow('left');
 			keys.pressEnter();
-			expect(await see('▸ Prompt 1')).not.toContain('✗ read');
+			expect(await see('› Prompt 1')).not.toContain('✗ read');
 			await keys.typeText('n');
-			expect(await see('✗ read')).toContain('▾ Prompt 1');
+			expect(await see('✗ read')).toContain('⌄ Prompt 1');
 			await keys.typeText('t');
 			expect(await see('t request')).not.toContain('✗ read');
 			await keys.typeText('ttt');
@@ -490,11 +490,11 @@ for (const width of [40, 120]) {
 			for (let i = 1; i <= 25; i++)
 				log.record(where, 1, tool(`step_${i}`, now + 7000 + i, 1));
 			const tail = await see('step_25');
-			expect(tail).toContain('▾ Prompt 2');
+			expect(tail).toContain('⌄ Prompt 2');
 			expect(tail).not.toContain('step_2 ');
 			await keys.typeText('a');
-			const folded = await see('▸ Prompt 2');
-			expect(folded).toContain('▸ Prompt 1');
+			const folded = await see('› Prompt 2');
+			expect(folded).toContain('› Prompt 1');
 			expect(folded).not.toContain('step_25');
 			await keys.typeText('n');
 			await see('✗ read');

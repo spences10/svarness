@@ -50,9 +50,9 @@ export {
 	stats_text,
 	tokens_text,
 	usage_line,
-	worked_text,
 	usage_totals_text,
 	usage_unavailable,
+	worked_text,
 	type ShownTotals,
 } from './format.ts';
 
@@ -74,7 +74,6 @@ export {
 
 export {
 	cap_message,
-	more_lines_hint,
 	more_lines_text,
 	user_markdown,
 } from './user-message.ts';

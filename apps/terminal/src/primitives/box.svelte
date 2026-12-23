@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { BoxProps } from '@svarness/ui';
+	import { getRenderer } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { on_text_click } from './text-click.ts';
 
@@ -20,7 +21,13 @@
 		return border ? [...border] : undefined;
 	});
 
-	const text_click = on_text_click(() => ontextclick?.());
+	const renderer = getRenderer();
+
+	// A click on a link opens it and does nothing else.
+	const text_click = on_text_click(
+		() => ontextclick?.(),
+		(x, y) => (renderer.getLinkAt(x, y) ? null : ''),
+	);
 
 	function measure(this: { height: number }) {
 		on_height?.(this.height);

@@ -80,7 +80,7 @@
 	<Text
 		fg={theme.accent}
 		content={clip_line(
-			`To ${address.kind}: ${address.name} · ${address.detail}`,
+			`To ${address.kind}: ${address.name} • ${address.detail}`,
 			dimensions.width - 6,
 			string_width,
 		)}

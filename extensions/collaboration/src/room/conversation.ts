@@ -171,7 +171,7 @@ function thread_details(state: Workspace, entry: Entry): ViewNode {
 		type: 'section',
 		id: 'details:' + post.id,
 		label:
-			'Thread: @' + post.author + ' · ' + compact_id(post.sender),
+			'Thread: @' + post.author + ' • ' + compact_id(post.sender),
 		open: state.show_thread,
 		on_toggle(open) {
 			state.show_thread = open;

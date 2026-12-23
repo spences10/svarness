@@ -131,7 +131,7 @@ test.each([48, 120])(
 		const ui = await render_settings(settings, width, 40);
 		const keys = ui.mockInput;
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
+		await ui.waitForFrame((s) => s.includes('› › Model'));
 		keys.pressEnter();
 		await ui.waitForFrame((s) => s.includes('Codex speed'));
 		keys.pressArrow('down');
@@ -175,7 +175,7 @@ test.each([48, 120])(
 		const ui = await render_settings(settings, width, 40);
 		const keys = ui.mockInput;
 		keys.pressKey('F2');
-		await ui.waitForFrame((s) => s.includes('› ▸ Model'));
+		await ui.waitForFrame((s) => s.includes('› › Model'));
 		await keys.typeText('thinking');
 		await ui.waitForFrame((s) => s.includes('› Thinking'));
 		keys.pressArrow('right');

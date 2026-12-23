@@ -104,7 +104,7 @@ test('lists, quotes, rules, tables and code render as terminal blocks', async ()
 			'│ kiwi │  12 │',
 			'└──────┴─────┘',
 			'',
-			'│ ts',
+			'ts',
 			'│ let a = 1;',
 		].join('\n'),
 	);

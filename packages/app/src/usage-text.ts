@@ -59,7 +59,7 @@ export function usage_notice(
 		last?.model && model_name(last.provider, last.model),
 	].filter(Boolean);
 
-	if (identity.length) lines.push([{ text: identity.join(' · ') }]);
+	if (identity.length) lines.push([{ text: identity.join(' • ') }]);
 
 	if (meter)
 		lines.push({

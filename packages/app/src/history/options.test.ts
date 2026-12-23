@@ -41,6 +41,6 @@ test('history nests saved agents under their parents and resumes a descendant by
 	expect(flow.sessions[2]).toEqual({
 		id: 'b',
 		label: '    ↳ Agent scout',
-		description: 'ended · current',
+		description: 'ended • current',
 	});
 });

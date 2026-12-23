@@ -32,6 +32,7 @@ Handler: `onKeyPress` in
 | Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                                    |
 | Click / Ctrl+click a link    | Preview a file or open a URL in the default application                                      |
 | Click a successful Read row  | Preview the file; PgUp/PgDn scroll, Esc closes                                               |
+| Click a `›` or `⌄` heading   | Open or fold that item. Clicking what it opened also folds it                                |
 | Drag to select text          | Copy the selection to the clipboard                                                          |
 | Right-click                  | Paste clipboard text into the focused input without sending                                  |
 | Left-click outside a panel   | Esc: settings, pickers and the other panels float over the conversation                      |

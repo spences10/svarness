@@ -118,7 +118,7 @@ test(
 				s.includes('They want to see the Thinking block'),
 			);
 
-			expect(open).toMatch(/▾ Thought for [1-9]/);
+			expect(open).toMatch(/⌄ Thought for [1-9]/);
 			expect(open).toContain('Looking at what the user asked');
 		}),
 	30_000,
@@ -132,9 +132,11 @@ test(
 				s.includes('Next: step 11'),
 			);
 
-			expect(closed).toMatch(/Ran \$ (git status --short|ls) exit 0/);
+			expect(closed).toMatch(
+				/Ran \$ (git status --short|ls) {2}exit 0/,
+			);
 			expect(closed).toContain('A command runs at once');
-			expect(closed).toContain('▸ Ran codemode');
+			expect(closed).toContain('› Ran codemode');
 			ui.mockInput.pressKey('o', { ctrl: true });
 
 			const open = await ui.waitForFrame((s) =>

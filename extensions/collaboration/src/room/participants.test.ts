@@ -89,7 +89,7 @@ test('a delegated answer reaches the coordinator once, without another user turn
 	expect(input).toContain('Review the release');
 	expect(input).toContain('Check compatibility');
 	expect(turn.display).toEqual({
-		sender: '@' + lead.alias + ' · #' + room.name,
+		sender: '@' + lead.alias + ' • #' + room.name,
 		body: 'Check compatibility',
 	});
 	expect(input).not.toContain('private note');

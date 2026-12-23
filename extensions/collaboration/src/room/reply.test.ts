@@ -46,7 +46,7 @@ test('a long post reaches an online session with its sender and reply route even
 		room_presentation(receiver, { from: peer, to: peer.id, text }),
 	).toBeUndefined();
 	expect(notice).toEqual({
-		sender: '@alex · #release',
+		sender: '@alex • #release',
 		text: message,
 		reply: expect.stringContaining('room_reply with post ' + post.id),
 	});

@@ -68,15 +68,15 @@ test.each([44, 110])(
 
 		const closed = await ui.frame('Done.');
 		expect(closed).toMatch(
-			/▸ Ran \$ first.*▾ Failed \$ bad.*boom.*▸ Ran \$ last/s,
+			/› Ran \$ first.*⌄ Failed \$ bad.*boom.*› Ran \$ last/s,
 		);
 		expect(closed).not.toMatch(/\bone\b/);
 		await click_on(ui, closed, 'Ran $ first');
-		const details = await ui.frame('▾ Ran $ first');
+		const details = await ui.frame('⌄ Ran $ first');
 		expect(details).toContain('one');
 		expect(details).not.toContain('two');
 		ui.ctrl('o');
-		const output = await ui.frame('▾ Ran $ last');
+		const output = await ui.frame('⌄ Ran $ last');
 		expect(output).toContain('two');
 		expect(output).toContain('boom');
 		expect(output).toContain('one');
@@ -116,7 +116,7 @@ test.each([44, 110])(
 
 		const closed = await ui.frame('Edited a.ts');
 		expect(closed).toMatch(
-			/▸ Ran codemode   \^O.*Checking\..*▸ Edited a.ts \+1 −1/s,
+			/› Ran codemode   \^O.*Checking\..*› Edited a.ts \+1 −1/s,
 		);
 		await click_on(ui, closed, 'Edited a.ts');
 		const expanded = await ui.frame('replacement');
@@ -124,7 +124,7 @@ test.each([44, 110])(
 		await click_on(ui, expanded, 'replacement');
 		await ui.gone('replacement');
 		ui.ctrl('o');
-		expect(await ui.frame('found file')).toContain('▸ Edited a.ts');
+		expect(await ui.frame('found file')).toContain('› Edited a.ts');
 		ui.ctrl('t');
 		expect(await ui.frame('replacement')).toContain('found file');
 	},
@@ -163,7 +163,7 @@ test.each([44, 110])(
 		await click_on(ui, before, header);
 		const opened = await ui.frame('Output (1 line)');
 		expect(row(opened)).toBe(row(before));
-		expect(opened).toContain('▸ Ran $ first');
+		expect(opened).toContain('› Ran $ first');
 		await click_on(ui, opened, header);
 		expect(row(await ui.gone('Output (1 line)'))).toBe(row(before));
 	},
@@ -176,7 +176,7 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 
 	await ask(ui);
 
-	const header = '▸ Ran $ ls exit 0';
+	const header = '› Ran $ ls  exit 0';
 	const closed = await ui.frame(header);
 	expect(closed).not.toContain('row 30');
 
@@ -184,10 +184,10 @@ test('a finished command is one collapsed line; click and Ctrl+O open and close 
 	const opening = await ui.frame('Output (30 lines)');
 	expect(opening).not.toContain('row 30');
 	const open = await ui.frame('row 30');
-	expect(open).toContain('▾ Ran $ ls');
+	expect(open).toContain('⌄ Ran $ ls');
 	expect(open).toContain('earlier lines');
 
-	await click_on(ui, open, '▾ Ran');
+	await click_on(ui, open, '⌄ Ran');
 	await ui.frame(header);
 	ui.ctrl('o');
 	await ui.frame('row 30');
@@ -237,7 +237,7 @@ test('drag selects a failure; click its output to close, header to reopen, Ctrl+
 	await ask(ui);
 
 	const open = await ui.frame('error: boom');
-	expect(open).toContain('Failed $ make exit 2');
+	expect(open).toContain('Failed $ make  exit 2');
 	expect(open).toContain('Output (2 lines)');
 
 	const rows = open.split('\n');
@@ -251,7 +251,8 @@ test('drag selects a failure; click its output to close, header to reopen, Ctrl+
 	};
 
 	await ui.mockMouse.drag(x, y, x + 5, y);
-	expect(copied).toContain('error');
+	// The clipboard write finishes after the drag does.
+	await expect.poll(() => copied).toContain('error');
 	await click_on(ui, await ui.frame('error: boom'), 'boom');
 	await click_on(ui, await ui.gone('error: boom'), 'Failed $ make');
 	await ui.frame('error: boom');
@@ -278,21 +279,21 @@ test.each([44, 110])(
 
 		try {
 			await ask(ui);
-			const live = await ui.frame('▸ Running $ build');
+			const live = await ui.frame('› Running $ build');
 			expect(live).toMatch(
-				/▸ Ran \$ lint.*▸ Running \$ build[^\n]*…   \^O.*╭[^\n]*Running command… \d+s/s,
+				/› Ran \$ lint.*› Running \$ build[^\n]*…   \^O.*╭[^\n]*Running command… \d+s/s,
 			);
 			expect(live.match(/build;/g)).toHaveLength(1);
 			expect(live).not.toContain('echo last');
 			expect(live).not.toContain('Output (live)');
-			await click_on(ui, live, '▸ Running');
+			await click_on(ui, live, '› Running');
 			const open = await ui.frame('compiling');
 			expect(open).toContain('last');
 			ui.ctrl('o');
 			await ui.gone('compiling');
 			finish();
 
-			const done = await ui.frame('▸ Ran $ build');
+			const done = await ui.frame('› Ran $ build');
 
 			const row = (frame: string) =>
 				frame
@@ -322,7 +323,7 @@ test('Ctrl+O keeps a running command open when it fails', async () => {
 			},
 		],
 	});
-	await ui.frame('▸ Running $ build');
+	await ui.frame('› Running $ build');
 	ui.ctrl('o');
 	await ui.frame('Output (live)');
 
@@ -344,13 +345,13 @@ test('a running command keeps its output folded through completion', async () =>
 
 	try {
 		await ask(ui);
-		const live = await ui.frame('▸ Running $ build');
+		const live = await ui.frame('› Running $ build');
 		expect(live).not.toContain('Output (live)');
 		expect(live).not.toContain('row 10');
 		expect(live).not.toContain('earlier lines');
 		finish();
 
-		const done = await ui.frame('▸ Ran $ build exit 0');
+		const done = await ui.frame('› Ran $ build  exit 0');
 		expect(done).not.toContain('row 10');
 	} finally {
 		finish();
@@ -369,7 +370,7 @@ test('a long command keeps whole emoji and leaves room for exit and time', async
 
 	const frame = await ui.frame('exit 0');
 	const header = frame.split('\n').find((l) => l.includes('Ran $'))!;
-	expect(header).toMatch(/git diff (?:👩‍💻)+… exit 0.*s   \^O/);
+	expect(header).toMatch(/git diff (?:👩‍💻)+… {2}exit 0.*s   \^O/);
 });
 
 test('only the newest command card names Ctrl+O', async () => {
@@ -410,7 +411,7 @@ test.each([44, 110])(
 			],
 		});
 
-		const closed = await ui.frame('▸ Ran codemode');
+		const closed = await ui.frame('› Ran codemode');
 		expect(closed).not.toContain('return');
 		await click_on(ui, closed, 'Ran codemode');
 		expect(await ui.frame('javascript')).not.toContain('return');
@@ -418,7 +419,7 @@ test.each([44, 110])(
 		const open = await ui.frame('"count":2');
 
 		expect(open).toMatch(
-			/Before\..*▾ Ran codemode.*return .*Output .*"count":2.*After\./s,
+			/Before\..*⌄ Ran codemode.*return .*Output .*"count":2.*After\./s,
 		);
 		await ui.renderOnce();
 

@@ -46,7 +46,7 @@ async function open_panel(
 		ui.waitForFrame((s) => s.includes(text));
 
 	keys.pressKey('F2');
-	const first = await wait('› ▸ Model');
+	const first = await wait('› › Model');
 
 	return { ui, keys, wait, first };
 }
@@ -110,7 +110,7 @@ test.each([48, 120])(
 		keys.pressArrow('right');
 		await wait('‹ Off ›');
 		keys.pressEscape();
-		await wait('› ▸ Model');
+		await wait('› › Model');
 		await keys.typeText('remote');
 		expect(await wait('› Remote images')).toContain('‹ On click ›');
 		keys.pressArrow('right');
@@ -279,18 +279,18 @@ test('F2 saves choices and text fields', async () => {
 	);
 
 	keys.pressKey(page_up);
-	await wait('› ▸ Appearance');
+	await wait('› › Appearance');
 	keys.pressEnter();
-	await wait('› ▾ Appearance');
+	await wait('› ⌄ Appearance');
 	keys.pressArrow('down');
 	await wait('› Theme');
 	keys.pressArrow('right');
 	await wait(themes[1].name);
 	keys.pressKey(page_down);
 	keys.pressKey(page_down);
-	await wait('› ▸ Trust and permissions');
+	await wait('› › Trust and permissions');
 	keys.pressEnter();
-	await wait('› ▾ Trust and permissions');
+	await wait('› ⌄ Trust and permissions');
 	keys.pressArrow('down');
 	await wait('› Project trust');
 	keys.pressArrow('right');
@@ -397,14 +397,14 @@ test('at 24 rows the settings title and the selected last row stay on screen', a
 	expect(first).toContain('Settings');
 	keys.pressKey(page_up);
 	keys.pressEnter();
-	await wait('› ▾ Appearance');
+	await wait('› ⌄ Appearance');
 	keys.pressKey(page_down);
-	await wait('› ▸ Model');
+	await wait('› › Model');
 	keys.pressArrow('up');
 	const last = await wait('› Spinner speed');
 	expect(last).toContain('Settings');
 	expect(last).toContain('Esc close');
-	expect(last).not.toContain('▸ Model');
+	expect(last).not.toContain('› Model');
 });
 
 test('log retention and session limits persist independently', () => {
@@ -550,10 +550,10 @@ test('a live settings group shows updates and toggle failures, and cleans up', a
 	);
 
 	const { keys, ui, wait, first } = await open_panel(settings);
-	expect(first).toContain('▸ Extensions');
+	expect(first).toContain('› Extensions');
 	keys.pressKey(page_up);
 	keys.pressEnter();
-	await wait('▾ Extensions');
+	await wait('⌄ Extensions');
 	keys.pressArrow('down');
 	await wait('› Connections');
 	keys.pressEnter();
@@ -589,9 +589,9 @@ test('F2 search excludes unregistered controls and finds folded fields after Esc
 	await keys.typeText('sandbox');
 	await wait('No matches');
 	keys.pressEscape();
-	await wait('› ▸ Model');
+	await wait('› › Model');
 	await keys.typeText('theme');
-	expect(await wait('› Theme')).not.toContain('▸ Appearance');
+	expect(await wait('› Theme')).not.toContain('› Appearance');
 	await keys.typeText('zzz');
 	await wait('No matches');
 	keys.pressEscape();
@@ -609,7 +609,7 @@ test('each section starts folded and opens to just its own rows', () => {
 	const sections = settings_sections.filter((s) => s.keys.length);
 	expect(rows()).toMatchObject(
 		sections.map((s) => ({
-			label: `▸ ${s.title}`,
+			label: `› ${s.title}`,
 			count: s.keys.length,
 		})),
 	);
@@ -629,21 +629,21 @@ test('each section starts folded and opens to just its own rows', () => {
 test('opening a section closes the previous one and F2 remembers the open section', async () => {
 	const { keys, ui, wait, first } = await open_panel();
 	expect(first).toMatch(
-		/▸ Turns and queue +Delivery, names, suggestions/,
+		/› Turns and queue +Delivery, names, suggestions/,
 	);
 	keys.pressKey(page_down);
-	await wait('› ▸ Trust and permissions');
+	await wait('› › Trust and permissions');
 	keys.pressKey(page_down);
-	expect(await wait('› ▸ Turns and queue')).not.toContain(
+	expect(await wait('› › Turns and queue')).not.toContain(
 		'Steering delivery',
 	);
 	keys.pressEnter();
 	const open = await wait('Name sessions');
-	expect(open).toContain('› ▾ Turns and queue');
+	expect(open).toContain('› ⌄ Turns and queue');
 	const lines = open.split('\n');
 
 	const heading = lines.findIndex((line) =>
-		line.includes('▾ Turns and queue'),
+		line.includes('⌄ Turns and queue'),
 	);
 
 	expect(lines[heading]).not.toContain(
@@ -657,26 +657,26 @@ test('opening a section closes the previous one and F2 remembers the open sectio
 		/› Steering delivery.*\n.*Deliver steering messages/,
 	);
 	keys.pressArrow('up');
-	await wait('› ▾ Turns and queue');
+	await wait('› ⌄ Turns and queue');
 	keys.pressArrow('left');
 	await ui.waitForFrame(
 		(s) =>
-			s.includes('› ▸ Turns and queue') &&
+			s.includes('› › Turns and queue') &&
 			!s.includes('Steering delivery'),
 	);
 	keys.pressArrow('right');
-	await wait('› ▾ Turns and queue');
+	await wait('› ⌄ Turns and queue');
 	keys.pressKey(page_up);
-	await wait('› ▸ Trust and permissions');
+	await wait('› › Trust and permissions');
 	keys.pressEnter();
 	await ui.waitForFrame(
 		(s) =>
-			s.includes('› ▾ Trust and permissions') &&
-			s.includes('▸ Turns and queue') &&
+			s.includes('› ⌄ Trust and permissions') &&
+			s.includes('› Turns and queue') &&
 			!s.includes('Steering delivery'),
 	);
 	keys.pressEscape();
 	await ui.waitForFrame((s) => !s.includes('Settings'));
 	keys.pressKey('F2');
-	await wait('▾ Trust and permissions');
+	await wait('⌄ Trust and permissions');
 });

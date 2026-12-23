@@ -102,7 +102,7 @@ for (const width of [36, 100]) {
 
 		const row = frame
 			.split('\n')
-			.findIndex((line) => line.includes('▸ Context files'));
+			.findIndex((line) => line.includes('› Context files'));
 
 		await ui.mockMouse.click(4, row);
 		expect(await frame_with(ui, 'AGENTS.md')).toContain('120 bytes');
@@ -119,7 +119,7 @@ for (const width of [36, 100]) {
 		});
 
 		expect(frame).toContain('Working');
-		expect(frame).toContain('▸ Build results');
+		expect(frame).toContain('› Build results');
 		expect(frame).not.toContain('All tests passed');
 		expect(frame).not.toContain('peer message');
 	});

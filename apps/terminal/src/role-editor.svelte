@@ -65,7 +65,7 @@
 		{theme}
 		hints={shortcuts(
 			contents === undefined && ['', 'Create role.md?'],
-			['Ctrl+S', contents === undefined ? 'create' : 'save'],
+			['^S', contents === undefined ? 'create' : 'save'],
 			['Esc', 'cancel'],
 		)}
 	/>

@@ -93,6 +93,6 @@ export class SessionModel {
 		this.#store?.setSetting('model', model);
 		this.#store?.setSetting('thinking', thinking);
 
-		return `Default for new sessions: ${provider}/${model} · thinking ${thinking}`;
+		return `Default for new sessions: ${provider}/${model} • thinking ${thinking}`;
 	}
 }

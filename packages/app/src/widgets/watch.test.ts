@@ -79,7 +79,7 @@ test('the commands start, list and stop widgets, and report bad input', async ()
 					rows: [
 						{
 							label: '#1 thing key=abc',
-							value: 'ok · pinned',
+							value: 'ok • pinned',
 							tone: 'success',
 						},
 					],

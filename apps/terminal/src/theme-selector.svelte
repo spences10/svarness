@@ -6,6 +6,7 @@
 		type Theme,
 	} from '@svarness/presentation';
 	import Hints from '@svarness/ui/key-hints.svelte';
+	import ListRow from '@svarness/ui/list-row.svelte';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
@@ -78,11 +79,10 @@
 	/>
 	{#each palettes.slice(start, start + count) as option, i (option.name)}
 		{const active = $derived(start + i === selected)}
-		<Text
-			pre
-			fg={active ? theme.background : theme.text}
-			bg={active ? theme.accent : theme.surface}
-			content={(active ? '▶ ' : '  ') + option.name}
+		<ListRow
+			{active}
+			{theme}
+			content={option.name}
 			onclick={() => keep(option)}
 		/>
 	{/each}

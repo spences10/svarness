@@ -85,12 +85,12 @@ test('thinking shows headings but not notes, and holds each one for 3 seconds', 
 
 	expect(status()).toBe('Thinking… 0s');
 	text += '\n**Reading keys**\nMore notes';
-	expect(status()).toBe('Thinking… 0s · Reading keys');
+	expect(status()).toBe('Thinking… 0s • Reading keys');
 	at = 3_900;
 	text += '\n**Checking docs**\n**Running tests**';
-	expect(status()).toBe('Thinking… 2s · Reading keys');
+	expect(status()).toBe('Thinking… 2s • Reading keys');
 	at = 4_000;
-	expect(status()).toBe('Thinking… 3s · Running tests');
+	expect(status()).toBe('Thinking… 3s • Running tests');
 	text = 'New notes';
 	expect(status(4_000)).toBe('Thinking… 0s');
 });

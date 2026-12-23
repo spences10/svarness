@@ -6,7 +6,7 @@
 	import type { ScrollWatch } from '../scroll-watch.svelte.ts';
 
 	const label = '↓ Jump to bottom';
-	const keys = ' · Ctrl+End';
+	const keys = '   Ctrl+End';
 	const width = string_width(label + keys) + 4;
 
 	const { Box, Text } = get_primitives();
@@ -38,7 +38,13 @@
 			onclick={() => scroll.glide('bottom')}
 		>
 			<Text selectable={false} fg={theme.text} content={label} />
-			<Text pre selectable={false} fg={theme.muted} content={keys} />
+			<Text
+				pre
+				bold
+				selectable={false}
+				fg={theme.muted}
+				content={keys}
+			/>
 		</Box>
 	</box>
 {/if}

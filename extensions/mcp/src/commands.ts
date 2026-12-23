@@ -52,7 +52,7 @@ function mcp_report(session: McpSession): CommandReport {
 							: s.state === 'disabled'
 								? 'muted'
 								: 'warning',
-				detail: s.source + ' · ' + s.exposure,
+				detail: s.source + ' • ' + s.exposure,
 			})),
 		});
 	if (session.problems.length)

@@ -21,6 +21,18 @@ vi.mock(import('opentui-svelte/core'), async (original) => ({
 	createHostClipboard: () => host_clipboard,
 }));
 
+vi.mock(import('opentui-svelte'), async (original) => {
+	const real = await original();
+	const { show_selection } = await import('./selection.ts');
+
+	// SAFETY: the wrapper passes its arguments and result through.
+	return {
+		...real,
+		testRender: async (...args: Parameters<typeof real.testRender>) =>
+			show_selection(await real.testRender(...args)),
+	} as typeof real;
+});
+
 process.env.XDG_STATE_HOME = mkdtempSync(
 	join(tmpdir(), 'svarness-test-state-'),
 );

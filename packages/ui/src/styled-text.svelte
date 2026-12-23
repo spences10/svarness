@@ -4,10 +4,12 @@
 		type ThemedText,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
-	import { bordered_frame, get_primitives } from './primitives.ts';
+	import { get_primitives } from './primitives.ts';
 
 	let props: ThemedText & {
 		pre?: boolean;
+		/** Inside a row that has its own line: keep the label or not. */
+		frame?: 'label' | 'none';
 		onclick?: () => void;
 		children?: Snippet;
 	} = $props();
@@ -29,12 +31,16 @@
 	</Text>
 {/snippet}
 
-{#if shown.label !== undefined}
-	<Box {...bordered_frame(props.theme.border, props.theme)}>
-		{#if shown.label}<Text
-				fg={props.theme.muted}
-				content={shown.label}
-			/>{/if}
+{#if shown.label && props.frame !== 'none'}
+	<Text fg={props.theme.muted} content={shown.label} />
+{/if}
+{#if shown.label !== undefined && !props.frame}
+	<Box
+		border={['left']}
+		borderColor={props.theme.border}
+		paddingLeft={1}
+		flexShrink={0}
+	>
 		{@render content()}
 	</Box>
 {:else}

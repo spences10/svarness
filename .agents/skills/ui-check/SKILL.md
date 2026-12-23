@@ -14,11 +14,15 @@ dead click target or an overlapping box. Say what you could not check.
 Use `pnpm run start --demo` or OpenTUI test renders at narrow and wide
 widths (`apps/terminal/src/demo-tour.test.ts`).
 
+- Follow the [style guide](../../../docs/style-guide.md) for colour,
+  frames, separators and folding.
 - Build terminal UI with `Box`, `Text` and `Span` from
   `get_primitives()`. Import them from `apps/terminal/src/primitives/`
   in components rendered without that context, such as
   `header.svelte`. Raw OpenTUI tags remain only where a component
   needs an event, handle or option the primitives do not expose.
+- [`packages/ui/src/folds.ts`](../../../packages/ui/src/folds.ts)
+  lists how each transcript item folds. `ActivityRow` applies it.
 - Chevrons expand, pin controls act, links open and paths resolve.
 - Markdown renders without stray markers in headers, thinking or tool
   output. Tables and borders survive wrapping. Long output clears the

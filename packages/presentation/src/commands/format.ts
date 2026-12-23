@@ -4,7 +4,11 @@ import type {
 	CommandRun,
 	FileChange,
 } from '@svarness/domain';
-import { ansi_spans, log_tail } from '../ansi-spans.ts';
+import {
+	ansi_spans,
+	log_tail,
+	type AnsiSpan,
+} from '../ansi-spans.ts';
 import { clip_unbroken } from '../clip-unbroken.ts';
 import { clip_text } from '../code-lines.ts';
 import { duration_text, line_noun, seconds } from '../format.ts';
@@ -129,29 +133,33 @@ export function output_heading(
 		measure,
 		marker,
 		latest,
+		theme,
 	}: {
 		open: boolean;
 		room: number;
 		measure: TextWidth;
 		marker: string;
 		latest: boolean;
+		theme: Pick<ThemeColors, 'muted'>;
 	},
-) {
-	const prompt = run.tool ? '' : (run.bang ?? '$') + ' ';
-	const prefix = command_label(run) + ' ' + prompt;
+): AnsiSpan[] {
+	const label = command_label(run);
+	const prompt = ' ' + (run.tool ? '' : (run.bang ?? '$') + ' ');
 	const detail = command_detail(run);
-	const suffix = (detail && ' ' + detail) + (latest ? '   ^O' : '');
-
-	if (open) return prefix + run.command + suffix;
+	const suffix = (detail && '  ' + detail) + (latest ? '   ^O' : '');
 
 	const width =
-		Math.min(room, 80) - measure(marker + prefix + suffix);
+		Math.min(room, 80) - measure(marker + label + prompt + suffix);
 
-	return (
-		prefix +
-		clip_text(command_one_line(run.command), width, measure) +
-		suffix
-	);
+	const command = open
+		? run.command
+		: clip_text(command_one_line(run.command), width, measure);
+
+	return [
+		{ text: label, style: { bold: true } },
+		{ text: prompt + command },
+		{ text: suffix, style: { fg: theme.muted } },
+	];
 }
 
 export const opens_failed = (run: CommandRun) =>

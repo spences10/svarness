@@ -20,6 +20,7 @@
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
 	import Hints from '../key-hints.svelte';
+	import ListRow from '../list-row.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import {
 		opening_rows,
@@ -126,10 +127,15 @@
 		return code_lines(sample, path_language(current.path));
 	}
 
-	function run_color(run: ReturnType<typeof line>[number]) {
+	function run_color(
+		run: ReturnType<typeof line>[number],
+		active: boolean,
+	) {
 		if ('hit' in run && run.hit) return theme.accent;
 
-		return 'muted' in run && run.muted ? theme.muted : theme.text;
+		if ('muted' in run && run.muted) return theme.muted;
+
+		return active ? theme.accent : theme.text;
 	}
 
 	function line(entry: typeof current) {
@@ -148,16 +154,14 @@
 	>
 		{#each rows.slice(start, start + opening()) as entry, i (entry)}
 			{const active = $derived(i + start === selected)}
-			<Text pre onclick={() => pick(entry, false)} fg={theme.text}>
-				<Span fg={theme.accent}>
-					{active ? '› ' : '  '}
-				</Span>{#each line(entry) as run, j (j)}<Span
-						fg={run_color(run)}
+			<ListRow {active} {theme} onclick={() => pick(entry, false)}>
+				{#each line(entry) as run, j (j)}<Span
+						fg={run_color(run, active)}
 						bold={active || ('hit' in run && run.hit)}
 					>
 						{run.text}
 					</Span>{/each}
-			</Text>
+			</ListRow>
 		{:else}
 			<Text fg={theme.warning} content="No matches" />
 		{/each}

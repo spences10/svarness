@@ -2,7 +2,10 @@
 	import { scroll_options } from '@svarness/app/scroll-bar';
 	import type { ViewAction } from '@svarness/domain/harness-api';
 	import { MarkdownDocument } from '@svarness/markdown';
-	import type { Theme } from '@svarness/presentation';
+	import {
+		disclosure_marker,
+		type Theme,
+	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import ActivityRow from '@svarness/ui/activity-row.svelte';
 	import Markdown from '@svarness/ui/markdown.svelte';
@@ -108,14 +111,19 @@
 {:else if node.type === 'section'}
 	{const section = $derived(node)}
 	<Box {...layout} overflow="hidden">
-		<ActivityRow inline {theme} open={section.open} brief>
+		<ActivityRow item="view_section" {theme} open={section.open}>
 			{#snippet header(shown)}
-				<box onMouseDown={select} {@attach reveal}>
+				<box
+					backgroundColor={active ? theme.background : undefined}
+					onMouseDown={select}
+					{@attach reveal}
+				>
 					<Text
+						pre
 						selectable={false}
 						fg={active ? theme.accent : theme.text}
 						bold={active}
-						content={(shown ? '  ⌄ ' : '  › ') + section.label}
+						content={`  ${disclosure_marker(shown)}${section.label}`}
 					/>
 				</box>
 			{/snippet}
@@ -127,7 +135,8 @@
 {:else if node.type === 'button' || node.type === 'input' || node.type === 'composer'}
 	<box
 		{...layout}
-		backgroundColor={node.type === 'button' && node.selected
+		backgroundColor={node.type === 'button' &&
+		(active || node.selected)
 			? theme.background
 			: undefined}
 		onMouseDown={select}
@@ -135,9 +144,10 @@
 	>
 		{#if node.type === 'button'}
 			<Text
-				fg={active || node.selected ? theme.accent : theme.text}
+				pre
+				fg={active ? theme.accent : theme.text}
 				bold={active || node.selected}
-				content={(active ? '› ' : '  ') + node.label}
+				content={'  ' + node.label}
 			/>
 		{:else if node.type === 'composer'}
 			<ViewComposer

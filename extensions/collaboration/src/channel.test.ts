@@ -105,14 +105,14 @@ test('the selected room opens the channel, list still manages, and a post never 
 	expect(panel.mock.calls[0][0].kind).toBe('feed');
 	await command('list');
 	expect(panel.mock.calls[1][0].kind).toBe('pick');
-	expect(await command('post @api ready · set')).toBe(
+	expect(await command('post @api ready • set')).toBe(
 		'Posted to release. Nobody was notified.',
 	);
 	expect(store.post).toHaveBeenCalledWith(
 		'one',
 		'lead',
 		'all',
-		'@api ready · set',
+		'@api ready • set',
 		[],
 		{ role: 'user' },
 	);

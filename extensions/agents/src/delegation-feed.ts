@@ -41,7 +41,7 @@ export function delegation_feed(
 ): ExtensionFeed {
 	return {
 		kind: 'feed',
-		title: 'Agent tree · live session',
+		title: 'Agent tree • live session',
 		empty: 'No agents started in this team.',
 		subscribe(publish) {
 			let team = current();

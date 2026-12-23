@@ -162,15 +162,13 @@ test('details start collapsed and toggle on a left click', async () => {
 		).root,
 	);
 
-	expect(frame()).toBe('▸ Full log (click to expand)');
+	expect(frame()).toBe('› Full log');
 	await ui.mockMouse.click(3, 0);
 	await ui.renderOnce();
-	expect(frame()).toBe(
-		'▾ Full log (click to collapse)\n│ the hidden text',
-	);
+	expect(frame()).toBe('⌄ Full log\n│ the hidden text');
 	await ui.mockMouse.click(3, 0);
 	await ui.renderOnce();
-	expect(frame()).toBe('▸ Full log (click to expand)');
+	expect(frame()).toBe('› Full log');
 });
 
 test('usage reads the app data from context and again when the revision changes', async () => {
@@ -384,7 +382,7 @@ test('every directive renders in all four themes', async () => {
 			'Tests per package',
 			'└─ main.ts',
 			'60%',
-			'▸ Full log',
+			'› Full log',
 			'This session',
 		])
 			expect(text).toContain(word);
@@ -439,7 +437,7 @@ test('a command shows its status, command and the end of its output; one saved w
 		parts: parts('done'),
 	});
 
-	expect(done).toContain('Failed $ pnpm test exit 1  2.5s');
+	expect(done).toContain('Failed $ pnpm test  exit 1  2.5s');
 	expect(done).toContain('… 14 earlier lines');
 	expect(done).toContain('line 20');
 	expect(done).not.toContain('line 14\n');
@@ -535,16 +533,10 @@ test('tree, progress, usage and details from @svarness/ui draw the same frames a
 		20,
 	);
 
-	expect(frame()).toBe(
-		[...top, '▸ Full log (click to expand)'].join('\n'),
-	);
+	expect(frame()).toBe([...top, '› Full log'].join('\n'));
 	await ui.mockMouse.click(3, top.length);
 	await ui.renderOnce();
 	expect(frame()).toBe(
-		[
-			...top,
-			'▾ Full log (click to collapse)',
-			'│ The long text.',
-		].join('\n'),
+		[...top, '⌄ Full log', '│ The long text.'].join('\n'),
 	);
 });

@@ -56,7 +56,7 @@ export function extension_files(folder: string): ExtensionFile[] {
 					label: pkg.name,
 					display:
 						pkg.extensions.length > 1
-							? `${pkg.display} · ${entry}`
+							? `${pkg.display} • ${entry}`
 							: pkg.display,
 				}));
 

@@ -119,7 +119,7 @@
 							fg={trace.failures ? theme.danger : theme.success}
 						>
 							{trace.failures} failed
-						</Span><Span>{trace.capped ? ' · capped' : ''}</Span>
+						</Span><Span>{trace.capped ? ' • capped' : ''}</Span>
 					</Text>
 				{/if}
 				<Box flexDirection="row" gap={2}>

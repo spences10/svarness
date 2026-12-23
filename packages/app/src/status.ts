@@ -99,7 +99,7 @@ export function status_text(
 				heading(thought),
 			]
 				.filter(Boolean)
-				.join(' · ');
+				.join(' • ');
 
 		return 'Working…' + timer(run_started_at);
 	}

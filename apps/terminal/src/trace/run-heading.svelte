@@ -2,6 +2,7 @@
 	import { clip_label } from '@svarness/app/status';
 	import {
 		clock_text,
+		disclosure_marker,
 		money,
 		span_time_text,
 		type Theme,
@@ -81,7 +82,7 @@
 	bg={active ? theme.background : undefined}
 >
 	<Span fg={theme.accent} bold>
-		{active ? '› ' : '  '}{open ? '▾ ' : '▸ '}{name}
+		{'  ' + disclosure_marker(open) + name}
 	</Span><Span fg={theme.danger}>{badge}</Span><Span>
 		{notes}{' '.repeat(pad)}{duration}
 	</Span>

@@ -473,7 +473,7 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 test('a demo edit applies at once and shows the inline diff', () =>
 	with_demo(async (ui, chat, cwd) => {
 		const frame = await fix_greeting(ui, chat);
-		const summary = '▸ Edited greet.ts';
+		const summary = '› Edited greet.ts';
 		expect(frame).toContain(summary);
 		expect(frame.split('Edited greet.ts')).toHaveLength(2);
 		expect(frame).toMatch(/Edited greet\.ts.*Updated greet\.ts/s);
@@ -482,7 +482,7 @@ test('a demo edit applies at once and shows the inline diff', () =>
 		const row = rows.findIndex((line) => line.includes(summary));
 		await ui.mockMouse.click(rows[row].indexOf(summary), row);
 		const details = await frame_with(ui, 'return `Hello, ${name}!`;');
-		expect(details.split('\n')[row]).toContain('▾ Edited greet.ts');
+		expect(details.split('\n')[row]).toContain('⌄ Edited greet.ts');
 		expect(details).toContain('return "Hello";');
 		ui.mockInput.pressKey('\x1b[1;5F');
 		await frame_with(ui, 'Updated greet.ts to greet by name.');
@@ -568,16 +568,16 @@ test('a command runs at once, and the reply shows its block and its output', asy
 	const done = await ui.waitForFrame((s) => s.includes('All done.'));
 
 	expect(ran).toEqual(['pnpm test']);
-	expect(done).toContain('▸ Ran $ pnpm test');
+	expect(done).toContain('› Ran $ pnpm test');
 	expect(done).not.toContain('3 pass');
 	ui.mockInput.pressKey('o', { ctrl: true });
 	const output = await ui.waitForFrame((s) => s.includes('3 pass'));
-	expect(output).toContain('Ran $ pnpm test exit 0');
+	expect(output).toContain('Ran $ pnpm test  exit 0');
 	ui.mockInput.pressKey('o', { ctrl: true });
 
 	const closed = await ui.waitForFrame((s) => !s.includes('3 pass'));
 
-	expect(closed).toContain('▸ Ran $ pnpm test');
+	expect(closed).toContain('› Ran $ pnpm test');
 });
 
 test('Esc stops a streaming reply', async () => {
@@ -643,16 +643,16 @@ test('thinking stays on the composer until the provider ends it, before a tool r
 		});
 		const thinking = await frame_with(ui, 'Checking the cache');
 		expect(thinking).toMatch(
-			/╭[^\n]*Thinking… \d+s · Checking the cache/,
+			/╭[^\n]*Thinking… \d+s • Checking the cache/,
 		);
 		expect(thinking).not.toMatch(/First consider|Then read/);
 		ui.mockInput.pressKey('t', { ctrl: true });
 		const live = await frame_with(ui, 'Then read config.ts');
-		expect(live).toContain('▾ Thinking…');
+		expect(live).toContain('⌄ Thinking…');
 		on_event({ type: 'thinking', delta: ' and its tests' });
 		await frame_with(ui, 'config.ts and its tests');
 		on_event({ type: 'thinking_end' });
-		const ended = await frame_with(ui, '▾ Thought for');
+		const ended = await frame_with(ui, '⌄ Thought for');
 		expect(ended).toContain('First consider the cache');
 		expect(ended).toContain('Working…');
 		expect(ended).not.toContain('Thinking…');
@@ -884,10 +884,10 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 	keys.pressArrow('down');
 	keys.pressArrow('down');
 	keys.pressEnter();
-	await ui.waitForFrame((s) => s.includes(`▶ ${themes[1].name}`));
+	await ui.waitForFrame((s) => s.includes(`› ${themes[1].name}`));
 	keys.pressArrow('up');
 	keys.pressEnter();
-	await ui.waitForFrame((s) => !s.includes(`▶ ${themes[0].name}`));
+	await ui.waitForFrame((s) => !s.includes(`› ${themes[0].name}`));
 	expect(settings.theme).toBe(themes[0].name);
 	expect(saved).toEqual([themes[0].name]);
 	await keys.typeText('/tools');
@@ -1493,7 +1493,7 @@ test.each([
 		expect(list).toMatch(/› Other.*Original.*↳ Try again/s);
 		expect(list).toContain(`↳ ${label}`);
 		expect(
-			list.split('\n').filter((line) => line.includes(' · current')),
+			list.split('\n').filter((line) => line.includes(' • current')),
 		).toEqual([expect.stringContaining(label)]);
 
 		await keys.typeText('revised');
@@ -1628,7 +1628,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			);
 
 			if (which.sync('git', { nothrow: true }))
-				expect(frame).toContain('branch main · clean');
+				expect(frame).toContain('branch main • clean');
 
 			await ask('next');
 			await settled('Next: step 4, Thinking');
@@ -1651,10 +1651,10 @@ test('the guided tour runs end to end, step by step', async () => {
 				20_000,
 			);
 			frame = await settled('Next: step 6, Undo, rewind and branch');
-			expect(frame).toContain('▸ Edited greet.ts');
+			expect(frame).toContain('› Edited greet.ts');
 			keys.pressKey('t', { ctrl: true });
 			await ui.waitForFrame((s) =>
-				/▾ Edited greet\.ts.*return `Hello, \$\{name\}!`;/s.test(s),
+				/⌄ Edited greet\.ts.*return `Hello, \$\{name\}!`;/s.test(s),
 			);
 
 			const original = 'return "Hello";';
@@ -1744,7 +1744,7 @@ test('a widget in a resumed session renders its last value as ended', async () =
 	const ui = await mount(chat);
 
 	const frame = await ui.waitForFrame((s) => s.includes('ended'));
-	expect(frame).toContain('● ended  git_status · last value');
+	expect(frame).toContain('● ended  git_status • last value');
 	expect(frame).toContain('branch main');
 	expect(frame).toContain('M  a.ts');
 	expect(frame).not.toContain('live');
@@ -1861,7 +1861,7 @@ test('Backspace removes a pasted chip; sending renumbers the remaining images in
 	await ui.waitForFrame(
 		(f) =>
 			f.includes('see [Image #1]') &&
-			f.includes('[Image #1] Screenshot 1.png · 1 KB'),
+			f.includes('[Image #1] Screenshot 1.png • 1 KB'),
 	);
 	keys.pressBackspace();
 
@@ -2105,12 +2105,12 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 
 	keys.pressKey('\x1b[5~');
 
-	const up = await frame_with(ui, 'Jump to bottom · Ctrl+End');
+	const up = await frame_with(ui, 'Jump to bottom   Ctrl+End');
 
 	const at_end = (s: string) =>
 		s.includes('End marker.') && !s.includes('Jump to bottom');
 
-	expect(up).toMatch(/Row \d+ +│ ↓ Jump to bottom · Ctrl\+End │/);
+	expect(up).toMatch(/Row \d+ +│ ↓ Jump to bottom {3}Ctrl\+End │/);
 	expect(up).not.toContain('End marker.');
 	keys.pressKey('\x1b[1;5F');
 	await ui.waitForFrame(at_end);

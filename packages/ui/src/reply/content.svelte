@@ -11,6 +11,7 @@
 		type CodeColors,
 	} from '@svarness/presentation';
 	import { untrack } from 'svelte';
+	import { fold_state } from '../folds.ts';
 	import Markdown from '../markdown.svelte';
 	import { get_primitives } from '../primitives.ts';
 	import { set_reply_parts } from './parts.ts';
@@ -20,8 +21,6 @@
 		latest,
 		streaming,
 		theme,
-		compact = false,
-		open = false,
 		max_lines = Infinity,
 		onpin = () => {},
 	}: {
@@ -29,13 +28,12 @@
 		latest?: CommandRun;
 		streaming: boolean;
 		theme: CodeColors;
-		compact?: boolean;
-		open?: boolean;
 		max_lines?: number;
 		onpin?: (id: number) => void;
 	} = $props();
 
 	const { Box } = get_primitives();
+	const folds = fold_state();
 
 	const doc = new MarkdownDocument();
 
@@ -51,7 +49,7 @@
 		message.widgets?.find((w) => w.id === id && !w.pinned);
 
 	const activity = $derived(
-		reply_activity(doc.blocks, widget, () => open),
+		reply_activity(doc.blocks, widget, () => !!folds?.all()),
 	);
 
 	set_reply_parts({
@@ -61,8 +59,6 @@
 		latest: () => latest,
 		command: (index) => message.commands?.[index],
 		check: () => message.check,
-		compact: () => compact,
-		open: () => open,
 		widget,
 		view: (index) => message.views?.[index],
 		diff_lines: () => max_lines,

@@ -8,9 +8,9 @@ import { parse_watch } from '../widgets/watch-completion.ts';
 import { message } from './commands.ts';
 
 const widget_place = (w: { pinned: boolean; in_reply: boolean }) => {
-	if (w.pinned) return ' · pinned';
+	if (w.pinned) return ' • pinned';
 
-	return w.in_reply ? ' · in a reply' : '';
+	return w.in_reply ? ' • in a reply' : '';
 };
 
 export function widgets_command(chat: Conversation) {

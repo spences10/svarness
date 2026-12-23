@@ -39,7 +39,7 @@ for (const width of [60, 110])
 		);
 
 		expect(lines[card]).toContain(
-			'▸ Compacted 1 turn: 84k → 9.0k tokens',
+			'› Compacted 1 turn: 84k → 9.0k tokens',
 		);
 		expect(card).toBeGreaterThan(
 			lines.findIndex((l) => l.includes('first answer')),
@@ -51,5 +51,5 @@ for (const width of [60, 110])
 
 		await click_on(ui, frame, 'Compacted');
 		const open = await ui.frame('Speed up the query.');
-		expect(open).toContain('▾ Compacted 1 turn');
+		expect(open).toContain('⌄ Compacted 1 turn');
 	});

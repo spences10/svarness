@@ -138,7 +138,7 @@ async function workspace(width = 100) {
 
 test.each([
 	[40, ['Tab', '^G', 'Esc']],
-	[100, ['Enter', 'Shift+Enter', 'Ctrl+G', 'Esc']],
+	[100, ['Enter', 'Shift+Enter', '^G', 'Esc']],
 ] as const)(
 	'the workspace highlights shortcut keys at %i columns',
 	async (width, keys) => {
@@ -174,7 +174,7 @@ test('a session assistant and its user have separate bylines, quotes and message
 	lead.name = 'Greeting';
 	update();
 	expect(content()).toContain('Alex (you)');
-	expect(content()).toContain('Greeting · coordinator');
+	expect(content()).toContain('Greeting • coordinator');
 	await send('@all say hi');
 	const [question] = first.history(room.id);
 	expect(question).toMatchObject({
@@ -218,7 +218,7 @@ test('a session assistant and its user have separate bylines, quotes and message
 	expect(bylines()).toEqual(['You', 'You']);
 	expect(content()).toContain('Thanks');
 	expect(content()).toContain('Follow up');
-	expect(field().title).toBe('Ask @coordinator · #release');
+	expect(field().title).toBe('Ask @coordinator • #release');
 });
 
 test('a named view crosses connections with its caption, not the other views or private text', async () => {
@@ -357,7 +357,7 @@ test('a plain post from a guest session waits for the room creator, not the loca
 	first.select(lead.id, remote.id);
 	host.peers = async () => [];
 	update();
-	expect(field().title).toBe('Ask @organizer · #remote');
+	expect(field().title).toBe('Ask @organizer • #remote');
 	await send('Can we review this?');
 	expect(host.deliver).not.toHaveBeenCalled();
 	expect(first.pending(lead.id)).toEqual([]);

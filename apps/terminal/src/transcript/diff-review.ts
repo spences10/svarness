@@ -1,10 +1,11 @@
 import type {
 	ExtensionReply,
-	ExtensionView,
 	ExtensionTool,
+	ExtensionView,
 	HarnessApi,
 	ViewNode,
 } from '@svarness/domain/harness-api';
+import { shortcuts } from '@svarness/presentation';
 import {
 	fenced_diffs,
 	recorded,
@@ -27,7 +28,7 @@ function review_view(entries: Entry[], selected = 0): ExtensionView {
 				children: [
 					{
 						type: 'text',
-						content: `${selected + 1} of ${entries.length} · ${entry.path}`,
+						content: `${selected + 1} of ${entries.length} • ${entry.path}`,
 						bold: true,
 					},
 					{ type: 'text', content: entry.source, tone: 'muted' },
@@ -38,11 +39,20 @@ function review_view(entries: Entry[], selected = 0): ExtensionView {
 						children: rows,
 					},
 					{
-						type: 'text',
-						content: compact
-							? 'Tab next · Shift+Tab back'
-							: 'Tab next file   Shift+Tab previous   ↑↓ scroll',
-						tone: 'muted',
+						type: 'row',
+						gap: 3,
+						children: shortcuts(
+							['Tab', compact ? 'next' : 'next file'],
+							['Shift+Tab', compact ? 'back' : 'previous'],
+							!compact && ['↑↓', 'scroll'],
+						).map(([key, action]) => ({
+							type: 'row',
+							gap: 1,
+							children: [
+								{ type: 'text', content: key, bold: true },
+								{ type: 'text', content: action, tone: 'muted' },
+							],
+						})),
 					},
 				],
 			};

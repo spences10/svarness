@@ -3,6 +3,8 @@
 	import {
 		clip_line,
 		duration_text,
+		hint_spans,
+		shortcuts,
 		type Theme,
 	} from '@svarness/presentation';
 	import { ticker } from '@svarness/ui';
@@ -10,6 +12,8 @@
 	import type { PromptNavigator } from '../transcript/navigator.svelte.ts';
 	import Box from './box.svelte';
 	import { vertical_tick } from './smooth-scroll.ts';
+	import Span from './span.svelte';
+	import Text from './text.svelte';
 
 	let {
 		navigator: nav,
@@ -76,7 +80,7 @@
 			elapsed === undefined ? '' : duration_text(elapsed),
 		]
 			.filter(Boolean)
-			.join(' · ');
+			.join(' • ');
 
 		const lines = [preview.prompt];
 
@@ -88,15 +92,24 @@
 
 		if (group && group.first !== group.last)
 			lines.push(`Wheel: turns ${group.first + 1}–${group.last + 1}`);
-		lines.push('Alt+↑/↓ move · Alt+J return');
 
 		return {
 			title: framed
 				? clip_line(heading, width - 4, string_width)
 				: undefined,
-			rows: lines
-				.slice(0, nav.height - edges)
-				.map((line) => clip_line(line, width - 4, string_width)),
+			rows: [
+				...lines.map((line, i) => [
+					{
+						text: clip_line(line, width - 4, string_width),
+						style: { fg: i ? theme.muted : theme.text },
+					},
+				]),
+				hint_spans(
+					shortcuts(['Alt+↑/↓', 'move'], ['Alt+J', 'return']),
+					width - 4,
+					string_width,
+				),
+			].slice(0, nav.height - edges),
 		};
 	});
 </script>
@@ -165,12 +178,12 @@
 				backgroundColor={theme.background}
 				paddingX={1}
 			>
-				{#each card.rows as line, i (i)}
-					<text
-						selectable={false}
-						fg={i === 0 ? theme.text : theme.muted}
-						content={line}
-					/>
+				{#each card.rows as spans, i (i)}
+					<Text pre selectable={false} fg={theme.muted}>
+						{#each spans as span, j (j)}<Span {...span.style}>
+								{span.text}
+							</Span>{/each}
+					</Text>
 				{/each}
 			</Box>
 		</box>
