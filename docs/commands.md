@@ -73,7 +73,8 @@ change files and run commands. Calls go through the same
 [extension hooks](../packages/model/src/tools/dispatch.ts) as direct
 calls. Esc cancels the run. The
 [script runtime](../packages/local/src/codemode.ts) allows 256 MiB per
-worker, with no default script deadline.
+worker, with no default script deadline. Two scripts run at a time,
+counting those of [agents](agents.md); others wait.
 
 Each completed call has a `codemode` row with its status and duration.
 Click the row or press Ctrl+O for the newest output. The row shows

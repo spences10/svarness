@@ -22,6 +22,21 @@ const max_view_ms = 2_000;
 let executions = 0,
 	workers = 0;
 
+const waiting = new Set<() => void>();
+
+function released() {
+	for (const wake of waiting) wake();
+	waiting.clear();
+}
+
+function next_release(signal: AbortSignal) {
+	const { promise, resolve } = Promise.withResolvers<void>();
+	waiting.add(resolve);
+	signal.addEventListener('abort', () => resolve(), { once: true });
+
+	return promise;
+}
+
 export function bounded_output(value: string) {
 	const marker = '\n[output truncated]';
 
@@ -163,10 +178,14 @@ async function execute(
 	},
 ): Promise<{ output: string[]; value: unknown }> {
 	signal.throwIfAborted();
-	const busy = 'Codemode busy (two concurrent workers maximum).';
 
-	if (executions >= max_workers || workers >= max_workers)
-		throw new ToolFailure(busy);
+	// Agents share the workers, so a script waits for a free one. Nothing
+	// may be awaited between this check and taking the place below.
+	while (executions >= max_workers || workers >= max_workers) {
+		await next_release(signal);
+		signal.throwIfAborted();
+	}
+
 	let exited: Promise<void> | undefined;
 
 	const sandbox = new CodemodeSandbox({
@@ -175,11 +194,11 @@ async function execute(
 			exited = done;
 		},
 		acquireWorker() {
-			if (workers >= max_workers) throw new ToolFailure(busy);
 			workers++;
 
 			return () => {
 				workers--;
+				released();
 			};
 		},
 		tools,
@@ -226,6 +245,7 @@ async function execute(
 			}
 		} finally {
 			executions--;
+			released();
 		}
 	}
 }
