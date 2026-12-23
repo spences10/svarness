@@ -47,11 +47,12 @@ See it:
   shows context use and cache hits. The cache percentage is reads
   divided by input plus cache reads and writes. Click _Agents_ or
   _This workspace_ to expand their figures.
-- A one-line summary after each finished reply, ending in how long it
-  took (first request or tool start to last end, the span /usage
-  sums). The [timer](../packages/presentation/src/format.ts) shows
-  `4.5s`, `24m 18s` or `1h 2m 3s`. `↑` marks input tokens and `↓`
-  marks output tokens.
+- `Worked for 4.5s` after each finished reply. Press Ctrl+T to see its
+  model, requests, tokens and cost too. The time is the reply's span
+  (first request or tool start to last end, the span /usage sums). The
+  [timer](../packages/presentation/src/format.ts) shows `4.5s`,
+  `24m 18s` or `1h 2m 3s`. `↑` marks input tokens and `↓` marks output
+  tokens.
 - While a turn runs, the composer title shows the elapsed time since
   you sent it. It spans retries, tool rounds and steering; the next
   queued message starts its own.

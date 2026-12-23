@@ -1264,7 +1264,7 @@ test('a failed chat request restores the unsent draft without replacing newer ty
 	);
 });
 
-test('a finished reply shows one usage line, and /usage prints session and workspace totals', async () => {
+test('a finished reply shows its time, Ctrl+T its usage, and /usage prints session and workspace totals', async () => {
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
@@ -1315,8 +1315,13 @@ test('a finished reply shows one usage line, and /usage prints session and works
 
 	await keys.typeText('hello');
 	keys.pressEnter();
-	await ui.waitForFrame((s) =>
-		s.includes('gpt-x  1 request  │  ↑12k  ↓450  │  $0.01  2.5s'),
+	expect(await frame_with(ui, 'Worked for 2.5s')).not.toContain(
+		'1 request',
+	);
+	keys.pressKey('t', { ctrl: true });
+	await frame_with(
+		ui,
+		'gpt-x  1 request  │  ↑12k  ↓450  │  $0.01  2.5s',
 	);
 	await keys.typeText('/usage');
 	keys.pressEnter();

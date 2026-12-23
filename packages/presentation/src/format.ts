@@ -187,6 +187,9 @@ export function usage_line(telemetry: Telemetry) {
 	);
 }
 
+export const worked_text = (telemetry: Telemetry) =>
+	`Worked for ${seconds(reply_ms(telemetry))}`;
+
 export const percent_text = (share: number) =>
 	`${(share * 100).toFixed(share > 0 && share < 0.1 ? 1 : 0)}%`;
 

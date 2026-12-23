@@ -11,6 +11,7 @@ import {
 	scope_label,
 	tokens_text,
 	usage_line,
+	worked_text,
 } from './format.ts';
 
 test('a reply took from its first start to its last end, as /usage sums it', () => {
@@ -33,6 +34,7 @@ test('a reply took from its first start to its last end, as /usage sums it', () 
 
 	expect(reply_ms(telemetry)).toBe(4_500);
 	expect(usage_line(telemetry)).toEndWith('4.5s');
+	expect(worked_text(telemetry)).toBe('Worked for 4.5s');
 	expect(
 		usage_line({ requests: [request(0, 1_458_100)], tools: [] }),
 	).toEndWith('24m 18s');

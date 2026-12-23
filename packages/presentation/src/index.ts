@@ -50,6 +50,7 @@ export {
 	stats_text,
 	tokens_text,
 	usage_line,
+	worked_text,
 	usage_totals_text,
 	usage_unavailable,
 	type ShownTotals,
