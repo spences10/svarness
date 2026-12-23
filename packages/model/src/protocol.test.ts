@@ -1473,14 +1473,10 @@ test('Send now continues unfinished work with the completed tool results and the
 		{ role: 'user', content: 'Update the README' },
 		{ role: 'assistant' },
 		{ role: 'toolResult', toolCallId: 'r' },
-		{
-			role: 'user',
-			content: expect.stringMatching(
-				/^thanks\n\n\[.*Continue the unfinished work/,
-			),
-		},
+		{ role: 'user', content: 'thanks' },
 	]);
 	expect(requests[2].systemPrompt).toBe(requests[0].systemPrompt);
+	expect(requests[2].systemPrompt).toContain('continue the task');
 	expect(chat.messages.map((m) => m.text)).not.toContain(
 		'_Stopped._',
 	);

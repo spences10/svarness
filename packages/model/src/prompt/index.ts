@@ -137,6 +137,11 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 					? " Your personal role is a file on the user's machine, which you cannot edit from here; if they ask to change it, tell them to edit it themselves. "
 					: '',
 		},
+		{
+			// Always here: a line added only when needed loses the prompt cache.
+			name: 'Messages mid-task',
+			text: ' If a user message arrives before you finish a task, continue the task from where you left off, incorporating the update. Follow any change of direction or request to stop. ',
+		},
 		{ name: 'Workflows', text: workflow_hint(parts) },
 		{
 			name: 'Extensions',

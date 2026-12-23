@@ -212,9 +212,7 @@ test('a failed Send now restores only the updates, with their images, for retry'
 	await vi.runAllTimersAsync();
 	expect(attempts).toEqual([
 		'original',
-		expect.stringMatching(
-			/^use this\n\nand this\n\n\[This message arrived mid-task/,
-		),
+		'use this\n\nand this',
 		'retry',
 		'use this',
 		'and this',

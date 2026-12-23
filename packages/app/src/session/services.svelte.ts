@@ -129,7 +129,6 @@ export function snapshot_messages(
 		images: $state.snapshot(message.images),
 		thinking: $state.snapshot(message.thinking),
 		compaction: $state.snapshot(message.compaction),
-		redirected: message.redirected,
 	}));
 }
 

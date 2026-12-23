@@ -143,8 +143,6 @@ export class Conversation {
 		audio?: TurnAudio,
 	): Promise<boolean | undefined> {
 		const { report } = this.#options;
-
-		if (replies.length) user.redirected = true;
 		const history = sent_messages([...this.messages, user]);
 		const first = this.#append(user, replies);
 		let reply = first;

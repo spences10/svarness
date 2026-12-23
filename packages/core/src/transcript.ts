@@ -322,7 +322,6 @@ export function anchored(message: ChatMessage): ChatMessage {
 			...(message.compaction && {
 				compaction: { ...message.compaction },
 			}),
-			...(message.redirected && { redirected: true }),
 		};
 
 	const { tool_context, saved_request, reads } = message;

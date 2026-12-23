@@ -360,7 +360,7 @@ test('a compaction stays on its user message, so a resume sends the same summary
 	history.save('w', 's', messages);
 	history.save('w', 's', [
 		...messages.slice(0, 2),
-		{ ...messages[2], compaction, redirected: true },
+		{ ...messages[2], compaction },
 		messages[3],
 	]);
 
@@ -368,7 +368,6 @@ test('a compaction stays on its user message, so a resume sends the same summary
 
 	expect(loaded).toHaveLength(4);
 	expect(loaded[2].compaction).toEqual(compaction);
-	expect(loaded[2].redirected).toBe(true);
 	expect(loaded[0].compaction).toBeUndefined();
 });
 

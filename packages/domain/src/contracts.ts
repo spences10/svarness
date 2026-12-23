@@ -192,8 +192,6 @@ export type ChatMessage = {
 	thinking?: Thinking;
 	telemetry?: Telemetry;
 	compaction?: Compaction;
-	/** Sent with Send now, so the model is told to go on with the task. */
-	redirected?: boolean;
 };
 
 export type TextEdit = { old_text: string; new_text: string };
