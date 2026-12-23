@@ -35,7 +35,7 @@
 			backgroundColor={theme.background}
 			paddingX={1}
 			flexDirection="row"
-			onclick={() => scroll.bottom()}
+			onclick={() => scroll.glide('bottom')}
 		>
 			<Text selectable={false} fg={theme.text} content={label} />
 			<Text pre selectable={false} fg={theme.muted} content={keys} />

@@ -377,9 +377,7 @@ for (const [width, height] of [
 		}
 
 		ui.mockInput.pressKey('END', { ctrl: true });
-		await ui.renderOnce();
-		const report = ui.captureCharFrame();
-		expect(report).toContain('Failure 0:');
+		const report = await frame_with(ui, 'Failure 0:');
 		expect(report).not.toContain('[33m');
 
 		const failure = ui
