@@ -74,7 +74,9 @@ change files and run commands. Calls go through the same
 calls. Esc cancels the run. The
 [script runtime](../packages/local/src/codemode.ts) allows 256 MiB per
 worker, with no default script deadline. Two scripts run at a time,
-counting those of [agents](agents.md); others wait.
+counting those of [agents](agents.md). Others wait their turn, for up
+to 60 seconds. Images returned by the tools a script calls are shown
+to the model beside its result.
 
 Each completed call has a `codemode` row with its status and duration.
 Click the row or press Ctrl+O for the newest output. The row shows

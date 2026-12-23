@@ -136,22 +136,19 @@ descriptions being repeated. The line appears once the server is
 connected, so the system prompt changes then.
 
 The default is `codemode`, so a server costs one line in the system
-prompt, not the schema of every tool in each request. A script gets
-text only: set `direct` for tools whose images the model should see,
-such as screenshots, with
-`"toolExposure": { "*screenshot*": "direct" }`.
+prompt, not the schema of every tool in each request.
 
 ## Codemode
 
 The model's `codemode` tool can call every tool with `direct`,
 `codemode` or `deferred` exposure as
 `await tools.mcp__<server>__<tool>({...})`. The call resolves to the
-result text, with one `[image <type>: not passed to scripts]` line per
-image. A tool error rejects with that text. `ALL_TOOLS` lists every
-tool the script can call and `await describeTool(name)` returns a
-tool's description and TypeScript declaration. The server's request
-timeout also applies to calls made from
-[codemode](commands.md#codemode). Code:
+result text. The model sees any images beside the script's result, and
+the text has a line in place of each. A tool error rejects with that
+text. `ALL_TOOLS` lists every tool the script can call and
+`await describeTool(name)` returns a tool's description and TypeScript
+declaration. The server's request timeout also applies to calls made
+from [codemode](commands.md#codemode). Code:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Resources

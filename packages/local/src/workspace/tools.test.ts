@@ -23,7 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { beforeEach, expect, test } from 'vite-plus/test';
+import { beforeEach, expect, test, vi } from 'vite-plus/test';
 import { create_workspace_tools, run_check } from '../index.ts';
 
 let root: string,
@@ -466,6 +466,30 @@ test('waiting scripts still run two at a time', async () => {
 		),
 	);
 	expect(most).toBe(2);
+});
+
+test('a script gives up when no worker becomes free, and its place is not lost', async () => {
+	const holding = new AbortController();
+
+	const held = Promise.allSettled(
+		[1, 2].map(() => tools.codemode('while(true){}', holding.signal)),
+	);
+
+	await sleep(100);
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+	try {
+		const waiting = tools.codemode('return 1', signal);
+		const failed = rejects(waiting, { message: /within 60 seconds/ });
+		await vi.advanceTimersByTimeAsync(60_000);
+		await failed;
+	} finally {
+		vi.useRealTimers();
+	}
+
+	holding.abort();
+	await held;
+	expect(await tools.codemode('return 2', signal)).toBe('2');
 });
 
 test('writer removes a file only while it still holds the expected text', async () => {

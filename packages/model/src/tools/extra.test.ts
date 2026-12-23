@@ -293,3 +293,24 @@ test('a script-only call runs the supplied tool and gets its own call id', async
 	expect(calls).toHaveLength(1);
 	expect(calls[0]).not.toBe('c1');
 });
+
+test("the model sees the images a script's tools returned, beside its output", async () => {
+	const { tool_results } = await tool_reply('done', {
+		calls: [call('codemode', { code: 'return 1' })],
+		extra_tools: [
+			{
+				...scripted,
+				run: async () => ({
+					text: 'a page',
+					images: [{ data: 'abc', mime: 'image/png' }],
+				}),
+			},
+		],
+		tools: running_scripts(),
+	});
+
+	expect(tool_results[0].content).toEqual([
+		{ type: 'text', text: expect.stringContaining('a page') },
+		{ type: 'image', data: 'abc', mimeType: 'image/png' },
+	]);
+});
