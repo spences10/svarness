@@ -36,7 +36,11 @@ Packages register their own commands when loaded.
 Once the terminal is attached and initial setup finishes, the registry
 calls `ready` handlers. Later files get `ready` after their own setup.
 `/reload` disposes the registry and reopens the session with the saved
-switches.
+switches. When an extension's entry file, or a file it imports by
+path, has changed, the
+[module URL](../packages/app/src/extensions/module-url.ts) changes and
+all of those files load again. Imported packages and CommonJS files
+stay loaded until svarness restarts.
 
 ## Terminal integration
 

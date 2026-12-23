@@ -2,10 +2,8 @@ import { error_text } from '@svarness/core';
 import type { HookedCall, ToolHooks } from '@svarness/domain';
 import type { ExtensionsInfo } from '@svarness/model';
 import { expand_home } from '@svarness/rules';
-import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import * as v from 'valibot';
 import { ExtensionSettings } from '../settings/extension/settings.svelte.ts';
 import { extension_secrets } from './credentials.ts';
@@ -16,6 +14,7 @@ import {
 	user_folders,
 	type ExtensionFile,
 } from './files.ts';
+import { module_url } from './module-url.ts';
 import {
 	installed_entries,
 	package_records,
@@ -31,18 +30,6 @@ const edit_tools = ['edit_file', 'write_file'];
 const extension_module = v.object({
 	default: v.function('It has no default export that is a function.'),
 });
-
-const first_loaded = new Map<string, number>();
-
-function module_url(file: string) {
-	const changed = statSync(file).mtimeMs;
-	const first = first_loaded.get(file) ?? changed;
-	const { href } = pathToFileURL(file);
-
-	first_loaded.set(file, first);
-
-	return changed === first ? href : `${href}#${changed}`;
-}
 
 async function try_load(
 	into: UserExtensions,
