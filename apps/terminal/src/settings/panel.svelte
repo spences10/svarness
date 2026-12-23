@@ -51,7 +51,13 @@
 	} = $props();
 
 	const focus = untrack(() => initial_section(settings, initial));
-	let section = $state<SettingsSection>();
+
+	let inside = $state.raw<{
+		section: NonNullable<SettingsSection>;
+		outer: number;
+	}>();
+
+	const section: SettingsSection = $derived(inside?.section);
 
 	let group = $derived(
 		section ? settings.extensions.groups.get(section) : undefined,
@@ -77,9 +83,12 @@
 	const dimensions = use_dimensions();
 	let selected = $state(start());
 
-	let outer = 0;
-	let role = $state<{ path: string; contents?: string }>();
-	let editing = $state(false);
+	let mode = $state.raw<
+		| { name: 'browse' | 'edit' }
+		| { name: 'role'; path: string; contents?: string }
+	>({ name: 'browse' });
+
+	const editing = $derived(mode.name === 'edit');
 	let error = $state('');
 	let pending_toggle: symbol | undefined;
 	let notice = $state('');
@@ -171,16 +180,15 @@
 	let visible = $derived(shown.slice(first, first + count));
 
 	function enter(group: NonNullable<SettingsSection>) {
-		outer = filter ? 0 : selected;
+		inside = { section: group, outer: filter ? 0 : selected };
 		filter = '';
-		section = group;
 		selected = 0;
 	}
 
 	function leave() {
 		pending_toggle = undefined;
-		section = undefined;
-		selected = outer;
+		selected = inside?.outer ?? 0;
+		inside = undefined;
 		error = '';
 	}
 
@@ -212,7 +220,7 @@
 				? apply(() => row.save(value))
 				: save(row.key, value);
 
-		if (saved) editing = false;
+		if (saved) mode = { name: 'browse' };
 	}
 
 	function stay(key: string) {
@@ -302,7 +310,13 @@
 		save(field.key, next.value);
 	}
 
+	function cancel_edit() {
+		mode = { name: 'browse' };
+		error = '';
+	}
+
 	function activate(index: number) {
+		if (editing) cancel_edit();
 		selected = index;
 
 		if (!field) return;
@@ -318,24 +332,23 @@
 					notice = settings.session_model.save_default();
 				else {
 					const path = role_path();
-					role = { path, contents: read_role(path) };
+					mode = { name: 'role', path, contents: read_role(path) };
 				}
 			} catch (e) {
 				error = error_text(e);
 			}
 		} else if (field.kind === 'group') enter(field.key);
-		else if (field.kind === 'text') editing = true;
+		else if (field.kind === 'text') mode = { name: 'edit' };
 		else if (field.kind === 'pick') onpick?.(field.key);
 		else cycle(1);
 	}
 
 	onKeyPress((key) => {
-		if (role) return;
+		if (mode.name === 'role') return;
 
 		if (editing) {
 			if (key.name !== 'escape') return;
-			editing = false;
-			error = '';
+			cancel_edit();
 		} else if (key.name === 'escape') {
 			if (filter) filter = '';
 			else if (section) leave();
@@ -357,8 +370,13 @@
 	});
 </script>
 
-{#if role}
-	<RoleEditor {...role} {theme} onclose={() => (role = undefined)} />
+{#if mode.name === 'role'}
+	<RoleEditor
+		path={mode.path}
+		contents={mode.contents}
+		{theme}
+		onclose={() => (mode = { name: 'browse' })}
+	/>
 {:else}
 	<PickerFrame
 		title={group ? `Settings › ${group.label}` : 'Settings'}
