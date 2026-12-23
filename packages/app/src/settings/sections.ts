@@ -1,5 +1,6 @@
 import { approval_fields } from './approval-fields.ts';
 import { display_fields } from './display-fields.ts';
+import { image_display_fields } from './image-fields.ts';
 
 export const data_section = {
 	id: 'data',
@@ -68,6 +69,12 @@ export const settings_sections = [
 		],
 	},
 	data_section,
+	{
+		id: 'image_display',
+		title: 'Image display',
+		hint: 'Where to show, when to fetch',
+		keys: image_display_fields.map((field) => field.key),
+	},
 	{
 		id: 'appearance',
 		title: 'Appearance',
