@@ -1,9 +1,16 @@
 <script lang="ts">
+	import { string_width } from '@svarness/app/string-width';
 	import type { Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
+	import { composer_gap, use_dimensions } from '../dimensions.ts';
 	import type { ScrollWatch } from '../scroll-watch.svelte.ts';
 
-	const { Box } = get_primitives();
+	const label = '↓ Jump to bottom';
+	const keys = ' · Ctrl+End';
+	const width = string_width(label + keys) + 4;
+
+	const { Box, Text } = get_primitives();
+	const dimensions = use_dimensions();
 
 	let {
 		theme,
@@ -15,17 +22,23 @@
 </script>
 
 {#if scroll.behind}
-	<Box flexDirection="row" justifyContent="center" flexShrink={0}>
-		<text
-			fg={theme.background}
-			bg={theme.accent}
-			flexShrink={0}
-			onMouseDown={(e) => {
-				e.preventDefault();
-				scroll.bottom();
-			}}
-			content=" Jump to bottom (Ctrl+End) ↓ "
-			selectable={false}
-		></text>
-	</Box>
+	<box
+		position="absolute"
+		bottom={-composer_gap(dimensions.height)}
+		left="50%"
+		marginLeft={-Math.floor(width / 2)}
+		{width}
+	>
+		<Box
+			border={dimensions.height >= 24 ? true : ['left', 'right']}
+			borderColor={theme.accent}
+			backgroundColor={theme.background}
+			paddingX={1}
+			flexDirection="row"
+			onclick={() => scroll.bottom()}
+		>
+			<Text selectable={false} fg={theme.text} content={label} />
+			<Text pre selectable={false} fg={theme.muted} content={keys} />
+		</Box>
+	</box>
 {/if}

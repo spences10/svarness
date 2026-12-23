@@ -2055,15 +2055,25 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 
 	keys.pressKey('\x1b[5~');
 
-	const up = await ui.waitForFrame((s) =>
-		s.includes('Jump to bottom (Ctrl+End)'),
-	);
+	const up = await frame_with(ui, 'Jump to bottom · Ctrl+End');
 
+	const at_end = (s: string) =>
+		s.includes('End marker.') && !s.includes('Jump to bottom');
+
+	expect(up).toMatch(/Row \d+ +│ ↓ Jump to bottom · Ctrl\+End │/);
 	expect(up).not.toContain('End marker.');
 	keys.pressKey('\x1b[1;5F');
-	await ui.waitForFrame(
-		(s) => s.includes('End marker.') && !s.includes('Jump to bottom'),
+	await ui.waitForFrame(at_end);
+
+	keys.pressKey('\x1b[5~');
+	await click_on(
+		ui,
+		await frame_with(ui, 'Jump to bottom'),
+		'Jump to bottom',
 	);
+	await ui.waitForFrame(at_end);
+	await keys.typeText('still typing');
+	await frame_with(ui, 'still typing');
 
 	keys.pressKey('\x1b[1;5H');
 	await ui.waitForFrame(

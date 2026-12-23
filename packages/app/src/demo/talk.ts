@@ -45,7 +45,7 @@ export const components: Step = async ({ say, head, next, num }) => {
 			'',
 			'::usage(scope=session)',
 			'',
-			'Try: click the details line to open it, and press PgUp to scroll back to the chart. A "Jump to bottom" pill appears; click it or press Ctrl+End to follow the conversation again.',
+			'Try: click the details line to open it, and press PgUp to scroll back to the chart. A "Jump to bottom" button appears; click it or press Ctrl+End to follow the conversation again.',
 			'',
 			next(),
 		].join('\n'),
