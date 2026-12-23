@@ -14,7 +14,7 @@
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
 	import { use_dimensions } from '../dimensions.ts';
-	import { smooth_wheel, vertical_tick } from './smooth-wheel.ts';
+	import { smooth_scroll, vertical_tick } from './smooth-scroll.ts';
 
 	let {
 		theme,
@@ -131,7 +131,7 @@
 				scrollbarOptions={scroll_options(theme)}
 				{@attach (el) => {
 					scroll = el.renderable;
-					smooth_wheel(scroll, reduced_motion);
+					smooth_scroll(scroll, reduced_motion);
 				}}
 			>
 				<box flexShrink={0}>

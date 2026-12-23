@@ -479,12 +479,12 @@
 						error={shown.error}
 					/>
 				</scrollbox>
+				<JumpPill {theme} {scroll} />
 				{#if navigator}
 					<Navigator {navigator} {theme} />
 				{/if}
 			</Box>
 		</Pins>
-		<JumpPill {theme} {scroll} />
 		<box
 			flexShrink={0}
 			marginTop={composer_gap(dimensions.height)}

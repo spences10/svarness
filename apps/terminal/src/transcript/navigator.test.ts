@@ -72,6 +72,36 @@ test.each([48, 120])(
 	},
 );
 
+test('quick turn jumps glide and count from the picked turn', async () => {
+	const { ui, settings } = await mount(72, 8);
+
+	const line = (frame: string) => {
+		const [, turn, row] = /Answer (\d) line (\d+)/.exec(frame) ?? [];
+
+		return Number(turn) * 100 + Number(row);
+	};
+
+	const up = () => ui.mockInput.pressKey('\x1b[1;3A');
+	up();
+	up();
+	up();
+	const seen = new Set<number>();
+
+	const picked = await ui.waitForFrame((s) => {
+		seen.add(line(s));
+
+		return s.includes('Question 5');
+	});
+
+	expect(line(picked)).toBe(500);
+	expect(seen.size).toBeGreaterThan(3);
+
+	settings.set('reduce_motion', 'on');
+	up();
+	await ui.renderOnce();
+	expect(line(ui.captureCharFrame())).toBe(400);
+});
+
 test('long transcripts let the wheel pick a prompt inside a marker', async () => {
 	const { ui, chat, lines, x, y } = await mount(72, 20);
 	chat.messages[3].commands = [
@@ -128,8 +158,14 @@ test('reading a previous answer while output streams marks new output without fo
 
 	expect(unread).toContain('Answer 2 line 0');
 	ui.mockInput.pressKey('j', { meta: true });
-	const back = await ui.waitForFrame((s) => s.includes(spot));
-	expect(back.match(/Answer \d line \d+/)![0]).toBe(spot);
+	await ui.waitForFrame(
+		(s) => /Answer \d line \d+/.exec(s)?.[0] === spot,
+	);
+	await ui.renderOnce();
+	await ui.renderOnce();
+	expect(/Answer \d line \d+/.exec(ui.captureCharFrame())?.[0]).toBe(
+		spot,
+	);
 	ui.mockInput.pressKey('\x1b[1;5F');
 	await ui.waitForFrame(
 		(s) => s.includes('More output') && !s.includes('↓'),

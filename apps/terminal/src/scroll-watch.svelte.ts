@@ -11,7 +11,7 @@ import {
 	type ScrollBoxRenderable,
 } from 'opentui-svelte/core';
 import { tick, untrack } from 'svelte';
-import { smooth_wheel } from './primitives/smooth-wheel.ts';
+import { glide, smooth_scroll } from './primitives/smooth-scroll.ts';
 import type { PromptNavigator } from './transcript/navigator.svelte.ts';
 
 export class ScrollWatch {
@@ -27,7 +27,7 @@ export class ScrollWatch {
 	) {
 		if (this.#box !== box) {
 			this.#box = box;
-			smooth_wheel(box, () => this.#primitives.reduced_motion());
+			smooth_scroll(box, () => this.#primitives.reduced_motion());
 		}
 
 		const bar = box.verticalScrollBar;
@@ -79,17 +79,17 @@ export class ScrollWatch {
 		this.#box?.scrollTo(Infinity);
 	}
 
-	top() {
-		this.#box?.scrollAcceleration.reset();
-		this.#box?.scrollTo(0);
+	glide(edge: 'top' | 'bottom') {
+		if (this.#box)
+			glide(this.#box, () => (edge === 'top' ? 0 : Infinity));
 	}
 
 	key(key: { ctrl: boolean; name: string }) {
 		if (key.name === 'pageup' || key.name === 'pagedown') {
 			this.#box?.scrollAcceleration.reset();
 			this.#box?.scrollBy(key.name === 'pageup' ? -1 : 1, 'viewport');
-		} else if (key.ctrl && key.name === 'end') this.bottom();
-		else if (key.ctrl && key.name === 'home') this.top();
+		} else if (key.ctrl && key.name === 'end') this.glide('bottom');
+		else if (key.ctrl && key.name === 'home') this.glide('top');
 		else return false;
 
 		return true;

@@ -9,7 +9,7 @@
 	import { MouseButton } from 'opentui-svelte/core';
 	import type { PromptNavigator } from '../transcript/navigator.svelte.ts';
 	import Box from './box.svelte';
-	import { vertical_tick } from './smooth-wheel.ts';
+	import { vertical_tick } from './smooth-scroll.ts';
 
 	let {
 		navigator: nav,

@@ -1958,6 +1958,56 @@ test('rewinding restores the attached images so the draft can be sent again', as
 	expect(seen[1]).toEqual(seen[0]);
 });
 
+test('jumps ease over the last screen, land on the end and give way to the next jump', async () => {
+	const chat = new Conversation({ model: answer });
+	const settings = new Settings();
+
+	const welcome = Array.from(
+		{ length: 400 },
+		(_, i) => `- Line ${i}`,
+	).join('\n');
+
+	const ui = await mount(chat, { settings, welcome });
+
+	const first = (frame: string) =>
+		Number(/Line (\d+)/.exec(frame)?.[1]);
+
+	const press = (key: string) => ui.mockInput.pressKey(key);
+	const end = first(await frame_with(ui, 'Line 399'));
+
+	press('\x1b[1;5H');
+	await ui.waitForFrame((s) => first(s) === 0);
+
+	const seen: number[] = [];
+	press('\x1b[1;5F');
+
+	for (let i = 0; i < 40 && seen.at(-1) !== end; i++) {
+		await ui.renderOnce();
+		seen.push(first(ui.captureCharFrame()));
+	}
+
+	const moving = seen.filter((line) => line > 0 && line < end);
+	expect(seen.at(-1)).toBe(end);
+	expect(new Set(moving).size).toBeGreaterThan(2);
+	expect(Math.min(...moving)).toBeGreaterThan(end - 40);
+	expect(moving).toEqual(moving.toSorted((a, b) => a - b));
+
+	press('\x1b[1;5H');
+	await ui.renderOnce();
+	press('\x1b[1;5F');
+	await ui.waitForFrame((s) => first(s) === end);
+	await ui.renderOnce();
+	expect(first(ui.captureCharFrame())).toBe(end);
+
+	settings.set('reduce_motion', 'on');
+	press('\x1b[1;5F');
+	await ui.renderOnce();
+	expect(first(ui.captureCharFrame())).toBe(end);
+	press('\x1b[1;5H');
+	await ui.renderOnce();
+	expect(ui.captureCharFrame()).toContain('█▛▀▀'); // splash logo
+});
+
 test('a path that is not an image stays as typed text', async () => {
 	const { ui, keys, write, seen } = await image_draft();
 	const file = write('fake.png', 'plain text');
@@ -2055,15 +2105,25 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 
 	keys.pressKey('\x1b[5~');
 
-	const up = await ui.waitForFrame((s) =>
-		s.includes('Jump to bottom (Ctrl+End)'),
-	);
+	const up = await frame_with(ui, 'Jump to bottom · Ctrl+End');
 
+	const at_end = (s: string) =>
+		s.includes('End marker.') && !s.includes('Jump to bottom');
+
+	expect(up).toMatch(/Row \d+ +│ ↓ Jump to bottom · Ctrl\+End │/);
 	expect(up).not.toContain('End marker.');
 	keys.pressKey('\x1b[1;5F');
-	await ui.waitForFrame(
-		(s) => s.includes('End marker.') && !s.includes('Jump to bottom'),
+	await ui.waitForFrame(at_end);
+
+	keys.pressKey('\x1b[5~');
+	await click_on(
+		ui,
+		await frame_with(ui, 'Jump to bottom'),
+		'Jump to bottom',
 	);
+	await ui.waitForFrame(at_end);
+	await keys.typeText('still typing');
+	await frame_with(ui, 'still typing');
 
 	keys.pressKey('\x1b[1;5H');
 	await ui.waitForFrame(

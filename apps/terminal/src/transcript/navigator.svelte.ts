@@ -4,6 +4,7 @@ import type {
 	Renderable,
 	ScrollBoxRenderable,
 } from 'opentui-svelte/core';
+import { glide } from '../primitives/smooth-scroll.ts';
 import { navigator_turns } from './navigator-turns.ts';
 
 const following = (box: ScrollBoxRenderable) =>
@@ -29,6 +30,7 @@ export class PromptNavigator {
 	#box?: ScrollBoxRenderable;
 	#origin?: { node?: Renderable; offset: number };
 	#release?: () => void;
+	#gliding = false;
 
 	constructor(chat: Conversation) {
 		this.chat = chat;
@@ -77,6 +79,9 @@ export class PromptNavigator {
 
 		this.#seen ??= this.#progress();
 
+		// The turns passed on the way are not the one that was picked.
+		if (this.#gliding) return;
+
 		let lo = 0;
 		let hi = last;
 
@@ -110,11 +115,16 @@ export class PromptNavigator {
 		if (!box || !prompt) return;
 
 		this.#origin ??= this.#bookmark(box);
-		this.detach();
-		box.scrollAcceleration.reset();
-		box.scrollChildIntoView(prompt, { align: 'start' });
+		this.#glide(
+			box,
+			() => box.scrollTop + prompt.screenY - box.viewport.screenY,
+			() => {
+				box.scrollChildIntoView(prompt, { align: 'start' });
 
-		if (!following(box)) this.#release = box.anchor(prompt);
+				if (!following(box)) this.#release = box.anchor(prompt);
+				this.current = index;
+			},
+		);
 		this.current = index;
 	}
 
@@ -124,17 +134,36 @@ export class PromptNavigator {
 
 		if (!box || !origin) return;
 		this.#origin = undefined;
-		this.detach();
-		box.scrollAcceleration.reset();
-
 		const { node, offset } = origin;
 
-		if (!node) box.scrollTo(offset);
-		else if (!node.isDestroyed)
-			box.scrollTo(
-				box.scrollTop + node.screenY - box.viewport.screenY + offset,
-			);
-		this.update(box);
+		if (node?.isDestroyed) return this.detach();
+		this.#glide(
+			box,
+			() =>
+				node
+					? box.scrollTop +
+						node.screenY -
+						box.viewport.screenY +
+						offset
+					: offset,
+			() => this.update(box),
+		);
+	}
+
+	#glide(
+		box: ScrollBoxRenderable,
+		position: () => number,
+		landed: () => void,
+	) {
+		this.detach();
+		box.scrollAcceleration.reset();
+		this.#gliding = true;
+		glide(box, position, (done) => {
+			this.#gliding = false;
+
+			if (done) landed();
+			else this.update(box);
+		});
 	}
 
 	key(key: {
