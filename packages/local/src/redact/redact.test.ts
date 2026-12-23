@@ -169,6 +169,40 @@ describe('known values', () => {
 		});
 	});
 
+	test.each(['', 'a:', 'API='])(
+		'masks a value inside base64 text after "%s"',
+		(before) => {
+			const key = '>>>???' + value;
+			const bytes = Buffer.from(before + key + '\n and more');
+
+			for (const encoding of ['base64', 'base64url'] as const) {
+				const { text, count } = masked(bytes.toString(encoding), [
+					key,
+				]);
+
+				const [left, right] = text.split('[REDACTED:Known Secret]');
+
+				expect(count).toBe(1);
+				// At most the characters shared with the text around it stay.
+				expect(left.length).toBeLessThanOrEqual(
+					Math.ceil((before.length * 8) / 6),
+				);
+				expect(right.length).toBeLessThanOrEqual(
+					Math.ceil(('\n and more'.length * 8) / 6) + 3,
+				);
+			}
+		},
+	);
+
+	test('masks hex in either case', () => {
+		const hex = Buffer.from(value).toString('hex');
+
+		for (const form of [hex, hex.toUpperCase()])
+			expect(masked(`${form}0a`, [value]).text).toBe(
+				'[REDACTED:Known Secret]0a',
+			);
+	});
+
 	test('large patterns keep longest matches, overlaps and marker boundaries', () => {
 		const large = 'z'.repeat(100_000);
 		const marker = '[REDACTED:Known Secret]';
