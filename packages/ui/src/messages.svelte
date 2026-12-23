@@ -10,7 +10,11 @@
 	import type { Snippet } from 'svelte';
 	import CommandHistory from './commands/history.svelte';
 	import CompactionCard from './compaction-card.svelte';
-	import { bordered_frame, get_primitives } from './primitives.ts';
+	import {
+		bordered_frame,
+		get_primitives,
+		prompt_id,
+	} from './primitives.ts';
 	import Reply from './reply/content.svelte';
 	import TeamMessage from './team-message.svelte';
 	import UserText from './user-text.svelte';
@@ -60,7 +64,7 @@
 	<UserText {text} {theme} {open} {max_lines} width={width - 3} />
 {/snippet}
 
-{#each messages as message (message)}
+{#each messages as message, i (message)}
 	{const streaming = $derived(message === active)}
 	{#if message.compaction}
 		<CompactionCard
@@ -71,7 +75,11 @@
 		/>
 	{/if}
 	{#if message.role === 'user' && !composer_command(message)}
-		<Box marginTop={1} {...bordered_frame(theme.user, theme)}>
+		<Box
+			id={prompt_id(i)}
+			marginTop={1}
+			{...bordered_frame(theme.user, theme)}
+		>
 			{#each user_message_parts(message) as { text, team, commands }, index (index)}
 				{#if team}
 					<TeamMessage

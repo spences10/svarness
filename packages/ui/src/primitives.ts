@@ -18,7 +18,10 @@ export { ticker } from './ticker.ts';
 
 export type Side = ViewEdge;
 
+export const prompt_id = (index: number) => `prompt-${index}`;
+
 export type BoxProps = {
+	id?: string;
 	flexDirection?: 'row' | 'column';
 	gap?: number;
 	padding?: number;

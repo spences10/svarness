@@ -49,13 +49,15 @@
 	import { provide_editor_host } from './extensions/view/editors.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
-	import PanelLayer from './primitives/panel-layer.svelte';
 	import DockedView from './primitives/docked-view.svelte';
+	import Navigator from './primitives/navigator.svelte';
+	import PanelLayer from './primitives/panel-layer.svelte';
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import { review_action } from './transcript/diff-review.ts';
 	import JumpPill from './transcript/jump-pill.svelte';
 	import { use_links } from './transcript/links.ts';
+	import { PromptNavigator } from './transcript/navigator.svelte.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
 	import Transcript from './transcript/transcript.svelte';
 	import Pins from './widgets/pins.svelte';
@@ -120,6 +122,15 @@
 	let idle = $derived(chat.phase === 'idle');
 	let ready = $derived(!feedback.busy && idle);
 	let shown = $derived(nav.conversation ?? chat);
+
+	// Resuming another session can replace the transcript on the same Conversation.
+	const first = $derived(shown.display_messages[0]);
+
+	const navigator = $derived(
+		settings.scroll === 'navigator' && first
+			? new PromptNavigator(shown)
+			: undefined,
+	);
 
 	const reply_actions = (message: ChatMessage) => {
 		const { user } = extensions;
@@ -330,7 +341,9 @@
 			remove_chip: () => composer.remove_chip(),
 			recall: (d) => composer.recall(d),
 			scrolled: (k) =>
-				scroll.key(k) || output_key(k, shown.display_messages),
+				navigator?.key(k) ||
+				scroll.key(k) ||
+				output_key(k, shown.display_messages),
 			ready,
 			idle,
 			draft: composer.draft,
@@ -418,34 +431,50 @@
 			onopen={() => show('trace')}
 			onclose={unpin}
 		>
-			<scrollbox
-				onMouse={links}
+			<box
 				flexGrow={1}
 				flexBasis={0}
 				minHeight={1}
-				scrollX={false}
-				stickyScroll
-				stickyStart="bottom"
-				{@attach (el) => scroll.attach(el.renderable, theme)}
+				flexDirection="row"
 			>
-				<Transcript
-					chat={shown}
-					{theme}
-					{welcome}
-					{folds_open}
-					{settings}
-					{reply_actions}
-				/>
-				<NoticeBox
-					notice={feedback.notice}
-					{startup_notice}
-					{theme}
-					notices={nav.viewed
-						? undefined
-						: services?.extension_notices?.()}
-					error={shown.error}
-				/>
-			</scrollbox>
+				<scrollbox
+					onMouse={links}
+					flexGrow={1}
+					flexBasis={0}
+					minHeight={1}
+					scrollX={false}
+					stickyScroll
+					stickyStart="bottom"
+					{@attach (el) =>
+						scroll.attach(
+							el.renderable,
+							theme,
+							settings.scroll,
+							navigator,
+						)}
+				>
+					<Transcript
+						chat={shown}
+						{theme}
+						{welcome}
+						{folds_open}
+						{settings}
+						{reply_actions}
+					/>
+					<NoticeBox
+						notice={feedback.notice}
+						{startup_notice}
+						{theme}
+						notices={nav.viewed
+							? undefined
+							: services?.extension_notices?.()}
+						error={shown.error}
+					/>
+				</scrollbox>
+				{#if navigator}
+					<Navigator {navigator} {theme} />
+				{/if}
+			</box>
 		</Pins>
 		<JumpPill {theme} {scroll} />
 		<box

@@ -18,6 +18,7 @@
 		"git_status": "accent",
 		"git_diff": "off",
 		"activity_display": "compact",
+		"scroll": "on",
 		"badge_style": "solid",
 		"diff_lines": "12",
 		"widget_width": "60",

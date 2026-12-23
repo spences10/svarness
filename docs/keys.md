@@ -50,9 +50,23 @@ Handler: `onKeyPress` in
 | F2                           | Settings; PgUp / PgDn jump between sections, Enter folds one                     |
 | F6                           | Theme selector: ↓/↑ or j/k preview one row, Shift+↓/↑ jumps five                 |
 | PgUp / PgDn                  | Scroll                                                                           |
+| Alt+↑ / Alt+↓ in Navigator   | Jump to the previous or next prompt                                              |
+| Alt+J in Navigator           | Return to where you were before the first jump                                   |
 | Ctrl+End                     | Jump to the end of the log and follow new output                                 |
 | Ctrl+Home                    | Jump to the top of the log                                                       |
 | Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits  |
+
+Choose [F2 → Appearance → Scroll → Navigator](settings.md#appearance)
+for a
+[prompt navigator](../apps/terminal/src/primitives/navigator.svelte)
+on the right of a scrollable transcript. Hover to preview a prompt,
+its turn number, recorded duration and changed files. Click to jump.
+Up to nine marks cover the conversation. When a mark represents
+several prompts, use the wheel over it to choose one.
+
+The heavy dash marks your position. Edits use the theme’s success
+colour, failed commands use warning and errors use danger. The last
+mark shows `●` while a reply runs and `↓` for new output below you.
 
 [Transcript links](../apps/terminal/src/transcript/links.ts) open on
 release, not on drag. URLs such as `https:` and `mailto:` open in the
