@@ -95,7 +95,6 @@ export default defineConfig({
 					'packages/markdown/src/document.svelte.ts',
 					'packages/markdown/src/document.test.ts',
 					'packages/markdown/src/policy.ts',
-					'packages/model/src/tools/docs.ts',
 					'packages/model/src/protocol.ts',
 					'packages/model/src/tools/view.ts',
 					'packages/model/src/tools/widget.ts',
