@@ -31,7 +31,8 @@ turns the others off without clearing their settings. Use
   release; in others, recording stops 180 ms after the key stops
   repeating.
 - `/talk` starts recording without holding; Space or Enter stops it.
-  Esc or losing composer focus cancels either way.
+  Esc or losing composer focus cancels either way, including while
+  dictation is still transcribing.
 - In dictation, words go in at the caret, spaced from the text around
   them. Text that may still change is replaced in place; confirmed
   text stays. Edits you make to the text being dictated are kept.

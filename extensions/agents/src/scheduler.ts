@@ -4,20 +4,29 @@ export type TurnActivity = (
 	state: 'started' | 'finished' | 'failed' | 'stopped',
 ) => void;
 
+// An agent with no slot is idle, or its turn is waiting for mail.
+type Slot =
+	| { name: 'ready'; start: () => void }
+	| { name: 'resuming'; start: () => void; done: Promise<void> }
+	| { name: 'running' };
+
 // New turns and returning waiters share the root team's FIFO queue.
 export class Scheduler {
 	readonly #limit: () => number;
-	readonly #running = new Set<Agent>();
-	readonly #ready = new Map<Agent, () => void>();
-	readonly #resuming = new Map<Agent, Promise<void>>();
+	// Insertion order is the queue order.
+	readonly #slots = new Map<Agent, Slot>();
 
 	constructor(limit: () => number) {
 		this.#limit = limit;
 	}
 
+	#running(agent: Agent) {
+		return this.#slots.get(agent)?.name === 'running';
+	}
+
 	// A conversation can become idle one microtask before its result is posted.
 	finishing(agent: Agent) {
-		return this.#running.has(agent);
+		return this.#running(agent);
 	}
 
 	queue(
@@ -29,14 +38,13 @@ export class Scheduler {
 		if (
 			(agent.status !== 'queued' &&
 				!(prepare && agent.status === 'idle')) ||
-			this.#ready.has(agent) ||
-			this.#running.has(agent)
+			this.#slots.has(agent)
 		)
 			return;
-		this.#ready.set(agent, () => {
+		const start = () => {
 			if (agent.status === 'idle') prepare?.();
 			if (agent.status !== 'queued') return;
-			this.#running.add(agent);
+			this.#slots.set(agent, { name: 'running' });
 			const turn = agent.run();
 			activity?.('started');
 			void turn.finally(() => {
@@ -46,11 +54,12 @@ export class Scheduler {
 						? status
 						: 'finished',
 				);
-				this.#running.delete(agent);
+				if (this.#running(agent)) this.#slots.delete(agent);
 				ended();
 				this.#start();
 			});
-		});
+		};
+		this.#slots.set(agent, { name: 'ready', start });
 		this.#start();
 	}
 
@@ -60,40 +69,49 @@ export class Scheduler {
 		signal: AbortSignal,
 	) {
 		// The inbox has registered its waiter before a queued worker can run.
-		if (this.#running.delete(agent)) this.#start();
+		if (this.#running(agent)) {
+			this.#slots.delete(agent);
+			this.#start();
+		}
 		const result = await mail;
-		if (
-			agent.accepts_messages &&
-			!signal.aborted &&
-			!this.#running.has(agent)
-		)
-			await (this.#resuming.get(agent) ??
-				this.#resume(agent, signal));
+		if (!agent.accepts_messages || signal.aborted) return result;
+		const slot = this.#slots.get(agent);
+		if (slot?.name === 'resuming') await slot.done;
+		else if (slot?.name !== 'running')
+			await this.#resume(agent, signal);
 		return result;
 	}
 
 	#resume(agent: Agent, signal: AbortSignal) {
 		const { resolve, promise } = Promise.withResolvers<void>();
-		this.#resuming.set(agent, promise);
-		const finish = () => {
-			signal.removeEventListener('abort', finish);
-			this.#ready.delete(agent);
-			this.#resuming.delete(agent);
+		const start = () => {
+			signal.removeEventListener('abort', start);
 			if (!signal.aborted && agent.accepts_messages)
-				this.#running.add(agent);
+				this.#slots.set(agent, { name: 'running' });
+			else this.#slots.delete(agent);
 			resolve();
 		};
-		signal.addEventListener('abort', finish, { once: true });
-		this.#ready.set(agent, finish);
+		signal.addEventListener('abort', start, { once: true });
+		this.#slots.set(agent, { name: 'resuming', start, done: promise });
 		this.#start();
 		return promise;
 	}
 
+	// Starting an agent can start others, so count again each time.
+	#full() {
+		const running = [...this.#slots.values()].filter(
+			({ name }) => name === 'running',
+		);
+
+		return running.length >= this.#limit();
+	}
+
 	#start() {
-		for (const [agent, start] of this.#ready) {
-			if (this.#running.size >= this.#limit()) break;
-			this.#ready.delete(agent);
-			start();
+		for (const [agent, slot] of this.#slots) {
+			if (this.#full()) break;
+			if (slot.name === 'running') continue;
+			this.#slots.delete(agent);
+			slot.start();
 		}
 	}
 }

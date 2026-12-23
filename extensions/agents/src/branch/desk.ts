@@ -1,3 +1,4 @@
+import type { WorkspaceResult } from 'svarness';
 import type { Agent, BranchLanding, MergeQuestion } from '../agent.ts';
 import { error_text } from '../checked-tool.ts';
 import type { BranchOutcome, BranchPort } from '../checkout.ts';
@@ -58,17 +59,17 @@ export class BranchDesk {
 		)
 			return;
 
-		agent.branch_state = { phase: 'publishing' };
+		agent.hand_back = { phase: 'publishing', result };
 		this.#invalidate?.();
 		const published = await this.#run(port.publish(result));
 
 		if (published.ok)
-			return this.#landed(agent, 'published', published.text);
+			return this.#landed(agent, result, 'published', published.text);
 
 		if (!this.#ask || !this.#open())
-			return this.#landed(agent, 'kept');
+			return this.#landed(agent, result, 'kept');
 
-		agent.branch_state = { phase: 'asking' };
+		agent.hand_back = { phase: 'asking', result };
 		this.#invalidate?.();
 		let merge: boolean;
 
@@ -80,30 +81,31 @@ export class BranchDesk {
 				diffstat: result.diffstat,
 			});
 		} catch (error) {
-			return this.#landed(agent, 'kept', error_text(error));
+			return this.#landed(agent, result, 'kept', error_text(error));
 		}
 
-		if (!merge || !this.#open()) return this.#landed(agent, 'kept');
+		if (!merge || !this.#open()) return this.#landed(agent, result, 'kept');
 
-		agent.branch_state = { phase: 'merging' };
+		agent.hand_back = { phase: 'merging', result };
 		this.#invalidate?.();
 		const merged = await this.#run(port.merge(result));
 
-		if (merged.ok) this.#landed(agent, 'merged', merged.text);
-		else this.#landed(agent, 'kept', merged.reason);
+		if (merged.ok) this.#landed(agent, result, 'merged', merged.text);
+		else this.#landed(agent, result, 'kept', merged.reason);
 	}
 
-	#landed(agent: Agent, landing: BranchLanding, detail = '') {
-		const { result } = agent;
-
-		if (!result) return;
-		agent.branch_state = { phase: landing };
-		agent.landed = detail;
+	#landed(
+		agent: Agent,
+		result: WorkspaceResult,
+		phase: BranchLanding,
+		detail = '',
+	) {
+		agent.hand_back = { phase, result, detail };
 		this.#invalidate?.();
 
 		if (this.#open())
 			this.#tell(
-				branch_outcome_text(agent.name, result, landing, detail),
+				branch_outcome_text(agent.name, result, phase, detail),
 			);
 	}
 }

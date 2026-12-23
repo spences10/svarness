@@ -579,3 +579,30 @@ test('the tools table lists failing tools before busier healthy ones', () => {
 	expect(table.some((l) => l.startsWith('ok_7'))).toBe(true);
 	expect(table.some((l) => l.includes('+4 more'))).toBe(true);
 });
+
+test('? closes trace help that was opened from search', async () => {
+	const s = open_test_session({ async reply() {} });
+	const { services } = s.session;
+	const ui = await render_app(s.chat, { width: 120, services });
+
+	try {
+		await ui.renderOnce();
+		await ui.mockInput.typeText('/observability trace');
+		ui.mockInput.pressEnter();
+		await frame_with(ui, '? keys', 2000);
+		await ui.mockInput.typeText('/');
+
+		const lines = (
+			await frame_with(ui, 'Search names and errors', 2000)
+		).split('\n');
+
+		const row = lines.findIndex((line) => line.includes('? keys'));
+		await ui.mockMouse.click(lines[row].indexOf('? keys'), row);
+		await frame_with(ui, 'Trace controls', 2000);
+		await ui.mockInput.typeText('?');
+		await frame_with(ui, 'f failures', 2000);
+	} finally {
+		await ui.dispose();
+		s.close();
+	}
+});

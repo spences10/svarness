@@ -680,3 +680,27 @@ test('opening a section closes the previous one and F2 remembers the open sectio
 	keys.pressKey('F2');
 	await wait('⌄ Trust and permissions');
 });
+
+test('clicking another F2 row stops the text edit, so keys reach that row', async () => {
+	const settings = new Settings();
+	settings.set('reduce_motion', 'on');
+	const { ui, keys, wait } = await open_panel(settings, 84);
+	keys.pressKey(page_down);
+	await wait('› › Trust and permissions');
+	keys.pressEnter();
+	await wait('› ⌄ Trust and permissions');
+
+	const click = async (text: string) => {
+		const lines = (await wait(text)).split('\n');
+		const row = lines.findIndex((line) => line.includes(text));
+		await ui.mockMouse.click(lines[row].indexOf(text), row);
+	};
+
+	await click('Hidden env vars');
+	await wait('Enter save');
+	await click('Project trust');
+	await wait('‹ Always ›');
+	keys.pressArrow('left');
+	await wait('‹ Ask');
+	expect(ui.captureCharFrame()).not.toContain('Enter save');
+});

@@ -3,17 +3,27 @@ import { HoldSpace } from './hold-space.ts';
 import { LiveTranscript } from './live-transcript.ts';
 import type { Recording, Talk, TalkContext } from './talk.ts';
 
-type Active = {
+type Turn = {
 	ctx: TalkContext;
 	live?: LiveTranscript;
-	recording?: Recording;
-	meter?: ReturnType<ExtensionComposer['meter']>;
 };
+
+type State =
+	| { name: 'idle' }
+	// The recorder can fail before it returns a recording.
+	| { name: 'starting'; turn: Turn }
+	| {
+			name: 'recording';
+			turn: Turn;
+			recording: Recording;
+			meter: ReturnType<ExtensionComposer['meter']>;
+	  }
+	| { name: 'transcribing'; turn: Turn; recording: Recording };
 
 export class TalkInput {
 	readonly #talk: Talk;
 	readonly #error_text;
-	#active?: Active;
+	#state: State = { name: 'idle' };
 	readonly #abort = () => this.cancel();
 	readonly #hold = new HoldSpace<TalkContext>({
 		start: (typed, ctx) => this.#start(ctx, typed),
@@ -30,7 +40,10 @@ export class TalkInput {
 			key.name === 'space' &&
 			(key.kind === 'release' || (!key.ctrl && !key.meta))
 		) {
-			if (!this.#hold.recording && !this.#talk.status().ready)
+			if (
+				this.#state.name !== 'recording' &&
+				!this.#talk.status().ready
+			)
 				return false;
 
 			return this.#hold.space(
@@ -41,22 +54,26 @@ export class TalkInput {
 
 		if (key.kind === 'release') return false;
 
-		if (!this.#hold.recording) {
+		if (key.name === 'escape' && this.#state.name !== 'idle') {
+			this.cancel();
+
+			return true;
+		}
+
+		if (this.#state.name !== 'recording') {
 			this.#hold.other();
 
 			return false;
 		}
 
-		if (key.name === 'escape') this.cancel();
-		else if (key.name === 'return' || key.name === 'kpenter')
-			this.toggle(ctx);
-		else return false;
+		if (key.name !== 'return' && key.name !== 'kpenter') return false;
+		this.toggle(ctx);
 
 		return true;
 	}
 
 	toggle(ctx: TalkContext) {
-		if (this.#active) {
+		if (this.#state.name !== 'idle') {
 			this.#hold.reset();
 			void this.#finish();
 		} else if (this.#start(ctx, 0)) this.#hold.started();
@@ -64,37 +81,47 @@ export class TalkInput {
 
 	cancel() {
 		this.#hold.reset();
-		const active = this.#active;
+		const state = this.#state;
+		this.#end();
 
-		if (!active) return;
-		this.#end(active);
-		active.recording?.cancel();
+		if (state.name === 'recording' || state.name === 'transcribing')
+			state.recording.cancel();
+	}
+
+	#owns(turn: Turn) {
+		return this.#state.name !== 'idle' && this.#state.turn === turn;
 	}
 
 	#start(ctx: TalkContext, typed: number): boolean {
 		const draft = ctx.composer;
 
-		if (!draft || ctx.signal.aborted || this.#active) return false;
+		if (!draft || ctx.signal.aborted || this.#state.name !== 'idle')
+			return false;
 
 		if (typed) this.#untype(draft, typed);
 
 		const native = this.#talk.status().mode === 'native';
-		const active: Active = {
+		const turn: Turn = {
 			ctx,
 			live: native ? undefined : new LiveTranscript(draft),
 		};
-		this.#active = active;
+		this.#state = { name: 'starting', turn };
+		let recording: Recording;
 
 		try {
-			active.recording = this.#talk.record(
+			recording = this.#talk.record(
 				{
 					transcript: (t) => {
-						if (this.#active === active)
-							active.live?.update(t.text, t.final);
+						if (this.#owns(turn)) turn.live?.update(t.text, t.final);
 					},
-					level: (level) => active.meter?.update(level),
+					level: (level) => {
+						const state = this.#state;
+
+						if (state.name === 'recording' && state.turn === turn)
+							state.meter?.update(level);
+					},
 					error: (message) => {
-						if (this.#active !== active) return;
+						if (!this.#owns(turn)) return;
 						ctx.ui.notify('Talk: ' + message);
 						this.cancel();
 					},
@@ -108,8 +135,8 @@ export class TalkInput {
 			return false;
 		}
 
-		if (this.#active !== active) {
-			active.recording.cancel();
+		if (!this.#owns(turn)) {
+			recording.cancel();
 
 			return false;
 		}
@@ -120,7 +147,12 @@ export class TalkInput {
 				? 'Recording: stop to send │ Esc cancels'
 				: 'Listening │ Esc cancels',
 		);
-		active.meter = draft.meter();
+		this.#state = {
+			name: 'recording',
+			turn,
+			recording,
+			meter: draft.meter(),
+		};
 
 		return true;
 	}
@@ -137,33 +169,40 @@ export class TalkInput {
 	}
 
 	async #finish() {
-		const active = this.#active;
+		const state = this.#state;
 
-		if (!active?.recording) return;
-		if (active.live) {
-			active.meter?.stop();
-			active.meter = undefined;
-			active.ctx.set_status('Transcribing…');
+		if (state.name !== 'recording') return;
+		const { turn, recording } = state;
+
+		if (turn.live) {
+			state.meter?.stop();
+			this.#state = { name: 'transcribing', turn, recording };
+			turn.ctx.set_status('Transcribing… │ Esc cancels');
 		} else {
 			// A voice note starts a model turn. Release the composer first.
-			this.#end(active);
+			this.#end();
 		}
 
 		try {
-			await active.recording.stop();
+			await recording.stop();
 		} catch (error) {
-			if (!active.ctx.signal.aborted)
-				active.ctx.ui.notify('Talk: ' + this.#error_text(error));
+			if (!turn.ctx.signal.aborted)
+				turn.ctx.ui.notify('Talk: ' + this.#error_text(error));
 		} finally {
-			if (this.#active === active) this.#end(active);
+			if (this.#owns(turn)) this.#end();
 		}
 	}
 
-	#end(active: Active) {
-		this.#active = undefined;
-		active.ctx.signal.removeEventListener('abort', this.#abort);
-		active.meter?.stop();
-		active.live?.clear();
-		active.ctx.set_status('');
+	#end() {
+		const state = this.#state;
+
+		if (state.name === 'idle') return;
+		const { ctx, live } = state.turn;
+		this.#state = { name: 'idle' };
+		ctx.signal.removeEventListener('abort', this.#abort);
+
+		if (state.name === 'recording') state.meter?.stop();
+		live?.clear();
+		ctx.set_status('');
 	}
 }

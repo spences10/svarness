@@ -1,6 +1,6 @@
-import type { ExtensionJsonObject } from 'svarness';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import type { ExtensionJsonObject } from 'svarness';
 import * as v from 'valibot';
 import {
 	frame_schema,
@@ -62,6 +62,11 @@ type Pending = {
 	timer: NodeJS.Timeout;
 };
 
+type State =
+	| { name: 'idle' }
+	| { name: 'starting'; proc: ChildProcess }
+	| { name: 'ready'; proc: ChildProcess; pull: boolean };
+
 type OpenDocument = { version: number; text: string };
 
 const encode = (message: Message) => {
@@ -78,12 +83,10 @@ const encode = (message: Message) => {
 
 export class LspClient implements LspClientLike {
 	readonly #options: ClientOptions;
-	#proc: ChildProcess | null = null;
+	#state: State = { name: 'idle' };
 	#next_id = 1;
 	#pending = new Map<number, Pending>();
 	#buffer = Buffer.alloc(0);
-	#ready = false;
-	#pull = false;
 	#version = 0;
 	#documents = new Map<string, OpenDocument>();
 	#diagnostics = new Map<string, Diagnostic[]>();
@@ -91,6 +94,10 @@ export class LspClient implements LspClientLike {
 
 	constructor(options: ClientOptions) {
 		this.#options = options;
+	}
+
+	get #proc() {
+		return this.#state.name === 'idle' ? undefined : this.#state.proc;
 	}
 
 	async start() {
@@ -101,7 +108,7 @@ export class LspClient implements LspClientLike {
 			env,
 		});
 
-		this.#proc = proc;
+		this.#state = { name: 'starting', proc };
 
 		const failed = new Promise<never>((_, reject) => {
 			proc.once('error', (error: NodeJS.ErrnoException) =>
@@ -110,7 +117,7 @@ export class LspClient implements LspClientLike {
 				),
 			);
 			proc.once('close', () => {
-				if (!this.#ready)
+				if (this.#state.name !== 'ready')
 					reject(
 						new StartError(`${command} closed before it was ready`),
 					);
@@ -145,9 +152,12 @@ export class LspClient implements LspClientLike {
 				failed,
 			]);
 
-			this.#pull = capabilities.diagnosticProvider !== undefined;
 			this.#send({ method: 'initialized', params: {} });
-			this.#ready = true;
+			this.#state = {
+				name: 'ready',
+				proc,
+				pull: capabilities.diagnosticProvider !== undefined,
+			};
 			if (this.#options.on_close)
 				this.#events.once('closed', this.#options.on_close);
 		} catch (error) {
@@ -266,7 +276,7 @@ export class LspClient implements LspClientLike {
 
 		if (known) return known;
 
-		if (this.#pull) {
+		if (this.#state.name === 'ready' && this.#state.pull) {
 			const response = await this.#request(
 				'textDocument/diagnostic',
 				{ textDocument: { uri } },
@@ -320,7 +330,7 @@ export class LspClient implements LspClientLike {
 	}
 
 	async stop() {
-		if (this.#ready)
+		if (this.#state.name === 'ready')
 			try {
 				await this.#request('shutdown', null, v.unknown(), 1000);
 				this.#send({ method: 'exit' });
@@ -331,6 +341,9 @@ export class LspClient implements LspClientLike {
 	}
 
 	#closed() {
+		if (this.#state.name === 'idle') return;
+		this.#state = { name: 'idle' };
+
 		for (const pending of this.#pending.values()) {
 			clearTimeout(pending.timer);
 			pending.reject(new Error('The language server closed.'));
@@ -341,8 +354,6 @@ export class LspClient implements LspClientLike {
 		this.#events.emit('closed');
 		this.#documents.clear();
 		this.#diagnostics.clear();
-		this.#ready = false;
-		this.#proc = null;
 	}
 
 	#request<T>(
@@ -393,9 +404,11 @@ export class LspClient implements LspClientLike {
 	}
 
 	#send(message: Message) {
-		if (!this.#proc?.stdin?.writable)
+		const stdin = this.#proc?.stdin;
+
+		if (!stdin?.writable)
 			throw new Error('The language server is not running.');
-		this.#proc.stdin.write(encode(message));
+		stdin.write(encode(message));
 	}
 
 	#drain() {

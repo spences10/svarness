@@ -192,3 +192,39 @@ test('a rejected voice note reports the host error and leaves the composer free'
 		),
 	);
 });
+
+test('Escape while transcribing cancels the upload and leaves Talk ready to record', async () => {
+	const { talk, input, ctx, key, notify } = fixture();
+	await talk.setup({ provider: 'openai-compatible', key: 'k1' });
+	const upload = vi
+		.spyOn(globalThis, 'fetch')
+		.mockImplementation(
+			(_url, init) =>
+				new Promise((_, reject) => {
+					init?.signal?.addEventListener('abort', () =>
+						reject(init.signal?.reason),
+					);
+				}),
+		);
+	onTestFinished(() => {
+		upload.mockRestore();
+	});
+	input.toggle(ctx);
+	key('press', 'return');
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		'Transcribing… │ Esc cancels',
+	);
+	expect(key('press', 'escape')).toBe(true);
+	expect(upload.mock.calls[0][1]?.signal?.aborted).toBe(true);
+	expect(ctx.set_status).toHaveBeenLastCalledWith('');
+	input.toggle(ctx);
+	// The cancelled upload settles after the next recording starts.
+	await new Promise((resolve) => setTimeout(resolve));
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		'Listening │ Esc cancels',
+	);
+	expect(ctx.composer.text()).toBe('unfinished');
+	expect(notify).not.toHaveBeenCalled();
+	expect(key('press', 'escape')).toBe(true);
+	expect(key('press', 'escape')).toBe(false);
+});

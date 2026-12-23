@@ -1,19 +1,20 @@
 import type { Agent } from '../agent.ts';
 
-const awaiting = new Set(['publishing', 'asking', 'merging']);
-
 function recovery_text(agent: Agent) {
 	if (agent.branch === undefined) return '';
-	const { result, workspace_error: failure, branch_state } = agent;
+	const { hand_back } = agent;
 
-	if (failure !== undefined)
-		return /did not come back/.test(failure)
-			? failure
-			: `Its changes did not come back. ${failure}`;
+	if (hand_back.phase === 'lost')
+		return /did not come back/.test(hand_back.error)
+			? hand_back.error
+			: `Its changes did not come back. ${hand_back.error}`;
 
-	if (!result) return 'Its changes are still being brought back.';
+	if (hand_back.phase === 'working')
+		return 'Its changes are still being brought back.';
 
-	if (branch_state && !awaiting.has(branch_state.phase)) return '';
+	// The branch outcome was already reported.
+	if ('detail' in hand_back) return '';
+	const { result, phase } = hand_back;
 	const { branch, commits, diffstat, note } = result;
 	const lines: string[] = [];
 
@@ -22,7 +23,7 @@ function recovery_text(agent: Agent) {
 	else
 		lines.push(
 			`Its changes are on branch ${branch} (${commits} commit${commits === 1 ? '' : 's'}):\n${diffstat}`,
-			agent.prompt_branch && branch_state
+			agent.prompt_branch && phase !== 'returned'
 				? 'A pull request is opened for it, or the user is asked whether to merge it.'
 				: `The branch is kept; nothing is merged. \`git diff HEAD...${branch}\` shows it.`,
 		);
