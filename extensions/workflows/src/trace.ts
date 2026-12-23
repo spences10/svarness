@@ -27,7 +27,7 @@ function call_facts(span: TraceSpan) {
 		.filter(Boolean)
 		.join('  ');
 	const call = [call_label(span), stats].filter(Boolean).join(' │ ');
-	return `${call} · span #${span.id}`;
+	return `${call} • span #${span.id}`;
 }
 
 function follow_up(completed: TraceSpan[], failure: TraceSpan) {

@@ -314,13 +314,13 @@ test('view layout adapts to wide and narrow terminals and uses Ctrl+Enter submis
 		const narrow_context = { ...view_context, width: 80 };
 		tree = view.render(narrow_context);
 		expect(tree.type).toBe('column');
-		expect(
-			walk(tree).some(
-				(node) =>
-					node.type === 'text' &&
-					node.content.includes('Enter: newline'),
-			),
-		).toBe(true);
+		const texts = walk(tree).filter((node) => node.type === 'text');
+		const key = texts.findIndex((node) => node.content === 'Enter');
+		expect(texts[key]).toMatchObject({ bold: true });
+		expect(texts[key + 1]).toMatchObject({
+			content: 'newline',
+			tone: 'muted',
+		});
 	} finally {
 		temp.remove();
 	}

@@ -23,7 +23,7 @@ const post_target = (post: RoomPost) =>
 
 export function room_message(room: RoomRecord, post: RoomPost) {
 	return {
-		sender: '@' + post.author + ' · #' + room.name,
+		sender: '@' + post.author + ' • #' + room.name,
 		body: post.text,
 	};
 }
@@ -53,7 +53,7 @@ export function member_detail(
 	const detail =
 		kind === 'agent'
 			? status
-			: `${compact_id(id)} · ${basename(workspace)}`;
+			: `${compact_id(id)} • ${basename(workspace)}`;
 
 	if (!alias) return detail ?? '';
 
@@ -63,7 +63,7 @@ export function member_detail(
 		kind === 'session' && detail,
 	]
 		.filter(Boolean)
-		.join(' · ');
+		.join(' • ');
 }
 
 export const member_label = (member: RoomMember) =>
@@ -103,7 +103,7 @@ export function invite_prompt(
 				names.get(item.name)!.length > 1 && compact_id(item.id),
 			]
 				.filter(Boolean)
-				.join(' · '),
+				.join(' • '),
 			search: [item.name, item.workspace, item.kind, item.id].join(
 				' ',
 			),
@@ -129,7 +129,7 @@ export function room_roster(
 	const activity = room_activity(room, session, online);
 	return {
 		title: 'Room',
-		summary: room.name + (room.listening ? ' · listening on' : ''),
+		summary: room.name + (room.listening ? ' • listening on' : ''),
 		sections: [
 			{
 				title: 'Members',
@@ -187,7 +187,7 @@ export function room_option(room: RoomRecord, active?: RoomRecord) {
 			compact_id(room.id),
 		]
 			.filter(Boolean)
-			.join(' · '),
+			.join(' • '),
 	};
 }
 
@@ -197,7 +197,7 @@ export function room_menu(rooms: RoomRecord[], active?: RoomRecord) {
 		title: active
 			? 'Rooms › ' +
 				active.name +
-				(active.listening ? ' · listening on' : '')
+				(active.listening ? ' • listening on' : '')
 			: 'Rooms',
 		options: [
 			...rooms.map((room) => room_option(room, active)),
@@ -258,7 +258,7 @@ export function task_summary(
 			`${label}: ${report.metadata?.report}` +
 				(view === 'overview'
 					? ' │ ' + preview(report)
-					: ' · ' + compact_id(report.id)),
+					: ' • ' + compact_id(report.id)),
 		);
 	} else lines.push('No shared report for this assignment');
 	if (delivery)
@@ -283,14 +283,14 @@ export function channel_label(
 	const time = new Date(post.time).toTimeString().slice(0, 5);
 	// Refresh the current assignment in place, leaving older versions as posted.
 	if (activity?.task.latest.id === post.id)
-		return assignment_label(activity) + ' · ' + time;
+		return assignment_label(activity) + ' • ' + time;
 	if (open && post.metadata?.owner)
-		return 'Open │ ' + question_label(room, post) + ' · ' + time;
+		return 'Open │ ' + question_label(room, post) + ' • ' + time;
 	const delivery = results.length ? 'Addressed' : 'Passive';
 	if (!post.metadata && post.reply_to && !results.length && !open)
-		return `${preview(post)} │ @${post.author} • Reply • ${delivery} · ${time}`;
+		return `${preview(post)} │ @${post.author} • Reply • ${delivery} • ${time}`;
 	if (post.metadata?.report)
-		return `@${post.author} │ ${post.metadata.report} • ${delivery}: ${preview(post)} · ${time}`;
+		return `@${post.author} │ ${post.metadata.report} • ${delivery}: ${preview(post)} • ${time}`;
 	const target =
 		!post.metadata &&
 		results.length &&

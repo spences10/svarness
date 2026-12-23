@@ -183,7 +183,7 @@ test('project tools and settings follow trust, commands, saved toggles and unloa
 					expect.objectContaining({
 						label: 'local',
 						value: 'connected, 2 tools',
-						detail: 'project · direct',
+						detail: 'project • direct',
 						tone: 'success',
 					}),
 				]),

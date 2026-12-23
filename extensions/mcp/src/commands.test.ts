@@ -61,7 +61,7 @@ test('/mcp lists the servers and the actions', async () => {
 					expect.objectContaining({
 						label: 'local',
 						value: 'disabled',
-						detail: 'user · direct',
+						detail: 'user • direct',
 					}),
 				]),
 			},

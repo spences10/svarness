@@ -399,7 +399,7 @@ test('a local room post delivers the author and body separately from model instr
 	expect(enqueue).toHaveBeenCalledExactlyOnceWith(
 		expect.stringContaining('Shared room message.'),
 		expect.any(Function),
-		{ sender: '@lead · #release', body: 'Testing again' },
+		{ sender: '@lead • #release', body: 'Testing again' },
 	);
 	const [prompt, receipt] = enqueue.mock.calls[0];
 	expect(prompt).toContain(

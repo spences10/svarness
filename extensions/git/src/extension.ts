@@ -547,7 +547,7 @@ function git_view(api: HarnessApi): ExtensionView {
 		title: 'Git',
 		frame: false,
 		get tab_title() {
-			return state.selected ? `Git · ${state.selected}` : 'Git';
+			return state.selected ? `Git • ${state.selected}` : 'Git';
 		},
 		mount(context) {
 			state.view = context;

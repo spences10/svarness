@@ -78,7 +78,7 @@ function navigation(
 		const available = space - badge.length;
 		const stacked =
 			name.length + suffix.length > available &&
-			suffix.startsWith(' · ');
+			suffix.startsWith(' • ');
 		const value = stacked
 			? name
 			: fit(name, available - suffix.length) + suffix;
@@ -126,7 +126,7 @@ function navigation(
 				selected
 					? count + (count === 1 ? ' member' : ' members')
 					: undefined,
-				duplicate ? ' · ' + compact_id(item.id) : '',
+				duplicate ? ' • ' + compact_id(item.id) : '',
 			),
 		);
 	}
@@ -158,7 +158,7 @@ function navigation(
 			const role =
 				id === room.coordinator ? 'coordinator' : agent_status;
 			const suffix =
-				kind === 'human' ? ' (you)' : role ? ' · ' + role : '';
+				kind === 'human' ? ' (you)' : role ? ' • ' + role : '';
 			roster.push(
 				choice(
 					'member:' + id,
@@ -201,7 +201,7 @@ function navigation(
 				page.kind === 'direct' && page.peer.id === peer.id
 					? 'Private: ' + peer.kind
 					: undefined,
-				duplicate ? ' · ' + compact_id(peer.id) : '',
+				duplicate ? ' • ' + compact_id(peer.id) : '',
 			),
 		);
 	}
@@ -228,7 +228,7 @@ function destination(state: Workspace) {
 	if (missing) return 'Shared: choose a room member';
 	if (!alias)
 		return (
-			'Ask @' + state.coordinator_alias + ' · #' + state.room?.name
+			'Ask @' + state.coordinator_alias + ' • #' + state.room?.name
 		);
 	const target = state.room?.members.find((m) => m.alias === alias);
 	const short = target && state.names.get(target.id);
@@ -288,7 +288,7 @@ function header(
 			? 'Private: ' + peer_name(state, page.peer)
 			: !room
 				? 'Choose a room'
-				: '#' + room.name + (room.listening ? ' · listening' : '');
+				: '#' + room.name + (room.listening ? ' • listening' : '');
 	const result: ViewNode[] = [];
 	if (page.kind !== 'channel' || member) {
 		const page_title = member
@@ -343,7 +343,7 @@ function header(
 			participant.workspace,
 		]
 			.filter(Boolean)
-			.join(' · ');
+			.join(' • ');
 		result.push({
 			type: 'section',
 			id: 'identity',
@@ -370,7 +370,7 @@ function header(
 		]
 			.filter(Boolean)
 			.join('  ');
-		const summary = '▸ Shared plan' + (stats ? ' │ ' + stats : '');
+		const summary = '› Shared plan' + (stats ? ' │ ' + stats : '');
 		result.push(
 			button('shared-plan', summary, () =>
 				state.go({ kind: 'plan' }),
@@ -399,7 +399,7 @@ function shortcuts(width: number, writing: boolean): ViewNode {
 								['Tab', 'move'],
 								['Enter', 'select'],
 							]),
-					['Ctrl+G', 'rooms'],
+					['^G', 'rooms'],
 					['Esc', 'back'],
 				];
 	const line = hints.map((pair) => pair.join(' ')).join('   ');

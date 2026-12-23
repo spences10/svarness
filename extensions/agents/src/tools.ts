@@ -176,7 +176,7 @@ function full_text(
 		.join(' • ');
 
 	return with_commands(
-		`${labels.filter(Boolean).join(' · ')}${deliveries ? ` │ ${deliveries}` : ''}\n${mail.text}`,
+		`${labels.filter(Boolean).join(' • ')}${deliveries ? ` │ ${deliveries}` : ''}\n${mail.text}`,
 		mail,
 	);
 }

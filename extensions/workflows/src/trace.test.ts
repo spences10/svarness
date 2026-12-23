@@ -53,12 +53,12 @@ test('first completed failure and later completed calls are evidence, not proof 
 		],
 	});
 	expect(text).toContain(
-		'First recorded failure: tool run_command │ exit code 127  10ms · span #2',
+		'First recorded failure: tool run_command │ exit code 127  10ms • span #2',
 	);
 	expect(text).toContain(
 		'Later, no error recorded: tool run_command │ exit code 0',
 	);
-	expect(text).toContain('Failed: tool read · span #1');
+	expect(text).toContain('Failed: tool read • span #1');
 	expect(text).toContain('Failed: check │ exit code 7');
 	expect(text).toContain('Later calls do not prove recovery');
 });

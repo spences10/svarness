@@ -8,14 +8,38 @@ import {
 	database_candidates,
 	database_label,
 	display_value,
-	table_names,
-	table_fields,
-	table_query,
 	open_sqlite,
 	query_database,
+	table_fields,
+	table_names,
+	table_query,
 	type QueryResult,
 	type SqliteDatabase,
 } from './sqlite.ts';
+
+function shortcuts(width: number): ViewNode {
+	const pairs = [
+		['Tab', 'focus'],
+		['Enter', 'newline'],
+		['Ctrl+Enter', 'run'],
+		['^C', 'copy row'],
+	];
+	const line = pairs.map((pair) => pair.join(' ')).join('   ');
+	if (line.length > width)
+		return { type: 'text', tone: 'muted', content: line };
+	return {
+		type: 'row',
+		gap: 3,
+		children: pairs.map(([key, action]) => ({
+			type: 'row',
+			gap: 1,
+			children: [
+				{ type: 'text', content: key, bold: true },
+				{ type: 'text', content: action, tone: 'muted' },
+			],
+		})),
+	};
+}
 
 function button(
 	label: string,
@@ -128,7 +152,7 @@ export function create_sqlite_view(
 				),
 			);
 			if (path !== current || !db) continue;
-			children.push(heading(`Tables · ${tables.length}`));
+			children.push(heading(`Tables • ${tables.length}`));
 			for (const name of tables)
 				children.push(
 					button(
@@ -144,12 +168,12 @@ export function create_sqlite_view(
 
 	function schema(): ViewNode[] {
 		return [
-			heading(`${table} · ${fields.length} fields`),
+			heading(`${table} • ${fields.length} fields`),
 			...fields.map(({ name, type, constraints }): ViewNode => ({
 				type: 'text',
 				content: [name, type, constraints]
 					.filter(Boolean)
-					.join('  ·  '),
+					.join(' • '),
 			})),
 		];
 	}
@@ -170,7 +194,7 @@ export function create_sqlite_view(
 		const { columns, rows } = result;
 		const children = [
 			heading(
-				`${rows.length} row${rows.length === 1 ? '' : 's'} · ${columns.length} column${columns.length === 1 ? '' : 's'}`,
+				`${rows.length} row${rows.length === 1 ? '' : 's'} • ${columns.length} column${columns.length === 1 ? '' : 's'}`,
 			),
 		];
 		if (columns.length)
@@ -263,12 +287,7 @@ export function create_sqlite_view(
 					grow: 1,
 					children: show_fields ? schema() : results(),
 				},
-				{
-					type: 'text',
-					tone: 'muted',
-					content:
-						'Tab focus · Enter: newline · Ctrl+Enter run · Ctrl+C copy row',
-				},
+				shortcuts(view.width),
 			);
 			return {
 				type: narrow ? 'column' : 'row',
