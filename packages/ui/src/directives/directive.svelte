@@ -46,8 +46,15 @@
 		directory,
 	}: DirectiveProps = $props();
 
-	const { Text, Link, View, link_href, text_room, text_width } =
-		get_primitives();
+	const {
+		Text,
+		Link,
+		Image,
+		View,
+		link_href,
+		text_room,
+		text_width,
+	} = get_primitives();
 
 	const room = text_room();
 	const parts = reply_parts();
@@ -107,7 +114,16 @@
 		{/if}
 	{:else if name === 'read'}
 		{const read = $derived(parts?.read?.(Number(args.index)))}
-		{#if read}
+		{#if read && 'images' in read}
+			{#each read.images as data, i (i)}
+				<Image
+					source={{ data }}
+					alt={`${read.tool} image ${i + 1}`}
+					area="transcript"
+					width={room()}
+				/>
+			{/each}
+		{:else if read}
 			{const href = $derived(
 				read.failed ? '' : link_href(read.path, 'path'),
 			)}

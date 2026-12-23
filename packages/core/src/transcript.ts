@@ -102,6 +102,29 @@ function transcript_notes(message: ChatMessage) {
 	return notes;
 }
 
+type ResultBlock = { type: 'text' } | { type: 'image'; data: string };
+
+// Only the position is stored in activity. Compaction can drop the round.
+export function read_activity(message: ChatMessage, index: number) {
+	const activity = message.reads?.[index];
+
+	if (!activity || !('result' in activity)) return activity;
+
+	// SAFETY: protocol.ts records the index of the matching tool result
+	// in the same round. History keeps its content blocks in order.
+	const result = message.tool_context?.messages[activity.result] as
+		| { content: ResultBlock[] }
+		| undefined;
+
+	if (!Array.isArray(result?.content)) return;
+
+	const images = result.content.flatMap((part) =>
+		part?.type === 'image' ? [part.data] : [],
+	);
+
+	return { tool: activity.tool, images };
+}
+
 export function display_reply(message: ChatMessage) {
 	if (composer_command(message)) return command_marker(0);
 

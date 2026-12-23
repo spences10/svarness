@@ -1,6 +1,7 @@
 ---
 title: Image attachments
-description: Attach images to a message by dragging or pasting a path.
+description:
+  Preview images in the terminal and attach them to messages.
 ---
 
 # Image attachments
@@ -19,8 +20,8 @@ spaces, `file://` URL.
 - On Enter the images go to the model with the message. A model that
   does not take images fails with "This model does not accept images".
 - An extension tool, such as an MCP server's, may send images back to
-  the model. They are not shown in the transcript, and a model that
-  takes no images gets a placeholder instead of failing.
+  the model. A model that takes no images gets a placeholder instead
+  of failing.
 - Settings (F2), checked at each request, change what is sent; the
   conversation keeps the originals. Block images (default Off) sends
   no images, attached or returned by a tool: each becomes
@@ -47,3 +48,23 @@ Source:
 [packages/app/src/composer/attachments.ts](../packages/app/src/composer/attachments.ts),
 `user_content` in
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts).
+
+## Image previews
+
+[Image display](settings.md#image-display) controls what you see, not
+what the model receives. Rendering a preview doesn't call the model.
+OpenTUI uses terminal graphics or coloured blocks.
+
+- Click an image file link or a successful Read row to open the side
+  panel. In the `@` picker, highlight a file and press Ctrl+G.
+- In Markdown, `![Diagram](chart.png)` resolves beside the file you're
+  previewing, or from the workspace in chat. Tab switches a Markdown
+  file between the rendered preview and its source.
+- For a remote image, click the load label to contact the displayed
+  host. A linked badge has a separate link to its destination.
+- Attachments keep their names when the image data isn't available.
+  Tool images use the stored tool result and disappear if compaction
+  removes it.
+
+[Renderer](../apps/terminal/src/primitives/image.svelte) ·
+[File previews](../packages/app/src/transcript/file-preview.ts)

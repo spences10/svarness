@@ -42,6 +42,7 @@ export type { ConversationOptions } from './conversation-options.ts';
 export {
 	anchored,
 	display_reply,
+	read_activity,
 	reply_content,
 	report_text,
 	snapshot_text,
