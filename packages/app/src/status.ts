@@ -19,6 +19,7 @@ const progress = {
 };
 
 const tool_progress = new Map([
+	['compact', progress.compacting],
 	['run_command', progress.shell],
 	['read', 'Reading files…'],
 	['list', 'Listing files…'],

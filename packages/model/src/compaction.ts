@@ -48,25 +48,45 @@ export function compaction_plan({
 	const from = Math.max(0, last_compaction(messages));
 	let total = text_tokens(messages[from]?.compaction?.summary ?? '');
 	let turn = { at: from, tokens_removed: total };
+	let request = 0;
 	const cuts = [];
 
 	for (let at = from; at < messages.length; at++) {
 		if (messages[at].role === 'user')
 			turn = { at, tokens_removed: total };
 
-		for (const part of replay_message(messages[at], any_model)) {
+		const parts = replay_message(messages[at], any_model);
+
+		for (const [index, part] of parts.entries()) {
+			const start = total;
 			total += content_tokens(part.content);
 
-			if (part.role !== 'toolResult') cuts.push({ end: total, turn });
+			if (part.role === 'user') request = total - start;
+
+			if (part.role === 'toolResult') continue;
+
+			// As in Pi, a long turn is cut before one of its tool rounds. Its
+			// request stays.
+			cuts.push({
+				end: total,
+				plan: index
+					? {
+							at: turn.at,
+							tokens_removed: start - request,
+							split: { reply: at, messages: index },
+						}
+					: turn,
+			});
 		}
 	}
 
 	const boundary = total - Math.max(1, keep);
 	const cut = cuts.find(({ end }) => end > boundary) ?? cuts.at(-1);
 
-	if (!cut || cut.turn.at <= from) return undefined;
+	if (!cut || (cut.plan.at <= from && !('split' in cut.plan)))
+		return undefined;
 
-	return { from, ...cut.turn, tokens_before: used ?? total };
+	return { from, ...cut.plan, tokens_before: used ?? total };
 }
 
 export async function summarize_turns(

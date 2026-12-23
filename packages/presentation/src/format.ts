@@ -70,8 +70,16 @@ export function compact(n: number) {
 export const meter_text = (m: ContextMeter) =>
 	`${compact(m.used)} / ${compact(m.window)} (${m.percent}%)`;
 
+function compacted_turns({ turns, split }: Compaction) {
+	const whole = `${turns} ${turns === 1 ? 'turn' : 'turns'}`;
+
+	if (!split) return whole;
+
+	return turns ? `${whole} and part of another` : 'part of a turn';
+}
+
 export const compaction_label = (c: Compaction) =>
-	`Compacted ${c.turns} ${c.turns === 1 ? 'turn' : 'turns'}: ${compact(c.tokens_before)} → ${compact(c.tokens_after)} tokens`;
+	`Compacted ${compacted_turns(c)}: ${compact(c.tokens_before)} → ${compact(c.tokens_after)} tokens`;
 
 export const money = (usd: number) =>
 	`$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;

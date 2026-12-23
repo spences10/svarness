@@ -9,7 +9,7 @@ export const compaction_fields = [
 	{
 		key: 'compaction',
 		label: 'Compact automatically',
-		hint: "After a turn, once fewer than this many tokens of the model's window are left, the model summarises the older turns and the latest turns stay as they are (see Keep when compacting). One extra request each time, billed for the turns it reads (see /usage). /compact does it now.",
+		hint: "Once fewer than this many tokens of the model's window are left, also in the middle of a turn, the model summarises the older conversation and the latest part stays as it is (see Keep when compacting). One extra request each time, billed for the turns it reads (see /usage). /compact does it now.",
 		kind: 'choice',
 		options: [
 			{ value: 'pi', label: '16k left (default)' },
@@ -21,7 +21,7 @@ export const compaction_fields = [
 	{
 		key: 'compaction_keep',
 		label: 'Keep when compacting',
-		hint: 'Recent tokens a compaction leaves as they are instead of summarising; the latest turn is always kept. More keeps more detail, and leaves less room for the summary to free.',
+		hint: 'Recent tokens a compaction leaves as they are instead of summarising. A longer turn keeps its request and its latest tool calls. More keeps more detail, and leaves less room for the summary to free.',
 		kind: 'choice',
 		options: [
 			{ value: 'pi', label: '20k kept (default)' },

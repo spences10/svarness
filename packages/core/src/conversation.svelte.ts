@@ -20,6 +20,7 @@ import {
 	once_per_request,
 	plan_compaction,
 	sent_messages,
+	turn_compactor,
 	write_compaction,
 } from './compaction.ts';
 import { ComposerShell } from './composer-shell.svelte.ts';
@@ -167,6 +168,7 @@ export class Conversation {
 
 					return [model_message(update)];
 				},
+				compact: this.#compact_turn(live, signal),
 				...reply_ports(this, this.#options, at, live, signal),
 			});
 			signal.throwIfAborted();
@@ -187,7 +189,12 @@ export class Conversation {
 
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
-			else if (reply === first && untouched(reply, user)) {
+			else if (this.messages.at(-2)?.compaction) {
+				// The message holds the summary of the turns before it, so it
+				// stays.
+				reply.text ||= '_The request failed._';
+				this.error = error_text(error);
+			} else if (reply === first && untouched(reply, user)) {
 				this.messages.splice(-2, 2);
 				this.#prune();
 				this.error = error_text(error);
@@ -217,6 +224,55 @@ export class Conversation {
 		return (
 			last_request(this.messages)?.breakdown ??
 			this.#model.breakdown?.(this.messages)
+		);
+	}
+
+	#compact_turn(live: () => boolean, signal: AbortSignal) {
+		const settings = this.#options.compaction;
+
+		return turn_compactor(
+			(added) =>
+				live() && settings?.().enabled
+					? plan_compaction(
+							$state.snapshot(this.messages),
+							this.#model,
+							{
+								settings: settings(),
+								force: added === undefined,
+								added,
+							},
+						)
+					: undefined,
+			async (plan) => {
+				this.activity = { name: 'compact', started_at: Date.now() };
+
+				try {
+					const compaction = await write_compaction({
+						messages: $state.snapshot(this.messages),
+						plan,
+						side: this.side,
+						pinned: this.pinned,
+						signal,
+					});
+
+					signal.throwIfAborted();
+					apply_compaction(this.messages, plan, compaction);
+				} finally {
+					if (live()) this.activity = undefined;
+				}
+
+				const messages = $state.snapshot(this.messages);
+
+				// Of the reply being written, send only its tool rounds.
+				if (!messages.at(-1)?.tool_context) messages.pop();
+				const sent = sent_messages(messages);
+				const last = sent.at(-1);
+
+				if (last?.role === 'assistant') last.text = '';
+
+				return sent;
+			},
+			signal,
 		);
 	}
 

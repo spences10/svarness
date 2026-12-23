@@ -1,11 +1,13 @@
-import type {
-	AssistantMessage,
-	AssistantMessageEvent,
-	Context,
-	ImageContent,
-	Message,
-	TextContent,
-	ToolCall,
+import {
+	isContextOverflow,
+	isRecoverableLength,
+	type AssistantMessage,
+	type AssistantMessageEvent,
+	type Context,
+	type ImageContent,
+	type Message,
+	type TextContent,
+	type ToolCall,
 } from '@earendil-works/pi-ai';
 import { user_turn_index } from '@svarness/core';
 import type {
@@ -28,9 +30,18 @@ import {
 	finished_request,
 	finished_tool,
 } from './request/events.ts';
+import { content_tokens } from './token-estimates.ts';
 import { tool_messages, type RoundMessage } from './tool-rounds.ts';
 import { offered_tools, run_call } from './tools/dispatch.ts';
 import { bundled_docs_dir } from './tools/docs.ts';
+
+export class ContextOverflowError extends Error {
+	constructor() {
+		super(
+			"The conversation no longer fits the model's context window. Use /compact, or choose a model with a larger window.",
+		);
+	}
+}
 
 export async function consume_stream(
 	events: AsyncIterable<AssistantMessageEvent>,
@@ -50,7 +61,11 @@ export async function consume_stream(
 
 		if (event.type === 'done') return event.message;
 
-		if (event.type === 'error') break;
+		if (event.type === 'error') {
+			if (isContextOverflow(event.error))
+				throw new ContextOverflowError();
+			break;
+		}
 	}
 
 	throw new Error('Incomplete provider stream.');
@@ -77,6 +92,7 @@ export type ContextFor = (
 
 export type ModelReply = AssistantMessage & {
 	context_window?: number;
+	max_output?: number;
 };
 
 export type RequestAudio = TurnAudio & { user: number };
@@ -250,7 +266,11 @@ export function bind_model(
 		} catch (error) {
 			signal.throwIfAborted();
 
-			if (error instanceof ConfigurationError) throw error;
+			if (
+				error instanceof ConfigurationError ||
+				error instanceof ContextOverflowError
+			)
+				throw error;
 			throw new Error(
 				'Model request failed. Check your connection, login or API key, model access and quota.',
 			);
@@ -263,7 +283,8 @@ export function bind_model(
 	return {
 		breakdown: view.breakdown,
 		async reply(input) {
-			const { messages, signal, on_event } = input;
+			const { signal, on_event } = input;
+			let { messages } = input;
 			const loaded = agent?.();
 
 			const capabilities =
@@ -287,6 +308,32 @@ export function bind_model(
 				input.audio && request_audio(messages, input.audio);
 
 			const { text, thinking } = reply_streams(on_event);
+			let recovering = false;
+
+			async function compact(added?: number) {
+				// The audio belongs to one user message, which a summary could
+				// replace.
+				const shorter = audio
+					? undefined
+					: await input.compact?.(added);
+
+				signal.throwIfAborted();
+
+				if (!shorter) return false;
+				messages = shorter;
+				base = undefined;
+				hops.length = 0;
+
+				return true;
+			}
+
+			// One summary per request that does not fit, then send it again.
+			async function recovered() {
+				if (recovering) return false;
+				recovering = true;
+
+				return compact();
+			}
 
 			for (;;) {
 				const started_at = Date.now();
@@ -310,10 +357,30 @@ export function bind_model(
 					);
 				} catch (error) {
 					on_event(failed_request(started_at, signal.aborted));
+
+					if (
+						error instanceof ContextOverflowError &&
+						(await recovered())
+					)
+						continue;
 					throw error;
 				}
 
 				on_event(finished_request(reply, started_at));
+
+				// A nearly full window also leaves too little room for the reply.
+				if (isRecoverableLength(reply, reply.max_output ?? 0)) {
+					if (await recovered()) {
+						text.next();
+						thinking.next();
+						continue;
+					}
+
+					if (isContextOverflow(reply, reply.context_window))
+						throw new ContextOverflowError();
+				}
+
+				recovering = false;
 
 				const calls = reply.content.filter(
 					(block) => block.type === 'toolCall',
@@ -366,6 +433,15 @@ export function bind_model(
 
 				hops.push(...round);
 				input.on_round?.(round);
+
+				// Before steering: the cut must not fall after results the
+				// model has not read.
+				await compact(
+					round.reduce(
+						(sum, { content }) => sum + content_tokens(content),
+						0,
+					),
+				);
 
 				for (const m of input.steer?.() ?? [])
 					hops.push(steering_message(m));

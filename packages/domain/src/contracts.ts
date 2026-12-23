@@ -269,6 +269,10 @@ export type ReplyInput = {
 	hooks?: ToolHooks;
 	trace_script?: (parent_call_id: string) => TraceSubcall;
 	steer?: () => readonly SteerMessage[];
+	/** Compacts mid-turn and returns the messages to send instead. `added` is the tokens since the last request; without it that request did not fit. */
+	compact?: (
+		added?: number,
+	) => Promise<readonly ChatMessage[] | undefined>;
 };
 
 export type ExtensionResult =

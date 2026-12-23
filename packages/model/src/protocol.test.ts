@@ -1418,7 +1418,7 @@ test('compaction measures tool results, summarises old rounds and keeps recent o
 				return { summary: 'Read the old file.', tokens: 5 };
 			},
 		},
-		compaction: () => ({ enabled: false, keep_recent_tokens: 500 }),
+		compaction: () => ({ enabled: false, keep_recent_tokens: 1010 }),
 	});
 
 	await chat.send('first');
