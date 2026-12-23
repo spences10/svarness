@@ -5,6 +5,7 @@
 		newest_run,
 		usage_line,
 		user_message_parts,
+		worked_text,
 		type CodeColors,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
@@ -140,7 +141,9 @@
 			pre
 			wrap
 			fg={theme.muted}
-			content={usage_line(message.telemetry)}
+			content={open
+				? usage_line(message.telemetry)
+				: worked_text(message.telemetry)}
 		/>
 	{/if}
 {:else}

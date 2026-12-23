@@ -1,7 +1,12 @@
 import type { Conversation } from '@svarness/core';
 import { hint_text } from '@svarness/presentation';
 import { expect, test } from 'vite-plus/test';
-import { clip_label, key_hints, status_text } from './status.ts';
+import {
+	clip_label,
+	held_heading,
+	key_hints,
+	status_text,
+} from './status.ts';
 
 test('clipping a title keeps joined emoji together and reserves the ellipsis cell', () => {
 	expect(clip_label('👨‍👩‍👧 family', 3)).toBe('👨‍👩‍👧…');
@@ -54,6 +59,40 @@ test('tool status times the current activity without repeating long tool names',
 	expect(status('mcp__chrome_devtools__take_screenshot')).toBe(
 		'Running tool… 1s',
 	);
+});
+
+test('thinking shows headings but not notes, and holds each one for 3 seconds', () => {
+	let at = 1_000;
+	let text = 'What is the pin shortcut? Let me check.';
+	const clock = () => at;
+	const heading = held_heading(clock);
+
+	const status = (started_at = 1_000) =>
+		status_text(
+			chat({
+				messages: [
+					{
+						role: 'assistant',
+						text: '',
+						thinking: { text, started_at },
+					},
+				],
+			}),
+			'',
+			clock,
+			heading,
+		);
+
+	expect(status()).toBe('Thinking… 0s');
+	text += '\n**Reading keys**\nMore notes';
+	expect(status()).toBe('Thinking… 0s · Reading keys');
+	at = 3_900;
+	text += '\n**Checking docs**\n**Running tests**';
+	expect(status()).toBe('Thinking… 2s · Reading keys');
+	at = 4_000;
+	expect(status()).toBe('Thinking… 3s · Running tests');
+	text = 'New notes';
+	expect(status(4_000)).toBe('Thinking… 0s');
 });
 
 test('the time is left off when idle or reverting', () => {

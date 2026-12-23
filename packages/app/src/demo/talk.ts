@@ -56,7 +56,7 @@ export const usage: Step = async ({ say, head, next }) => {
 	await head();
 	await say(
 		[
-			'Every reply ends with a usage line: tokens, cost and time for its requests. This tour reports scripted numbers, so they grow as you go.',
+			'Every reply ends with how long it took. Ctrl+T adds its model, requests, tokens and cost. This tour reports scripted numbers, so they grow as you go.',
 			'',
 			`The footer shows how full the context is: the last request's input against the model's window, here a scripted 128k. It turns to the warning colour from ${warn_percent}%. With a real model, F2 → Context and compaction sets the window per model. Each \`/context\` bar shows one part’s share of the last request.`,
 			'',

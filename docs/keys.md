@@ -8,53 +8,53 @@ description: Terminal keyboard shortcuts.
 Handler: `onKeyPress` in
 [apps/terminal/src/app.svelte](../apps/terminal/src/app.svelte).
 
-| Key                          | Action                                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| Enter / Shift+Enter          | Send / insert a newline (terminal support varies)                                |
-| Enter while replying         | Queue the message for after the reply (see queue)                                |
-| Ctrl+Enter while replying    | Redirect the current task with waiting messages and any text in the composer     |
-| `@` / `/`                    | Search workspace files / browse slash commands                                   |
-| `!` / `!!` then Enter        | [Run a command](shell.md#from-the-composer) and share the result / keep it local |
-| Tab / Enter in `@`           | Browse a folder / insert its path. Both keys insert a file path.                 |
-| Ctrl+G in `@`                | Show or hide a preview of the selected file                                      |
-| Tab in a picker              | Complete the highlighted entry without sending                                   |
-| Tab on an empty composer     | Take the suggested next prompt into the composer; never sends                    |
-| Ctrl+G in chat               | [Composer menu](#writing-a-message): preview, search, quote, save                |
-| Home / End in the composer   | Move to the start / end of the current line                                      |
-| Up / Down in the composer    | Recall your prompts (this session, then the workspace)                           |
-| Up (empty composer, queue)   | Take your newest queued item back to edit                                        |
-| Backspace after `[Image #n]` | Remove that image attachment                                                     |
-| Hold Space (Talk on)         | Dictate at the caret; release to stop, Esc cancels (see talk)                    |
-| Esc while busy               | Stop the newest running composer command, otherwise stop the turn                |
-| In `/observability tui`      | ↑/↓ select, Enter expand/inspect, `/` search, `s` sort, `t` type, `?` all keys   |
-| Ctrl+P in the trace          | Pin or unpin the live trace and return to the composer                           |
-| Ctrl+Z (empty composer)      | `/undo`                                                                          |
-| Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                        |
-| Click / Ctrl+click a link    | Preview a file or open a URL in the default application                          |
-| Click a successful Read row  | Preview the file; PgUp/PgDn scroll, Esc closes                                   |
-| Drag to select text          | Copy the selection to the clipboard                                              |
-| Right-click                  | Paste clipboard text into the focused input without sending                      |
-| Left-click outside a panel   | Esc: settings, pickers and the other panels float over the conversation          |
-| `/agents`                    | Open the agent picker                                                            |
-| Up / Down in the panel       | Move the selection without opening a conversation                                |
-| Enter in the panel           | Open the selected agent or return to its parent on the Back row                  |
-| h on an ended row            | Hide it from the panel; keep its saved session in history                        |
-| x in the panel               | Stop the selected agent                                                          |
-| Esc in the panel             | Return from an agent to its picker row, or close the picker                      |
-| Ctrl+T                       | Toggle activity, thinking, compaction summaries, team messages and long prompts  |
-| Ctrl+O                       | Open or close the newest shell or codemode output                                |
-| Tab / Shift+Tab in a diff    | Next or previous change in the [reply snapshot](diff-review.md)                  |
-| Alt+S with a side view open  | Switch focus between chat and the extension side view                            |
-| Ctrl+P                       | Pin the newest live widget still in its reply                                    |
-| Ctrl+X                       | Unpin the trace if pinned, otherwise the newest pinned widget                    |
-| F2                           | Settings; PgUp / PgDn jump between sections, Enter folds one                     |
-| F6                           | Theme selector: ↓/↑ or j/k preview one row, Shift+↓/↑ jumps five                 |
-| PgUp / PgDn                  | Scroll                                                                           |
-| Alt+↑ / Alt+↓ in Navigator   | Jump to the previous or next prompt                                              |
-| Alt+J in Navigator           | Return to where you were before the first jump                                   |
-| Ctrl+End                     | Jump to the end of the log and follow new output                                 |
-| Ctrl+Home                    | Jump to the top of the log                                                       |
-| Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits  |
+| Key                          | Action                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Enter / Shift+Enter          | Send / insert a newline (terminal support varies)                                            |
+| Enter while replying         | Queue the message for after the reply (see queue)                                            |
+| Ctrl+Enter while replying    | Redirect the current task with waiting messages and any text in the composer                 |
+| `@` / `/`                    | Search workspace files / browse slash commands                                               |
+| `!` / `!!` then Enter        | [Run a command](shell.md#from-the-composer) and share the result / keep it local             |
+| Tab / Enter in `@`           | Browse a folder / insert its path. Both keys insert a file path.                             |
+| Ctrl+G in `@`                | Show or hide a preview of the selected file                                                  |
+| Tab in a picker              | Complete the highlighted entry without sending                                               |
+| Tab on an empty composer     | Take the suggested next prompt into the composer; never sends                                |
+| Ctrl+G in chat               | [Composer menu](#writing-a-message): preview, search, quote, save                            |
+| Home / End in the composer   | Move to the start / end of the current line                                                  |
+| Up / Down in the composer    | Recall your prompts (this session, then the workspace)                                       |
+| Up (empty composer, queue)   | Take your newest queued item back to edit                                                    |
+| Backspace after `[Image #n]` | Remove that image attachment                                                                 |
+| Hold Space (Talk on)         | Dictate at the caret; release to stop, Esc cancels (see talk)                                |
+| Esc while busy               | Stop the newest running composer command, otherwise stop the turn                            |
+| In `/observability tui`      | ↑/↓ select, Enter expand/inspect, `/` search, `s` sort, `t` type, `?` all keys               |
+| Ctrl+P in the trace          | Pin or unpin the live trace and return to the composer                                       |
+| Ctrl+Z (empty composer)      | `/undo`                                                                                      |
+| Esc Esc (empty composer)     | `/rewind` (within 800 ms)                                                                    |
+| Click / Ctrl+click a link    | Preview a file or open a URL in the default application                                      |
+| Click a successful Read row  | Preview the file; PgUp/PgDn scroll, Esc closes                                               |
+| Drag to select text          | Copy the selection to the clipboard                                                          |
+| Right-click                  | Paste clipboard text into the focused input without sending                                  |
+| Left-click outside a panel   | Esc: settings, pickers and the other panels float over the conversation                      |
+| `/agents`                    | Open the agent picker                                                                        |
+| Up / Down in the panel       | Move the selection without opening a conversation                                            |
+| Enter in the panel           | Open the selected agent or return to its parent on the Back row                              |
+| h on an ended row            | Hide it from the panel; keep its saved session in history                                    |
+| x in the panel               | Stop the selected agent                                                                      |
+| Esc in the panel             | Return from an agent to its picker row, or close the picker                                  |
+| Ctrl+T                       | Toggle activity, thinking, reply usage, compaction summaries, team messages and long prompts |
+| Ctrl+O                       | Open or close the newest shell or codemode output                                            |
+| Tab / Shift+Tab in a diff    | Next or previous change in the [reply snapshot](diff-review.md)                              |
+| Alt+S with a side view open  | Switch focus between chat and the extension side view                                        |
+| Ctrl+P                       | Pin the newest live widget still in its reply                                                |
+| Ctrl+X                       | Unpin the trace if pinned, otherwise the newest pinned widget                                |
+| F2                           | Settings; PgUp / PgDn jump between sections, Enter folds one                                 |
+| F6                           | Theme selector: ↓/↑ or j/k preview one row, Shift+↓/↑ jumps five                             |
+| PgUp / PgDn                  | Scroll                                                                                       |
+| Alt+↑ / Alt+↓ in Navigator   | Jump to the previous or next prompt                                                          |
+| Alt+J in Navigator           | Return to where you were before the first jump                                               |
+| Ctrl+End                     | Jump to the end of the log and follow new output                                             |
+| Ctrl+Home                    | Jump to the top of the log                                                                   |
+| Ctrl+C                       | Clear the draft and say to press again; a second press within two seconds quits              |
 
 Choose [F2 → Appearance → Scroll → Navigator](settings.md#appearance)
 for a

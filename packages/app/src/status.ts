@@ -1,9 +1,10 @@
 import { thinking_block, type Conversation } from '@svarness/core';
+import type { Thinking } from '@svarness/domain';
 import {
 	clip_text,
 	format_elapsed,
 	shortcuts,
-	thinking_header,
+	thinking_heading,
 } from '@svarness/presentation';
 import { now } from './clock.svelte.ts';
 import { string_width } from './string-width.ts';
@@ -25,6 +26,35 @@ const tool_progress = new Map([
 	['write_file', 'Writing files…'],
 ]);
 
+const heading_hold_ms = 3000;
+
+/** Keeps a thinking heading on screen long enough to read. */
+export function held_heading(clock: () => number = now) {
+	let block = 0;
+	let shown = '';
+	let since = 0;
+
+	return ({
+		text,
+		started_at,
+	}: Pick<Thinking, 'text' | 'started_at'>) => {
+		if (started_at !== block) {
+			block = started_at;
+			shown = '';
+		}
+
+		const next = thinking_heading(text) ?? '';
+		const at = clock();
+
+		if (next !== shown && (!shown || at - since >= heading_hold_ms)) {
+			shown = next;
+			since = at;
+		}
+
+		return shown;
+	};
+}
+
 export function status_text(
 	chat: Pick<
 		Conversation,
@@ -32,6 +62,7 @@ export function status_text(
 	>,
 	busy: string,
 	clock: () => number = now,
+	heading = held_heading(clock),
 ) {
 	const { phase, run_started_at } = chat;
 
@@ -63,10 +94,12 @@ export function status_text(
 		const thought = reply && thinking_block(reply);
 
 		if (thought && thought.ms === undefined)
-			return thinking_header(
-				thought.text,
-				elapsed(thought.started_at),
-			);
+			return [
+				'Thinking…' + timer(thought.started_at),
+				heading(thought),
+			]
+				.filter(Boolean)
+				.join(' · ');
 
 		return 'Working…' + timer(run_started_at);
 	}

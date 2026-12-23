@@ -50,6 +50,7 @@ export {
 	stats_text,
 	tokens_text,
 	usage_line,
+	worked_text,
 	usage_totals_text,
 	usage_unavailable,
 	type ShownTotals,
@@ -61,7 +62,7 @@ export * from './theme/palettes.ts';
 
 export * from './queue.ts';
 
-export { thinking_header } from './thinking.ts';
+export { thinking_header, thinking_heading } from './thinking.ts';
 
 export {
 	team_message_changes,

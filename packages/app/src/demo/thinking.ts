@@ -10,9 +10,9 @@ export const thinking: Step = async ({ think, say, head, next }) => {
 	await head();
 	await say(
 		[
-			'While I was thinking, the composer showed a timer and the latest line of reasoning.',
+			'While I was thinking, the composer showed a timer and the latest heading from my reasoning.',
 			'',
-			'Try: press Ctrl+T to see my reasoning above this answer. Click its heading to fold one block, or press Ctrl+T again to hide the history.',
+			'Try: press Ctrl+T to see my reasoning above this answer, or to watch it while I think. Click its heading to fold one block, or press Ctrl+T again to hide the history.',
 			'',
 			'This demo is scripted. With a live model, you only see reasoning if the model sends it. F2 → Thinking sets how much it reasons.',
 			'',

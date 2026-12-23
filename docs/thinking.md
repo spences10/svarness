@@ -9,13 +9,15 @@ description:
 - Level: the Thinking setting (F2) is Off, Minimal, Low, Medium, High,
   Extra high or Max. Only levels the chosen model accepts are offered;
   it shows for reasoning models.
-- When the model sends reasoning, the composer shows `Thinking…`,
-  elapsed time and the latest line. When reasoning ends, the same spot
-  shows a short status such as `Reading files… 1s` or `Working… 4s`.
-- Press Ctrl+T to show completed reasoning between the tools and
-  answers it preceded. Click a heading to fold or reopen one block.
-  Press Ctrl+T again to hide the history. This also toggles
-  [other folded content](keys.md).
+- When the model sends reasoning, the composer shows `Thinking…` and
+  the elapsed time. If the reasoning has a line of only bold text, the
+  composer shows the latest one as a heading, for at least 3 seconds.
+  When reasoning ends, the same spot shows a short status such as
+  `Reading files… 1s` or `Working… 4s`.
+- Press Ctrl+T to show reasoning between the tools and answers it
+  preceded, including the block being written. Click a heading to fold
+  or reopen one block. Press Ctrl+T again to hide the history. This
+  also toggles [other folded content](keys.md).
 - Summaries: pi-ai asks OpenAI Responses and Codex models for an
   `auto` reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to
   `concise` or `detailed` to ask for another one, and

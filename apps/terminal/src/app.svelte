@@ -15,7 +15,11 @@
 	import { header_label } from '@svarness/app/models/choices';
 	import { QuitKey } from '@svarness/app/quit-key.svelte';
 	import { Settings } from '@svarness/app/settings/settings.svelte';
-	import { status_text, tab_key } from '@svarness/app/status';
+	import {
+		held_heading,
+		status_text,
+		tab_key,
+	} from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
 	import type { ChatMessage } from '@svarness/domain';
 	import {
@@ -204,10 +208,12 @@
 		},
 	});
 
+	const heading = held_heading();
+
 	let status = $derived(
 		mounted.title ||
 			nav.viewed?.child.status ||
-			status_text(chat, feedback.busy),
+			status_text(chat, feedback.busy, undefined, heading),
 	);
 
 	sync_tab_title(() => ({
