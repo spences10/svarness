@@ -66,7 +66,9 @@
 	}
 
 	on_key((key) => {
-		if (list.inspecting !== undefined || list.searching || key.alt)
+		const { name } = list.mode;
+
+		if (name === 'inspect' || name === 'search' || key.alt)
 			return false;
 
 		if (key.ctrl && key.name === 'p') {
@@ -77,21 +79,22 @@
 
 		if (key.ctrl) return false;
 
-		if (key.text === '?') list.help = !list.help;
-		else if (!list.help)
+		if (key.text === '?')
+			list.show(name === 'help' ? 'browse' : 'help');
+		else if (name === 'browse')
 			return list.key(key.text ?? key.name, capacity);
 
 		return true;
 	});
 </script>
 
-{#if list.inspecting !== undefined}
+{#if list.mode.name === 'inspect'}
 	<Detail
 		{theme}
 		{services}
-		id={list.inspecting}
+		id={list.mode.span}
 		span={list.current?.span}
-		onclose={() => (list.inspecting = undefined)}
+		onclose={() => list.show('browse')}
 	/>
 {:else}
 	<SidePanel
@@ -102,7 +105,7 @@
 		onback={list.back}
 	>
 		{#snippet children(width)}
-			{#if list.help}
+			{#if list.mode.name === 'help'}
 				<Text fg={theme.accent} bold content="Trace controls" />
 				<Text
 					fg={theme.text}
@@ -139,7 +142,7 @@
 						content={view.failures ? 'f all' : 'f failures'}
 					/>
 				</Box>
-				{#if list.searching}
+				{#if list.mode.name === 'search'}
 					<Input
 						focused
 						value={view.query}
@@ -149,19 +152,19 @@
 						placeholder_color={theme.muted}
 						cursor_color={theme.accent}
 						oninput={(value) => (view.query = value)}
-						onsubmit={() => (list.searching = false)}
+						onsubmit={() => list.show('browse')}
 					/>
 				{:else if view.query}
 					<Text
 						fg={theme.accent}
-						onclick={() => (list.searching = true)}
+						onclick={() => list.show('search')}
 						content={clip_label(`/ ${view.query}   Esc clear`, width)}
 					/>
 				{:else if !short}
 					<Box flexDirection="row" gap={2}>
 						<Text
 							fg={theme.muted}
-							onclick={() => (list.searching = true)}
+							onclick={() => list.show('search')}
 							content="/ search"
 						/>
 						<Text
@@ -236,7 +239,7 @@
 					/>
 					<Text
 						fg={theme.muted}
-						onclick={() => (list.help = true)}
+						onclick={() => list.show('help')}
 						content="? keys"
 					/>
 				</Box>

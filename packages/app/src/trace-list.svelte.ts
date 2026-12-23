@@ -23,6 +23,10 @@ type TraceLine = {
 	span?: TraceSpan;
 };
 
+type TraceMode =
+	| { name: 'browse' | 'search' | 'help' }
+	| { name: 'inspect'; span: number };
+
 export class TraceList {
 	readonly #services: () => AppServices | undefined;
 	constructor(services: () => AppServices | undefined) {
@@ -34,9 +38,7 @@ export class TraceList {
 	);
 	explorer = new TraceExplorer(() => this.trace?.prompts ?? []);
 	selected = $state<string | number>();
-	inspecting = $state<number>();
-	searching = $state(false);
-	help = $state(false);
+	mode = $state.raw<TraceMode>({ name: 'browse' });
 
 	rows = $derived.by(() => {
 		const rows: TraceLine[] = [];
@@ -94,8 +96,12 @@ export class TraceList {
 		return visible;
 	}
 
+	show(name: 'browse' | 'search' | 'help') {
+		this.mode = { name };
+	}
+
 	move = (delta: number) => {
-		if (this.searching || this.help) return;
+		if (this.mode.name !== 'browse') return;
 
 		const index = Math.max(
 			0,
@@ -109,14 +115,14 @@ export class TraceList {
 		if (!row) return;
 		this.selected = row.key;
 
-		if (row.span) this.inspecting = row.span.id;
+		if (row.span) this.mode = { name: 'inspect', span: row.span.id };
 		else this.explorer.set_open(row.run, !row.open);
 	}
 
 	back = () => {
-		if (this.help) this.help = false;
-		else if (this.searching || this.explorer.query) {
-			this.searching = false;
+		if (this.mode.name === 'help') this.show('browse');
+		else if (this.mode.name === 'search' || this.explorer.query) {
+			this.show('browse');
 			this.explorer.query = '';
 		} else return false;
 
@@ -160,7 +166,7 @@ export class TraceList {
 		else if (name === 'a') {
 			view.toggle_all(row?.span?.id);
 			this.selected = row?.run.turn_id;
-		} else if (name === '/') this.searching = true;
+		} else if (name === '/') this.show('search');
 		else return false;
 
 		return true;
