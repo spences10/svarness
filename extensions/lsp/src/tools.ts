@@ -30,19 +30,25 @@ const position_properties = {
 	file: file_property,
 	line: {
 		type: 'integer',
-		minimum: 0,
-		description: 'Zero-based line.',
+		minimum: 1,
+		description: 'Line, starting at 1.',
 	},
 	character: {
 		type: 'integer',
-		minimum: 0,
-		description: 'Zero-based column.',
+		minimum: 1,
+		description: 'Column, starting at 1.',
 	},
 } as const;
 
 const fail = (text: string): ExtensionToolResult => ({
 	text,
 	is_error: true,
+});
+
+/** The tools count from 1, as their results do; the protocol counts from 0. */
+const position = (at: { line: number; character: number }) => ({
+	line: at.line - 1,
+	character: at.character - 1,
 });
 
 async function with_file(
@@ -141,7 +147,7 @@ const navigation_tools = (
 		checked: true,
 		run: ({ file, line, character }) =>
 			with_file(session, file, async (client, uri) =>
-				format_hover(await client.hover(uri, { line, character })),
+				format_hover(await client.hover(uri, position({ line, character }))),
 			),
 	} satisfies ExtensionCheckedTool<typeof at_parameters>,
 	{
@@ -153,7 +159,7 @@ const navigation_tools = (
 		run: ({ file, line, character }) =>
 			with_file(session, file, async (client, uri) =>
 				format_locations(
-					await client.definition(uri, { line, character }),
+					await client.definition(uri, position({ line, character })),
 					'No definition found.',
 				),
 			),
@@ -169,7 +175,7 @@ const navigation_tools = (
 				format_locations(
 					await client.references(
 						uri,
-						{ line, character },
+						position({ line, character }),
 						include_declaration,
 					),
 					'No references found.',

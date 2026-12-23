@@ -14,6 +14,10 @@ export default function register_lsp(api: HarnessApi) {
 		if (!report) return;
 		const { summary, sections } = report;
 
-		return api.helpers.change_report({ summary, ...sections });
+		return api.helpers.change_report({
+			summary,
+			...sections,
+			for_model: `${summary}. Call lsp_diagnostics for the messages.`,
+		});
 	});
 }
