@@ -11,9 +11,14 @@ import { team_display } from './support.ts';
 export type AgentSpec = ChildSpec & { workspace?: string };
 export type AgentWorkspace = LocalWorkspace | ProvidedWorkspace;
 export type BranchLanding = 'published' | 'merged' | 'kept';
-export type BranchState = {
-	phase: 'publishing' | 'asking' | 'merging' | BranchLanding;
-};
+export type HandBack =
+	| { phase: 'working' }
+	| { phase: 'lost'; error: string }
+	| {
+			phase: 'returned' | 'publishing' | 'asking' | 'merging';
+			result: WorkspaceResult;
+	  }
+	| { phase: BranchLanding; result: WorkspaceResult; detail: string };
 export type MergeQuestion = Pick<
 	WorkspaceResult,
 	'branch' | 'commits' | 'diffstat'
@@ -27,10 +32,7 @@ export class Agent implements ChildConversation {
 	readonly notes: readonly string[];
 	readonly closed: Promise<void>;
 	latest_status?: string;
-	result?: WorkspaceResult;
-	workspace_error?: string;
-	branch_state?: BranchState;
-	landed?: string;
+	hand_back: HandBack = { phase: 'working' };
 	prompt_branch = true;
 	dismissed = false;
 
@@ -47,12 +49,22 @@ export class Agent implements ChildConversation {
 		this.closed = workspace
 			? child.closed.then(async () => {
 					try {
-						this.result = await workspace.close();
+						const result = await workspace.close();
+						this.hand_back = { phase: 'returned', result };
 					} catch (error) {
-						this.workspace_error = error_text(error);
+						this.hand_back = {
+							phase: 'lost',
+							error: error_text(error),
+						};
 					}
 				})
 			: child.closed;
+	}
+
+	get result() {
+		return 'result' in this.hand_back
+			? this.hand_back.result
+			: undefined;
 	}
 
 	get name() {

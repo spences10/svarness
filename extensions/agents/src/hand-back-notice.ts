@@ -5,12 +5,13 @@ export function hand_back_text(
 	agent: Agent,
 	messages: readonly Mail[],
 ) {
-	const { result, workspace_error: failure } = agent;
+	const { hand_back } = agent;
 
-	if (failure !== undefined)
-		return `Agent ${agent.name}'s changes did not come back. ${failure}`;
+	if (hand_back.phase === 'lost')
+		return `Agent ${agent.name}'s changes did not come back. ${hand_back.error}`;
 
-	if (!result) return undefined;
+	if (hand_back.phase === 'working') return undefined;
+	const { result } = hand_back;
 	const { branch, commits, diffstat, note } = result;
 	const lines: string[] = [];
 

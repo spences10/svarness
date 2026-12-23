@@ -1382,11 +1382,14 @@ test('branch operations drain before the parent workspace closes', async () => {
 		() => true,
 	);
 	const agent = new Agent(worker);
-	agent.result = {
-		kept: true,
-		branch: 'branch',
-		commits: 1,
-		diffstat: '',
+	agent.hand_back = {
+		phase: 'returned',
+		result: {
+			kept: true,
+			branch: 'branch',
+			commits: 1,
+			diffstat: '',
+		},
 	};
 	const arrived = desk.arrived(agent);
 	const closed = vi.fn();

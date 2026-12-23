@@ -7,11 +7,19 @@ const source = {
 	tool: undefined,
 	status: 'running',
 	finished: false,
+	hand_back: { phase: 'working' },
 } as const;
 
 test('the current tool takes precedence over a landing notice and recent status', () => {
 	const progress = { ...source, latest_status: 'half way' };
-	const landed = { ...progress, landed: 'merged' };
+	const landed = {
+		...progress,
+		hand_back: {
+			phase: 'merged',
+			detail: 'merged',
+			result: { kept: true, branch: 'b', commits: 1, diffstat: '' },
+		},
+	} as const;
 	expect(agent_row(source).detail).toBe('');
 	expect(agent_row(progress).detail).toBe('half way');
 	expect(agent_row(landed).detail).toBe('merged');
@@ -86,7 +94,10 @@ test('focus follows a reordered live agent and clamps when the selection disappe
 		agent_row({
 			...source,
 			name: 'urgent',
-			branch_state: { phase: 'asking' },
+			hand_back: {
+				phase: 'asking',
+				result: { kept: true, branch: 'b', commits: 1, diffstat: '' },
+			},
 		}),
 	);
 	expect(view.render()).toContainEqual(

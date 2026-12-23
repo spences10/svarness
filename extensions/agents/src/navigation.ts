@@ -15,22 +15,24 @@ export function agent_row(
 		Agent,
 		| 'name'
 		| 'tool'
-		| 'landed'
 		| 'latest_status'
-		| 'branch_state'
+		| 'hand_back'
 		| 'status'
 		| 'branch'
 		| 'finished'
 	>,
 ) {
+	const { hand_back } = agent;
+	const landed = 'detail' in hand_back && hand_back.detail;
+
 	return {
 		id: `live:${agent.name}`,
 		name: agent.name,
 		status:
-			agent.branch_state?.phase === 'asking'
+			hand_back.phase === 'asking'
 				? 'needs input'
 				: agent.status,
-		detail: agent.tool || agent.landed || agent.latest_status || '',
+		detail: agent.tool || landed || agent.latest_status || '',
 		branch: agent.branch,
 		finished: agent.finished,
 	};
