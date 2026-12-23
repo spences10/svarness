@@ -3,6 +3,24 @@ import { marker_pattern, type RedactionSpan } from './patterns.ts';
 
 export const min_known_length = 8;
 
+// Text before a value shifts its base64 by 0, 1 or 2 bytes. Keep only the
+// characters that depend on nothing but the value.
+function embedded_base64(value: string) {
+	return [0, 1, 2].map((shift) => {
+		const bytes = Buffer.concat([
+			Buffer.alloc(shift),
+			Buffer.from(value),
+		]);
+
+		return bytes
+			.toString('base64')
+			.slice(
+				Math.ceil((shift * 8) / 6),
+				Math.floor((bytes.length * 8) / 6),
+			);
+	});
+}
+
 export function known_value_forms(
 	values: readonly string[],
 ): string[] {
@@ -14,6 +32,15 @@ export function known_value_forms(
 		forms.add(JSON.stringify(value).slice(1, -1));
 		forms.add(Buffer.from(value).toString('base64'));
 		forms.add(Buffer.from(value).toString('base64url'));
+
+		for (const form of embedded_base64(value)) {
+			forms.add(form);
+			forms.add(form.replaceAll('+', '-').replaceAll('/', '_'));
+		}
+
+		const hex = Buffer.from(value).toString('hex');
+		forms.add(hex);
+		forms.add(hex.toUpperCase());
 
 		try {
 			const encoded = encodeURIComponent(value);
