@@ -1,5 +1,3 @@
-import { command_marker } from './markers.ts';
-import { error_text } from './tool-failure.ts';
 import {
 	max_output_chars,
 	type ChatMessage,
@@ -9,6 +7,9 @@ import {
 	type CommandRun,
 	type CommandRunner,
 } from '@svarness/domain';
+import { command_text } from '@svarness/rules';
+import { command_marker } from './markers.ts';
+import { error_text } from './tool-failure.ts';
 
 const flush_ms = 100;
 
@@ -63,20 +64,30 @@ function output_note(result: CommandResult) {
 	return '';
 }
 
-function result_text(run: CommandRun, result: CommandResult) {
+function result_text(
+	run: CommandRun,
+	result: CommandResult,
+	{ text, cut_to }: ReturnType<typeof command_text>,
+) {
 	const ended =
 		run.status === 'timed_out'
 			? 'Timed out; the process group was stopped.'
 			: `Exit code ${run.exit_code ?? 'none'}.`;
 
-	const omitted = result.omitted
-		? `[${result.omitted} earlier characters omitted]\n`
-		: '';
+	const lines = cut_to === 1 ? 'line' : `${cut_to} lines`;
 
-	const note = output_note(result);
-	const header = note ? `${ended}\n${note}` : ended;
+	const header = [
+		ended,
+		cut_to && `Showing the last ${lines}.`,
+		output_note(result),
+		result.omitted &&
+			!result.full_output_path &&
+			`The first ${result.omitted} characters were not kept.`,
+	]
+		.filter(Boolean)
+		.join('\n');
 
-	return `${header}\n\n${omitted}${result.output || '(no output)'}`;
+	return `${header}\n\n${text || '(no output)'}`;
 }
 
 export type CommandFlow = {
@@ -113,7 +124,7 @@ export async function run_command({
 		output: '',
 	});
 
-	let shown = '';
+	let live = '';
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	try {
@@ -124,10 +135,10 @@ export async function run_command({
 					: Math.ceil(request.timeout_seconds * 1000),
 			signal,
 			on_output: (text) => {
-				shown = (shown + text).slice(-max_output_chars);
+				live = (live + text).slice(-max_output_chars);
 				timer ??= setTimeout(() => {
 					timer = undefined;
-					run.output = shown;
+					run.output = live;
 				}, flush_ms);
 			},
 		});
@@ -143,9 +154,13 @@ export async function run_command({
 
 		if (signal.aborted) run.status = 'stopped';
 
+		const shown = command_text(result.output);
+
 		return {
 			exit_code: result.exit_code,
-			text: result_text(run, result),
+			text: result_text(run, result, shown),
+			...(shown.cut_to &&
+				!result.full_output_path && { full_output: result.output }),
 			is_error: command_failed(run),
 		};
 	} catch (error) {

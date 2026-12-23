@@ -30,7 +30,10 @@ export type CommandRequest = {
 };
 
 export type CommandOutcome = Pick<CommandRun, 'exit_code'> &
-	ToolOutcome;
+	ToolOutcome & {
+		/** Set when `text` has only the end and no file holds the rest. */
+		full_output?: string;
+	};
 
 export type CommandResult = {
 	exit_code: number | null;

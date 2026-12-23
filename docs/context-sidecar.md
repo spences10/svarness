@@ -11,7 +11,9 @@ ID, byte and chunk counts, and the first 2,048 UTF-16 code units. The
 [thresholds](../packages/domain/src/limits.ts) apply to text, not
 bytes:
 
-- Shell and codemode: over 16,384 UTF-16 code units.
+- Codemode: over 16,384 UTF-16 code units.
+- Shell: output cut to its [end](shell.md) that has no saved file,
+  such as from a sandbox. The model gets that end and the source ID.
 - Extension tools, including MCP: over 32,000 UTF-16 code units after
   [result hooks](extension-api.md#handle-tools-and-results) run. When
   a codemode script calls an extension, the script gets the full

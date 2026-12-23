@@ -1,5 +1,6 @@
 import {
 	max_output_chars,
+	type ChatMessage,
 	type ChatModel,
 	type CommandOutcome,
 	type CommandRunner,
@@ -7,6 +8,7 @@ import {
 } from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { expect, test, vi } from 'vite-plus/test';
+import { run_command } from './command-run.ts';
 import {
 	commands_summary,
 	Conversation,
@@ -407,6 +409,44 @@ test('live output reaches the reply while the command runs', async () => {
 	expect(chat.messages[1].commands?.[0].output).toBe(
 		'partial\nend\n',
 	);
+});
+
+test('the model gets the status and the end of long output; the card keeps its colours', async () => {
+	const output =
+		Array.from({ length: 3000 }, (_, i) => `ok ${i}\n`).join('') +
+		'\u001b[31mFAIL\u001b[0m last\n';
+
+	const outcome = async (full_output_path?: string) => {
+		const reply: ChatMessage = { role: 'assistant', text: '' };
+
+		const { text, full_output } = await run_command({
+			runner: {
+				cwd: '/work',
+				run: async () => ({
+					exit_code: 1,
+					timed_out: false,
+					output,
+					omitted: 0,
+					...(full_output_path && { full_output_path }),
+				}),
+			},
+			reply,
+			request: { command: 'npm test' },
+			signal: new AbortController().signal,
+		});
+
+		expect(reply.commands![0].output).toContain('\u001b[31mFAIL');
+
+		return { text, full_output };
+	};
+
+	const saved = await outcome('/tmp/all.log');
+	expect(saved.text).toMatch(
+		/^Exit code 1\.\nShowing the last 2000 lines\.\nFull output: \/tmp\/all\.log\n\nok 1001\n/,
+	);
+	expect(saved.text.endsWith('FAIL last\n')).toBe(true);
+	expect(saved.full_output).toBeUndefined();
+	expect((await outcome()).full_output).toBe(output);
 });
 
 const past = {

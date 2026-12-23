@@ -1,4 +1,5 @@
 import type { CommandResult, CommandRunner } from '@svarness/domain';
+import { command_text } from '@svarness/rules';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
@@ -120,6 +121,12 @@ function collect_output(
 		async finish() {
 			clearTimeout(idle);
 			const tail = output.slice(-max_command_output);
+
+			// The model gets only the end, so keep the rest where it can read it.
+			if (!file && command_text(output).cut_to) {
+				file = output_file(streams);
+				file.write(output);
+			}
 
 			return {
 				output: tail,

@@ -1,3 +1,5 @@
+export { command_text } from './command-text.ts';
+
 export {
 	context_consumption,
 	context_gauge,
