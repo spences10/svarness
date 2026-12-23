@@ -241,7 +241,7 @@ test('a fresh launch restores the request and replays completed rounds once', as
 	await chat.send('follow-up');
 	expect(sent[0][1]).toMatchObject({
 		role: 'assistant',
-		text: expect.stringMatching(/^Done\.\s+_View "example"/),
+		text: 'Done.',
 		tool_context: { messages: round },
 	});
 	expect(sent[0][1].text).not.toContain('Checking.');

@@ -53,6 +53,51 @@ test('model replay and teammate reports keep literal change report lines', () =>
 	expect(loaded_skills([message])).toEqual([]);
 });
 
+test('replay leaves out notes its tool calls repeat, but keeps later news and unsaved work', () => {
+	const run = activity.commands![0];
+	const change = activity.changes![0];
+
+	const saved =
+		'::command(index=0)\n\n::change(index=0)\n\n::change(index=1)\n\n::view(index=0)\n\n::widget(id=1)';
+
+	const message: ChatMessage = {
+		role: 'assistant',
+		text: `${saved}\n\nStopping here.\n\n::command(index=1)`,
+		commands: [run, { ...run, command: 'pwd', status: 'stopped' }],
+		changes: [change, { ...change, path: 'y', status: 'reverted' }],
+		views: [{ name: 'example', template: 'test', data: null }],
+		widgets: [
+			{
+				id: 1,
+				source: 'usage',
+				args: {},
+				updated_at: 0,
+				value: { status: 'ok', text: '42' },
+			},
+		],
+		tool_context: { messages: [{}], text_end: saved.length },
+	};
+
+	expect(model_message(message).text).toBe(
+		[
+			'Stopping here.\n\n_Command `pwd` was stopped._',
+			'_Reverted change to `y`._\n_Watching usage; current value: 42_',
+		].join('\n\n'),
+	);
+
+	// Compaction drops the tool calls, so every note is needed again.
+	const compacted = model_message({
+		...message,
+		tool_context: undefined,
+	}).text;
+
+	for (const note of ['Ran `ls`', 'Edited `x`', 'View "example"'])
+		expect(compacted).toContain(note);
+	expect(transcript_text(message)).toContain(
+		'_Ran `ls`: exit code 0._',
+	);
+});
+
 test('reads alone need no second copy of the reply and never enter model text', () => {
 	const message: ChatMessage = {
 		role: 'assistant',
