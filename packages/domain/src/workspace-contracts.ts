@@ -6,6 +6,8 @@ export type TraceSubcall = (
 
 export type ReadOptions = { offset?: number; limit?: number };
 
+export type FilePreview = string | ExtraToolImage;
+
 export type DetectImage = (bytes: Uint8Array) => string | undefined;
 
 export type WorkspaceTools = {

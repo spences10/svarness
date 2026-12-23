@@ -7,20 +7,20 @@ description: The settings panel, its fields and the theme selector.
 
 F2 or `/settings` opens the panel. Rows sit under section headings:
 Model, Trust and permissions, Turns and queue, Context and compaction,
-Requests and caching, Data and retention, Appearance and
-[Extensions](#extensions). Folded headings show a short description.
-On narrow screens it appears below the selected heading. Help appears
-below the selected setting, with commands, environment variables and
-paths in the theme's syntax colours. Up / Down move, Left / Right
-change a choice, Enter edits text, Esc closes. The sections start
-folded, and one is open at a time: on a heading, Enter or Left / Right
-folds or unfolds its section, unfolding one folds the one that was
-open, and PageUp / PageDown jump to the previous or next heading; a
-click on a heading folds it too. The rows of a section come and go a
-row at a time. The open section stays open until the app exits. Typing
-filters rows by label across folded sections and extension groups,
-without headings (Space types a space; Esc clears the filter first).
-Choices save immediately. Fields:
+Requests and caching, Data and retention, Image display, Appearance
+and [Extensions](#extensions). Folded headings show a short
+description. On narrow screens it appears below the selected heading.
+Help appears below the selected setting, with commands, environment
+variables and paths in the theme's syntax colours. Up / Down move,
+Left / Right change a choice, Enter edits text, Esc closes. The
+sections start folded, and one is open at a time: on a heading, Enter
+or Left / Right folds or unfolds its section, unfolding one folds the
+one that was open, and PageUp / PageDown jump to the previous or next
+heading; a click on a heading folds it too. The rows of a section come
+and go a row at a time. The open section stays open until the app
+exits. Typing filters rows by label across folded sections and
+extension groups, without headings (Space types a space; Esc clears
+the filter first). Choices save immediately. Fields:
 [packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
 sections:
 [packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
@@ -116,6 +116,21 @@ not raise the provider's limit.
 | Keep undo data for | 7, 30, 90, 180 days, Forever           | Forever | The file contents a turn kept for `/undo` and diffs are dropped from sessions not saved for this long; the session stays (see sessions)                                                           |
 | Keep events for    | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability)                                                                                                  |
 | Most events kept   | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                                                                                                                     |
+
+### Image display
+
+These [display settings](../packages/app/src/settings/image-fields.ts)
+are separate from Block images and Resize images under Requests and
+caching.
+
+| Setting           | Values                   | Default  | Notes                                                                                                            |
+| ----------------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| Show images       | On, Off                  | On       | Hide all [image previews](images.md#image-previews) without losing individual choices                            |
+| Transcript images | On, Off                  | On       | Messages and tool results                                                                                        |
+| Composer images   | On, Off                  | On       | Draft thumbnails and Markdown preview                                                                            |
+| File images       | On, Off                  | On       | Side panel, Markdown files and `@` picker                                                                        |
+| Extension images  | On, Off                  | On       | Image and Markdown nodes in extension views                                                                      |
+| Remote images     | On click, Automatic, Off | On click | Automatic contacts the image host when a preview renders, including in incoming replies. Off shows text instead. |
 
 ### Appearance
 

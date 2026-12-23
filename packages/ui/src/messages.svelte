@@ -47,7 +47,7 @@
 		empty?: Snippet;
 	} = $props();
 
-	const { Box, Text } = get_primitives();
+	const { Box, Image, Text } = get_primitives();
 
 	const open = $derived(folds_open ?? false);
 
@@ -98,6 +98,15 @@
 			{/each}
 			{#each message.images ?? [] as image, n (n)}
 				<Text fg={theme.muted} content={chip_label(n, image.name)} />
+				{#if !image.omitted && image.data}
+					<Image
+						source={{ data: image.data }}
+						alt=""
+						area="transcript"
+						width={Math.min(32, width - 3)}
+						maxHeight={8}
+					/>
+				{/if}
 			{/each}
 		</Box>
 	{:else if message.text || message.reads?.length || (open && message.thinking?.text.trim())}

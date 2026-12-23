@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ImageArea } from '@svarness/domain';
 	import {
 		cap_message,
 		more_lines_hint,
@@ -13,12 +14,14 @@
 		text,
 		theme,
 		width,
+		area = 'transcript',
 		open = false,
 		max_lines = Infinity,
 	}: {
 		text: string;
 		theme: CodeColors;
 		width?: number;
+		area?: ImageArea;
 		open?: boolean;
 		max_lines?: number;
 	} = $props();
@@ -28,7 +31,7 @@
 
 {#snippet body(source: string)}
 	{const node = $derived(user_markdown(source))}
-	<Markdown {node} {theme} {width} fg={theme.user} user />
+	<Markdown {node} {theme} {width} {area} fg={theme.user} user />
 {/snippet}
 
 {@render body(capped.head)}

@@ -2,6 +2,56 @@ import { MarkdownNode, type MarkdownChild } from '@svarness/markdown';
 import type { ActivityFold } from '@svarness/presentation';
 import { reply_children } from './reply/containers.ts';
 
+// OpenTUI images are layout children, not text spans. Keep adjacent prose
+// in the same text run and keep a linked image's destination alongside it.
+export function image_runs(items: MarkdownChild[]) {
+	const runs: (
+		| { text: MarkdownChild[] }
+		| { image: MarkdownNode; link?: MarkdownNode }
+	)[] = [];
+
+	let start = 0;
+
+	const flush = (end: number) => {
+		const text = items.slice(start, end);
+
+		if (
+			text.some((c) =>
+				c instanceof MarkdownNode
+					? c.kind !== 'soft_break' && c.kind !== 'hard_break'
+					: c.trim(),
+			)
+		)
+			runs.push({ text });
+	};
+
+	for (const [i, child] of items.entries()) {
+		if (!(child instanceof MarkdownNode)) continue;
+
+		const link =
+			child.kind === 'link' && child.children.length === 1
+				? child
+				: undefined;
+
+		const image = link ? link.children[0] : child;
+
+		if (
+			!(image instanceof MarkdownNode) ||
+			image.kind !== 'image' ||
+			!image.attrs.src
+		)
+			continue;
+		flush(i);
+		runs.push({ image, link });
+		start = i + 1;
+	}
+
+	if (!start) return [{ text: items }];
+	flush(items.length);
+
+	return runs;
+}
+
 export type BlockDisplay = ReadonlyMap<number, false | ActivityFold>;
 
 const inline_kinds = new Set([

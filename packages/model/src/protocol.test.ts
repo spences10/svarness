@@ -5,7 +5,10 @@ import type {
 	ToolCall,
 } from '@earendil-works/pi-ai';
 import {
+	anchored,
 	Conversation,
+	model_message,
+	read_activity,
 	run_change,
 	transcript_text,
 } from '@svarness/core';
@@ -941,6 +944,81 @@ test('a large script result is stored and answered with a receipt and a 2 KiB pr
 		'Output of codemode was 48210 bytes (1203 lines), stored as context source src1 in 12 chunks. Use context_search or context_get to retrieve parts.',
 	);
 	expect(text.split('X').length - 1).toBe(2048);
+});
+
+test('blocking images for the model keeps read and extension images local without copying bytes', async () => {
+	const requests: Context[] = [];
+
+	const rounds = [
+		asking(tool_call('a', 'read', { path: 'plot.png' })),
+		asking(tool_call('b', 'gallery', {})),
+	];
+
+	const model = bind_model(
+		async (build, _signal, stream) => {
+			requests.push(build(model_info));
+			const round = rounds.shift();
+
+			if (round) return round;
+			stream?.('Hello!');
+
+			return answer;
+		},
+		{
+			...fixture(),
+			images: () => ({ block: true, resize: false }),
+			read_image: async () => ({
+				data: 'cGxvdA==',
+				mime: 'image/png',
+			}),
+		},
+	);
+
+	const chat = new Conversation({
+		model,
+		extra_tools: () => [
+			{
+				name: 'gallery',
+				description: 'Show two images',
+				parameters: { type: 'object', properties: {} },
+				run: async () => ({
+					text: '',
+					images: [
+						{ data: 'b25l', mime: 'image/png' },
+						{ data: 'dHdv', mime: 'image/png' },
+					],
+				}),
+			},
+		],
+	});
+
+	await chat.send('Show the images');
+	const reply = chat.messages[1];
+	const saved = JSON.stringify(reply);
+	const restored = anchored(JSON.parse(saved));
+
+	const sent = JSON.stringify(requests.at(-1)?.messages);
+	expect(sent).toContain(blocked_note);
+
+	for (const data of ['cGxvdA==', 'b25l', 'dHdv']) {
+		expect(saved.split(data)).toHaveLength(2);
+		expect(sent).not.toContain(data);
+	}
+
+	expect(model_message(reply).text).toBe('Hello!');
+	expect(read_activity(restored, 0)).toMatchObject({
+		path: 'plot.png',
+	});
+	expect(read_activity(restored, 1)).toEqual({
+		tool: 'read',
+		images: ['cGxvdA=='],
+	});
+	expect(read_activity(restored, 2)).toEqual({
+		tool: 'gallery',
+		images: ['b25l', 'dHdv'],
+	});
+	delete restored.tool_context;
+	expect(read_activity(restored, 2)).toBeUndefined();
 });
 
 test('extension results store the full post-hook text and keep images and errors in the reply', async () => {

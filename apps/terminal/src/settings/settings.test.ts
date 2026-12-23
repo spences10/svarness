@@ -1,3 +1,8 @@
+import {
+	image_policy,
+	remote_images,
+	show_images,
+} from '@svarness/app/settings/image-fields';
 import { settings_rows } from '@svarness/app/settings/rows';
 import { settings_sections } from '@svarness/app/settings/sections';
 import {
@@ -62,6 +67,63 @@ test('preferences survive changing workspace', () => {
 	expect(b.activity_display).toBe('expanded');
 	expect(b.auto_name).toBe('off');
 });
+
+test('Show images preserves area choices and does not control what the model receives', () => {
+	const settings = new Settings();
+
+	const areas = [
+		'transcript',
+		'composer',
+		'files',
+		'extensions',
+	] as const;
+
+	const shown = () =>
+		areas.filter((area) => show_images(settings, area));
+
+	expect(shown()).toEqual(areas);
+	expect(remote_images(settings)).toBe('click');
+	settings.set('images_composer', 'off');
+	settings.set('show_images', 'off');
+	expect(shown()).toEqual([]);
+	expect(image_policy(settings)).toEqual({
+		block: false,
+		resize: false,
+	});
+	settings.set('block_images', 'on');
+	settings.set('show_images', 'on');
+	expect(shown()).toEqual(['transcript', 'files', 'extensions']);
+});
+
+test.each([48, 120])(
+	'F2 saves remote fetching independently of file previews at %i columns',
+	async (width) => {
+		const store = memory();
+
+		const { keys, wait } = await open_panel(
+			new Settings(store),
+			width,
+		);
+
+		await keys.typeText('file images');
+		expect(await wait('› File images')).toContain('‹ On ›');
+		keys.pressArrow('right');
+		await wait('‹ Off ›');
+		keys.pressEscape();
+		await wait('› ▸ Model');
+		await keys.typeText('remote');
+		expect(await wait('› Remote images')).toContain('‹ On click ›');
+		keys.pressArrow('right');
+		await wait('‹ Automatic ›');
+		expect(remote_images(new Settings(store))).toBe('auto');
+		keys.pressArrow('right');
+		await wait('‹ Off ›');
+		const saved = new Settings(store);
+		expect(remote_images(saved)).toBe('off');
+		expect(show_images(saved, 'files')).toBe(false);
+		expect(show_images(saved, 'transcript')).toBe(true);
+	},
+);
 
 test.each([48, 120])(
 	'F2 saves the transcript scrollbar choice at %i columns',

@@ -38,10 +38,23 @@
 </script>
 
 <script lang="ts">
-	let { node, theme, streaming = false }: DirectiveProps = $props();
+	let {
+		node,
+		theme,
+		streaming = false,
+		area,
+		directory,
+	}: DirectiveProps = $props();
 
-	const { Text, Link, View, link_href, text_room, text_width } =
-		get_primitives();
+	const {
+		Text,
+		Link,
+		Image,
+		View,
+		link_href,
+		text_room,
+		text_width,
+	} = get_primitives();
 
 	const room = text_room();
 	const parts = reply_parts();
@@ -74,11 +87,11 @@
 		<Draw {node} {args} {theme} {streaming} />
 	{:else if name === 'callout'}
 		<Callout {...args}>
-			<Markdown {node} {theme} {streaming} />
+			<Markdown {node} {theme} {streaming} {area} {directory} />
 		</Callout>
 	{:else if name === 'details'}
 		<ActivityRow inline summary={String(args.summary)} {theme}>
-			<Markdown {node} {theme} {streaming} />
+			<Markdown {node} {theme} {streaming} {area} {directory} />
 		</ActivityRow>
 	{:else if name === 'progress'}
 		<Progress {...args} />
@@ -101,7 +114,16 @@
 		{/if}
 	{:else if name === 'read'}
 		{const read = $derived(parts?.read?.(Number(args.index)))}
-		{#if read}
+		{#if read && 'images' in read}
+			{#each read.images as data, i (i)}
+				<Image
+					source={{ data }}
+					alt={`${read.tool} image ${i + 1}`}
+					area="transcript"
+					width={room()}
+				/>
+			{/each}
+		{:else if read}
 			{const href = $derived(
 				read.failed ? '' : link_href(read.path, 'path'),
 			)}
@@ -124,6 +146,6 @@
 		content={`⚠ ::${name}: ${checked.ok ? 'no component' : checked.error}`}
 	/>
 	{#if container}
-		<Markdown {node} {theme} {streaming} />
+		<Markdown {node} {theme} {streaming} {area} {directory} />
 	{/if}
 {/if}

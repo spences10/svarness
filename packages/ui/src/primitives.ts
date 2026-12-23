@@ -1,4 +1,8 @@
-import type { ViewEdge } from '@svarness/domain/harness-api';
+import type { ImageArea } from '@svarness/domain';
+import type {
+	ViewEdge,
+	ViewNode,
+} from '@svarness/domain/harness-api';
 import type { MarkdownNode } from '@svarness/markdown';
 import type {
 	CodeColors,
@@ -93,6 +97,18 @@ export type DirectiveProps = {
 	node: MarkdownNode;
 	theme: CodeColors;
 	streaming?: boolean;
+	area?: ImageArea;
+	directory?: string;
+};
+
+export type ImageProps = Pick<
+	Extract<ViewNode, { type: 'image' }>,
+	'source' | 'alt'
+> & {
+	area: ImageArea;
+	directory?: string;
+	width: number;
+	maxHeight?: number;
 };
 
 export type PixelSource = {
@@ -152,12 +168,14 @@ export type Primitives = {
 	Span: Component<SpanProps>;
 	Link: Component<LinkProps>;
 	View: Component<{ index: number; theme: CodeColors }>;
+	Image: Component<ImageProps>;
+	show_images(area: ImageArea): boolean;
 	Pixels: Component<PixelsProps>;
 	Scroll: Component<ScrollProps>;
 	Input: Component<InputProps>;
 	reduced_motion(): boolean;
 	text_width(text: string): number;
-	link_href(href: string, kind?: 'path'): string;
+	link_href(href: string, kind?: 'path', directory?: string): string;
 	text_room(): () => number;
 	block_room(): () => number;
 	on_key(handler: KeyHandler): void;

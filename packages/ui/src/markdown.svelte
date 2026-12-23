@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ImageArea } from '@svarness/domain';
 	import {
 		inline_role,
 		plain_text,
@@ -22,6 +23,7 @@
 	import { directive_data } from './directives/data.ts';
 	import Directive from './directives/directive.svelte';
 	import {
+		image_runs,
 		markdown_groups,
 		type BlockDisplay,
 	} from './markdown-groups.ts';
@@ -40,10 +42,14 @@
 		width,
 		display,
 		user = false,
+		area = 'transcript',
+		directory,
 	}: {
 		node: MarkdownNode;
 		display?: BlockDisplay;
 		user?: boolean;
+		area?: ImageArea;
+		directory?: string;
 		theme: CodeColors;
 		streaming?: boolean;
 		fg?: string;
@@ -51,8 +57,20 @@
 		width?: number;
 	} = $props();
 
-	const { Box, Text, Span, Link, text_width, link_href, block_room } =
-		get_primitives();
+	const {
+		Box,
+		Text,
+		Span,
+		Link,
+		Image,
+		show_images,
+		text_width,
+		link_href: resolve,
+		block_room,
+	} = get_primitives();
+
+	const link_href = (href: string, kind?: 'path') =>
+		resolve(href, kind, directory);
 
 	const room = block_room();
 
@@ -297,6 +315,8 @@
 				<Markdown
 					node={item}
 					{user}
+					{area}
+					{directory}
 					{theme}
 					{streaming}
 					{fg}
@@ -308,18 +328,45 @@
 	{/each}
 {/snippet}
 
+{#snippet prose(items: MarkdownChild[], parent: MarkdownNode)}
+	{const heading = $derived(parent.kind === 'heading')}
+	{#each show_images(area) ? image_runs(items) : [{ text: items }] as run, i (i)}
+		{#if 'text' in run}
+			<Text
+				fg={heading ? colors.heading : (fg ?? theme.text)}
+				bold={heading}
+				pre
+				wrap
+			>
+				{#if heading && i === 0 && parent.extra > 2}{'#'.repeat(
+						parent.extra,
+					) + ' '}{/if}{@render inline(run.text, parent)}
+			</Text>
+		{:else}
+			{const alt = $derived(plain_text(run.image) || 'Image')}
+			<Image
+				source={String(run.image.attrs.src)}
+				{alt}
+				{area}
+				{directory}
+				width={available}
+			/>
+			{#if run.link}
+				<Text wrap>
+					<Link href={link_href(href_of(run.link))} fg={colors.link}>
+						{alt}
+					</Link>
+				</Text>
+			{/if}
+		{/if}
+	{/each}
+{/snippet}
+
 {#snippet block(n: MarkdownNode)}
-	{#if n.kind === 'paragraph'}
-		<Text fg={fg ?? theme.text} pre wrap>
-			{@render inline(n.children, n)}
-		</Text>
+	{#if n.kind === 'paragraph' || n.kind === 'heading'}
+		{@render prose(n.children, n)}
 	{:else if n.kind === 'literal_block'}
 		<Text fg={fg ?? theme.text} pre wrap content={plain_text(n)} />
-	{:else if n.kind === 'heading'}
-		<Text fg={colors.heading} bold pre wrap>
-			{#if n.extra > 2}{'#'.repeat(n.extra) +
-					' '}{/if}{@render inline(n.children, n)}
-		</Text>
 	{:else if n.kind === 'code_fence'}
 		<StyledText
 			code={plain_text(n) + (user ? '\n' : '')}
@@ -337,6 +384,8 @@
 			<Markdown
 				node={n}
 				{user}
+				{area}
+				{directory}
 				{theme}
 				{streaming}
 				fg={theme.muted}
@@ -355,11 +404,13 @@
 	{:else if n.kind === 'table'}
 		{@render table(n)}
 	{:else if n.kind === 'directive_leaf' || n.kind === 'directive_container'}
-		<Directive node={n} {theme} {streaming} />
+		<Directive node={n} {theme} {streaming} {area} {directory} />
 	{:else}
 		<Markdown
 			node={n}
 			{theme}
+			{area}
+			{directory}
 			{user}
 			{streaming}
 			{fg}
@@ -393,9 +444,7 @@
 			{:else if 'node' in group}
 				{@render block(group.node)}
 			{:else}
-				<Text fg={fg ?? theme.text} pre wrap>
-					{@render inline(group.items, node)}
-				</Text>
+				{@render prose(group.items, node)}
 			{/if}
 		</Box>
 	{/each}

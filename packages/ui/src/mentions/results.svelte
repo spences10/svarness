@@ -49,7 +49,7 @@
 		onchoose: (path: string, browse: boolean) => void;
 	} = $props();
 
-	const { Box, Text, Span, text_width } = get_primitives();
+	const { Box, Text, Span, Image, text_width } = get_primitives();
 	const index = $derived(mention_index(files.entries));
 
 	const directory = $derived(mention.directory);
@@ -167,9 +167,19 @@
 			{#await excerpt}
 				<Text fg={theme.muted} content="Loading…" />
 			{:then body}
-				{#each preview_lines(body).slice(0, visible()) as row, i (i)}
-					<StyledText {theme} segments={row} width={room - 1} />
-				{/each}
+				{#if typeof body === 'string'}
+					{#each preview_lines(body).slice(0, visible()) as row, i (i)}
+						<StyledText {theme} segments={row} width={room - 1} />
+					{/each}
+				{:else}
+					<Image
+						source={body}
+						alt={directory + current.path}
+						width={room - 1}
+						maxHeight={preview_rows}
+						area="files"
+					/>
+				{/if}
 			{:catch}
 				<Text fg={theme.warning} content="Preview unavailable" />
 			{/await}

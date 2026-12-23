@@ -162,6 +162,13 @@ export type DeliverySource =
 
 export type ReadActivity = { path: string; failed: boolean };
 
+type ToolImageActivity = {
+	path?: never;
+	tool: string;
+	result: number;
+	failed: boolean;
+};
+
 export type ChatMessage = {
 	role: 'user' | 'assistant';
 	text: string;
@@ -179,7 +186,7 @@ export type ChatMessage = {
 	widgets?: WidgetRecord[];
 	views?: ViewRecord[];
 	commands?: CommandRun[];
-	reads?: (ReadActivity & { at: number })[];
+	reads?: ((ReadActivity | ToolImageActivity) & { at: number })[];
 	tool_context?: ToolContext;
 	saved_request?: RequestRecord & { breakdown?: ContextBreakdown };
 	thinking?: Thinking;
@@ -229,6 +236,7 @@ export type ReplyEvent =
 	  }
 	| { type: 'skill'; name: string }
 	| ({ type: 'read' } & ReadActivity)
+	| ({ type: 'tool_images' } & ToolImageActivity)
 	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 

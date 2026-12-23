@@ -30,6 +30,8 @@ import type {
 	AgentInfo,
 	AgentStatus,
 	ContextBreakdown,
+	ExtraToolImage,
+	FilePreview,
 	ImageAttachment,
 	SessionTrace,
 	TraceSpanDetail,
@@ -76,7 +78,11 @@ export type AppServices = {
 	agent_info?(): AgentInfo;
 	trust?: ProjectTrust;
 	context_breakdown?(): ContextBreakdown | undefined;
-	read_file(path: string, signal?: AbortSignal): Promise<string>;
+	read_file(path: string, signal?: AbortSignal): Promise<FilePreview>;
+	read_image_preview(
+		path: string,
+		signal?: AbortSignal,
+	): Promise<ExtraToolImage | undefined>;
 	dashboard?(): Promise<string>;
 	dashboard_url?(): string | undefined;
 	open_url(url: string): Promise<boolean>;

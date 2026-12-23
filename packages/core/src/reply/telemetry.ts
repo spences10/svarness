@@ -43,7 +43,11 @@ export function record_reply_event(
 	if (event.type === 'text') reply.text += event.delta;
 	else if (event.type === 'tool_start')
 		chat.activity = { name: event.name, started_at: Date.now() };
-	else if (event.type === 'skill' || event.type === 'read')
+	else if (
+		event.type === 'skill' ||
+		event.type === 'read' ||
+		event.type === 'tool_images'
+	)
 		record_read(reply, event);
 	else record_telemetry(reply, event, chat.redact);
 

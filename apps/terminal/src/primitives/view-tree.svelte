@@ -5,8 +5,8 @@
 	import type { Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 	import ActivityRow from '@svarness/ui/activity-row.svelte';
-	import StyledText from '@svarness/ui/styled-text.svelte';
 	import Markdown from '@svarness/ui/markdown.svelte';
+	import StyledText from '@svarness/ui/styled-text.svelte';
 	import {
 		MouseButton,
 		ScrollBoxRenderable,
@@ -34,7 +34,8 @@
 		interact: (action: ViewAction) => Promise<void>;
 	} = $props();
 
-	const { Text, Box, Input } = get_primitives();
+	const { Text, Box, Input, Image, block_room } = get_primitives();
+	const room = block_room();
 	const node = $derived(item.node);
 	const active = $derived(item.id === focused);
 
@@ -203,9 +204,19 @@
 			<StyledText code={node.content} info={node.language} {theme} />
 		{:else if node.type === 'view'}
 			<RenderedView record={node} {theme} />
+		{:else if node.type === 'image'}
+			<Image
+				source={node.source}
+				alt={node.alt}
+				area="extensions"
+				width={typeof node.width === 'number' ? node.width : room()}
+				maxHeight={typeof node.height === 'number'
+					? node.height
+					: undefined}
+			/>
 		{:else if node.type === 'markdown'}
 			{const doc = $derived(MarkdownDocument.parse(node.content))}
-			<Markdown node={doc.root} {theme} />
+			<Markdown node={doc.root} {theme} area="extensions" />
 		{/if}
 	</Box>
 {/if}

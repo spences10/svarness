@@ -353,6 +353,14 @@ export function bind_model(
 					const receipt = read_receipt(call, result.isError, loaded);
 
 					if (receipt) on_event(receipt);
+
+					if (result.content.some((part) => part.type === 'image'))
+						on_event({
+							type: 'tool_images',
+							tool: call.name,
+							result: round.length,
+							failed: result.isError,
+						});
 					round.push(result);
 				}
 

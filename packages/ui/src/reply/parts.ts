@@ -1,8 +1,8 @@
+import type { read_activity } from '@svarness/core';
 import type {
 	CheckResult,
 	CommandRun,
 	FileChange,
-	ReadActivity,
 	Thinking,
 	ViewRecord,
 	WidgetRecord,
@@ -19,7 +19,7 @@ export type ReplyParts = {
 	changes(): readonly FileChange[] | undefined;
 	latest?(): CommandRun | undefined;
 	command(index: number): CommandRun | undefined;
-	read?(index: number): ReadActivity | undefined;
+	read?(index: number): ReturnType<typeof read_activity>;
 	thinking?(index: number): Thinking | undefined;
 	check(): CheckResult | undefined;
 	compact?(): boolean;

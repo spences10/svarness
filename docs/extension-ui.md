@@ -432,6 +432,25 @@ cancel a queued or open view.
 [Multiline notes](extension-examples.md#multiline-notes) •
 [Renderer](../apps/terminal/src/extensions/view.svelte)
 
+### Images in views
+
+Use an `image` [node](../packages/domain/src/harness-api/view.ts) in a
+full-screen or side view. Pass a workspace path, an HTTP(S) URL, or an
+object with base64 `data`, such as an attachment from a composer. The
+host uses `alt` if it cannot display the image. Both image and
+Markdown nodes follow [Image display](settings.md#image-display).
+
+```ts
+await ctx.ui.view?.({
+	title: 'Chart',
+	render: () => ({
+		type: 'image',
+		source: 'chart.png',
+		alt: 'Sales by month',
+	}),
+});
+```
+
 ### Side views and reply actions
 
 Use `ctx.ui.side_view?.(spec, signal)` to open the same view beside

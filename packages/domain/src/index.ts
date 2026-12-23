@@ -14,6 +14,8 @@ export * from './dashboard-context.ts';
 
 export * from './extra-tools.ts';
 
+export * from './image.ts';
+
 export * from './limits.ts';
 
 export * from './observability-report.ts';

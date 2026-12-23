@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { display_reply, thinking_block } from '@svarness/core';
+	import {
+		display_reply,
+		read_activity,
+		thinking_block,
+	} from '@svarness/core';
 	import type { ChatMessage, CommandRun } from '@svarness/domain';
 	import { MarkdownDocument } from '@svarness/markdown';
 	import {
@@ -57,7 +61,7 @@
 
 	set_reply_parts({
 		changes: () => message.changes,
-		read: (index) => message.reads?.[index],
+		read: (index) => read_activity(message, index),
 		thinking: (index) => thinking_block(message, index),
 		latest: () => latest,
 		command: (index) => message.commands?.[index],

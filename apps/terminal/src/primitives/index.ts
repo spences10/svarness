@@ -5,6 +5,7 @@ import { onKeyPress } from 'opentui-svelte';
 import { use_chat_width } from '../dimensions.ts';
 import View from '../directives/view/host.svelte';
 import Box from './box.svelte';
+import Image from './image.svelte';
 import Input from './input.svelte';
 import Link from './link.svelte';
 import Pixels from './pixels.svelte';
@@ -14,12 +15,15 @@ import Text from './text.svelte';
 
 export const terminal_primitives = (
 	reduced_motion = () => false,
+	show_images: Primitives['show_images'] = () => true,
 ): Primitives => ({
 	Box,
 	Text,
 	Span,
 	Link,
 	View,
+	Image,
+	show_images,
 	Pixels,
 	Scroll,
 	Input,

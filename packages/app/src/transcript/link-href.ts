@@ -11,7 +11,11 @@ export function set_link_root(root: string) {
 	link_root = root;
 }
 
-export function link_href(href: string, kind?: 'path'): string {
+export function link_href(
+	href: string,
+	kind?: 'path',
+	directory = link_root,
+): string {
 	const ref = !kind && file_references(href).next().value;
 	const location = ref && ref.label === href ? ref : undefined;
 	const path = location?.path ?? linked_path(href, kind);
@@ -23,7 +27,7 @@ export function link_href(href: string, kind?: 'path'): string {
 	}
 
 	try {
-		const url = pathToFileURL(resolve_path(path, link_root));
+		const url = pathToFileURL(resolve_path(path, directory));
 		const line = location?.line ?? (!kind && preview_line(href));
 
 		if (line) url.hash = 'L' + line;

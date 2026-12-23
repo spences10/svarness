@@ -59,7 +59,7 @@
 		stickyStart="bottom"
 	>
 		{#if text}
-			<UserText {text} {theme} width={width - 5} />
+			<UserText {text} {theme} width={width - 5} area="composer" />
 		{:else}
 			<Text fg={theme.muted} content="Type to preview Markdown…" />
 		{/if}

@@ -20,7 +20,10 @@ export const skill_marker = (name: string) =>
 
 export function record_read(
 	reply: ChatMessage,
-	event: Extract<ReplyEvent, { type: 'skill' | 'read' }>,
+	event: Extract<
+		ReplyEvent,
+		{ type: 'skill' | 'read' | 'tool_images' }
+	>,
 ) {
 	if (event.type === 'skill') {
 		reply.text += skill_marker(event.name);
@@ -28,12 +31,14 @@ export function record_read(
 		return;
 	}
 
+	const { type: _, ...activity } = event;
+
+	// A result index is relative to the round about to be appended.
+	if ('result' in activity)
+		activity.result += reply.tool_context?.messages.length ?? 0;
+
 	reply.reads ??= [];
-	reply.reads.push({
-		at: reply.text.length,
-		path: event.path,
-		failed: event.failed,
-	});
+	reply.reads.push({ at: reply.text.length, ...activity });
 }
 
 // Merge display-only activity without changing the transcript sent to the model.

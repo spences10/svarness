@@ -17,7 +17,10 @@ import { compaction_fields } from './compaction-fields.ts';
 import { context_windows } from './context-window.ts';
 import { display_fields, theme_field } from './display-fields.ts';
 import { ExtensionSettings } from './extension/settings.svelte.ts';
-import { image_fields } from './image-fields.ts';
+import {
+	image_display_fields,
+	image_fields,
+} from './image-fields.ts';
 import {
 	default_retention_days,
 	default_retention_events,
@@ -90,6 +93,7 @@ export const fields = [
 		kind: 'choice',
 		options: on_off,
 	},
+	...image_display_fields,
 	...display_fields,
 	{
 		key: 'provider',
@@ -185,6 +189,12 @@ export class Settings {
 	project_trust = $state('ask');
 	suggest = $state('off');
 	auto_name = $state('on');
+	show_images = $state('on');
+	images_transcript = $state('on');
+	images_composer = $state('on');
+	images_files = $state('on');
+	images_extensions = $state('on');
+	remote_images = $state('click');
 	reduce_motion = $state('off');
 	splash = $state('on');
 	tab_title = $state('on');
