@@ -15,7 +15,7 @@ spaces, `file://` URL.
   most 5 MB, and its first bytes match that type. Otherwise it stays
   text.
 - Chips are listed above the composer as
-  `[Image #1] name.png · 214 KB`. Backspace right after a chip removes
+  `[Image #1] name.png • 214 KB`. Backspace right after a chip removes
   it.
 - On Enter the images go to the model with the message. A model that
   does not take images fails with "This model does not accept images".

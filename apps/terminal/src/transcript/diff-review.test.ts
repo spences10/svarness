@@ -33,12 +33,12 @@ test.each([60, 140])(
 
 		await keys.typeText('draft');
 		await click_on(ui, await frame('Review diff'), 'Review diff');
-		const first = await frame('1 of 7 · file-1.ts');
+		const first = await frame('1 of 7 • file-1.ts');
 		expect(first).toContain('Reply snapshot');
 		expect(first).toContain('- old 1');
 		expect(first).toContain('+ new 1');
 		keys.pressTab();
-		await frame('2 of 7 · file-2.ts');
+		await frame('2 of 7 • file-2.ts');
 		keys.pressKey('s', { meta: true });
 		await keys.typeText('!');
 		expect(await frame('draft!')).toContain('2 of 7');
@@ -46,7 +46,7 @@ test.each([60, 140])(
 		expect(await frame('Later reply')).toContain('+ new 2');
 		keys.pressKey('s', { meta: true });
 		keys.pressTab({ shift: true });
-		await frame('1 of 7 · file-1.ts');
+		await frame('1 of 7 • file-1.ts');
 		keys.pressEscape();
 		await ui.waitForFrame((s) => !s.includes('Reply snapshot'));
 	},
@@ -78,7 +78,7 @@ test('the built-in tool opens the latest matching snapshot, not the working tree
 	expect(
 		(await tool.run({ path: 'file-4.ts' }, signal)).is_error,
 	).not.toBe(true);
-	await ui.waitForFrame((s) => s.includes('4 of 7 · file-4.ts'));
+	await ui.waitForFrame((s) => s.includes('4 of 7 • file-4.ts'));
 });
 
 test('quoted patches are labelled separately from recorded edits', async () => {
@@ -109,12 +109,12 @@ test('quoted patches are labelled separately from recorded edits', async () => {
 	);
 
 	const first = await ui.waitForFrame((s) =>
-		s.includes('1 of 2 · one'),
+		s.includes('1 of 2 • one'),
 	);
 
-	expect(first).toContain('Reply text · patch');
+	expect(first).toContain('Reply text • patch');
 	ui.mockInput.pressTab();
 	expect(
-		await ui.waitForFrame((s) => s.includes('2 of 2 · two')),
+		await ui.waitForFrame((s) => s.includes('2 of 2 • two')),
 	).toContain('+ created');
 });

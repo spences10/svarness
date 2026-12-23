@@ -173,7 +173,7 @@ for (const width of [44, 110]) {
 		expect(new Set(columns).size).toBe(1);
 		const frame = rows.join(' ').replace(/[│\s]+/g, ' ');
 		expect(frame).toContain(summary.replace(/[│\s]+/g, ' '));
-		expect(frame).toContain('Review · p/small');
+		expect(frame).toContain('Review • p/small');
 		expect(frame).toMatch(/Context .*25%/);
 		expect(frame).toContain('Cache hits ██████████░░░░░░░░░░ 50%');
 		expect(frame).toContain('p/small ████████████████████ 0.012');

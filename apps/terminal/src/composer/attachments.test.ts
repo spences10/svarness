@@ -150,7 +150,7 @@ test('a chip is removed whole by backspace right after it', () => {
 	expect(remove_chip_before('see [Image #1] now', 5)).toBeUndefined();
 	expect(
 		chip_line({ token: '[Image #1]', name: 'S.png', bytes: 219136 }),
-	).toBe('[Image #1] S.png · 214 KB');
+	).toBe('[Image #1] S.png • 214 KB');
 });
 
 test('reads dimensions from PNG, GIF and JPEG headers', () => {

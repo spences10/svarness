@@ -124,7 +124,7 @@ function setup_line(row: ModelSummary, results: Results) {
 	);
 
 	const setup = strategy
-		? `Strategy ${skill_label(strategy)} · ${skill_label(strategy.skill)}`
+		? `Strategy ${skill_label(strategy)} • ${skill_label(strategy.skill)}`
 		: `Model ${row.model}`;
 
 	const passed = Math.round(row.runs * row.all_pass_rate);
@@ -167,7 +167,7 @@ function comparison_lines({
 		attempts === 1 ? '1 attempt' : `${attempts} attempts`;
 
 	const lines = [
-		`Project evals · ${date} UTC · ${file}`,
+		`Project evals • ${date} UTC • ${file}`,
 		`Cases: ${cases.slice(0, 4).join(', ')}${extra}; ${trials} per case per setup`,
 	];
 

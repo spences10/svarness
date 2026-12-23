@@ -112,7 +112,7 @@ export async function provider_options(
 						: `ready (${found.source})`),
 			]
 				.filter(Boolean)
-				.join(' · '),
+				.join(' • '),
 		};
 	};
 

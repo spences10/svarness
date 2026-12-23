@@ -183,7 +183,7 @@ export function format_size(bytes: number) {
 export function chip_line(
 	a: Pick<Attachment, 'token' | 'name' | 'bytes'>,
 ) {
-	return `${a.token} ${a.name} · ${format_size(a.bytes)}`;
+	return `${a.token} ${a.name} • ${format_size(a.bytes)}`;
 }
 
 export function remove_chip_before(text: string, caret: number) {

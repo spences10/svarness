@@ -50,7 +50,7 @@ test.each([48, 120])(
 			s.includes('Turn 1/4'),
 		);
 
-		expect(preview).toMatch(/╭[^\n]*Turn 1\/4 · Edited[^\n]*╮/);
+		expect(preview).toMatch(/╭[^\n]*Turn 1\/4 • Edited[^\n]*╮/);
 		expect(preview).toMatch(/│ Question 1 +│/);
 		expect(preview).toMatch(/╰─+╯/);
 		expect(preview).toContain('Edited');
@@ -123,7 +123,7 @@ test('long transcripts let the wheel pick a prompt inside a marker', async () =>
 		s.includes('Turn 2/20'),
 	);
 
-	expect(preview).toContain('Command failed · 1.5s');
+	expect(preview).toContain('Command failed • 1.5s');
 	expect(preview).toContain('Wheel: turns 1–2');
 	await ui.mockMouse.scroll(x, y, 'up');
 	await ui.waitForFrame((s) => s.includes('Turn 1/20'));

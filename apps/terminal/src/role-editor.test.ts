@@ -38,12 +38,12 @@ for (const width of [52, 100])
 			keys.pressEscape();
 			expect(read_role(path)).toBeUndefined();
 			await open();
-			await ui.waitForFrame((s) => s.includes('Ctrl+S create'));
+			await ui.waitForFrame((s) => s.includes('^S create'));
 			keys.pressKey('s', { ctrl: true });
 			await ui.waitForFrame((s) => s.includes('› Personal role'));
 			expect(read_role(path)).toBe(default_role);
 			await open();
-			await ui.waitForFrame((s) => s.includes('Ctrl+S save'));
+			await ui.waitForFrame((s) => s.includes('^S save'));
 			keys.pressKey('a', { ctrl: true });
 			await keys.typeText('Review changes.');
 			keys.pressKey('s', { ctrl: true });

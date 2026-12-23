@@ -643,7 +643,7 @@ test('thinking stays on the composer until the provider ends it, before a tool r
 		});
 		const thinking = await frame_with(ui, 'Checking the cache');
 		expect(thinking).toMatch(
-			/╭[^\n]*Thinking… \d+s · Checking the cache/,
+			/╭[^\n]*Thinking… \d+s • Checking the cache/,
 		);
 		expect(thinking).not.toMatch(/First consider|Then read/);
 		ui.mockInput.pressKey('t', { ctrl: true });
@@ -1493,7 +1493,7 @@ test.each([
 		expect(list).toMatch(/› Other.*Original.*↳ Try again/s);
 		expect(list).toContain(`↳ ${label}`);
 		expect(
-			list.split('\n').filter((line) => line.includes(' · current')),
+			list.split('\n').filter((line) => line.includes(' • current')),
 		).toEqual([expect.stringContaining(label)]);
 
 		await keys.typeText('revised');
@@ -1628,7 +1628,7 @@ test('the guided tour runs end to end, step by step', async () => {
 			);
 
 			if (which.sync('git', { nothrow: true }))
-				expect(frame).toContain('branch main · clean');
+				expect(frame).toContain('branch main • clean');
 
 			await ask('next');
 			await settled('Next: step 4, Thinking');
@@ -1744,7 +1744,7 @@ test('a widget in a resumed session renders its last value as ended', async () =
 	const ui = await mount(chat);
 
 	const frame = await ui.waitForFrame((s) => s.includes('ended'));
-	expect(frame).toContain('● ended  git_status · last value');
+	expect(frame).toContain('● ended  git_status • last value');
 	expect(frame).toContain('branch main');
 	expect(frame).toContain('M  a.ts');
 	expect(frame).not.toContain('live');
@@ -1861,7 +1861,7 @@ test('Backspace removes a pasted chip; sending renumbers the remaining images in
 	await ui.waitForFrame(
 		(f) =>
 			f.includes('see [Image #1]') &&
-			f.includes('[Image #1] Screenshot 1.png · 1 KB'),
+			f.includes('[Image #1] Screenshot 1.png • 1 KB'),
 	);
 	keys.pressBackspace();
 
@@ -2105,12 +2105,12 @@ test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Hom
 
 	keys.pressKey('\x1b[5~');
 
-	const up = await frame_with(ui, 'Jump to bottom · Ctrl+End');
+	const up = await frame_with(ui, 'Jump to bottom   Ctrl+End');
 
 	const at_end = (s: string) =>
 		s.includes('End marker.') && !s.includes('Jump to bottom');
 
-	expect(up).toMatch(/Row \d+ +│ ↓ Jump to bottom · Ctrl\+End │/);
+	expect(up).toMatch(/Row \d+ +│ ↓ Jump to bottom {3}Ctrl\+End │/);
 	expect(up).not.toContain('End marker.');
 	keys.pressKey('\x1b[1;5F');
 	await ui.waitForFrame(at_end);

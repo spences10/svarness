@@ -68,7 +68,7 @@ test('uses only the latest matched comparison, by start time rather than filenam
 
 	const advice = await project_advice(root);
 	expect(advice).toStartWith(
-		'Project evals · 2026-01-02 11:30 UTC · a.json',
+		'Project evals • 2026-01-02 11:30 UTC • a.json',
 	);
 	expect(advice).toContain('Cases: login');
 	expect(advice).toContain('check-fix (aaaaaaaaaaaa)');
@@ -108,7 +108,7 @@ test('filters before choosing a file and scoring; strategy skills stay with thei
 	expect(advice).toContain('Cases: search');
 	expect(advice).not.toContain('other');
 	expect(advice).toContain(
-		'Strategy reviewed (bbbbbbbbbbbb) · debug (ffffffffffff)',
+		'Strategy reviewed (bbbbbbbbbbbb) • debug (ffffffffffff)',
 	);
 	expect(advice).toContain('every attempt: reviewed ($0.1000/pass)');
 	const missing_case = await project_advice(root, 'absent');

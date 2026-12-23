@@ -61,7 +61,7 @@ test('a question, a system note and the coordinator each get their words', () =>
 	)!;
 
 	expect(team_message_title(question, measure)).toBe(
-		'Question from agent a · m23',
+		'Question from agent a • m23',
 	);
 	expect(question.body).toBe('Which branch?');
 

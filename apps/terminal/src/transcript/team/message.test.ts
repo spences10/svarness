@@ -91,10 +91,10 @@ test.each([44, 110])(
 		});
 
 		const frame = await ui.frame('Which shape do you want?');
-		expect(frame).toContain('⌄ Question from agent workflows · m1');
+		expect(frame).toContain('⌄ Question from agent workflows • m1');
 		await click_on(ui, frame, 'Question from');
 		const folded = await ui.gone('Which shape do you want?');
-		expect(folded).toContain('› Question from agent workflows · m1');
+		expect(folded).toContain('› Question from agent workflows • m1');
 		expect(folded).toContain('Ready for review.');
 		await click_on(ui, folded, 'Message from');
 		await ui.gone('Ready for review.');

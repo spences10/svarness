@@ -165,10 +165,10 @@ function legacy_title(message: TeamReport) {
 	const { sender, reply_to } = message;
 
 	const question =
-		message.kind === 'question' ? ` · ${message.id}` : '';
+		message.kind === 'question' ? ` • ${message.id}` : '';
 
 	const link =
-		question + (reply_to ? ` · in reply to ${reply_to}` : '');
+		question + (reply_to ? ` • in reply to ${reply_to}` : '');
 
 	if (sender.kind === 'agent')
 		return `${team_kind_titles[message.kind]} from agent ${sender.name}${link}`;

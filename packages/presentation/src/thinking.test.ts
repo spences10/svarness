@@ -29,14 +29,14 @@ test('folded history shows the time and latest non-empty line, clipped to the ro
 			width: 80,
 			measure,
 		}),
-	).toBe('Thought for 4s · two words');
+	).toBe('Thought for 4s • two words');
 	expect(
 		thinking_header('a'.repeat(100), 2000, {
 			open: false,
 			width: 28,
 			measure,
 		}),
-	).toBe('Thought for 2s · ' + 'a'.repeat(10) + '…');
+	).toBe('Thought for 2s • ' + 'a'.repeat(10) + '…');
 });
 
 test('expanded shows only the header', () => {
@@ -52,5 +52,5 @@ test('collapsed header strips inline markdown', () => {
 			width: 80,
 			measure,
 		}),
-	).toBe('Thought for 2s · Writing root PACKAGES.md link');
+	).toBe('Thought for 2s • Writing root PACKAGES.md link');
 });

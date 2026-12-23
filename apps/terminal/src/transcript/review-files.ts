@@ -1,12 +1,12 @@
+import type {
+	FileChange,
+	ViewNode,
+} from '@svarness/domain/harness-api';
 import {
 	parsePatch,
 	structuredPatch,
 	type StructuredPatch,
 } from 'diff';
-import type {
-	FileChange,
-	ViewNode,
-} from '@svarness/domain/harness-api';
 
 export type Entry = {
 	path: string;
@@ -66,7 +66,7 @@ export function recorded(change: Readonly<FileChange>): Entry {
 
 	return {
 		path,
-		source: `Reply snapshot · ${status}`,
+		source: `Reply snapshot • ${status}`,
 		rows() {
 			const rows: ViewNode[] = [];
 
@@ -126,7 +126,7 @@ export function fenced_diffs(text: string): Entry[] {
 				if (!name || !patch.hunks.length) continue;
 				entries.push({
 					path: name.replace(/^[ab]\//, ''),
-					source: 'Reply text · patch',
+					source: 'Reply text • patch',
 					rows: () => lines(patch),
 				});
 			}

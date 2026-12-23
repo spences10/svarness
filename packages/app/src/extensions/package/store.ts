@@ -186,10 +186,10 @@ export function installed_entries(file: string) {
 	return entries.map((entry) => ({
 		file: entry.file,
 		display:
-			entries.length > 1 ? `${display} · ${entry.path}` : display,
+			entries.length > 1 ? `${display} • ${entry.path}` : display,
 		id: join(dirname(file), package_key(name), entry.path),
 		label:
 			`npm:${name}@${version}` +
-			(entries.length > 1 ? ` · ${entry.path}` : ''),
+			(entries.length > 1 ? ` • ${entry.path}` : ''),
 	}));
 }

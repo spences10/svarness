@@ -44,7 +44,7 @@ test.each([48, 120])(
 
 		const keys = ui.mockInput;
 		await keys.pasteBracketedText('see ' + files.join(' '));
-		const label = '[Image #4] d.png · 1 KB';
+		const label = '[Image #4] d.png • 1 KB';
 
 		const draft = await ui.waitForFrame(
 			(s) => s.includes(label) && thumbnails(s).length === 4,

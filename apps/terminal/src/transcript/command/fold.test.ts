@@ -251,7 +251,8 @@ test('drag selects a failure; click its output to close, header to reopen, Ctrl+
 	};
 
 	await ui.mockMouse.drag(x, y, x + 5, y);
-	expect(copied).toContain('error');
+	// The clipboard write finishes after the drag does.
+	await expect.poll(() => copied).toContain('error');
 	await click_on(ui, await ui.frame('error: boom'), 'boom');
 	await click_on(ui, await ui.gone('error: boom'), 'Failed $ make');
 	await ui.frame('error: boom');

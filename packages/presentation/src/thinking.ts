@@ -30,7 +30,7 @@ export function thinking_header(
 
 	if (open) return header;
 
-	const prefix = header + ' · ';
+	const prefix = header + ' • ';
 	const room = width - measure(prefix);
 
 	if (room < 2) return header;

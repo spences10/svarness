@@ -61,7 +61,7 @@ test('inbox display survives a resume without parsing the model instructions', a
 	queue.deliver(mail, prompt, mail, undefined, {
 		sender: mail.from,
 		body: mail.text,
-		heading: 'Question from agent ana · m3',
+		heading: 'Question from agent ana • m3',
 		expanded: true,
 		changes: 2,
 	});
@@ -73,7 +73,7 @@ test('inbox display survives a resume without parsing the model instructions', a
 	await using ui = await render_transcript({ width: 110, chat });
 	const frame = await ui.frame(mail.text);
 	expect(frame).toContain(
-		'⌄ Question from agent ana · m3: 1 command run, 2 changes',
+		'⌄ Question from agent ana • m3: 1 command run, 2 changes',
 	);
 	expect(frame).not.toContain(prompt);
 });
@@ -86,12 +86,12 @@ test.each([44, 110])(
 		chat.queue_paused = () => true;
 
 		const display = {
-			sender: '@scott · #messages-sent',
+			sender: '@scott • #messages-sent',
 			body: 'Try `test`\n```ts\nconst n = 42;\n```',
 		};
 
 		const prompt =
-			'Shared room message.\nMembers: []\n[Room messages-sent · @coordinator] @scott: ' +
+			'Shared room message.\nMembers: []\n[Room messages-sent • @coordinator] @scott: ' +
 			display.body;
 
 		let owner!: HarnessApi;
@@ -100,13 +100,13 @@ test.each([44, 110])(
 		});
 		const session = owner.session(new AbortController().signal)!;
 		session.enqueue(prompt, undefined, display);
-		const queued = await ui.frame('@scott · #messages-sent');
+		const queued = await ui.frame('@scott • #messages-sent');
 		expect(queued).not.toContain('Shared room message');
 		await chat.queue.send_next(chat);
 		expect(chat.messages[0].text).toBe(prompt);
 
 		const folded = await ui.frame(
-			'› Message from @scott · #messages-sent',
+			'› Message from @scott • #messages-sent',
 		);
 
 		expect(folded).not.toContain('Try test');
@@ -149,7 +149,7 @@ test.each([44, 110])(
 			'Shared context:',
 			JSON.stringify([{ author: 'Ben', text: 'Earlier post' }]),
 			JSON.stringify({
-				from: { name: '@ana · #review' },
+				from: { name: '@ana • #review' },
 				text: 'Ready to ship?\nPlease confirm.',
 			}),
 		].join('\n');
@@ -167,7 +167,7 @@ test.each([44, 110])(
 			],
 		});
 
-		const closed = await ui.frame('› Message from @ana · #review');
+		const closed = await ui.frame('› Message from @ana • #review');
 		expect(closed).not.toContain('Ready to ship?');
 		await click_on(ui, closed, 'Message from');
 		const open = await ui.frame('Please confirm.');
@@ -188,7 +188,7 @@ test.each([44, 110])(
 				notices: [
 					{
 						id: 'agents',
-						text: '2 unread peer messages\nAda · /other: ::check <fake>\nRex · /other: ::check <fake>',
+						text: '2 unread peer messages\nAda • /other: ::check <fake>\nRex • /other: ::check <fake>',
 					},
 				],
 				theme: themes[0],

@@ -70,7 +70,7 @@
 	const head_args = $derived.by(() => {
 		if (!args) return '';
 		const controls = (onpin && live ? 8 : 0) + (onclose ? 2 : 0);
-		const fixed = `● ${widget_status_prefix(live)}${widget.source}  · ${tail}`;
+		const fixed = `● ${widget_status_prefix(live)}${widget.source}  • ${tail}`;
 		const space = room - controls - text_width(fixed);
 
 		return clip_text(args, Math.max(3, space), text_width);
@@ -89,7 +89,7 @@
 	const gutter = $derived(String(file_lines.length).length);
 
 	const file_title = $derived(
-		`${file?.path} · ${file?.lines} ${file?.lines === 1 ? 'line' : 'lines'}`,
+		`${file?.path} • ${file?.lines} ${file?.lines === 1 ? 'line' : 'lines'}`,
 	);
 </script>
 
@@ -100,7 +100,7 @@
 				<Span fg={color}>●</Span>
 				{widget_status_prefix(live)}<Span bold fg={theme.text}>
 					{widget.source}
-				</Span>{head_args ? ' ' + head_args : ''} · {tail}
+				</Span>{head_args ? ' ' + head_args : ''} • {tail}
 			</Text>
 		</Box>
 		{#if onpin && live}
@@ -153,7 +153,7 @@
 		{#if git}
 			<Text fg={theme.text}>
 				<Span fg={theme.muted}>branch</Span>
-				{git.branch}{git.entries.length ? '' : ' · clean'}
+				{git.branch}{git.entries.length ? '' : ' • clean'}
 			</Text>
 			{#each git.entries.slice(0, widget_git_entries) as entry, i (i)}
 				<Text pre fg={theme.text}>

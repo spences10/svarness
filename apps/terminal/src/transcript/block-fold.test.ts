@@ -76,7 +76,7 @@ test('dragging in a long block selects text, and a link in it only opens', async
 	};
 
 	await ui.mockMouse.drag(x, y, x + 5, y);
-	expect(copied).toContain('+ ts');
+	await expect.poll(() => copied).toContain('+ ts');
 	await click_on(ui, frame, 'https://a.test');
 	await ui.renderOnce();
 	await ui.renderOnce();

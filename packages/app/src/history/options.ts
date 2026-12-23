@@ -37,7 +37,7 @@ export function history_options(
 			origin(parent_id, parent_turn),
 		description:
 			new Date(updated).toLocaleString() +
-			(id === current ? ' · current' : ''),
+			(id === current ? ' • current' : ''),
 	});
 
 	const out: Choice[] = [];
@@ -48,7 +48,7 @@ export function history_options(
 				id: agent.id,
 				label: `${'  '.repeat(depth)}↳ Agent ${agent.name}`,
 				description:
-					agent.status + (agent.id === current ? ' · current' : ''),
+					agent.status + (agent.id === current ? ' • current' : ''),
 			});
 			add_agents(agent.id, depth + 1);
 		}

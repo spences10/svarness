@@ -65,7 +65,7 @@
 			pre
 			fg={theme.muted}
 			wrap
-			content={`Prompt ${detail.turn_ordinal + 1} · ${clock_text(detail.started_at)}  ${span_time_text(detail.duration_ms)}`}
+			content={`Prompt ${detail.turn_ordinal + 1} • ${clock_text(detail.started_at)}  ${span_time_text(detail.duration_ms)}`}
 		/>
 		{#if detail.ended_at === null}
 			<Text fg={theme.warning} wrap content={span_unfinished_text} />

@@ -33,7 +33,7 @@ export function skills_report(
 						s.hidden && 'not offered to the model',
 					]
 						.filter(Boolean)
-						.join(' · ') || undefined,
+						.join(' • ') || undefined,
 				tone: loaded.includes(s.name) ? 'success' : 'muted',
 				detail: s.description,
 			})),
