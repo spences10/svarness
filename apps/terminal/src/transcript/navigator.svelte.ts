@@ -10,6 +10,10 @@ import { navigator_turns } from './navigator-turns.ts';
 const following = (box: ScrollBoxRenderable) =>
 	box.scrollTop + box.viewport.height >= box.scrollHeight;
 
+type Motion =
+	| { name: 'still' | 'gliding' }
+	| { name: 'anchored'; release: () => void };
+
 export class PromptNavigator {
 	readonly chat: Conversation;
 	readonly turns = $derived.by(() =>
@@ -29,16 +33,16 @@ export class PromptNavigator {
 	width = $state(0);
 	#box?: ScrollBoxRenderable;
 	#origin?: { node?: Renderable; offset: number };
-	#release?: () => void;
-	#gliding = false;
+	#motion: Motion = { name: 'still' };
 
 	constructor(chat: Conversation) {
 		this.chat = chat;
 	}
 
 	detach() {
-		this.#release?.();
-		this.#release = undefined;
+		if (this.#motion.name !== 'anchored') return;
+		this.#motion.release();
+		this.#motion = { name: 'still' };
 	}
 
 	#progress() {
@@ -80,7 +84,7 @@ export class PromptNavigator {
 		this.#seen ??= this.#progress();
 
 		// The turns passed on the way are not the one that was picked.
-		if (this.#gliding) return;
+		if (this.#motion.name === 'gliding') return;
 
 		let lo = 0;
 		let hi = last;
@@ -121,7 +125,11 @@ export class PromptNavigator {
 			() => {
 				box.scrollChildIntoView(prompt, { align: 'start' });
 
-				if (!following(box)) this.#release = box.anchor(prompt);
+				if (!following(box))
+					this.#motion = {
+						name: 'anchored',
+						release: box.anchor(prompt),
+					};
 				this.current = index;
 			},
 		);
@@ -157,9 +165,9 @@ export class PromptNavigator {
 	) {
 		this.detach();
 		box.scrollAcceleration.reset();
-		this.#gliding = true;
+		this.#motion = { name: 'gliding' };
 		glide(box, position, (done) => {
-			this.#gliding = false;
+			this.#motion = { name: 'still' };
 
 			if (done) landed();
 			else this.update(box);
