@@ -483,6 +483,12 @@ export const plan_tool_names = plan_definitions.map(
 	(tool) => tool.name,
 );
 
+const room_group = {
+	name: 'rooms',
+	summary:
+		'Shared rooms with other sessions and agents: room_plan, room_history, room_reply, room_assign, room_report, room_update, room_create, room_invite. Use them when a message names a room or the user asks to coordinate.',
+};
+
 function bind_tools(
 	definitions: RoomToolDefinition[],
 	resolve: () => RoomHost,
@@ -492,6 +498,8 @@ function bind_tools(
 	return definitions.map(({ run, ...tool }) => ({
 		...tool,
 		inherit: false,
+		codemode: 'only',
+		group: room_group,
 		async run(args, signal) {
 			lifetime?.throwIfAborted();
 			let active = signal;
