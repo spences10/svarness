@@ -21,6 +21,4 @@ export type ChangeReport = {
 	summary: string;
 	details?: string;
 	warnings?: readonly string[];
-	/** One line the model reads instead of the details, when it has a tool to look them up. */
-	for_model?: string;
 };

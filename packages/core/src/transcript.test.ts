@@ -53,22 +53,6 @@ test('model replay and teammate reports keep literal change report lines', () =>
 	expect(loaded_skills([message])).toEqual([]);
 });
 
-test('the model reads the one line a report has for it, and people the whole report', () => {
-	const text = `Done.\n\n${change_report({
-		summary: 'Diagnostics: 1 file',
-		details: 'a.ts:1:1 error\n:::',
-		warnings: ['No server for b.py'],
-		for_model: 'Diagnostics: 1 file. Call "check".',
-	})}\n\nMore.`;
-
-	const message: ChatMessage = { role: 'assistant', text };
-
-	expect(model_message(message).text).toBe(
-		'Done.\n\n[Diagnostics: 1 file. Call check .]\n\nMore.',
-	);
-	expect(report_text(message)).toContain('a.ts:1:1 error');
-});
-
 test('replay leaves out notes its tool calls repeat, but keeps later news and unsaved work', () => {
 	const run = activity.commands![0];
 	const change = activity.changes![0];

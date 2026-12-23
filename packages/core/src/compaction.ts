@@ -7,7 +7,6 @@ import type {
 	ReplyInput,
 } from '@svarness/domain';
 import { context_meter, last_request } from '@svarness/rules';
-import { brief_reports } from './change/report.ts';
 import { loaded_skills } from './markers.ts';
 import type { SideRequests } from './side-requests.ts';
 import { transcript_text, widget_label } from './transcript.ts';
@@ -81,23 +80,15 @@ export function model_message(message: ChatMessage): ChatMessage {
 	const text_end = tool_context?.text_end ?? 0;
 	const replayed = message.text.slice(0, text_end);
 
-	const own = tool_context
+	const text = tool_context
 		? message.text.slice(text_end).replace(/^\n\n/, '')
 		: message.text;
 
-	const text =
-		message.skill?.prompt ??
-		transcript_text(
-			{
-				...message,
-				text: role === 'assistant' ? brief_reports(own) : own,
-			},
-			replayed,
-		);
-
 	return {
 		role,
-		text,
+		text:
+			message.skill?.prompt ??
+			transcript_text({ ...message, text }, replayed),
 		...(tool_context && { tool_context }),
 		...(images?.length && { images }),
 		...(compaction && { compaction }),

@@ -56,8 +56,7 @@ hooks during setup.
   Compact activity shows the summary. Expand it to see optional detail
   text and a warning box for each string in `warnings`. All three
   fields are literal text, not Markdown. The helper returns a string
-  that stays in history and model replay. Set `for_model` to one line
-  the model reads instead, when it has a tool to look up the details.
+  that stays in history and model replay.
 - `api.helpers.text(value)` returns a string or `''` for a non-string.
   `api.helpers.redact(text)` masks likely secrets.
   `await api.helpers.destructive(command, cwd)` gives a reason the

@@ -76,8 +76,7 @@ the language servers about changed workspace files that have one.
 Files outside the workspace are checked only on request. With
 [compact activity](settings.md#appearance), click Diagnostics to see
 the per-file report, including in saved sessions. Expanded shows it
-inline. The model reads the summary line and calls `lsp_diagnostics`
-for the messages.
+inline. The model reads the full report in both modes.
 
 Each path counts once. A server that cannot start has one warning
 listing all the files it could not check. If a turn has only
