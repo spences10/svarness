@@ -50,13 +50,8 @@
 	const widget = (id: number) =>
 		message.widgets?.find((w) => w.id === id && !w.pinned);
 
-	const show_thinking = (index: number) =>
-		open &&
-		(!streaming ||
-			message.thinking?.blocks?.[index]?.ms !== undefined);
-
 	const activity = $derived(
-		reply_activity(doc.blocks, widget, show_thinking),
+		reply_activity(doc.blocks, widget, () => open),
 	);
 
 	set_reply_parts({

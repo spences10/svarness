@@ -9,26 +9,32 @@ function latest_line(text: string) {
 	);
 }
 
+/** The latest line that is only bold text, as models write headings. */
+export function thinking_heading(text: string) {
+	return text
+		.split('\n')
+		.map((line) => /^\*\*([^*]+)\*\*$/.exec(line.trim())?.[1].trim())
+		.findLast(Boolean);
+}
+
 export function thinking_header(
 	text: string,
 	elapsed: number,
-	history?: { open: boolean; width: number; measure: TextWidth },
+	{
+		open,
+		width,
+		measure,
+	}: { open: boolean; width: number; measure: TextWidth },
 ) {
-	const header =
-		(history ? 'Thought for ' : 'Thinking… ') +
-		format_elapsed(elapsed);
+	const header = 'Thought for ' + format_elapsed(elapsed);
 
-	if (history?.open) return header;
+	if (open) return header;
 
 	const prefix = header + ' · ';
-	let tail = latest_line(text);
+	const room = width - measure(prefix);
 
-	if (history) {
-		const room = history.width - history.measure(prefix);
-
-		if (room < 2) return header;
-		tail = clip_text(tail, room, history.measure);
-	}
+	if (room < 2) return header;
+	const tail = clip_text(latest_line(text), room, measure);
 
 	return tail ? prefix + tail : header;
 }

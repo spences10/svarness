@@ -62,7 +62,7 @@ export * from './theme/palettes.ts';
 
 export * from './queue.ts';
 
-export { thinking_header } from './thinking.ts';
+export { thinking_header, thinking_heading } from './thinking.ts';
 
 export {
 	team_message_changes,

@@ -638,16 +638,19 @@ test('thinking stays on the composer until the provider ends it, before a tool r
 	try {
 		on_event({
 			type: 'thinking',
-			delta: 'First consider the cache.\nThen read `config.ts`',
+			delta:
+				'**Checking the cache**\nFirst consider the cache.\nThen read `config.ts`',
 		});
-		const thinking = await frame_with(ui, 'Then read config.ts');
+		const thinking = await frame_with(ui, 'Checking the cache');
 		expect(thinking).toMatch(
-			/╭[^\n]*Thinking… \d+s · Then read config\.ts/,
+			/╭[^\n]*Thinking… \d+s · Checking the cache/,
 		);
-		expect(thinking).not.toContain('First consider the cache');
+		expect(thinking).not.toMatch(/First consider|Then read/);
 		ui.mockInput.pressKey('t', { ctrl: true });
-		await ui.renderOnce();
-		expect(ui.captureCharFrame().match(/Thinking…/g)).toHaveLength(1);
+		const live = await frame_with(ui, 'Then read config.ts');
+		expect(live).toContain('▾ Thinking…');
+		on_event({ type: 'thinking', delta: ' and its tests' });
+		await frame_with(ui, 'config.ts and its tests');
 		on_event({ type: 'thinking_end' });
 		const ended = await frame_with(ui, '▾ Thought for');
 		expect(ended).toContain('First consider the cache');

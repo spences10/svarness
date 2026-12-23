@@ -93,14 +93,16 @@ test.each([44, 110])(
 			/Find config\..*Read config\.ts.*Run tests\..*test_suite.*Summarise\./s;
 
 		try {
-			const first = await ui.frame('Find config.');
-			expect(first).toMatch(/╭[^\n]*Thinking…/);
+			const first = await ui.frame('Thinking…');
+			expect(first).not.toContain('Find config.');
 			tools.resolve();
-			const live = await ui.frame('Summarise.');
-			expect(live).not.toMatch(/Thought for|Find config|Run tests/);
+			const live = await ui.frame('test_suite');
+			expect(live).not.toMatch(
+				/Thought for|Find config|Run tests|Summarise/,
+			);
 			expect(live.match(/Thinking…/g)).toHaveLength(1);
 			ui.ctrl('t');
-			const history = await ui.frame('Run tests.');
+			const history = await ui.frame('Summarise.');
 			expect(history).toMatch(order);
 			expect(history.match(/Thought for/g)).toHaveLength(2);
 			expect(history.match(/Summarise\./g)).toHaveLength(1);
