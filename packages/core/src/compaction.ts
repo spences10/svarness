@@ -67,14 +67,18 @@ export function sent_messages(
 export function model_message(message: ChatMessage): ChatMessage {
 	const { role, images, compaction, tool_context } = message;
 
+	const text_end = tool_context?.text_end ?? 0;
+	const replayed = message.text.slice(0, text_end);
+
 	const text = tool_context
-		? message.text.slice(tool_context.text_end).replace(/^\n\n/, '')
+		? message.text.slice(text_end).replace(/^\n\n/, '')
 		: message.text;
 
 	return {
 		role,
 		text:
-			message.skill?.prompt ?? transcript_text({ ...message, text }),
+			message.skill?.prompt ??
+			transcript_text({ ...message, text }, replayed),
 		...(tool_context && { tool_context }),
 		...(images?.length && { images }),
 		...(compaction && { compaction }),
