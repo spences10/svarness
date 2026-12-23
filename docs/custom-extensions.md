@@ -28,8 +28,8 @@ want to use it. For example:
    each edit.
 
 For a command with a panel or view, ask the agent to follow the
-[UI style guide](extension-ui.md#ui-style-guide) and check the layout
-in a narrow terminal.
+[UI style guide](style-guide.md) and check the layout in a narrow
+terminal.
 
 ## Add a command
 

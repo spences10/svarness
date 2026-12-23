@@ -14,6 +14,8 @@ dead click target or an overlapping box. Say what you could not check.
 Use `pnpm run start --demo` or OpenTUI test renders at narrow and wide
 widths (`apps/terminal/src/demo-tour.test.ts`).
 
+- Follow the [style guide](../../../docs/style-guide.md) for colour,
+  frames, separators and folding.
 - Build terminal UI with `Box`, `Text` and `Span` from
   `get_primitives()`. Import them from `apps/terminal/src/primitives/`
   in components rendered without that context, such as
