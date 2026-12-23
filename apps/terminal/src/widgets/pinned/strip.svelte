@@ -9,7 +9,9 @@
 		widget_tone,
 		type Theme,
 	} from '@svarness/presentation';
-	import { MouseButton } from 'opentui-svelte/core';
+	import { get_primitives } from '@svarness/ui';
+
+	const { Box, Text, Span } = get_primitives();
 
 	let {
 		widgets,
@@ -25,9 +27,9 @@
 	const hidden = $derived(widgets.length - shown.length);
 </script>
 
-<box flexShrink={0}>
+<Box flexShrink={0}>
 	{#if hidden > 0}
-		<text fg={theme.muted} content={`+${hidden} more pinned`}></text>
+		<Text fg={theme.muted} content={`+${hidden} more pinned`} />
 	{/if}
 	{#each shown as widget (widget.id)}
 		{const args = $derived(widget_args_text(widget.args, true))}
@@ -35,7 +37,7 @@
 		{const tone = $derived(
 			widget_tone(widget.live, widget.value.status),
 		)}
-		<box flexDirection="row" height={1} flexShrink={0}>
+		<Box flexDirection="row" height={1} flexShrink={0}>
 			<text
 				fg={theme.muted}
 				flexGrow={1}
@@ -43,21 +45,18 @@
 				whiteSpace="pre"
 				wrapMode="none"
 			>
-				<span fg={theme[tone]}>●</span>
-				{widget_status_prefix(widget.live)}<b fg={theme.text}>
+				<Span fg={theme[tone]}>●</Span>
+				{widget_status_prefix(widget.live)}<Span bold fg={theme.text}>
 					{widget.source}
-				</b>{args ? ' ' + args : ''}{value ? ': ' + value : ''}
+				</Span>{args ? ' ' + args : ''}{value ? ': ' + value : ''}
 			</text>
-			<text
-				fg={theme.muted}
-				flexShrink={0}
-				marginLeft={1}
-				content="×"
-				selectable={false}
-				onMouseDown={(e) => {
-					if (e.button === MouseButton.LEFT) onclose(widget.id);
-				}}
-			></text>
-		</box>
+			<Box marginLeft={1} flexShrink={0}>
+				<Text
+					fg={theme.muted}
+					content="×"
+					onclick={() => onclose(widget.id)}
+				/>
+			</Box>
+		</Box>
 	{/each}
-</box>
+</Box>

@@ -2,6 +2,7 @@
 	import type { Theme } from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
+	import Box from '../primitives/box.svelte';
 	import Preview from './preview.svelte';
 
 	let {
@@ -49,7 +50,7 @@
 			)}
 		/>
 	{/if}
-	<box flexGrow={1} flexBasis={beside ? 0 : 'auto'} minWidth={0}>
+	<Box flexGrow={1} flexBasis={beside ? 0 : 'auto'} minWidth={0}>
 		{@render children(preview ? beside : expanded)}
-	</box>
+	</Box>
 </box>

@@ -438,8 +438,8 @@
 			/>
 		{/if}
 		{#each report as line, i (i)}
-			<text fg={theme.muted} content={line}></text>
+			<Text fg={theme.muted} content={line} />
 		{/each}
-		{#if error}<text fg={theme.danger} content={error}></text>{/if}
+		{#if error}<Text fg={theme.danger} content={error} />{/if}
 	</PickerFrame>
 {/if}
