@@ -50,6 +50,7 @@ type Parts = Pick<
 	| 'thinking'
 	| 'delivery'
 	| 'compaction'
+	| 'redirected'
 	| 'tool_context'
 	| 'saved_request'
 > & {
@@ -129,6 +130,7 @@ function parts_of({
 	commands,
 	delivery,
 	compaction,
+	redirected,
 	tool_context,
 	saved_request,
 }: ChatMessage) {
@@ -141,6 +143,8 @@ function parts_of({
 		if (images?.length) parts.images = images.map(stored_image);
 
 		if (compaction) parts.compaction = compaction;
+
+		if (redirected) parts.redirected = true;
 
 		if (delivery) parts.delivery = delivery;
 

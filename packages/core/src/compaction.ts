@@ -65,6 +65,9 @@ export function sent_messages(
 	];
 }
 
+const resume_hint =
+	'[This message arrived mid-task. Continue the unfinished work from where you left off, incorporating the update. Follow any change of direction or request to stop.]';
+
 export function model_message(message: ChatMessage): ChatMessage {
 	const { role, images, compaction, tool_context } = message;
 
@@ -87,7 +90,7 @@ export function model_message(message: ChatMessage): ChatMessage {
 
 	return {
 		role,
-		text,
+		text: message.redirected ? `${text}\n\n${resume_hint}` : text,
 		...(tool_context && { tool_context }),
 		...(images?.length && { images }),
 		...(compaction && { compaction }),

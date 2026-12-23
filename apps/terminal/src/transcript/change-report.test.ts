@@ -89,7 +89,12 @@ test.each([44, 110])(
 		expect(expanded).not.toContain('› Links');
 		expect(loaded_skills(ui.chat.messages)).toEqual([]);
 		const replay = model_message(ui.chat.messages[0]).text;
-		expect(replay).toBe(messages[0].text);
+		expect(replay).toBe(
+			messages[0].text.replace(
+				/_Watching links; current value: .*_/,
+				'_Watching links._',
+			),
+		);
 		expect(replay).toContain(details);
 		expect(replay).toContain(warning);
 	},

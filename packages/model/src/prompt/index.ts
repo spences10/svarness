@@ -14,7 +14,6 @@ import { recall_tool_name } from '../tools/recall.ts';
 import { extensions_text } from './extensions.ts';
 
 export type PromptParts = {
-	redirected?: boolean;
 	role?: string;
 	role_file?: string;
 	role_remote?: boolean;
@@ -58,9 +57,6 @@ function workflow_hint(parts: PromptParts) {
 
 	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${personal}${preference} `;
 }
-
-const resume_hint =
-	' The latest user message arrived mid-task. Continue the unfinished work from where you left off, incorporating the update. Follow any change of direction or request to stop.';
 
 export function prompt_sections(parts: PromptParts): PromptSection[] {
 	const sections: PromptSection[] = [
@@ -155,7 +151,6 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 				? ' Use run_command for builds, tests, git and other shell work; use read and list to read files.'
 				: '',
 		},
-		{ name: 'Send now', text: parts.redirected ? resume_hint : '' },
 	];
 
 	return sections.filter((section) => section.text);
@@ -213,7 +208,6 @@ export function reply_prompt_parts(
 
 	return {
 		...app,
-		redirected: input.redirected,
 		role_file: loaded?.role_file,
 		role_remote: loaded?.role_remote,
 		role:

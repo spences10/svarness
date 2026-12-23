@@ -8,6 +8,7 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	bound_text,
 	Conversation,
+	sent_messages,
 	transcript_text,
 	Widget,
 	widget_text_bytes,
@@ -155,8 +156,11 @@ test('a model watch adds a marker to the reply, answers with the value and updat
 		chat.widgets.map((w) => [w.id, w.source, w.in_reply]),
 	).toEqual([[1, 'counter', true]]);
 	expect(reply.widgets![0].live).toBe(true);
+	const sent = sent_messages(chat.messages);
 	state.emit!({ text: 'two', status: 'ok' });
 	expect(reply.widgets![0].value.text).toBe('two');
+	// A new value must not change earlier messages: they are cached.
+	expect(sent_messages(chat.messages)).toEqual(sent);
 	expect(transcript_text(reply)).toBe(
 		'Watching.\n\n_Watching counter label=a; current value: two_\n\n After.',
 	);

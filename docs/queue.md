@@ -9,9 +9,10 @@ description: Send messages and commands while the model is replying.
   above the composer shows the messages in order.
 - _Ctrl+Enter_ sends the waiting messages together with their images,
   even with an empty composer. It interrupts the current request and
-  asks the model to continue the unfinished task with your update. If
-  you type a correction first, it goes last in the same request.
-  Alt+Enter works on terminals that send Ctrl+Enter as Enter.
+  asks the model, in a line added to your message, to continue the
+  unfinished task with your update. If you type a correction first, it
+  goes last in the same request. Alt+Enter works on terminals that
+  send Ctrl+Enter as Enter.
 - Click _Send now_ to send just the queue without submitting what
   you're typing. When idle, Enter and Ctrl+Enter both send normally.
 - With an empty composer, press _Up_ to edit the newest item or click

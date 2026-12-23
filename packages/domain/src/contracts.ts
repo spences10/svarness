@@ -192,6 +192,8 @@ export type ChatMessage = {
 	thinking?: Thinking;
 	telemetry?: Telemetry;
 	compaction?: Compaction;
+	/** Sent with Send now, so the model is told to go on with the task. */
+	redirected?: boolean;
 };
 
 export type TextEdit = { old_text: string; new_text: string };
@@ -245,7 +247,6 @@ export type AudioTarget = { provider?: string; model?: string };
 export type TurnAudio = { provider: string; base64(): string };
 
 export type ReplyInput = {
-	redirected?: boolean;
 	audio?: TurnAudio;
 	on_prompt?: (prompt: string) => void;
 	messages: readonly ChatMessage[];

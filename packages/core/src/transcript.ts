@@ -75,10 +75,13 @@ const note_text = (piece: Piece) =>
 		? piece.content
 		: `_View "${piece.name}" (template + data recorded)_`;
 
-const widget_note = (widget: WidgetRecord) =>
-	`Watching ${widget_label(widget)}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
+const widget_note = (widget: WidgetRecord, for_model: boolean) =>
+	// A live value would change an earlier message and lose the prompt cache.
+	for_model
+		? `Watching ${widget_label(widget)}.`
+		: `Watching ${widget_label(widget)}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
 
-function transcript_notes(message: ChatMessage) {
+function transcript_notes(message: ChatMessage, for_model = false) {
 	const notes = new Map<string, Piece>();
 
 	const add = (marker: string, note: string) =>
@@ -94,7 +97,7 @@ function transcript_notes(message: ChatMessage) {
 	if (message.check) add(check_marker, check_note(message.check));
 
 	for (const widget of message.widgets ?? [])
-		add(widget_marker(widget.id), widget_note(widget));
+		add(widget_marker(widget.id), widget_note(widget, for_model));
 	message.views?.forEach((view, i) =>
 		notes.set(view_marker(i).trim(), { ...view, type: 'view' }),
 	);
@@ -151,8 +154,8 @@ export function snapshot_text(message: ChatMessage) {
 	};
 }
 
-// A saved tool call already tells the model these. A later revert or a
-// widget's current value is only in its note.
+// A saved tool call already tells the model these. A later revert, or a
+// widget the user started, is only in its note.
 function repeats_tool_call(message: ChatMessage, key: string) {
 	const [, name, index] = /^::(\w+)\(index=(\d+)\)$/.exec(key) ?? [];
 
@@ -162,8 +165,11 @@ function repeats_tool_call(message: ChatMessage, key: string) {
 	return name === 'command' || name === 'view';
 }
 
-/** `replayed` is reply text whose tool calls are sent beside this text. */
-export function transcript_text(message: ChatMessage, replayed = '') {
+/** `replayed`, only for the model, is reply text whose tool calls are sent beside this text. */
+export function transcript_text(
+	message: ChatMessage,
+	replayed?: string,
+) {
 	const { role, text, commands } = message;
 
 	const run = composer_command(message);
@@ -196,10 +202,10 @@ export function transcript_text(message: ChatMessage, replayed = '') {
 
 // Keep the actual records until the caller chooses rich or plain output.
 // Only markers outside code fences consume a record, and only once.
-function assistant_pieces(message: ChatMessage, replayed = '') {
-	const notes = transcript_notes(message);
+function assistant_pieces(message: ChatMessage, replayed?: string) {
+	const notes = transcript_notes(message, replayed !== undefined);
 
-	for (const line of transcript_lines(replayed)) {
+	for (const line of transcript_lines(replayed ?? '')) {
 		const key = note_marker(line)?.key;
 
 		if (key && repeats_tool_call(message, key)) notes.delete(key);
@@ -316,6 +322,7 @@ export function anchored(message: ChatMessage): ChatMessage {
 			...(message.compaction && {
 				compaction: { ...message.compaction },
 			}),
+			...(message.redirected && { redirected: true }),
 		};
 
 	const { tool_context, saved_request, reads } = message;

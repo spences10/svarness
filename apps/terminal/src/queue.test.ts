@@ -108,7 +108,9 @@ test('Enter waits through tool steps; Ctrl+Enter with no draft interrupts and se
 	await ui.waitForFrame((s) => s.includes('Ask a question'));
 	expect(sent).toEqual([
 		'first',
-		'check tests\n\nonly the failing ones',
+		expect.stringMatching(
+			/^check tests\n\nonly the failing ones\n\n\[This message arrived mid-task/,
+		),
 	]);
 });
 
@@ -120,7 +122,9 @@ test.each([{ ctrl: true }, { meta: true }])(
 		await keys.typeText('use index.ts');
 		keys.pressEnter(modifier);
 		await until(() => sent.length === 2);
-		expect(sent[1]).toBe('wrong file\n\nuse index.ts');
+		expect(sent[1]).toMatch(
+			/^wrong file\n\nuse index.ts\n\n\[This message arrived/,
+		);
 		release();
 	},
 );
@@ -137,7 +141,10 @@ test('Send now on a narrow terminal leaves unsent text alone', async () => {
 	await click_on(ui, frame, '[Send now]');
 	const next = await ui.waitForFrame((s) => s.includes('Reply 2'));
 	expect(next).toContain('unfinished');
-	expect(sent).toEqual(['first', 'wrong file']);
+	expect(sent).toEqual([
+		'first',
+		expect.stringMatching(/^wrong file\n\n\[This message arrived/),
+	]);
 	release();
 });
 
