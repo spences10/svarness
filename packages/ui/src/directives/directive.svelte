@@ -38,7 +38,13 @@
 </script>
 
 <script lang="ts">
-	let { node, theme, streaming = false }: DirectiveProps = $props();
+	let {
+		node,
+		theme,
+		streaming = false,
+		area,
+		directory,
+	}: DirectiveProps = $props();
 
 	const { Text, Link, View, link_href, text_room, text_width } =
 		get_primitives();
@@ -74,11 +80,11 @@
 		<Draw {node} {args} {theme} {streaming} />
 	{:else if name === 'callout'}
 		<Callout {...args}>
-			<Markdown {node} {theme} {streaming} />
+			<Markdown {node} {theme} {streaming} {area} {directory} />
 		</Callout>
 	{:else if name === 'details'}
 		<ActivityRow inline summary={String(args.summary)} {theme}>
-			<Markdown {node} {theme} {streaming} />
+			<Markdown {node} {theme} {streaming} {area} {directory} />
 		</ActivityRow>
 	{:else if name === 'progress'}
 		<Progress {...args} />
@@ -124,6 +130,6 @@
 		content={`⚠ ::${name}: ${checked.ok ? 'no component' : checked.error}`}
 	/>
 	{#if container}
-		<Markdown {node} {theme} {streaming} />
+		<Markdown {node} {theme} {streaming} {area} {directory} />
 	{/if}
 {/if}

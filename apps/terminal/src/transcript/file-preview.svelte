@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { AppServices } from '@svarness/app/services';
 	import {
 		preview_line,
 		preview_path,
@@ -11,8 +12,10 @@
 		set_directive_data,
 	} from '@svarness/ui';
 	import Markdown from '@svarness/ui/markdown.svelte';
+	import { dirname } from 'node:path';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { PanelProps } from '../extensions/extension.ts';
+	import Image from '../primitives/image.svelte';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import SourceText from '../primitives/source-text.svelte';
 
@@ -23,7 +26,7 @@
 		onclose,
 	}: PanelProps & {
 		href: string;
-		read: (path: string) => Promise<string>;
+		read: AppServices['read_file'];
 	} = $props();
 
 	const { Text } = get_primitives();
@@ -45,7 +48,8 @@
 	const preview = $derived(
 		preview_path(href).then(async ({ file, label }) => ({
 			label,
-			text: await read(file),
+			directory: dirname(file),
+			body: await read(file),
 		})),
 	);
 </script>
@@ -65,14 +69,27 @@
 			<Text fg={theme.muted} content="Reading file…" />
 		{:then file}
 			<Text fg={theme.accent} content={file.label} />
-			{#if !file.text}
+			{#if typeof file.body !== 'string'}
+				<Image
+					source={file.body}
+					alt={file.label}
+					{width}
+					area="files"
+				/>
+			{:else if !file.body}
 				<Text fg={theme.muted} content="(empty file)" />
 			{:else if markdown && !source}
-				{const doc = $derived(MarkdownDocument.parse(file.text))}
-				<Markdown node={doc.root} {theme} {width} />
+				{const doc = $derived(MarkdownDocument.parse(file.body))}
+				<Markdown
+					node={doc.root}
+					{theme}
+					{width}
+					directory={file.directory}
+					area="files"
+				/>
 			{:else}
 				<SourceText
-					text={file.text}
+					text={file.body}
 					{language}
 					{theme}
 					{line}

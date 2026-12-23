@@ -18,6 +18,9 @@ export function test_services(
 		async read_file() {
 			return '';
 		},
+		async read_image_preview() {
+			return undefined;
+		},
 		open_url: async () => false,
 		usage: () => ({
 			totals: {

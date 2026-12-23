@@ -33,6 +33,12 @@ const tools = {
 	async list_files() {
 		throw Error('Unexpected list');
 	},
+	async read() {
+		throw Error('Unexpected paged read');
+	},
+	async read_image() {
+		return undefined;
+	},
 	async read_text() {
 		return 'file text';
 	},

@@ -28,6 +28,7 @@ const dist = join(here, 'dist');
 const external_packages = [
 	'svelte',
 	'@opentui/core',
+	'@resvg/resvg-js',
 	'@earendil-works/pi-ai',
 	'@silvia-odwyer/photon-node',
 	'@earendil-works/pi-codemode',

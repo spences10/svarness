@@ -181,6 +181,13 @@ export type ViewNode = {
 	  }
 	| ExtensionReplyPart
 	| {
+			type: 'image';
+			/** Workspace path, URL, or base64 image data (for example, an ImageAttachment). */
+			source: string | Pick<ImageAttachment, 'data'>;
+			/** Text shown when the image is unavailable or hidden. */
+			alt: string;
+	  }
+	| {
 			type: 'code';
 			content: string;
 			/** Language label used for syntax highlighting, for example 'ts'. */

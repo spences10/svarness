@@ -30,7 +30,9 @@ export function open_test_session(
 
 	const session = bind_session_services(chat, stores, '/project', {
 		list_files: unexpected_tool,
+		read: unexpected_tool,
 		read_text: unexpected_tool,
+		read_image: unexpected_tool,
 		codemode: unexpected_tool,
 	});
 

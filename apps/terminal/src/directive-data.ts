@@ -1,19 +1,37 @@
 import { now } from '@svarness/app/clock.svelte';
 import type { AppServices } from '@svarness/app/services';
+import {
+	remote_images,
+	show_images,
+	type ImageDisplaySettings,
+} from '@svarness/app/settings/image-fields';
 import type { Conversation } from '@svarness/core';
 import { set_directive_data, set_primitives } from '@svarness/ui';
+import { provide_image_host } from './primitives/image-host.ts';
 import { terminal_primitives } from './primitives/index.ts';
 
 export function provide_ui_contexts(
 	app: () => {
 		chat: Pick<Conversation, 'phase' | 'messages'>;
 		services: AppServices | undefined;
-		settings: { reduce_motion: string; badge_style: string };
+		settings: ImageDisplaySettings & {
+			reduce_motion: string;
+			badge_style: string;
+		};
 	},
 ) {
 	set_primitives(
-		terminal_primitives(() => app().settings.reduce_motion === 'on'),
+		terminal_primitives(
+			() => app().settings.reduce_motion === 'on',
+			(area) => show_images(app().settings, area),
+		),
 	);
+
+	provide_image_host({
+		remote: () => remote_images(app().settings),
+		read: (path, signal) =>
+			app().services?.read_image_preview(path, signal),
+	});
 
 	set_directive_data({
 		badge_style: () => app().settings.badge_style,

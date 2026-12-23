@@ -1,3 +1,4 @@
+import type { FilePreview } from '@svarness/domain';
 import type { MentionTarget } from '@svarness/domain/harness-api';
 
 export type {
@@ -12,7 +13,7 @@ export type MentionSource = {
 		directory: string,
 		signal: AbortSignal,
 	): Promise<MentionListing>;
-	read_file(path: string, signal: AbortSignal): Promise<string>;
+	read_file(path: string, signal: AbortSignal): Promise<FilePreview>;
 };
 
 export function mention_index(entries: readonly string[]) {

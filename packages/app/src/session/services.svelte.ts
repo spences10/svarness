@@ -26,6 +26,7 @@ import { bind_side_requests } from '../naming.ts';
 import type { AppServices } from '../services.ts';
 import type { SessionModel } from '../settings/session-model.svelte.ts';
 import { open_url } from '../system.ts';
+import { file_previews } from '../transcript/file-preview.ts';
 import { session_context } from './context.ts';
 import { session_reports } from './trace.ts';
 
@@ -133,21 +134,23 @@ export function snapshot_messages(
 
 type SessionTools = Pick<
 	Awaited<ReturnType<typeof create_workspace_tools>>,
-	'list_files' | 'codemode' | 'read_text'
+	'list_files' | 'codemode' | 'read' | 'read_text' | 'read_image'
 >;
 
 function tool_services(
 	tools: SessionTools,
 	signal: AbortSignal,
-): Pick<AppServices, 'list_files' | 'read_file' | 'open_url'> {
+): Pick<
+	AppServices,
+	'list_files' | 'read_file' | 'read_image_preview' | 'open_url'
+> {
 	const until_closed = (request?: AbortSignal) =>
 		request ? AbortSignal.any([signal, request]) : signal;
 
 	return {
 		list_files: (dir, request) =>
 			tools.list_files(dir, until_closed(request)),
-		read_file: (path, request) =>
-			tools.read_text(path, until_closed(request)),
+		...file_previews(tools, until_closed),
 		open_url,
 	};
 }
