@@ -281,3 +281,17 @@ test('steering does not let a summary replace results the model has not read', a
 	});
 	chat.dispose();
 });
+
+test('a long turn compacts again once it has been back under the threshold', async () => {
+	const { chat, requests, summaries } = long_turn(8, {
+		usage: (n) => (n === 3 || n === 7 ? 9500 : 100),
+	});
+
+	await chat.send('go');
+	expect(chat.error).toBeUndefined();
+	expect(summaries).toHaveLength(2);
+	expect(summaries[1].previous).toBe('Read the files.');
+	expect(requests.at(-1)!.messages[1].content).toBe('go');
+	expect(result_ids(requests.at(-1)!).at(-1)).toBe('r8');
+	chat.dispose();
+});

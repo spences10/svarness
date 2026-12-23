@@ -25,8 +25,8 @@ export type CompactionPlan = {
 	at: number;
 	tokens_before: number;
 	tokens_removed: number;
-	/** The reply cut inside, and how many of its tool messages go. */
-	split?: { reply: number; messages: number };
+	/** How many tool messages go from the reply after `at`. */
+	split?: number;
 };
 
 export type CompactionPlanInput = {

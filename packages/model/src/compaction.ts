@@ -69,13 +69,14 @@ export function compaction_plan({
 			// request stays.
 			cuts.push({
 				end: total,
-				plan: index
-					? {
-							at: turn.at,
-							tokens_removed: start - request,
-							split: { reply: at, messages: index },
-						}
-					: turn,
+				plan:
+					index && at === turn.at + 1
+						? {
+								at: turn.at,
+								tokens_removed: start - request,
+								split: index,
+							}
+						: turn,
 			});
 		}
 	}

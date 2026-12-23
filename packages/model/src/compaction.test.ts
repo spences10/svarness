@@ -207,7 +207,7 @@ test('a long turn is cut before a tool round and keeps its request', () => {
 	expect(compaction_plan(input)).toEqual({
 		from: 0,
 		at: 0,
-		split: { reply: 1, messages: 4 },
+		split: 4,
 		tokens_before: 1531,
 		tokens_removed: 1020,
 	});
