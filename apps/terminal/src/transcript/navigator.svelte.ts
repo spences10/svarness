@@ -1,0 +1,158 @@
+import type { Conversation } from '@svarness/core';
+import { prompt_id } from '@svarness/ui';
+import type {
+	Renderable,
+	ScrollBoxRenderable,
+} from 'opentui-svelte/core';
+import { navigator_turns } from './navigator-turns.ts';
+
+const following = (box: ScrollBoxRenderable) =>
+	box.scrollTop + box.viewport.height >= box.scrollHeight;
+
+export class PromptNavigator {
+	readonly chat: Conversation;
+	readonly turns = $derived.by(() =>
+		navigator_turns(this.chat.display_messages),
+	);
+	readonly live = $derived.by(
+		() =>
+			this.chat.phase === 'replying' ||
+			this.chat.phase === 'checking',
+	);
+	#seen = $state<string>();
+	readonly unread = $derived(
+		this.#seen !== undefined && this.#seen !== this.#progress(),
+	);
+	current = $state(0);
+	height = $state(0);
+	width = $state(0);
+	#box?: ScrollBoxRenderable;
+	#origin?: { node?: Renderable; offset: number };
+	#release?: () => void;
+
+	constructor(chat: Conversation) {
+		this.chat = chat;
+	}
+
+	detach() {
+		this.#release?.();
+		this.#release = undefined;
+	}
+
+	#progress() {
+		const messages = this.chat.display_messages;
+		const last = messages.at(-1);
+
+		return [
+			messages.length,
+			last?.text.length,
+			last?.reads?.length,
+			last?.changes?.length,
+			last?.commands?.length,
+			last?.telemetry?.tools.length,
+		].join(':');
+	}
+
+	#prompt(index: number) {
+		const turn = this.turns[index];
+
+		return turn && this.#box?.getRenderable(prompt_id(turn.index));
+	}
+
+	// Read the actual prompt frames: wrapped text and folded tools change their offsets.
+	update(box: ScrollBoxRenderable) {
+		this.#box = box;
+		const { viewport } = box;
+		this.width = viewport.width;
+		this.height =
+			box.scrollHeight > viewport.height ? viewport.height : 0;
+		const last = this.turns.length - 1;
+
+		if (following(box)) {
+			this.#seen = undefined;
+			this.current = Math.max(0, last);
+
+			return;
+		}
+
+		this.#seen ??= this.#progress();
+
+		let lo = 0;
+		let hi = last;
+
+		while (lo < hi) {
+			const mid = Math.ceil((lo + hi) / 2);
+			const prompt = this.#prompt(mid);
+
+			if (prompt && prompt.screenY <= viewport.screenY) lo = mid;
+			else hi = mid - 1;
+		}
+
+		this.current = lo;
+	}
+
+	#bookmark(box: ScrollBoxRenderable) {
+		if (following(box)) return { offset: Infinity };
+		const node = this.#prompt(this.current);
+
+		return {
+			node,
+			offset: node
+				? box.viewport.screenY - node.screenY
+				: box.scrollTop,
+		};
+	}
+
+	jump(index: number) {
+		const box = this.#box;
+		const prompt = this.#prompt(index);
+
+		if (!box || !prompt) return;
+
+		this.#origin ??= this.#bookmark(box);
+		this.detach();
+		box.scrollAcceleration.reset();
+		box.scrollChildIntoView(prompt, { align: 'start' });
+
+		if (!following(box)) this.#release = box.anchor(prompt);
+		this.current = index;
+	}
+
+	#back() {
+		const box = this.#box;
+		const origin = this.#origin;
+
+		if (!box || !origin) return;
+		this.#origin = undefined;
+		this.detach();
+		box.scrollAcceleration.reset();
+
+		const { node, offset } = origin;
+
+		if (!node) box.scrollTo(offset);
+		else if (!node.isDestroyed)
+			box.scrollTo(
+				box.scrollTop + node.screenY - box.viewport.screenY + offset,
+			);
+		this.update(box);
+	}
+
+	key(key: {
+		name: string;
+		meta: boolean;
+		shift: boolean;
+		ctrl: boolean;
+	}) {
+		if (!key.meta || key.shift || key.ctrl) return false;
+
+		if (key.name === 'j' && this.#origin) this.#back();
+		else if (
+			this.height &&
+			(key.name === 'up' || key.name === 'down')
+		)
+			this.jump(this.current + (key.name === 'up' ? -1 : 1));
+		else return false;
+
+		return true;
+	}
+}

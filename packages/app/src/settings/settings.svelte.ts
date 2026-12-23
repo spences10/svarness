@@ -147,6 +147,7 @@ export class Settings {
 	git_status = $state('accent');
 	git_diff = $state('off');
 	activity_display = $state('compact');
+	scroll = $state('on');
 	badge_style = $state<string>(default_badge_style);
 	diff_lines = $state('12');
 	widget_width = $state('60');

@@ -64,6 +64,27 @@ test('preferences survive changing workspace', () => {
 });
 
 test.each([48, 120])(
+	'F2 saves the transcript scrollbar choice at %i columns',
+	async (width) => {
+		const store = memory();
+
+		const { keys, wait } = await open_panel(
+			new Settings(store),
+			width,
+		);
+
+		await keys.typeText('scroll');
+		expect(await wait('› Scroll')).toContain('‹ On ›');
+		keys.pressArrow('right');
+		await wait('‹ Off ›');
+		expect(new Settings(store).scroll).toBe('off');
+		keys.pressArrow('right');
+		await wait('‹ Navigator ›');
+		expect(new Settings(store).scroll).toBe('navigator');
+	},
+);
+
+test.each([48, 120])(
 	'F2 previews and saves the badge style at %i columns',
 	async (width) => {
 		const store = memory();

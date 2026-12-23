@@ -56,6 +56,13 @@ export const display_fields = [
 		],
 	},
 	{
+		key: 'scroll',
+		label: 'Scroll',
+		kind: 'choice',
+		hint: 'Off hides the scrollbar. In Navigator, click a mark or use Alt+↑/↓ to jump between prompts. Alt+J returns.',
+		options: [...on_off, { value: 'navigator', label: 'Navigator' }],
+	},
+	{
 		key: 'badge_style',
 		label: 'Status badges',
 		kind: 'choice',
