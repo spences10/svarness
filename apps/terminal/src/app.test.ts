@@ -253,8 +253,13 @@ test.each([48, 120])(
 		await chat.send('show file');
 		const paths: string[] = [];
 
+		// A closing panel still takes clicks for a moment after it slides away.
+		const settings = new Settings();
+		settings.set('reduce_motion', 'on');
+
 		const ui = await mount(chat, {
 			width,
+			settings,
 			services: services({
 				async read_file(path) {
 					paths.push(path);
