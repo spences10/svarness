@@ -49,6 +49,7 @@
 	import { provide_editor_host } from './extensions/view/editors.ts';
 	import Footer from './footer.svelte';
 	import Header from './header.svelte';
+	import Box from './primitives/box.svelte';
 	import DockedView from './primitives/docked-view.svelte';
 	import Navigator from './primitives/navigator.svelte';
 	import PanelLayer from './primitives/panel-layer.svelte';
@@ -397,30 +398,31 @@
 	});
 </script>
 
+{#snippet side_view()}
+	{#if side.current}
+		{#key side.current}
+			<DockedView
+				item={side.current}
+				active={!panel && side.focused}
+				activate={() => (side.focused = true)}
+				open_panel={queued.open}
+				theme={framed}
+			/>
+		{/key}
+	{/if}
+{/snippet}
+
 <box
 	height="100%"
 	backgroundColor={theme.background}
 	onMouseDown={clipboard.paste}
 >
-	<box
+	<Box
 		width="100%"
 		height="100%"
 		paddingX={dimensions.width >= 64 ? 2 : 1}
 	>
 		<Header {theme} label={header_label(models, settings, mode)} />
-		{#snippet side_view()}
-			{#if side.current}
-				{#key side.current}
-					<DockedView
-						item={side.current}
-						active={!panel && side.focused}
-						activate={() => (side.focused = true)}
-						open_panel={queued.open}
-						theme={framed}
-					/>
-				{/key}
-			{/if}
-		{/snippet}
 		<Pins
 			side={side.current ? side_view : undefined}
 			widgets={pinned}
@@ -431,7 +433,7 @@
 			onopen={() => show('trace')}
 			onclose={unpin}
 		>
-			<box
+			<Box
 				flexGrow={1}
 				flexBasis={0}
 				minHeight={1}
@@ -474,7 +476,7 @@
 				{#if navigator}
 					<Navigator {navigator} {theme} />
 				{/if}
-			</box>
+			</Box>
 		</Pins>
 		<JumpPill {theme} {scroll} />
 		<box
@@ -583,7 +585,7 @@
 							)
 						: (nav.viewed?.hint ?? composer.keys(idle, has_pins))}
 		/>
-	</box>
+	</Box>
 	{#if panel}
 		<PanelLayer {onclosed}>
 			<Panels

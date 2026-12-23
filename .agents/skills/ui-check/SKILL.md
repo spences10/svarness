@@ -14,9 +14,12 @@ dead click target or an overlapping box. Say what you could not check.
 Use `pnpm run start --demo` or OpenTUI test renders at narrow and wide
 widths (`apps/terminal/src/demo-tour.test.ts`).
 
-- Use the terminal's OpenTUI primitives
-  (`apps/terminal/src/primitives/`). Chevrons expand, pin controls
-  act, links open and paths resolve.
+- Build terminal UI with `Box`, `Text` and `Span` from
+  `get_primitives()`. Import them from `apps/terminal/src/primitives/`
+  in components rendered without that context, such as
+  `header.svelte`. Raw OpenTUI tags remain only where a component
+  needs an event, handle or option the primitives do not expose.
+- Chevrons expand, pin controls act, links open and paths resolve.
 - Markdown renders without stray markers in headers, thinking or tool
   output. Tables and borders survive wrapping. Long output clears the
   scrollbar; scrolling up pauses following and offers a way back.

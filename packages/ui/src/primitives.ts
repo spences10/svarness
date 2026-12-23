@@ -47,8 +47,15 @@ export type BoxProps = {
 	height?: number | `${number}%`;
 	flexGrow?: number;
 	flexShrink?: number;
+	flexBasis?: number | 'auto';
+	minWidth?: number;
+	minHeight?: number;
 	alignItems?: 'flex-start' | 'center' | 'flex-end';
-	justifyContent?: 'flex-start' | 'center' | 'flex-end';
+	justifyContent?:
+		| 'flex-start'
+		| 'center'
+		| 'flex-end'
+		| 'space-between';
 	onclick?: () => void;
 	ontextclick?: () => void;
 	children?: Snippet;

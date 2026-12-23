@@ -5,7 +5,11 @@
 		view_not_available_text,
 		type CodeColors,
 	} from '@svarness/presentation';
-	import { reply_parts, set_block_theme } from '@svarness/ui';
+	import {
+		get_primitives,
+		reply_parts,
+		set_block_theme,
+	} from '@svarness/ui';
 	import { view_name_problem } from '@svarness/views';
 	import { load_view } from '../../views.ts';
 
@@ -14,6 +18,7 @@
 		| { record: ViewRecord }
 	) = $props();
 
+	const { Box, Text } = get_primitives();
 	const parts = reply_parts();
 	const theme = $derived(props.theme);
 
@@ -59,9 +64,11 @@
 </script>
 
 {#snippet warning(message: string)}
-	<text flexShrink={0} fg={theme.warning} wrapMode="word">
-		{`⚠ view "${view?.name ?? ''}": ${message}`}
-	</text>
+	<Text
+		wrap
+		fg={theme.warning}
+		content={`⚠ view "${view?.name ?? ''}": ${message}`}
+	/>
 {/snippet}
 
 {#if view}
@@ -70,15 +77,15 @@
 	{:else}
 		{#await loading then View}
 			<svelte:boundary>
-				<box
+				<Box
 					flexShrink={0}
 					border={['left']}
 					borderColor={theme.border}
 					paddingX={1}
 				>
-					<text fg={theme.muted} flexShrink={0}>{view.name}</text>
+					<Text fg={theme.muted} content={view.name} />
 					<View {data} />
-				</box>
+				</Box>
 				{#snippet failed(error)}
 					{@render warning(one_line(error))}
 				{/snippet}

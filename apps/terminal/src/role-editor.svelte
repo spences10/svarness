@@ -6,6 +6,7 @@
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import Box from './primitives/box.svelte';
+	import Text from './primitives/text.svelte';
 
 	let {
 		path,
@@ -45,7 +46,7 @@
 	paddingX={1}
 	width="100%"
 >
-	<text fg={theme.muted} content={path}></text>
+	<Text fg={theme.muted} content={path} />
 	<textarea
 		focused
 		height={6}
@@ -59,7 +60,7 @@
 		{@attach (el) => {
 			editor = el.renderable;
 		}}></textarea>
-	{#if error}<text fg={theme.danger} content={error}></text>{/if}
+	{#if error}<Text fg={theme.danger} content={error} />{/if}
 	<Hints
 		{theme}
 		hints={shortcuts(

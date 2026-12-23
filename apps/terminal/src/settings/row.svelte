@@ -9,7 +9,7 @@
 	import { status_badge, type Theme } from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
 
-	const { Text } = get_primitives();
+	const { Box, Text } = get_primitives();
 
 	let {
 		f,
@@ -52,7 +52,7 @@
 	);
 </script>
 
-<box width={label_width + 2} flexShrink={0}>
+<Box width={label_width + 2} flexShrink={0}>
 	<Text
 		pre
 		bold={f.kind === 'heading'}
@@ -60,12 +60,12 @@
 		content={(active ? '› ' : '  ') +
 			clip_label(f.label, label_width)}
 	/>
-</box>
-<box width={2} flexShrink={0}>
+</Box>
+<Box width={2} flexShrink={0}>
 	{#if editor || arrows}
-		<text fg={theme.accent} content={editor ? '›' : '‹'}></text>
+		<Text fg={theme.accent} content={editor ? '›' : '‹'} />
 	{/if}
-</box>
+</Box>
 {#if editor}
 	{const field = $derived(editor)}
 	<input
@@ -103,10 +103,10 @@
 {:else if f.kind === 'extension'}
 	<Text fg={value_color} content={value(f.value)} />
 {:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}
-	<text
+	<Text
 		fg={value_color}
 		content={f.kind === 'action' ? 'Enter' : 'Open ›'}
-	></text>
+	/>
 {:else if active && f.key === 'badge_style'}
 	{const preview = $derived(
 		status_badge(
@@ -118,11 +118,11 @@
 	)}
 	<Text pre {...preview.style} content={preview.text} />
 {:else}
-	<text
+	<Text
 		fg={f.kind === 'text' && !settings.get(f.key)
 			? theme.muted
 			: value_color}
 		content={value(settings.shown(f))}
-	></text>
+	/>
 {/if}
-{#if arrows}<text fg={theme.accent} content=" ›"></text>{/if}
+{#if arrows}<Text fg={theme.accent} content=" ›" />{/if}

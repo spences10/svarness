@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { getRenderer, onKeyPress } from 'opentui-svelte';
+	import Box from './primitives/box.svelte';
+	import Text from './primitives/text.svelte';
 
 	const renderer = getRenderer();
 
@@ -9,8 +11,6 @@
 	});
 </script>
 
-<box flexGrow={1} paddingLeft={1} paddingTop={1}>
-	<text whiteSpace="pre">
-		Building the app again in this terminal…
-	</text>
-</box>
+<Box flexGrow={1} padding={1}>
+	<Text content="Building the app again in this terminal…" />
+</Box>

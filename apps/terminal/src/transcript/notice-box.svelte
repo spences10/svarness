@@ -26,7 +26,7 @@
 		theme: Theme;
 	} = $props();
 
-	get_primitives(terminal_primitives);
+	const { Box, Text } = get_primitives(terminal_primitives);
 
 	set_block_theme(() => theme);
 
@@ -38,7 +38,7 @@
 </script>
 
 {#if text || restored !== undefined}
-	<box id={notice_box_id} marginTop={1} flexShrink={0}>
+	<Box id={notice_box_id} marginTop={1} flexShrink={0}>
 		{#if restored !== undefined}
 			<Callout
 				kind={restored ? 'info' : 'warning'}
@@ -49,13 +49,13 @@
 			/>
 		{/if}
 		{#if text}<NoticeLines notice={text} {theme} />{/if}
-	</box>
+	</Box>
 {/if}
 {#each notices ?? [] as item (item.id)}
 	<Notice text={item.text} {theme} />
 {/each}
-{#if error}<text
-		marginTop={1}
-		fg={theme.danger}
-		content={'Request failed: ' + error}
-	></text>{/if}
+{#if error}
+	<Box marginTop={1} flexShrink={0}>
+		<Text fg={theme.danger} content={'Request failed: ' + error} />
+	</Box>
+{/if}
