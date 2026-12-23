@@ -11,10 +11,10 @@
 		type MentionTarget,
 		type Theme,
 	} from '@svarness/presentation';
+	import { get_primitives } from '@svarness/ui';
 	import MentionSummary from '@svarness/ui/mention-summary.svelte';
 	import QueueList from '@svarness/ui/queue-list.svelte';
 	import { use_dimensions } from '../dimensions.ts';
-	import Text from '../primitives/text.svelte';
 
 	let {
 		theme,
@@ -37,6 +37,43 @@
 	} = $props();
 
 	const dimensions = use_dimensions();
+	const { Box, Image, Text, show_images } = get_primitives();
+	const room = $derived(dimensions.width - 4);
+
+	const layout = $derived.by(() => {
+		const items = chips.map((chip) => ({
+			chip,
+			label: chip_line(chip),
+		}));
+
+		const longest = Math.max(
+			0,
+			...items.map(({ label }) => string_width(label)),
+		);
+
+		// Reserve two cells for a thumbnail and a gap on either side.
+		const columns = Math.max(
+			1,
+			Math.min(chips.length, Math.floor(room / (longest + 4))),
+		);
+
+		const rows = [];
+
+		for (let i = 0; i < items.length; i += columns)
+			rows.push(items.slice(i, i + columns));
+
+		const width = Math.min(
+			10,
+			Math.floor(room / columns) - longest - 2,
+		);
+
+		const height = Math.max(
+			1,
+			Math.min(4, Math.floor(dimensions.height / 6 / rows.length)),
+		);
+
+		return { rows, width, height };
+	});
 </script>
 
 {#if address}
@@ -67,6 +104,22 @@
 		{onremove}
 	/>
 {/if}
-{#each chips as chip (chip.token)}
-	<Text fg={theme.accent} content={chip_line(chip)} />
+{#each layout.rows as row, i (i)}
+	<Box flexDirection="row" alignItems="center" gap={1} flexShrink={0}>
+		{#each row as { chip, label } (chip.token)}
+			{#if layout.width > 0 && show_images('composer')}
+				<Image
+					source={{ data: chip.data }}
+					alt=""
+					area="composer"
+					width={layout.width}
+					maxHeight={layout.height}
+				/>
+			{/if}
+			<Text
+				fg={theme.accent}
+				content={clip_line(label, room, string_width)}
+			/>
+		{/each}
+	</Box>
 {/each}
