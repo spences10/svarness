@@ -1,4 +1,4 @@
-import { model_options } from '../models/choices.ts';
+import { choose_model, model_options } from '../models/choices.ts';
 import { pick_titles } from '../pick-panel/titles.ts';
 import type { ModelServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
@@ -24,11 +24,16 @@ export async function model_command(
 	if (args === 'default')
 		return message(settings.session_model.save_default());
 
-	if (args)
-		throw new Error(
-			'Use /model to choose, or /model default to save the current selection.',
-		);
 	const options = await model_options(access);
+
+	if (args) {
+		const choice = options.find((option) => option.id === args);
+
+		if (!choice)
+			throw new Error('Use /model to choose an available model.');
+
+		return message(choose_model(settings, choice.id));
+	}
 
 	return options.length
 		? {

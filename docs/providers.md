@@ -46,12 +46,18 @@ that override for the run. Neither supplies credentials.
 
 ## Choose a model and save a default
 
-To change your model, run `/model`. You can switch models during a
-session. To use another provider, sign in with `/login` first.
+To change your model, type `/model` and a space to
+[search in the composer](../apps/terminal/src/composer/model-picker.svelte).
+To use another provider, sign in with `/login` first.
 
-- _This session:_ The picker groups models by provider and only shows
-  providers with credentials. Filter by name, provider or model ID.
-  `◆` marks models that support [thinking](thinking.md).
+For example, `/model fireworks deepseek` filters by provider and
+model. Use ↑/↓ to browse, Enter to switch, Tab to fill in the full ID
+or Esc to close the list without switching.
+
+- _Full picker:_ Run `/model` without a search. It groups models by
+  provider and only shows providers with credentials. Filter by name,
+  provider or model ID. `◆` marks models that support
+  [thinking](thinking.md).
 - _Thinking level:_ open F2 → [Model](settings.md#model) to set
   Provider, Model and Thinking.
 - _New sessions:_ `/model default` or F2 → Model → Save as default

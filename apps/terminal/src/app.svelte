@@ -42,6 +42,7 @@
 	import ComposerBox from './composer/box.svelte';
 	import CommandPicker from './composer/command-picker.svelte';
 	import ComposerExtras from './composer/extras.svelte';
+	import ModelPicker from './composer/model-picker.svelte';
 	import ComposerPanes from './composer/panes.svelte';
 	import { composer_tools } from './composer/tools.svelte.ts';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
@@ -254,6 +255,7 @@
 		panel: blocked,
 		complete_args: (text) =>
 			completion_at(text, chat.sources, {
+				models,
 				registry: extensions.user.found,
 				saved_conversations,
 			}),
@@ -488,8 +490,19 @@
 			marginTop={composer_gap(dimensions.height)}
 			onMouseDown={() => (side.focused = false)}
 		>
-			{#if composer.completions.commands || composer.completions.args}
-				{const args = $derived(composer.completions.args)}
+			{const args = $derived(composer.completions.args)}
+			{#if args?.models}
+				<ModelPicker
+					models={args.models}
+					query={args.query}
+					current={settings.session_model.effective()}
+					theme={framed}
+					onchoose={(option) =>
+						run('/model ' + option.id, composer.draft)}
+					oncomplete={composer.complete_command}
+					onclose={composer.dismiss_picker}
+				/>
+			{:else if composer.completions.commands || args}
 				<CommandPicker
 					title={args?.title ?? 'Commands'}
 					options={args?.options ?? commands.listed}
