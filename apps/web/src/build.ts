@@ -50,18 +50,24 @@ declare const SVARNESS_PREBUILT: boolean;
 const prebuilt = (name: string) =>
 	readFile(join(import.meta.dirname, 'web', name), 'utf8');
 
-export async function build_dashboard(
-	extra: Plugin[] = [],
-): Promise<string> {
-	if (typeof SVARNESS_PREBUILT !== 'undefined')
-		return prebuilt('dashboard.js');
+export async function build_dashboard(extra: Plugin[] = []) {
+	if (typeof SVARNESS_PREBUILT !== 'undefined') {
+		const [js, css] = await Promise.all([
+			prebuilt('dashboard.js'),
+			prebuilt('app.css'),
+		]);
 
+		return { js, css };
+	}
+
+	const { default: tailwind } = await import('@tailwindcss/vite');
 	const { build } = await import('vite');
 
 	const result = await build({
 		configFile: false,
+		define: { 'process.env.NODE_ENV': '"production"' },
 		logLevel: 'silent',
-		plugins: [...plugins, ...extra],
+		plugins: [tailwind(), ...plugins, ...extra],
 		build: {
 			write: false,
 			minify: true,
@@ -77,25 +83,22 @@ export async function build_dashboard(
 
 	if (!output || !('output' in output))
 		throw new Error('Dashboard build failed.');
+
 	const js = output.output.find((chunk) => chunk.type === 'chunk');
 
-	if (!js) throw new Error('Dashboard build failed.');
-
-	return js.code;
-}
-
-export async function stylesheet(): Promise<string> {
-	if (typeof SVARNESS_PREBUILT !== 'undefined')
-		return prebuilt('app.css');
-
-	const sheets = await Promise.all(
-		['app', 'timeline', 'reports'].map((name) =>
-			readFile(
-				join(import.meta.dirname, 'client', name + '.css'),
-				'utf8',
-			),
-		),
+	const css = output.output.find(
+		(chunk) =>
+			chunk.type === 'asset' && chunk.fileName.endsWith('.css'),
 	);
 
-	return sheets.join('\n');
+	if (!js || css?.type !== 'asset')
+		throw new Error('Dashboard build failed.');
+
+	return {
+		js: js.code,
+		css:
+			css.source instanceof Uint8Array
+				? new TextDecoder().decode(css.source)
+				: css.source,
+	};
 }

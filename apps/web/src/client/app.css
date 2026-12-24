@@ -1,4 +1,24 @@
 @layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './**/*.svelte';
+@source '../dashboard/*.svelte';
+
+@theme inline {
+	--color-background: var(--bg);
+	--color-card: var(--panel);
+	--color-destructive: var(--danger);
+	--color-warning: var(--warning);
+	--color-success: var(--success);
+	--color-foreground: var(--text);
+	--color-secondary: var(--surface);
+	--color-primary: var(--accent);
+	--color-muted-foreground: var(--muted);
+	--color-link: var(--link);
+	--color-input: var(--line, var(--border));
+	--color-border: var(--border);
+	--color-ring: var(--accent);
+}
 :root {
 	--color-surface-100: var(--surface);
 	--color-surface-200: var(--border);

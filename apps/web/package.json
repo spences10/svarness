@@ -2,6 +2,9 @@
 	"name": "@svarness/web",
 	"private": true,
 	"type": "module",
+	"imports": {
+		"#lib/*": "./src/client/*"
+	},
 	"exports": {
 		"./build": "./src/build.ts",
 		"./dashboard": "./src/dashboard/server.ts"
@@ -10,16 +13,22 @@
 		"check": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings"
 	},
 	"dependencies": {
+		"@lucide/svelte": "catalog:",
 		"@svarness/domain": "workspace:*",
 		"@svarness/presentation": "workspace:*",
 		"@svarness/rules": "workspace:*",
 		"bits-ui": "catalog:",
+		"clsx": "catalog:",
 		"layerchart": "catalog:",
 		"svelte": "catalog:",
+		"tailwind-merge": "catalog:",
+		"tailwind-variants": "catalog:",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {
+		"@tailwindcss/vite": "catalog:",
 		"svelte-check": "catalog:",
+		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:"
 	}

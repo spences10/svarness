@@ -1,5 +1,5 @@
 import { parse_doc } from '@svarness/rules';
-import { build_dashboard, stylesheet } from '@svarness/web/build';
+import { build_dashboard } from '@svarness/web/build';
 import { execFileSync } from 'node:child_process';
 import {
 	chmod,
@@ -167,12 +167,11 @@ const web_dist = join(dist, 'web');
 
 await mkdir(web_dist, { recursive: true });
 
-await writeFile(
-	join(web_dist, 'dashboard.js'),
-	await build_dashboard(inventory),
-);
+const dashboard = await build_dashboard(inventory);
 
-await writeFile(join(web_dist, 'app.css'), await stylesheet());
+await writeFile(join(web_dist, 'dashboard.js'), dashboard.js);
+
+await writeFile(join(web_dist, 'app.css'), dashboard.css);
 
 if (report) await writeFile(report, JSON.stringify([...inputs]));
 

@@ -1,7 +1,10 @@
 import type { ThemeData } from '@svarness/presentation';
 import { mount } from 'svelte';
+import '../client/app.css';
 import { fetch_json } from '../client/browser.ts';
+import '../client/reports.css';
 import { apply_theme } from '../client/theme.ts';
+import '../client/timeline.css';
 import Dashboard from './dashboard.svelte';
 
 async function boot(target: HTMLElement) {

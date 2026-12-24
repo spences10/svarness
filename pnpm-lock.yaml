@@ -630,6 +630,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@lucide/svelte':
+        specifier: 'catalog:'
+        version: 1.94.0(svelte@5.62.0)
       '@svarness/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -642,19 +645,34 @@ importers:
       bits-ui:
         specifier: 'catalog:'
         version: 2.24.3(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.3.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(svelte@5.62.0))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(svelte@5.62.0)(typescript@7.1.2))(svelte@5.62.0)
+      clsx:
+        specifier: 'catalog:'
+        version: 2.1.1
       layerchart:
         specifier: 'catalog:'
         version: 2.17.0(svelte@5.62.0)
       svelte:
         specifier: 'catalog:'
         version: 5.62.0
+      tailwind-merge:
+        specifier: 'catalog:'
+        version: 3.7.3
+      tailwind-variants:
+        specifier: 'catalog:'
+        version: 4.1.0
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.2)
     devDependencies:
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.5(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))
       svelte-check:
         specifier: 'catalog:'
         version: 4.8.1(picomatch@4.0.7)(svelte@5.62.0)(typescript@7.1.2)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
