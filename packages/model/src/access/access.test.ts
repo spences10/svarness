@@ -24,9 +24,10 @@ import {
 	onTestFinished,
 	test,
 } from 'vite-plus/test';
-import { open_model_access } from './index.ts';
 import { create_live_model, env_selection } from '../index.ts';
+import { with_request_settings } from '../request/options.ts';
 import { mask, redact } from '../secrets.ts';
+import { open_model_access } from './index.ts';
 
 const roots: string[] = [];
 const saved_env = { ...process.env };
@@ -347,6 +348,75 @@ test('the live model uses the chosen provider and model and passes the thinking 
 	await run();
 	expect(seen[1]?.reasoning).toBeUndefined();
 });
+
+test.each([
+	['claude-opus-4-8', true, true],
+	['claude-opus-5', true, true],
+	['claude-opus-5-5', true, false],
+	['claude-sonnet-5', false, false],
+] as const)(
+	'Fast preserves Thinking and other Anthropic betas for %s',
+	async (id, fast, preview) => {
+		process.env.ANTHROPIC_API_KEY = 'offline';
+
+		const access = await open_model_access({
+			auth_path: auth_path(),
+		});
+
+		onTestFinished(() => access.close());
+
+		const { model } = await access.resolve({
+			provider: 'anthropic',
+			model: id,
+		});
+
+		async function capture(enabled: boolean) {
+			const models = with_request_settings(access, {
+				requests: () => ({ fast_for: () => enabled }),
+			});
+
+			let body = '';
+			let betas: string[] = [];
+			await models
+				.stream(
+					model,
+					{
+						messages: [
+							{ role: 'user', content: 'Hello', timestamp: 0 },
+						],
+					},
+					{
+						reasoning: 'high',
+						headers: { 'anthropic-beta': 'another-feature' },
+						maxRetries: 0,
+						fetch: async (_, request) => {
+							body = await new Response(request?.body).text();
+							betas =
+								new Headers(request?.headers)
+									.get('anthropic-beta')
+									?.split(/,\s*/) ?? [];
+
+							return new Response('offline', { status: 400 });
+						},
+					},
+				)
+				.result();
+
+			return { body: JSON.parse(body), betas };
+		}
+
+		const standard = await capture(false);
+		expect(standard.body).toHaveProperty('thinking');
+		expect(standard.body).not.toHaveProperty('speed');
+		expect(standard.betas).toEqual(['another-feature']);
+		expect(await capture(true)).toEqual({
+			body: { ...standard.body, ...(fast && { speed: 'fast' }) },
+			betas: preview
+				? [...standard.betas, 'fast-mode-2026-02-01']
+				: standard.betas,
+		});
+	},
+);
 
 test('the live model streams a reasoning model\u2019s thinking separately from its text', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });

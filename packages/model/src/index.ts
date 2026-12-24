@@ -174,6 +174,8 @@ export { create_live_model };
 
 export { supports_audio } from './audio.ts';
 
+export { fast_mode } from './request/speed.ts';
+
 export type { Caching, RequestSettings } from './request/options.ts';
 
 export {

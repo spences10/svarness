@@ -124,30 +124,40 @@ test.each([48, 120])(
 );
 
 test.each([48, 120])(
-	'F2 changes Codex speed for current and future requests at %i columns',
+	'F2 changes Speed for the effective model at %i columns',
 	async (width) => {
 		const store = settings_store();
-		const settings = new Settings(store);
+
+		const override = {
+			provider: 'anthropic',
+			model: 'claude-opus-5-5',
+		};
+
+		const settings = new Settings(store, '/w', undefined, override);
 		const ui = await render_settings(settings, width, 40);
 		const keys = ui.mockInput;
 		keys.pressKey('F2');
 		await ui.waitForFrame((s) => s.includes('› › Model'));
 		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('Codex speed'));
+		await ui.waitForFrame((s) => s.includes('Speed'));
 		keys.pressArrow('down');
 
-		const frame = await ui.waitForFrame((s) =>
-			s.includes('› Codex speed'),
-		);
+		const frame = await ui.waitForFrame((s) => s.includes('› Speed'));
 
 		expect(frame).toContain('‹ Standard ›');
+		expect(frame).toContain('Fast costs more');
 		keys.pressArrow('right');
 		await ui.waitForFrame((s) => s.includes('‹ Fast ›'));
-		expect(settings.requests().codex_fast).toBe(true);
-		expect(new Settings(store).requests().codex_fast).toBe(true);
+		const saved = new Settings(store);
+		saved.session_model.select(override);
+		expect(saved.speed).toBe('fast');
 		keys.pressArrow('left');
 		await ui.waitForFrame((s) => s.includes('‹ Standard ›'));
-		expect(settings.requests().codex_fast).toBe(false);
+		expect(
+			settings
+				.requests()
+				.fast_for?.(override.provider, override.model),
+		).toBe(false);
 	},
 );
 

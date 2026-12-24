@@ -1,4 +1,5 @@
 import { default_queue_modes } from '@svarness/domain';
+import { fast_mode } from '@svarness/model';
 import {
 	default_badge_style,
 	spinners,
@@ -7,6 +8,7 @@ import {
 } from '@svarness/presentation';
 import type { SettingsStore } from '@svarness/settings';
 import { basename } from 'node:path';
+import { SvelteMap } from 'svelte/reactivity';
 import {
 	thinking_levels,
 	type ModelCatalog,
@@ -42,6 +44,9 @@ import {
 	request_settings,
 	turn_options_of,
 } from './turn-settings.ts';
+
+const speed_key = (provider: string, model: string) =>
+	`speed:${provider}/${model}`;
 
 const comma_list = (text: string) =>
 	text
@@ -166,7 +171,25 @@ export class Settings {
 	}
 	compaction = $state('pi');
 	compaction_keep = $state('pi');
-	codex_speed = $state('standard');
+	#speeds = new SvelteMap<string, string>();
+	fast_for = (provider: string, model: string) => {
+		const key = speed_key(provider, model);
+
+		const saved =
+			this.#speeds.get(key) ?? this.#store?.getSetting(key);
+
+		if (saved !== undefined) return saved === 'fast';
+
+		return (
+			provider === 'openai-codex' &&
+			this.#store?.getSetting('codex_speed') === 'fast'
+		);
+	};
+	get speed() {
+		const { provider, model } = this.session_model.effective();
+
+		return this.fast_for(provider, model) ? 'fast' : 'standard';
+	}
 	classifier = $state('');
 	prompt_cache = $state('short');
 	request_timeout = $state('pi');
@@ -252,7 +275,11 @@ export class Settings {
 		this.catalog = catalog;
 
 		for (const field of fields) {
-			if (is_model_field(field.key) || field.key === 'context_window')
+			if (
+				is_model_field(field.key) ||
+				field.key === 'context_window' ||
+				field.key === 'speed'
+			)
 				continue;
 			const saved = store?.getSetting(field.key);
 
@@ -278,6 +305,15 @@ export class Settings {
 		if (key === 'context_window')
 			return this.windows.save(this.session_model.effective(), value);
 
+		if (key === 'speed') {
+			const { provider, model } = this.session_model.effective();
+			const id = speed_key(provider, model);
+			this.#store?.setSetting(id, value);
+			this.#speeds.set(id, value);
+
+			return;
+		}
+
 		if (key === 'database_path') {
 			this.database_path =
 				this.database?.save(value.trim() || undefined) ?? '';
@@ -301,9 +337,13 @@ export class Settings {
 		if (field.key === 'theme')
 			return theme_field(this.palettes).options;
 
-		if (field.key !== 'thinking') return field.options;
+		if (field.key !== 'thinking' && field.key !== 'speed')
+			return field.options;
 
 		const { provider, model } = this.session_model.effective();
+
+		if (field.key === 'speed')
+			return fast_mode(provider, model) ? field.options : [];
 
 		const levels =
 			this.catalog?.model(provider, model)?.thinking ?? [];

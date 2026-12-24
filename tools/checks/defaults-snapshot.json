@@ -6,7 +6,7 @@
 		"compaction": "pi",
 		"compaction_keep": "pi",
 		"prompt_cache": "short",
-		"codex_speed": "standard",
+		"speed": "standard",
 		"request_timeout": "pi",
 		"request_retries": "pi",
 		"max_reply": "pi",

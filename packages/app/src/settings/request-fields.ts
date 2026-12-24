@@ -1,8 +1,8 @@
 export const request_fields = [
 	{
-		key: 'codex_speed',
-		label: 'Codex speed',
-		hint: 'Fast requests priority processing for all OpenAI Codex requests. It uses more of your allowance. Availability depends on your plan and model.',
+		key: 'speed',
+		label: 'Speed',
+		hint: 'Fast costs more or uses more of your allowance. Availability depends on your plan. Saved for this provider and model.',
 		kind: 'choice',
 		options: [
 			{ value: 'standard', label: 'Standard' },

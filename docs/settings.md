@@ -40,22 +40,32 @@ Provider, Model and Thinking apply to the current session. Select
 _Save as default_ and press Enter to use all three for new sessions.
 This runs the same save as [`/model default`](providers.md) in
 [session-model.svelte.ts](../packages/app/src/settings/session-model.svelte.ts).
-Personal role and Codex speed are shared across sessions and projects.
-Codex speed saves immediately. Fast
-[requests priority processing](../packages/model/src/request/options.ts)
-for all `openai-codex` requests, including agent replies, suggestions,
-session names and summaries.
-[Fast uses more of your allowance](https://developers.openai.com/codex/speed)
-and depends on your plan and model. Standard leaves the service tier
-unset.
+Personal role is shared across sessions and projects.
 
-| Setting     | Values                                           | Default      | Notes                                                                                  |
-| ----------- | ------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
-| Provider    | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers)                                  |
-| Model       | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
-| Thinking    | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
-| Codex speed | Standard, Fast                                   | Standard     | OpenAI Codex only                                                                      |
-| Classifier  | Off, provider/model                              | Off          | Shared across sessions and projects                                                    |
+_Speed_ appears for
+[supported provider and model pairs](../packages/model/src/request/speed.ts).
+Fast costs more or uses more of your allowance. Check your plan:
+[Codex](https://developers.openai.com/codex/speed),
+[OpenAI API](https://developers.openai.com/api/docs/guides/priority-processing)
+or
+[Anthropic](https://platform.claude.com/docs/en/build-with-claude/fast-mode).
+Some Anthropic models require preview access.
+
+Speed saves immediately for the active provider and model across
+sessions and projects. A saved Codex speed applies only to Codex
+models without their own choice.
+[Requests](../packages/model/src/request/options.ts) use the speed of
+the model handling them, including suggestions, session names and
+summaries. Standard leaves the provider's speed options unset.
+Changing Speed doesn't change Thinking.
+
+| Setting    | Values                                           | Default      | Notes                                                                                  |
+| ---------- | ------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
+| Provider   | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers)                                  |
+| Model      | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
+| Thinking   | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
+| Speed      | Standard, Fast                                   | Standard     | Only on supported models                                                               |
+| Classifier | Off, provider/model                              | Off          | Shared across sessions and projects                                                    |
 
 Choose a classifier from a [connected provider](providers.md) to let
 extensions [ask questions](extension-sessions.md#classify-data) about
