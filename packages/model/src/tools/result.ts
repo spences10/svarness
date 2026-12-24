@@ -2,7 +2,20 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import type { ContextStore, ExtraToolImage } from '@svarness/domain';
+import type {
+	ContextStore,
+	ExtraToolImage,
+	JsonValue,
+} from '@svarness/domain';
+
+/**
+ * A tool result for the model, with the JSON the tool returned beside its
+ * text. Only a script reads `data`: the model reads `result`.
+ */
+export type ToolRun = {
+	result: ToolResultMessage;
+	data?: JsonValue;
+};
 
 export const preview_limit = 2048;
 

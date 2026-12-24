@@ -5,7 +5,7 @@
 	"exports": "./src/index.ts",
 	"scripts": {},
 	"dependencies": {
-		"@earendil-works/pi-codemode": "catalog:",
+		"@svarness/codemode": "workspace:*",
 		"@svarness/core": "workspace:*",
 		"@svarness/domain": "workspace:*",
 		"@svarness/http": "workspace:*",

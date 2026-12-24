@@ -83,6 +83,13 @@ export default defineConfig({
 			},
 			{
 				files: [
+					// Tool schemas, guest JavaScript and worker messages have no trusted TS type.
+					'packages/codemode/src/declarations.ts',
+					'packages/codemode/src/discovery.ts',
+					'packages/codemode/src/prelude.ts',
+					'packages/codemode/src/sandbox.ts',
+					'packages/codemode/src/vm.ts',
+					'packages/codemode/src/worker.ts',
 					'packages/ui/src/markdown.svelte',
 					'apps/terminal/src/directives/directives.test.ts',
 					'packages/presentation/src/markdown/text.ts',
@@ -111,6 +118,12 @@ export default defineConfig({
 			},
 			{
 				files: [
+					'packages/codemode/src/declarations.ts',
+					'packages/codemode/src/prelude.ts',
+					'packages/codemode/src/sandbox.ts',
+					'packages/codemode/src/types.ts',
+					'packages/codemode/src/vm.ts',
+					'packages/codemode/src/worker.ts',
 					'apps/terminal/src/login-panel.svelte',
 					'packages/ui/src/markdown.svelte',
 					'packages/presentation/src/markdown/cells.ts',
@@ -131,6 +144,8 @@ export default defineConfig({
 			},
 			{
 				files: [
+					'packages/codemode/src/prelude.ts',
+					'packages/codemode/src/types.ts',
 					'packages/domain/src/workspace-contracts.ts',
 					'packages/local/src/codemode.ts',
 				],
@@ -138,6 +153,11 @@ export default defineConfig({
 			},
 			{
 				files: [
+					'packages/codemode/src/declarations.ts',
+					'packages/codemode/src/discovery.ts',
+					'packages/codemode/src/prelude.ts',
+					'packages/codemode/src/types.ts',
+					'packages/codemode/src/vm.ts',
 					'apps/terminal/src/directives/directives.test.ts',
 					'apps/terminal/src/views.ts',
 					'packages/directives/src/directives.test.ts',

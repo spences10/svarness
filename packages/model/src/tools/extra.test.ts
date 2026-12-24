@@ -1,5 +1,9 @@
 import type { ToolCall } from '@earendil-works/pi-ai';
-import type { ExtraTool, WorkspaceTools } from '@svarness/domain';
+import type {
+	ExtraTool,
+	JsonObject,
+	WorkspaceTools,
+} from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { tool_call, tool_reply } from '../test/tool-reply.ts';
 
@@ -292,6 +296,162 @@ test('a script-only call runs the supplied tool and gets its own call id', async
 	expect(results[0][0]).toBe(false);
 	expect(calls).toHaveLength(1);
 	expect(calls[0]).not.toBe('c1');
+});
+
+test('a script gets a tool’s data, and the model keeps reading its text', async () => {
+	const output = {
+		type: 'object',
+		properties: { word: { type: 'string' } },
+		required: ['word'],
+	};
+
+	const { results } = await run(
+		[call('codemode', { code: 'return 1' })],
+		[
+			{
+				...scripted,
+				outputSchema: output,
+				run: async () => ({
+					text: 'said "hi"',
+					data: { word: 'hi' },
+				}),
+			},
+		],
+		{
+			...running_scripts(),
+			async codemode(_, signal, tools) {
+				const tool = tools!.find((t) => t.name === scripted.name)!;
+				const result = await tool.run({}, signal);
+
+				return JSON.stringify({
+					text: result.text,
+					data: result.data,
+					schema: tool.outputSchema,
+				});
+			},
+		},
+	);
+
+	const [[failed, text]] = results;
+
+	expect(failed).toBe(false);
+	expect(JSON.parse(text)).toEqual({
+		text: 'said "hi"',
+		data: { word: 'hi' },
+		schema: output,
+	});
+});
+
+test.each<JsonObject>([{}, { word: 42 }])(
+	'invalid or coerced output data is dropped: %j',
+	async (data) => {
+		const { results } = await run(
+			[call('codemode', { code: 'return 1' })],
+			[
+				{
+					...scripted,
+					outputSchema: {
+						type: 'object',
+						properties: { word: { type: 'string' } },
+						required: ['word'],
+					},
+					run: async () => ({ text: 'said nothing', data }),
+				},
+			],
+			{
+				...running_scripts(),
+				async codemode(_, signal, tools) {
+					const result = await tools!
+						.find((t) => t.name === scripted.name)!
+						.run({}, signal);
+
+					return JSON.stringify({
+						text: result.text,
+						has_data: result.data !== undefined,
+					});
+				},
+			},
+		);
+
+		const [[failed, text]] = results;
+
+		// SAFETY: the codemode stub above serialises exactly these fields.
+		const seen = JSON.parse(text) as {
+			text: string;
+			has_data: boolean;
+		};
+
+		expect(failed).toBe(false);
+		expect(seen.has_data).toBe(false);
+		expect(seen.text).toMatch(
+			/^said nothing\n\[structured data dropped/,
+		);
+	},
+);
+
+test('a direct call shows the model the text, never the data', async () => {
+	const {
+		tool_results: [result],
+	} = await tool_reply('Done.', {
+		calls: [call('echo', { text: 'hi' })],
+		extra_tools: [
+			{
+				...echo,
+				outputSchema: {
+					type: 'object',
+					properties: { word: { type: 'string' } },
+				},
+				run: async () => ({
+					text: 'echo "hi"',
+					data: { word: 'hi' },
+				}),
+			},
+		],
+	});
+
+	expect(result.content).toEqual([
+		{ type: 'text', text: 'echo "hi"' },
+	]);
+	expect('details' in result).toBe(false);
+});
+
+test('an after hook that rewrites a tool’s text also keeps its data from the script', async () => {
+	const seen: { text: string; has_data: boolean }[] = [];
+
+	await tool_reply('Done.', {
+		calls: [call('codemode', { code: 'return 1' })],
+		hooks: { after: async () => 'masked' },
+		extra_tools: [
+			{
+				...scripted,
+				outputSchema: {
+					type: 'object',
+					properties: { word: { type: 'string' } },
+				},
+				run: async () => ({
+					text: 'said "secret"',
+					data: { word: 'secret' },
+				}),
+			},
+		],
+		tools: {
+			...running_scripts(),
+			async codemode(_, signal, tools) {
+				const result = await tools!
+					.find((t) => t.name === scripted.name)!
+					.run({}, signal);
+
+				seen.push({
+					text: result.text,
+					has_data: result.data !== undefined,
+				});
+
+				return 'ran';
+			},
+		},
+	});
+
+	expect(seen).toEqual([{ text: 'masked', has_data: false }]);
 });
 
 test("the model sees the images a script's tools returned, beside its output", async () => {

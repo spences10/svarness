@@ -4,6 +4,7 @@ import type {
 	SessionSummary,
 	TitleSource,
 } from '@svarness/history';
+import type { CodemodeMeasures } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import type { ObservabilityStore } from '@svarness/observability';
 import type { UsageReport } from '@svarness/telemetry';
@@ -88,6 +89,8 @@ export type AppServices = {
 	open_url(url: string): Promise<boolean>;
 	usage(scope: UsageScope, detail?: UsageDetail): UsageReport;
 	storage?: StorageServices;
+	/** Codemode totals for the current session, once it has run a script. */
+	codemode_measures?(): CodemodeMeasures | undefined;
 	observability?: Pick<ObservabilityStore, 'summary' | 'tools'>;
 	trace?(): SessionTrace;
 	trace_span?(id: number): TraceSpanDetail | undefined;

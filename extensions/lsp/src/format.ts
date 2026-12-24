@@ -6,7 +6,16 @@ import type {
 	Location,
 } from './protocol.ts';
 
-const severities = ['error', 'warning', 'info', 'hint'];
+export const severity_names = [
+	'error',
+	'warning',
+	'info',
+	'hint',
+] as const;
+
+/** The name both the text and the structured data use for a severity. */
+export const severity_name = (severity?: number) =>
+	severity_names[(severity ?? 3) - 1] ?? 'info';
 
 const symbol_kinds = new Map([
 	[2, 'module'],
@@ -35,8 +44,7 @@ export const format_diagnostics = (
 				...diagnostics.map((d) => {
 					const at = `${d.range.start.line + 1}:${d.range.start.character + 1}`;
 
-					const severity =
-						severities[(d.severity ?? 3) - 1] ?? 'info';
+					const severity = severity_name(d.severity);
 
 					const source = d.source ? ` [${d.source}]` : '';
 					const code = d.code == null ? '' : ` (${d.code})`;

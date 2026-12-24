@@ -1,0 +1,89 @@
+export type Schema = Record<string, unknown>;
+
+export type Tool = {
+	name: string;
+	description?: string;
+	inputSchema?: Schema;
+	outputSchema?: Schema;
+	group?: string;
+	execute(args: unknown, context: { signal: AbortSignal }): unknown;
+};
+
+export type ToolInfo = Omit<Tool, 'execute'>;
+
+export type Store = Record<string, unknown>;
+
+export type Writes = { set: Store; delete: string[] };
+
+export type RunOptions = {
+	tools?: readonly Tool[];
+	signal?: AbortSignal;
+	timeoutMs?: number;
+	memoryLimitBytes?: number;
+	store?: Store;
+};
+
+export type PoolOptions = { maxWorkers?: number; idleMs?: number };
+
+export type Metrics = {
+	queueMs: number;
+	startupMs: number;
+	elapsedMs: number;
+	toolMs: number;
+	calls: number;
+	failures: number;
+	inputBytes: number;
+	outputBytes: number;
+	reused: boolean;
+};
+
+export type Failure = {
+	kind: 'script' | 'timeout' | 'cancelled' | 'sandbox';
+	name?: string;
+	message: string;
+	stack?: string;
+	line?: number;
+	column?: number;
+};
+
+export type Output =
+	| { type: 'text'; text: string }
+	| { type: 'image'; data: string; mimeType: string };
+
+export type Outcome =
+	| { ok: true; value?: unknown; storeWrites: Writes }
+	| { ok: false; error: Failure };
+
+export type Result = Outcome & { output: Output[]; metrics: Metrics };
+
+export type Start = {
+	type: 'start';
+	run: number;
+	code: string;
+	tools: ToolInfo[];
+	store: Store;
+	memoryLimitBytes?: number;
+	interrupt: SharedArrayBuffer;
+};
+
+export type FromHost =
+	| Start
+	| {
+			type: 'result';
+			run: number;
+			id: number;
+			ok: boolean;
+			json?: string;
+	  };
+
+export type FromWorker =
+	| { type: 'ready' }
+	| {
+			type: 'call';
+			run: number;
+			id: number;
+			name: string;
+			json?: string;
+	  }
+	| { type: 'output'; run: number; item: Output }
+	| { type: 'done'; run: number; outcome: Outcome };

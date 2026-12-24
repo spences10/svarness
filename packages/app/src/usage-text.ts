@@ -31,8 +31,14 @@ const model_name = (
 	model?: string | null,
 ) => [provider, model].filter(Boolean).join('/') || 'Unknown model';
 
+const bytes_text = (bytes: number) =>
+	bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;
+
 export function usage_notice(
-	services: Pick<AppServices, 'usage' | 'session_name'>,
+	services: Pick<
+		AppServices,
+		'usage' | 'session_name' | 'codemode_measures'
+	>,
 	messages: readonly ChatMessage[] = [],
 ): NoticeLine[] {
 	const {
@@ -100,6 +106,16 @@ export function usage_notice(
 
 	if (side)
 		lines.push([{ text: `Side requests: ${side_usage_text(side)}` }]);
+
+	const scripts = services.codemode_measures?.();
+
+	if (scripts?.runs)
+		lines.push([
+			{
+				text: `Codemode: ${scripts.runs} ${scripts.runs === 1 ? 'run' : 'runs'}, ${scripts.calls} calls${scripts.failures ? ` (${scripts.failures} failed)` : ''}, ${Math.round(scripts.elapsedMs)} ms, ${bytes_text(scripts.inputBytes)} in / ${bytes_text(scripts.outputBytes)} out`,
+				role: scripts.failures ? 'failure' : undefined,
+			},
+		]);
 
 	if (agents?.length)
 		lines.push({

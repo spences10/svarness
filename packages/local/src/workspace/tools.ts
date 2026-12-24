@@ -1,4 +1,5 @@
 import type {
+	ExtraTool,
 	WorkspaceTools,
 	WorkspaceWriter,
 } from '@svarness/domain';
@@ -14,7 +15,11 @@ import {
 	unlink,
 } from 'node:fs/promises';
 import { basename, dirname, join, relative } from 'node:path';
-import { run_codemode, run_view_script } from '../codemode.ts';
+import {
+	run_codemode,
+	run_view_script,
+	type CodemodeEnvironment,
+} from '../codemode.ts';
 import {
 	file_error,
 	file_locator,
@@ -235,12 +240,36 @@ export async function create_workspace_tools(
 		},
 	};
 
+	// Sessions come and go after these tools exist, so the harness binds a
+	// resolver instead of one environment. Views keep no store.
+	let environment:
+		| (() => CodemodeEnvironment | undefined)
+		| undefined;
+
 	return {
 		...files,
 		writer,
 		list_files: (directory: string, signal: AbortSignal) =>
 			mention_files(root, locate(directory), signal),
-		codemode: run_codemode.bind(undefined, files),
+		codemode: (
+			code: string,
+			signal: AbortSignal,
+			extra?: readonly ExtraTool[],
+			trace?: Parameters<WorkspaceTools['codemode']>[3],
+		) =>
+			run_codemode(
+				files,
+				code,
+				signal,
+				extra,
+				trace,
+				environment?.(),
+			),
+		bind_codemode_environment(
+			resolve: () => CodemodeEnvironment | undefined,
+		) {
+			environment = resolve;
+		},
 		view_script: (code: string, signal: AbortSignal) =>
 			run_view_script(files, code, signal),
 	};

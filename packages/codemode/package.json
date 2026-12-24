@@ -1,0 +1,33 @@
+{
+	"name": "@svarness/codemode",
+	"version": "0.1.0-lab.0",
+	"private": true,
+	"description": "Run JavaScript tool workflows in disposable QuickJS VMs on Node worker threads.",
+	"license": "MIT",
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"type": "module",
+	"exports": "./src/index.ts",
+	"publishConfig": {
+		"types": "./dist/index.d.ts",
+		"exports": "./dist/index.js"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"test": "node --test src/*.test.ts",
+		"prepack": "pnpm run build"
+	},
+	"dependencies": {
+		"quickjs-wasi": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:"
+	},
+	"engines": {
+		"node": ">=26.4"
+	}
+}

@@ -22,7 +22,10 @@ import type { MessageDisplay } from './harness-api/session.ts';
 import type { ViewRecord } from './harness-api/view.ts';
 import type { ImageAttachment } from './image.ts';
 import type { RequestUsage } from './usage.ts';
-import type { TraceSubcall } from './workspace-contracts.ts';
+import type {
+	ScriptMetrics,
+	TraceSubcall,
+} from './workspace-contracts.ts';
 
 export type { ChangeStatus, FileChange } from './change-report.ts';
 
@@ -68,6 +71,8 @@ export type ToolRecord = {
 	ended_at: number;
 	is_error: boolean;
 	result_bytes: number;
+	/** Numbers from a script run, on the run's own tool record. */
+	metrics?: ScriptMetrics;
 };
 
 export type ToolDisplay = Pick<ExtraTool, 'label' | 'expandable'> &

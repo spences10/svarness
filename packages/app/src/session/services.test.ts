@@ -12,6 +12,8 @@ import type {
 	WidgetSource,
 } from '@svarness/domain';
 import type { SavedModel } from '@svarness/history';
+import type { CodemodeEnvironment } from '@svarness/local';
+import { notice_text } from '@svarness/presentation';
 import { context_meter } from '@svarness/rules';
 import { open_settings } from '@svarness/settings';
 import { temp_folder } from '@svarness/test-support';
@@ -21,6 +23,7 @@ import { choose_model } from '../models/choices.ts';
 import { capture_reload, reopen_session } from '../reload.ts';
 import { Settings } from '../settings/settings.svelte.ts';
 import { test_stores } from '../test/stores.ts';
+import { usage_notice } from '../usage-text.ts';
 import { bind_session_services } from './services.svelte.ts';
 
 function session_file() {
@@ -28,6 +31,10 @@ function session_file() {
 
 	return join(dir, 'state.sqlite');
 }
+
+let codemode_environment:
+	| (() => CodemodeEnvironment | undefined)
+	| undefined;
 
 const tools = {
 	async list_files() {
@@ -44,6 +51,11 @@ const tools = {
 	},
 	async codemode() {
 		return 'local result';
+	},
+	bind_codemode_environment(
+		resolve: () => CodemodeEnvironment | undefined,
+	) {
+		codemode_environment = resolve;
 	},
 };
 
@@ -923,4 +935,54 @@ test('a name given to a session outlives the turn that follows it', async () => 
 
 	await chat.send('and then?');
 	expect(services.list_sessions()[0].title).toBe('PR review');
+});
+
+test('script data and measurements follow the session that ran the code', async () => {
+	const { chat, services } = recording_session({ model: answered });
+
+	const run = {
+		queueMs: 1,
+		startupMs: 2,
+		elapsedMs: 10,
+		toolMs: 3,
+		calls: 2,
+		failures: 1,
+		inputBytes: 1200,
+		outputBytes: 2048,
+		reused: false,
+	};
+
+	expect(codemode_environment).toBeDefined();
+	expect(services.codemode_measures?.()).toBeUndefined();
+
+	const first = services.current_session();
+
+	codemode_environment?.()?.commit?.({
+		set: { count: 1 },
+		delete: [],
+	});
+	codemode_environment?.()?.metrics?.(run);
+
+	expect(services.codemode_measures?.()).toEqual({
+		runs: 1,
+		calls: 2,
+		failures: 1,
+		reused: 0,
+		queueMs: 1,
+		startupMs: 2,
+		elapsedMs: 10,
+		toolMs: 3,
+		inputBytes: 1200,
+		outputBytes: 2048,
+	});
+	expect(notice_text(usage_notice(services))).toContain(
+		'Codemode: 1 run, 2 calls (1 failed), 10 ms, 1.2 kB in / 2.0 kB out',
+	);
+	expect(services.save_error?.()).toBeUndefined();
+	expect(chat.messages).toEqual([]);
+
+	services.new_session();
+	expect(services.current_session()).not.toBe(first);
+	expect(services.codemode_measures?.()).toBeUndefined();
+	expect(codemode_environment?.()?.store).toEqual({});
 });

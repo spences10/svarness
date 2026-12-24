@@ -1,8 +1,32 @@
 import type { ExtraTool, ExtraToolImage } from './extra-tools.js';
 
+/**
+ * Numbers from one script run: the same measures @svarness/codemode returns,
+ * carried here so a trace can keep them without importing that package.
+ */
+export type ScriptMetrics = {
+	queueMs: number;
+	startupMs: number;
+	elapsedMs: number;
+	toolMs: number;
+	calls: number;
+	failures: number;
+	inputBytes: number;
+	outputBytes: number;
+	reused: boolean;
+};
+
 export type TraceSubcall = (
 	name: string,
 ) => ((failed: boolean) => void) | undefined;
+
+/**
+ * One script's trace, which reports that run's metrics once it finishes. The
+ * call stays a plain function so callers that only trace nested calls ignore it.
+ */
+export type ScriptTrace = TraceSubcall & {
+	metrics?(metrics: ScriptMetrics): void;
+};
 
 export type ReadOptions = { offset?: number; limit?: number };
 
@@ -31,7 +55,7 @@ export type WorkspaceTools = {
 		code: string,
 		signal: AbortSignal,
 		tools?: readonly ExtraTool[],
-		trace?: TraceSubcall,
+		trace?: ScriptTrace,
 	) => Promise<string>;
 	images?: () => ImagePolicy;
 };

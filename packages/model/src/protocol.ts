@@ -425,7 +425,7 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 
-					const { result, display } = await run_call(
+					const { result, display, metrics } = await run_call(
 						call,
 						input,
 						on_tool,
@@ -433,7 +433,9 @@ export function bind_model(
 						docs_dir,
 					);
 
-					on_event(finished_tool(call, started_at, result, display));
+					on_event(
+						finished_tool(call, started_at, result, display, metrics),
+					);
 
 					const receipt = read_receipt(call, result.isError, loaded);
 

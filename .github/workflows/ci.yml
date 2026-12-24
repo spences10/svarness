@@ -91,6 +91,10 @@ jobs:
           pnpm run check:boundaries
           pnpm --filter @svarness/site run test
 
+      - name: Test the Code Mode package
+        if: matrix.task == 'checks'
+        run: pnpm --filter @svarness/codemode test
+
       - name: Run host test shard
         if: contains(matrix.task, '/')
         env:

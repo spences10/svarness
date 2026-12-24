@@ -93,8 +93,12 @@ tools appear once connected. Each tool is named
 `mcp__<server>__<tool>` (at most 64 characters, made by
 `createMcpToolName`) and takes the arguments of its MCP input schema.
 Text results go back to the model as text; an image goes back as an
-image (`ExtraToolResult.images`). A tool error from the server is
-returned as an error result.
+image (`ExtraToolResult.images`). A result's `structuredContent`
+becomes `ExtraToolResult.data`, which a script receives as a value,
+and the server's `outputSchema` becomes `ExtensionTool.outputSchema`,
+which the host checks the data against. A tool error from the server
+is returned as an error result, with no data. Code:
+[extensions/mcp/src/tools.ts](../extensions/mcp/src/tools.ts).
 
 For direct calls, the
 [MCP extension](https://github.com/svarness/svarness/blob/main/extensions/mcp/src/session.ts)
@@ -143,12 +147,14 @@ prompt, not the schema of every tool in each request.
 The model's `codemode` tool can call every tool with `direct`,
 `codemode` or `deferred` exposure as
 `await tools.mcp__<server>__<tool>({...})`. The call resolves to the
-result text. The model sees any images beside the script's result, and
-the text has a line in place of each. A tool error rejects with that
-text. `ALL_TOOLS` lists every tool the script can call and
+server's `structuredContent` when the result carries one, and to the
+result text otherwise. The model sees any images beside the script's
+result, and the text has a line in place of each. A tool error rejects
+with that text. `ALL_TOOLS` lists every tool the script can call and
 `await describeTool(name)` returns a tool's description and TypeScript
-declaration. The server's request timeout also applies to calls made
-from [codemode](commands.md#codemode). Code:
+declaration, including its result type. The server's request timeout
+also applies to calls made from [codemode](commands.md#codemode).
+Code:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Resources

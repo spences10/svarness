@@ -8,6 +8,7 @@ export {
 	bounded_output,
 	run_codemode,
 	run_view_script,
+	type CodemodeEnvironment,
 } from './codemode.ts';
 
 export {
@@ -38,6 +39,12 @@ export {
 	create_workspace_tools,
 	type WorkspaceToolsOptions,
 } from './workspace/tools.ts';
+
+export {
+	codemode_sessions,
+	type CodemodeMeasures,
+	type CodemodeSessions,
+} from './workspace/codemode-sessions.ts';
 
 export {
 	file_error,
