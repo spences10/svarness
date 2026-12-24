@@ -116,7 +116,7 @@ async function offline(provider: string, fail = false) {
 		});
 	};
 
-	const requests = { codex_fast: false };
+	const requests = { fast_for: () => false };
 	const target = { ...openai, provider };
 	const list = vi.fn(async () => 'files');
 
@@ -224,14 +224,14 @@ test.each([openai.provider, codex.provider])(
 );
 
 test.each([codex.provider, openai.provider])(
-	'Fast requests priority only for Codex and preserves %s audio across speed changes',
+	'Fast requests priority and preserves %s audio across speed changes',
 	async (provider) => {
 		const { chat, target, bodies, requests, list } =
 			await offline(provider);
 
-		requests.codex_fast = true;
+		requests.fast_for = () => true;
 		list.mockImplementation(async () => {
-			requests.codex_fast = false;
+			requests.fast_for = () => false;
 
 			return 'files';
 		});
@@ -239,9 +239,7 @@ test.each([codex.provider, openai.provider])(
 		expect(chat.error).toBeUndefined();
 		expect(bodies).toHaveLength(2);
 		expect(bodies[0]).toContain(data);
-		expect(JSON.parse(bodies[0]).service_tier).toBe(
-			provider === codex.provider ? 'priority' : undefined,
-		);
+		expect(JSON.parse(bodies[0]).service_tier).toBe('priority');
 		expect(JSON.parse(bodies[1])).not.toHaveProperty('service_tier');
 	},
 );

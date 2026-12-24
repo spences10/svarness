@@ -4,11 +4,11 @@ import type {
 	SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import { proxied_fetch } from '@svarness/http';
-import * as v from 'valibot';
 import type { ModelAccess } from '../access/index.ts';
+import { fast_mode, fast_payload } from './speed.ts';
 
 export type RequestSettings = {
-	codex_fast?: boolean;
+	fast_for?: (provider: string, model: string) => boolean;
 	timeout_ms?: number;
 	max_retries?: number;
 	max_tokens?: number;
@@ -70,17 +70,11 @@ export function with_request_settings(
 				...(retention && { cacheRetention: retention }),
 			};
 
-			// Pi's streamSimple forwards onPayload but not the Codex serviceTier option.
-			if (settings.codex_fast && model.provider === 'openai-codex') {
-				stream.onPayload = async (payload, chosen) => {
-					const body =
-						(await options.onPayload?.(payload, chosen)) ?? payload;
+			// Apply the resolved model's setting, including for side requests.
+			const mode = fast_mode(model.provider, model.id);
 
-					return v.is(v.object({ model: v.string() }), body)
-						? { ...body, service_tier: 'priority' }
-						: body;
-				};
-			}
+			if (mode && settings.fast_for?.(model.provider, model.id))
+				stream.onPayload = fast_payload(mode, options.onPayload);
 
 			return models.stream(model, context, stream);
 		},

@@ -42,13 +42,13 @@ const optional_number = (choice: string) =>
 	choice === 'pi' ? undefined : Number(choice);
 
 export const request_settings = (choices: {
-	codex_speed: string;
+	fast_for: RequestSettings['fast_for'];
 	request_timeout: string;
 	request_retries: string;
 	max_reply: string;
 	http_proxy: string;
 }): RequestSettings => ({
-	codex_fast: choices.codex_speed === 'fast',
+	fast_for: choices.fast_for,
 	timeout_ms: optional_number(choices.request_timeout),
 	max_retries: optional_number(choices.request_retries),
 	max_tokens: optional_number(choices.max_reply),

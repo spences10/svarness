@@ -56,8 +56,8 @@ session. To use another provider, sign in with `/login` first.
   Provider, Model and Thinking.
 - _New sessions:_ `/model default` or F2 → Model → Save as default
   saves all three choices. Other open sessions keep their selections.
-- _Codex speed:_ F2 → [Model](settings.md#model) → Codex speed sets
-  Standard or Fast for OpenAI Codex independently of Thinking.
+- _Speed:_ F2 → [Model](settings.md#model) → Speed offers Standard or
+  Fast when the active provider and model support it.
 - _Saved sessions:_ [resuming](sessions.md) restores the selection;
   [branching](undo-rewind-branch.md) copies it. A session with no
   recorded selection uses the default on first resume.

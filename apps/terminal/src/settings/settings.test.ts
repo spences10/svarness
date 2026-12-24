@@ -211,11 +211,48 @@ test('compaction uses the saved token budget only while enabled', () => {
 	expect(saved.turn_options.compaction()).toEqual({ enabled: false });
 });
 
+test('Speed follows the model without carrying paid requests to other targets', () => {
+	const store = memory();
+	store.setSetting('codex_speed', 'fast');
+	const settings = new Settings(store);
+	const codex = { provider: 'openai-codex', model: 'gpt-6.3-astra' };
+	const claude = { provider: 'anthropic', model: 'claude-opus-5' };
+
+	const visible = () =>
+		settings_rows(settings, undefined, 'speed').some(
+			(row) => row.key === 'speed',
+		);
+
+	settings.session_model.select(codex);
+	expect(visible()).toBe(true);
+	expect(settings.speed).toBe('fast');
+	settings.session_model.select({ ...codex, provider: 'openai' });
+	expect(visible()).toBe(true);
+	expect(settings.speed).toBe('standard');
+	settings.session_model.select(claude);
+	expect(settings.speed).toBe('standard');
+	settings.set('speed', 'fast');
+	settings.session_model.select({ model: 'claude-opus-5-5' });
+	expect(settings.speed).toBe('standard');
+	settings.session_model.select({ model: 'claude-sonnet-5' });
+	expect(visible()).toBe(false);
+	settings.session_model.select(claude);
+	expect(settings.speed).toBe('fast');
+	settings.session_model.select(codex);
+	settings.set('speed', 'standard');
+	const reopened = new Settings(store);
+	reopened.session_model.select(codex);
+	expect(reopened.speed).toBe('standard');
+	expect(
+		reopened.requests().fast_for?.(claude.provider, claude.model),
+	).toBe(true);
+});
+
 test('requests use provider defaults until saved choices override them', () => {
 	const store = memory();
 	const settings = new Settings(store);
 	expect(settings.requests()).toEqual({
-		codex_fast: false,
+		fast_for: expect.any(Function),
 		timeout_ms: undefined,
 		max_retries: undefined,
 		max_tokens: undefined,
@@ -226,7 +263,7 @@ test('requests use provider defaults until saved choices override them', () => {
 	settings.set('max_reply', '8192');
 	settings.set('http_proxy', ' http://localhost:3128 ');
 	expect(new Settings(store).requests()).toEqual({
-		codex_fast: false,
+		fast_for: expect.any(Function),
 		timeout_ms: 120000,
 		max_retries: 0,
 		max_tokens: 8192,
@@ -601,6 +638,10 @@ test('F2 search excludes unregistered controls and finds folded fields after Esc
 
 test('each section starts folded and opens to just its own rows', () => {
 	const settings = new Settings();
+	settings.session_model.select({
+		provider: 'openai-codex',
+		model: 'gpt-6.3-astra',
+	});
 	settings.catalog = {
 		provider_name: (id) => id,
 		model: () => ({ thinking: ['off', 'low'] }),

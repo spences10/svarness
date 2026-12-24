@@ -203,7 +203,7 @@ export function settings_rows(
 
 		return f.kind === 'pick' || f.kind === 'action'
 			? !!settings.catalog
-			: f.key !== 'thinking' || settings.choices(f).length > 0;
+			: f.kind !== 'choice' || settings.choices(f).length > 0;
 	});
 
 	return section || search ? rows : with_headings(rows, settings);

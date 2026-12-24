@@ -25,7 +25,7 @@ export const settings_sections = [
 			'model',
 			'thinking',
 			'model_default',
-			'codex_speed',
+			'speed',
 			'classifier',
 			'role',
 		],
