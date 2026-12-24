@@ -49,7 +49,7 @@ type LoadedMcp = {
 
 type Made<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const json_value: v.GenericSchema<ExtensionJson> = v.lazy(() =>
+export const json_value: v.GenericSchema<ExtensionJson> = v.lazy(() =>
 	v.union([
 		v.string(),
 		v.number(),
