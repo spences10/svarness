@@ -122,6 +122,7 @@ function script_tools(
 		on_event() {},
 		signal: input.signal,
 		hooks: input.hooks,
+		context: input.context,
 		on_change: input.on_change,
 		on_command: input.on_command,
 		extra_tools: input.extra_tools?.flatMap((tool) =>
@@ -154,7 +155,6 @@ function script_tools(
 					{
 						...scope,
 						signal,
-						context: input.context,
 						full_text: true,
 					},
 					() => signal.throwIfAborted(),
@@ -253,7 +253,7 @@ function dispatch(
 		);
 
 	if (context && context_tools.some((t) => t.name === call.name))
-		return run_context(call, context, on_tool);
+		return run_context(call, context, on_tool, input.full_text);
 
 	if (tools && call.name === 'codemode')
 		return run_script(call, input, on_tool, tools);

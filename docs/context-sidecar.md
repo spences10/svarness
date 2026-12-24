@@ -6,29 +6,34 @@ description:
 
 # Context sidecar
 
-The sidecar stores large tool results locally. The model gets a source
-ID, byte and chunk counts, and the first 2,048 UTF-16 code units. The
-[thresholds](../packages/domain/src/limits.ts) apply to text, not
-bytes:
+With Context sidecar on in F2, the model gets a source ID and a
+preview of long results. The sidecar stores the text after
+[result hooks](extension-api.md#handle-tools-and-results) run.
 
-- Codemode: over 16,384 UTF-16 code units.
-- Shell: output cut to its [end](shell.md) that has no saved file,
-  such as from a sandbox. The model gets that end and the source ID.
-- Extension tools, including MCP: over 32,000 UTF-16 code units after
-  [result hooks](extension-api.md#handle-tools-and-results) run. When
-  a codemode script calls an extension, the script gets the full
-  result. The sidecar applies to the script's output.
+- [Shell](shell.md): the exit status, any log path and the last 2,048
+  UTF-16 code units of output. The source contains the whole result
+  the runner retained, including its header.
+- Codemode and extension tools: the first 2,048 UTF-16 code units for
+  results over 16,384 and 32,000 units respectively. See the
+  [limits](../packages/domain/src/limits.ts) and
+  [preview](../packages/model/src/tools/result.ts).
+- [File reads](commands.md#tools) return the requested page directly.
 
-- `context_search {query}`: search stored chunks by keyword.
-- `context_get {id, from?, to?}`: read chunks by source ID and
-  optional inclusive range. If more chunks remain, the result tells
-  you where to continue.
+Use `context_search` with a keyword query to find source IDs and chunk
+numbers. Use `context_get` with an ID and optional inclusive `from`
+and `to` chunk numbers. Direct calls show numbered chunks and where to
+continue. In [Codemode](commands.md#codemode), the script gets the
+selected text without labels or a page break:
 
-[File reads](commands.md#tools) return pages directly, with or without
-the sidecar. With Context sidecar off in F2, long results show the
-beginning and end with an omission marker between them. See
-[output handling](../packages/model/src/tools/result.ts) and
-[context tools](../packages/model/src/tools/context.ts).
+```js
+const log = await tools.context_get({ id: 'source-id' });
+return log.split('\n').filter((line) => line.includes('FAIL'));
+```
+
+With the sidecar off, direct shell calls return the
+[output tail](shell.md). Long script and extension results show the
+beginning and end. Neither
+[context tool](../packages/model/src/tools/context.ts) is available.
 
 [Stored output](../packages/context/src/context.ts) is unencrypted and
 scoped to the workspace and session. At

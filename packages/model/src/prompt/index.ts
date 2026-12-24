@@ -89,7 +89,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'Large output',
 			text: parts.context
-				? 'Large tool output is stored locally and replaced by a receipt with a preview; use context_search and context_get to read the parts you need. '
+				? 'Use codemode to filter long logs and diffs locally, and offset/limit for targeted file reads. Large outputs have a preview and a local source ID. Use context_search and context_get directly or in codemode. In scripts, await tools.context_get({id}) returns the stored text without chunk labels; return only the relevant parts. '
 				: '',
 		},
 		{
