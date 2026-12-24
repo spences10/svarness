@@ -142,12 +142,13 @@ test('a command reads the matching tool source on each call', async () => {
 	);
 });
 
-test('script-only tools stay out of direct command calls', async () => {
+test('a command can call a tool the model reaches only by script', async () => {
 	const { caller, owner } = await command();
 	const run = vi.fn(async () => ({ text: 'Script result' }));
 	owner.register_tool({ ...lookup(run), codemode: 'only' });
-	await expect(caller.call_tool('lookup')).rejects.toThrow();
-	expect(run).not.toHaveBeenCalled();
+	await expect(caller.call_tool('lookup')).resolves.toBe(
+		'Script result',
+	);
 });
 
 test('command checks belong to the current tool and run before hooks', async () => {

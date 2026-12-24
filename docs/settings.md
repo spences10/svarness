@@ -87,13 +87,13 @@ that request's window. Blank restores the default: 872,000 tokens for
 Pi's catalogue value otherwise. A larger window can cost more and does
 not raise the provider's limit.
 
-| Setting               | Values                                             | Default            | Notes                                                                                          |
-| --------------------- | -------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-| Context window        | Positive whole number of tokens, or blank to reset | Model default      | Input and reply budget for the selected provider and model                                     |
-| Compact automatically | 16k left (default), 32k left, 64k left, Off        | 16k left (default) | Compact once fewer tokens of the window are left; one extra request each time (see compaction) |
-| Keep when compacting  | 20k kept (default), 10k kept, 40k kept, 80k kept   | 20k kept (default) | Recent tokens a compaction leaves unsummarised; the latest turn always stays (see compaction)  |
-| Context sidecar       | On, Off                                            | On                 | Store oversized tool output for search                                                         |
-| Project context       | On, Off                                            | On                 | Send this workspace's AGENTS.md and skills to the model; see skills                            |
+| Setting               | Values                                             | Default            | Notes                                                                                                                  |
+| --------------------- | -------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Context window        | Positive whole number of tokens, or blank to reset | Model default      | Input and reply budget for the selected provider and model                                                             |
+| Compact automatically | 16k left (default), 32k left, 64k left, Off        | 16k left (default) | Compact once fewer tokens of the window are left, also during a turn; one extra request each time (see compaction)     |
+| Keep when compacting  | 20k kept (default), 10k kept, 40k kept, 80k kept   | 20k kept (default) | Recent tokens a compaction leaves unsummarised; a longer turn keeps its request and latest tool calls (see compaction) |
+| Context sidecar       | On, Off                                            | On                 | Store oversized tool output for search                                                                                 |
+| Project context       | On, Off                                            | On                 | Send this workspace's AGENTS.md and skills to the model; see skills                                                    |
 
 ### Requests and caching
 

@@ -116,12 +116,12 @@ the server lists them, or patterns where `*` matches any characters.
 An exact name wins over patterns; among patterns the first match wins.
 Same values and rules as Pi's `mcp.json`.
 
-| Exposure   | The model                                                                   |
-| ---------- | --------------------------------------------------------------------------- |
-| `direct`   | is declared the tool and can call it, also from codemode. Default.          |
-| `codemode` | is not declared the tool; codemode scripts call it as `tools.<name>(args)`. |
-| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.   |
-| `hidden`   | cannot reach the tool.                                                      |
+| Exposure   | The model                                                                            |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `direct`   | is declared the tool and can call it, also from codemode.                            |
+| `codemode` | is not declared the tool; codemode scripts call it as `tools.<name>(args)`. Default. |
+| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.            |
+| `hidden`   | cannot reach the tool.                                                               |
 
 `codemode-deferred` is read as `codemode`. A connected server is
 listed in the system prompt by its namespace (`mcp__<server>`) and one
@@ -135,19 +135,20 @@ line, so the model learns what the server is for without its tools'
 descriptions being repeated. The line appears once the server is
 connected, so the system prompt changes then.
 
-The default is `direct`.
+The default is `codemode`, so a server costs one line in the system
+prompt, not the schema of every tool in each request.
 
 ## Codemode
 
 The model's `codemode` tool can call every tool with `direct`,
 `codemode` or `deferred` exposure as
 `await tools.mcp__<server>__<tool>({...})`. The call resolves to the
-result text, with one `[image <type>: not passed to scripts]` line per
-image. A tool error rejects with that text. `ALL_TOOLS` lists every
-tool the script can call and `await describeTool(name)` returns a
-tool's description and TypeScript declaration. The server's request
-timeout also applies to calls made from
-[codemode](commands.md#codemode). Code:
+result text. The model sees any images beside the script's result, and
+the text has a line in place of each. A tool error rejects with that
+text. `ALL_TOOLS` lists every tool the script can call and
+`await describeTool(name)` returns a tool's description and TypeScript
+declaration. The server's request timeout also applies to calls made
+from [codemode](commands.md#codemode). Code:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Resources

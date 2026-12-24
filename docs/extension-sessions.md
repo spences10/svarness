@@ -73,7 +73,8 @@ supply a list of criteria. See the
 
 [`session.call_tool(name, input?, options?)`](../packages/app/src/extensions/session.ts)
 looks up an extension tool on each call. It returns result text, not a
-parsed object. Built-in tools are unavailable. The tool's optional
+parsed object. Tools for scripts only (`codemode: 'only'`) can be
+called; built-in tools are unavailable. The tool's optional
 `check_command(input)` can reject the call before dispatch. Tool hooks
 still run on dispatched calls. An unavailable, blocked or failed call
 rejects, and switching sessions cancels the call.

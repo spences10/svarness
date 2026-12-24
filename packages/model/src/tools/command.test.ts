@@ -138,7 +138,7 @@ test('invalid arguments are refused without running anything', async () => {
 	expect(results[0].text).toContain('Invalid run_command arguments');
 });
 
-test('large output goes to the context sidecar with a receipt', async () => {
+test('output cut without a saved file goes to the context sidecar whole', async () => {
 	const captured: string[] = [];
 
 	const context: ContextStore = {
@@ -151,29 +151,25 @@ test('large output goes to the context sidecar with a receipt', async () => {
 		get: () => [],
 	};
 
-	const big = 'Exit code 0.\n\n' + 'x'.repeat(40_000);
+	const { results } = await run(
+		[
+			call('1', { command: 'cat big' }),
+			call('2', { command: 'cat saved' }),
+		],
+		{
+			context,
+			on_command: async ({ command }) => ({
+				text: 'Exit code 1.\n\nTHE END',
+				is_error: true,
+				...(command === 'cat big' && { full_output: 'ALL OF IT' }),
+			}),
+		},
+	);
 
-	const { results } = await run([call('1', { command: 'cat big' })], {
-		context,
-		on_command: async () => ({ text: big, is_error: false }),
-	});
-
-	expect(captured).toEqual([big]);
-	expect(results[0].error).toBe(false);
-	expect(results[0].text).toContain('stored as context source src-1');
-});
-
-test('without a sidecar, large output keeps the full output path and its end', async () => {
-	const note = 'Exit code 1.\nFull output: /tmp/example.log\n';
-	const big = note + 'x'.repeat(40_000) + 'THE END';
-
-	const { results } = await run([call('1', { command: 'cat big' })], {
-		on_command: async () => ({ text: big, is_error: true }),
-	});
-
+	expect(captured).toEqual(['ALL OF IT']);
 	expect(results[0].error).toBe(true);
-	expect(results[0].text.length).toBeLessThanOrEqual(16_384);
-	expect(results[0].text.startsWith(note)).toBe(true);
-	expect(results[0].text).toContain('[output omitted]');
-	expect(results[0].text.endsWith('THE END')).toBe(true);
+	expect(results[0].text).toMatch(
+		/^Exit code 1\.\n\nTHE END\n\n\[Full output: context source src-1/,
+	);
+	expect(results[1].text).toBe('Exit code 1.\n\nTHE END');
 });

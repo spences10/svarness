@@ -35,7 +35,7 @@ export async function compact_command(
 	return message(
 		compaction
 			? `${compaction_label(compaction)}. Click the card to read the summary.`
-			: 'Nothing to compact: the recent turns are always kept, and nothing older is left.',
+			: 'Nothing to compact: the recent conversation is always kept, and nothing older is left.',
 	);
 }
 

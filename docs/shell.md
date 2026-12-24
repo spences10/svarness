@@ -57,10 +57,13 @@ trigger these hooks.
   until the pipes close or go quiet for 100 ms after exit. Redirect
   both streams so a server can keep writing after the command returns:
   `npm run dev >dev.log 2>&1 &`.
-- The local runner combines stdout and stderr. Beyond 1,048,576 UTF-16
-  code units it keeps the tail and writes the full text to a private
-  log in the system temporary directory. The result shows the path or
-  a save error. For large model results, see the
+- The local runner combines stdout and stderr. The model gets at most
+  the last 2,000 lines or 50 KiB, as in Pi, without colour codes or
+  carriage returns
+  ([packages/rules/src/command-text.ts](../packages/rules/src/command-text.ts)).
+  Longer output is written in full to a private log in the system
+  temporary directory, and the result shows the path or a save error.
+  Without a local log, as in a sandbox, the full text goes to the
   [context sidecar](context-sidecar.md).
 - Each command updates in place as it finishes. Click its row to show
   the full command and output. Failed commands open automatically.

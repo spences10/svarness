@@ -1418,7 +1418,7 @@ test('compaction measures tool results, summarises old rounds and keeps recent o
 				return { summary: 'Read the old file.', tokens: 5 };
 			},
 		},
-		compaction: () => ({ enabled: false, keep_recent_tokens: 500 }),
+		compaction: () => ({ enabled: false, keep_recent_tokens: 1010 }),
 	});
 
 	await chat.send('first');
@@ -1475,14 +1475,19 @@ test('Send now continues unfinished work with the completed tool results and the
 		{ role: 'toolResult', toolCallId: 'r' },
 		{ role: 'user', content: 'thanks' },
 	]);
-	expect(requests[2].systemPrompt).toContain(
-		'Continue the unfinished work',
-	);
+	expect(requests[2].systemPrompt).toBe(requests[0].systemPrompt);
+	expect(requests[2].systemPrompt).toContain('continue the task');
 	expect(chat.messages.map((m) => m.text)).not.toContain(
 		'_Stopped._',
 	);
 	await chat.send('New task');
 	expect(requests[3].systemPrompt).toBe(requests[0].systemPrompt);
+	expect(requests[3].messages.slice(0, 4)).toMatchObject(
+		requests[2].messages.map(({ role, content }) => ({
+			role,
+			content,
+		})),
+	);
 	chat.dispose();
 });
 

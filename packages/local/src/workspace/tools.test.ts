@@ -4,6 +4,7 @@ import {
 	max_script_chars,
 	read_page_bytes,
 	read_page_lines,
+	type ExtraTool,
 } from '@svarness/domain';
 import { path_exists, temp_folder } from '@svarness/test-support';
 import { rejects } from 'node:assert/strict';
@@ -22,7 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { beforeEach, expect, test } from 'vite-plus/test';
+import { beforeEach, expect, test, vi } from 'vite-plus/test';
 import { create_workspace_tools, run_check } from '../index.ts';
 
 let root: string,
@@ -415,7 +416,7 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 		});
 });
 
-test('bound concurrent executions across workspaces and cancel a running script', async () => {
+test('a script waits for a free worker across workspaces, and a running or waiting one can be cancelled', async () => {
 	const other = await create_workspace_tools(root);
 	const controller = new AbortController();
 
@@ -424,9 +425,11 @@ test('bound concurrent executions across workspaces and cancel a running script'
 	);
 
 	const outcomes = Promise.allSettled(active);
-	await rejects(other.codemode('return 1', signal), {
-		message: /busy/,
-	});
+	const next = other.codemode('return 1', signal);
+	const stopped = new AbortController();
+	const waiting = other.codemode('return 2', stopped.signal);
+	stopped.abort(new Error('not needed'));
+	await rejects(waiting, { message: 'not needed' });
 	await sleep(100);
 	controller.abort(new Error('user cancelled'));
 
@@ -436,6 +439,57 @@ test('bound concurrent executions across workspaces and cancel a running script'
 		if (outcome.status === 'rejected')
 			expect(outcome.reason.message).toBe('user cancelled');
 	}
+
+	expect(await next).toBe('1');
+});
+
+test('waiting scripts still run two at a time', async () => {
+	let running = 0;
+	let most = 0;
+
+	const slow: ExtraTool = {
+		name: 'slow',
+		description: '',
+		parameters: { type: 'object' },
+		async run() {
+			most = Math.max(most, ++running);
+			await sleep(20);
+			running--;
+
+			return { text: '' };
+		},
+	};
+
+	await Promise.all(
+		Array.from({ length: 6 }, () =>
+			tools.codemode('await tools.slow({})', signal, [slow]),
+		),
+	);
+	expect(most).toBe(2);
+});
+
+test('a script gives up when no worker becomes free, and its place is not lost', async () => {
+	const holding = new AbortController();
+
+	const held = Promise.allSettled(
+		[1, 2].map(() => tools.codemode('while(true){}', holding.signal)),
+	);
+
+	await sleep(100);
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+	try {
+		const waiting = tools.codemode('return 1', signal);
+		const failed = rejects(waiting, { message: /within 60 seconds/ });
+		await vi.advanceTimersByTimeAsync(60_000);
+		await failed;
+	} finally {
+		vi.useRealTimers();
+	}
+
+	holding.abort();
+	await held;
+	expect(await tools.codemode('return 2', signal)).toBe('2');
 });
 
 test('writer removes a file only while it still holds the expected text', async () => {

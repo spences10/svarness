@@ -21,9 +21,9 @@ tools and the checks after edits, turn off Language servers in
 | `lsp_references`       | Where it is used.                                     |
 | `lsp_document_symbols` | The functions, classes and variables of a file.       |
 
-Positions are zero-based `line` and `character`. Locations come back
-as `path:line:column`, one-based. Paths can be relative to the
-workspace (including `../`), absolute or start with `~/`.
+Positions are a `line` and `character`, both starting at 1. Locations
+come back the same way, as `path:line:column`. Paths can be relative
+to the workspace (including `../`), absolute or start with `~/`.
 
 ## Servers
 

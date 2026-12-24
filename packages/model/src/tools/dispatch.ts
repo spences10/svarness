@@ -1,4 +1,5 @@
 import type {
+	ImageContent,
 	Tool,
 	ToolCall,
 	ToolResultMessage,
@@ -111,6 +112,7 @@ export function offered_tools(
 function script_tools(
 	input: ReplyInput,
 	tools: WorkspaceTools,
+	images: ImageContent[],
 ): ExtraTool[] {
 	// Declare script-only extensions in this scope, never on the model request.
 	const scope: ReplyInput = {
@@ -157,20 +159,51 @@ function script_tools(
 					tools,
 				);
 
+				const shown = result.content.filter(
+					(block) => block.type === 'image',
+				);
+
+				images.push(...shown);
+
 				return {
 					text: tool_result_text(result),
 					is_error: result.isError,
-					images: result.content.flatMap((block) =>
-						block.type === 'image'
-							? [{ data: block.data, mime: block.mimeType }]
-							: [],
-					),
+					images: shown.map(({ data, mimeType }) => ({
+						data,
+						mime: mimeType,
+					})),
 				};
 			},
 		});
 	}
 
 	return available;
+}
+
+// A script gets text. The model sees the images its tools returned, as it
+// would after calling them directly.
+async function run_script(
+	call: ToolCall,
+	input: ReplyInput,
+	on_tool: (name: string) => void,
+	tools: WorkspaceTools,
+) {
+	const { signal, context, trace_script } = input;
+	const images: ImageContent[] = [];
+
+	const result = await run_tool(
+		tools,
+		call,
+		signal,
+		on_tool,
+		context,
+		{
+			extra_tools: script_tools(input, tools, images),
+			trace_script,
+		},
+	);
+
+	return { ...result, content: [...result.content, ...images] };
 }
 
 type CallInput = ReplyInput & { full_text?: boolean };
@@ -227,14 +260,10 @@ function dispatch(
 	if (context && context_tools.some((t) => t.name === call.name))
 		return run_context(call, context, on_tool);
 
-	if (tools)
-		return run_tool(tools, call, signal, on_tool, context, {
-			extra_tools:
-				call.name === 'codemode'
-					? script_tools(input, tools)
-					: undefined,
-			trace_script: input.trace_script,
-		});
+	if (tools && call.name === 'codemode')
+		return run_script(call, input, on_tool, tools);
+
+	if (tools) return run_tool(tools, call, signal, on_tool, context);
 
 	return tool_result(call, 'No workspace tools available.', true);
 }

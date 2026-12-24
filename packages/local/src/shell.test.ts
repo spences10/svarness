@@ -128,6 +128,26 @@ test('the complete output survives in a private file when the tail is clipped', 
 	}
 });
 
+test('output the model gets only the end of is saved whole, with its colours', async () => {
+	const short = await run('seq 2000');
+	expect(short.full_output_path).toBeUndefined();
+
+	const result = await run(
+		"printf '\\033[31mred\\033[0m\\n'; seq 2000",
+	);
+
+	const path = result.full_output_path!;
+	expect(path).toBeDefined();
+
+	try {
+		expect(result.omitted).toBe(0);
+		expect(await readFile(path, 'utf8')).toBe(result.output);
+		expect(result.output).toContain('\u001b[31mred');
+	} finally {
+		await rm(path, { force: true });
+	}
+});
+
 test('the runner inherits credentials and pager settings and follows edits to the hidden list', async () => {
 	const env = {
 		EXAMPLE_API_KEY: 'synthetic',

@@ -7,7 +7,7 @@ export type McpExposure =
 	| 'deferred'
 	| 'hidden';
 
-const default_exposure: McpExposure = 'direct';
+const default_exposure: McpExposure = 'codemode';
 
 const exposure_schema = v.pipe(
 	v.picklist([

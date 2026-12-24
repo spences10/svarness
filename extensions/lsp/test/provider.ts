@@ -4,7 +4,7 @@ import { appendFileSync } from 'node:fs';
 const calls = [
 	{
 		name: 'lsp_hover',
-		input: { file: 'a.ts', line: 0, character: 0 },
+		input: { file: 'a.ts', line: 1, character: 1 },
 	},
 	{ name: 'write_file', input: { path: 'a.ts', contents: 'ERROR' } },
 ];

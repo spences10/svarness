@@ -245,13 +245,14 @@ export type AudioTarget = { provider?: string; model?: string };
 export type TurnAudio = { provider: string; base64(): string };
 
 export type ReplyInput = {
-	redirected?: boolean;
 	audio?: TurnAudio;
 	on_prompt?: (prompt: string) => void;
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
 	on_round?: (round: readonly unknown[]) => void;
+	/** Save the start of a streamed request. Call the returned function to discard its output before retrying. */
+	checkpoint?: () => () => void;
 	on_change?: (
 		request: ChangeRequest,
 		signal?: AbortSignal,
@@ -268,6 +269,10 @@ export type ReplyInput = {
 	hooks?: ToolHooks;
 	trace_script?: (parent_call_id: string) => TraceSubcall;
 	steer?: () => readonly SteerMessage[];
+	/** Compacts mid-turn and returns the messages to send instead. `added` is the tokens since the last request; without it that request did not fit. */
+	compact?: (
+		added?: number,
+	) => Promise<readonly ChatMessage[] | undefined>;
 };
 
 export type ExtensionResult =

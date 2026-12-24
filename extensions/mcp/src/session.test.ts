@@ -311,7 +311,7 @@ test('session: connected servers offer wrapped tools', async () => {
 			source: 'user',
 			state: 'connected',
 			tools: 1,
-			exposure: 'direct',
+			exposure: 'codemode',
 		},
 	]);
 	expect(tool!.name).toBe('mcp__files__sum');
@@ -393,7 +393,7 @@ test('session: disabled servers are listed and not connected', async () => {
 			source: 'user',
 			state: 'disabled',
 			tools: 0,
-			exposure: 'direct',
+			exposure: 'codemode',
 		},
 	]);
 	expect(s.tools()).toEqual([]);
@@ -572,9 +572,13 @@ test('session: a direct server says what it is for once, from its description or
 
 	write(files.user, {
 		mcpServers: {
-			told: { command: 'unused' },
-			silent: { command: 'unused' },
-			later: { command: 'unused', description: 'Own words.' },
+			told: { command: 'unused', exposure: 'direct' },
+			silent: { command: 'unused', exposure: 'direct' },
+			later: {
+				command: 'unused',
+				exposure: 'direct',
+				description: 'Own words.',
+			},
 			moved: { command: 'unused', exposure: 'codemode' },
 		},
 	});
@@ -605,7 +609,7 @@ test('load: a trusted project entry may set exposure on a user server; an untrus
 		},
 	});
 	write(files.project, {
-		mcpServers: { a: { exposure: 'codemode' } },
+		mcpServers: { a: { exposure: 'direct' } },
 	});
 
 	const trusted = load_mcp(files, dir, {}, true);
@@ -615,14 +619,14 @@ test('load: a trusted project entry may set exposure on a user server; an untrus
 		kind: 'stdio',
 		command: 'x',
 		exposures: {
-			exposure: 'codemode',
+			exposure: 'direct',
 			tool_exposure: { t: 'hidden' },
 		},
 	});
 
 	const untrusted = load_mcp(files, dir, {}, false);
 
-	expect(untrusted.servers[0]?.exposures.exposure).toBe('direct');
+	expect(untrusted.servers[0]?.exposures.exposure).toBe('codemode');
 	expect(untrusted.untrusted).toEqual(['a']);
 });
 

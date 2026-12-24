@@ -190,8 +190,28 @@ test('a budget inside a trailing tool result advances to the next turn, never th
 		tokens_before: 512,
 		tokens_removed: 511,
 	});
-	input.messages[1].text = 'done';
-	input.settings.keep_recent_tokens = 3;
+});
+
+test('a long turn is cut before a tool round and keeps its request', () => {
+	const messages = with_tool();
+	const { tool_context } = messages[1];
+	const rounds = tool_context!.messages;
+	tool_context!.messages = [...rounds, ...rounds, ...rounds];
+
+	const input = {
+		messages: messages.slice(0, 2),
+		settings: { ...on, keep_recent_tokens: 600 },
+		force: true,
+	};
+
+	expect(compaction_plan(input)).toEqual({
+		from: 0,
+		at: 0,
+		split: 4,
+		tokens_before: 1531,
+		tokens_removed: 1020,
+	});
+	input.settings.keep_recent_tokens = 20_000;
 	expect(compaction_plan(input)).toBeUndefined();
 });
 

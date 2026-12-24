@@ -9,6 +9,8 @@ export type Compaction = {
 	files: string[];
 	skills: string[];
 	widgets: string[];
+	/** Also covers the first tool rounds of the reply after it. */
+	split?: boolean;
 	focus?: string;
 };
 
@@ -23,6 +25,8 @@ export type CompactionPlan = {
 	at: number;
 	tokens_before: number;
 	tokens_removed: number;
+	/** How many tool messages go from the reply after `at`. */
+	split?: number;
 };
 
 export type CompactionPlanInput = {

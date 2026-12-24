@@ -74,7 +74,9 @@ test('an image in a result reaches the script as a placeholder line', async () =
 			signal,
 			[shot],
 		),
-	).toBe('a chart\n[image image/png: not passed to scripts]');
+	).toBe(
+		"a chart\n[image image/png: shown with the script's result]",
+	);
 });
 
 test('without extension tools a script has only read and list', async () => {

@@ -4,10 +4,31 @@ import { run_command } from '../command-run.ts';
 import type { ConversationOptions } from '../conversation-options.ts';
 import type { Conversation } from '../conversation.svelte.ts';
 import { reply_tools } from '../extra-tools.ts';
+import { widget_marker } from '../markers.ts';
 import { record_round } from '../steering.ts';
 import { view_port } from '../view-run.ts';
 import { widget_port } from '../widget-port.ts';
 import { record_reply_event } from './telemetry.ts';
+
+function checkpoint(reply: ChatMessage) {
+	const { text, thinking } = reply;
+	const widgets = reply.widgets?.length ?? 0;
+	const thought = thinking?.text ?? '';
+	const blocks = thinking?.blocks?.length ?? 0;
+
+	return () => {
+		reply.text = text;
+
+		// A watch started by the user during the request stays live.
+		for (const widget of reply.widgets?.slice(widgets) ?? [])
+			reply.text += widget_marker(widget.id);
+
+		if (thinking) {
+			thinking.text = thought;
+			thinking.blocks?.splice(blocks);
+		}
+	};
+}
 
 export function reply_ports(
 	chat: Conversation,
@@ -19,6 +40,7 @@ export function reply_ports(
 	const { writer, shell, views, extra_tools } = options;
 
 	return {
+		checkpoint: () => checkpoint(at()),
 		on_round: (round) => live() && record_round(at(), round),
 		on_event: (event) =>
 			live() && record_reply_event(chat, at(), event),

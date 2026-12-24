@@ -85,7 +85,8 @@ function command_calls(
 				on_event() {},
 				signal,
 				hooks: host.hooks?.(),
-				extra_tools: [tool],
+				// An extension can call a tool the model reaches only by script.
+				extra_tools: [{ ...tool, codemode: 'also' }],
 				full_text,
 			},
 			check,

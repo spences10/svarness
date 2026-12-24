@@ -145,7 +145,14 @@ function create_live_model(
 				on_thinking_end,
 			);
 
-			return { ...message, context_window: chosen.contextWindow };
+			return {
+				...message,
+				context_window: chosen.contextWindow,
+				max_output: Math.min(
+					read?.requests?.().max_tokens ?? Infinity,
+					chosen.maxTokens,
+				),
+			};
 		},
 		tools,
 		capabilities,

@@ -4,6 +4,7 @@ import type {
 	Compaction,
 	CompactionPlan,
 	CompactionSettings,
+	ReplyInput,
 } from '@svarness/domain';
 import { context_meter, last_request } from '@svarness/rules';
 import { loaded_skills } from './markers.ts';
@@ -37,9 +38,18 @@ export function summary_text(
 	at: number,
 ): string {
 	const c = messages[at].compaction!;
+	const turns = `the ${c.turns} earlier ${c.turns === 1 ? 'turn' : 'turns'}`;
+
+	const covered = [
+		(c.turns || !c.split) && turns,
+		c.split &&
+			'the first tool calls for the next message, which are left out below',
+	]
+		.filter(Boolean)
+		.join(' and ');
 
 	return [
-		`The conversation before this point was compacted. Summary of the ${c.turns} earlier ${c.turns === 1 ? 'turn' : 'turns'}:`,
+		`The conversation before this point was compacted. Summary of ${covered}:`,
 		`<summary>\n${c.summary.trim()}\n</summary>`,
 		...listed('Files edited in those turns', c.files),
 		...listed(
@@ -91,7 +101,12 @@ export function plan_compaction(
 	{
 		settings = { enabled: false },
 		force,
-	}: { settings?: CompactionSettings; force: boolean },
+		added = 0,
+	}: {
+		settings?: CompactionSettings;
+		force: boolean;
+		added?: number;
+	},
 ): CompactionPlan | undefined {
 	if (force && !(model.plan_compaction && model.summarize))
 		throw new Error('This model cannot compact the conversation.');
@@ -100,7 +115,7 @@ export function plan_compaction(
 	return model.plan_compaction?.({
 		messages: messages.map(model_message),
 		settings,
-		used: meter?.used,
+		used: meter && meter.used + added,
 		window: meter?.window,
 		force,
 	});
@@ -119,6 +134,15 @@ export type CompactRun = {
 	signal: AbortSignal;
 };
 
+const rounds = (
+	{ tool_context }: ChatMessage,
+	start: number,
+	end?: number,
+) => ({
+	text_end: tool_context?.text_end ?? 0,
+	messages: tool_context?.messages.slice(start, end) ?? [],
+});
+
 export async function write_compaction({
 	messages,
 	plan,
@@ -127,11 +151,20 @@ export async function write_compaction({
 	pinned,
 	signal,
 }: CompactRun): Promise<Compaction> {
-	const before = messages.slice(0, plan.at);
-	const turns = build_turns(before);
+	const { from, at, split } = plan;
+	const turns = build_turns(messages.slice(0, at));
+	const covered = messages.slice(0, split ? at + 2 : at);
+
+	const summarised = split
+		? covered.with(at + 1, {
+				role: 'assistant',
+				text: '',
+				tool_context: rounds(messages[at + 1], 0, split),
+			})
+		: covered;
 
 	const { summary, tokens } = await side.summarize({
-		messages: before.slice(plan.from).map(model_message),
+		messages: summarised.slice(from).map(model_message),
 		previous: messages[plan.from]?.compaction?.summary,
 		focus,
 		signal,
@@ -146,21 +179,30 @@ export async function write_compaction({
 			plan.tokens_before - plan.tokens_removed + tokens,
 		),
 		created_at: Date.now(),
-		files: [...new Set(turns.flatMap((t) => t.files))],
-		skills: loaded_skills(before),
+		files: [...new Set(build_turns(covered).flatMap((t) => t.files))],
+		skills: loaded_skills(covered),
 		widgets: pinned.map((w) => `#${w.id} ${widget_label(w)}`),
+		...(split && { split: true }),
 		...(focus && { focus }),
 	};
 }
 
 export function apply_compaction(
 	messages: ChatMessage[],
-	{ from, at }: CompactionPlan,
+	{ from, at, split }: CompactionPlan,
 	compaction: Compaction,
 ) {
 	messages[at].compaction = compaction;
 
 	for (let i = from; i < at; i++) delete messages[i].tool_context;
+
+	if (!split) return;
+	const reply = messages[at + 1];
+	reply.tool_context = rounds(reply, split);
+
+	// Image reads point at their result by position.
+	for (const read of reply.reads ?? [])
+		if ('result' in read) read.result -= split;
 }
 
 export function once_per_request() {
@@ -180,5 +222,32 @@ export function once_per_request() {
 		checked = key;
 
 		return true;
+	};
+}
+
+/** Compacts inside a turn, before its next request, as Pi does. */
+export function turn_compactor(
+	due: (added?: number) => CompactionPlan | undefined,
+	compact: (plan: CompactionPlan) => Promise<readonly ChatMessage[]>,
+	signal: AbortSignal,
+): NonNullable<ReplyInput['compact']> {
+	// One summary, whether or not it helps, until the turn is back under
+	// the threshold. A request that does not fit always gets one.
+	let tried = false;
+
+	return async (added) => {
+		const plan = due(added);
+		const again = tried && added !== undefined;
+		tried = !!plan;
+
+		if (!plan || again) return undefined;
+
+		try {
+			return await compact(plan);
+		} catch {
+			signal.throwIfAborted();
+
+			return undefined;
+		}
 	};
 }

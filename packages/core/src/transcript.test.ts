@@ -81,7 +81,7 @@ test('replay leaves out notes its tool calls repeat, but keeps later news and un
 	expect(model_message(message).text).toBe(
 		[
 			'Stopping here.\n\n_Command `pwd` was stopped._',
-			'_Reverted change to `y`._\n_Watching usage; current value: 42_',
+			'_Reverted change to `y`._\n_Watching usage._',
 		].join('\n\n'),
 	);
 

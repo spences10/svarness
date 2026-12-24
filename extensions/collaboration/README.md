@@ -246,7 +246,9 @@ You can start without a room. For example:
 > API check to backend and the client review to frontend, with the
 > API task as a dependency. Collect both owners' findings and evidence.
 
-The [plan tools](src/plan/tools.ts) use the same posts as `/room plan`:
+The [plan tools](src/plan/tools.ts) use the same posts as `/room plan`.
+The model calls them from [codemode](../../docs/commands.md#codemode),
+so their definitions are not sent with every request:
 
 - `room_create` creates a room and returns its ID without leaving it
   selected in your composer.

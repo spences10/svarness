@@ -19,8 +19,55 @@ const max_workers = 2;
 const max_view_calls = 16;
 const max_view_ms = 2_000;
 
-let executions = 0,
-	workers = 0;
+const worker_wait_ms = 60_000;
+
+let active = 0;
+const waiting: (() => void)[] = [];
+
+function admit_scripts() {
+	while (waiting.length && active < max_workers) {
+		active++;
+		waiting.shift()!();
+	}
+}
+
+function release_worker() {
+	active--;
+	admit_scripts();
+}
+
+// As in Pi: agents share the workers, and scripts wait their turn. The wait
+// ends in case every worker is held by a script that waits on another one.
+function reserve_worker(signal: AbortSignal) {
+	return new Promise<void>((resolve, reject) => {
+		const settle = (done: () => void) => () => {
+			clearTimeout(timer);
+			signal.removeEventListener('abort', stop);
+			const at = waiting.indexOf(grant);
+
+			if (at >= 0) waiting.splice(at, 1);
+			done();
+		};
+
+		const grant = settle(resolve);
+		const stop = settle(() => reject(signal.reason));
+
+		const timer = setTimeout(
+			settle(() =>
+				reject(
+					new ToolFailure(
+						`No codemode worker became free within ${worker_wait_ms / 1000} seconds. Other scripts hold all ${max_workers}. Try again after they finish.`,
+					),
+				),
+			),
+			worker_wait_ms,
+		);
+
+		signal.addEventListener('abort', stop, { once: true });
+		waiting.push(grant);
+		admit_scripts();
+	});
+}
 
 export function bounded_output(value: string) {
 	const marker = '\n[output truncated]';
@@ -72,7 +119,8 @@ function script_tool(tool: ExtraTool): CodemodeTool {
 			const text = [
 				result.text,
 				...(result.images ?? []).map(
-					(image) => `[image ${image.mime}: not passed to scripts]`,
+					(image) =>
+						`[image ${image.mime}: shown with the script's result]`,
 				),
 			]
 				.filter(Boolean)
@@ -163,32 +211,26 @@ async function execute(
 	},
 ): Promise<{ output: string[]; value: unknown }> {
 	signal.throwIfAborted();
-	const busy = 'Codemode busy (two concurrent workers maximum).';
 
-	if (executions >= max_workers || workers >= max_workers)
-		throw new ToolFailure(busy);
-	let exited: Promise<void> | undefined;
+	await reserve_worker(signal);
+	// The sandbox releases the place when its worker exits, or this does if
+	// none started.
+	let reserved = true;
 
-	const sandbox = new CodemodeSandbox({
-		...limits,
-		onWorkerStarted(done) {
-			exited = done;
-		},
-		acquireWorker() {
-			if (workers >= max_workers) throw new ToolFailure(busy);
-			workers++;
-
-			return () => {
-				workers--;
-			};
-		},
-		tools,
-		globals: [describe_global(tools)],
-	});
-
-	executions++;
+	let sandbox: CodemodeSandbox | undefined;
 
 	try {
+		sandbox = new CodemodeSandbox({
+			...limits,
+			acquireWorker() {
+				reserved = false;
+
+				return release_worker;
+			},
+			tools,
+			globals: [describe_global(tools)],
+		});
+
 		const result = await sandbox.execute(code, { signal });
 
 		signal.throwIfAborted();
@@ -207,26 +249,9 @@ async function execute(
 			value: result.value,
 		};
 	} finally {
-		try {
-			await sandbox.close();
+		await sandbox?.close();
 
-			if (exited) {
-				let timer: ReturnType<typeof setTimeout> | undefined;
-
-				try {
-					await Promise.race([
-						exited,
-						new Promise<void>((resolve) => {
-							timer = setTimeout(resolve, 100);
-						}),
-					]);
-				} finally {
-					clearTimeout(timer);
-				}
-			}
-		} finally {
-			executions--;
-		}
+		if (reserved) release_worker();
 	}
 }
 

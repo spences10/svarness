@@ -138,7 +138,7 @@ test('nothing in time is incomplete and never a pass', async () => {
 
 test('navigation tools answer with positions and names', async () => {
 	const { s } = session({ '/w/a.ts': 'x' });
-	const at = { file: 'a.ts', line: 0, character: 0 };
+	const at = { file: 'a.ts', line: 1, character: 1 };
 
 	expect((await run(s, 'lsp_hover', at)).text).toBe('T');
 	expect((await run(s, 'lsp_definition', at)).text).toBe(
@@ -159,8 +159,8 @@ test('a file with no server is an error', async () => {
 		(
 			await run(s, 'lsp_hover', {
 				file: 'a.txt',
-				line: 0,
-				character: 0,
+				line: 1,
+				character: 1,
 			})
 		).text,
 	).toContain('No language server is set up');
@@ -242,8 +242,8 @@ test('a nested project uses hoisted TypeScript 7 for cold references and diagnos
 	try {
 		const refs = await run(s, 'lsp_references', {
 			file: 'app/a.ts',
-			line: 0,
-			character: 13,
+			line: 1,
+			character: 14,
 		});
 		expect(refs.text).toContain('b.ts:1:');
 		const checks = await run(s, 'lsp_diagnostics', {
@@ -318,7 +318,7 @@ test('concurrent lookups share one replacement after the server exits', async ()
 		},
 	});
 	const lookup = () =>
-		run(s, 'lsp_hover', { file: 'a.ts', line: 0, character: 0 });
+		run(s, 'lsp_hover', { file: 'a.ts', line: 1, character: 1 });
 	try {
 		expect((await lookup()).text).toBe('a number');
 		text = 'EXIT';
