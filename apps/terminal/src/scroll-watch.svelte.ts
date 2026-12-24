@@ -11,6 +11,7 @@ import {
 	type ScrollBoxRenderable,
 } from 'opentui-svelte/core';
 import { tick, untrack } from 'svelte';
+import { jump_pill_layout } from './dimensions.ts';
 import { glide, smooth_scroll } from './primitives/smooth-scroll.ts';
 import type { PromptNavigator } from './transcript/navigator.svelte.ts';
 
@@ -84,10 +85,16 @@ export class ScrollWatch {
 			glide(this.#box, () => (edge === 'top' ? 0 : Infinity));
 	}
 
-	key(key: { ctrl: boolean; name: string }) {
+	key(key: { ctrl: boolean; name: string }, height: number) {
 		if (key.name === 'pageup' || key.name === 'pagedown') {
-			this.#box?.scrollAcceleration.reset();
-			this.#box?.scrollBy(key.name === 'pageup' ? -1 : 1, 'viewport');
+			const box = this.#box;
+
+			if (!box) return false;
+			// The first Page Up brings the button into view, too.
+			const { overlap } = jump_pill_layout(height);
+			const page = Math.max(1, box.viewport.height - overlap);
+			box.scrollAcceleration.reset();
+			box.scrollBy(key.name === 'pageup' ? -page : page);
 		} else if (key.ctrl && key.name === 'end') this.glide('bottom');
 		else if (key.ctrl && key.name === 'home') this.glide('top');
 		else return false;

@@ -2083,6 +2083,50 @@ test.each([48, 120])(
 	},
 );
 
+test.each([
+	[52, 24],
+	[120, 22],
+])(
+	'paging past the floating jump button shows every row at %i by %i',
+	async (width, height) => {
+		// Put the row numbers under the button, not beside it.
+		const prefix = 'x'.repeat(width / 2 - 10);
+		const rows = Array.from({ length: 100 }, (_, i) => i);
+
+		const welcome = rows
+			.map((i) => `- ${prefix} Row ${i}`)
+			.join('\n');
+
+		const ui = await mount(new Conversation({ model: answer }), {
+			width,
+			height,
+			welcome,
+		});
+
+		await frame_with(ui, 'Row 99');
+
+		async function page(key: string, end: number) {
+			const seen = new Set<number>();
+
+			for (let i = 0; i < rows.length; i++) {
+				const frame = ui.captureCharFrame();
+
+				for (const match of frame.matchAll(/Row (\d+)/g))
+					seen.add(Number(match[1]));
+
+				if (seen.has(end)) break;
+				ui.mockInput.pressKey(key);
+				await ui.renderOnce();
+			}
+
+			expect(rows.filter((n) => !seen.has(n))).toEqual([]);
+		}
+
+		await page('\x1b[5~', 0);
+		await page('\x1b[6~', 99);
+	},
+);
+
 test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Home move the log', async () => {
 	const chat = new Conversation({
 		model: {

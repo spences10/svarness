@@ -349,7 +349,7 @@
 			recall: (d) => composer.recall(d),
 			scrolled: (k) =>
 				navigator?.key(k) ||
-				scroll.key(k) ||
+				scroll.key(k, dimensions.height) ||
 				output_key(k, shown.display_messages),
 			ready,
 			idle,
