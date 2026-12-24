@@ -38,8 +38,8 @@ terminal: supply plain titles, labels, values and shortcuts.
   `border`, because nothing succeeded or failed.
 - Rows of activity follow each other without a blank line. Put one
   before and after prose, code and messages.
-- A failed command starts open. So do code and tables, which fold only
-  when longer than 20 lines or rows. Everything else starts closed.
+- Failed commands and failed file edits start open. Code and tables
+  start open and fold only when longer than 20 lines or rows.
 - Click the heading or anything under it to fold the row. Dragging
   selects text, and clicking a link only opens the link. The marker is
   the only hint.

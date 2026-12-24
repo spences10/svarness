@@ -9,7 +9,7 @@ type Item = {
 	fold: 'never' | 'own' | 'open' | 'closed';
 	/** Ctrl+T opens and closes it with the others. */
 	all?: true;
-	/** Folds only while F2 → Activity is Compact. */
+	/** Normally folds only while F2 → Activity is Compact. */
 	compact?: true;
 	/** Follows other activity without a blank line. */
 	activity?: true;
@@ -115,6 +115,11 @@ export function fold_rule(
 	return {
 		all,
 		open: all ?? open ?? fold === 'open',
-		foldable: !compact || !state || state.compact(),
+		// Failed edits start open but remain clickable in Expanded activity.
+		foldable:
+			!compact ||
+			!state ||
+			state.compact() ||
+			(item === 'change' && open === true),
 	};
 }
