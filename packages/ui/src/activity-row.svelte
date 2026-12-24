@@ -100,7 +100,9 @@
 	);
 
 	const count = $derived(details ? reveal() : 0);
-	const onclick = $derived(can_fold ? toggle : undefined);
+
+	// A custom header owns the toggle and the focusable controls below it.
+	const onclick = $derived(can_fold && !header ? toggle : undefined);
 </script>
 
 <Box flexShrink={0}>
