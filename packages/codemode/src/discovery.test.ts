@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { exposed_paths } from './discovery.ts';
 import { api, render_tool_sample, search_tools } from './index.ts';
 
 const echo = {
@@ -245,6 +246,94 @@ void test('an unmatched query says how to find a tool', () => {
 
 	assert.ok(found.includes('no tool matches'));
 	assert.ok(found.includes('ALL_TOOLS'));
+});
+
+void test('a tool with a script_path is found by its alias and shown beside its flat name', () => {
+	const aliased = [
+		{
+			name: 'workspace_list',
+			group: 'files',
+			description: 'List the files in a directory.',
+			script_path: 'workspace.list',
+		},
+		{
+			name: 'workspace_read',
+			group: 'files',
+			description: 'Read a file.',
+			script_path: 'workspace.read',
+		},
+		{ name: 'read', group: 'files', description: 'Read a file.' },
+	];
+
+	assert.deepEqual(
+		search_tools(aliased, 'workspace.list').map(
+			(found) => found.name,
+		),
+		['workspace_list'],
+	);
+
+	const catalog = api(aliased);
+
+	assert.ok(catalog.includes('tools.workspace.list'));
+	assert.ok(catalog.includes('workspace_list('));
+
+	assert.ok(api(aliased, '@workspace').includes('workspace_read'));
+	assert.ok(api(aliased, 'workspace*').includes('workspace_list'));
+});
+
+void test('a path another tool, a prefix or a registered name claims stays unexposed', () => {
+	const paths = exposed_paths([
+		{ name: 'a_list', script_path: 'a.list' },
+		{ name: 'a_read', script_path: 'a.read' },
+		{ name: 'taken_list', script_path: 'taken.list' },
+		{ name: 'taken' },
+		{ name: 'b_list', script_path: 'b.list' },
+		{ name: 'c_list', script_path: 'b.list' },
+		{ name: 'd_list', script_path: 'code.list' },
+		{ name: 'code', script_path: 'code.list' },
+	]);
+
+	assert.equal(paths.get('a_list'), 'a.list');
+	assert.equal(paths.get('a_read'), 'a.read');
+	assert.equal(paths.get('taken_list'), undefined);
+	assert.equal(paths.get('b_list'), undefined);
+	assert.equal(paths.get('c_list'), undefined);
+	assert.equal(paths.get('d_list'), undefined);
+});
+
+void test('discovery never shows a path the sandbox leaves unexposed', () => {
+	const clashing = [
+		{
+			name: 'a_list',
+			description: 'List files.',
+			script_path: 'a.list',
+		},
+		{
+			name: 'a_group',
+			description: 'Group files.',
+			script_path: 'a.list',
+		},
+		{
+			name: 'b_list',
+			description: 'List more files.',
+			script_path: 'b.list',
+		},
+		{
+			name: 'b_list_deep',
+			description: 'List them deeper.',
+			script_path: 'b.list.deep',
+		},
+	];
+
+	const catalog = api(clashing);
+
+	assert.ok(catalog.includes('a_list('));
+	assert.ok(!catalog.includes('tools.a.list'));
+	assert.ok(!catalog.includes('tools.b.list'));
+
+	const found = search_tools(clashing, 'a.list');
+
+	assert.equal(found[0]?.script_path, undefined);
 });
 
 void test('an empty tool list says so', () => {

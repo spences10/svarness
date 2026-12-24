@@ -73,7 +73,11 @@ function respond(
 				'describe_tool(name) expects a tool name string.',
 			);
 
-		const tool = tools.find((candidate) => candidate.name === wanted);
+		// A registered name wins over an alias, and an alias names the tool that
+		// registered it.
+		const tool =
+			tools.find((candidate) => candidate.name === wanted) ??
+			tools.find((candidate) => candidate.script_path === wanted);
 
 		return tool === undefined
 			? undefined

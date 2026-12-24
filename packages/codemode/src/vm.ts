@@ -426,6 +426,7 @@ export async function start_vm(
 		start.tools.map((tool: ToolInfo) => ({
 			name: tool.name,
 			description: tool.description ?? '',
+			script_path: tool.script_path,
 		})),
 	);
 

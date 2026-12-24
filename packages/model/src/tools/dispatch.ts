@@ -151,6 +151,7 @@ function script_tools(
 			name,
 			description,
 			parameters: { ...parameters },
+			script_path: source?.script_path,
 			async run(args, signal) {
 				const run = await run_call(
 					{

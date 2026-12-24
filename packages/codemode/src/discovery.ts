@@ -39,6 +39,91 @@ function namespace_of(tool: ToolInfo): string | undefined {
 	return at > 0 ? tool.name.slice(0, at) : undefined;
 }
 
+/** The dotted `script_path` a script may call in place of the flat name. */
+function alias_of(tool: ToolInfo): string | undefined {
+	const path = tool.script_path;
+
+	return typeof path === 'string' && path !== '' ? path : undefined;
+}
+
+/**
+ * The `script_path` each tool exposes, by tool name. A path two tools claim,
+ * one that is a prefix of another path, and one whose first segment is a
+ * registered name stay unexposed, so a script is never sent to another table.
+ */
+export function exposed_paths(
+	tools: readonly ToolInfo[],
+): Map<string, string> {
+	const claims = new Map<string, string>();
+
+	for (const tool of tools) {
+		const path = tool.script_path;
+
+		if (typeof path !== 'string' || path === '') continue;
+
+		const owner = claims.get(path);
+
+		if (owner === undefined) claims.set(path, tool.name);
+		else if (owner !== tool.name) claims.set(path, '');
+	}
+
+	const claimed = [...claims.keys()].filter(
+		(path) => claims.get(path) !== '',
+	);
+
+	const names = new Set(tools.map((tool) => tool.name));
+	const paths = new Map<string, string>();
+
+	for (const path of claimed) {
+		const owner = claims.get(path);
+		const parts = path.split('.');
+
+		if (owner === undefined || parts.some((part) => part === ''))
+			continue;
+
+		if (names.has(parts[0] ?? '')) continue;
+
+		const overlaps = claimed.some(
+			(other) =>
+				other !== path &&
+				(other.startsWith(path + '.') ||
+					path.startsWith(other + '.')),
+		);
+
+		if (overlaps) continue;
+
+		paths.set(owner, path);
+	}
+
+	return paths;
+}
+
+/** Tools as a script can call them: an unexposed `script_path` is dropped. */
+function script_view(tools: readonly ToolInfo[]): ToolInfo[] {
+	const paths = exposed_paths(tools);
+
+	return tools.map((tool) => {
+		const path = paths.get(tool.name);
+		const view: ToolInfo = { ...tool };
+
+		if (path === undefined) delete view.script_path;
+		else view.script_path = path;
+
+		return view;
+	});
+}
+
+/** `workspace.list` names the `workspace` namespace. */
+function alias_namespace(tool: ToolInfo): string | undefined {
+	const path = alias_of(tool);
+
+	if (path === undefined) return undefined;
+
+	const at = path.indexOf('.');
+
+	return at > 0 ? path.slice(0, at) : undefined;
+}
+
 function summary(text: string | undefined): string {
 	if (!text) return '';
 
@@ -66,6 +151,8 @@ function rank_tool(
 	const description = (tool.description ?? '').toLowerCase();
 	const group = (tool.group ?? '').toLowerCase();
 	const namespace = (namespace_of(tool) ?? '').toLowerCase();
+	const alias = (alias_of(tool) ?? '').toLowerCase();
+	const alias_words = words(alias);
 	const parts = words(tool.name);
 	const description_words = words(description);
 
@@ -74,6 +161,7 @@ function rank_tool(
 
 	if (phrase) {
 		if (name === phrase) score += 1000;
+		else if (alias === phrase) score += 900;
 		else if (parts.includes(phrase)) score += 260;
 		else if (namespace === phrase) score += 220;
 		else if (group === phrase) score += 200;
@@ -86,9 +174,12 @@ function rank_tool(
 		let hit = 0;
 
 		if (name === token) hit = 500;
+		else if (alias === token) hit = 480;
 		else if (parts.includes(token)) hit = 150;
+		else if (alias_words.includes(token)) hit = 140;
 		else if (namespace === token) hit = 130;
 		else if (name.includes(token)) hit = 100;
+		else if (alias.includes(token)) hit = 90;
 
 		if (group === token) hit = Math.max(hit, 80);
 		else if (group.includes(token)) hit = Math.max(hit, 40);
@@ -138,18 +229,19 @@ function ranked(
 }
 
 /**
- * Tools ranked by relevance to `query` over name, description and group. Every
- * word must match; when none does, the tools that match any word are returned
- * instead. An empty query lists the tools in their given order.
+ * Tools ranked by relevance to `query` over name, alias, description and
+ * group. Every word must match; when none does, the tools that match any word
+ * are returned instead. An empty query lists the tools in their given order.
  */
 export function search_tools(
 	tools: readonly ToolInfo[],
 	query: string,
 	limit?: number,
 ): ToolInfo[] {
-	const cap = count(limit, tools.length);
+	const view = script_view(tools);
+	const cap = count(limit, view.length);
 
-	return ranked(tools, query).slice(0, cap);
+	return ranked(view, query).slice(0, cap);
 }
 
 function spec_of(text: string): Spec | undefined {
@@ -224,7 +316,8 @@ function in_group(tool: ToolInfo, name: string): boolean {
 
 	return (
 		(tool.group ?? '').toLowerCase() === wanted ||
-		(namespace_of(tool) ?? '').toLowerCase() === wanted
+		(namespace_of(tool) ?? '').toLowerCase() === wanted ||
+		(alias_namespace(tool) ?? '').toLowerCase() === wanted
 	);
 }
 
@@ -233,7 +326,8 @@ function starts_with(tool: ToolInfo, prefix: string): boolean {
 
 	return (
 		tool.name.toLowerCase().startsWith(wanted) ||
-		(namespace_of(tool) ?? '').toLowerCase().startsWith(wanted)
+		(namespace_of(tool) ?? '').toLowerCase().startsWith(wanted) ||
+		(alias_of(tool) ?? '').toLowerCase().startsWith(wanted)
 	);
 }
 
@@ -252,11 +346,12 @@ function find(tools: readonly ToolInfo[], query: Query): ToolInfo[] {
 
 function line(tool: ToolInfo): string {
 	const group = tool.group ? `[${tool.group}] ` : '';
+	const alias = alias_of(tool);
 	const summary_text = summary(tool.description);
 
 	return `${group}${render_tool_signature(tool, { inline: true })}${
-		summary_text ? ` — ${summary_text}` : ''
-	}`;
+		alias === undefined ? '' : ` (tools.${alias})`
+	}${summary_text ? ` — ${summary_text}` : ''}`;
 }
 
 function label(query: Query): string {
@@ -339,20 +434,21 @@ export function api(
 ): string {
 	if (!tools.length) return 'No tools are available in this script.';
 
+	const view = script_view(tools);
 	const { queries, limit } = queries_of(args);
 
 	if (!queries.length) {
-		const cap = count(limit ?? default_limit, tools.length);
+		const cap = count(limit ?? default_limit, view.length);
 
 		const lines = [
-			`${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}`,
+			`${view.length} ${view.length === 1 ? 'tool' : 'tools'}`,
 		];
 
-		for (const tool of tools.slice(0, cap)) lines.push(line(tool));
+		for (const tool of view.slice(0, cap)) lines.push(line(tool));
 
-		if (tools.length > cap)
+		if (view.length > cap)
 			lines.push(
-				`… ${tools.length - cap} more. api(${Math.max(default_limit * 2, 20)}) lists more.`,
+				`… ${view.length - cap} more. api(${Math.max(default_limit * 2, 20)}) lists more.`,
 			);
 
 		return lines.join('\n');
@@ -361,6 +457,6 @@ export function api(
 	const shown = new Set<string>();
 
 	return queries
-		.map((query) => section(tools, query, shown).join('\n'))
+		.map((query) => section(view, query, shown).join('\n'))
 		.join('\n\n');
 }

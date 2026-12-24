@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
+import { exposed_paths } from './discovery.ts';
 import type {
 	Failure,
 	FromHost,
@@ -93,21 +94,29 @@ function tool_message(error: unknown, name: string) {
 	return `tools.${name} failed.`;
 }
 
-function tool_info(tool: Tool): ToolInfo {
-	const info: ToolInfo = { name: tool.name };
+function tool_info(tools: readonly Tool[]): ToolInfo[] {
+	const paths = exposed_paths(tools);
 
-	if (tool.description !== undefined)
-		info.description = tool.description;
+	return tools.map((tool) => {
+		const info: ToolInfo = { name: tool.name };
 
-	if (tool.inputSchema !== undefined)
-		info.inputSchema = tool.inputSchema;
+		if (tool.description !== undefined)
+			info.description = tool.description;
 
-	if (tool.outputSchema !== undefined)
-		info.outputSchema = tool.outputSchema;
+		if (tool.inputSchema !== undefined)
+			info.inputSchema = tool.inputSchema;
 
-	if (tool.group !== undefined) info.group = tool.group;
+		if (tool.outputSchema !== undefined)
+			info.outputSchema = tool.outputSchema;
 
-	return info;
+		if (tool.group !== undefined) info.group = tool.group;
+
+		const path = paths.get(tool.name);
+
+		if (path !== undefined) info.script_path = path;
+
+		return info;
+	});
 }
 
 /** JSON payload the worker turns back into a value or a thrown Error. */
@@ -305,7 +314,7 @@ export class Sandbox {
 		const job: Job = {
 			code,
 			tools: new Map(tools.map((tool) => [tool.name, tool])),
-			info: tools.map(tool_info),
+			info: tool_info(tools),
 			store: options.store ?? {},
 			signal: options.signal,
 			timeoutMs: options.timeoutMs ?? Infinity,

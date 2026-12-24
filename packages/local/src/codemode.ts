@@ -155,6 +155,8 @@ function script_tool(tool: ExtraTool): Tool {
 		name: tool.name,
 		description: tool.description,
 		inputSchema: tool.parameters,
+		script_path: tool.script_path,
+		group: tool.group?.name ?? tool.script_path?.split('.')[0],
 		outputSchema: tool.outputSchema,
 		async execute(args, context) {
 			if (args !== undefined && !is_object(args))
