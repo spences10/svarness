@@ -9,6 +9,8 @@ import {
 	max_output_chars,
 	type ExtraTool,
 	type ReplyInput,
+	type ScriptMetrics,
+	type ScriptTrace,
 	type ToolDisplay,
 	type WorkspaceTools,
 } from '@svarness/domain';
@@ -33,7 +35,7 @@ import {
 	recall_tools,
 	run_recall,
 } from './recall.ts';
-import { bounded_text, tool_result } from './result.ts';
+import { bounded_text, tool_result, type ToolRun } from './result.ts';
 import { run_view, view_tools } from './view.ts';
 import {
 	run_widget,
@@ -140,12 +142,17 @@ function script_tools(
 	)) {
 		if (name === 'codemode') continue;
 
-		available.push({
+		// The tool's own schema says what a script gets back as data.
+		const source = scope.extra_tools?.find(
+			(tool) => tool.name === name,
+		);
+
+		const definition: ExtraTool = {
 			name,
 			description,
 			parameters: { ...parameters },
 			async run(args, signal) {
-				const { result } = await run_call(
+				const run = await run_call(
 					{
 						type: 'toolCall',
 						id: crypto.randomUUID(),
@@ -161,6 +168,8 @@ function script_tools(
 					tools,
 				);
 
+				const { result } = run;
+
 				const shown = result.content.filter(
 					(block) => block.type === 'image',
 				);
@@ -174,9 +183,15 @@ function script_tools(
 						data,
 						mime: mimeType,
 					})),
+					data: run.data,
 				};
 			},
-		});
+		};
+
+		if (source?.outputSchema !== undefined)
+			definition.outputSchema = source.outputSchema;
+
+		available.push(definition);
 	}
 
 	return available;
@@ -287,8 +302,8 @@ async function wait_for_hook(
 async function hooked(
 	call: ToolCall,
 	{ hooks, signal }: Pick<ReplyInput, 'hooks' | 'signal'>,
-	run: () => ToolResultMessage | Promise<ToolResultMessage>,
-): Promise<ToolResultMessage> {
+	run: () => ToolRun | Promise<ToolRun>,
+): Promise<ToolRun> {
 	if (!hooks || call.argumentsError !== undefined) return run();
 	const seen = { name: call.name, input: call.arguments ?? {} };
 
@@ -297,11 +312,13 @@ async function hooked(
 		signal,
 	);
 
-	if (reason !== undefined) return tool_result(call, reason, true);
+	if (reason !== undefined)
+		return { result: tool_result(call, reason, true) };
 	signal.throwIfAborted();
-	const result = await run();
+	const ran = await run();
+	const { result } = ran;
 
-	if (signal.aborted) return result;
+	if (signal.aborted) return ran;
 
 	const replaced = await wait_for_hook(
 		hooks.after?.(
@@ -312,15 +329,40 @@ async function hooked(
 		signal,
 	);
 
-	return replaced === undefined
-		? result
-		: {
-				...result,
-				content: [
-					{ type: 'text', text: replaced },
-					...result.content.filter((block) => block.type !== 'text'),
-				],
-			};
+	if (replaced === undefined) return ran;
+
+	// A hook that rewrites the text decides what the model reads, and what a
+	// script gets back: data it could not see stays behind with the tool.
+	return {
+		result: {
+			...result,
+			content: [
+				{ type: 'text', text: replaced },
+				...result.content.filter((block) => block.type !== 'text'),
+			],
+		},
+	};
+}
+
+type MetricsSink = { metrics?: ScriptMetrics };
+
+// The script's trace reports its metrics before it returns, so the tool record
+// can carry them. The call stays a function, and tracing child calls is
+// unchanged for callers that ignore the property.
+function traced(
+	trace_script: NonNullable<ReplyInput['trace_script']>,
+	sink: MetricsSink,
+): NonNullable<ReplyInput['trace_script']> {
+	return (parent_call_id) => {
+		const trace = trace_script(parent_call_id);
+		const report: ScriptTrace = (name) => trace?.(name);
+
+		report.metrics = (metrics) => {
+			sink.metrics = metrics;
+		};
+
+		return report;
+	};
 }
 
 export async function run_call(
@@ -331,6 +373,15 @@ export async function run_call(
 	docs_dir?: string,
 ) {
 	const display: ToolDisplay = {};
+	const sink: MetricsSink = {};
+
+	const traced_input =
+		call.name === 'codemode' && input.trace_script
+			? {
+					...input,
+					trace_script: traced(input.trace_script, sink),
+				}
+			: input;
 
 	const extra =
 		input.extra_tools?.length &&
@@ -341,11 +392,22 @@ export async function run_call(
 			(t) => t.name === call.name && declared(t),
 		);
 
-	const result = await hooked(call, input, () =>
+	const run = await hooked(call, input, async () =>
 		extra
 			? run_extra(call, extra, input.signal, on_tool, display)
-			: dispatch(call, input, on_tool, display, tools, docs_dir),
+			: {
+					result: await dispatch(
+						call,
+						traced_input,
+						on_tool,
+						display,
+						tools,
+						docs_dir,
+					),
+				},
 	);
+
+	const { result } = run;
 
 	// Store only the text left by result hooks, never the unmasked original.
 	const block = result.content[0];
@@ -366,5 +428,5 @@ export async function run_call(
 			block.text = command_preview(block.text, input.context);
 	}
 
-	return { result, display };
+	return { result, display, data: run.data, metrics: sink.metrics };
 }

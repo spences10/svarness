@@ -1,3 +1,4 @@
+import type { Metrics, Writes } from '@svarness/codemode';
 import type { ExtraTool } from '@svarness/domain';
 import { rejects } from 'node:assert/strict';
 import { expect, test } from 'vite-plus/test';
@@ -87,6 +88,139 @@ test('without extension tools a script has only read and list', async () => {
 			signal,
 		),
 	).toBe('[2,"function"]');
+});
+
+test('a tool that returns data hands the script the data, not its text', async () => {
+	const structured: ExtraTool = {
+		...echo,
+		run: async (args) => ({
+			text: `said ${JSON.stringify(args.word)}`,
+			data: { word: args.word, size: 2 },
+		}),
+	};
+
+	expect(
+		await run_codemode(
+			files,
+			`const said = await tools.demo_box__echo({word: 'hi'});
+			return [typeof said, said.word, said.size];`,
+			signal,
+			[structured],
+		),
+	).toBe('["object","hi",2]');
+});
+
+test('a failing tool still rejects with its text', async () => {
+	const structured: ExtraTool = {
+		...echo,
+		run: async () => ({
+			text: 'no such word',
+			is_error: true,
+			data: {},
+		}),
+	};
+
+	await rejects(
+		run_codemode(files, 'await tools.demo_box__echo({})', signal, [
+			structured,
+		]),
+		{ message: /no such word/ },
+	);
+});
+
+test('env.store reaches the script and its writes come back through commit', async () => {
+	const writes: Writes[] = [];
+
+	const output = await run_codemode(
+		files,
+		`const seen = load('count');
+		store('count', seen + 1);
+		store('gone', undefined);
+		return load('count');`,
+		signal,
+		[],
+		undefined,
+		{ store: { count: 1, gone: 'x' }, commit: (w) => writes.push(w) },
+	);
+
+	expect(output).toBe('2');
+	expect(writes).toEqual([{ set: { count: 2 }, delete: ['gone'] }]);
+});
+
+test('env.metrics reports every run, including one that failed', async () => {
+	const seen: Metrics[] = [];
+
+	await run_codemode(files, 'return 1', signal, [], undefined, {
+		metrics: (metrics) => seen.push(metrics),
+	});
+
+	await rejects(
+		run_codemode(
+			files,
+			'throw new Error("boom")',
+			signal,
+			[],
+			undefined,
+			{ metrics: (metrics) => seen.push(metrics) },
+		),
+		{ message: /boom/ },
+	);
+
+	expect(seen).toHaveLength(2);
+
+	for (const metrics of seen) {
+		expect(Number.isFinite(metrics.elapsedMs)).toBe(true);
+		expect(Number.isFinite(metrics.toolMs)).toBe(true);
+		expect(metrics.reused).toBeTypeOf('boolean');
+	}
+});
+
+test('env.metrics reports a script the caller cancelled', async () => {
+	const seen: Metrics[] = [];
+	const abort = new AbortController();
+	const timer = setTimeout(() => abort.abort(new Error('stop')), 50);
+
+	await rejects(
+		run_codemode(
+			files,
+			'while (true) {}',
+			abort.signal,
+			[],
+			undefined,
+			{ metrics: (metrics) => seen.push(metrics) },
+		),
+		{ message: /stop/ },
+	);
+	clearTimeout(timer);
+
+	expect(seen).toHaveLength(1);
+});
+
+test('the trace sink reports run metrics for the span', async () => {
+	const seen: Metrics[] = [];
+
+	const trace = Object.assign(() => undefined, {
+		metrics: (metrics: Metrics) => seen.push(metrics),
+	});
+
+	await run_codemode(files, 'return 1', signal, [], trace);
+	await rejects(
+		run_codemode(files, 'throw new Error("boom")', signal, [], trace),
+		{ message: /boom/ },
+	);
+
+	expect(seen).toHaveLength(2);
+});
+
+test('a later script reuses the warm worker instead of starting one', async () => {
+	const seen: Metrics[] = [];
+
+	await run_codemode(files, 'return 1', signal);
+	await run_codemode(files, 'return 2', signal, [], undefined, {
+		metrics: (metrics) => seen.push(metrics),
+	});
+
+	expect(seen[0]?.reused).toBe(true);
 });
 
 test('ordinary JavaScript can compute for more than two seconds', async () => {

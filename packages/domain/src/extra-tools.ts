@@ -8,6 +8,12 @@ export type ExtensionToolResult = {
 	is_error?: boolean;
 	shown?: string;
 	images?: readonly { data: string; mime: string }[];
+	/**
+	 * The tool's JSON result, which a script receives as a value instead of
+	 * the text the model reads. The host drops it unless it matches
+	 * `outputSchema`, when the tool declares one.
+	 */
+	data?: ExtensionJson;
 };
 
 export type ToolOutcome = Required<
@@ -25,6 +31,8 @@ export type ExtensionTool = {
 	group?: { name: string; summary: string };
 	/** The host checks each call against `parameters` before `run` and answers a call that does not match. */
 	checked?: boolean;
+	/** JSON Schema for `data`. A result that does not match it keeps its text and loses the data. */
+	outputSchema?: ExtensionJsonObject;
 	/** Throw to decline a command's call before hooks or execution. */
 	check_command?(input: ExtensionJsonObject): void;
 	run(

@@ -7,6 +7,7 @@ import {
 	empty_request_usage,
 	type ReplyEvent,
 	type RequestRecord,
+	type ScriptMetrics,
 	type ToolDisplay,
 } from '@svarness/domain';
 import * as v from 'valibot';
@@ -61,6 +62,7 @@ export const finished_tool = (
 	started_at: number,
 	result: ToolResultMessage,
 	display: ToolDisplay,
+	metrics?: ScriptMetrics,
 ): ReplyEvent => ({
 	type: 'tool_end',
 	call_id: call.id,
@@ -68,6 +70,7 @@ export const finished_tool = (
 	started_at,
 	ended_at: Date.now(),
 	is_error: result.isError,
+	...(metrics && { metrics }),
 	result_bytes: result.content.reduce(
 		(sum, block) =>
 			block.type === 'text'

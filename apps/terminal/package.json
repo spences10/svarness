@@ -49,10 +49,10 @@
 	},
 	"dependencies": {
 		"@earendil-works/pi-ai": "catalog:",
-		"@earendil-works/pi-codemode": "catalog:",
 		"@opentui/core": "catalog:",
 		"@resvg/resvg-js": "catalog:",
 		"@silvia-odwyer/photon-node": "catalog:",
+		"quickjs-wasi": "catalog:",
 		"string-width": "catalog:",
 		"svelte": "catalog:",
 		"which": "catalog:"

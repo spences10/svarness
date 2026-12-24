@@ -50,7 +50,7 @@ export function workspace_tools(extensions = false) {
 		...file_tools,
 		define_tool(
 			'codemode',
-			`Run a JavaScript async function body. Filter large command results locally and return only what you need. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} ALL_TOOLS lists every script tool and await describeTool(name) shows its arguments. Use return or text(value) for output. Available local tools can include edit_file, write_file and run_command. Tools may have side effects. Calls resolve to result text and reject on a tool error.`,
+			`Run a JavaScript async function body. Filter large command results locally and return only what you need. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} A call resolves to the tool's structured result when it has one, and to its text otherwise. ALL_TOOLS lists every script tool; await describeTool(name) shows its arguments and result; await searchTools(query) ranks them; await api() lists signatures and narrows to the groups or queries you pass. Use return or text(value) for output, exit() to finish early, and store(key, value) or load(key) for small values between scripts. Available local tools can include edit_file, write_file and run_command. Tools may have side effects. A call that fails rejects.`,
 			{
 				code: {
 					type: 'string',

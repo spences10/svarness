@@ -140,6 +140,88 @@ test('parallel script calls have one parent, no additional chat events and no pa
 	}
 });
 
+test('a script tool record carries its run metrics and no script text', async () => {
+	using db = open_database(':memory:');
+
+	const observability = open_observability(db, {
+		redact: (text) => text,
+	});
+
+	const events: ReplyEvent[] = [];
+
+	const model = observe_model(
+		script_model(`
+			await tools.read({path:'logged'});
+			try { await tools.demo_catalog__search({query:'hidden'}) }
+			catch {}
+			throw new Error('script stopped')
+		`),
+		{ observability },
+		scope,
+	);
+
+	await model.reply({
+		signal,
+		messages: [],
+		on_event: (event) => events.push(event),
+		extra_tools: [
+			{
+				name: 'demo_catalog__search',
+				description: 'test',
+				parameters: {},
+				codemode: 'only',
+				run: async () => ({ text: 'private result', is_error: true }),
+			},
+		],
+	});
+
+	const end = events.find(
+		(event): event is Extract<ReplyEvent, { type: 'tool_end' }> =>
+			event.type === 'tool_end' && event.name === 'codemode',
+	);
+
+	expect(end).toMatchObject({
+		is_error: true,
+		metrics: { calls: 2, failures: 1 },
+	});
+
+	const { metrics } = end!;
+
+	for (const value of [
+		metrics!.queueMs,
+		metrics!.startupMs,
+		metrics!.elapsedMs,
+		metrics!.toolMs,
+		metrics!.inputBytes,
+		metrics!.outputBytes,
+	])
+		expect(Number.isFinite(value)).toBe(true);
+	const { spans } = observability.trace(session()).prompts[0].runs[0];
+	const parent = spans.find((span) => span.name === 'codemode')!;
+	const detail = observability.span(session(), parent.id)!;
+	const payload = detail.events!.at(-1)!.payload;
+	expect(payload).toMatchObject({
+		metrics: { calls: 2, failures: 1 },
+	});
+	// SAFETY: the match above asserts this event carries a metrics object,
+	// and the trace stores payloads as plain JSON.
+	expect(
+		Object.keys((payload as { metrics: object }).metrics).sort(),
+	).toEqual(
+		[
+			'calls',
+			'elapsedMs',
+			'failures',
+			'inputBytes',
+			'outputBytes',
+			'queueMs',
+			'reused',
+			'startupMs',
+			'toolMs',
+		].sort(),
+	);
+});
+
 test('usage and report totals count the script once, even when a nested call fails', async () => {
 	using db = open_database(':memory:');
 

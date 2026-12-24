@@ -76,6 +76,10 @@ hooks during setup.
   check the arguments yourself. Return `{ text }` for the model,
   optionally with `is_error`, base64 `images` or
   [`shown` text](../packages/core/src/extra-tools.ts) for the reply.
+  Return `data` beside the text for a JSON result a script receives as
+  a value; declare its JSON Schema as `outputSchema` and the host
+  drops data that does not match, with the text naming the drop
+  ([packages/model/src/tools/extra.ts](../packages/model/src/tools/extra.ts)).
   [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
   to scripts too (`codemode: 'also'`) or only to scripts
   (`codemode: 'only'`). Set `inherit: false` to keep the tool out of

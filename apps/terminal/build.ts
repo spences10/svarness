@@ -31,7 +31,7 @@ const external_packages = [
 	'@resvg/resvg-js',
 	'@earendil-works/pi-ai',
 	'@silvia-odwyer/photon-node',
-	'@earendil-works/pi-codemode',
+	'quickjs-wasi',
 ];
 
 const missing = external_packages.filter(
@@ -126,6 +126,7 @@ const is_external = (id: string) =>
 for (const entry of [
 	['src/main.ts', 'src/eval.ts'],
 	'../../packages/model/src/images/resize-worker.ts',
+	'../../packages/codemode/dist/worker.js',
 ]) {
 	await build({
 		configFile: false,

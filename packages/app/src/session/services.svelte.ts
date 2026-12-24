@@ -17,6 +17,10 @@ import type {
 } from '@svarness/domain/harness-api';
 import type { open_history } from '@svarness/history';
 import type { create_workspace_tools } from '@svarness/local';
+import {
+	codemode_sessions,
+	type CodemodeEnvironment,
+} from '@svarness/local';
 import type { open_observability } from '@svarness/observability';
 import type { Database } from '@svarness/sqlite';
 import type { open_telemetry } from '@svarness/telemetry';
@@ -135,7 +139,12 @@ export function snapshot_messages(
 type SessionTools = Pick<
 	Awaited<ReturnType<typeof create_workspace_tools>>,
 	'list_files' | 'codemode' | 'read' | 'read_text' | 'read_image'
->;
+> & {
+	/** Absent for callers that build no script environment, such as demos. */
+	bind_codemode_environment?: (
+		resolve: () => CodemodeEnvironment | undefined,
+	) => void;
+};
 
 function tool_services(
 	tools: SessionTools,
@@ -404,6 +413,13 @@ export function bind_session_services(
 	const controller = new AbortController();
 	const identity = session_identity(stores, workspace);
 	const current = identity.services.current_session;
+	// Script data and measurements belong to one session, so a new or
+	// resumed session never reads another one's store.
+	const codemode = codemode_sessions();
+
+	tools.bind_codemode_environment?.(() =>
+		codemode.environment(current()),
+	);
 	const autosave = bind_autosave(chat, stores, workspace, current);
 	const { flush, restored, save_error, on_saved } = autosave.writer;
 	const { namer, show_name, session_name } = autosave;
@@ -445,6 +461,7 @@ export function bind_session_services(
 		...identity.services,
 		session_name,
 		save_error,
+		codemode_measures: () => codemode.measures(current()),
 		flush_session: flush,
 		context_breakdown: () => chat.context_breakdown(),
 		session_title: () => history.title(workspace, current()),

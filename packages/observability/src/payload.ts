@@ -17,9 +17,7 @@ export type StoredJson =
 	| StoredJson[]
 	| { [key: string]: StoredJson };
 
-export type Meta = Readonly<
-	Record<string, string | number | boolean | undefined>
->;
+export type Meta = Readonly<Record<string, StoredJson | undefined>>;
 
 export function clip(text: string, max: number) {
 	const keep = Math.max(0, max);

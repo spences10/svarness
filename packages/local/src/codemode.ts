@@ -1,8 +1,12 @@
 import {
-	CodemodeSandbox,
-	renderToolSample,
-	type CodemodeTool,
-} from '@earendil-works/pi-codemode';
+	formatError,
+	Sandbox,
+	type Failure,
+	type Metrics,
+	type Store,
+	type Tool,
+	type Writes,
+} from '@svarness/codemode';
 import { ToolFailure } from '@svarness/core';
 import {
 	max_output_chars,
@@ -10,14 +14,26 @@ import {
 	max_view_data_bytes,
 	type ExtraTool,
 	type JsonObject,
+	type ScriptMetrics,
 	type WorkspaceTools,
 } from '@svarness/domain';
 
 type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
 
+/** What a caller keeps between scripts. Nothing is stored in this module. */
+export type CodemodeEnvironment = {
+	store?: Store;
+	commit?(writes: Writes): void;
+	metrics?(metrics: Metrics): void;
+};
+
 const max_workers = 2;
+const idle_ms = 10_000;
 const max_view_calls = 16;
 const max_view_ms = 2_000;
+
+const script_bytes = 256 * 1024 * 1024;
+const view_bytes = 16 * 1024 * 1024;
 
 const worker_wait_ms = 60_000;
 
@@ -69,6 +85,21 @@ function reserve_worker(signal: AbortSignal) {
 	});
 }
 
+let pool: Sandbox | undefined;
+
+// Every script shares one pool, so a warm worker serves the next script. The
+// sandbox builds a fresh VM per run and applies that run's memory cap, so views
+// and scripts can share it. Idle workers retire after `idle_ms`, and the sandbox
+// unrefs that timer, so a warm pool never holds the process open.
+//
+// Admission above keeps this pool's queue empty: at most `max_workers` scripts
+// hold it, and `execute` frees the worker before it returns.
+function sandbox() {
+	pool ??= new Sandbox({ maxWorkers: max_workers, idleMs: idle_ms });
+
+	return pool;
+}
+
 export function bounded_output(value: string) {
 	const marker = '\n[output truncated]';
 
@@ -102,12 +133,29 @@ function tool_path(args: unknown, optional: boolean) {
 const is_object = (value: unknown): value is JsonObject =>
 	!!value && typeof value === 'object' && !Array.isArray(value);
 
-function script_tool(tool: ExtraTool): CodemodeTool {
+// The script sees an image placeholder in the text, because the image itself
+// reaches the caller with the script's own result.
+function result_text(result: {
+	text: string;
+	images?: readonly { mime: string }[];
+}) {
+	return [
+		result.text,
+		...(result.images ?? []).map(
+			(image) =>
+				`[image ${image.mime}: shown with the script's result]`,
+		),
+	]
+		.filter(Boolean)
+		.join('\n');
+}
+
+function script_tool(tool: ExtraTool): Tool {
 	return {
 		name: tool.name,
 		description: tool.description,
 		inputSchema: tool.parameters,
-		outputSchema: { type: 'string' },
+		outputSchema: tool.outputSchema,
 		async execute(args, context) {
 			if (args !== undefined && !is_object(args))
 				throw new ToolFailure(
@@ -116,38 +164,35 @@ function script_tool(tool: ExtraTool): CodemodeTool {
 
 			const result = await tool.run(args ?? {}, context.signal);
 
-			const text = [
-				result.text,
-				...(result.images ?? []).map(
-					(image) =>
-						`[image ${image.mime}: shown with the script's result]`,
-				),
-			]
-				.filter(Boolean)
-				.join('\n');
+			if (result.is_error) throw new ToolFailure(result_text(result));
 
-			if (result.is_error) throw new ToolFailure(text);
-
-			return text;
+			return result.data !== undefined
+				? result.data
+				: result_text(result);
 		},
 	};
 }
 
-const describe_global = (
-	tools: readonly CodemodeTool[],
-): CodemodeTool => ({
-	name: 'describeTool',
-	execute: (name) => {
-		const tool = tools.find((t) => t.name === name);
-
-		return tool && renderToolSample(tool);
-	},
-});
+// The sandbox measures its own run; the trace keeps the same numbers in the
+// domain's shape so they can reach a tool record without the codemode package.
+function script_metrics(metrics: Metrics): ScriptMetrics {
+	return {
+		queueMs: metrics.queueMs,
+		startupMs: metrics.startupMs,
+		elapsedMs: metrics.elapsedMs,
+		toolMs: metrics.toolMs,
+		calls: metrics.calls,
+		failures: metrics.failures,
+		inputBytes: metrics.inputBytes,
+		outputBytes: metrics.outputBytes,
+		reused: metrics.reused,
+	};
+}
 
 function traced_tool(
-	tool: CodemodeTool,
+	tool: Tool,
 	trace: NonNullable<ScriptTrace>,
-): CodemodeTool {
+): Tool {
 	return {
 		...tool,
 		async execute(args, context) {
@@ -181,7 +226,7 @@ function read_tools(
 ) {
 	let calls = 0;
 
-	return (['read', 'list'] as const).map((name): CodemodeTool => ({
+	return (['read', 'list'] as const).map((name): Tool => ({
 		name,
 		execute: (args, context) => {
 			if (quota && ++calls > max_view_calls) {
@@ -201,58 +246,71 @@ function read_tools(
 	}));
 }
 
+type Limits = {
+	timeoutMs: number;
+	memoryLimitBytes: number;
+	store?: Store;
+};
+
+type Run =
+	| {
+			ok: true;
+			output: string[];
+			value: unknown;
+			metrics: Metrics;
+			writes: Writes;
+	  }
+	| { ok: false; failure: Failure; metrics: Metrics };
+
 async function execute(
 	code: string,
 	signal: AbortSignal,
-	tools: CodemodeTool[],
-	limits = {
+	tools: readonly Tool[],
+	limits: Limits = {
 		timeoutMs: Infinity,
-		memoryLimitBytes: 256 * 1024 * 1024,
+		memoryLimitBytes: script_bytes,
 	},
-): Promise<{ output: string[]; value: unknown }> {
+): Promise<Run> {
 	signal.throwIfAborted();
 
 	await reserve_worker(signal);
-	// The sandbox releases the place when its worker exits, or this does if
-	// none started.
-	let reserved = true;
-
-	let sandbox: CodemodeSandbox | undefined;
 
 	try {
-		sandbox = new CodemodeSandbox({
+		const result = await sandbox().execute(code, {
 			...limits,
-			acquireWorker() {
-				reserved = false;
-
-				return release_worker;
-			},
 			tools,
-			globals: [describe_global(tools)],
+			signal,
 		});
 
-		const result = await sandbox.execute(code, { signal });
-
-		signal.throwIfAborted();
-
 		if (!result.ok)
-			throw new ToolFailure(
-				bounded_output(
-					`Codemode ${result.error.kind}: ${result.error.message}`,
-				),
-			);
+			return {
+				ok: false,
+				failure: result.error,
+				metrics: result.metrics,
+			};
 
 		return {
+			ok: true,
 			output: result.output.map((item) =>
 				item.type === 'text' ? item.text : '[image output omitted]',
 			),
 			value: result.value,
+			metrics: result.metrics,
+			writes: result.storeWrites,
 		};
 	} finally {
-		await sandbox?.close();
-
-		if (reserved) release_worker();
+		release_worker();
 	}
+}
+
+// Metrics are diagnostics: a broken sink must not fail a script that ran.
+function send_metrics<T>(
+	sink: ((metrics: T) => void) | undefined,
+	metrics: T,
+) {
+	try {
+		sink?.(metrics);
+	} catch {}
 }
 
 export async function run_codemode(
@@ -261,6 +319,7 @@ export async function run_codemode(
 	signal: AbortSignal,
 	extra: readonly ExtraTool[] = [],
 	trace?: ScriptTrace,
+	env: CodemodeEnvironment = {},
 ) {
 	// The model supplies dispatched read/list calls; standalone runs use the bound files.
 	const tools = [
@@ -270,16 +329,44 @@ export async function run_codemode(
 		...extra.map(script_tool),
 	];
 
-	const { output, value } = await execute(
+	const run = await execute(
 		code,
 		signal,
 		trace ? tools.map((tool) => traced_tool(tool, trace)) : tools,
+		{
+			timeoutMs: Infinity,
+			memoryLimitBytes: script_bytes,
+			store: env.store,
+		},
 	);
+
+	// Metrics are diagnostics: a broken sink must not fail a script that ran.
+	send_metrics(
+		(metrics: Metrics) => env.metrics?.(metrics),
+		run.metrics,
+	);
+	send_metrics(
+		(metrics: ScriptMetrics) => trace?.metrics?.(metrics),
+		script_metrics(run.metrics),
+	);
+
+	// A cancelled script is a cancellation, not a script error.
+	signal.throwIfAborted();
+
+	if (!run.ok)
+		throw new ToolFailure(
+			bounded_output(formatError(run.failure, code)),
+		);
+
+	const { output, value, writes } = run;
 
 	if (value !== undefined)
 		output.push(
 			typeof value === 'string' ? value : JSON.stringify(value),
 		);
+
+	// A failed commit is data loss the caller has to hear about.
+	env.commit?.(writes);
 
 	return output.join('\n') || '(no output)';
 }
@@ -340,13 +427,27 @@ export async function run_view_script(
 		);
 
 	const quota = new AbortController();
+	const combined = AbortSignal.any([signal, quota.signal]);
 
-	const { value } = await execute(
+	const run = await execute(
 		code,
-		AbortSignal.any([signal, quota.signal]),
+		combined,
 		read_tools(files, quota),
-		{ timeoutMs: max_view_ms, memoryLimitBytes: 16 * 1024 * 1024 },
+		{
+			timeoutMs: max_view_ms,
+			memoryLimitBytes: view_bytes,
+		},
 	);
+
+	// A cancelled view is a cancellation, not a script error.
+	combined.throwIfAborted();
+
+	if (!run.ok)
+		throw new ToolFailure(
+			bounded_output(formatError(run.failure, code)),
+		);
+
+	const { value } = run;
 
 	if (value === undefined)
 		throw new Error('The view script must return a JSON value.');
