@@ -49,6 +49,67 @@ test('model choices mark reasoning and distinguish duplicate names by id', async
 	}
 });
 
+test.each([48, 120])(
+	'/model searches in the composer and switches providers at %i columns',
+	async (width) => {
+		const access = await test_models();
+		vi.stubEnv('OPENAI_API_KEY', 'sk-test');
+		vi.stubEnv('FIREWORKS_API_KEY', 'fw-test');
+		const settings = new Settings(settings_store(), '/w', access);
+
+		const original = {
+			provider: 'openai',
+			model: access.models('openai')[0].id,
+		};
+
+		settings.session_model.select(original);
+		const ui = await render_settings(settings, width, 24, access);
+		const keys = ui.mockInput;
+		await keys.typeText('/model');
+		keys.pressTab();
+		await ui.waitForFrame(
+			(s) => s.includes('Models ·') && s.includes('OpenAI'),
+		);
+		await keys.typeText('fireworks');
+
+		const frame = await ui.waitForFrame(
+			(s) =>
+				s.includes('/model fireworks') && s.includes('Fireworks'),
+		);
+
+		expect(frame).toMatch(/› .+Fireworks/);
+		expect(settings.session_model.value).toMatchObject(original);
+		keys.pressArrow('down');
+		keys.pressEnter();
+		await ui.waitForFrame((s) => s.includes('Model: fireworks/'));
+		expect(settings.session_model.value).toMatchObject({
+			provider: 'fireworks',
+			model: access.models('fireworks')[1].id,
+		});
+	},
+);
+
+test('/model filters by provider and name; Esc keeps the completed ID without switching', async () => {
+	const access = await test_models();
+	vi.stubEnv('FIREWORKS_API_KEY', 'fw-test');
+	const settings = new Settings(undefined, '/w', access);
+	const ui = await render_settings(settings, 120, 24, access);
+	const keys = ui.mockInput;
+	const first = access.models('fireworks')[0];
+	await keys.typeText('/model fireworks ' + first.name);
+	await ui.waitForFrame((s) => s.includes('› ' + first.name));
+	keys.pressTab();
+	const command = '/model fireworks/' + first.id;
+	await ui.waitForFrame((s) => s.includes(command));
+	keys.pressEscape();
+	const frame = await ui.waitForFrame((s) => !s.includes('Models ·'));
+	expect(frame).toContain(command);
+	expect(settings.model).toBe('');
+	keys.pressEnter();
+	await ui.waitForFrame((s) => s.includes('Model: fireworks/'));
+	expect(settings.model).toBe(first.id);
+});
+
 test('/model groups under provider headings only with two providers', async () => {
 	const access = await test_models();
 	vi.stubEnv('OPENAI_API_KEY', 'sk-test');
