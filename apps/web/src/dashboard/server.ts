@@ -6,7 +6,7 @@ import type {
 import type { ThemeData } from '@svarness/presentation';
 import * as v from 'valibot';
 import { create_access } from '../access.ts';
-import { build_dashboard, stylesheet } from '../build.ts';
+import { build_dashboard } from '../build.ts';
 import { listen } from '../node-http.ts';
 import {
 	observability_api_prefix,
@@ -158,7 +158,7 @@ export async function start_dashboard(
 ) {
 	const access = create_access();
 	const stream = revisions(readers);
-	let bundle: Promise<string> | undefined;
+	let bundle: ReturnType<typeof build_dashboard> | undefined;
 
 	async function route(req: Request) {
 		const url = new URL(req.url);
@@ -167,16 +167,17 @@ export async function start_dashboard(
 			if (url.pathname === '/')
 				return respond(shell_html, 200, 'text/html; charset=utf-8');
 
-			if (url.pathname === '/app.css')
-				return respond(await stylesheet(), 200, 'text/css');
-
-			if (url.pathname === '/app.js') {
+			if (url.pathname === '/app.css' || url.pathname === '/app.js') {
 				bundle ??= build_dashboard().catch((error) => {
 					bundle = undefined;
 					throw error;
 				});
 
-				return respond(await bundle, 200, 'text/javascript');
+				const { js, css } = await bundle;
+
+				return url.pathname === '/app.css'
+					? respond(css, 200, 'text/css')
+					: respond(js, 200, 'text/javascript');
 			}
 		}
 

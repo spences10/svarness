@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/badge/badge.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import Input from '#lib/components/ui/input/input.svelte';
 	import type { ObservabilityTools } from '@svarness/domain';
 	import {
 		ago,
@@ -136,16 +139,16 @@
 		</p>
 	{/if}
 	<div class="report-grid">
-		<section class="card">
-			<header>
-				<h2>{failures_title}</h2>
-				<input
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{failures_title}</Card.Title>
+				<Input
 					type="search"
 					aria-label="Search failures"
 					placeholder="Search failures"
 					bind:value={query}
 				/>
-			</header>
+			</Card.Header>
 			<Tooltips>
 				{#snippet children(Trigger)}
 					<ul class="failures">
@@ -165,12 +168,14 @@
 											})}
 										>
 											<strong>{f.label ?? f.tool_name}</strong>
-											{#if f.tool_scope === 'nested'}<span>
+											{#if f.tool_scope === 'nested'}<Badge>
 													Nested
-												</span>{/if}
-											{#if f.exit_code !== null}<span class="danger">
+												</Badge>{/if}
+											{#if f.exit_code !== null}<Badge
+													variant="destructive"
+												>
 													exit {f.exit_code}
-												</span>{/if}
+												</Badge>{/if}
 											<time>{ago(f.ts, Date.now())}</time>
 											<small class="muted">
 												{project_label(f.workspace)} › session {f.session_id.slice(
@@ -196,30 +201,30 @@
 					</ul>
 				{/snippet}
 			</Tooltips>
-		</section>
-		<section class="card">
-			<h2>Slowest direct tools (p95)</h2>
+		</Card.Root>
+		<Card.Root>
+			<Card.Title>Slowest direct tools (p95)</Card.Title>
 			<ToolChart tools={slowest} field="p95_ms" />
-		</section>
+		</Card.Root>
 	</div>
-	<section class="card tool-table">
-		<h2>Direct tool calls</h2>
+	<Card.Root class="tool-table">
+		<Card.Title>Direct tool calls</Card.Title>
 		<ActivityTable
 			label="tools"
 			{headings}
 			rows={rows(tools)}
 			initial={headings.length - 1}
 		/>
-	</section>
+	</Card.Root>
 	{#if data.nested_tools.length}
-		<section class="card tool-table">
-			<h2>Nested codemode calls</h2>
+		<Card.Root class="tool-table">
+			<Card.Title>Nested codemode calls</Card.Title>
 			<ActivityTable
 				label="nested calls"
 				{headings}
 				rows={rows(data.nested_tools)}
 				initial={headings.length - 1}
 			/>
-		</section>
+		</Card.Root>
 	{/if}
 {/if}

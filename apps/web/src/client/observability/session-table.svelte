@@ -1,4 +1,7 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import * as Table from '#lib/components/ui/table/index.ts';
 	import type {
 		ObservabilityRangeName,
 		ObservabilitySession,
@@ -54,98 +57,97 @@
 </script>
 
 {#if !recent}
-	<header>
-		<h2>Sessions</h2>
+	<Card.Header>
+		<Card.Title>Sessions</Card.Title>
 		<span class="muted">{sessions.length} shown</span>
 		<span class="muted">{money(cost)}</span>
-		<select aria-label="Sort sessions" bind:value={order}>
+		<NativeSelect.Root aria-label="Sort sessions" bind:value={order}>
 			{#each Object.entries(orders) as [value, label] (value)}
-				<option {value}>{label}</option>
+				<NativeSelect.Option {value}>{label}</NativeSelect.Option>
 			{/each}
-		</select>
-	</header>
+		</NativeSelect.Root>
+	</Card.Header>
 {/if}
 {#if sessions.length}
 	<Tooltips>
 		{#snippet children(Trigger)}
-			<div class="table-scroll">
-				<table
-					class="data-table session-report"
-					aria-label={recent ? 'Recent sessions' : 'Sessions'}
-				>
-					<thead>
-						<tr>
-							{#each headings as heading, i (heading)}
-								<th class={{ num: i > 0 }}>{heading}</th>
-							{/each}
-						</tr>
-					</thead>
-					<tbody>
-						{#each sorted as s (`${s.workspace}:${s.session_id}`)}
-							<tr>
-								<td>
-									<Trigger payload={s.session_id}>
-										{#snippet child({ props })}
-											<a
-												{...props}
-												href={trace_hash({ session: s.session_id })}
-											>
-												{s.title ?? s.session_id.slice(0, 8)}
-											</a>
-										{/snippet}
-									</Trigger>
-									<Trigger payload={s.workspace}>
-										{#snippet child({ props })}
-											<a
-												{...props}
-												class="project"
-												href={observability_hash({
-													view: 'sessions',
-													range,
-													workspace: s.workspace,
-												})}
-											>
-												{project_label(s.workspace)}{s.model
-													? ' · ' + s.model
-													: ''}
-											</a>
-										{/snippet}
-									</Trigger>
-								</td>
-								<td class="num">{s.turns}</td>
-								<td class="num">
-									<span class={{ danger: s.tool_errors > 0 }}>
-										{s.tool_errors} / {s.tool_calls} direct
-									</span>
-									{#if s.nested_tool_calls}
-										<br /><span
-											class={{ danger: s.nested_tool_errors > 0 }}
-										>
-											{s.nested_tool_errors} / {s.nested_tool_calls} nested
-										</span>
-									{/if}
-								</td>
-								<td class="num">
-									{compact(s.input_tokens + s.output_tokens)}
-								</td>
-								<td class="num">{money(s.cost_usd)}</td>
-								{#if !recent}<td class="num">
-										{duration_text(s.last_at - s.first_at)}
-									</td>{/if}
-								<Trigger
-									payload={new Date(s.last_at).toLocaleString()}
-								>
+			<Table.Root
+				aria-label={recent ? 'Recent sessions' : 'Sessions'}
+			>
+				<Table.Header>
+					<Table.Row>
+						{#each headings as heading, i (heading)}
+							<Table.Head class={i > 0 ? 'text-right' : undefined}>
+								{heading}
+							</Table.Head>
+						{/each}
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each sorted as s (`${s.workspace}:${s.session_id}`)}
+						<Table.Row>
+							<Table.Cell>
+								<Trigger payload={s.session_id}>
 									{#snippet child({ props })}
-										<td {...props} class="num">
-											{ago(s.last_at, Date.now())}
-										</td>
+										<a
+											{...props}
+											href={trace_hash({ session: s.session_id })}
+										>
+											{s.title ?? s.session_id.slice(0, 8)}
+										</a>
 									{/snippet}
 								</Trigger>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
+								<Trigger payload={s.workspace}>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											class="project"
+											href={observability_hash({
+												view: 'sessions',
+												range,
+												workspace: s.workspace,
+											})}
+										>
+											{project_label(s.workspace)}{s.model
+												? ' · ' + s.model
+												: ''}
+										</a>
+									{/snippet}
+								</Trigger>
+							</Table.Cell>
+							<Table.Cell class="text-right">{s.turns}</Table.Cell>
+							<Table.Cell class="text-right">
+								<span class={{ danger: s.tool_errors > 0 }}>
+									{s.tool_errors} / {s.tool_calls} direct
+								</span>
+								{#if s.nested_tool_calls}
+									<br /><span
+										class={{ danger: s.nested_tool_errors > 0 }}
+									>
+										{s.nested_tool_errors} / {s.nested_tool_calls} nested
+									</span>
+								{/if}
+							</Table.Cell>
+							<Table.Cell class="text-right">
+								{compact(s.input_tokens + s.output_tokens)}
+							</Table.Cell>
+							<Table.Cell class="text-right">
+								{money(s.cost_usd)}
+							</Table.Cell>
+							{#if !recent}<Table.Cell class="text-right">
+									{duration_text(s.last_at - s.first_at)}
+								</Table.Cell>{/if}
+							<Trigger payload={new Date(s.last_at).toLocaleString()}>
+								{#snippet child({ props })}
+									<Table.Cell {...props} class="text-right">
+										{ago(s.last_at, Date.now())}
+									</Table.Cell>
+								{/snippet}
+							</Trigger>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
 		{/snippet}
 	</Tooltips>
 {:else}

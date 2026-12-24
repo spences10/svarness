@@ -17,6 +17,14 @@
 </script>
 
 <script lang="ts">
+	import Button from '#lib/components/ui/button/button.svelte';
+	import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
+	import Input from '#lib/components/ui/input/input.svelte';
+	import Label from '#lib/components/ui/label/label.svelte';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import * as Table from '#lib/components/ui/table/index.ts';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import { getAbortSignal } from 'svelte';
 	import Tooltips from './tooltips.svelte';
 
@@ -44,6 +52,7 @@
 	let failures = $state(false);
 	let sort = $derived(initial);
 	let descending = $state(true);
+	const SortIcon = $derived(descending ? ArrowDown : ArrowUp);
 
 	const categories = $derived(
 		[
@@ -99,35 +108,43 @@
 </script>
 
 <div class="trace-controls">
-	<input
+	<Input
 		type="search"
 		placeholder="Search {label}"
 		aria-label="Search {label}"
 		bind:value={query}
 	/>
 	{#if category}
-		<select aria-label={category} bind:value={selected}>
-			<option value="">All {category}</option>
-			{#each categories as name (name)}<option value={name}>
+		<NativeSelect.Root aria-label={category} bind:value={selected}>
+			<NativeSelect.Option value="">
+				All {category}
+			</NativeSelect.Option>
+			{#each categories as name (name)}<NativeSelect.Option
+					value={name}
+				>
 					{name}
-				</option>{/each}
-		</select>
+				</NativeSelect.Option>{/each}
+		</NativeSelect.Root>
 	{/if}
-	<label>
-		Sort <select bind:value={sort}>
-			{#each headings as heading, i (heading)}<option value={i}>
+	<Label>
+		Sort <NativeSelect.Root bind:value={sort}>
+			{#each headings as heading, i (heading)}<NativeSelect.Option
+					value={i}
+				>
 					{heading}
-				</option>{/each}
-		</select>
-	</label>
-	<select aria-label="Order" bind:value={descending}>
-		<option value={true}>Descending</option><option value={false}>
+				</NativeSelect.Option>{/each}
+		</NativeSelect.Root>
+	</Label>
+	<NativeSelect.Root aria-label="Order" bind:value={descending}>
+		<NativeSelect.Option value={true}>
+			Descending
+		</NativeSelect.Option><NativeSelect.Option value={false}>
 			Ascending
-		</option>
-	</select>
-	<label>
-		<input type="checkbox" bind:checked={failures} /> Failures only
-	</label>
+		</NativeSelect.Option>
+	</NativeSelect.Root>
+	<Label>
+		<Checkbox bind:checked={failures} /> Failures only
+	</Label>
 	{#if search}<span class="muted">
 			Search JSON, e.g. <code>
 				tool:read type:tool_end json:arguments.path=src
@@ -149,65 +166,70 @@
 	<span class="muted">{filtered.length} / {rows.length}</span>
 	<Tooltips>
 		{#snippet children(Trigger)}
-			<div class="table-scroll">
-				<table class="data-table" aria-label={label}>
-					<thead>
-						<tr>
-							{#each headings as heading, i (heading)}
-								{const direction = $derived(
-									descending ? 'descending' : 'ascending',
-								)}
-								<th aria-sort={sort === i ? direction : undefined}>
-									{heading}{#if sort === i}{descending
-											? ' ↓'
-											: ' ↑'}{/if}
-								</th>
-							{/each}
-						</tr>
-					</thead>
-					<tbody>
-						{#each filtered.slice(0, limit) as row (row.id)}
-							<tr>
-								{#each row.cells as cell, i (headings[i])}
-									<td
-										title={cell.title}
-										class={{ danger: cell.danger }}
-									>
-										{#if cell.href}<a href={cell.href}>
-												{cell.text ?? cell.value}
-											</a>
-										{:else if cell.inspect}
-											<Trigger
-												payload="Open JSON (Enter)"
-												aria-keyshortcuts="Enter Space"
-												onclick={cell.inspect}
-											>
-												{cell.text ?? cell.value}
-											</Trigger>
-										{:else}{cell.text ?? cell.value}{/if}
-									</td>
-								{/each}
-							</tr>
-						{:else}
-							<tr>
-								<td colspan={headings.length} class="muted">
-									No matching {label}.
-								</td>
-							</tr>
+			<Table.Root aria-label={label}>
+				<Table.Header>
+					<Table.Row>
+						{#each headings as heading, i (heading)}
+							{const direction = $derived(
+								descending ? 'descending' : 'ascending',
+							)}
+							<Table.Head
+								aria-sort={sort === i ? direction : undefined}
+							>
+								{heading}
+								{#if sort === i}<SortIcon />{/if}
+							</Table.Head>
 						{/each}
-					</tbody>
-				</table>
-			</div>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each filtered.slice(0, limit) as row (row.id)}
+						<Table.Row>
+							{#each row.cells as cell, i (headings[i])}
+								<Table.Cell
+									title={cell.title}
+									class={{ danger: cell.danger }}
+								>
+									{#if cell.href}<a href={cell.href}>
+											{cell.text ?? cell.value}
+										</a>
+									{:else if cell.inspect}
+										<Trigger
+											payload="Open JSON (Enter)"
+											aria-keyshortcuts="Enter Space"
+											onclick={cell.inspect}
+										>
+											{#snippet child({ props })}<Button {...props}>
+													{cell.text ?? cell.value}
+												</Button>{/snippet}
+										</Trigger>
+									{:else}{cell.text ?? cell.value}{/if}
+								</Table.Cell>
+							{/each}
+						</Table.Row>
+					{:else}
+						<Table.Row>
+							<Table.Cell colspan={headings.length} class="muted">
+								No matching {label}.
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
 		{/snippet}
 	</Tooltips>
 	{#if filtered.length > batch}
-		<label>
-			Rows <select bind:value={limit}>
-				{#each [batch, 500, 1000] as size (size)}<option value={size}>
+		<Label>
+			Rows <NativeSelect.Root bind:value={limit}>
+				{#each [batch, 500, 1000] as size (size)}<NativeSelect.Option
+						value={size}
+					>
 						{size}
-					</option>{/each}
-				<option value={Infinity}>All</option>
-			</select>
-		</label>
+					</NativeSelect.Option>{/each}
+				<NativeSelect.Option value={Infinity}>
+					All
+				</NativeSelect.Option>
+			</NativeSelect.Root>
+		</Label>
 	{/if}
 {/snippet}

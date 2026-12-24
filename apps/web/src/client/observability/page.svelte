@@ -6,19 +6,21 @@
 		observability_title,
 		observability_unavailable,
 		observability_views,
-		parse_observability_route,
+		type ObservabilityLocation,
 	} from '@svarness/presentation';
 	import { getAbortSignal } from 'svelte';
+	import NavLink from '../primitives/nav-link.svelte';
 	import Tooltips from '../primitives/tooltips.svelte';
 	import Overview from './overview.svelte';
 	import { load_report, type ObservabilityData } from './report.ts';
 	import Sessions from './sessions.svelte';
 	import Tools from './tools.svelte';
 
-	let { hash, revision }: { hash: string; revision: number } =
-		$props();
+	let {
+		where,
+		revision,
+	}: { where: ObservabilityLocation; revision: number } = $props();
 
-	const where = $derived(parse_observability_route(hash));
 	let report = $state.raw<ObservabilityData>();
 	let failed = $state(false);
 
@@ -68,12 +70,12 @@
 	<h1>{observability_title}</h1>
 	<nav class="tabs" aria-label="Observability views">
 		{#each observability_views as v (v.id)}
-			<a
+			<NavLink
 				href={observability_hash({ ...where, view: v.id })}
 				aria-current={where.view === v.id ? 'page' : undefined}
 			>
 				{v.label}
-			</a>
+			</NavLink>
 		{/each}
 		<span class="spacer"></span>
 		<Tooltips>
@@ -81,13 +83,13 @@
 				{#each observability_ranges as r (r)}
 					<Trigger payload={observability_range_labels[r]}>
 						{#snippet child({ props })}
-							<a
+							<NavLink
 								{...props}
 								href={observability_hash({ ...where, range: r })}
 								aria-current={where.range === r ? 'true' : undefined}
 							>
 								{r}
-							</a>
+							</NavLink>
 						{/snippet}
 					</Trigger>
 				{/each}

@@ -71,6 +71,36 @@ async function verify_read_only(page: Page) {
 	return base;
 }
 
+async function verify_palette(page: Page) {
+	const palette = page.getByRole('dialog', {
+		name: 'Command palette',
+	});
+
+	const search = palette.getByRole('combobox');
+	await page.keyboard.press('Control+k');
+	await search.fill('Last 30 days');
+	await search.press('Enter');
+	await page
+		.locator('a[aria-current="true"]')
+		.filter({ hasText: '30d' })
+		.waitFor();
+
+	await page
+		.getByRole('button', { name: 'Open command palette' })
+		.click();
+	await search.fill('Sessions report');
+	await search.press('Enter');
+	await page.waitForURL(/observability\/sessions\?range=30d$/);
+	await page
+		.getByRole('searchbox', { name: 'Search sessions' })
+		.waitFor();
+	await page.keyboard.press('Meta+k');
+	await search.fill('no such command');
+	await palette.getByText('No matching views or commands.').waitFor();
+	await search.press('Escape');
+	await palette.waitFor({ state: 'hidden' });
+}
+
 async function verify_live_trace(page: Page) {
 	const timeline = page.locator('.trace-prompt');
 	await timeline.getByText('read', { exact: true }).waitFor();
@@ -100,7 +130,19 @@ async function verify_live_trace(page: Page) {
 async function verify_trace_controls(page: Page) {
 	const trace = page.locator('.trace-page');
 	const read = trace.getByRole('link', { name: /read/ });
-	await trace.locator('summary').click();
+	await page.keyboard.press('Control+k');
+
+	const palette = page.getByRole('dialog', {
+		name: 'Command palette',
+	});
+
+	await palette.getByRole('combobox').fill('Failures only');
+	await palette
+		.getByRole('option', { name: /Failures only/ })
+		.click();
+	assert.ok(await trace.getByRole('checkbox').isChecked());
+	await page.keyboard.press('f');
+	await trace.getByRole('button', { name: /Run 1/ }).click();
 	await read.waitFor({ state: 'hidden' });
 	await trace.getByRole('button', { name: /Expand all/ }).click();
 	await read.waitFor();
@@ -154,7 +196,9 @@ async function verify_context(page: Page) {
 	});
 	const totals = trace.getByLabel('Session totals');
 	await totals.getByText('$0.05').waitFor();
-	await totals.getByText('↑100 ↓20').waitFor();
+	await totals
+		.getByRole('img', { name: '100 input tokens, 20 output tokens' })
+		.waitFor();
 	await trace.getByRole('tab', { name: /Context/ }).click();
 	await trace.getByRole('link', { name: 'test-model' }).waitFor();
 	await page.setViewportSize({ width: 1024, height: 768 });
@@ -207,6 +251,7 @@ try {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	const base = await verify_read_only(page);
+	await verify_palette(page);
 	const reply = chat.send('Inspect this session');
 	await command();
 	assert.equal(opened[1], base + '#/session');
@@ -249,6 +294,16 @@ try {
 	assert.equal(await table.getByText('tool_end').count(), 0);
 	await table.getByText('tool_start').waitFor();
 	await types.selectOption({ index: 0 });
+
+	const failures = page.getByRole('checkbox', {
+		name: 'Failures only',
+	});
+
+	await failures.check();
+	await table.getByText('tool_start').waitFor({ state: 'hidden' });
+	await table.getByText('tool_end').waitFor();
+	await failures.press('Space');
+	await table.getByText('tool_start').waitFor();
 	await page
 		.getByRole('searchbox')
 		.fill('json:arguments.path=report.txt');
@@ -269,7 +324,9 @@ try {
 	stores.observability.end_turn(where);
 	await page.getByRole('tab', { name: 'Trace', exact: true }).click();
 	await timeline.getByText('Running').waitFor({ state: 'hidden' });
-	await timeline.getByText('↑100 ↓20').waitFor();
+	await timeline
+		.getByRole('img', { name: '100 input tokens, 20 output tokens' })
+		.waitFor();
 	await verify_tool_report(page);
 	await page
 		.getByRole('link', { name: 'Sessions', exact: true })

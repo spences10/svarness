@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Dialog as SheetPrimitive } from 'bits-ui';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import Kbd from '#lib/components/ui/kbd/kbd.svelte';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -10,22 +12,23 @@
 		$props();
 </script>
 
-<SheetPrimitive.Root
+<Sheet.Root
 	open
 	onOpenChange={(open) => {
 		if (!open) onclose();
 	}}
 >
-	<SheetPrimitive.Overlay data-slot="sheet-overlay" />
-	<SheetPrimitive.Content data-slot="sheet-content">
-		<header>
-			<SheetPrimitive.Title data-slot="sheet-title">
-				{title}
-			</SheetPrimitive.Title>
-			<SheetPrimitive.Close aria-keyshortcuts="Escape">
-				Close <kbd>Esc</kbd>
-			</SheetPrimitive.Close>
-		</header>
+	<Sheet.Content>
+		<Sheet.Header>
+			<Sheet.Title>{title}</Sheet.Title>
+			<Sheet.Close>
+				{#snippet child({ props })}
+					<Button {...props} aria-keyshortcuts="Escape Enter Space">
+						Close <Kbd>Esc</Kbd>
+					</Button>
+				{/snippet}
+			</Sheet.Close>
+		</Sheet.Header>
 		{@render children()}
-	</SheetPrimitive.Content>
-</SheetPrimitive.Root>
+	</Sheet.Content>
+</Sheet.Root>

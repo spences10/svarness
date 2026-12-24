@@ -8,11 +8,11 @@
 		span_output_cut_text,
 		span_time_text,
 		span_unfinished_text,
-		tokens_text,
 	} from '@svarness/presentation';
 	import HighlightedCode from '../highlighted-code.svelte';
 	import LogText from '../log-text.svelte';
 	import SpanEvents from '../primitives/span-events.svelte';
+	import Tokens from '../primitives/tokens.svelte';
 
 	let { span }: { span: TraceSpanDetail } = $props();
 
@@ -69,9 +69,10 @@
 			<div>
 				<dt>Tokens</dt>
 				<dd class="trace-stats">
-					<span>
-						{tokens_text(span.input_tokens, span.output_tokens ?? 0)}
-					</span>
+					<Tokens
+						input={span.input_tokens}
+						output={span.output_tokens ?? 0}
+					/>
 					<span>
 						{compact(span.cache_read_tokens ?? 0)} cache read
 					</span>

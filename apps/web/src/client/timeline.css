@@ -39,6 +39,7 @@
 	font-weight: normal;
 }
 .trace-run-head {
+	width: 100%;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -60,11 +61,6 @@
 	color: var(--accent);
 	font-size: 0.9rem;
 }
-.trace-badge {
-	background: color-mix(in srgb, currentColor 12%, transparent);
-	padding: 0.05rem 0.4rem;
-	border-radius: 0.3rem;
-}
 .trace-elapsed {
 	margin-left: auto;
 }
@@ -75,9 +71,9 @@
 }
 .trace-children {
 	margin: 0 0 0.4rem 1rem;
-	padding-left: 1.4rem;
+	padding-left: 0.4rem;
 	border-left: 1px solid var(--line);
-	list-style-type: '↳ ';
+	list-style: none;
 	color: var(--muted);
 	font-size: 0.8rem;
 	overflow-wrap: anywhere;

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.ts';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import Copy from '@lucide/svelte/icons/copy';
 	import type { DashboardContext } from '@svarness/domain';
 	import { trace_title_text } from '@svarness/presentation';
 	import Tooltips from '../tooltips.svelte';
@@ -28,11 +31,25 @@
 </script>
 
 <header class="session-heading">
-	<nav aria-label="Breadcrumb">
-		<a href="#/observability">Observability</a> ›
-		<a href="#/observability/sessions">Sessions</a>
-		› {trace_title_text}
-	</nav>
+	<Breadcrumb.Root aria-label="Breadcrumb">
+		<Breadcrumb.List>
+			<Breadcrumb.Item>
+				<Breadcrumb.Link href="#/observability">
+					Observability
+				</Breadcrumb.Link>
+			</Breadcrumb.Item>
+			<Breadcrumb.Separator />
+			<Breadcrumb.Item>
+				<Breadcrumb.Link href="#/observability/sessions">
+					Sessions
+				</Breadcrumb.Link>
+			</Breadcrumb.Item>
+			<Breadcrumb.Separator />
+			<Breadcrumb.Item>
+				<Breadcrumb.Page>{trace_title_text}</Breadcrumb.Page>
+			</Breadcrumb.Item>
+		</Breadcrumb.List>
+	</Breadcrumb.Root>
 	<h1>
 		{info?.title || trace_title_text}
 		{#if id}
@@ -46,9 +63,12 @@
 						onclick={copy_id}
 						onblur={() => (copied = false)}
 					>
-						<small>
-							{copied ? 'Copied' : session_id.slice(0, 8) + ' ⧉'}
-						</small>
+						{#snippet child({ props })}<Button {...props}>
+								<small>
+									{#if copied}Copied{:else}{session_id.slice(0, 8)}
+										<Copy />{/if}
+								</small>
+							</Button>{/snippet}
 					</Trigger>
 				{/snippet}
 			</Tooltips>

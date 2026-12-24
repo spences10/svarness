@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import {
 		duration_text,
 		type TraceActivity,
@@ -52,13 +53,17 @@
 	);
 </script>
 
-<section class="turn-chart" aria-label="Elapsed time by turn">
-	<header>
-		<h2>Elapsed time by turn</h2>
+<Card.Root
+	role="region"
+	class="turn-chart"
+	aria-label="Elapsed time by turn"
+>
+	<Card.Header>
+		<Card.Title>Elapsed time by turn</Card.Title>
 		{#each visible as item (item.key)}
 			<small style:--series={item.color}>{item.label}</small>
 		{/each}
-	</header>
+	</Card.Header>
 	<div class="turn-plot">
 		<BarChart
 			data={turns}
@@ -96,4 +101,4 @@
 		Parallel calls count once. Unattributed time falls outside
 		completed calls.
 	</small>
-</section>
+</Card.Root>

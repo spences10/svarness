@@ -1,4 +1,6 @@
 <script lang="ts">
+	import * as Collapsible from '#lib/components/ui/collapsible/index.ts';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { TraceSpanDetail } from '@svarness/domain';
 	import { trace_hash } from '@svarness/presentation';
 	import EventJson from './event/json.svelte';
@@ -20,12 +22,17 @@
 	<p><a href={trace_hash({ session })}>Agent session {session}</a></p>
 {/each}
 {#if span.events?.length}
-	<details bind:open>
-		<summary>Raw events ({span.events.length})</summary>
-		{#if open}
-			{#each span.events as event (event.id)}
-				<EventJson {event} />
-			{/each}
-		{/if}
-	</details>
+	<Collapsible.Root bind:open>
+		<Collapsible.Trigger>
+			<ChevronRight class="group-aria-expanded:rotate-90" /> Raw events
+			({span.events.length})
+		</Collapsible.Trigger>
+		<Collapsible.Content>
+			{#if open}
+				{#each span.events as event (event.id)}
+					<EventJson {event} />
+				{/each}
+			{/if}
+		</Collapsible.Content>
+	</Collapsible.Root>
 {/if}

@@ -1,4 +1,9 @@
 <script lang="ts">
+	import Button from '#lib/components/ui/button/button.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.ts';
+	import Kbd from '#lib/components/ui/kbd/kbd.svelte';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { DashboardContext } from '@svarness/domain';
 	import HighlightedCode from '../../highlighted-code.svelte';
 
@@ -28,37 +33,39 @@
 
 {#snippet prompt(label: string, text?: string, truncated = false)}
 	{#if text}
-		<details>
-			<summary style:cursor="pointer">
+		<Collapsible.Root>
+			<Collapsible.Trigger>
+				<ChevronRight class="group-aria-expanded:rotate-90" />
 				{label}
 				<span class="muted">
 					· {text.length.toLocaleString()} characters{truncated
 						? ' (truncated)'
 						: ''}
 				</span>
-			</summary>
-			<pre class="trace-text"><HighlightedCode
-					code={text}
-					language="markdown"
-				/></pre>
-			<button
-				type="button"
-				aria-keyshortcuts="Enter"
-				onclick={() => copy_prompt(label, text)}
-				onblur={() => (feedback = '')}
-			>
-				Copy {truncated ? 'preview' : 'prompt'}
-				<kbd>Enter</kbd>
-			</button>
-			<span role="status">{copying === label ? feedback : ''}</span>
-		</details>
+			</Collapsible.Trigger>
+			<Collapsible.Content>
+				<pre class="trace-text"><HighlightedCode
+						code={text}
+						language="markdown"
+					/></pre>
+				<Button
+					aria-keyshortcuts="Enter"
+					onclick={() => copy_prompt(label, text)}
+					onblur={() => (feedback = '')}
+				>
+					Copy {truncated ? 'preview' : 'prompt'}
+					<Kbd>Enter</Kbd>
+				</Button>
+				<span role="status">{copying === label ? feedback : ''}</span>
+			</Collapsible.Content>
+		</Collapsible.Root>
 	{:else}
 		<p class="muted">{label} unavailable.</p>
 	{/if}
 {/snippet}
 
 {#if info}
-	<section class="card" aria-label="Session context">
+	<Card.Root role="region" aria-label="Session context">
 		<dl
 			class="totals"
 			style="grid-template-columns:max-content minmax(0,1fr);overflow-wrap:anywhere;margin-bottom:1rem"
@@ -91,7 +98,7 @@
 				'Initial system prompt preview',
 				info.system_preview,
 			)}{/if}
-	</section>
+	</Card.Root>
 {:else}
 	<p class="muted">Session context unavailable.</p>
 {/if}

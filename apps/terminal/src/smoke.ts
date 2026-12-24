@@ -7,7 +7,7 @@ import { pinned_widgets_text } from '@svarness/presentation';
 import { open_settings } from '@svarness/settings';
 import { open_database } from '@svarness/sqlite';
 import { until } from '@svarness/test-support';
-import { build_dashboard, stylesheet } from '@svarness/web/build';
+import { build_dashboard } from '@svarness/web/build';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
@@ -131,8 +131,7 @@ export async function smoke() {
 			chat.dispose();
 		}
 
-		const dashboard = await build_dashboard();
-		const css = await stylesheet();
+		const { js: dashboard, css } = await build_dashboard();
 
 		if (dashboard.length < 1000 || !css.length)
 			throw new Error('Dashboard bundle is empty.');
