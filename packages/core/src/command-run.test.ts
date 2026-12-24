@@ -419,7 +419,7 @@ test('the model gets the status and the end of long output; the card keeps its c
 	const outcome = async (full_output_path?: string) => {
 		const reply: ChatMessage = { role: 'assistant', text: '' };
 
-		const { text, full_output } = await run_command({
+		const { text, unpaged_text } = await run_command({
 			runner: {
 				cwd: '/work',
 				run: async () => ({
@@ -437,7 +437,7 @@ test('the model gets the status and the end of long output; the card keeps its c
 
 		expect(reply.commands![0].output).toContain('\u001b[31mFAIL');
 
-		return { text, full_output };
+		return { text, unpaged_text };
 	};
 
 	const saved = await outcome('/tmp/all.log');
@@ -445,8 +445,12 @@ test('the model gets the status and the end of long output; the card keeps its c
 		/^Exit code 1\.\nShowing the last 2000 lines\.\nFull output: \/tmp\/all\.log\n\nok 1001\n/,
 	);
 	expect(saved.text.endsWith('FAIL last\n')).toBe(true);
-	expect(saved.full_output).toBeUndefined();
-	expect((await outcome()).full_output).toBe(output);
+
+	for (const { unpaged_text } of [saved, await outcome()]) {
+		expect(unpaged_text).toContain('ok 0\n');
+		expect(unpaged_text).not.toContain('Showing the last');
+		expect(unpaged_text?.endsWith('FAIL last\n')).toBe(true);
+	}
 });
 
 const past = {

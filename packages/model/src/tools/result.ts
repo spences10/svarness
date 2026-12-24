@@ -2,14 +2,9 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 } from '@earendil-works/pi-ai';
-import {
-	max_output_chars,
-	type ContextStore,
-	type ExtraToolImage,
-	type ExtraToolResult,
-} from '@svarness/domain';
+import type { ContextStore, ExtraToolImage } from '@svarness/domain';
 
-const preview_limit = 2048;
+export const preview_limit = 2048;
 
 export function tool_result(
 	call: ToolCall,
@@ -55,25 +50,11 @@ export function tool_error(call: ToolCall, cause: unknown) {
 	);
 }
 
-export function bounded_result(
-	call: ToolCall,
-	{ text, is_error }: Pick<ExtraToolResult, 'text' | 'is_error'>,
-	summary: string,
-	context?: ContextStore,
-) {
-	return tool_result(
-		call,
-		bounded_text(call.name, text, context, max_output_chars, summary),
-		is_error,
-	);
-}
-
 export function bounded_text(
 	tool: string,
 	text: string,
 	context: ContextStore | undefined,
 	limit: number,
-	summary = tool,
 ) {
 	if (text.length <= limit) return text;
 
@@ -84,7 +65,7 @@ export function bounded_text(
 		return text.slice(0, half) + marker + text.slice(-half);
 	}
 
-	const title = summary.slice(0, 200);
+	const title = tool.slice(0, 200);
 
 	const { id, bytes, lines, chunks } = context.capture({
 		tool,
