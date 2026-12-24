@@ -87,10 +87,10 @@ Colours come from the [theme](settings.md), by role:
   it adds the spaces. Use
   [`PickerFrame`](../packages/ui/src/picker-frame.svelte) for a
   picker.
-- _Floating box_: the turn preview and
-  [`Jump to bottom`](../apps/terminal/src/transcript/jump-pill.svelte)
-  have an `accent` frame on `background`. They cover only their own
-  width and never move the text.
+- _Floating box_: the turn preview has an `accent` frame on
+  `background`. It covers only its own width and never moves the text.
+- The [composer border](../apps/terminal/src/composer/border.svelte)
+  shows a centred Ctrl+End hint while scrolled up. It is not a button.
 - _Divider_ `─` or `│`: one edge between neighbouring sections.
 - _Table_ `┌─┬─┐`: supply Markdown rather than drawing the lines.
 

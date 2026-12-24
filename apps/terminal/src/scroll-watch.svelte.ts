@@ -11,13 +11,13 @@ import {
 	type ScrollBoxRenderable,
 } from 'opentui-svelte/core';
 import { tick, untrack } from 'svelte';
-import { jump_pill_layout } from './dimensions.ts';
 import { glide, smooth_scroll } from './primitives/smooth-scroll.ts';
 import type { PromptNavigator } from './transcript/navigator.svelte.ts';
 
 export class ScrollWatch {
 	behind = $state(false);
 	#box: ScrollBoxRenderable | undefined;
+	#page_target?: number;
 	#primitives = get_primitives();
 
 	attach(
@@ -38,7 +38,7 @@ export class ScrollWatch {
 
 		const update = () => {
 			this.behind =
-				bar.scrollSize - bar.viewportSize - bar.scrollPosition > 1;
+				bar.scrollSize - bar.viewportSize - bar.scrollPosition > 0;
 			navigator?.update(box);
 		};
 
@@ -85,16 +85,30 @@ export class ScrollWatch {
 			glide(this.#box, () => (edge === 'top' ? 0 : Infinity));
 	}
 
-	key(key: { ctrl: boolean; name: string }, height: number) {
+	key(key: { ctrl: boolean; name: string }) {
 		if (key.name === 'pageup' || key.name === 'pagedown') {
 			const box = this.#box;
 
 			if (!box) return false;
-			// The first Page Up brings the button into view, too.
-			const { overlap } = jump_pill_layout(height);
-			const page = Math.max(1, box.viewport.height - overlap);
+			// Repeated keys count from the last requested page, not an animation frame.
+			const start = this.#page_target ?? box.scrollTop;
+			const page = box.viewport.height;
+
+			const target =
+				key.name === 'pageup' ? start - page : start + page;
+
 			box.scrollAcceleration.reset();
-			box.scrollBy(key.name === 'pageup' ? -page : page);
+			this.#page_target = Math.max(
+				0,
+				Math.min(box.scrollHeight - page, target),
+			);
+			glide(
+				box,
+				() => target,
+				() => {
+					this.#page_target = undefined;
+				},
+			);
 		} else if (key.ctrl && key.name === 'end') this.glide('bottom');
 		else if (key.ctrl && key.name === 'home') this.glide('top');
 		else return false;

@@ -2,12 +2,12 @@
 	import { parseColor, StyledText } from 'opentui-svelte/core';
 
 	let {
-		corner,
+		position,
 		content,
 		fg,
 		bg,
 	}: {
-		corner: 'top-right' | 'bottom-left';
+		position: 'top-right' | 'bottom-left' | { left: number };
 		content: string | { text: string; fg: string }[];
 		fg?: string;
 		bg?: string;
@@ -28,9 +28,12 @@
 
 {#if content.length}<text
 		position="absolute"
-		{...corner === 'bottom-left'
+		{...position === 'bottom-left'
 			? { bottom: -1, left: 1 }
-			: { top: -1, right: 1 }}
+			: position === 'top-right'
+				? { top: -1, right: 1 }
+				: { top: -1, left: position.left }}
+		selectable={typeof position === 'object' ? false : undefined}
 		{fg}
 		{bg}
 		content={label}

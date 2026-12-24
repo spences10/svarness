@@ -27,13 +27,6 @@ export function use_chat_width() {
 export const composer_gap = (height: number) =>
 	height >= 24 ? 1 : 0;
 
-export function jump_pill_layout(height: number) {
-	const gap = composer_gap(height);
-	const framed = gap > 0;
-
-	return { framed, bottom: -gap, overlap: (framed ? 3 : 1) - gap };
-}
-
 export function use_dimensions(): TerminalDimensions {
 	return (
 		getContext<TerminalDimensions | undefined>(key) ??
