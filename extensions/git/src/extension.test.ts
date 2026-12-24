@@ -150,17 +150,16 @@ test('opens focused on files, stages only the selected file, then commits it', a
 	const opening = view.command.run('', view.ctx);
 	view.mount();
 	await vi.waitFor(() => expect(view.focused).toBe('file:one.txt'));
-	view.key(press('space'));
-	await vi.waitFor(() =>
-		expect(git(repo, 'status', '--short')).toContain('M  one.txt'),
-	);
-	await vi.waitFor(() =>
-		expect(JSON.stringify(view.render())).toContain('STAGED'),
-	);
+	expect(view.key(press('space'))).toBe(true);
+	// Don't run git status while git add can still be writing the index.
 	await vi.waitFor(() =>
 		expect(JSON.stringify(view.render())).not.toContain('Working…'),
 	);
 	const tree = view.render();
+	expect(JSON.stringify(tree)).not.toContain('Error:');
+	expect(git(repo, 'diff', '--cached', '--name-only')).toBe('one.txt\n');
+	const diff = find(tree, 'code');
+	expect(diff?.type === 'code' && diff.content).toMatch(/^STAGED\n/);
 	const files = tree.type === 'row' ? tree.children[0] : undefined;
 	expect(
 		files &&
