@@ -25,7 +25,7 @@
 		bind:ref
 		data-slot="sheet-content"
 		class={cn(
-			'fixed inset-y-0 end-0 z-30 w-[min(40rem,90vw)] overflow-auto border-s border-border bg-background px-5 pb-6 wrap-anywhere',
+			'fixed inset-y-0 inset-e-0 z-30 w-[min(40rem,90vw)] overflow-auto border-s border-border bg-background px-5 pb-6 wrap-anywhere',
 			class_name,
 		)}
 		{...rest}
