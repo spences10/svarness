@@ -941,6 +941,9 @@ importers:
 
   packages/eval:
     dependencies:
+      '@svarness/context':
+        specifier: workspace:*
+        version: link:../context
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
