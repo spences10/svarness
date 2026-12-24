@@ -102,6 +102,7 @@ export const package_policy = {
 
 	'@svarness/eval': {
 		packages: [
+			'@svarness/context',
 			'@svarness/core',
 			'@svarness/domain',
 			'@svarness/eval-case',

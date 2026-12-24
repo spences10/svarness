@@ -1,6 +1,8 @@
-import { error_text, Conversation } from '@svarness/core';
+import { open_context } from '@svarness/context';
+import { Conversation, error_text } from '@svarness/core';
 import type { ChatModel, ReplyEvent } from '@svarness/domain';
 import {
+	codemode_sessions,
 	create_command_runner,
 	create_workspace_tools,
 } from '@svarness/local';
@@ -8,6 +10,7 @@ import {
 	observe_model,
 	type ObservabilityStore,
 } from '@svarness/observability';
+import { open_database } from '@svarness/sqlite';
 import type { ModelSource } from './run.ts';
 
 export type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
@@ -87,7 +90,22 @@ export async function headless_turn(
 	const tools = await create_workspace_tools(dir);
 	signal?.throwIfAborted();
 
+	// Share results between rounds of this conversation, never across attempts
+	// or strategy roles (which can reuse the same observation session ID).
+	const environment = codemode_sessions().environment(
+		options.session_id,
+	);
+
+	tools.bind_codemode_environment(() => environment);
+	using db = open_database(':memory:');
+
+	const context = open_context(db).store(
+		options.workspace_label,
+		options.session_id,
+	);
+
 	const conversation: Conversation = new Conversation({
+		context: () => context,
 		model: recording(
 			observe_model(
 				source.create(tools),
