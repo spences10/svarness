@@ -75,8 +75,10 @@ export const package_policy = {
 	'@svarness/context': {
 		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
+	'@svarness/codemode': { packages: [] },
 	'@svarness/local': {
 		packages: [
+			'@svarness/codemode',
 			'@svarness/core',
 			'@svarness/domain',
 			'@svarness/http',

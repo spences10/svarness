@@ -1,0 +1,84 @@
+# @svarness/codemode
+
+A Node.js experiment for running model-written JavaScript against
+host-provided tools. Each invocation creates a fresh QuickJS
+WebAssembly instance. Only the worker thread is reusable. This is a
+prerelease, not an independently audited isolation boundary.
+
+```js
+import { Sandbox } from '@svarness/codemode';
+
+const sandbox = new Sandbox({ maxWorkers: 2, idleMs: 10_000 });
+try {
+	const result = await sandbox.execute(
+		`const rows = await tools.issues();
+     return rows.filter(row => row.open).map(row => row.title)`,
+		{
+			tools: [
+				{
+					name: 'issues',
+					description: 'List open and closed issues.',
+					execute: async () => [
+						{ title: 'Package smoke test', open: true },
+					],
+				},
+			],
+		},
+	);
+	console.log(result.ok ? result.value : result.error.message);
+	console.log(result.metrics);
+} finally {
+	await sandbox.close();
+}
+```
+
+## Script interface
+
+- `tools.name(args)` transfers JSON values. A rejected host call
+  becomes a rejected promise in the script. `text(value)`,
+  `console.log`, `image(dataURL)` append to `result.output`. `return`
+  supplies `result.value`; `exit()` ends the run.
+- `ALL_TOOLS` lists names and descriptions. Use
+  `await searchTools('query')`, `await api('@group')` and
+  `await describeTool('name')` for discovery. The host exports the
+  same search and signature helpers. Schemas describe a tool; the host
+  is responsible for validating inputs and results.
+- `store(key, value)` and `load(key)` operate on a per-run copy.
+  Supply `store` in the execution options. After success, apply
+  `result.storeWrites.set` and `result.storeWrites.delete` to your own
+  session store. `store(key, undefined)` deletes a key. No writes
+  commit automatically. Host tool side effects are not rolled back.
+- For a failed execution, use `formatError(result.error, code)` to
+  print the script line and column when present. Host callbacks
+  receive an abort signal as their second argument's `signal` field.
+  Honour it before side effects; cancellation cannot undo a completed
+  write.
+
+## Runtime and measurements
+
+`maxWorkers` defaults to two. Workers start on demand. `idleMs`
+defaults to zero; a finite positive value keeps a worker available
+temporarily, and `Infinity` retains it until shutdown. Idle workers
+are unreferenced. Call `close()` to release resources explicitly. Pass
+`signal`, `timeoutMs` and `memoryLimitBytes` to `execute` for
+cancellation, an execution deadline and a QuickJS heap budget. Heap
+size does not cap the Node process, host tools or message copies.
+
+`result.metrics` records queue, startup and elapsed time in
+milliseconds, worker reuse, nested calls, failures, aggregate tool
+time and data volumes. Concurrent tool durations overlap. Byte counts
+are not a tokenizer or a billing estimate.
+
+The guest does not receive Node's `process`, module loader or direct
+network access. A tool that runs shell commands or writes files grants
+those powers to the script. Use only the tool capabilities appropriate
+to the caller. A worker is not an OS process boundary.
+
+## Build and test
+
+Run `pnpm --filter @svarness/codemode test` in the workspace. Pack
+with `pnpm --filter @svarness/codemode pack`. The ESM distribution
+includes the worker entry and declarations; `quickjs-wasi` supplies
+the WASM binary. The Svarness CLI bundles the worker as a separate
+entry next to the runtime. Other hosts can keep the package external.
+The workspace package is private pending a distribution decision.

@@ -327,6 +327,9 @@ catalogs:
     proper-lockfile:
       specifier: 4.1.2
       version: 4.1.2
+    quickjs-wasi:
+      specifier: 3.6.2
+      version: 3.6.2
     schema-dts:
       specifier: 2.1.0
       version: 2.1.0
@@ -893,6 +896,19 @@ importers:
       '@types/which':
         specifier: 'catalog:'
         version: 3.0.5
+
+  packages/codemode:
+    dependencies:
+      quickjs-wasi:
+        specifier: 'catalog:'
+        version: 3.6.2
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
 
   packages/context:
     dependencies:
