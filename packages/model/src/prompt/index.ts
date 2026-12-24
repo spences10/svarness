@@ -182,7 +182,7 @@ function declared_groups_text(groups: readonly ScriptGroup[]) {
 function script_groups_text(groups: readonly ScriptGroup[]) {
 	const lines = groups.map(group_line);
 
-	return `These tool groups have tools not declared to you; call those from codemode as tools.<name>(args). ALL_TOOLS lists their names; read the arguments and result with await describeTool(name) first:\n${lines.join('\n')}\n`;
+	return `These tool groups have tools not declared to you; call those from codemode as tools.<name>(args). ALL_TOOLS lists their names; read the arguments and result with await describe_tool(name) first:\n${lines.join('\n')}\n`;
 }
 
 export function system_prompt(parts: PromptParts) {

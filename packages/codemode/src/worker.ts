@@ -1,5 +1,5 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { api, renderToolSample, searchTools } from './discovery.ts';
+import { api, renderToolSample, search_tools } from './discovery.ts';
 import type {
 	FromHost,
 	FromWorker,
@@ -61,12 +61,12 @@ function respond(
 		args = parsed;
 	}
 
-	if (name === 'describeTool') {
+	if (name === 'describe_tool') {
 		const wanted = args[0];
 
 		if (typeof wanted !== 'string')
 			throw new TypeError(
-				'describeTool(name) expects a tool name string.',
+				'describe_tool(name) expects a tool name string.',
 			);
 
 		const tool = tools.find((candidate) => candidate.name === wanted);
@@ -76,21 +76,21 @@ function respond(
 			: JSON.stringify(renderToolSample(tool));
 	}
 
-	if (name === 'searchTools') {
+	if (name === 'search_tools') {
 		const query = args[0];
 		const limit = args[1];
 
 		if (typeof query !== 'string')
 			throw new TypeError(
-				'searchTools(query) expects a query string.',
+				'search_tools(query) expects a query string.',
 			);
 
 		if (limit !== undefined && typeof limit !== 'number')
 			throw new TypeError(
-				'searchTools(query, limit) expects a number limit.',
+				'search_tools(query, limit) expects a number limit.',
 			);
 
-		return JSON.stringify(searchTools(tools, query, limit));
+		return JSON.stringify(search_tools(tools, query, limit));
 	}
 
 	if (name === 'api') return JSON.stringify(api(tools, ...args));

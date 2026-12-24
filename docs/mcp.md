@@ -151,10 +151,10 @@ server's `structuredContent` when the result carries one, and to the
 result text otherwise. The model sees any images beside the script's
 result, and the text has a line in place of each. A tool error rejects
 with that text. `ALL_TOOLS` lists every tool the script can call and
-`await describeTool(name)` returns a tool's description and TypeScript
-declaration, including its result type. The server's request timeout
-also applies to calls made from [codemode](commands.md#codemode).
-Code:
+`await describe_tool(name)` returns a tool's description and
+TypeScript declaration, including its result type. The server's
+request timeout also applies to calls made from
+[codemode](commands.md#codemode). Code:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 
 ## Resources
@@ -247,6 +247,6 @@ state and tool count, and Enter or Left / Right turns it on or off.
 ## Not supported yet
 
 `tool_search` (so `deferred` tools are only reached from codemode),
-`searchTools()` and `describeNamespace()` in scripts, the full
-`CallToolResult` in scripts, and prompts. Signing out does not revoke
-the tokens at the authorization server.
+`describeNamespace()` in scripts, the full `CallToolResult` in
+scripts, and prompts. Signing out does not revoke the tokens at the
+authorization server.

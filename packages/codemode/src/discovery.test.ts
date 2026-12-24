@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { api, renderToolSample, searchTools } from './index.ts';
+import { api, renderToolSample, search_tools } from './index.ts';
 
 const echo = {
 	name: 'demo_box__echo',
@@ -139,19 +139,19 @@ void test('a tool without schemas renders unknown arguments and result', () => {
 });
 
 void test('search ranks a name match above a description match', () => {
-	const names = searchTools(tools, 'git').map((tool) => tool.name);
+	const names = search_tools(tools, 'git').map((tool) => tool.name);
 
 	assert.deepEqual(names, ['git__log', 'git__diff', 'git__status']);
 });
 
 void test('search finds tools by group and by description', () => {
 	assert.deepEqual(
-		searchTools(tools, 'files').map((tool) => tool.name),
+		search_tools(tools, 'files').map((tool) => tool.name),
 		['read'],
 	);
 	// Both describe the working tree, so neither outranks the other.
 	assert.deepEqual(
-		searchTools(tools, 'working tree')
+		search_tools(tools, 'working tree')
 			.map((tool) => tool.name)
 			.sort(),
 		['git__diff', 'git__status'],
@@ -159,16 +159,16 @@ void test('search finds tools by group and by description', () => {
 });
 
 void test('search honours a limit and lists every tool for an empty query', () => {
-	assert.equal(searchTools(tools, '', 2).length, 2);
-	assert.equal(searchTools(tools, 'git', 1).length, 1);
+	assert.equal(search_tools(tools, '', 2).length, 2);
+	assert.equal(search_tools(tools, 'git', 1).length, 1);
 	assert.deepEqual(
-		searchTools(tools, '').map((tool) => tool.name),
+		search_tools(tools, '').map((tool) => tool.name),
 		tools.map((tool) => tool.name),
 	);
 });
 
 void test('search returns nothing for words no tool has', () => {
-	assert.deepEqual(searchTools(tools, 'quantum'), []);
+	assert.deepEqual(search_tools(tools, 'quantum'), []);
 });
 
 void test('the catalog lists every tool with its signature', () => {

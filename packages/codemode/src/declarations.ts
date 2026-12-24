@@ -431,7 +431,7 @@ export function renderToolSignature(
 	return `${name}(args: ${args}): Promise<${renderToolOutputType(tool.outputSchema, options)}>`;
 }
 
-/** A tool's description followed by its signature, as `describeTool` shows it. */
+/** A tool's description followed by its signature, as `describe_tool` shows it. */
 export function renderToolSample(tool: ToolInfo): string {
 	const description = tool.description
 		? one_line(tool.description, max_description_chars)

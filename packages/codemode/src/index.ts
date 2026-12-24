@@ -17,4 +17,4 @@ export { Sandbox } from './sandbox.ts';
 
 export { formatError } from './errors.ts';
 
-export { api, renderToolSample, searchTools } from './discovery.ts';
+export { api, renderToolSample, search_tools } from './discovery.ts';

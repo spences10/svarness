@@ -485,7 +485,7 @@ function prelude(
 			}
 
 			message +=
-				' ALL_TOOLS lists every tool and await describeTool(name) shows its arguments.';
+				' ALL_TOOLS lists every tool and await describe_tool(name) shows its arguments.';
 
 			throw new TypeErrorValue(message);
 		},
@@ -807,8 +807,8 @@ function prelude(
 		throw EXIT;
 	}
 
-	const describe_tool = caller('global', 'describeTool', true);
-	const search_tools = caller('global', 'searchTools', true);
+	const describe_tool = caller('global', 'describe_tool', true);
+	const search_tools = caller('global', 'search_tools', true);
 	const api = caller('global', 'api', true);
 
 	const expose = (name: string, value: unknown): void => {
@@ -826,10 +826,10 @@ function prelude(
 	expose('exit', exit);
 	expose('store', store);
 	expose('load', load);
-	expose('describeTool', (name: string) =>
+	expose('describe_tool', (name: string) =>
 		describe_tool(identifiers.get(name) || name),
 	);
-	expose('searchTools', search_tools);
+	expose('search_tools', search_tools);
 	expose('api', api);
 
 	return {

@@ -39,8 +39,8 @@ try {
   `console.log`, `image(dataURL)` append to `result.output`. `return`
   supplies `result.value`; `exit()` ends the run.
 - `ALL_TOOLS` lists names and descriptions. Use
-  `await searchTools('query')`, `await api('@group')` and
-  `await describeTool('name')` for discovery. The host exports the
+  `await search_tools('query')`, `await api('@group')` and
+  `await describe_tool('name')` for discovery. The host exports the
   same search and signature helpers. Schemas describe a tool; the host
   is responsible for validating inputs and results.
 - `store(key, value)` and `load(key)` operate on a per-run copy.

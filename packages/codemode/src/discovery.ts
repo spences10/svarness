@@ -142,7 +142,7 @@ function ranked(
  * word must match; when none does, the tools that match any word are returned
  * instead. An empty query lists the tools in their given order.
  */
-export function searchTools(
+export function search_tools(
 	tools: readonly ToolInfo[],
 	query: string,
 	limit?: number,
