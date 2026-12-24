@@ -107,6 +107,7 @@ svg text {
 	height: 100%;
 }
 .status {
+	view-transition-name: dashboard-header;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -120,6 +121,53 @@ svg text {
 .status .spacer {
 	flex: 1;
 }
+.nav-cursor {
+	position: absolute;
+	inset: auto 0.65rem 0;
+	height: 2px;
+	background: var(--accent);
+	view-transition-name: section-cursor;
+}
+.tabs [aria-current='page'] .nav-cursor {
+	view-transition-name: report-cursor;
+}
+.tabs [aria-current='true'] .nav-cursor {
+	view-transition-name: range-cursor;
+}
+::view-transition {
+	pointer-events: none;
+}
+::view-transition-old(dashboard-header) {
+	display: none;
+}
+::view-transition-group(dashboard-header),
+::view-transition-new(dashboard-header),
+::view-transition-group(root),
+::view-transition-new(root) {
+	animation: none;
+}
+::view-transition-group(section-cursor),
+::view-transition-group(report-cursor),
+::view-transition-group(range-cursor) {
+	z-index: 2;
+	animation-duration: 200ms;
+	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(root) {
+	z-index: 1;
+	animation: afterglow 200ms ease-out both;
+}
+@keyframes afterglow {
+	from {
+		filter: blur(0) saturate(1) brightness(1);
+		opacity: 1;
+	}
+	to {
+		filter: blur(5px) saturate(2.5) brightness(1.6);
+		opacity: 0;
+		transform: translateY(-3px);
+	}
+}
 .tab-highlight {
 	pointer-events: none;
 	grid-area: 1 / 1;
@@ -129,6 +177,10 @@ svg text {
 	transform: translateX(calc(var(--selected) * (100% + var(--gap))));
 }
 @media (prefers-reduced-motion: no-preference) {
+	html:not([data-reduced-motion])
+		[data-slot='tabs-content'][data-state='active'] {
+		animation: afterglow 200ms ease-in reverse;
+	}
 	html:not([data-reduced-motion]) .tab-highlight {
 		transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 	}

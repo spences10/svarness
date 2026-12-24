@@ -13,7 +13,7 @@
 				default:
 					'border border-solid border-border bg-secondary px-2.5 py-1 text-foreground hover:border-ring',
 				ghost:
-					'px-3 py-1.5 text-muted-foreground no-underline hover:bg-secondary hover:text-primary [&[aria-current]]:bg-secondary [&[aria-current]]:text-primary [&[aria-current]]:inset-ring [&[aria-current]]:inset-ring-input',
+					'relative px-3 py-1.5 text-muted-foreground no-underline hover:bg-secondary hover:text-primary [&[aria-current]]:text-primary',
 				link: 'gap-1 text-link underline underline-offset-2',
 			},
 		},

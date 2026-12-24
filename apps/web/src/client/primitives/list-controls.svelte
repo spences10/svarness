@@ -15,7 +15,7 @@
 		kind = $bindable(),
 		orders,
 		kinds,
-		expanded,
+		fold_label,
 		ontoggle,
 	}: {
 		placeholder: string;
@@ -24,7 +24,7 @@
 		kind: Kind;
 		orders: readonly Order[];
 		kinds: readonly Kind[];
-		expanded: boolean;
+		fold_label: string;
 		ontoggle: () => void;
 	} = $props();
 </script>
@@ -50,6 +50,6 @@
 	</NativeSelect.Root>
 </Label>
 <Button aria-keyshortcuts="a" onclick={ontoggle}>
-	{expanded ? 'Collapse all' : 'Expand all'}
+	{fold_label}
 	<Kbd>a</Kbd>
 </Button>

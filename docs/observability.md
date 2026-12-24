@@ -144,6 +144,12 @@ URL fragment and exchanges it for an HttpOnly cookie. The server stops
 on exit or reload. A change to the local database refreshes the open
 report or trace. `p` pauses or resumes updates.
 
+Click _Search or run_ or press Ctrl+K (Cmd+K on macOS) to open the
+[command palette](../apps/web/src/dashboard/command-palette.svelte).
+Type to find a report, session tab or dashboard action. Use the arrow
+keys and Enter to choose, or Esc to close. Session tabs stay on the
+session you’re viewing.
+
 Dashboard reports:
 
 - `#/observability/overview`: cost, turns, tool calls, tool error

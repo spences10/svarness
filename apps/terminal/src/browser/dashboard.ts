@@ -71,6 +71,36 @@ async function verify_read_only(page: Page) {
 	return base;
 }
 
+async function verify_palette(page: Page) {
+	const palette = page.getByRole('dialog', {
+		name: 'Command palette',
+	});
+
+	const search = palette.getByRole('combobox');
+	await page.keyboard.press('Control+k');
+	await search.fill('Last 30 days');
+	await search.press('Enter');
+	await page
+		.locator('a[aria-current="true"]')
+		.filter({ hasText: '30d' })
+		.waitFor();
+
+	await page
+		.getByRole('button', { name: 'Open command palette' })
+		.click();
+	await search.fill('Sessions report');
+	await search.press('Enter');
+	await page.waitForURL(/observability\/sessions\?range=30d$/);
+	await page
+		.getByRole('searchbox', { name: 'Search sessions' })
+		.waitFor();
+	await page.keyboard.press('Meta+k');
+	await search.fill('no such command');
+	await palette.getByText('No matching views or commands.').waitFor();
+	await search.press('Escape');
+	await palette.waitFor({ state: 'hidden' });
+}
+
 async function verify_live_trace(page: Page) {
 	const timeline = page.locator('.trace-prompt');
 	await timeline.getByText('read', { exact: true }).waitFor();
@@ -100,6 +130,18 @@ async function verify_live_trace(page: Page) {
 async function verify_trace_controls(page: Page) {
 	const trace = page.locator('.trace-page');
 	const read = trace.getByRole('link', { name: /read/ });
+	await page.keyboard.press('Control+k');
+
+	const palette = page.getByRole('dialog', {
+		name: 'Command palette',
+	});
+
+	await palette.getByRole('combobox').fill('Failures only');
+	await palette
+		.getByRole('option', { name: /Failures only/ })
+		.click();
+	assert.ok(await trace.getByRole('checkbox').isChecked());
+	await page.keyboard.press('f');
 	await trace.getByRole('button', { name: /Run 1/ }).click();
 	await read.waitFor({ state: 'hidden' });
 	await trace.getByRole('button', { name: /Expand all/ }).click();
@@ -209,6 +251,7 @@ try {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	const base = await verify_read_only(page);
+	await verify_palette(page);
 	const reply = chat.send('Inspect this session');
 	await command();
 	assert.equal(opened[1], base + '#/session');

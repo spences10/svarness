@@ -11,7 +11,6 @@
 		next_failure_text,
 		no_failed_spans_text,
 		no_trace_matches,
-		session_tabs,
 		span_not_found_text,
 		trace_activity,
 		trace_capped_text,
@@ -38,6 +37,7 @@
 	import TraceDetail from './detail.svelte';
 	import Records from './records.svelte';
 	import TraceTimeline from './timeline.svelte';
+	import { session_views } from './views.ts';
 
 	let {
 		route,
@@ -84,10 +84,9 @@
 			trace: undefined,
 		};
 
-		return session_tabs.map((id) => ({
-			id,
-			label: id[0].toUpperCase() + id.slice(1),
-			count: counts[id],
+		return session_views.map((item) => ({
+			...item,
+			count: counts[item.id],
 		}));
 	});
 
@@ -170,6 +169,14 @@
 		if (id !== undefined) select('trace', id);
 	}
 
+	function toggle_failures() {
+		view.failures = !view.failures;
+	}
+
+	function toggle_runs() {
+		view.toggle_all(route.span);
+	}
+
 	function key(event: KeyboardEvent) {
 		if (typing_in_field(event) || tab !== 'trace') return;
 
@@ -177,8 +184,8 @@
 
 		if (route.span !== undefined) return;
 
-		if (event.key === 'f') view.failures = !view.failures;
-		else if (event.key === 'a') view.toggle_all(route.span);
+		if (event.key === 'f') toggle_failures();
+		else if (event.key === 'a') toggle_runs();
 	}
 
 	const visible_runs = $derived(
@@ -192,6 +199,36 @@
 	const any_open = $derived(
 		visible_runs.some((run) => view.open(run, route.span)),
 	);
+
+	const fold_label = $derived(
+		any_open ? 'Collapse all' : 'Expand all',
+	);
+
+	export function commands() {
+		if (tab !== 'trace' || !trace?.events.length) return [];
+
+		return [
+			...(route.span === undefined
+				? [
+						{
+							label: fold_label + ' runs',
+							key: 'a',
+							run: toggle_runs,
+						},
+						{
+							label: view.failures
+								? 'Show all spans'
+								: failures_only_text,
+							key: 'f',
+							run: toggle_failures,
+						},
+					]
+				: []),
+			...(can_jump
+				? [{ label: next_failure_text, key: 'n', run: next }]
+				: []),
+		];
+	}
 </script>
 
 <svelte:window onkeydown={key} />
@@ -223,8 +260,8 @@
 							bind:kind={view.kind}
 							orders={trace_orders}
 							kinds={trace_kinds}
-							expanded={any_open}
-							ontoggle={() => view.toggle_all(route.span)}
+							{fold_label}
+							ontoggle={toggle_runs}
 						/>
 						<Label>
 							<Checkbox

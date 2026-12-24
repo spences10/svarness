@@ -2,6 +2,7 @@
 'svarness': patch
 ---
 
-The observability dashboard uses consistent controls and labels input
-and output token counts for screen readers. The session tab highlight
-slides between views unless reduced motion is enabled.
+Open the observability command palette with Ctrl+K or Cmd+K to switch
+views, change the report range or pause live updates. Dashboard
+navigation respects reduced motion, and screen readers announce input
+and output token counts separately.
