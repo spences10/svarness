@@ -15,7 +15,7 @@ import type {
 	Store,
 	Tool,
 	ToolInfo,
-} from './types.js';
+} from './types.ts';
 
 /** Compiled once per process; every thread instantiates the same module. */
 let compiled: WebAssembly.Module | undefined;
@@ -520,12 +520,13 @@ export class Sandbox {
 	#spawn() {
 		const spawnedAt = performance.now();
 
-		const worker = new Worker(
-			new URL('./worker.js', import.meta.url),
-			{
-				workerData: wasm(),
-			},
-		);
+		const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
+		const url = new URL(`./worker.${extension}`, import.meta.url);
+
+		const worker = new Worker(url, {
+			workerData: wasm(),
+			execArgv: [],
+		});
 
 		let started = () => {};
 		let failed = (_error: unknown) => {};

@@ -1,4 +1,4 @@
-import type { Schema, ToolInfo } from './types.js';
+import type { Schema, ToolInfo } from './types.ts';
 
 // A rendered type longer than this drops its comments, then gives up and
 // renders as `unknown`. A whole schema would otherwise travel with every

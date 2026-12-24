@@ -1,18 +1,18 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { api, renderToolSample, searchTools } from './discovery.js';
+import { api, renderToolSample, searchTools } from './discovery.ts';
 import type {
 	FromHost,
 	FromWorker,
 	Outcome,
 	Start,
 	ToolInfo,
-} from './types.js';
+} from './types.ts';
 import {
 	startVm,
 	type VmResult,
 	type VmSession,
 	type VmStart,
-} from './vm.js';
+} from './vm.ts';
 
 /**
  * Worker thread entry: one QuickJS VM per run, on a thread the host can

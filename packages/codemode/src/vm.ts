@@ -4,7 +4,7 @@ import {
 	QuickJS,
 	type JSValueHandle,
 } from 'quickjs-wasi';
-import { PRELUDE_SOURCE } from './prelude.js';
+import { PRELUDE_SOURCE } from './prelude.ts';
 import type {
 	Failure,
 	FromWorker,
@@ -13,7 +13,7 @@ import type {
 	Store,
 	ToolInfo,
 	Writes,
-} from './types.js';
+} from './types.ts';
 
 /** Promise jobs run between two interrupt polls: one job may execute very few opcodes. */
 const jobs_per_poll = 50;

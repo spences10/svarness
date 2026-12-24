@@ -126,7 +126,7 @@ const is_external = (id: string) =>
 for (const entry of [
 	['src/main.ts', 'src/eval.ts'],
 	'../../packages/model/src/images/resize-worker.ts',
-	'../../packages/codemode/dist/worker.js',
+	'../../packages/codemode/src/worker.ts',
 ]) {
 	await build({
 		configFile: false,

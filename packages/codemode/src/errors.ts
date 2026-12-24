@@ -1,4 +1,4 @@
-import type { Failure } from './types.js';
+import type { Failure } from './types.ts';
 
 /** Show only the guest location. Worker paths and host stack frames do not help the script author. */
 export function formatError(error: Failure, code: string): string {

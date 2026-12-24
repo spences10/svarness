@@ -76,9 +76,11 @@ to the caller. A worker is not an OS process boundary.
 
 ## Build and test
 
-Run `pnpm --filter @svarness/codemode test` in the workspace. Pack
-with `pnpm --filter @svarness/codemode pack`. The ESM distribution
-includes the worker entry and declarations; `quickjs-wasi` supplies
-the WASM binary. The Svarness CLI bundles the worker as a separate
-entry next to the runtime. Other hosts can keep the package external.
-The workspace package is private pending a distribution decision.
+The workspace runs the TypeScript sources directly, including the
+worker. Run `pnpm --filter @svarness/codemode test` without a build.
+Pack with `pnpm --filter @svarness/codemode pack`. The ESM
+distribution includes the worker entry and declarations;
+`quickjs-wasi` supplies the WASM binary. The Svarness CLI bundles the
+worker as a separate entry next to the runtime. Other hosts can keep
+the package external. The workspace package is private pending a
+distribution decision.

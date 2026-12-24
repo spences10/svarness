@@ -1,5 +1,5 @@
-import { renderToolSignature } from './declarations.js';
-import type { ToolInfo } from './types.js';
+import { renderToolSignature } from './declarations.ts';
+import type { ToolInfo } from './types.ts';
 
 export {
 	renderToolOutputType,
@@ -7,7 +7,7 @@ export {
 	renderToolSignature,
 	resolveSchemaRef,
 	schemaToType,
-} from './declarations.js';
+} from './declarations.ts';
 
 // `api()` shows this many tools per query unless the script passes a count.
 const default_limit = 10;

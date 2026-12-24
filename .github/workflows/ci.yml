@@ -95,10 +95,6 @@ jobs:
         if: matrix.task == 'checks'
         run: pnpm --filter @svarness/codemode test
 
-      - name: Build the Code Mode worker for host tests
-        if: contains(matrix.task, '/') || matrix.task == 'apps'
-        run: pnpm run build:codemode
-
       - name: Run host test shard
         if: contains(matrix.task, '/')
         env:

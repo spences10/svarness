@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { api, renderToolSample, searchTools } from '../dist/index.js';
+import { api, renderToolSample, searchTools } from '../src/index.ts';
 
 const echo = {
 	name: 'demo_box__echo',
