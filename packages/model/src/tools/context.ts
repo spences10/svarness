@@ -49,6 +49,7 @@ export function run_context(
 	call: ToolCall,
 	context: ContextStore,
 	on_tool?: (name: string) => void,
+	full_text = false,
 ) {
 	const args = call.arguments;
 
@@ -96,7 +97,15 @@ export function run_context(
 			);
 		on_tool?.(call.name);
 
-		return tool_result(call, chunk_output(context.get(id, from, to)));
+		const chunks = context.get(id, from, to);
+
+		// Scripts can filter the original text, even across chunk boundaries.
+		return tool_result(
+			call,
+			full_text && chunks.length
+				? chunks.map((chunk) => chunk.content).join('')
+				: chunk_output(chunks),
+		);
 	} catch {
 		return tool_result(call, `${call.name} failed.`, true);
 	}

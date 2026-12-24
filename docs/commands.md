@@ -67,9 +67,12 @@ entry `limit`. See [file edits](file-edits.md) for writes and
 ## Codemode
 
 `codemode` runs JavaScript in QuickJS. Scripts can call the session's
-file and shell tools and extension tools exposed to scripts.
-`tools.list` returns one string with an entry per line. A script can
-change files and run commands. Calls go through the same
+file and shell tools, [context tools](context-sidecar.md) when
+enabled, and extension tools exposed to scripts. Filter large logs and
+diffs in the script: only its returned or printed text goes into the
+conversation, not the text of intermediate calls. `tools.list` returns
+one string with an entry per line. A script can change files and run
+commands. Calls go through the same
 [extension hooks](../packages/model/src/tools/dispatch.ts) as direct
 calls. Esc cancels the run. The
 [script runtime](../packages/local/src/codemode.ts) allows 256 MiB per

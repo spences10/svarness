@@ -946,6 +946,24 @@ test('a large script result is stored and answered with a receipt and a 2 KiB pr
 	expect(text.split('X').length - 1).toBe(2048);
 });
 
+test('the sidecar stores script output only after result hooks have run', async () => {
+	const { store, captured } = memory_context();
+	const output = 'x'.repeat(20_000);
+
+	const { results } = await tool_reply('Done', {
+		context: store,
+		calls: [tool_call('script', 'codemode', { code: 'return data' })],
+		tools: { ...fixture(), codemode: async () => 'private' + output },
+		hooks: {
+			after: async (_, result) =>
+				result.text.replace('private', 'masked'),
+		},
+	});
+
+	expect(captured.map((c) => c.text)).toEqual(['masked' + output]);
+	expect(results[0][1]).toContain('stored as context source src1');
+});
+
 test('blocking images for the model keeps read and extension images local without copying bytes', async () => {
 	const requests: Context[] = [];
 

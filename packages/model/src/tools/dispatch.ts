@@ -6,6 +6,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import {
 	max_extension_output_chars,
+	max_output_chars,
 	type ExtraTool,
 	type ReplyInput,
 	type ToolDisplay,
@@ -14,6 +15,7 @@ import {
 import { addAbortListener } from 'node:events';
 import { change_tools, run_change_call } from './change.ts';
 import {
+	command_preview,
 	command_tool,
 	command_tool_name,
 	run_command_call,
@@ -120,6 +122,7 @@ function script_tools(
 		on_event() {},
 		signal: input.signal,
 		hooks: input.hooks,
+		context: input.context,
 		on_change: input.on_change,
 		on_command: input.on_command,
 		extra_tools: input.extra_tools?.flatMap((tool) =>
@@ -152,7 +155,6 @@ function script_tools(
 					{
 						...scope,
 						signal,
-						context: input.context,
 						full_text: true,
 					},
 					() => signal.throwIfAborted(),
@@ -188,20 +190,13 @@ async function run_script(
 	on_tool: (name: string) => void,
 	tools: WorkspaceTools,
 ) {
-	const { signal, context, trace_script } = input;
+	const { signal, trace_script } = input;
 	const images: ImageContent[] = [];
 
-	const result = await run_tool(
-		tools,
-		call,
-		signal,
-		on_tool,
-		context,
-		{
-			extra_tools: script_tools(input, tools, images),
-			trace_script,
-		},
-	);
+	const result = await run_tool(tools, call, signal, on_tool, {
+		extra_tools: script_tools(input, tools, images),
+		trace_script,
+	});
 
 	return { ...result, content: [...result.content, ...images] };
 }
@@ -258,12 +253,12 @@ function dispatch(
 		);
 
 	if (context && context_tools.some((t) => t.name === call.name))
-		return run_context(call, context, on_tool);
+		return run_context(call, context, on_tool, input.full_text);
 
 	if (tools && call.name === 'codemode')
 		return run_script(call, input, on_tool, tools);
 
-	if (tools) return run_tool(tools, call, signal, on_tool, context);
+	if (tools) return run_tool(tools, call, signal, on_tool);
 
 	return tool_result(call, 'No workspace tools available.', true);
 }
@@ -356,17 +351,20 @@ export async function run_call(
 	const block = result.content[0];
 
 	if (
-		extra &&
 		!input.full_text &&
 		!input.signal.aborted &&
 		block?.type === 'text'
-	)
-		block.text = bounded_text(
-			call.name,
-			block.text,
-			input.context,
-			max_extension_output_chars,
-		);
+	) {
+		if (extra || call.name === 'codemode')
+			block.text = bounded_text(
+				call.name,
+				block.text,
+				input.context,
+				extra ? max_extension_output_chars : max_output_chars,
+			);
+		else if (call.name === command_tool_name && input.context)
+			block.text = command_preview(block.text, input.context);
+	}
 
 	return { result, display };
 }

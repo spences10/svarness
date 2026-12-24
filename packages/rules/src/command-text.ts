@@ -7,12 +7,12 @@ const escapes =
 
 const newline = 10;
 
-type CommandText = { text: string; cut_to?: number };
+type CommandText = { text: string; cut_to?: number; full?: string };
 
 /**
  * Command output for the model, as Pi sends it: without escape codes or
  * carriage returns, and only the end when it is long. `cut_to` is the
- * number of lines kept of a longer output.
+ * number of lines kept. When cut, full holds the cleaned runner output.
  */
 export function command_text(output: string): CommandText {
 	const text = output.replace(escapes, '').replaceAll('\r', '');
@@ -47,5 +47,6 @@ export function command_text(output: string): CommandText {
 			bytes.subarray(start),
 		),
 		cut_to: lines,
+		full: text,
 	};
 }

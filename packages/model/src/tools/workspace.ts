@@ -4,14 +4,13 @@ import {
 	list_entries,
 	read_page_bytes,
 	read_page_lines,
-	type ContextStore,
 	type ReadOptions,
 	type ReplyInput,
 	type WorkspaceTools,
 } from '@svarness/domain';
 import { image_mime } from '@svarness/rules';
 import { define_tool, path_field } from './definition.ts';
-import { bounded_result, tool_error, tool_result } from './result.ts';
+import { tool_error, tool_result } from './result.ts';
 
 const page_field = (description: string) => ({
 	type: 'integer',
@@ -51,7 +50,7 @@ export function workspace_tools(extensions = false) {
 		...file_tools,
 		define_tool(
 			'codemode',
-			`Run a JavaScript async function body. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} ALL_TOOLS lists every script tool and await describeTool(name) shows its arguments. Use return or text(value) for output. Available local tools can include edit_file, write_file and run_command. Tools may have side effects. Calls resolve to result text and reject on a tool error.`,
+			`Run a JavaScript async function body. Filter large command results locally and return only what you need. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} ALL_TOOLS lists every script tool and await describeTool(name) shows its arguments. Use return or text(value) for output. Available local tools can include edit_file, write_file and run_command. Tools may have side effects. Calls resolve to result text and reject on a tool error.`,
 			{
 				code: {
 					type: 'string',
@@ -111,7 +110,6 @@ export async function run_tool(
 	call: ToolCall,
 	signal: AbortSignal,
 	on_tool?: (name: string) => void,
-	context?: ContextStore,
 	script?: Pick<ReplyInput, 'extra_tools' | 'trace_script'>,
 ) {
 	const { name } = call;
@@ -162,9 +160,7 @@ export async function run_tool(
 		if (typeof output !== 'string')
 			return tool_result(call, 'Invalid tool output.', true);
 
-		return name === 'codemode'
-			? bounded_result(call, { text: output }, name, context)
-			: tool_result(call, output);
+		return tool_result(call, output);
 	} catch (error) {
 		signal.throwIfAborted();
 

@@ -81,8 +81,7 @@ function result_text(
 		cut_to && `Showing the last ${lines}.`,
 		output_note(result),
 		result.omitted &&
-			!result.full_output_path &&
-			`The first ${result.omitted} characters were not kept.`,
+			`The first ${result.omitted} characters are not included here.`,
 	]
 		.filter(Boolean)
 		.join('\n');
@@ -159,8 +158,9 @@ export async function run_command({
 		return {
 			exit_code: result.exit_code,
 			text: result_text(run, result, shown),
-			...(shown.cut_to &&
-				!result.full_output_path && { full_output: result.output }),
+			...(shown.full !== undefined && {
+				unpaged_text: result_text(run, result, { text: shown.full }),
+			}),
 			is_error: command_failed(run),
 		};
 	} catch (error) {

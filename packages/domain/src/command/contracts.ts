@@ -31,8 +31,8 @@ export type CommandRequest = {
 
 export type CommandOutcome = Pick<CommandRun, 'exit_code'> &
 	ToolOutcome & {
-		/** Set when `text` has only the end and no file holds the rest. */
-		full_output?: string;
+		/** The same result before paging, for scripts and the context store. */
+		unpaged_text?: string;
 	};
 
 export type CommandResult = {

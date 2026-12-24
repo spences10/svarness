@@ -138,38 +138,60 @@ test('invalid arguments are refused without running anything', async () => {
 	expect(results[0].text).toContain('Invalid run_command arguments');
 });
 
-test('output cut without a saved file goes to the context sidecar whole', async () => {
+test('without the sidecar the model keeps the runner page and log path', async () => {
+	const text =
+		'Exit code 0.\nFull output: /tmp/all.log\n\n' +
+		'x'.repeat(12_000);
+
+	const { results } = await run([call('1', { command: 'logs' })], {
+		on_command: async () => ({
+			text,
+			unpaged_text: 'earlier output' + text,
+			is_error: false,
+		}),
+	});
+
+	expect(results[0].text).toBe(text);
+});
+
+test('a long command keeps the status and tail and saves only post-hook text', async () => {
 	const captured: string[] = [];
 
 	const context: ContextStore = {
 		capture({ text }) {
 			captured.push(text);
 
-			return { id: 'src-1', bytes: text.length, lines: 1, chunks: 3 };
+			return { id: 'src-1', bytes: text.length, lines: 4, chunks: 3 };
 		},
 		search: () => [],
 		get: () => [],
 	};
 
+	const header = 'Exit code 1.\nFull output: /tmp/log\n\n';
+
+	const output =
+		header + 'private\n' + 'x'.repeat(8000) + '\nFAIL last';
+
 	const { results } = await run(
-		[
-			call('1', { command: 'cat big' }),
-			call('2', { command: 'cat saved' }),
-		],
+		[call('1', { command: 'test' }), call('2', { command: 'pwd' })],
 		{
 			context,
-			on_command: async ({ command }) => ({
-				text: 'Exit code 1.\n\nTHE END',
-				is_error: true,
-				...(command === 'cat big' && { full_output: 'ALL OF IT' }),
-			}),
+			on_command: async ({ command }) =>
+				command === 'test'
+					? { text: output, is_error: true }
+					: { text: 'Exit code 0.\n\n/work', is_error: false },
+			hooks: {
+				after: async (_, result) =>
+					result.text.replace('private', 'masked'),
+			},
 		},
 	);
 
-	expect(captured).toEqual(['ALL OF IT']);
+	expect(captured).toEqual([output.replace('private', 'masked')]);
 	expect(results[0].error).toBe(true);
-	expect(results[0].text).toMatch(
-		/^Exit code 1\.\n\nTHE END\n\n\[Full output: context source src-1/,
-	);
-	expect(results[1].text).toBe('Exit code 1.\n\nTHE END');
+	expect(results[0].text.startsWith(header)).toBe(true);
+	expect(results[0].text).toContain('context source src-1');
+	expect(results[0].text.endsWith(output.slice(-2048))).toBe(true);
+	expect(results[0].text.length).toBeLessThan(2300);
+	expect(results[1].text).toBe('Exit code 0.\n\n/work');
 });

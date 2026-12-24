@@ -1,3 +1,4 @@
+import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import type { ReplyEvent, WorkspaceTools } from '@svarness/domain';
 import {
@@ -227,6 +228,58 @@ test('scripts use the turn’s file changes, shell and hooks, including undo', a
 	expect(existsSync(join(dir, 'b'))).toBe(false);
 	expect((await chat.undo()).reverted).toBe(2);
 	expect(existsSync(join(dir, 'a'))).toBe(false);
+});
+
+test('scripts filter stored and fresh command output without replaying either log', async () => {
+	using db = open_database(':memory:');
+	const context = open_context(db).store('/w', 'script');
+
+	const output =
+		'needle at start\n' + 'passing test\n'.repeat(6000) + 'last line';
+
+	const calls = [
+		tool_call('first', 'run_command', { command: 'tests' }),
+		tool_call('filter', 'codemode', {
+			code: `
+			const hits = await tools.context_search({query:'needle'});
+			const stored = await tools.context_get({id: hits.split(' ')[0]});
+			const fresh = await tools.run_command({command:'more tests'});
+			return [stored === fresh, stored.includes('needle at start'), stored.endsWith('last line')];
+		`,
+		}),
+	];
+
+	const chat = new Conversation({
+		context: () => context,
+		shell: {
+			cwd: '/w',
+			run: async () => ({
+				output,
+				exit_code: 0,
+				timed_out: false,
+				omitted: 0,
+				full_output_path: '/tmp/log',
+			}),
+		},
+		model: bind_model(
+			async () => {
+				const call = calls.shift();
+
+				return assistant_message(call ? [call] : 'Done');
+			},
+			{ ...files, codemode: run_codemode.bind(undefined, files) },
+		),
+	});
+
+	await chat.send('check');
+	expect(chat.error).toBeUndefined();
+	const reply = chat.messages[1];
+	expect(reply.commands?.at(-1)?.output).toBe('[true,true,true]');
+	const replay = JSON.stringify(reply.tool_context);
+	expect(replay).toContain('context source');
+	expect(replay).not.toContain('passing test\\n'.repeat(200));
+	expect(context.search('needle')).toHaveLength(1);
+	chat.dispose();
 });
 
 test('scripts page and edit large files through the same tools as direct calls', async () => {
