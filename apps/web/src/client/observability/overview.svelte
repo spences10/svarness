@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Button from '#lib/components/ui/button/button.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import type {
 		ObservabilityOverview,
 		ObservabilityRangeName,
@@ -10,7 +13,6 @@
 		observability_empty,
 		observability_hash,
 		percent_text,
-		tokens_text,
 	} from '@svarness/presentation';
 	import {
 		is_overview_empty,
@@ -52,7 +54,7 @@
 		{
 			label: 'Tokens',
 			value: compact(t.input_tokens + t.output_tokens),
-			detail: tokens_text(t.input_tokens, t.output_tokens),
+			detail: { input: t.input_tokens, output: t.output_tokens },
 		},
 		{
 			label: 'Cache reads',
@@ -82,33 +84,39 @@
 		</p>
 	{/if}
 	<div class="report-grid">
-		<section class="card">
-			<h2>Cost per day</h2>
+		<Card.Root>
+			<Card.Title>Cost per day</Card.Title>
 			<DayBars {days} field="cost_usd" label="Cost per day" />
-		</section>
-		<section class="card">
-			<h2>Turns per day</h2>
+		</Card.Root>
+		<Card.Root>
+			<Card.Title>Turns per day</Card.Title>
 			<DayBars {days} field="turns" label="Turns per day" />
-		</section>
+		</Card.Root>
 	</div>
 	<div class="report-grid recent">
-		<section class="card">
-			<header>
-				<h2>Top direct tools by time</h2>
-				<a href={observability_hash({ view: 'tools', range })}>
-					All tools →
-				</a>
-			</header>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>Top direct tools by time</Card.Title>
+				<Button
+					variant="link"
+					href={observability_hash({ view: 'tools', range })}
+				>
+					All tools <ArrowRight />
+				</Button>
+			</Card.Header>
 			<ToolChart tools={data.slowest_tools} field="total_ms" />
-		</section>
-		<section class="card">
-			<header>
-				<h2>Recent sessions</h2>
-				<a href={observability_hash({ view: 'sessions', range })}>
-					All sessions →
-				</a>
-			</header>
+		</Card.Root>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>Recent sessions</Card.Title>
+				<Button
+					variant="link"
+					href={observability_hash({ view: 'sessions', range })}
+				>
+					All sessions <ArrowRight />
+				</Button>
+			</Card.Header>
 			<SessionTable sessions={data.recent_sessions} {range} recent />
-		</section>
+		</Card.Root>
 	</div>
 {/if}

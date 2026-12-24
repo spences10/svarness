@@ -1,13 +1,14 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import type { ContextBreakdown } from '@svarness/domain';
-	import { context_gauge } from '@svarness/rules';
 	import { compact, meter_text } from '@svarness/presentation';
+	import { context_gauge } from '@svarness/rules';
 
 	let { context }: { context: ContextBreakdown } = $props();
 </script>
 
-<section class="card">
-	<h2>Context</h2>
+<Card.Root>
+	<Card.Title>Context</Card.Title>
 	<p class="muted">
 		{context.window
 			? meter_text(context_gauge(context.used, context.window))
@@ -28,4 +29,4 @@
 			</li>
 		{/each}
 	</ul>
-</section>
+</Card.Root>

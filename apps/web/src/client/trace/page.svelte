@@ -1,4 +1,8 @@
 <script lang="ts">
+	import Button from '#lib/components/ui/button/button.svelte';
+	import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
+	import Kbd from '#lib/components/ui/kbd/kbd.svelte';
+	import Label from '#lib/components/ui/label/label.svelte';
 	import type { TraceSpanDetail } from '@svarness/domain';
 	import {
 		TraceExplorer,
@@ -222,22 +226,22 @@
 							expanded={any_open}
 							ontoggle={() => view.toggle_all(route.span)}
 						/>
-						<label>
-							<input
-								type="checkbox"
+						<Label>
+							<Checkbox
 								bind:checked={view.failures}
-								aria-keyshortcuts="f"
+								aria-keyshortcuts="f Space"
 							/>
-							{failures_only_text} <kbd>f</kbd>
-						</label>
-						<button
-							type="button"
+							{failures_only_text}
+							<Kbd>f</Kbd>
+						</Label>
+						<Button
 							onclick={next}
 							disabled={!can_jump}
 							aria-keyshortcuts="n"
 						>
-							{next_failure_text} <kbd>n</kbd>
-						</button>
+							{next_failure_text}
+							<Kbd>n</Kbd>
+						</Button>
 						<span class={{ danger: snapshot.failures > 0 }}>
 							{snapshot.failures} failed
 						</span>

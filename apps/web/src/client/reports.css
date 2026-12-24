@@ -3,8 +3,7 @@
 	color: var(--text);
 }
 .observability .tabs,
-.observability .filters,
-.observability .card header {
+.observability .filters {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
@@ -17,35 +16,15 @@
 .observability .spacer {
 	flex: 1;
 }
-.observability .tabs a {
-	border-radius: 0.45rem;
-	color: var(--muted);
-	text-decoration: none;
-	padding: 0.35rem 0.8rem;
+.observability [data-slot='card']:not(.stat-tiles > *) {
+	margin-bottom: 1rem;
 }
-.observability .tabs a:hover,
-.observability .tabs a[aria-current] {
-	color: var(--accent);
-	background: var(--surface);
-}
-.observability .tabs a[aria-current] {
-	box-shadow: inset 0 0 0 1px var(--line);
-}
-.observability .card {
-	min-width: 0;
-	background: var(--panel);
-	border: 1px solid var(--line);
-	margin: 0 0 1rem;
-	padding: 0.9rem 1rem;
-}
-.observability .card h2 {
+.observability h2 {
 	margin: 0 0 0.9rem;
 }
-.observability .card header h2 {
+.observability header h2 {
+	font-size: 0.875rem;
 	margin: 0 auto 0 0;
-}
-.observability .card header :not(h2) {
-	font-size: 0.82rem;
 }
 .report-grid {
 	display: grid;
@@ -61,32 +40,16 @@
 .observability .stat-tiles dd {
 	overflow-wrap: anywhere;
 }
-.observability :is(input[type='search'], select) {
-	font: inherit;
-	color: var(--text);
-	background: var(--surface);
-	border: 1px solid var(--line);
-	border-radius: 0.4rem;
-	padding: 0.3rem 0.65rem;
-	min-width: 0;
-	max-width: 100%;
-}
-.observability :is(input, select):focus-visible {
-	outline: 2px solid var(--accent);
-}
 .observability .filters input {
 	flex: 1 1 20rem;
 }
-.observability .filters select {
+.observability .filters [data-slot='native-select-wrapper'] {
 	flex: 0 1 24rem;
-}
-.observability .data-table :is(th, td) {
-	padding: 0.45rem 0.55rem;
 }
 .observability .failures a:hover {
 	background: var(--surface);
 }
-.observability .data-table th {
+.observability table th {
 	font-weight: normal;
 	font-size: 0.8rem;
 	color: var(--muted);
@@ -153,10 +116,10 @@
 .tool-table .trace-controls {
 	margin-bottom: 1rem;
 }
-.tool-table .data-table :is(th, td):not(:first-child) {
+.tool-table table :is(th, td):not(:first-child) {
 	text-align: right;
 }
-.tool-table .data-table td:first-child {
+.tool-table table td:first-child {
 	max-width: 26rem;
 	white-space: normal;
 	overflow-wrap: anywhere;

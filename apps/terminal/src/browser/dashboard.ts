@@ -100,7 +100,7 @@ async function verify_live_trace(page: Page) {
 async function verify_trace_controls(page: Page) {
 	const trace = page.locator('.trace-page');
 	const read = trace.getByRole('link', { name: /read/ });
-	await trace.locator('summary').click();
+	await trace.getByRole('button', { name: /Run 1/ }).click();
 	await read.waitFor({ state: 'hidden' });
 	await trace.getByRole('button', { name: /Expand all/ }).click();
 	await read.waitFor();
@@ -154,7 +154,9 @@ async function verify_context(page: Page) {
 	});
 	const totals = trace.getByLabel('Session totals');
 	await totals.getByText('$0.05').waitFor();
-	await totals.getByText('↑100 ↓20').waitFor();
+	await totals
+		.getByRole('img', { name: '100 input tokens, 20 output tokens' })
+		.waitFor();
 	await trace.getByRole('tab', { name: /Context/ }).click();
 	await trace.getByRole('link', { name: 'test-model' }).waitFor();
 	await page.setViewportSize({ width: 1024, height: 768 });
@@ -249,6 +251,16 @@ try {
 	assert.equal(await table.getByText('tool_end').count(), 0);
 	await table.getByText('tool_start').waitFor();
 	await types.selectOption({ index: 0 });
+
+	const failures = page.getByRole('checkbox', {
+		name: 'Failures only',
+	});
+
+	await failures.check();
+	await table.getByText('tool_start').waitFor({ state: 'hidden' });
+	await table.getByText('tool_end').waitFor();
+	await failures.press('Space');
+	await table.getByText('tool_start').waitFor();
 	await page
 		.getByRole('searchbox')
 		.fill('json:arguments.path=report.txt');
@@ -269,7 +281,9 @@ try {
 	stores.observability.end_turn(where);
 	await page.getByRole('tab', { name: 'Trace', exact: true }).click();
 	await timeline.getByText('Running').waitFor({ state: 'hidden' });
-	await timeline.getByText('↑100 ↓20').waitFor();
+	await timeline
+		.getByRole('img', { name: '100 input tokens, 20 output tokens' })
+		.waitFor();
 	await verify_tool_report(page);
 	await page
 		.getByRole('link', { name: 'Sessions', exact: true })

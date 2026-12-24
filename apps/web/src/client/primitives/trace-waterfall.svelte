@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CornerDownRight from '@lucide/svelte/icons/corner-down-right';
 	import type { TraceRun } from '@svarness/domain';
 	import {
 		clock_text,
@@ -89,9 +90,9 @@
 							>
 								<span class="trace-name">
 									<small>
-										{span.parent_id !== undefined
-											? '└─ '
-											: ''}{span.kind}
+										{#if span.parent_id !== undefined}<CornerDownRight
+											/>
+										{/if}{span.kind}
 									</small>
 									<span>{span.failed ? '✗ ' : ''}{span.name}</span>
 									{#if span.interrupted}<small class="warning">
@@ -130,6 +131,7 @@
 						>
 							{#each span.child_sessions as child (child)}
 								<li>
+									<CornerDownRight />
 									<a href={trace_hash({ session: child })}>
 										Child session {child}
 									</a>

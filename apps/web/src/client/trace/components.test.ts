@@ -316,7 +316,9 @@ test('a span shows its error, arguments, exit code, tokens, cost and output', ()
 
 	expect(out).toContain('✗ run_command');
 	expect(out).toContain('Exit code');
-	expect(out).toContain('↑1.2k ↓30');
+	expect(out).toContain(
+		'aria-label="1.2k input tokens, 30 output tokens"',
+	);
 	expect(out).toContain('$0.02');
 	expect(out).toContain('full output');
 	expect(out).toContain('var(--danger)');

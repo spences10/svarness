@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/components/ui/button/button.svelte';
 	import { observability_ranges } from '@svarness/domain';
 	import {
 		observability_hash,
@@ -68,12 +69,13 @@
 	<h1>{observability_title}</h1>
 	<nav class="tabs" aria-label="Observability views">
 		{#each observability_views as v (v.id)}
-			<a
+			<Button
+				variant="ghost"
 				href={observability_hash({ ...where, view: v.id })}
 				aria-current={where.view === v.id ? 'page' : undefined}
 			>
 				{v.label}
-			</a>
+			</Button>
 		{/each}
 		<span class="spacer"></span>
 		<Tooltips>
@@ -81,13 +83,14 @@
 				{#each observability_ranges as r (r)}
 					<Trigger payload={observability_range_labels[r]}>
 						{#snippet child({ props })}
-							<a
+							<Button
+								variant="ghost"
 								{...props}
 								href={observability_hash({ ...where, range: r })}
 								aria-current={where.range === r ? 'true' : undefined}
 							>
 								{r}
-							</a>
+							</Button>
 						{/snippet}
 					</Trigger>
 				{/each}

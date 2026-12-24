@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends string">
-	import { Tabs as TabsPrimitive } from 'bits-ui';
+	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -16,6 +16,10 @@
 		children: Snippet<[T]>;
 	} = $props();
 
+	const selected = $derived(
+		items.findIndex((item) => item.id === value),
+	);
+
 	function select(id: string) {
 		const item = items.find((item) => item.id === id);
 
@@ -23,18 +27,26 @@
 	}
 </script>
 
-<TabsPrimitive.Root data-slot="tabs" {value} onValueChange={select}>
-	<TabsPrimitive.List data-slot="tabs-list" aria-label={label}>
-		{#each items as item (item.id)}
-			<TabsPrimitive.Trigger data-slot="tabs-trigger" value={item.id}>
+<Tabs.Root {value} onValueChange={select}>
+	<Tabs.List aria-label={label}>
+		<span
+			class="tab-highlight"
+			aria-hidden="true"
+			style:--selected={selected}
+		></span>
+		{#each items as item, index (item.id)}
+			<Tabs.Trigger
+				value={item.id}
+				style={`grid-column: ${index + 1}`}
+			>
 				{item.label}
 				{#if item.count !== undefined}<small>{item.count}</small>{/if}
-			</TabsPrimitive.Trigger>
+			</Tabs.Trigger>
 		{/each}
-	</TabsPrimitive.List>
+	</Tabs.List>
 	{#each items as item (item.id)}
-		<TabsPrimitive.Content data-slot="tabs-content" value={item.id}>
+		<Tabs.Content value={item.id}>
 			{#if item.id === value}{@render children(item.id)}{/if}
-		</TabsPrimitive.Content>
+		</Tabs.Content>
 	{/each}
-</TabsPrimitive.Root>
+</Tabs.Root>

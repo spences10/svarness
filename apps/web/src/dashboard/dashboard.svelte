@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/badge/badge.svelte';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import Kbd from '#lib/components/ui/kbd/kbd.svelte';
 	import {
 		parse_trace_route,
 		pause_text,
@@ -67,33 +70,37 @@
 <div class="dashboard">
 	<header class="status">
 		<strong class="brand">svarness</strong>
-		<a
+		<Button
+			variant="ghost"
 			href="#/observability"
 			aria-current={!route ? 'page' : undefined}
 		>
 			Observability
-		</a>
-		<a
+		</Button>
+		<Button
+			variant="ghost"
 			href={trace_hash({})}
 			aria-current={route && !route.session ? 'page' : undefined}
 		>
 			Current session
-		</a>
+		</Button>
 		<span class="spacer"></span>
-		{#if !connected}<span class="warning" role="status">
-				Reconnecting…
-			</span>
-		{:else}<span class={paused ? 'warning' : 'success'} role="status">
-				● {paused ? trace_paused_text : trace_live_text}
-			</span>{/if}
-		<button
-			type="button"
+		<Badge
+			role="status"
+			variant={connected && !paused ? 'success' : 'warning'}
+		>
+			{#if !connected}Reconnecting…{:else}{paused
+					? trace_paused_text
+					: trace_live_text}{/if}
+		</Badge>
+		<Button
 			onclick={toggle}
 			aria-keyshortcuts="p"
 			aria-pressed={paused}
 		>
-			{paused ? resume_text : pause_text} <kbd>p</kbd>
-		</button>
+			{paused ? resume_text : pause_text}
+			<Kbd>p</Kbd>
+		</Button>
 	</header>
 	{#if route}
 		{#key route.session}<TracePage

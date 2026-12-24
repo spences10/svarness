@@ -1,10 +1,5 @@
 import type { SessionTrace, TraceRun } from '@svarness/domain';
-import {
-	compact,
-	duration_text,
-	money,
-	tokens_text,
-} from '../format.ts';
+import { compact, duration_text, money } from '../format.ts';
 
 export function trace_ticks(ms: number) {
 	if (ms <= 0) return [{ percent: 0, label: duration_text(0) }];
@@ -178,7 +173,7 @@ export function trace_activity(trace: SessionTrace) {
 		{
 			label: 'Tokens',
 			value: compact(input + output),
-			detail: tokens_text(input, output),
+			detail: { input, output },
 		},
 		{
 			label: 'Turns',

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import Input from '#lib/components/ui/input/input.svelte';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import type { ObservabilitySessions } from '@svarness/domain';
 	import type { ObservabilityLocation } from '@svarness/presentation';
 	import { project_label } from './report.ts';
@@ -32,23 +35,25 @@
 		filter(where.workspace);
 	}}
 >
-	<input
+	<Input
 		type="search"
 		placeholder="Search name, ID, path or model (Enter)"
 		aria-label="Search sessions"
 		bind:value={typed}
 	/>
-	<select
+	<NativeSelect.Root
 		aria-label="Project"
 		value={where.workspace}
 		onchange={(event) => filter(event.currentTarget.value)}
 	>
-		<option value="">All projects</option>
+		<NativeSelect.Option value="">All projects</NativeSelect.Option>
 		{#each projects as path (path)}
-			<option value={path}>{project_label(path)}: {path}</option>
+			<NativeSelect.Option value={path}>
+				{project_label(path)}: {path}
+			</NativeSelect.Option>
 		{/each}
-	</select>
+	</NativeSelect.Root>
 </form>
-<section class="card">
+<Card.Root>
 	<SessionTable sessions={data.sessions} range={where.range} />
-</section>
+</Card.Root>
