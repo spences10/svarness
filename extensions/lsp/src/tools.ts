@@ -15,6 +15,10 @@ import {
 	format_symbols,
 } from './format.ts';
 import type { LspSession } from './session.ts';
+import {
+	diagnostics_data,
+	diagnostics_output_schema,
+} from './structured.ts';
 
 const max_files = 50;
 const max_wait_ms = 30_000;
@@ -94,9 +98,11 @@ const diagnostics_tool = (
 	session: LspSession,
 ): ExtensionCheckedTool<typeof diagnostics_parameters> => ({
 	name: 'lsp_diagnostics',
+	codemode: 'also',
 	description:
 		'Language server diagnostics (errors, warnings) for one or more files. "no diagnostics" means the server sent an empty list for the current text. "validation incomplete" means nothing arrived in time and is not a pass.',
 	parameters: diagnostics_parameters,
+	outputSchema: diagnostics_output_schema,
 	checked: true,
 	async run({ files, wait_ms }, signal) {
 		const checks = await check_files(
@@ -109,6 +115,7 @@ const diagnostics_tool = (
 		return {
 			text: summarize(checks),
 			is_error: checks.every((c) => c.status === 'failed'),
+			data: diagnostics_data(checks),
 		};
 	},
 });

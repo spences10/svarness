@@ -1,16 +1,34 @@
 import { format_diagnostics, format_incomplete } from './format.ts';
+import type { Diagnostic } from './protocol.ts';
+import { language_of } from './servers.ts';
 import type { LspSession } from './session.ts';
 
 export const default_wait_ms = 1500;
 
 const concurrency = 4;
 
-type FileCheck = {
+/** How a file's check ended, as both the text and the data name it. */
+export const check_statuses = [
+	'clean',
+	'found',
+	'incomplete',
+	'failed',
+] as const;
+
+export type CheckStatus = (typeof check_statuses)[number];
+
+export type FileCheck = {
 	file: string;
-	status: 'clean' | 'found' | 'incomplete' | 'failed';
+	status: CheckStatus;
 	text: string;
 	quiet?: boolean;
 	unavailable?: string;
+	/** The server's own list, as received. Absent when it sent nothing in time. */
+	diagnostics?: readonly Diagnostic[];
+	/** The language server that answered, or would have answered. */
+	server?: string;
+	/** The wait this file used, so a caller can tell how hard it tried. */
+	wait_ms: number;
 };
 
 async function check_file(
@@ -18,6 +36,8 @@ async function check_file(
 	file: string,
 	wait_ms: number,
 ): Promise<FileCheck> {
+	const server = language_of(session.resolve(file));
+
 	const used = await session.use(file, async (client, uri, path) => {
 		const found = await client.diagnostics(uri, wait_ms);
 
@@ -26,12 +46,17 @@ async function check_file(
 				file: path,
 				status: 'incomplete' as const,
 				text: format_incomplete(path, wait_ms),
+				server,
+				wait_ms,
 			};
 
 		return {
 			file: path,
 			status: found.length ? ('found' as const) : ('clean' as const),
 			text: format_diagnostics(path, found),
+			diagnostics: found,
+			server,
+			wait_ms,
 		};
 	});
 
@@ -43,6 +68,8 @@ async function check_file(
 				text: used.message,
 				quiet: used.quiet,
 				unavailable: used.unavailable,
+				server,
+				wait_ms,
 			};
 }
 

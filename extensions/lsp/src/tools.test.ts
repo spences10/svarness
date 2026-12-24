@@ -7,7 +7,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { ExtensionJsonObject } from 'svarness';
+import type { ExtensionJsonObject, ExtensionToolResult } from 'svarness';
 import { expect, test } from 'vite-plus/test';
 import {
 	LspClient,
@@ -19,6 +19,9 @@ import type { Diagnostic } from './protocol.ts';
 import { report_changes } from './report.ts';
 import { server_for } from './servers.ts';
 import { LspSession } from './session.ts';
+import {
+	diagnostics_output_schema,
+} from './structured.ts';
 import { lsp_tools } from './tools.ts';
 
 const signal = new AbortController().signal;
@@ -111,6 +114,15 @@ const run = (
 		.find((t) => t.name === name)!
 		.run(args, new AbortController().signal);
 
+/** The JSON a script receives instead of the text, after a round trip. */
+const data_of = (result: ExtensionToolResult) => {
+	const { data } = result;
+
+	expect(data).toBeDefined();
+
+	return JSON.parse(JSON.stringify(data)) as Record<string, any>;
+};
+
 test('a file with an empty list is clean, with an error is reported', async () => {
 	const { s } = session({ '/w/a.ts': 'ok', '/w/b.ts': 'ERROR' });
 
@@ -134,6 +146,162 @@ test('nothing in time is incomplete and never a pass', async () => {
 	expect(text).toContain('This is not a clean result');
 	expect(text).not.toContain(': no diagnostics');
 	expect(text).not.toContain('0 with diagnostics, 1 clean');
+});
+
+test('diagnostics offer the server results as data beside the text', async () => {
+	const { s } = session({ '/w/a.ts': 'ERROR', '/w/b.ts': 'ok' });
+
+	const result = await run(s, 'lsp_diagnostics', {
+		files: ['a.ts', 'b.ts'],
+	});
+
+	expect(result.text).toContain('3:5 error [ts]: bad');
+	expect(data_of(result)).toEqual({
+		files: [
+			{
+				file: '/w/a.ts',
+				status: 'found',
+				server: 'typescript',
+				wait_ms: 1500,
+				diagnostics: [
+					{
+						severity: 'error',
+						message: 'bad',
+						source: 'ts',
+						line: 3,
+						character: 5,
+						end_line: 3,
+						end_character: 7,
+					},
+				],
+			},
+			{
+				file: '/w/b.ts',
+				status: 'clean',
+				server: 'typescript',
+				wait_ms: 1500,
+				diagnostics: [],
+			},
+		],
+		counts: {
+			files: 2,
+			found: 1,
+			clean: 1,
+			failed: 0,
+			incomplete: 0,
+		},
+		complete: true,
+	});
+});
+
+test('incomplete and unavailable files say so in the data, with the wait and the server', async () => {
+	const { s } = session({ '/w/a.ts': 'SILENT' });
+
+	const silent = data_of(
+		await run(s, 'lsp_diagnostics', { files: ['a.ts'], wait_ms: 20 }),
+	);
+
+	expect(silent.files[0]).toEqual({
+		file: '/w/a.ts',
+		status: 'incomplete',
+		server: 'typescript',
+		wait_ms: 20,
+		diagnostics: [],
+	});
+	expect(silent.complete).toBe(false);
+	expect(silent.counts.incomplete).toBe(1);
+
+	const { s: missing } = missing_server();
+	const failed = data_of(
+		await run(missing, 'lsp_diagnostics', { files: ['a.ts'] }),
+	);
+
+	expect(failed.files[0]).toMatchObject({
+		file: '/w/a.ts',
+		status: 'failed',
+		server: 'typescript',
+		diagnostics: [],
+	});
+	expect(failed.files[0].unavailable).toContain('was not found on PATH');
+	expect(failed.complete).toBe(false);
+});
+
+/**
+ * Every problem a value has against the part of JSON Schema this tool uses.
+ * The host has the real validator and drops data its schema rejects, so the
+ * declared schema and the data have to keep matching.
+ */
+function problems(
+	value: unknown,
+	schema: Record<string, any>,
+	at = 'data',
+): string[] {
+	const types: string[] = Array.isArray(schema.type)
+		? schema.type
+		: schema.type
+			? [schema.type]
+			: [];
+	const kind =
+		value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+	const found: string[] = [];
+
+	if (types.length && !types.includes(kind))
+		found.push(`${at}: ${kind} is not ${types.join(' | ')}`);
+
+	if (Array.isArray(schema.enum) && !schema.enum.includes(value))
+		found.push(`${at}: ${JSON.stringify(value)} is not listed`);
+
+	if (kind === 'array')
+		for (const [i, item] of (value as unknown[]).entries())
+			found.push(...problems(item, schema.items ?? {}, `${at}[${i}]`));
+
+	if (kind === 'object') {
+		const object = value as Record<string, unknown>;
+		const properties = schema.properties ?? {};
+
+		for (const key of schema.required ?? [])
+			if (!(key in object)) found.push(`${at}: missing ${key}`);
+
+		for (const [key, item] of Object.entries(object)) {
+			const described = properties[key];
+
+			found.push(
+				...(described
+					? problems(item, described, `${at}.${key}`)
+					: [`${at}.${key} is not described`]),
+			);
+		}
+	}
+
+	return found;
+}
+
+test('the declared output schema describes everything the data holds', async () => {
+	const cases = [
+		session({ '/w/a.ts': 'ERROR', '/w/b.ts': 'ok' }),
+		session({ '/w/a.ts': 'SILENT' }),
+		missing_server(),
+	];
+
+	for (const { s } of cases) {
+		const data = data_of(
+			await run(s, 'lsp_diagnostics', { files: ['a.ts', 'b.ts'] }),
+		);
+
+		expect(
+			problems(data, diagnostics_output_schema as Record<string, any>),
+		).toEqual([]);
+	}
+});
+
+test('diagnostics are available directly and as structured script results', () => {
+	const { s } = session({});
+	const tool = lsp_tools(s).find(
+		(t) => t.name === 'lsp_diagnostics',
+	);
+
+	expect(tool?.codemode).toBe('also');
+	expect(tool?.outputSchema).toBe(diagnostics_output_schema);
 });
 
 test('navigation tools answer with positions and names', async () => {
