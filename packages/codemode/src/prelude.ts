@@ -20,7 +20,7 @@ type Pending = {
 };
 
 /**
- * Evaluated as `(bridge, toolsJson, storeJson) => { settle, run, stalled }`.
+ * Evaluated as `(bridge, tools_json, store_json) => { settle, run, stalled }`.
  *
  * The bridge stays in a closure and the script only ever sees the globals built
  * on top of it, so it cannot call, replace or inspect the host boundary. Values
@@ -34,8 +34,8 @@ type Pending = {
  */
 function prelude(
 	bridge: Bridge,
-	toolsJson: string,
-	storeJson: string,
+	tools_json: string,
+	store_json: string,
 ) {
 	'use strict';
 
@@ -400,7 +400,7 @@ function prelude(
 	};
 
 	const catalog: { name: string; description?: string }[] =
-		parse(toolsJson);
+		parse(tools_json);
 
 	const identifiers = new Map<string, string>();
 	const raw = new Set(catalog.map((tool) => tool.name));
@@ -688,7 +688,7 @@ function prelude(
 
 	// key -> JSON text. Sizes count key and JSON characters.
 	const stored = new Map<string, string>(
-		Object.entries(parse(storeJson)),
+		Object.entries(parse(store_json)),
 	);
 
 	const writes = new Map<string, string | undefined>();

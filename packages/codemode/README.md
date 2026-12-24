@@ -48,7 +48,7 @@ try {
   `result.storeWrites.set` and `result.storeWrites.delete` to your own
   session store. `store(key, undefined)` deletes a key. No writes
   commit automatically. Host tool side effects are not rolled back.
-- For a failed execution, use `formatError(result.error, code)` to
+- For a failed execution, use `format_error(result.error, code)` to
   print the script line and column when present. Host callbacks
   receive an abort signal as their second argument's `signal` field.
   Honour it before side effects; cancellation cannot undo a completed

@@ -1,5 +1,9 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { api, renderToolSample, search_tools } from './discovery.ts';
+import {
+	api,
+	render_tool_sample,
+	search_tools,
+} from './discovery.ts';
 import type {
 	FromHost,
 	FromWorker,
@@ -8,7 +12,7 @@ import type {
 	ToolInfo,
 } from './types.ts';
 import {
-	startVm,
+	start_vm,
 	type VmResult,
 	type VmSession,
 	type VmStart,
@@ -73,7 +77,7 @@ function respond(
 
 		return tool === undefined
 			? undefined
-			: JSON.stringify(renderToolSample(tool));
+			: JSON.stringify(render_tool_sample(tool));
 	}
 
 	if (name === 'search_tools') {
@@ -170,7 +174,7 @@ async function begin(start: Start): Promise<void> {
 		if (start.memoryLimitBytes !== undefined)
 			options.memoryLimitBytes = start.memoryLimitBytes;
 
-		const started = await startVm(options, {
+		const started = await start_vm(options, {
 			post,
 			respond: (name, json) => respond(tools, name, json),
 		});

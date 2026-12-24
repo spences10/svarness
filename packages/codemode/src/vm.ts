@@ -191,7 +191,7 @@ function optional(
  * message: `post` is only ever called from inside a VM callback, and the host
  * answers from its own event loop.
  */
-export async function startVm(
+export async function start_vm(
 	start: VmStart,
 	transport: VmTransport,
 ): Promise<VmSession> {
