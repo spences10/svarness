@@ -12,7 +12,7 @@ import type {
 	Start,
 	Store,
 	ToolInfo,
-} from '../src/types.ts';
+} from './types.ts';
 
 // The worker and the prelude are what these tests exercise, so the host
 // protocol is driven directly rather than through the pool.
@@ -22,7 +22,7 @@ const wasm = new WebAssembly.Module(
 	readFileSync(require.resolve('quickjs-wasi/quickjs.wasm')),
 );
 
-const worker_url = new URL('../src/worker.ts', import.meta.url);
+const worker_url = new URL('./worker.ts', import.meta.url);
 
 function tool(name: string, description = `${name} tool.`): ToolInfo {
 	return { name, description };

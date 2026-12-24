@@ -4,8 +4,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { Sandbox } from '../src/index.ts';
-import type { Result, Tool } from '../src/index.ts';
+import { Sandbox } from './index.ts';
+import type { Result, Tool } from './index.ts';
 
 type Passed = Extract<Result, { ok: true }>;
 
@@ -626,7 +626,7 @@ void test('closing while a worker starts fails the run instead of hanging', asyn
 });
 
 void test('an idle sandbox does not keep Node alive', async () => {
-	const entry = new URL('../src/index.ts', import.meta.url).href;
+	const entry = new URL('./index.ts', import.meta.url).href;
 	const dir = await mkdtemp(join(tmpdir(), 'codemode-idle-'));
 	const script = join(dir, 'idle.mjs');
 
