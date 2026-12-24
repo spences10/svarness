@@ -251,6 +251,8 @@ export type ReplyInput = {
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
 	on_round?: (round: readonly unknown[]) => void;
+	/** Save the start of a streamed request. Call the returned function to discard its output before retrying. */
+	checkpoint?: () => () => void;
 	on_change?: (
 		request: ChangeRequest,
 		signal?: AbortSignal,

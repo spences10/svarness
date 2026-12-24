@@ -63,7 +63,14 @@ export function compaction_plan({
 
 			if (part.role === 'user') request = total - start;
 
-			if (part.role === 'toolResult') continue;
+			// Replay can append plain text (including widget notes) after
+			// the results. Count it, but never split off the last round.
+			if (
+				part.role === 'toolResult' ||
+				(index &&
+					index === messages[at].tool_context?.messages.length)
+			)
+				continue;
 
 			// As in Pi, a long turn is cut before one of its tool rounds. Its
 			// request stays.

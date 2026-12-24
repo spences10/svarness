@@ -5,7 +5,7 @@ import type {
 	SummarizeInput,
 	WorkspaceTools,
 } from '@svarness/domain';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { compaction_plan } from './compaction.ts';
 import {
 	bind_model,
@@ -24,6 +24,7 @@ function long_turn(
 		usage = () => 0,
 		fail,
 		short,
+		keep = 1500,
 		summarize = async () => ({
 			summary: 'Read the files.',
 			tokens: 5,
@@ -33,6 +34,7 @@ function long_turn(
 		usage?: (request: number) => number;
 		fail?: (request: number) => boolean;
 		short?: (request: number) => boolean;
+		keep?: number;
 		summarize?: NonNullable<ChatModel['summarize']>;
 		enabled?: boolean;
 	},
@@ -47,12 +49,13 @@ function long_turn(
 		codemode: async () => '',
 	};
 
-	const model = bind_model(async (build, _signal, stream) => {
+	const model = bind_model(async (build, _signal, stream, think) => {
 		requests.push(build(model_info));
 
 		if (fail?.(requests.length)) throw new ContextOverflowError();
 
 		if (short?.(requests.length)) {
+			think?.('Discarded reasoning');
 			stream?.('Cut o');
 
 			return {
@@ -88,10 +91,18 @@ function long_turn(
 				return summarize(input);
 			},
 		},
+		sources: [
+			{
+				name: 'counter',
+				description: 'Test counter',
+				args: {},
+				start: (_, emit) => emit({ text: 'one', status: 'ok' }),
+			},
+		],
 		compaction: () => ({
 			enabled,
 			reserve_tokens: 1000,
-			keep_recent_tokens: 1500,
+			keep_recent_tokens: keep,
 		}),
 	});
 
@@ -147,6 +158,23 @@ test('a turn that fills the window is compacted before its next request, and kee
 		request.content,
 	]);
 	expect(sent.at(-1)?.content).toBe('next');
+	chat.dispose();
+});
+
+test('a widget note is not a cut after the latest unread tool result', async () => {
+	const { chat, requests } = long_turn(2, {
+		keep: 500,
+		usage(n) {
+			if (n === 1) chat.watch('counter', {});
+
+			return n === 2 ? 8500 : 100;
+		},
+	});
+
+	await chat.send('go');
+	expect(chat.error).toBeUndefined();
+	expect(result_ids(requests[2])).toEqual(['r2']);
+	expect(requests[2].messages.at(-1)?.role).toBe('toolResult');
 	chat.dispose();
 });
 
@@ -244,7 +272,26 @@ test('a reply cut short by a nearly full window is asked for again after compact
 	expect(chat.error).toBeUndefined();
 	expect(summaries).toHaveLength(1);
 	expect(requests[4].messages.at(-1)?.role).toBe('toolResult');
-	expect(chat.messages[1].text).toContain('Cut o\n\nDone.');
+	expect(chat.messages[1].text).toBe('Done.');
+	expect(chat.messages[1].thinking?.text).toBe('');
+	await chat.send('next');
+	expect(JSON.stringify(requests.at(-1)?.messages)).not.toContain(
+		'Cut o',
+	);
+	chat.dispose();
+});
+
+test('a normal stop over the context window is retried only once', async () => {
+	const { chat, requests, summaries } = long_turn(3, {
+		usage: (n) => (n >= 4 ? 10_001 : 100),
+	});
+
+	await chat.send('go');
+	expect(requests).toHaveLength(5);
+	expect(summaries).toHaveLength(1);
+	expect(result_ids(requests[4])).toEqual(['r3']);
+	expect(chat.error).toContain('no longer fits');
+	expect(chat.messages[1].text).not.toContain('Done.');
 	chat.dispose();
 });
 
@@ -283,6 +330,11 @@ test('steering does not let a summary replace results the model has not read', a
 });
 
 test('a long turn compacts again once it has been back under the threshold', async () => {
+	// The next request must be newer than the compaction estimate.
+	let now = Date.now();
+	using clock = vi.spyOn(Date, 'now');
+	clock.mockImplementation(() => ++now);
+
 	const { chat, requests, summaries } = long_turn(8, {
 		usage: (n) => (n === 3 || n === 7 ? 9500 : 100),
 	});

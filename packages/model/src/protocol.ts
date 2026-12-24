@@ -177,20 +177,23 @@ export const replay = (
 ) => messages.flatMap((message) => replay_message(message, model));
 
 function paragraphs(write: (delta: string) => void) {
-	let wrote = false,
-		gap = false;
+	let previous = false,
+		wrote = false;
 
 	return {
 		write: (delta: string) => {
 			if (!delta) return;
 
-			if (gap) write('\n\n');
-			gap = false;
+			if (previous && !wrote) write('\n\n');
 			wrote = true;
 			write(delta);
 		},
 		next: () => {
-			gap = wrote;
+			previous ||= wrote;
+			wrote = false;
+		},
+		retry() {
+			wrote = false;
 		},
 	};
 }
@@ -328,15 +331,19 @@ export function bind_model(
 			}
 
 			// One summary per request that does not fit, then send it again.
-			async function recovered() {
-				if (recovering) return false;
+			async function recovered(discard?: () => void) {
+				if (recovering || !(await compact())) return false;
 				recovering = true;
+				discard?.();
+				text.retry();
+				thinking.retry();
 
-				return compact();
+				return true;
 			}
 
 			for (;;) {
 				const started_at = Date.now();
+				const discard = input.checkpoint?.();
 				let reply: ModelReply;
 
 				try {
@@ -360,24 +367,35 @@ export function bind_model(
 
 					if (
 						error instanceof ContextOverflowError &&
-						(await recovered())
+						(await recovered(discard))
 					)
 						continue;
 					throw error;
 				}
 
-				on_event(finished_request(reply, started_at));
+				// Some providers report a normal stop even when input overflowed.
+				const overflow = isContextOverflow(
+					reply,
+					reply.context_window,
+				)
+					? new ContextOverflowError()
+					: undefined;
 
-				// A nearly full window also leaves too little room for the reply.
-				if (isRecoverableLength(reply, reply.max_output ?? 0)) {
-					if (await recovered()) {
-						text.next();
-						thinking.next();
-						continue;
+				const record = finished_request(reply, started_at);
+
+				if (overflow) record.error = overflow.message;
+				on_event(record);
+
+				if (
+					overflow ||
+					isRecoverableLength(reply, reply.max_output ?? 0)
+				) {
+					if (await recovered(discard)) continue;
+
+					if (overflow) {
+						discard?.();
+						throw overflow;
 					}
-
-					if (isContextOverflow(reply, reply.context_window))
-						throw new ContextOverflowError();
 				}
 
 				recovering = false;
