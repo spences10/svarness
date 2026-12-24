@@ -50,7 +50,7 @@ Handler: `onKeyPress` in
 | Ctrl+X                       | Unpin the trace if pinned, otherwise the newest pinned widget                                |
 | F2                           | Settings; PgUp / PgDn jump between sections, Enter folds one                                 |
 | F6                           | Theme selector: ↓/↑ or j/k preview one row, Shift+↓/↑ jumps five                             |
-| PgUp / PgDn                  | Scroll                                                                                       |
+| PgUp / PgDn                  | Glide one screen at a time through the transcript                                            |
 | Alt+↑ / Alt+↓ in Navigator   | Jump to the previous or next prompt                                                          |
 | Alt+J in Navigator           | Return to where you were before the first jump                                               |
 | Ctrl+End                     | Jump to the end of the log and follow new output                                             |

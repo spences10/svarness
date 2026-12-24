@@ -160,6 +160,34 @@ export function tab_key(
 	return true;
 }
 
+export function jump_hint(
+	width: number,
+	status: string,
+	name: string,
+) {
+	const full = ' ↓ Jump to bottom  Ctrl+End ';
+
+	const side = (text: string) =>
+		Math.floor((width - string_width(text)) / 2);
+
+	// Leave a border cell between the centred hint and each padded label.
+	const label = Math.max(
+		status === ready_text ? 0 : string_width(status),
+		string_width(name),
+	);
+
+	const text = side(full) >= label + 5 ? full : ' ↓ Ctrl+End ';
+	const room = side(text) - 5;
+
+	if (room < 0) return;
+
+	return {
+		text: text.replaceAll(' ', '\u00a0'),
+		left: side(text) - 1,
+		room,
+	};
+}
+
 export function name_label(
 	name: string,
 	title: string,

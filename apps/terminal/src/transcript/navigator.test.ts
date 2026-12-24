@@ -66,8 +66,7 @@ test.each([48, 120])(
 		ui.mockInput.pressKey('j', { meta: true });
 		await ui.waitForFrame(
 			(s) =>
-				s.includes('Answer 4 line 23') &&
-				!s.includes('Jump to bottom'),
+				s.includes('Answer 4 line 23') && !s.includes('Ctrl+End'),
 		);
 	},
 );
@@ -132,12 +131,11 @@ test('long transcripts let the wheel pick a prompt inside a marker', async () =>
 });
 
 test('reading a previous answer while output streams marks new output without following it', async () => {
-	const { ui, chat, x } = await mount(54);
+	const { ui, chat, x, settings } = await mount(54);
+	settings.set('reduce_motion', 'on');
 	ui.mockInput.pressKey('\x1b[5~');
 
-	const up = await ui.waitForFrame((s) =>
-		s.includes('Jump to bottom'),
-	);
+	const up = await ui.waitForFrame((s) => s.includes('Ctrl+End'));
 
 	const spot = up.match(/Answer \d line \d+/)![0];
 	ui.mockInput.pressKey('\x1b[1;3A');

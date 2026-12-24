@@ -2083,56 +2083,111 @@ test.each([48, 120])(
 	},
 );
 
-test('a pill offers a jump to the bottom when scrolled up; Ctrl+End and Ctrl+Home move the log', async () => {
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event }) {
-				on_event({
-					type: 'text',
-					delta:
-						Array.from({ length: 60 }, (_, i) => `- Row ${i}`).join(
-							'\n',
-						) + '\n\nEnd marker.\n',
-				});
-			},
-		},
+test.each([
+	[52, 24],
+	[120, 22],
+])(
+	'paging with reduced motion shows every row at %i by %i',
+	async (width, height) => {
+		const settings = new Settings();
+		settings.set('reduce_motion', 'on');
+		const prefix = 'x'.repeat(width / 2 - 10);
+		const rows = Array.from({ length: 100 }, (_, i) => i);
+
+		const welcome = rows
+			.map((i) => `- ${prefix} Row ${i}`)
+			.join('\n');
+
+		const ui = await mount(new Conversation({ model: answer }), {
+			width,
+			height,
+			welcome,
+			settings,
+		});
+
+		await frame_with(ui, 'Row 99');
+
+		async function page(key: string, end: number) {
+			const seen = new Set<number>();
+
+			for (let i = 0; i < rows.length; i++) {
+				const frame = ui.captureCharFrame();
+
+				for (const match of frame.matchAll(/Row (\d+)/g))
+					seen.add(Number(match[1]));
+
+				if (seen.has(end)) break;
+				ui.mockInput.pressKey(key);
+				await ui.renderOnce();
+			}
+
+			expect(rows.filter((n) => !seen.has(n))).toEqual([]);
+		}
+
+		await page('\x1b[5~', 0);
+		await page('\x1b[6~', 99);
+	},
+);
+
+test('pages glide a full screen per key and the composer hint is not a button', async () => {
+	const welcome = Array.from(
+		{ length: 100 },
+		(_, i) => `- Row ${i}`,
+	).join('\n');
+
+	const ui = await mount(new Conversation({ model: answer }), {
+		welcome,
+		services: services({ session_name: () => 'Review' }),
 	});
 
-	const ui = await mount(chat);
-	const keys = ui.mockInput;
+	const press = (key: string) => ui.mockInput.pressKey(key);
 
-	await keys.typeText('go');
-	keys.pressEnter();
+	const first = (frame: string) =>
+		Number(/Row (\d+)/.exec(frame)?.[1]);
 
-	const end = await ui.waitForFrame((s) => s.includes('End marker.'));
+	const end = await frame_with(ui, 'Row 99');
+	const page = end.match(/Row \d+/g)!.length;
+	const hint = '↓ Jump to bottom  Ctrl+End';
+	expect(end).not.toContain('Ctrl+End');
 
-	expect(end).not.toContain('Jump to bottom');
+	async function move(key: string, target: number) {
+		const seen = new Set<number>();
+		press(key);
 
-	keys.pressKey('\x1b[5~');
+		const frame = await ui.waitForFrame((s) => {
+			seen.add(first(s));
 
-	const up = await frame_with(ui, 'Jump to bottom   Ctrl+End');
+			return first(s) === target;
+		});
 
-	const at_end = (s: string) =>
-		s.includes('End marker.') && !s.includes('Jump to bottom');
+		expect(seen.size).toBeGreaterThan(2);
 
-	expect(up).toMatch(/Row \d+ +│ ↓ Jump to bottom {3}Ctrl\+End │/);
-	expect(up).not.toContain('End marker.');
-	keys.pressKey('\x1b[1;5F');
-	await ui.waitForFrame(at_end);
+		return frame;
+	}
 
-	keys.pressKey('\x1b[5~');
-	await click_on(
-		ui,
-		await frame_with(ui, 'Jump to bottom'),
-		'Jump to bottom',
+	press('\x1b[5~');
+	const up = await move('\x1b[5~', first(end) - 2 * page);
+
+	const border = up
+		.replaceAll('\u00a0', ' ')
+		.split('\n')
+		.find((line) => line.includes(hint))!;
+
+	expect(border).toMatch(/╭─+.*Ctrl\+End.*Review.*╮/);
+	expect(border.indexOf(hint) + hint.length / 2).toBe(
+		border.length / 2,
 	);
-	await ui.waitForFrame(at_end);
-	await keys.typeText('still typing');
-	await frame_with(ui, 'still typing');
-
-	keys.pressKey('\x1b[1;5H');
+	await click_on(ui, up, 'Ctrl+End');
+	await ui.renderOnce();
+	expect(first(ui.captureCharFrame())).toBe(first(up));
+	await move('\x1b[6~', first(end) - page);
+	ui.resize(44, 24);
+	await ui.waitForFrame((s) =>
+		/╭─+\s↓\sCtrl\+End\s─+\sReview\s─╮/.test(s),
+	);
+	press('\x1b[1;5F');
 	await ui.waitForFrame(
-		(s) => s.includes('Row 0') && s.includes('Jump to bottom'),
+		(s) => s.includes('Row 99') && !s.includes('Ctrl+End'),
 	);
 });
 

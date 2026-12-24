@@ -4,12 +4,17 @@
 		git_border,
 	} from '@svarness/app/composer/git';
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
-	import { name_label } from '@svarness/app/status';
+	import {
+		border_label,
+		name_label,
+		type jump_hint,
+	} from '@svarness/app/status';
 	import { use_dimensions } from '../dimensions.ts';
 	import BorderLabel from '../primitives/border-label.svelte';
 
 	let {
 		name,
+		jump,
 		tinted,
 		title,
 		workspace,
@@ -17,6 +22,7 @@
 		settings,
 	}: {
 		name: string;
+		jump: ReturnType<typeof jump_hint>;
 		tinted: boolean;
 		title: string;
 		workspace?: string;
@@ -42,13 +48,22 @@
 	);
 </script>
 
+{#if jump}
+	<BorderLabel
+		position={{ left: jump.left }}
+		content={jump.text}
+		fg={theme.muted}
+	/>
+{/if}
 <BorderLabel
-	corner="top-right"
-	content={name_label(name, title, dimensions.width)}
+	position="top-right"
+	content={jump
+		? border_label(name, jump.room)
+		: name_label(name, title, dimensions.width)}
 	fg={tinted ? theme.background : theme.muted}
 	bg={tinted ? theme.accent : undefined}
 />
 <BorderLabel
-	corner="bottom-left"
+	position="bottom-left"
 	content={parts.map(({ text, tone }) => ({ text, fg: theme[tone] }))}
 />

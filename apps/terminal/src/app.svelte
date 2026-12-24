@@ -60,7 +60,6 @@
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import { review_action } from './transcript/diff-review.ts';
-	import JumpPill from './transcript/jump-pill.svelte';
 	import { use_links } from './transcript/links.ts';
 	import { PromptNavigator } from './transcript/navigator.svelte.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
@@ -479,7 +478,6 @@
 						error={shown.error}
 					/>
 				</scrollbox>
-				<JumpPill {theme} {scroll} />
 				{#if navigator}
 					<Navigator {navigator} {theme} />
 				{/if}
@@ -539,8 +537,10 @@
 				text={composer.expanded_body}
 				images={composer.chips.length}
 			>
-				{#snippet children(tall)}
+				{#snippet children(tall, width)}
 					<ComposerBox
+						{width}
+						behind={scroll.behind}
 						expanded={tall}
 						{services}
 						{settings}

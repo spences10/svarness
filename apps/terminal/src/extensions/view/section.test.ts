@@ -87,6 +87,28 @@ async function sections(width: number, initial = false) {
 	};
 }
 
+test.each([38, 108])(
+	'clicking section text keeps the focused button visible at %i columns',
+	async (width) => {
+		const { ui, frame, keys, done, toggle, pick, context, settings } =
+			await sections(width, true);
+
+		settings.set('reduce_motion', 'on');
+		const rows = (await frame('Last line')).split('\n');
+		const y = rows.findIndex((row) => row.includes('Last line'));
+		await ui.mockMouse.click(rows[y].indexOf('Last line'), y);
+		keys.pressTab();
+		await ui.renderOnce();
+		expect(toggle).not.toHaveBeenCalled();
+		expect(context.focused).toBe('read');
+		expect(ui.captureCharFrame()).toContain('› Read');
+		keys.pressEnter();
+		expect(pick).toHaveBeenCalledOnce();
+		keys.pressEscape();
+		await done;
+	},
+);
+
 test('double-clicking a section heading toggles it without selecting its text', async () => {
 	const { ui, frame, keys, done, toggle } = await sections(52);
 	const rows = (await frame('› Files')).split('\n');

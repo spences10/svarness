@@ -5,6 +5,7 @@
 	} from '@svarness/app/composer';
 	import type { AppServices } from '@svarness/app/services';
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
+	import { clip_label, jump_hint } from '@svarness/app/status';
 	import type { ConversationView } from '@svarness/domain/harness-api';
 	import type {
 		PasteEvent,
@@ -20,6 +21,8 @@
 		settings,
 		status,
 		mention_title,
+		width,
+		behind,
 		focused,
 		expanded,
 		active,
@@ -41,6 +44,8 @@
 		>;
 		status: string;
 		mention_title?: string;
+		width: number;
+		behind: boolean;
 		focused: boolean;
 		expanded?: boolean;
 		active: boolean;
@@ -59,6 +64,14 @@
 	);
 
 	const dimensions = use_dimensions();
+
+	const name = $derived(
+		child_name ?? services?.session_name?.() ?? '',
+	);
+
+	const jump = $derived(
+		behind ? jump_hint(width, status, name) : undefined,
+	);
 </script>
 
 <ComposerField
@@ -73,18 +86,21 @@
 	{onsubmit}
 	{onpaste}
 	tint={shell && theme[shell.tone]}
-	label={(hidden) =>
-		composer_title(
+	label={(hidden) => {
+		const title = composer_title(
 			status,
 			hidden,
 			dimensions.width,
 			shell,
 			mention_title,
-		)}
+		);
+		return jump ? clip_label(title, jump.room) : title;
+	}}
 >
 	{#snippet children(title)}
 		<ComposerBorder
-			name={child_name ?? services?.session_name?.() ?? ''}
+			{name}
+			{jump}
 			tinted={!!child_name}
 			workspace={services?.workspace}
 			view_branch={view?.branch}
