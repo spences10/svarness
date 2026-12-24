@@ -302,6 +302,39 @@ test('read_image sniffs bytes without consuming the image header', async () => {
 	).toBeUndefined();
 });
 
+test('listing returns the same page as entries and text, with its truncation', async () => {
+	await writeFile(join(root, 'line\nbreak'), '');
+	const page = await tools.listing('.', signal);
+
+	expect(page.text).toBe(await tools.list('.', signal));
+	expect(page.truncated).toBe(false);
+	expect(page.entries).toContainEqual({
+		name: 'line\nbreak',
+		directory: false,
+	});
+	expect(page.entries).toContainEqual({
+		name: 'src',
+		directory: true,
+	});
+	expect(page.entries.at(-1)).toEqual({
+		name: 'src',
+		directory: true,
+	});
+
+	const one = await tools.listing('.', signal, { limit: 1 });
+	expect(one.entries).toHaveLength(1);
+	expect(one.truncated).toBe(true);
+	expect(one.text).toContain('Entry limit 1 reached');
+
+	const last = await tools.listing('.', signal, { limit: 501 });
+	expect(last.truncated).toBe(false);
+	expect(last.entries.at(-1)).toEqual({
+		name: 'src',
+		directory: true,
+	});
+	await rejects(tools.listing('.', AbortSignal.abort()));
+});
+
 test('list sorts before the default or requested entry limit and honors cancellation', async () => {
 	await Promise.all(
 		Array.from({ length: 500 }, (_, i) =>
@@ -317,6 +350,11 @@ test('list sorts before the default or requested entry limit and honors cancella
 	expect(await tools.list('.', signal, { limit: 501 })).toMatch(
 		/entry99\nsrc\/$/,
 	);
+	expect(
+		(await tools.listing('.', signal, { limit: 501 })).truncated,
+	).toBe(false);
+	expect((await tools.listing('.', signal)).entries.length).toBe(500);
+	expect((await tools.listing('.', signal)).truncated).toBe(true);
 	await rejects(tools.read('src/hello.txt', AbortSignal.abort()));
 	await rejects(tools.list('.', AbortSignal.abort()));
 });

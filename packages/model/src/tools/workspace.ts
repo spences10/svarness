@@ -4,6 +4,7 @@ import {
 	list_entries,
 	read_page_bytes,
 	read_page_lines,
+	type JsonValue,
 	type ReadOptions,
 	type ReplyInput,
 	type WorkspaceTools,
@@ -50,7 +51,7 @@ export function workspace_tools(extensions = false) {
 		...file_tools,
 		define_tool(
 			'codemode',
-			`Run a JavaScript async function body. Filter large command results locally and return only what you need. await tools.read({path:'README.md'}) returns the file text; await tools.list({path:'.'}) returns one string with an entry per line, not an array.${extra} A call resolves to the tool's structured result when it has one, and to its text otherwise. ALL_TOOLS lists every script tool; await describe_tool(name) shows its arguments and result; await search_tools(query) ranks them; await api() lists signatures and narrows to the groups or queries you pass. Use return or text(value) for output, exit() to finish early, and store(key, value) or load(key) for small values between scripts. Available local tools can include edit_file, write_file and run_command. Tools may have side effects. A call that fails rejects.`,
+			`Run an async JavaScript body. For one small result call its tool directly. For batches or logs, filter locally and return only the answer. await tools.read({path}) returns text; await tools.list({path}) returns {entries:[{name,directory}],truncated}. await tools.run_command({command}) returns {output,exit_code,timed_out,truncated} even for nonzero exits. Tools may have side effects. Failures reject. For independent reads, await gather(tools.read, paths.map(path=>({path}))) returns ordered {ok,value} or {ok:false,error}.${extra} Discover with ALL_TOOLS, await api('@workspace'), search_tools(query) or describe_tool(name). Return a value, text(value), or store(key,value) and load(key) in this session.`,
 			{
 				code: {
 					type: 'string',
@@ -61,6 +62,26 @@ export function workspace_tools(extensions = false) {
 		),
 	] satisfies { name: 'read' | 'list' | 'codemode' }[];
 }
+
+/** What a workspace script receives from list: its page and whether more remain. */
+export const list_output_schema = {
+	type: 'object',
+	properties: {
+		entries: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					name: { type: 'string' },
+					directory: { type: 'boolean' },
+				},
+				required: ['name', 'directory'],
+			},
+		},
+		truncated: { type: 'boolean' },
+	},
+	required: ['entries', 'truncated'],
+} as const;
 
 export function workspace_input(
 	call: ToolCall,
@@ -111,6 +132,7 @@ export async function run_tool(
 	signal: AbortSignal,
 	on_tool?: (name: string) => void,
 	script?: Pick<ReplyInput, 'extra_tools' | 'trace_script'>,
+	capture?: (data: JsonValue) => void,
 ) {
 	const { name } = call;
 
@@ -145,20 +167,32 @@ export async function run_tool(
 		}
 
 		const { offset, limit } = call.arguments as ReadOptions;
+		let output: string;
+		let data: JsonValue | undefined;
 
-		const output = await (name === 'codemode'
-			? tools.codemode(
-					input,
-					signal,
-					script?.extra_tools,
-					script?.trace_script?.(call.id),
-				)
-			: tools[name](input, signal, { offset, limit }));
+		// A script reads the entries themselves; the model keeps the text.
+		if (name === 'list' && capture && tools.listing) {
+			const page = await tools.listing(input, signal, { limit });
+			signal.throwIfAborted();
+			output = page.text;
+			data = { entries: page.entries, truncated: page.truncated };
+		} else {
+			output = await (name === 'codemode'
+				? tools.codemode(
+						input,
+						signal,
+						script?.extra_tools,
+						script?.trace_script?.(call.id),
+					)
+				: tools[name](input, signal, { offset, limit }));
+		}
 
 		signal.throwIfAborted();
 
 		if (typeof output !== 'string')
 			return tool_result(call, 'Invalid tool output.', true);
+
+		if (data !== undefined) capture?.(data);
 
 		return tool_result(call, output);
 	} catch (error) {

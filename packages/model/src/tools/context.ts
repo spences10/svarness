@@ -2,6 +2,8 @@ import type { ToolCall } from '@earendil-works/pi-ai';
 import {
 	max_output_chars,
 	type ContextStore,
+	type JsonObject,
+	type JsonValue,
 } from '@svarness/domain';
 import * as v from 'valibot';
 import { define_tool } from './definition.ts';
@@ -14,6 +16,23 @@ const search_results = 8;
 const chunk_index = v.optional(
 	v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
 );
+
+// What a script gets from context_search: the hits as data, not as the
+// text the model reads.
+export const context_search_schema: JsonObject = {
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			id: { type: 'string' },
+			ordinal: { type: 'integer' },
+			title: { type: 'string' },
+			snippet: { type: 'string' },
+		},
+		required: ['id', 'ordinal', 'title', 'snippet'],
+		additionalProperties: false,
+	},
+};
 
 export const context_tools = [
 	define_tool(
@@ -50,6 +69,7 @@ export function run_context(
 	context: ContextStore,
 	on_tool?: (name: string) => void,
 	full_text = false,
+	capture?: (data: JsonValue) => void,
 ) {
 	const args = call.arguments;
 
@@ -74,10 +94,20 @@ export function run_context(
 				);
 			on_tool?.(call.name);
 
-			return tool_result(
-				call,
-				search_output(context.search(query, search_results)),
+			const hits = context.search(query, search_results);
+
+			// Every hit keeps its source id and chunk ordinal, so a script
+			// can go straight back to context_get.
+			capture?.(
+				hits.map(({ id, ordinal, title, snippet }) => ({
+					id,
+					ordinal,
+					title,
+					snippet,
+				})),
 			);
+
+			return tool_result(call, search_output(hits));
 		}
 
 		const { id, from, to } = args;

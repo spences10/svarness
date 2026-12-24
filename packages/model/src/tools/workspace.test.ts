@@ -51,7 +51,11 @@ test('any other codemode exception stays hidden from the model', async () => {
 test('the codemode description says what list returns and notes side effects', () => {
 	const tool = workspace_tools().find((t) => t.name === 'codemode');
 
-	expect(tool?.description).toContain('one string');
+	// Script list returns a page with its truncation flag, so the text form is
+	// only the fallback.
+	expect(tool?.description).toContain(
+		'{entries:[{name,directory}],truncated}',
+	);
 	expect(tool?.description).toContain('side effects');
 });
 
@@ -99,6 +103,75 @@ test('file tools pass paging parameters and return the whole page', async () => 
 
 	for (const call of invalid)
 		expect((await run_tool(files, call, signal)).isError).toBe(true);
+});
+
+test('a script list captures entries and truncation from one scan while the model keeps text', async () => {
+	const text =
+		'a.txt\n\n[Entry limit 1 reached. Use limit=2 for more.]';
+
+	const entries = [{ name: 'a.txt', directory: false }];
+
+	const calls: unknown[] = [];
+
+	const files: WorkspaceTools = {
+		...tools(async () => ''),
+		async read() {
+			throw new Error('read must not run');
+		},
+		async list() {
+			return text;
+		},
+		async listing(dir, _, options) {
+			calls.push([dir, options]);
+
+			return { text, entries, truncated: true };
+		},
+	};
+
+	const call = tool_call('f1', 'list', { path: 'src', limit: 1 });
+	const captured: unknown[] = [];
+
+	const result = await run_tool(
+		files,
+		call,
+		signal,
+		undefined,
+		undefined,
+		(data) => captured.push(data),
+	);
+
+	expect(calls).toEqual([['src', { limit: 1 }]]);
+	expect(captured).toEqual([{ entries, truncated: true }]);
+	expect(text_of(result)).toBe(text);
+
+	captured.length = 0;
+	expect(text_of(await run_tool(files, call, signal))).toBe(text);
+	expect(captured).toEqual([]);
+	expect(calls).toEqual([['src', { limit: 1 }]]);
+
+	// A workspace without the port, such as the sandbox, keeps its text.
+	const plain: WorkspaceTools = {
+		...tools(async () => ''),
+		async list() {
+			return 'only text';
+		},
+	};
+
+	const kept: unknown[] = [];
+
+	expect(
+		text_of(
+			await run_tool(
+				plain,
+				call,
+				signal,
+				undefined,
+				undefined,
+				(data) => kept.push(data),
+			),
+		),
+	).toBe('only text');
+	expect(kept).toEqual([]);
 });
 
 test('read returns an image block when the file signature matches', async () => {

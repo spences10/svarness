@@ -30,6 +30,17 @@ export type ScriptTrace = TraceSubcall & {
 
 export type ReadOptions = { offset?: number; limit?: number };
 
+/** One listed entry, without the trailing slash the model's text adds. */
+export type WorkspaceListEntry = { name: string; directory: boolean };
+
+/** One listing page: the text the model reads and the entries behind it. */
+export type WorkspaceListPage = {
+	text: string;
+	entries: WorkspaceListEntry[];
+	/** The entry limit or byte cap left further entries out. */
+	truncated: boolean;
+};
+
 export type FilePreview = string | ExtraToolImage;
 
 export type DetectImage = (bytes: Uint8Array) => string | undefined;
@@ -51,6 +62,15 @@ export type WorkspaceTools = {
 		signal: AbortSignal,
 		options?: Pick<ReadOptions, 'limit'>,
 	) => Promise<string>;
+	/**
+	 * A listing whose entries come back beside its text, so a script reads one
+	 * directory scan. Only a real workspace supplies it: `list` keeps its text.
+	 */
+	listing?: (
+		path: string,
+		signal: AbortSignal,
+		options?: Pick<ReadOptions, 'limit'>,
+	) => Promise<WorkspaceListPage>;
 	codemode: (
 		code: string,
 		signal: AbortSignal,

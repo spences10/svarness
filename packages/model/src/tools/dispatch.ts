@@ -8,6 +8,7 @@ import {
 	max_extension_output_chars,
 	max_output_chars,
 	type ExtraTool,
+	type JsonValue,
 	type ReplyInput,
 	type ScriptMetrics,
 	type ScriptTrace,
@@ -17,12 +18,17 @@ import {
 import { addAbortListener } from 'node:events';
 import { change_tools, run_change_call } from './change.ts';
 import {
+	command_output_schema,
 	command_preview,
 	command_tool,
 	command_tool_name,
 	run_command_call,
 } from './command.ts';
-import { context_tools, run_context } from './context.ts';
+import {
+	context_search_schema,
+	context_tools,
+	run_context,
+} from './context.ts';
 import { docs_tool_name, docs_tools, run_docs } from './docs.ts';
 import {
 	declared,
@@ -42,7 +48,11 @@ import {
 	widget_tool_names,
 	widget_tools,
 } from './widget.ts';
-import { run_tool, workspace_tools } from './workspace.ts';
+import {
+	list_output_schema,
+	run_tool,
+	workspace_tools,
+} from './workspace.ts';
 
 type ToolGroup = {
 	on: (
@@ -113,6 +123,51 @@ export function offered_tools(
 	];
 }
 
+const text_schema = { type: 'string' };
+
+// These are aliases for already offered tools, not extra model declarations.
+const built_in_scripts = new Map<
+	string,
+	Pick<ExtraTool, 'script_path' | 'outputSchema'>
+>([
+	[
+		'read',
+		{ script_path: 'workspace.read', outputSchema: text_schema },
+	],
+	[
+		'list',
+		{
+			script_path: 'workspace.list',
+			outputSchema: list_output_schema,
+		},
+	],
+	...change_tools.map(
+		({ name }) =>
+			[
+				name,
+				{
+					script_path: 'workspace.' + name,
+					outputSchema: text_schema,
+				},
+			] as const,
+	),
+	[
+		command_tool_name,
+		{ script_path: 'shell.run', outputSchema: command_output_schema },
+	],
+	[
+		'context_search',
+		{
+			script_path: 'context.search',
+			outputSchema: context_search_schema,
+		},
+	],
+	[
+		'context_get',
+		{ script_path: 'context.get', outputSchema: text_schema },
+	],
+]);
+
 function script_tools(
 	input: ReplyInput,
 	tools: WorkspaceTools,
@@ -142,16 +197,16 @@ function script_tools(
 	)) {
 		if (name === 'codemode') continue;
 
-		// The tool's own schema says what a script gets back as data.
-		const source = scope.extra_tools?.find(
-			(tool) => tool.name === name,
-		);
+		const source =
+			built_in_scripts.get(name) ??
+			scope.extra_tools?.find((tool) => tool.name === name);
 
 		const definition: ExtraTool = {
 			name,
 			description,
 			parameters: { ...parameters },
 			script_path: source?.script_path,
+			outputSchema: source?.outputSchema,
 			async run(args, signal) {
 				const run = await run_call(
 					{
@@ -164,6 +219,7 @@ function script_tools(
 						...scope,
 						signal,
 						full_text: true,
+						script: true,
 					},
 					() => signal.throwIfAborted(),
 					tools,
@@ -179,7 +235,11 @@ function script_tools(
 
 				return {
 					text: tool_result_text(result),
-					is_error: result.isError,
+					// A nonzero process exit is usable data. A blocked call, a runner
+					// failure or a hook replacing the output has no process data.
+					is_error:
+						result.isError &&
+						!(name === command_tool_name && run.data !== undefined),
 					images: shown.map(({ data, mimeType }) => ({
 						data,
 						mime: mimeType,
@@ -189,16 +249,13 @@ function script_tools(
 			},
 		};
 
-		if (source?.outputSchema !== undefined)
-			definition.outputSchema = source.outputSchema;
-
 		available.push(definition);
 	}
 
 	return available;
 }
 
-// A script gets text. The model sees the images its tools returned, as it
+// A script gets JSON or text. The model sees the images its tools returned, as it
 // would after calling them directly.
 async function run_script(
 	call: ToolCall,
@@ -217,11 +274,14 @@ async function run_script(
 	return { ...result, content: [...result.content, ...images] };
 }
 
-type CallInput = ReplyInput & { full_text?: boolean };
+type CallInput = ReplyInput & {
+	full_text?: boolean;
+	script?: boolean;
+};
 
 function dispatch(
 	call: ToolCall,
-	input: CallInput,
+	input: CallInput & { capture?: (data: JsonValue) => void },
 	on_tool: (name: string) => void,
 	display: ToolDisplay,
 	tools?: WorkspaceTools,
@@ -230,6 +290,7 @@ function dispatch(
 	const {
 		on_change,
 		on_command,
+		capture,
 		context,
 		widgets,
 		views,
@@ -266,15 +327,23 @@ function dispatch(
 			input,
 			display,
 			on_tool,
+			capture,
 		);
 
 	if (context && context_tools.some((t) => t.name === call.name))
-		return run_context(call, context, on_tool, input.full_text);
+		return run_context(
+			call,
+			context,
+			on_tool,
+			input.full_text,
+			capture,
+		);
 
 	if (tools && call.name === 'codemode')
 		return run_script(call, input, on_tool, tools);
 
-	if (tools) return run_tool(tools, call, signal, on_tool);
+	if (tools)
+		return run_tool(tools, call, signal, on_tool, undefined, capture);
 
 	return tool_result(call, 'No workspace tools available.', true);
 }
@@ -393,20 +462,27 @@ export async function run_call(
 			(t) => t.name === call.name && declared(t),
 		);
 
-	const run = await hooked(call, input, async () =>
-		extra
-			? run_extra(call, extra, input.signal, on_tool, display)
-			: {
-					result: await dispatch(
-						call,
-						traced_input,
-						on_tool,
-						display,
-						tools,
-						docs_dir,
-					),
-				},
-	);
+	const run = await hooked(call, input, async () => {
+		if (extra)
+			return run_extra(call, extra, input.signal, on_tool, display);
+
+		let data: JsonValue | undefined;
+
+		const capture = (value: JsonValue) => {
+			data = value;
+		};
+
+		const result = await dispatch(
+			call,
+			input.script ? { ...traced_input, capture } : traced_input,
+			on_tool,
+			display,
+			tools,
+			docs_dir,
+		);
+
+		return { result, data };
+	});
 
 	const { result } = run;
 

@@ -161,6 +161,21 @@ export async function run_command({
 			...(shown.full !== undefined && {
 				unpaged_text: result_text(run, result, { text: shown.full }),
 			}),
+			// A script gets the run's own facts; the model still reads text.
+			command_output: {
+				output: result.output,
+				exit_code: result.exit_code,
+				timed_out: result.timed_out,
+				truncated: result.omitted > 0,
+				omitted: result.omitted,
+				duration_ms: Date.now() - (run.started_at ?? Date.now()),
+				...(result.full_output_path !== undefined && {
+					full_output_path: result.full_output_path,
+				}),
+				...(result.full_output_error !== undefined && {
+					full_output_error: result.full_output_error,
+				}),
+			},
 			is_error: command_failed(run),
 		};
 	} catch (error) {

@@ -273,7 +273,13 @@ test('commands run at once and show in the reply', async () => {
 	await chat.send('look');
 	expect(ran).toEqual(['ls', 'false']);
 	expect(timeouts).toEqual([5000, 5000]);
-	expect(results).toEqual([
+	expect(
+		results.map(({ text, is_error, exit_code }) => ({
+			text,
+			is_error,
+			exit_code,
+		})),
+	).toEqual([
 		{
 			text: 'Exit code 0.\n\nline 1\nline 2\n',
 			is_error: false,
@@ -451,6 +457,105 @@ test('the model gets the status and the end of long output; the card keeps its c
 		expect(unpaged_text).not.toContain('Showing the last');
 		expect(unpaged_text?.endsWith('FAIL last\n')).toBe(true);
 	}
+});
+
+test('a script gets the command’s own facts, without the notes written for the model', async () => {
+	const reply: ChatMessage = { role: 'assistant', text: '' };
+	const output = 'ok\n\u001b[31mFAIL\u001b[0m last\n';
+
+	const outcome = await run_command({
+		runner: {
+			cwd: '/work',
+			async run() {
+				await new Promise((r) => setTimeout(r, 25));
+
+				return {
+					exit_code: 2,
+					timed_out: false,
+					output,
+					omitted: 7,
+					full_output_path: '/tmp/all.log',
+				};
+			},
+		},
+		reply,
+		request: { command: 'npm test' },
+		signal: new AbortController().signal,
+	});
+
+	expect(outcome.command_output).toEqual({
+		output,
+		exit_code: 2,
+		timed_out: false,
+		truncated: true,
+		omitted: 7,
+		duration_ms: expect.any(Number),
+		full_output_path: '/tmp/all.log',
+	});
+	expect(outcome.command_output?.duration_ms).toBeGreaterThanOrEqual(
+		20,
+	);
+	expect(outcome.is_error).toBe(true);
+	expect(outcome.text.startsWith('Exit code 2.\n')).toBe(true);
+	expect(outcome.text).toContain(
+		'The first 7 characters are not included here.',
+	);
+	expect(outcome.text).toContain('FAIL last');
+	expect(reply.commands?.[0].output).toContain('\u001b[31mFAIL');
+});
+
+test('a timed-out command still hands a script its numbered facts', async () => {
+	const reply: ChatMessage = { role: 'assistant', text: '' };
+
+	const outcome = await run_command({
+		runner: {
+			cwd: '/work',
+			async run() {
+				return {
+					exit_code: null,
+					timed_out: true,
+					output: 'partial\n',
+					omitted: 0,
+					full_output_error: 'disk full',
+				};
+			},
+		},
+		reply,
+		request: { command: 'sleep 9' },
+		signal: new AbortController().signal,
+	});
+
+	expect(outcome.command_output).toEqual({
+		output: 'partial\n',
+		exit_code: null,
+		timed_out: true,
+		truncated: false,
+		omitted: 0,
+		duration_ms: expect.any(Number),
+		full_output_error: 'disk full',
+	});
+	expect(reply.commands?.[0].status).toBe('timed_out');
+});
+
+test('a command that never produced a result leaves a script nothing to read', async () => {
+	const reply: ChatMessage = { role: 'assistant', text: '' };
+
+	const outcome = await run_command({
+		runner: {
+			cwd: '/work',
+			async run() {
+				throw new Error('spawn failed');
+			},
+		},
+		reply,
+		request: { command: 'nope' },
+		signal: new AbortController().signal,
+	});
+
+	expect(outcome.command_output).toBeUndefined();
+	expect(outcome.text).toContain('spawn failed');
+	expect(outcome.is_error).toBe(true);
+	expect(reply.commands?.[0].status).toBe('failed');
 });
 
 const past = {

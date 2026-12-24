@@ -33,6 +33,8 @@ export type CommandOutcome = Pick<CommandRun, 'exit_code'> &
 	ToolOutcome & {
 		/** The same result before paging, for scripts and the context store. */
 		unpaged_text?: string;
+		/** A finished command's own facts, for a script. Absent when nothing ran. */
+		command_output?: CommandOutput;
 	};
 
 export type CommandResult = {
@@ -40,6 +42,24 @@ export type CommandResult = {
 	timed_out: boolean;
 	output: string;
 	omitted: number;
+	full_output_path?: string;
+	full_output_error?: string;
+};
+
+/**
+ * A finished command as a script receives it: the runner's combined output
+ * without the header and notes written for the model, and what the run cost.
+ */
+export type CommandOutput = {
+	output: string;
+	exit_code: number | null;
+	timed_out: boolean;
+	/** The command printed more than `output` keeps. */
+	truncated: boolean;
+	/** How many characters the runner dropped from the start of the output. */
+	omitted: number;
+	/** From just before the command started to its result. */
+	duration_ms: number;
 	full_output_path?: string;
 	full_output_error?: string;
 };

@@ -60,10 +60,13 @@ trigger these hooks.
 - The local runner combines stdout and stderr. The model gets the exit
   status and a [searchable preview](context-sidecar.md) from the end.
   With the sidecar off, it gets the last 2,000 lines or 50 KiB.
-  [Codemode](commands.md#codemode) scripts can filter the runner's
-  retained text before returning a result. Both paths strip colour
-  codes and carriage returns
-  ([command-text.ts](../packages/rules/src/command-text.ts)).
+  [Direct calls](../packages/rules/src/command-text.ts) strip colour
+  codes and carriage returns. In [Codemode](commands.md#codemode),
+  `tools.shell.run` and `tools.run_command` return the runner's
+  retained `output` without a status header. Inspect `exit_code` and
+  `timed_out` even when the call resolves: nonzero exits return data.
+  Check `truncated` and `omitted` before treating output as complete.
+  A blocked call or runner failure without a process result rejects.
 - Beyond 2,000 lines or 50 KiB, the local runner writes the full
   output to a private temporary log and reports the path or a save
   error. The [runner](../packages/local/src/shell.ts) retains at most
