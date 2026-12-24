@@ -1,5 +1,9 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { api, renderToolSample, searchTools } from './discovery.ts';
+import {
+	api,
+	render_tool_sample,
+	search_tools,
+} from './discovery.ts';
 import type {
 	FromHost,
 	FromWorker,
@@ -8,7 +12,7 @@ import type {
 	ToolInfo,
 } from './types.ts';
 import {
-	startVm,
+	start_vm,
 	type VmResult,
 	type VmSession,
 	type VmStart,
@@ -61,36 +65,36 @@ function respond(
 		args = parsed;
 	}
 
-	if (name === 'describeTool') {
+	if (name === 'describe_tool') {
 		const wanted = args[0];
 
 		if (typeof wanted !== 'string')
 			throw new TypeError(
-				'describeTool(name) expects a tool name string.',
+				'describe_tool(name) expects a tool name string.',
 			);
 
 		const tool = tools.find((candidate) => candidate.name === wanted);
 
 		return tool === undefined
 			? undefined
-			: JSON.stringify(renderToolSample(tool));
+			: JSON.stringify(render_tool_sample(tool));
 	}
 
-	if (name === 'searchTools') {
+	if (name === 'search_tools') {
 		const query = args[0];
 		const limit = args[1];
 
 		if (typeof query !== 'string')
 			throw new TypeError(
-				'searchTools(query) expects a query string.',
+				'search_tools(query) expects a query string.',
 			);
 
 		if (limit !== undefined && typeof limit !== 'number')
 			throw new TypeError(
-				'searchTools(query, limit) expects a number limit.',
+				'search_tools(query, limit) expects a number limit.',
 			);
 
-		return JSON.stringify(searchTools(tools, query, limit));
+		return JSON.stringify(search_tools(tools, query, limit));
 	}
 
 	if (name === 'api') return JSON.stringify(api(tools, ...args));
@@ -170,7 +174,7 @@ async function begin(start: Start): Promise<void> {
 		if (start.memoryLimitBytes !== undefined)
 			options.memoryLimitBytes = start.memoryLimitBytes;
 
-		const started = await startVm(options, {
+		const started = await start_vm(options, {
 			post,
 			respond: (name, json) => respond(tools, name, json),
 		});

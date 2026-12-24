@@ -11,9 +11,9 @@ export function match_registry_spec(text: string) {
 
 export function extension_display_name(
 	name: string,
-	displayName?: string,
+	display_name?: string,
 ) {
-	if (displayName?.trim()) return displayName.trim();
+	if (display_name?.trim()) return display_name.trim();
 
 	return (
 		name

@@ -29,7 +29,7 @@ test('a script calls extension tools by name and finds them in ALL_TOOLS', async
 	const output = await run_codemode(
 		files,
 		`const said = await tools.demo_box__echo({word: 'hi'});
-		return {said, names: ALL_TOOLS.map((t) => t.name), declared: await describeTool('demo_box__echo')};`,
+		return {said, names: ALL_TOOLS.map((t) => t.name), declared: await describe_tool('demo_box__echo')};`,
 		signal,
 		[echo],
 	);
@@ -84,7 +84,7 @@ test('without extension tools a script has only read and list', async () => {
 	expect(
 		await run_codemode(
 			files,
-			'return [ALL_TOOLS.length, typeof describeTool]',
+			'return [ALL_TOOLS.length, typeof describe_tool]',
 			signal,
 		),
 	).toBe('[2,"function"]');

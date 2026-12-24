@@ -1,6 +1,6 @@
 import type { HarnessApi } from 'svarness';
 
-export default function toolDecision(api: HarnessApi) {
+export default function tool_decision(api: HarnessApi) {
 	const receipt = api.helpers.private_file(
 		`${api.config_dir}/pilot-decision.txt`,
 	);

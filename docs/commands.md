@@ -81,8 +81,8 @@ counting those of [agents](agents.md). Others wait their turn, for up
 to 60 seconds. Images returned by the tools a script calls are shown
 to the model beside its result.
 
-Use `await searchTools(query)` to find a tool, then
-`await describeTool(name)` to check its arguments and result type. An
+Use `await search_tools(query)` to find a tool, then
+`await describe_tool(name)` to check its arguments and result type. An
 extension can return structured JSON instead of text to the script.
 Use `store(key, value)` and `load(key)` to share JSON between
 successful runs in the same session. The

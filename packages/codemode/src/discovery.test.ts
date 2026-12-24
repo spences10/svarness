@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { api, renderToolSample, searchTools } from './index.ts';
+import { api, render_tool_sample, search_tools } from './index.ts';
 
 const echo = {
 	name: 'demo_box__echo',
@@ -72,7 +72,7 @@ const read = {
 const tools = [echo, status, diff, log, read];
 
 void test('a tool sample is its description and its signature', () => {
-	const sample = renderToolSample(echo);
+	const sample = render_tool_sample(echo);
 
 	assert.ok(sample.includes('Echo the word.'));
 	assert.ok(sample.includes('word?: string'));
@@ -80,7 +80,7 @@ void test('a tool sample is its description and its signature', () => {
 });
 
 void test('required fields lose the question mark and property descriptions become comments', () => {
-	const sample = renderToolSample(status);
+	const sample = render_tool_sample(status);
 
 	assert.ok(sample.includes('path: string'));
 	assert.ok(sample.includes('// One line per file.'));
@@ -88,7 +88,7 @@ void test('required fields lose the question mark and property descriptions beco
 });
 
 void test('output types carry enums, arrays and local references', () => {
-	const sample = renderToolSample(status);
+	const sample = render_tool_sample(status);
 
 	assert.ok(sample.includes('mode?: "fast" | "full"'));
 	assert.ok(
@@ -98,7 +98,7 @@ void test('output types carry enums, arrays and local references', () => {
 });
 
 void test('a recursive reference renders as unknown', () => {
-	const sample = renderToolSample({
+	const sample = render_tool_sample({
 		name: 'walk',
 		inputSchema: {
 			$defs: {
@@ -115,7 +115,7 @@ void test('a recursive reference renders as unknown', () => {
 });
 
 void test('unions and integer constraints reach the type', () => {
-	const sample = renderToolSample({
+	const sample = render_tool_sample({
 		name: 'count',
 		inputSchema: {
 			type: 'object',
@@ -133,25 +133,25 @@ void test('unions and integer constraints reach the type', () => {
 
 void test('a tool without schemas renders unknown arguments and result', () => {
 	assert.equal(
-		renderToolSample({ name: 'plain' }),
+		render_tool_sample({ name: 'plain' }),
 		'plain(args: unknown): Promise<unknown>',
 	);
 });
 
 void test('search ranks a name match above a description match', () => {
-	const names = searchTools(tools, 'git').map((tool) => tool.name);
+	const names = search_tools(tools, 'git').map((tool) => tool.name);
 
 	assert.deepEqual(names, ['git__log', 'git__diff', 'git__status']);
 });
 
 void test('search finds tools by group and by description', () => {
 	assert.deepEqual(
-		searchTools(tools, 'files').map((tool) => tool.name),
+		search_tools(tools, 'files').map((tool) => tool.name),
 		['read'],
 	);
 	// Both describe the working tree, so neither outranks the other.
 	assert.deepEqual(
-		searchTools(tools, 'working tree')
+		search_tools(tools, 'working tree')
 			.map((tool) => tool.name)
 			.sort(),
 		['git__diff', 'git__status'],
@@ -159,16 +159,16 @@ void test('search finds tools by group and by description', () => {
 });
 
 void test('search honours a limit and lists every tool for an empty query', () => {
-	assert.equal(searchTools(tools, '', 2).length, 2);
-	assert.equal(searchTools(tools, 'git', 1).length, 1);
+	assert.equal(search_tools(tools, '', 2).length, 2);
+	assert.equal(search_tools(tools, 'git', 1).length, 1);
 	assert.deepEqual(
-		searchTools(tools, '').map((tool) => tool.name),
+		search_tools(tools, '').map((tool) => tool.name),
 		tools.map((tool) => tool.name),
 	);
 });
 
 void test('search returns nothing for words no tool has', () => {
-	assert.deepEqual(searchTools(tools, 'quantum'), []);
+	assert.deepEqual(search_tools(tools, 'quantum'), []);
 });
 
 void test('the catalog lists every tool with its signature', () => {

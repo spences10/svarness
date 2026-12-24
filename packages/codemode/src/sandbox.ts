@@ -67,7 +67,7 @@ function cancelled(signal?: AbortSignal): Failure {
 	return { kind: 'cancelled', message: 'The script was cancelled.' };
 }
 
-function sandboxError(error: unknown): Failure {
+function sandbox_error(error: unknown): Failure {
 	const failure: Failure = {
 		kind: 'sandbox',
 		message:
@@ -85,7 +85,7 @@ function sandboxError(error: unknown): Failure {
 	return failure;
 }
 
-function toolMessage(error: unknown, name: string) {
+function tool_message(error: unknown, name: string) {
 	if (error instanceof Error && error.message) return error.message;
 
 	if (typeof error === 'string' && error) return error;
@@ -93,7 +93,7 @@ function toolMessage(error: unknown, name: string) {
 	return `tools.${name} failed.`;
 }
 
-function toolInfo(tool: Tool): ToolInfo {
+function tool_info(tool: Tool): ToolInfo {
 	const info: ToolInfo = { name: tool.name };
 
 	if (tool.description !== undefined)
@@ -115,7 +115,7 @@ function json(value: unknown) {
 	return value === undefined ? undefined : JSON.stringify(value);
 }
 
-function outputBytes(value: unknown, output: readonly Output[]) {
+function output_bytes(value: unknown, output: readonly Output[]) {
 	let bytes = 0;
 
 	try {
@@ -133,7 +133,7 @@ function outputBytes(value: unknown, output: readonly Output[]) {
 	return bytes;
 }
 
-function isOutput(item: unknown): item is Output {
+function is_output(item: unknown): item is Output {
 	if (!item || typeof item !== 'object') return false;
 
 	// SAFETY: the check above rules out null and every non-object message.
@@ -148,7 +148,7 @@ function isOutput(item: unknown): item is Output {
 	);
 }
 
-function isOutcome(value: unknown): value is Outcome {
+function is_outcome(value: unknown): value is Outcome {
 	if (!value || typeof value !== 'object') return false;
 
 	// SAFETY: the check above rules out null and every non-object message.
@@ -250,22 +250,22 @@ type Claim = {
  * script is cancelled or times out, or when its idle window closes.
  */
 export class Sandbox {
-	#maxWorkers: number;
-	#idleMs: number;
+	#max_workers: number;
+	#idle_ms: number;
 	#slots: Slot[] = [];
 	/** Terminating threads still count towards `maxWorkers` until they exit. */
 	#ending = new Set<Promise<void>>();
 	#queue: Waiter[] = [];
 	#closed = false;
-	#nextRun = 1;
+	#next_run = 1;
 
 	constructor(options: PoolOptions = {}) {
 		const max = options.maxWorkers ?? 2;
 		const idle = options.idleMs ?? 0;
 
-		this.#maxWorkers =
+		this.#max_workers =
 			Number.isFinite(max) && max >= 1 ? Math.floor(max) : 2;
-		this.#idleMs = Number.isNaN(idle) || idle < 0 ? 0 : idle;
+		this.#idle_ms = Number.isNaN(idle) || idle < 0 ? 0 : idle;
 	}
 
 	get size() {
@@ -300,12 +300,12 @@ export class Sandbox {
 				message: 'Sandbox is closed.',
 			});
 
-		const queuedAt = performance.now();
+		const queued_at = performance.now();
 
 		const job: Job = {
 			code,
 			tools: new Map(tools.map((tool) => [tool.name, tool])),
-			info: tools.map(toolInfo),
+			info: tools.map(tool_info),
 			store: options.store ?? {},
 			signal: options.signal,
 			timeoutMs: options.timeoutMs ?? Infinity,
@@ -315,12 +315,12 @@ export class Sandbox {
 		let claim: Claim;
 
 		try {
-			claim = await this.#claim(job, queuedAt);
+			claim = await this.#claim(job, queued_at);
 		} catch (error) {
 			return this.#fail(
 				error instanceof RunError
 					? error.failure
-					: sandboxError(error),
+					: sandbox_error(error),
 			);
 		}
 
@@ -361,7 +361,7 @@ export class Sandbox {
 		return { ok: false, error, output, metrics: metrics() };
 	}
 
-	async #claim(job: Job, queuedAt: number): Promise<Claim> {
+	async #claim(job: Job, queued_at: number): Promise<Claim> {
 		const { slot, reused, waited } = await this.#acquire(job);
 
 		const started = async (failure: Failure): Promise<never> => {
@@ -381,7 +381,7 @@ export class Sandbox {
 							kind: 'cancelled',
 							message: 'Sandbox closed before the script started.',
 						}
-					: sandboxError(error),
+					: sandbox_error(error),
 			);
 		}
 
@@ -395,7 +395,7 @@ export class Sandbox {
 
 		if (slot.dead)
 			return started(
-				sandboxError(
+				sandbox_error(
 					new Error(
 						'The sandbox worker stopped before the script started.',
 					),
@@ -408,7 +408,7 @@ export class Sandbox {
 			slot,
 			reused,
 			startupMs: reused ? 0 : performance.now() - slot.spawnedAt,
-			queueMs: waited ? performance.now() - queuedAt : 0,
+			queueMs: waited ? performance.now() - queued_at : 0,
 		};
 	}
 
@@ -431,7 +431,7 @@ export class Sandbox {
 				return;
 			}
 
-			if (this.#capacity() < this.#maxWorkers) {
+			if (this.#capacity() < this.#max_workers) {
 				const slot = this.#spawn();
 
 				this.#hold(slot);
@@ -454,20 +454,20 @@ export class Sandbox {
 				resolve(slot) {
 					if (done) return;
 					done = true;
-					signal?.removeEventListener('abort', onAbort);
+					signal?.removeEventListener('abort', on_abort);
 					resolve({ slot, reused: slot.runs > 0, waited: true });
 				},
 				reject(failure) {
 					if (done) return;
 					done = true;
-					signal?.removeEventListener('abort', onAbort);
+					signal?.removeEventListener('abort', on_abort);
 					reject(new RunError(failure));
 				},
 			};
 
-			const onAbort = () => this.#forget(waiter, cancelled(signal));
+			const on_abort = () => this.#forget(waiter, cancelled(signal));
 
-			signal?.addEventListener('abort', onAbort, { once: true });
+			signal?.addEventListener('abort', on_abort, { once: true });
 			this.#queue.push(waiter);
 		});
 	}
@@ -496,7 +496,7 @@ export class Sandbox {
 				continue;
 			}
 
-			if (this.#capacity() >= this.#maxWorkers) return;
+			if (this.#capacity() >= this.#max_workers) return;
 
 			const waiter = this.#queue.shift()!;
 			const slot = this.#spawn();
@@ -552,10 +552,10 @@ export class Sandbox {
 		this.#slots.push(slot);
 
 		worker.on('message', (message: FromWorker) =>
-			this.#onMessage(slot, message),
+			this.#on_message(slot, message),
 		);
-		worker.on('error', (error) => this.#onError(slot, error));
-		worker.on('exit', (code) => this.#onExit(slot, code));
+		worker.on('error', (error) => this.#on_error(slot, error));
+		worker.on('exit', (code) => this.#on_exit(slot, code));
 
 		return slot;
 	}
@@ -573,15 +573,15 @@ export class Sandbox {
 		// A queued run took this slot.
 		if (slot.busy) return;
 
-		if (this.#closed || this.#idleMs <= 0)
+		if (this.#closed || this.#idle_ms <= 0)
 			return this.#terminate(slot);
 
-		if (this.#idleMs !== Infinity) {
+		if (this.#idle_ms !== Infinity) {
 			slot.timer = setTimeout(() => {
 				slot.timer = undefined;
 
 				void this.#terminate(slot);
-			}, this.#idleMs);
+			}, this.#idle_ms);
 			slot.timer.unref?.();
 		}
 
@@ -626,7 +626,7 @@ export class Sandbox {
 
 	#run(slot: Slot, job: Job, claim: Claim): Promise<Result> {
 		const run: Run = {
-			id: this.#nextRun++,
+			id: this.#next_run++,
 			tools: job.tools,
 			controller: new AbortController(),
 			interrupt: new Int32Array(new SharedArrayBuffer(4)),
@@ -673,7 +673,7 @@ export class Sandbox {
 					calls: run.calls,
 					failures: run.failures,
 					inputBytes: run.inputBytes,
-					outputBytes: outputBytes(
+					outputBytes: output_bytes(
 						outcome.ok ? outcome.value : undefined,
 						run.output,
 					),
@@ -707,12 +707,12 @@ export class Sandbox {
 			}
 
 			if (signal) {
-				const onAbort = () =>
+				const on_abort = () =>
 					this.#cancel(slot, run, cancelled(signal));
 
-				signal.addEventListener('abort', onAbort, { once: true });
+				signal.addEventListener('abort', on_abort, { once: true });
 				run.detach = () =>
-					signal.removeEventListener('abort', onAbort);
+					signal.removeEventListener('abort', on_abort);
 			}
 
 			if (Number.isFinite(job.timeoutMs))
@@ -756,7 +756,7 @@ export class Sandbox {
 		run.settle({ ok: false, error });
 	}
 
-	#onMessage(slot: Slot, message: FromWorker) {
+	#on_message(slot: Slot, message: FromWorker) {
 		if (!message || typeof message !== 'object')
 			return this.#broken(
 				slot,
@@ -776,7 +776,7 @@ export class Sandbox {
 		if (!run || run.settled || message.run !== run.id) return;
 
 		if (message.type === 'output') {
-			if (!isOutput(message.item))
+			if (!is_output(message.item))
 				return this.#broken(
 					slot,
 					'The sandbox sent an invalid output item.',
@@ -788,7 +788,7 @@ export class Sandbox {
 		}
 
 		if (message.type === 'done') {
-			if (!isOutcome(message.outcome))
+			if (!is_outcome(message.outcome))
 				return this.#broken(
 					slot,
 					'The sandbox sent an invalid outcome.',
@@ -872,7 +872,7 @@ export class Sandbox {
 				run.inputBytes += Buffer.byteLength(payload);
 		} catch (error) {
 			run.failures++;
-			payload = JSON.stringify(toolMessage(error, message.name));
+			payload = JSON.stringify(tool_message(error, message.name));
 		} finally {
 			run.toolMs += performance.now() - at;
 		}
@@ -891,16 +891,16 @@ export class Sandbox {
 		slot.worker.postMessage(reply);
 	}
 
-	#onError(slot: Slot, error: unknown) {
+	#on_error(slot: Slot, error: unknown) {
 		const run = slot.run;
 
 		void this.#terminate(slot);
 
-		if (run) run.settle({ ok: false, error: sandboxError(error) });
+		if (run) run.settle({ ok: false, error: sandbox_error(error) });
 		else slot.failed?.(error);
 	}
 
-	#onExit(slot: Slot, code: number) {
+	#on_exit(slot: Slot, code: number) {
 		const run = slot.run;
 		const expected = slot.ending !== undefined;
 

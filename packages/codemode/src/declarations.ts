@@ -52,7 +52,7 @@ type Entry = {
 	readonly notes: readonly string[];
 };
 
-function isSchema(value: unknown): value is Schema {
+function is_schema(value: unknown): value is Schema {
 	return (
 		!!value && typeof value === 'object' && !Array.isArray(value)
 	);
@@ -93,7 +93,7 @@ function tag(keyword: string, value: unknown): string {
 }
 
 function notes(schema: unknown): string[] {
-	if (!isSchema(schema)) return [];
+	if (!is_schema(schema)) return [];
 
 	const list: string[] = [];
 
@@ -141,12 +141,12 @@ function render_type(
  * names in `root`, or undefined for remote references and references that name
  * nothing. Pointer segments are URI-decoded and JSON Pointer unescaped.
  */
-export function resolveSchemaRef(
+export function resolve_schema_ref(
 	ref: string,
 	root: unknown,
 ): Schema | undefined {
 	if (ref === '#' || ref === '#/')
-		return isSchema(root) ? root : undefined;
+		return is_schema(root) ? root : undefined;
 
 	if (!ref.startsWith('#/')) return undefined;
 
@@ -170,7 +170,7 @@ export function resolveSchemaRef(
 		node = (node as Record<string, unknown>)[key];
 	}
 
-	return isSchema(node) ? node : undefined;
+	return is_schema(node) ? node : undefined;
 }
 
 function render_ref(ref: string, context: Context): string {
@@ -178,7 +178,7 @@ function render_ref(ref: string, context: Context): string {
 	// point at in an inline type expression.
 	if (context.refs.has(ref)) return 'unknown';
 
-	const target = resolveSchemaRef(ref, context.root);
+	const target = resolve_schema_ref(ref, context.root);
 
 	if (!target) return 'unknown';
 
@@ -194,7 +194,7 @@ function render_array(schema: Schema, context: Context): string {
 	if (Array.isArray(tuple))
 		return `[${tuple.map((item) => render(item, deeper(context))).join(', ')}]`;
 
-	if (!isSchema(schema.items)) return 'unknown[]';
+	if (!is_schema(schema.items)) return 'unknown[]';
 
 	const item = render(schema.items, deeper(context));
 
@@ -202,7 +202,7 @@ function render_array(schema: Schema, context: Context): string {
 }
 
 function render_object(schema: Schema, context: Context): string {
-	const properties = isSchema(schema.properties)
+	const properties = is_schema(schema.properties)
 		? schema.properties
 		: {};
 
@@ -229,7 +229,7 @@ function render_object(schema: Schema, context: Context): string {
 
 	if (
 		Object.keys(properties).length &&
-		isSchema(schema.additionalProperties)
+		is_schema(schema.additionalProperties)
 	)
 		entries.push({
 			key: '[key: string]',
@@ -302,7 +302,7 @@ function render_typed(
 }
 
 function render(schema: unknown, context: Context): string {
-	if (!isSchema(schema) || context.depth > max_depth)
+	if (!is_schema(schema) || context.depth > max_depth)
 		return 'unknown';
 
 	const ref = schema.$ref;
@@ -348,9 +348,9 @@ function render(schema: unknown, context: Context): string {
 		return render_typed(schema, type, context);
 
 	if (
-		isSchema(schema.properties) ||
+		is_schema(schema.properties) ||
 		Array.isArray(schema.required) ||
-		isSchema(schema.additionalProperties)
+		is_schema(schema.additionalProperties)
 	)
 		return render_object(schema, context);
 
@@ -372,7 +372,7 @@ export type RenderOptions = {
 	inline?: boolean;
 };
 
-export function schemaToType(
+export function schema_to_type(
 	schema: unknown,
 	root: unknown = schema,
 	options: RenderOptions = {},
@@ -401,13 +401,13 @@ export function schemaToType(
 }
 
 /** The type a tool call resolves to: its output schema's type, `unknown` without one. */
-export function renderToolOutputType(
+export function render_tool_output_type(
 	schema: Schema | undefined,
 	options: RenderOptions = {},
 ): string {
 	return schema === undefined
 		? 'unknown'
-		: schemaToType(schema, schema, options);
+		: schema_to_type(schema, schema, options);
 }
 
 /**
@@ -415,7 +415,7 @@ export function renderToolOutputType(
  * `name(args: { word?: string }): Promise<string>`. `inline` keeps the types
  * on one line and drops their comments, as a catalog line shows them.
  */
-export function renderToolSignature(
+export function render_tool_signature(
 	tool: Pick<ToolInfo, 'name' | 'inputSchema' | 'outputSchema'>,
 	options: RenderOptions = {},
 ): string {
@@ -426,18 +426,18 @@ export function renderToolSignature(
 	const args =
 		tool.inputSchema === undefined
 			? 'unknown'
-			: schemaToType(tool.inputSchema, tool.inputSchema, options);
+			: schema_to_type(tool.inputSchema, tool.inputSchema, options);
 
-	return `${name}(args: ${args}): Promise<${renderToolOutputType(tool.outputSchema, options)}>`;
+	return `${name}(args: ${args}): Promise<${render_tool_output_type(tool.outputSchema, options)}>`;
 }
 
-/** A tool's description followed by its signature, as `describeTool` shows it. */
-export function renderToolSample(tool: ToolInfo): string {
+/** A tool's description followed by its signature, as `describe_tool` shows it. */
+export function render_tool_sample(tool: ToolInfo): string {
 	const description = tool.description
 		? one_line(tool.description, max_description_chars)
 		: '';
 
-	const signature = renderToolSignature(tool);
+	const signature = render_tool_signature(tool);
 
 	return description ? `${description}\n${signature}` : signature;
 }

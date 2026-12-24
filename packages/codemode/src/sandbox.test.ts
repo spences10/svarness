@@ -55,7 +55,7 @@ void test('an alias cannot shadow another registered tool or describe the wrong 
 	try {
 		const result = passed(
 			await sandbox.execute(
-				`return [await tools['a-b'](),await tools.a_b(),await describeTool('read_log')]`,
+				`return [await tools['a-b'](),await tools.a_b(),await describe_tool('read_log')]`,
 				{
 					tools: [
 						tool('a-b', () => 1),
@@ -66,7 +66,7 @@ void test('an alias cannot shadow another registered tool or describe the wrong 
 			),
 		);
 
-		// SAFETY: the script returns both tool results, then describeTool's text.
+		// SAFETY: the script returns both tool results, then describe_tool's text.
 		const value = result.value as [number, number, string];
 
 		assert.deepEqual(value.slice(0, 2), [1, 2]);

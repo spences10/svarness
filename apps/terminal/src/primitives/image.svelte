@@ -62,16 +62,16 @@
 		if (!picture) return;
 		const resolution = renderer.resolution;
 
-		const cellWidth = resolution?.width
+		const cell_width = resolution?.width
 			? resolution.width / terminal.width
 			: 8;
 
-		const cellHeight = resolution?.height
+		const cell_height = resolution?.height
 			? resolution.height / terminal.height
 			: 16;
 
-		const columns = picture.width / cellWidth;
-		const rows = picture.height / cellHeight;
+		const columns = picture.width / cell_width;
+		const rows = picture.height / cell_height;
 
 		const scale = Math.min(
 			1,

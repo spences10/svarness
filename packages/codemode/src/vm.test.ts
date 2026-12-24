@@ -359,14 +359,14 @@ void test('exit() ends the script successfully with no value', async () => {
 	assert.deepEqual(output, [{ type: 'text', text: 'half' }]);
 });
 
-void test('ALL_TOOLS, describeTool(), searchTools() and api() answer in the worker', async () => {
+void test('ALL_TOOLS, describe_tool(), search_tools() and api() answer in the worker', async () => {
 	const { outcome } = await execute(
 		`const names = ALL_TOOLS.map((entry) => entry.name).join(",");
-		const sample = await describeTool("echo");
-		const found = (await searchTools("echo")).map((entry) => entry.name);
+		const sample = await describe_tool("echo");
+		const found = (await search_tools("echo")).map((entry) => entry.name);
 		const catalogue = await api();
-		const absent = await describeTool("nothing");
-		return { names, sample, found, hasEcho: catalogue.includes("echo"), absent };`,
+		const absent = await describe_tool("nothing");
+		return { names, sample, found, has_echo: catalogue.includes("echo"), absent };`,
 		{
 			tools: [tool('echo', 'Echo the arguments back.'), tool('read')],
 		},
@@ -378,14 +378,14 @@ void test('ALL_TOOLS, describeTool(), searchTools() and api() answer in the work
 		names: string;
 		sample: string;
 		found: string[];
-		hasEcho: boolean;
+		has_echo: boolean;
 		absent: unknown;
 	};
 
 	assert.equal(value.names, 'echo,read');
 	assert.match(value.sample, /echo/);
 	assert.deepEqual(value.found, ['echo']);
-	assert.equal(value.hasEcho, true);
+	assert.equal(value.has_echo, true);
 	assert.equal(value.absent, undefined);
 });
 

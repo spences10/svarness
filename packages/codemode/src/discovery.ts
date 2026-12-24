@@ -1,12 +1,12 @@
-import { renderToolSignature } from './declarations.ts';
+import { render_tool_signature } from './declarations.ts';
 import type { ToolInfo } from './types.ts';
 
 export {
-	renderToolOutputType,
-	renderToolSample,
-	renderToolSignature,
-	resolveSchemaRef,
-	schemaToType,
+	render_tool_output_type,
+	render_tool_sample,
+	render_tool_signature,
+	resolve_schema_ref,
+	schema_to_type,
 } from './declarations.ts';
 
 // `api()` shows this many tools per query unless the script passes a count.
@@ -142,7 +142,7 @@ function ranked(
  * word must match; when none does, the tools that match any word are returned
  * instead. An empty query lists the tools in their given order.
  */
-export function searchTools(
+export function search_tools(
 	tools: readonly ToolInfo[],
 	query: string,
 	limit?: number,
@@ -254,7 +254,7 @@ function line(tool: ToolInfo): string {
 	const group = tool.group ? `[${tool.group}] ` : '';
 	const summary_text = summary(tool.description);
 
-	return `${group}${renderToolSignature(tool, { inline: true })}${
+	return `${group}${render_tool_signature(tool, { inline: true })}${
 		summary_text ? ` — ${summary_text}` : ''
 	}`;
 }

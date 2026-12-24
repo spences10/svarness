@@ -20,7 +20,7 @@ type Pending = {
 };
 
 /**
- * Evaluated as `(bridge, toolsJson, storeJson) => { settle, run, stalled }`.
+ * Evaluated as `(bridge, tools_json, store_json) => { settle, run, stalled }`.
  *
  * The bridge stays in a closure and the script only ever sees the globals built
  * on top of it, so it cannot call, replace or inspect the host boundary. Values
@@ -34,8 +34,8 @@ type Pending = {
  */
 function prelude(
 	bridge: Bridge,
-	toolsJson: string,
-	storeJson: string,
+	tools_json: string,
+	store_json: string,
 ) {
 	'use strict';
 
@@ -400,7 +400,7 @@ function prelude(
 	};
 
 	const catalog: { name: string; description?: string }[] =
-		parse(toolsJson);
+		parse(tools_json);
 
 	const identifiers = new Map<string, string>();
 	const raw = new Set(catalog.map((tool) => tool.name));
@@ -485,7 +485,7 @@ function prelude(
 			}
 
 			message +=
-				' ALL_TOOLS lists every tool and await describeTool(name) shows its arguments.';
+				' ALL_TOOLS lists every tool and await describe_tool(name) shows its arguments.';
 
 			throw new TypeErrorValue(message);
 		},
@@ -688,7 +688,7 @@ function prelude(
 
 	// key -> JSON text. Sizes count key and JSON characters.
 	const stored = new Map<string, string>(
-		Object.entries(parse(storeJson)),
+		Object.entries(parse(store_json)),
 	);
 
 	const writes = new Map<string, string | undefined>();
@@ -807,8 +807,8 @@ function prelude(
 		throw EXIT;
 	}
 
-	const describe_tool = caller('global', 'describeTool', true);
-	const search_tools = caller('global', 'searchTools', true);
+	const describe_tool = caller('global', 'describe_tool', true);
+	const search_tools = caller('global', 'search_tools', true);
 	const api = caller('global', 'api', true);
 
 	const expose = (name: string, value: unknown): void => {
@@ -826,10 +826,10 @@ function prelude(
 	expose('exit', exit);
 	expose('store', store);
 	expose('load', load);
-	expose('describeTool', (name: string) =>
+	expose('describe_tool', (name: string) =>
 		describe_tool(identifiers.get(name) || name),
 	);
-	expose('searchTools', search_tools);
+	expose('search_tools', search_tools);
 	expose('api', api);
 
 	return {

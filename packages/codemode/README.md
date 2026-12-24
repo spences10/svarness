@@ -39,8 +39,8 @@ try {
   `console.log`, `image(dataURL)` append to `result.output`. `return`
   supplies `result.value`; `exit()` ends the run.
 - `ALL_TOOLS` lists names and descriptions. Use
-  `await searchTools('query')`, `await api('@group')` and
-  `await describeTool('name')` for discovery. The host exports the
+  `await search_tools('query')`, `await api('@group')` and
+  `await describe_tool('name')` for discovery. The host exports the
   same search and signature helpers. Schemas describe a tool; the host
   is responsible for validating inputs and results.
 - `store(key, value)` and `load(key)` operate on a per-run copy.
@@ -48,7 +48,7 @@ try {
   `result.storeWrites.set` and `result.storeWrites.delete` to your own
   session store. `store(key, undefined)` deletes a key. No writes
   commit automatically. Host tool side effects are not rolled back.
-- For a failed execution, use `formatError(result.error, code)` to
+- For a failed execution, use `format_error(result.error, code)` to
   print the script line and column when present. Host callbacks
   receive an abort signal as their second argument's `signal` field.
   Honour it before side effects; cancellation cannot undo a completed

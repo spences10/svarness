@@ -1,5 +1,5 @@
 import {
-	formatError,
+	format_error,
 	Sandbox,
 	type Failure,
 	type Metrics,
@@ -355,7 +355,7 @@ export async function run_codemode(
 
 	if (!run.ok)
 		throw new ToolFailure(
-			bounded_output(formatError(run.failure, code)),
+			bounded_output(format_error(run.failure, code)),
 		);
 
 	const { output, value, writes } = run;
@@ -444,7 +444,7 @@ export async function run_view_script(
 
 	if (!run.ok)
 		throw new ToolFailure(
-			bounded_output(formatError(run.failure, code)),
+			bounded_output(format_error(run.failure, code)),
 		);
 
 	const { value } = run;
