@@ -46,12 +46,13 @@ that override for the run. Neither supplies credentials.
 
 ## Choose a model and save a default
 
-Type `/model` and a space to
+To change your model, type `/model` and a space to
 [search in the composer](../apps/terminal/src/composer/model-picker.svelte).
+To use another provider, sign in with `/login` first.
+
 For example, `/model fireworks deepseek` filters by provider and
 model. Use ↑/↓ to browse, Enter to switch, Tab to fill in the full ID
-or Esc to close the list without switching. Sign in with `/login` to
-add a provider.
+or Esc to close the list without switching.
 
 - _Full picker:_ Run `/model` without a search. It groups models by
   provider and only shows providers with credentials. Filter by name,
