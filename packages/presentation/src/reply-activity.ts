@@ -162,17 +162,20 @@ export function change_row(
 	{ theme, room, limit }: Layout,
 ) {
 	const { status, path, omitted, error } = change;
+	const failed = status === 'failed';
 	const reverted = status === 'reverted';
 	const diff = diff_lines(change.before ?? '', change.after);
 
 	return {
 		tone: change_tone(status),
 		error,
-		foldable:
-			(status === 'applying' || status === 'applied') &&
-			!error &&
-			!omitted &&
-			diff.lines.length > 0,
+		open: failed,
+		foldable: failed
+			? !!error || !!omitted || diff.lines.length > 0
+			: (status === 'applying' || status === 'applied') &&
+				!error &&
+				!omitted &&
+				diff.lines.length > 0,
 		heading() {
 			const title: AnsiSpan[] = [
 				{

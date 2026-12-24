@@ -126,7 +126,7 @@
 				)}{:else if summary}{summary}{/if}
 		</StyledText>
 	{/if}
-	{#if error}
+	{#if error && shown}
 		<Box flexShrink={0} {...beside} ontextclick={onclick}>
 			<Text fg={theme.danger} content={error} />
 		</Box>

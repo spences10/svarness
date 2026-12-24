@@ -83,6 +83,46 @@ test.each([44, 110])(
 	},
 );
 
+test.each([
+	[44, 'compact'],
+	[110, 'expanded'],
+] as const)(
+	'failed edits start open and fold their error and diff together at %i columns (%s)',
+	async (width, activity) => {
+		await using ui = await render_transcript({
+			width,
+			activity,
+			messages: [
+				{
+					role: 'assistant',
+					text: '::change(index=0)\n\n::change(index=1)',
+					changes: ['first', 'second'].map((name) => ({
+						path: name + '.ts',
+						before: 'old\n',
+						after: name + ' replacement\n',
+						status: 'failed',
+						error: 'Cannot write ' + name,
+					})),
+				},
+			],
+		});
+
+		const open = await ui.frame('second replacement');
+		expect(open).toContain('⌄ Failed first.ts');
+		expect(open).toContain('Cannot write first');
+		await click_on(ui, open, 'Failed first.ts');
+		const closed = await ui.gone('first replacement');
+		expect(closed).toContain('› Failed first.ts');
+		expect(closed).not.toContain('Cannot write first');
+		expect(closed).toContain('second replacement');
+		await click_on(ui, closed, 'Failed first.ts');
+		const reopened = await ui.frame('first replacement');
+		expect(reopened).toContain('Cannot write first');
+		await click_on(ui, reopened, 'first replacement');
+		await ui.gone('first replacement');
+	},
+);
+
 test.each([44, 110])(
 	'commands and edits keep their order and separate shortcuts at %i columns',
 	async (width) => {
