@@ -1,5 +1,12 @@
 # @svarness/talk
 
+## 0.2.4
+
+### Patch Changes
+
+- a626dc6: Let Esc cancel dictation while it is still transcribing. It used to
+  stop the running reply instead.
+
 ## 0.2.3
 
 ### Patch Changes

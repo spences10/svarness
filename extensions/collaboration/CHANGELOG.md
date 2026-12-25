@@ -1,5 +1,14 @@
 # @svarness/collaboration
 
+## 0.4.5
+
+### Patch Changes
+
+- 2db4e15: Write the rooms shortcut as `^G` at every width.
+- 2db4e15: Use `•` as the only separator dot, matching the terminal style guide.
+- 0086940: Reach the room tools from codemode, so their definitions are no longer
+  sent with every request.
+
 ## 0.4.4
 
 ### Patch Changes

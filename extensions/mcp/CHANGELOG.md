@@ -1,5 +1,20 @@
 # @svarness/mcp
 
+## 0.2.0
+
+### Minor Changes
+
+- 0cf3b99: Code Mode scripts receive native JSON when an MCP server supplies
+  structured content. Use the returned value directly instead of parsing
+  the text. Text-only tools still return strings.
+- fa21349: Reach MCP tools from codemode by default, so their definitions are no
+  longer sent with every request. Set `"exposure": "direct"` on a server
+  to declare its tools as before.
+
+### Patch Changes
+
+- 2db4e15: Use `•` as the only separator dot, matching the terminal style guide.
+
 ## 0.1.4
 
 ### Patch Changes
