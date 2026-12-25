@@ -1,87 +1,100 @@
-import {
-	completeMcpSignIn,
-	createMcpAuthProvider,
-	listenForLoopbackSignIn,
-	startMcpSignIn,
-	waitForLoopbackSignIn,
-	type McpAuthProvider,
-	type McpOAuthSettings,
-	type OAuthChallenge,
-} from '@earendil-works/pi-mcp/oauth';
 import type { ExtensionPrivateFile } from 'svarness';
+import type { McpOAuthSettings } from '../config.ts';
+import { oauth_challenge, type OAuthChallenge } from './discovery.ts';
 import { mcp_oauth_store } from './store.ts';
+import { refresh_tokens } from './tokens.ts';
 
-const client_name = 'svarness';
+export type { OAuthChallenge } from './discovery.ts';
+export { McpSignInCancelledError } from './loopback.ts';
+export { sign_in_mcp, type McpSignInUi } from './sign-in.ts';
 
-type McpOAuthTarget = {
+export type McpOAuthTarget = {
 	name: string;
 	url: string;
 	settings: McpOAuthSettings;
 };
 
-export type McpSignInUi = {
-	open: (url: string) => void;
-	paste: (signal: AbortSignal) => Promise<string | undefined>;
-	signal?: AbortSignal;
+export type McpAuthProvider = {
+	token(): Promise<string | undefined>;
+	settled(): Promise<void>;
+	fetch: typeof globalThis.fetch;
 };
+
+export class McpOAuthAuthorizationRequiredError extends Error {
+	constructor() {
+		super('MCP OAuth authorization requires user interaction');
+		this.name = 'McpOAuthAuthorizationRequiredError';
+	}
+}
+
+const refresh_skew_ms = 30_000;
 
 export function mcp_auth_provider(
 	file: ExtensionPrivateFile,
 	target: McpOAuthTarget,
 	on_challenge: (challenge: OAuthChallenge) => void,
 ): McpAuthProvider {
-	return createMcpAuthProvider({
-		serverUrl: target.url,
-		store: mcp_oauth_store(file, target.name, target.url),
-		settings: () => target.settings,
-		clientName: client_name,
-		onChallenge: on_challenge,
-	});
-}
-
-export async function sign_in_mcp(
-	file: ExtensionPrivateFile,
-	target: McpOAuthTarget,
-	ui: McpSignInUi,
-	challenge?: OAuthChallenge,
-) {
 	const store = mcp_oauth_store(file, target.name, target.url);
+	let refreshing: Promise<string | undefined> | undefined;
 
-	const loopback = await listenForLoopbackSignIn({
-		serverUrl: target.url,
-		store,
-		settings: target.settings,
-	});
-
-	try {
-		const options = {
-			serverUrl: target.url,
+	function refresh(stale: string, challenge?: OAuthChallenge) {
+		return (refreshing ??= refresh_tokens(
 			store,
-			settings: target.settings,
-			clientName: client_name,
-			redirectUrl: loopback.redirectUrl,
+			target.settings,
+			stale,
 			challenge,
-			signal: ui.signal,
-		};
-
-		const started = await startMcpSignIn(options);
-
-		if (started.kind === 'authorized') return;
-		ui.open(started.authorizationUrl);
-
-		const response = await waitForLoopbackSignIn({
-			callback: loopback.callback,
-			authorization: started,
-			promptForRedirectUrl: ui.paste,
-			signal: ui.signal,
-		});
-
-		await completeMcpSignIn({
-			...options,
-			authorization: started,
-			response,
-		});
-	} finally {
-		await loopback.callback.close();
+		).finally(() => {
+			refreshing = undefined;
+		}));
 	}
+
+	async function settled() {
+		await refreshing?.catch(() => undefined);
+	}
+
+	async function token() {
+		await settled();
+		const state = store.load();
+		if (
+			state?.tokens?.refresh_token &&
+			state.tokensExpireAt !== undefined &&
+			state.tokensExpireAt <= Date.now() + refresh_skew_ms
+		) {
+			// A failed early refresh need not prevent the old token working.
+			await refresh(state.tokens.access_token).catch(() => undefined);
+			return store.load()?.tokens?.access_token;
+		}
+		return state?.tokens?.access_token;
+	}
+
+	const authorized_fetch: typeof globalThis.fetch = async (
+		input,
+		init,
+	) => {
+		const request = new Request(input, init);
+		if (request.url !== new URL(target.url).href)
+			return fetch(request);
+		request.signal.throwIfAborted();
+		let access = await token();
+		for (let attempt = 0; ; attempt++) {
+			if (access)
+				request.headers.set('Authorization', `Bearer ${access}`);
+			const response = await fetch(
+				attempt ? request : request.clone(),
+			);
+			if (response.status !== 401 && response.status !== 403)
+				return response;
+			const challenge = oauth_challenge(response.headers);
+			const step_up = challenge.error === 'insufficient_scope';
+			if (response.status === 403 && !step_up) return response;
+			await response.body?.cancel();
+			on_challenge(challenge);
+			// A refresh cannot grant new scopes. Only explicit login opens a browser.
+			if (attempt || !access || step_up)
+				throw new McpOAuthAuthorizationRequiredError();
+			access = await refresh(access, challenge);
+			if (!access) throw new McpOAuthAuthorizationRequiredError();
+		}
+	};
+	return { token, settled, fetch: authorized_fetch };
 }

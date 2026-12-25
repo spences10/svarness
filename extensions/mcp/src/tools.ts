@@ -1,51 +1,101 @@
-import {
-	normalizeMcpInputSchema,
-	toLlmContent,
-	type CallToolResult,
-	type McpClient,
-	type Tool,
-} from '@earendil-works/pi-mcp';
 import type {
-	ExtensionJson,
 	ExtensionJsonObject,
 	ExtensionTool,
 	ExtensionToolResult,
 } from 'svarness';
 import * as v from 'valibot';
+import type {
+	CallToolResult,
+	McpConnection,
+	Tool,
+} from './client.ts';
 import { error_text, json_object, json_value } from './config.ts';
 
-export function call_text(result: CallToolResult): string {
-	const blocks = toLlmContent(result);
+function tool_result({
+	content,
+	structuredContent: structured_content,
+	isError: is_error,
+}: CallToolResult): ExtensionToolResult {
+	const text: string[] = [];
+	const images: { data: string; mime: string }[] = [];
 
-	const text = blocks
-		.flatMap((block) => (block.type === 'text' ? [block.text] : []))
-		.join('\n');
+	for (const block of content) {
+		switch (block.type) {
+			case 'text':
+				text.push(block.text ?? '');
+				break;
+			case 'image':
+				if (block.data !== undefined && block.mimeType !== undefined)
+					images.push({ data: block.data, mime: block.mimeType });
+				break;
+			case 'audio':
+				text.push(`[audio ${block.mimeType} omitted]`);
+				break;
+			case 'resource_link':
+				text.push(`${block.name}: ${block.uri}`);
+				break;
+			case 'resource': {
+				const resource = block.resource;
 
-	return text || blocks.length ? text : '(the tool returned nothing)';
+				if (!resource) break;
+				if (resource.text !== undefined) text.push(resource.text);
+				else if (
+					resource.blob !== undefined &&
+					resource.mimeType?.startsWith('image/')
+				)
+					images.push({
+						data: resource.blob,
+						mime: resource.mimeType,
+					});
+				else
+					text.push(
+						`[binary resource ${resource.uri} (${resource.mimeType ?? 'unknown type'}) omitted]`,
+					);
+				break;
+			}
+			default:
+				text.push(`[unsupported MCP content ${block.type}]`);
+		}
+	}
+
+	if (!content.length)
+		text.push(
+			structured_content === undefined
+				? '(the tool returned nothing)'
+				: JSON.stringify(structured_content, null, 2),
+		);
+
+	const out: ExtensionToolResult = { text: text.join('\n') };
+
+	if (images.length) out.images = images;
+	if (is_error) out.is_error = true;
+	else if (structured_content !== undefined) {
+		const data = v.safeParse(json_value, structured_content);
+
+		if (data.success) out.data = data.output;
+	}
+
+	return out;
 }
 
-function call_images(result: CallToolResult) {
-	return toLlmContent(result).flatMap((block) =>
-		block.type === 'image'
-			? [{ data: block.data, mime: block.mimeType }]
-			: [],
-	);
-}
-
-function parameters_of(tool: Tool): ExtensionJsonObject {
-	const parsed = v.safeParse(
-		json_object,
-		normalizeMcpInputSchema(tool.inputSchema),
-	);
+function parameters_of({
+	inputSchema: input_schema,
+}: Tool): ExtensionJsonObject {
+	const { properties = {} } = input_schema;
+	const parsed = v.safeParse(json_object, {
+		...input_schema,
+		type: input_schema.type ?? 'object',
+		properties,
+	});
 
 	return parsed.success
 		? parsed.output
 		: { type: 'object', properties: {} };
 }
 
-// A server states the shape of `structuredContent` here, and may not state
-// one at all.
-function output_schema_of(tool: Tool): ExtensionJsonObject | undefined {
+function output_schema_of(
+	tool: Tool,
+): ExtensionJsonObject | undefined {
 	if (!tool.outputSchema) return;
 
 	const parsed = v.safeParse(json_object, tool.outputSchema);
@@ -53,45 +103,26 @@ function output_schema_of(tool: Tool): ExtensionJsonObject | undefined {
 	return parsed.success ? parsed.output : undefined;
 }
 
-// Structured content is any JSON value, including an array or `null`.
-function structured(result: CallToolResult): ExtensionJson | undefined {
-	const parsed = v.safeParse(json_value, result.structuredContent);
-
-	return parsed.success ? parsed.output : undefined;
-}
-
 export function mcp_tool(
-	client: Pick<McpClient, 'callTool'>,
+	client: Pick<McpConnection, 'call_tool'>,
 	tool: Tool,
 	name: string,
 	server: string,
 ): ExtensionTool {
-	const outputSchema = output_schema_of(tool);
+	const output_schema = output_schema_of(tool);
 
 	return {
 		name,
 		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server}).`,
 		parameters: parameters_of(tool),
-		...(outputSchema ? { outputSchema } : {}),
+		...(output_schema ? { outputSchema: output_schema } : {}),
 		async run(args, signal): Promise<ExtensionToolResult> {
 			try {
-				const result = await client.callTool(tool.name, args, {
+				const result = await client.call_tool(tool.name, args, {
 					signal,
 				});
 
-				const images = call_images(result);
-				const out: ExtensionToolResult = { text: call_text(result) };
-
-				if (images.length) out.images = images;
-
-				if (result.isError === true) out.is_error = true;
-				else {
-					const data = structured(result);
-
-					if (data !== undefined) out.data = data;
-				}
-
-				return out;
+				return tool_result(result);
 			} catch (error) {
 				return {
 					text: `MCP ${server} ${tool.name} failed: ${error_text(error)}`,

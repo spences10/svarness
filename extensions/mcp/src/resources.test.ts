@@ -1,4 +1,3 @@
-import { McpHttpError } from '@earendil-works/pi-mcp';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +11,7 @@ import {
 	fake_server as shared_server,
 	type Answer,
 } from './test/server.ts';
+import { McpHttpError } from './transport.ts';
 
 let dir: string;
 
@@ -291,14 +291,18 @@ function flaky(statuses: number[]) {
 	const server: ResourceServer = {
 		name: 'flaky',
 		client: {
-			serverCapabilities: { resources: {} },
-			listResources: async () => [],
-			listResourcesPage: async () => ({ resources: [] }),
-			listResourceTemplates: async () => [],
-			listResourceTemplatesPage: async () => ({
-				resourceTemplates: [],
+			server_capabilities: { resources: {} },
+			list_resources: async () => [],
+			list_resources_page: async () => ({
+				resources: [],
+				next_cursor: undefined,
 			}),
-			readResource: async (uri) => {
+			list_resource_templates: async () => [],
+			list_resource_templates_page: async () => ({
+				resource_templates: [],
+				next_cursor: undefined,
+			}),
+			read_resource: async (uri) => {
 				const status = statuses[calls++];
 
 				if (status !== undefined)
@@ -317,21 +321,20 @@ function flaky(statuses: number[]) {
 	};
 }
 
-test('resources: a read is retried once after 429 or 5xx, not after 404', async () => {
-	const args = { server: 'flaky', uri: 'x://y' };
+test.each([
+	{ statuses: [408], calls: 2, success: true },
+	{ statuses: [503], calls: 2, success: true },
+	{ statuses: [429, 500], calls: 2, success: false },
+	{ statuses: [404], calls: 1, success: false },
+])(
+	'resources: HTTP $statuses takes $calls read attempts',
+	async ({ statuses, calls, success }) => {
+		const server = flaky(statuses);
+		const args = { server: 'flaky', uri: 'x://y' };
+		const result = await server.read.run(args, signal);
 
-	const once = flaky([503]);
-
-	expect((await once.read.run(args, signal)).text).toBe('ok');
-	expect(once.calls()).toBe(2);
-
-	const twice = flaky([429, 500]);
-
-	expect((await twice.read.run(args, signal)).is_error).toBe(true);
-	expect(twice.calls()).toBe(2);
-
-	const missing = flaky([404]);
-
-	expect((await missing.read.run(args, signal)).is_error).toBe(true);
-	expect(missing.calls()).toBe(1);
-});
+		if (success) expect(result).toEqual({ text: 'ok' });
+		else expect(result.is_error).toBe(true);
+		expect(server.calls()).toBe(calls);
+	},
+);

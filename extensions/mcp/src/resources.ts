@@ -1,24 +1,24 @@
-import {
-	McpHttpError,
-	type McpClient,
-	type Resource,
-	type ResourceTemplate,
-} from '@earendil-works/pi-mcp';
 import type {
 	ExtensionCheckedTool,
 	ExtensionTool,
 	ExtensionToolResult,
 } from 'svarness';
+import type {
+	McpConnection,
+	Resource,
+	ResourceTemplate,
+} from './client.ts';
 import { error_text } from './config.ts';
+import { McpHttpError } from './transport.ts';
 
 type ResourceClient = Pick<
-	McpClient,
-	| 'serverCapabilities'
-	| 'listResources'
-	| 'listResourcesPage'
-	| 'listResourceTemplates'
-	| 'listResourceTemplatesPage'
-	| 'readResource'
+	McpConnection,
+	| 'server_capabilities'
+	| 'list_resources'
+	| 'list_resources_page'
+	| 'list_resource_templates'
+	| 'list_resource_templates_page'
+	| 'read_resource'
 >;
 
 export type ResourceServer = { name: string; client: ResourceClient };
@@ -68,7 +68,7 @@ const template_entry = (template: ResourceTemplate) => ({
 
 function contents_text(
 	contents: Awaited<
-		ReturnType<McpClient['readResource']>
+		ReturnType<McpConnection['read_resource']>
 	>['contents'],
 ): string {
 	const shown = contents.filter((c) => !is_app(c.uri, c.mimeType));
@@ -107,7 +107,7 @@ const kinds: Kind[] = [
 		key: 'resources',
 		async page(client, cursor) {
 			const page = await retried(() =>
-				client.listResourcesPage(cursor),
+				client.list_resources_page(cursor),
 			);
 
 			return {
@@ -116,11 +116,11 @@ const kinds: Kind[] = [
 					(r) => r.uri,
 					(r) => r.mimeType,
 				).map(resource_entry),
-				next: page.nextCursor,
+				next: page.next_cursor,
 			};
 		},
 		async all(client) {
-			const all = await retried(() => client.listResources());
+			const all = await retried(() => client.list_resources());
 
 			return without_apps(
 				all,
@@ -136,20 +136,22 @@ const kinds: Kind[] = [
 		key: 'resourceTemplates',
 		async page(client, cursor) {
 			const page = await retried(() =>
-				client.listResourceTemplatesPage(cursor),
+				client.list_resource_templates_page(cursor),
 			);
 
 			return {
 				items: without_apps(
-					page.resourceTemplates,
+					page.resource_templates,
 					(t) => t.uriTemplate,
 					(t) => t.mimeType,
 				).map(template_entry),
-				next: page.nextCursor,
+				next: page.next_cursor,
 			};
 		},
 		async all(client) {
-			const all = await retried(() => client.listResourceTemplates());
+			const all = await retried(() =>
+				client.list_resource_templates(),
+			);
 
 			return without_apps(
 				all,
@@ -271,7 +273,7 @@ function read_resource_tool(
 
 			try {
 				const result = await retried(() =>
-					server.client.readResource(uri, { signal }),
+					server.client.read_resource(uri, { signal }),
 				);
 
 				return { text: contents_text(result.contents) };
@@ -288,7 +290,7 @@ export function resource_tools(
 	connected: readonly ResourceServer[],
 ): ExtensionTool[] {
 	const servers = connected.filter(
-		(server) => server.client.serverCapabilities?.resources,
+		(server) => server.client.server_capabilities?.resources,
 	);
 
 	return servers.length === 0

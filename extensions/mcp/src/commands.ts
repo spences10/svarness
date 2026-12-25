@@ -1,10 +1,10 @@
-import { McpSignInCancelledError } from '@earendil-works/pi-mcp/oauth';
 import type {
 	CommandReport,
 	ExtensionContext,
 	ReportSection,
 } from 'svarness';
 import { error_text } from './config.ts';
+import { McpSignInCancelledError } from './oauth/index.ts';
 import { tool_count } from './servers.ts';
 import type { McpSession, ServerStatus } from './session.ts';
 
@@ -24,7 +24,8 @@ const mcp_usage =
 	'/mcp • /mcp reconnect|enable|disable|login|logout <server>';
 
 const detail_of = (s: ServerStatus) => {
-	if (s.state === 'connected') return `, ${tool_count(s.tools)}`;
+	if (s.state === 'connected' || s.state === 'cached')
+		return `, ${tool_count(s.tools)}`;
 
 	if (s.state === 'sign-in') return `: /mcp login ${s.name}`;
 
@@ -45,7 +46,7 @@ function mcp_report(session: McpSession): CommandReport {
 					(s.state === 'sign-in' ? 'needs sign-in' : s.state) +
 					detail_of(s),
 				tone:
-					s.state === 'connected'
+					s.state === 'connected' || s.state === 'cached'
 						? 'success'
 						: s.state === 'failed'
 							? 'danger'

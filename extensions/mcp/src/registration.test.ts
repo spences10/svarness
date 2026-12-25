@@ -4,7 +4,7 @@ import {
 	readFileSync,
 	writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type {
 	ExtensionContext,
 	ExtensionEvents,
@@ -19,6 +19,7 @@ import {
 	oauth_dir,
 	oauth_file,
 	oauth_fixture,
+	test_file,
 } from './test/oauth.ts';
 
 const server = `
@@ -50,7 +51,10 @@ function load(cwd: string) {
 	const open_url = vi.fn(async (_url: string) => false);
 	const request_trust = vi.fn();
 	const private_file = vi.fn<HarnessApi['helpers']['private_file']>(
-		() => oauth_file(cwd),
+		(path) => {
+			mkdirSync(dirname(path), { recursive: true });
+			return test_file(path);
+		},
 	);
 	register_mcp({
 		cwd,
@@ -134,6 +138,51 @@ test('registration declares the OAuth secrets even without active servers', () =
 			'servers.*.oauthState',
 		]),
 	);
+});
+
+test('lazy servers reuse discovery, start on first use and refresh after a configuration change', async () => {
+	const cwd = oauth_dir();
+	const events = () => readFileSync(join(cwd, 'events'), 'utf8');
+	function configure(key: string) {
+		writeFileSync(
+			join(cwd, 'mcp.json'),
+			JSON.stringify({
+				mcpServers: {
+					local: {
+						command: process.execPath,
+						args: ['--input-type=module', '-e', server],
+						lazy: true,
+						env: { KEY: key },
+					},
+				},
+			}),
+		);
+	}
+	configure('first-secret');
+	const cold = load(cwd);
+	await expect.poll(() => cold.tools().length).toBe(2);
+	await cold.close();
+	const warm = load(cwd);
+	expect(warm.rows()[0].value).toBe('On │ 2 tools on demand');
+	expect(events()).toBe('+-');
+	expect(await warm.run('')).toMatchObject({
+		sections: [{ rows: [{ value: 'cached, 2 tools' }] }],
+	});
+	const results = await Promise.all(
+		warm
+			.tools()
+			.map((tool) => tool.run({}, new AbortController().signal)),
+	);
+	expect(results.map((r) => r.text)).toEqual(['hello', 'hello']);
+	expect(events()).toBe('+-+');
+	await warm.close();
+	configure('new-secret');
+	const changed = load(cwd);
+	await expect
+		.poll(() => changed.rows()[0].value)
+		.toBe('On │ 2 tools');
+	expect(events()).toBe('+-+-+');
+	await changed.close();
 });
 
 test('project tools and settings follow trust, commands, saved toggles and unload', async () => {

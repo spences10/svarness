@@ -14,7 +14,7 @@ const oauth_url = v.pipe(
 	}),
 );
 
-const oauth_client = v.looseObject({
+export const oauth_client = v.looseObject({
 	client_id: oauth_id,
 	client_secret: oauth_text,
 	client_id_issued_at: oauth_time,
@@ -37,48 +37,48 @@ const oauth_client = v.looseObject({
 	software_statement: oauth_text,
 });
 
+export const authorization_metadata = v.looseObject({
+	issuer: oauth_url,
+	authorization_endpoint: oauth_url,
+	token_endpoint: oauth_url,
+	registration_endpoint: v.optional(oauth_url),
+	scopes_supported: oauth_list,
+	response_types_supported: v.array(v.string()),
+	grant_types_supported: oauth_list,
+	token_endpoint_auth_methods_supported: oauth_list,
+	code_challenge_methods_supported: oauth_list,
+	client_id_metadata_document_supported: v.optional(v.boolean()),
+	authorization_response_iss_parameter_supported: v.optional(
+		v.boolean(),
+	),
+});
+
+export const resource_metadata = v.looseObject({
+	resource: oauth_url,
+	authorization_servers: v.optional(v.array(oauth_url)),
+	scopes_supported: oauth_list,
+});
+
 const oauth_discovery = v.looseObject({
 	authorizationServerUrl: oauth_url,
-	authorizationServerMetadata: v.optional(
-		v.looseObject({
-			issuer: oauth_url,
-			authorization_endpoint: oauth_url,
-			token_endpoint: oauth_url,
-			registration_endpoint: v.optional(oauth_url),
-			scopes_supported: oauth_list,
-			response_types_supported: v.array(v.string()),
-			grant_types_supported: oauth_list,
-			token_endpoint_auth_methods_supported: oauth_list,
-			code_challenge_methods_supported: oauth_list,
-			client_id_metadata_document_supported: v.optional(v.boolean()),
-			authorization_response_iss_parameter_supported: v.optional(
-				v.boolean(),
-			),
-		}),
-	),
-	resourceMetadata: v.optional(
-		v.looseObject({
-			resource: oauth_url,
-			authorization_servers: v.optional(v.array(oauth_url)),
-			scopes_supported: oauth_list,
-		}),
-	),
+	authorizationServerMetadata: v.optional(authorization_metadata),
+	resourceMetadata: v.optional(resource_metadata),
 	resourceMetadataUrl: v.optional(oauth_url),
+});
+
+export const oauth_tokens = v.looseObject({
+	access_token: oauth_id,
+	token_type: oauth_id,
+	expires_in: oauth_time,
+	scope: oauth_text,
+	refresh_token: oauth_text,
+	id_token: oauth_text,
 });
 
 export const oauth_state_schema = v.looseObject({
 	serverUrl: oauth_url,
 	clientInformation: v.optional(oauth_client),
-	tokens: v.optional(
-		v.looseObject({
-			access_token: oauth_id,
-			token_type: oauth_id,
-			expires_in: oauth_time,
-			scope: oauth_text,
-			refresh_token: oauth_text,
-			id_token: oauth_text,
-		}),
-	),
+	tokens: v.optional(oauth_tokens),
 	tokensExpireAt: oauth_time,
 	codeVerifier: oauth_text,
 	oauthState: oauth_text,

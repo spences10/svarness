@@ -27,6 +27,10 @@ export default function register_mcp(api: McpApi) {
 			user: join(api.config_dir, 'mcp.json'),
 			project: join(api.cwd, '.svarness', 'mcp.json'),
 		},
+		cache_file: (id) =>
+			api.helpers.private_file(
+				join(api.config_dir, 'mcp-cache', id + '.json'),
+			),
 		oauth_file: api.helpers.private_file(
 			join(api.config_dir, 'mcp-auth.json'),
 			{
