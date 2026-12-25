@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
-import { exposed_paths } from './discovery.ts';
 import type {
 	Failure,
 	FromHost,
@@ -91,12 +90,10 @@ function tool_message(error: unknown, name: string) {
 
 	if (typeof error === 'string' && error) return error;
 
-	return `tools.${name} failed.`;
+	return `Tool "${name}" failed.`;
 }
 
 function tool_info(tools: readonly Tool[]): ToolInfo[] {
-	const paths = exposed_paths(tools);
-
 	return tools.map((tool) => {
 		const info: ToolInfo = { name: tool.name };
 
@@ -111,9 +108,8 @@ function tool_info(tools: readonly Tool[]): ToolInfo[] {
 
 		if (tool.group !== undefined) info.group = tool.group;
 
-		const path = paths.get(tool.name);
-
-		if (path !== undefined) info.script_path = path;
+		if (tool.script_path !== undefined)
+			info.script_path = tool.script_path;
 
 		return info;
 	});
@@ -858,7 +854,7 @@ export class Sandbox {
 					args = JSON.parse(message.json);
 				} catch {
 					throw new Error(
-						`Arguments for tools.${message.name} were not valid JSON.`,
+						`Arguments for tool "${message.name}" were not valid JSON.`,
 					);
 				}
 			}
@@ -871,7 +867,7 @@ export class Sandbox {
 				payload = json(value);
 			} catch {
 				throw new Error(
-					`The result of tools.${message.name} is not JSON.`,
+					`The result of tool "${message.name}" is not JSON.`,
 				);
 			}
 

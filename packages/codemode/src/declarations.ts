@@ -419,9 +419,16 @@ export function render_tool_signature(
 	tool: Pick<ToolInfo, 'name' | 'inputSchema' | 'outputSchema'>,
 	options: RenderOptions = {},
 ): string {
-	const name = identifier.test(tool.name)
-		? tool.name
-		: JSON.stringify(tool.name);
+	const name =
+		'tools' +
+		tool.name
+			.split('.')
+			.map((part) =>
+				identifier.test(part)
+					? '.' + part
+					: '[' + JSON.stringify(part) + ']',
+			)
+			.join('');
 
 	const args =
 		tool.inputSchema === undefined

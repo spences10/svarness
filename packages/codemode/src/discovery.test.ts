@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { exposed_paths } from './discovery.ts';
 import { api, render_tool_sample, search_tools } from './index.ts';
 
 const echo = {
@@ -135,27 +134,31 @@ void test('unions and integer constraints reach the type', () => {
 void test('a tool without schemas renders unknown arguments and result', () => {
 	assert.equal(
 		render_tool_sample({ name: 'plain' }),
-		'plain(args: unknown): Promise<unknown>',
+		'tools.extensions.plain(args: unknown): Promise<unknown>',
 	);
 });
 
 void test('search ranks a name match above a description match', () => {
 	const names = search_tools(tools, 'git').map((tool) => tool.name);
 
-	assert.deepEqual(names, ['git__log', 'git__diff', 'git__status']);
+	assert.deepEqual(names, [
+		'extensions.git__log',
+		'extensions.git__diff',
+		'extensions.git__status',
+	]);
 });
 
 void test('search finds tools by group and by description', () => {
 	assert.deepEqual(
 		search_tools(tools, 'files').map((tool) => tool.name),
-		['read'],
+		['extensions.read'],
 	);
 	// Both describe the working tree, so neither outranks the other.
 	assert.deepEqual(
 		search_tools(tools, 'working tree')
 			.map((tool) => tool.name)
 			.sort(),
-		['git__diff', 'git__status'],
+		['extensions.git__diff', 'extensions.git__status'],
 	);
 });
 
@@ -164,7 +167,7 @@ void test('search honours a limit and lists every tool for an empty query', () =
 	assert.equal(search_tools(tools, 'git', 1).length, 1);
 	assert.deepEqual(
 		search_tools(tools, '').map((tool) => tool.name),
-		tools.map((tool) => tool.name),
+		tools.map((tool) => 'extensions.' + tool.name),
 	);
 });
 
@@ -178,7 +181,7 @@ void test('the catalog lists every tool with its signature', () => {
 	assert.ok(catalog.startsWith('5 tools'));
 	assert.ok(
 		catalog.includes(
-			'[git] git__diff(args: { staged?: boolean }): Promise<unknown>',
+			'[git] tools.extensions.git__diff(args: { staged?: boolean }): Promise<unknown>',
 		),
 	);
 	assert.ok(catalog.includes('— Read a file from the workspace.'));
@@ -222,7 +225,9 @@ void test('a count above the default page size is honoured', () => {
 	}));
 
 	const listed = (text: string) =>
-		text.split('\n').filter((line) => line.startsWith('tool_'))
+		text
+			.split('\n')
+			.filter((line) => line.startsWith('tools.extensions.tool_'))
 			.length;
 
 	assert.equal(listed(api(many)), 10);
@@ -235,9 +240,9 @@ void test('a count above the default page size is honoured', () => {
 });
 
 void test('a namespace prefix lists its tools', () => {
-	const found = api(tools, 'git__*');
+	const found = api(tools, 'extensions.git__*');
 
-	assert.ok(found.startsWith('git__*: 3 tools'));
+	assert.ok(found.startsWith('extensions.git__*: 3 tools'));
 	assert.ok(!found.includes('read'));
 });
 
@@ -248,92 +253,39 @@ void test('an unmatched query says how to find a tool', () => {
 	assert.ok(found.includes('ALL_TOOLS'));
 });
 
-void test('a tool with a script_path is found by its alias and shown beside its flat name', () => {
-	const aliased = [
-		{
-			name: 'workspace_list',
-			group: 'files',
-			description: 'List the files in a directory.',
-			script_path: 'workspace.list',
-		},
-		{
-			name: 'workspace_read',
-			group: 'files',
-			description: 'Read a file.',
-			script_path: 'workspace.read',
-		},
-		{ name: 'read', group: 'files', description: 'Read a file.' },
+void test('catalogue, namespace and prefix queries show only callable paths', () => {
+	const registered = [
+		{ name: 'list', script_path: 'workspace.list' },
+		{ name: 'read', script_path: 'workspace.read' },
 	];
 
 	assert.deepEqual(
-		search_tools(aliased, 'workspace.list').map(
-			(found) => found.name,
-		),
-		['workspace_list'],
+		search_tools(registered, 'workspace.list').map((t) => t.name),
+		['workspace.list'],
 	);
-
-	const catalog = api(aliased);
-
-	assert.ok(catalog.includes('tools.workspace.list'));
-	assert.ok(catalog.includes('workspace_list('));
-
-	assert.ok(api(aliased, '@workspace').includes('workspace_read'));
-	assert.ok(api(aliased, 'workspace*').includes('workspace_list'));
+	assert.ok(
+		api(registered, '@workspace').includes('tools.workspace.read('),
+	);
+	assert.ok(
+		api(registered, 'workspace*').includes('tools.workspace.list('),
+	);
+	assert.ok(!api(registered).includes('tools.list('));
 });
 
-void test('a path another tool, a prefix or a registered name claims stays unexposed', () => {
-	const paths = exposed_paths([
-		{ name: 'a_list', script_path: 'a.list' },
-		{ name: 'a_read', script_path: 'a.read' },
-		{ name: 'taken_list', script_path: 'taken.list' },
-		{ name: 'taken' },
-		{ name: 'b_list', script_path: 'b.list' },
-		{ name: 'c_list', script_path: 'b.list' },
-		{ name: 'd_list', script_path: 'code.list' },
-		{ name: 'code', script_path: 'code.list' },
-	]);
-
-	assert.equal(paths.get('a_list'), 'a.list');
-	assert.equal(paths.get('a_read'), 'a.read');
-	assert.equal(paths.get('taken_list'), undefined);
-	assert.equal(paths.get('b_list'), undefined);
-	assert.equal(paths.get('c_list'), undefined);
-	assert.equal(paths.get('d_list'), undefined);
-});
-
-void test('discovery never shows a path the sandbox leaves unexposed', () => {
-	const clashing = [
-		{
-			name: 'a_list',
-			description: 'List files.',
-			script_path: 'a.list',
-		},
-		{
-			name: 'a_group',
-			description: 'Group files.',
-			script_path: 'a.list',
-		},
-		{
-			name: 'b_list',
-			description: 'List more files.',
-			script_path: 'b.list',
-		},
-		{
-			name: 'b_list_deep',
-			description: 'List them deeper.',
-			script_path: 'b.list.deep',
-		},
+void test('ambiguous, prefix and incomplete paths are listed under extensions', () => {
+	const registered = [
+		{ name: 'a', script_path: 'jobs.get' },
+		{ name: 'b', script_path: 'jobs.get' },
+		{ name: 'c', script_path: 'x.y' },
+		{ name: 'd', script_path: 'x.y.z' },
+		{ name: 'e', script_path: 'invalid' },
 	];
 
-	const catalog = api(clashing);
-
-	assert.ok(catalog.includes('a_list('));
-	assert.ok(!catalog.includes('tools.a.list'));
-	assert.ok(!catalog.includes('tools.b.list'));
-
-	const found = search_tools(clashing, 'a.list');
-
-	assert.equal(found[0]?.script_path, undefined);
+	assert.deepEqual(
+		search_tools(registered, '').map((t) => t.name),
+		registered.map((t) => 'extensions.' + t.name),
+	);
+	assert.ok(!api(registered).includes('tools.jobs.get'));
 });
 
 void test('an empty tool list says so', () => {

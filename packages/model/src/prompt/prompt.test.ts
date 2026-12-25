@@ -63,7 +63,7 @@ test('a group with a declared and a codemode-only tool is listed once, without c
 			tool('b', 'only', 'Mixed.'),
 		]),
 	).toBe(
-		'These tool groups have tools not declared to you; call those from codemode as tools.<name>(args). ALL_TOOLS lists their names; read the arguments and result with await describe_tool(name) first:\n- sample: Mixed.\n',
+		'These groups include tools available only in codemode. ALL_TOOLS lists their dotted paths. Use await describe_tool(path) to see how to call each tool:\n- sample: Mixed.\n',
 	);
 });
 

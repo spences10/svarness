@@ -242,7 +242,7 @@ test('hooks see both direct and scripted calls on dynamically registered tools',
 			id: 'script',
 			name: 'codemode',
 			arguments: {
-				code: 'return await tools.details({})',
+				code: 'return await tools.extensions.details({})',
 			},
 		},
 	];

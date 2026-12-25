@@ -118,7 +118,7 @@ function tool_path(args: unknown, optional: boolean) {
 		Object.keys(args).some((key) => key !== 'path')
 	) {
 		throw new ToolFailure(
-			"Pass one object with a path, as in tools.read({path:'README.md'}) or tools.list({path:'.'}).",
+			"Pass one object with a path, as in tools.workspace.read({path:'README.md'}) or tools.workspace.list({path:'.'}).",
 		);
 	}
 
@@ -161,7 +161,7 @@ function script_tool(tool: ExtraTool): Tool {
 		async execute(args, context) {
 			if (args !== undefined && !is_object(args))
 				throw new ToolFailure(
-					`Pass one object of arguments to tools.${tool.name}.`,
+					`Pass one object of arguments to tools.${tool.script_path ?? `extensions.${tool.name}`}.`,
 				);
 
 			const result = await tool.run(args ?? {}, context.signal);
@@ -230,6 +230,7 @@ function read_tools(
 
 	return (['read', 'list'] as const).map((name): Tool => ({
 		name,
+		script_path: `workspace.${name}`,
 		execute: (args, context) => {
 			if (quota && ++calls > max_view_calls) {
 				quota.abort(

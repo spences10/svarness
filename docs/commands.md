@@ -80,12 +80,17 @@ counting those of [agents](agents.md). Others wait their turn, for up
 to 60 seconds. Images returned by the tools a script calls are shown
 to the model beside its result.
 
-In a workspace script, `tools.list` returns `entries` and `truncated`.
-Each entry has a `name` and a `directory` flag. Direct listings and
-read-only view scripts still return text. Use `gather` for independent
-calls. Results stay in input order even if one call fails. For
-example, this script lists the top-level TypeScript files it could not
-read:
+In scripts, call tools by their dotted path. File operations live
+under `tools.workspace`, commands under `tools.shell` and saved
+results under `tools.context`. Direct model calls still use names like
+`list` and `run_command`.
+
+In a workspace script, `tools.workspace.list` returns `entries` and
+`truncated`. Each entry has a `name` and a `directory` flag. Direct
+listings and read-only view scripts still return text. Use `gather`
+for independent calls. Results stay in input order even if one call
+fails. For example, this script lists the top-level TypeScript files
+it could not read:
 
 ```js
 const page = await tools.workspace.list({ path: '.' });
@@ -100,10 +105,10 @@ return {
 ```
 
 Use `await search_tools(query)` to find a tool, then
-`await describe_tool(name)` to check its arguments and result type. An
-extension can return structured JSON instead of text to the script.
-Use `store(key, value)` and `load(key)` to share JSON between
-successful runs in the same session. The
+`await describe_tool('workspace.read')` to check a path's arguments
+and result type. An extension can return structured JSON instead of
+text to the script. Use `store(key, value)` and `load(key)` to share
+JSON between successful runs in the same session. The
 [session store](../packages/local/src/workspace/codemode-sessions.ts)
 lives in memory and is lost when the process exits. Each script gets a
 fresh VM, even when the worker thread is reused. See `/usage` for run

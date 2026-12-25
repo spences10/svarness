@@ -6,7 +6,7 @@ export type Tool = {
 	inputSchema?: Schema;
 	outputSchema?: Schema;
 	group?: string;
-	/** Optional dotted alias under tools, e.g. workspace.read. */
+	/** Script path under tools, e.g. workspace.read. Defaults to extensions.<name>. */
 	script_path?: string;
 	execute(args: unknown, context: { signal: AbortSignal }): unknown;
 };

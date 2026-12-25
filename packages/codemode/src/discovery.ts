@@ -1,9 +1,11 @@
-import { render_tool_signature } from './declarations.ts';
+import {
+	render_tool_signature,
+	render_tool_sample as sample,
+} from './declarations.ts';
 import type { ToolInfo } from './types.ts';
 
 export {
 	render_tool_output_type,
-	render_tool_sample,
 	render_tool_signature,
 	resolve_schema_ref,
 	schema_to_type,
@@ -32,96 +34,68 @@ function words(text: string): string[] {
 		.filter(Boolean);
 }
 
-/** `git__status` names the `git` namespace. */
-function namespace_of(tool: ToolInfo): string | undefined {
-	const at = tool.name.indexOf('__');
-
-	return at > 0 ? tool.name.slice(0, at) : undefined;
-}
-
-/** The dotted `script_path` a script may call in place of the flat name. */
-function alias_of(tool: ToolInfo): string | undefined {
-	const path = tool.script_path;
-
-	return typeof path === 'string' && path !== '' ? path : undefined;
-}
-
-/**
- * The `script_path` each tool exposes, by tool name. A path two tools claim,
- * one that is a prefix of another path, and one whose first segment is a
- * registered name stay unexposed, so a script is never sent to another table.
- */
-export function exposed_paths(
-	tools: readonly ToolInfo[],
-): Map<string, string> {
-	const claims = new Map<string, string>();
-
-	for (const tool of tools) {
-		const path = tool.script_path;
-
-		if (typeof path !== 'string' || path === '') continue;
-
-		const owner = claims.get(path);
-
-		if (owner === undefined) claims.set(path, tool.name);
-		else if (owner !== tool.name) claims.set(path, '');
-	}
-
-	const claimed = [...claims.keys()].filter(
-		(path) => claims.get(path) !== '',
+/** Each registration has one script address. Ambiguous or incomplete paths
+ * use the registration's own key under extensions, never a second spelling. */
+export function script_catalog(tools: readonly ToolInfo[]) {
+	const paths = tools.map(
+		(tool) => tool.script_path?.split('.') ?? [],
 	);
 
-	const names = new Set(tools.map((tool) => tool.name));
-	const paths = new Map<string, string>();
+	const defaults = new Set(tools.map((tool) => tool.name));
 
-	for (const path of claimed) {
-		const owner = claims.get(path);
-		const parts = path.split('.');
+	const count = new Map<string, number>();
+	const prefixes = new Set<string>();
 
-		if (owner === undefined || parts.some((part) => part === ''))
-			continue;
+	for (const parts of paths) {
+		if (parts.length < 2 || parts.some((part) => !part)) continue;
+		const path = parts.join('.');
+		count.set(path, (count.get(path) ?? 0) + 1);
 
-		if (names.has(parts[0] ?? '')) continue;
-
-		const overlaps = claimed.some(
-			(other) =>
-				other !== path &&
-				(other.startsWith(path + '.') ||
-					path.startsWith(other + '.')),
-		);
-
-		if (overlaps) continue;
-
-		paths.set(owner, path);
+		for (let i = 1; i < parts.length; i++)
+			prefixes.add(parts.slice(0, i).join('.'));
 	}
 
-	return paths;
+	return tools.map((tool, index) => {
+		const path = tool.script_path;
+
+		const usable =
+			path !== undefined &&
+			count.get(path) === 1 &&
+			!prefixes.has(path) &&
+			!paths[index].some(
+				(_, i, parts) =>
+					i > 0 && count.has(parts.slice(0, i).join('.')),
+			);
+
+		const [root, key] = paths[index];
+
+		const shadows_default =
+			root === 'extensions' && defaults.has(key);
+
+		const parts =
+			usable && !shadows_default
+				? paths[index]
+				: ['extensions', tool.name];
+
+		return { tool, parts, name: parts.join('.') };
+	});
 }
 
-/** Tools as a script can call them: an unexposed `script_path` is dropped. */
-function script_view(tools: readonly ToolInfo[]): ToolInfo[] {
-	const paths = exposed_paths(tools);
+export function render_tool_sample(tool: ToolInfo) {
+	return sample(script_view([tool])[0]);
+}
 
-	return tools.map((tool) => {
-		const path = paths.get(tool.name);
-		const view: ToolInfo = { ...tool };
-
-		if (path === undefined) delete view.script_path;
-		else view.script_path = path;
+export function script_view(tools: readonly ToolInfo[]): ToolInfo[] {
+	return script_catalog(tools).map(({ tool, name }) => {
+		const view = { ...tool, name };
+		delete view.script_path;
 
 		return view;
 	});
 }
 
-/** `workspace.list` names the `workspace` namespace. */
-function alias_namespace(tool: ToolInfo): string | undefined {
-	const path = alias_of(tool);
-
-	if (path === undefined) return undefined;
-
-	const at = path.indexOf('.');
-
-	return at > 0 ? path.slice(0, at) : undefined;
+function namespace_of(tool: ToolInfo) {
+	return tool.name.split('.')[0];
 }
 
 function summary(text: string | undefined): string {
@@ -150,9 +124,7 @@ function rank_tool(
 	const name = tool.name.toLowerCase();
 	const description = (tool.description ?? '').toLowerCase();
 	const group = (tool.group ?? '').toLowerCase();
-	const namespace = (namespace_of(tool) ?? '').toLowerCase();
-	const alias = (alias_of(tool) ?? '').toLowerCase();
-	const alias_words = words(alias);
+	const namespace = namespace_of(tool).toLowerCase();
 	const parts = words(tool.name);
 	const description_words = words(description);
 
@@ -161,7 +133,6 @@ function rank_tool(
 
 	if (phrase) {
 		if (name === phrase) score += 1000;
-		else if (alias === phrase) score += 900;
 		else if (parts.includes(phrase)) score += 260;
 		else if (namespace === phrase) score += 220;
 		else if (group === phrase) score += 200;
@@ -174,12 +145,9 @@ function rank_tool(
 		let hit = 0;
 
 		if (name === token) hit = 500;
-		else if (alias === token) hit = 480;
 		else if (parts.includes(token)) hit = 150;
-		else if (alias_words.includes(token)) hit = 140;
 		else if (namespace === token) hit = 130;
 		else if (name.includes(token)) hit = 100;
-		else if (alias.includes(token)) hit = 90;
 
 		if (group === token) hit = Math.max(hit, 80);
 		else if (group.includes(token)) hit = Math.max(hit, 40);
@@ -229,7 +197,7 @@ function ranked(
 }
 
 /**
- * Tools ranked by relevance to `query` over name, alias, description and
+ * Tools ranked by relevance to `query` over name, description and
  * group. Every word must match; when none does, the tools that match any word
  * are returned instead. An empty query lists the tools in their given order.
  */
@@ -316,8 +284,7 @@ function in_group(tool: ToolInfo, name: string): boolean {
 
 	return (
 		(tool.group ?? '').toLowerCase() === wanted ||
-		(namespace_of(tool) ?? '').toLowerCase() === wanted ||
-		(alias_namespace(tool) ?? '').toLowerCase() === wanted
+		namespace_of(tool).toLowerCase() === wanted
 	);
 }
 
@@ -326,8 +293,7 @@ function starts_with(tool: ToolInfo, prefix: string): boolean {
 
 	return (
 		tool.name.toLowerCase().startsWith(wanted) ||
-		(namespace_of(tool) ?? '').toLowerCase().startsWith(wanted) ||
-		(alias_of(tool) ?? '').toLowerCase().startsWith(wanted)
+		(tool.group ?? '').toLowerCase().startsWith(wanted)
 	);
 }
 
@@ -346,12 +312,13 @@ function find(tools: readonly ToolInfo[], query: Query): ToolInfo[] {
 
 function line(tool: ToolInfo): string {
 	const group = tool.group ? `[${tool.group}] ` : '';
-	const alias = alias_of(tool);
 	const summary_text = summary(tool.description);
 
-	return `${group}${render_tool_signature(tool, { inline: true })}${
-		alias === undefined ? '' : ` (tools.${alias})`
-	}${summary_text ? ` — ${summary_text}` : ''}`;
+	return (
+		group +
+		render_tool_signature(tool, { inline: true }) +
+		(summary_text ? ' — ' + summary_text : '')
+	);
 }
 
 function label(query: Query): string {

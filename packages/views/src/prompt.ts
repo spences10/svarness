@@ -14,14 +14,14 @@ const props = Object.entries(view_components)
 export const view_example = {
 	name: 'Package sizes',
 	script:
-		"const text = await tools.read({path:'package.json'});\nconst lines = text.split('\\n');\nreturn { file: 'package.json', lines: lines.length, deps: Object.keys(JSON.parse(text).dependencies ?? {}) };",
+		"const text = await tools.workspace.read({path:'package.json'});\nconst lines = text.split('\\n');\nreturn { file: 'package.json', lines: lines.length, deps: Object.keys(JSON.parse(text).dependencies ?? {}) };",
 	template:
 		'<Box gap={1}>\n\t<Text bold>{data.file}: {data.lines} lines</Text>\n\t{#each data.deps as dep, i (dep)}\n\t\t<Text><Span fg="gray">{i + 1}.</Span> {dep}</Text>\n\t{:else}\n\t\t<Text>No dependencies</Text>\n\t{/each}\n\t<Progress value={data.deps.length} max={20} label="deps" />\n</Box>',
 };
 
 export const views_prompt =
 	'To show structured results, build a view with create_view: a script that gathers data and a template that lays it out. ' +
-	'The script is a read-only codemode async function body (tools.read, tools.list) that returns a JSON value; it becomes `data`. ' +
+	'The script is a read-only codemode async function body (tools.workspace.read, tools.workspace.list) that returns a JSON value; it becomes `data`. ' +
 	`The template is a restricted Svelte fragment (at most ${max_template_bytes} bytes): no <script>, <style>, HTML elements or directives. ` +
 	`Components and their props: ${props}. Text, Span and Link hold text; Box holds Text and the other components; Callout, Chart, Tree and Progress take no children. ` +
 	'Chart rows is an array of {label, value}; Tree paths is an array of "a/b/c" strings; Callout kind is info|tip|warning|danger; Link href must be http(s). ' +

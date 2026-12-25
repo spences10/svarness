@@ -27,7 +27,7 @@ test('a codemode failure written for the model reaches the model', async () => {
 		tools(async () => {
 			throw new ToolFailure('Codemode runtime: missing file');
 		}),
-		codemode('await tools.read({path:"a"})'),
+		codemode('await tools.workspace.read({path:"a"})'),
 		signal,
 	);
 

@@ -4,6 +4,7 @@ import {
 	QuickJS,
 	type JSValueHandle,
 } from 'quickjs-wasi';
+import { script_catalog } from './discovery.ts';
 import { PRELUDE_SOURCE } from './prelude.ts';
 import type {
 	Failure,
@@ -423,10 +424,10 @@ export async function start_vm(
 	});
 
 	const tools_json = JSON.stringify(
-		start.tools.map((tool: ToolInfo) => ({
+		script_catalog(start.tools).map(({ tool, parts }) => ({
 			name: tool.name,
 			description: tool.description ?? '',
-			script_path: tool.script_path,
+			parts,
 		})),
 	);
 

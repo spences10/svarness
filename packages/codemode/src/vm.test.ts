@@ -228,7 +228,7 @@ void test('reports ready once and runs a script on a fresh worker', async () => 
 
 void test('awaits a tool call and returns the JSON value the host answered with', async () => {
 	const { outcome, calls } = await execute(
-		'const value = await tools.echo({ text: "hi" }); return value;',
+		'const value = await tools.extensions.echo({ text: "hi" }); return value;',
 		{
 			tools: [tool('echo')],
 			handlers: { echo: (args) => args },
@@ -246,10 +246,10 @@ void test('awaits a tool call and returns the JSON value the host answered with'
 void test('keeps JSON primitives and nested values intact', async () => {
 	const { outcome } = await execute(
 		`const [number, text, nothing, list] = await Promise.all([
-			tools.value({}),
-			tools.word({}),
-			tools.missing({}),
-			tools.list({}),
+			tools.extensions.value({}),
+			tools.extensions.word({}),
+			tools.extensions.missing({}),
+			tools.extensions.list({}),
 		]);
 		return [number, text, nothing, list];`,
 		{
@@ -277,17 +277,20 @@ void test('keeps JSON primitives and nested values intact', async () => {
 });
 
 void test('a tool that returns nothing resolves with undefined', async () => {
-	const { outcome } = await execute('return await tools.quiet({});', {
-		tools: [tool('quiet')],
-		handlers: { quiet: () => undefined },
-	});
+	const { outcome } = await execute(
+		'return await tools.extensions.quiet({});',
+		{
+			tools: [tool('quiet')],
+			handlers: { quiet: () => undefined },
+		},
+	);
 
 	assert.equal(succeeded(outcome).value, undefined);
 });
 
 void test('rejects the call with the message the host failed with', async () => {
 	const { outcome } = await execute(
-		'try { await tools.fail({}); } catch (error) { return error.message; }',
+		'try { await tools.extensions.fail({}); } catch (error) { return error.message; }',
 		{
 			tools: [tool('fail')],
 			handlers: {
@@ -362,7 +365,7 @@ void test('exit() ends the script successfully with no value', async () => {
 void test('ALL_TOOLS, describe_tool(), search_tools() and api() answer in the worker', async () => {
 	const { outcome } = await execute(
 		`const names = ALL_TOOLS.map((entry) => entry.name).join(",");
-		const sample = await describe_tool("echo");
+		const sample = await describe_tool("extensions.echo");
 		const found = (await search_tools("echo")).map((entry) => entry.name);
 		const catalogue = await api();
 		const absent = await describe_tool("nothing");
@@ -382,23 +385,32 @@ void test('ALL_TOOLS, describe_tool(), search_tools() and api() answer in the wo
 		absent: unknown;
 	};
 
-	assert.equal(value.names, 'echo,read');
+	assert.equal(value.names, 'extensions.echo,extensions.read');
 	assert.match(value.sample, /echo/);
-	assert.deepEqual(value.found, ['echo']);
+	assert.deepEqual(value.found, ['extensions.echo']);
 	assert.equal(value.has_echo, true);
 	assert.equal(value.absent, undefined);
 });
 
 void test('a member that does not exist names the tool that does', async () => {
-	const { outcome } = await execute('return tools.echoo({});', {
-		tools: [tool('echo')],
-	});
+	const { outcome } = await execute(
+		'return tools.extensions.echoo({});',
+		{
+			tools: [tool('echo')],
+		},
+	);
 
 	const error = failed(outcome);
 
 	assert.equal(error.kind, 'script');
-	assert.match(error.message, /tools\.echoo does not exist/);
-	assert.match(error.message, /Did you mean tools\.echo\?/);
+	assert.match(
+		error.message,
+		/tools\.extensions\.echoo does not exist/,
+	);
+	assert.match(
+		error.message,
+		/Did you mean tools\.extensions\.echo\?/,
+	);
 });
 
 void test('a script that does not compile fails as a script error with its line', async () => {
@@ -449,7 +461,7 @@ void test('an interrupted script reports a cancelled run', async () => {
 		});
 
 		const outcome = await Promise.race([
-			box.start('await tools.block({}); while (true) {}', {
+			box.start('await tools.extensions.block({}); while (true) {}', {
 				tools: [tool('block')],
 			}),
 			stuck,

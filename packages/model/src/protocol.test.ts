@@ -471,7 +471,7 @@ for (const info of [
 		const list = asking(tool_call('a', 'list', { path: '.' }));
 
 		const code =
-			"return (await tools.read({path:'README.md'})).split('\\n').length";
+			"return (await tools.workspace.read({path:'README.md'})).split('\\n').length";
 
 		const read = asking(
 			tool_call('b', 'read', { path: 'README.md' }),

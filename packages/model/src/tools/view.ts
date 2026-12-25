@@ -27,7 +27,7 @@ const view_fields = {
 export const view_tools = [
 	define_tool(
 		'create_view',
-		'Show a small view in your reply: the script gathers data in the read-only codemode sandbox (tools.read returns text, tools.list returns one string with an entry per line; no shell) and returns JSON; the template lays it out with the allowed components. Returns what was shown, or why the template or script was rejected. Nothing is shown on a rejection, so fix it and call again.',
+		'Show a small view in your reply: the script gathers data in the read-only codemode sandbox (tools.workspace.read returns text, tools.workspace.list returns one string with an entry per line; no shell) and returns JSON; the template lays it out with the allowed components. Returns what was shown, or why the template or script was rejected. Nothing is shown on a rejection, so fix it and call again.',
 		view_fields,
 		Object.keys(view_fields),
 	),
