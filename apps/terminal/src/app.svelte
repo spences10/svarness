@@ -260,6 +260,7 @@
 				saved_conversations,
 			}),
 		files: () => !!services,
+		library: () => services?.library,
 		mentions: () => extensions.user.found.mentions,
 		run,
 		scroll_bottom: () => scroll.bottom(),
@@ -512,6 +513,17 @@
 						? composer.complete_command
 						: commands.choose}
 					oncomplete={composer.complete_command}
+					onclose={composer.dismiss_picker}
+				/>
+			{:else if composer.completions.snippet}
+				<CommandPicker
+					title="Snippets"
+					options={composer.completions.snippet.options}
+					query={composer.completions.snippet.query}
+					empty={composer.completions.snippet.empty}
+					theme={framed}
+					onchoose={composer.complete_snippet}
+					oncomplete={composer.complete_snippet}
 					onclose={composer.dismiss_picker}
 				/>
 			{:else if composer.completions.mention && services}
