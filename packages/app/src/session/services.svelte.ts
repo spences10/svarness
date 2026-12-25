@@ -26,6 +26,7 @@ import type { Database } from '@svarness/sqlite';
 import type { open_telemetry } from '@svarness/telemetry';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
+import { composer_library } from '../composer/library.ts';
 import { bind_side_requests } from '../naming.ts';
 import type { AppServices } from '../services.ts';
 import type { SessionModel } from '../settings/session-model.svelte.ts';
@@ -442,7 +443,7 @@ export function bind_session_services(
 	}
 
 	const services: AppServices = {
-		library: history.library(workspace),
+		library: composer_library(workspace, history.library(workspace)),
 		list_sessions(query) {
 			flush();
 

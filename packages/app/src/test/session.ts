@@ -17,6 +17,7 @@ export function open_test_session(
 	auto_name = () => true,
 	shell?: CommandRunner,
 	database = ':memory:',
+	workspace = '/project',
 ) {
 	const db = open_database(database);
 	const stores = open_session_stores(db, auto_name, (text) => text);
@@ -28,7 +29,7 @@ export function open_test_session(
 	const sources: WidgetSource[] = [];
 	const chat = new Conversation({ model, sources, shell });
 
-	const session = bind_session_services(chat, stores, '/project', {
+	const session = bind_session_services(chat, stores, workspace, {
 		list_files: unexpected_tool,
 		read: unexpected_tool,
 		read_text: unexpected_tool,

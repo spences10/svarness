@@ -1,12 +1,31 @@
 import { open_test_session } from '@svarness/app/test/session';
 import { Conversation } from '@svarness/core';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';
 import { host_clipboard } from '../test/env.ts';
 import { frame_with } from '../test/frames.ts';
 
 async function fixture(width = 90) {
-	const { chat, session, close } = open_test_session();
+	const workspace = mkdtempSync(join(tmpdir(), 'composer-'));
+	onTestFinished(() =>
+		rmSync(workspace, { recursive: true, force: true }),
+	);
+	vi.stubEnv('XDG_CONFIG_HOME', join(workspace, 'config'));
+	onTestFinished(() => {
+		vi.unstubAllEnvs();
+	});
+
+	const { chat, session, close } = open_test_session(
+		undefined,
+		undefined,
+		undefined,
+		undefined,
+		workspace,
+	);
+
 	onTestFinished(close);
 
 	const ui = await render_app(chat, {
