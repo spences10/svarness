@@ -1,14 +1,9 @@
-import {
-	validateMcpServerConfig,
-	type McpHttpServerConfig,
-	type McpStdioServerConfig,
-} from '@earendil-works/pi-mcp';
-import type { McpOAuthSettings } from '@earendil-works/pi-mcp/oauth';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ExtensionJson } from 'svarness';
 import * as v from 'valibot';
 import { exposure_fields, type Exposures } from './exposure.ts';
+import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
 
 export type McpFiles = { user: string; project: string };
 
@@ -19,6 +14,8 @@ type Common = {
 	source: McpSource;
 	project_override?: 'basic' | 'requires_trust';
 	enabled: boolean;
+	lazy?: boolean;
+	protocol?: 'auto' | typeof STATELESS_PROTOCOL_VERSION;
 	timeout_ms: number | undefined;
 	description: string | undefined;
 	exposures: Exposures;
@@ -67,6 +64,169 @@ export const json_object = v.record(v.string(), json_value);
 
 const mcp_file_schema = v.looseObject({ mcpServers: json_object });
 
+const override_fields = {
+	enabled: v.optional(v.boolean('enabled must be a boolean')),
+	timeout: v.optional(
+		v.message(
+			v.pipe(v.number(), v.gtValue(0)),
+			'timeout must be a positive number of seconds',
+		),
+	),
+};
+
+const server_fields = v.looseObject({
+	enabled: override_fields.enabled,
+	protocol: v.optional(
+		v.picklist(
+			['auto', STATELESS_PROTOCOL_VERSION],
+			`protocol must be "auto" or "${STATELESS_PROTOCOL_VERSION}"`,
+		),
+	),
+	description: v.optional(v.string('description must be a string')),
+	timeout: override_fields.timeout,
+	lazy: v.optional(v.boolean('lazy must be a boolean')),
+});
+
+// Valibot object and record schemas also accept arrays.
+const object_value = v.custom<Record<string, unknown>>(
+	(value) =>
+		typeof value === 'object' &&
+		value !== null &&
+		!Array.isArray(value),
+);
+const string_map = v.pipe(
+	object_value,
+	v.record(v.string(), v.string()),
+);
+
+const stdio_fields = v.object({
+	command: v.string(),
+	args: v.optional(
+		v.message(
+			v.array(v.string()),
+			'args must be an array of strings',
+		),
+	),
+	env: v.optional(
+		v.message(string_map, 'env must map names to strings'),
+	),
+	cwd: v.optional(v.string('cwd must be a string')),
+});
+
+const loopback = (url: URL) =>
+	url.protocol === 'http:' &&
+	['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+
+export const is_oauth_endpoint = (url: URL): boolean =>
+	url.protocol === 'https:' || loopback(url);
+
+const callback_uri = v.message(
+	v.pipe(
+		v.string(),
+		v.check((value) => {
+			const url = URL.parse(value);
+
+			return !!url && loopback(url) && !url.search && !url.hash;
+		}),
+	),
+	'oauth.callbackUrl must be an http URI on localhost, 127.0.0.1, or [::1] without query or fragment',
+);
+
+const metadata_url = v.message(
+	v.pipe(
+		v.string(),
+		v.transform((value) => URL.parse(value)),
+		v.nonNullable(v.instance(URL)),
+		v.check(is_oauth_endpoint),
+	),
+	'oauth.authServerMetadataUrl must be an https URL, or http on localhost, 127.0.0.1, or [::1]',
+);
+
+// Check related fields together so the first bad setting wins.
+const oauth_schema = v.lazy((input) => {
+	if (!v.is(object_value, input))
+		return v.never('oauth must be an object');
+
+	return v.looseObject({
+		clientId: v.optional(v.string('oauth.clientId must be a string')),
+		clientSecret: v.optional(
+			v.string('oauth.clientSecret must be a string'),
+		),
+		callbackPort: v.optional(
+			v.message(
+				v.pipe(
+					v.number(),
+					v.integer(),
+					v.minValue(1),
+					v.maxValue(65535),
+				),
+				'oauth.callbackPort must be a port number',
+			),
+		),
+		callbackUrl: v.optional(
+			v.pipe(
+				callback_uri,
+				v.check((value) => {
+					const port = URL.parse(value)?.port;
+
+					return (
+						!port ||
+						input.callbackPort === undefined ||
+						Number(port) === input.callbackPort
+					);
+				}, 'oauth.callbackUrl and oauth.callbackPort name different ports'),
+			),
+		),
+		scope: v.optional(v.string('oauth.scope must be a string')),
+		clientName: v.optional(
+			v.message(
+				v.pipe(
+					v.string(),
+					v.check((name) => !!name.trim()),
+				),
+				'oauth.clientName must be a non-empty string',
+			),
+		),
+		clientRegistration: v.optional(
+			v.pipe(
+				v.picklist(
+					['auto', 'dcr', 'cimd'],
+					'oauth.clientRegistration must be "auto", "dcr", or "cimd"',
+				),
+				v.check(
+					(kind) =>
+						kind !== 'cimd' ||
+						(input.clientId === undefined &&
+							input.clientName === undefined),
+					'oauth.clientRegistration "cimd" cannot be combined with oauth.clientId or oauth.clientName',
+				),
+				v.check(
+					(kind) => kind !== 'cimd',
+					'oauth.clientRegistration "cimd" is not supported: there are no Client ID Metadata Documents',
+				),
+			),
+		),
+		authServerMetadataUrl: v.optional(metadata_url),
+	});
+});
+
+export type McpOAuthSettings = v.InferOutput<typeof oauth_schema>;
+
+const http_fields = v.object({
+	url: v.pipe(
+		v.string(),
+		v.check((value) => {
+			const url = URL.parse(value);
+
+			return url?.protocol === 'http:' || url?.protocol === 'https:';
+		}, 'url must be an http or https URL'),
+	),
+	headers: v.optional(
+		v.message(string_map, 'headers must map names to strings'),
+	),
+	oauth: v.optional(oauth_schema),
+});
+
 type ConfigEnv = Readonly<Record<string, string | undefined>>;
 
 export function expand_env(
@@ -110,7 +270,7 @@ function expand_record(
 
 function stdio_server(
 	common: Common,
-	config: McpStdioServerConfig,
+	config: v.InferOutput<typeof stdio_fields>,
 	cwd: string,
 	env: ConfigEnv,
 ): Made<McpServer> {
@@ -137,44 +297,9 @@ const has_authorization = (headers: Record<string, string>) =>
 		(key) => key.toLowerCase() === 'authorization',
 	);
 
-function oauth_settings(
-	config: McpHttpServerConfig,
-	env: ConfigEnv,
-): Made<McpOAuthSettings> {
-	const {
-		clientSecret: client_secret,
-		authServerMetadataUrl: metadata_url,
-		...rest
-	} = config.oauth ?? {};
-
-	const settings: McpOAuthSettings = rest;
-
-	if (client_secret !== undefined) {
-		const secret = expand_env(client_secret, env);
-
-		if (!secret.ok)
-			return {
-				ok: false,
-				error: `oauth.clientSecret: ${secret.error}`,
-			};
-		settings.clientSecret = secret.value;
-	}
-
-	if (metadata_url !== undefined) {
-		if (!URL.canParse(metadata_url))
-			return {
-				ok: false,
-				error: 'oauth.authServerMetadataUrl is not a URL',
-			};
-		settings.authServerMetadataUrl = new URL(metadata_url);
-	}
-
-	return { ok: true, value: settings };
-}
-
 function http_server(
 	common: Common,
-	config: McpHttpServerConfig,
+	config: v.InferOutput<typeof http_fields>,
 	env: ConfigEnv,
 ): Made<McpServer> {
 	const expanded = expand_record(config.headers, env);
@@ -182,15 +307,25 @@ function http_server(
 	if (!expanded.ok)
 		return { ok: false, error: `headers ${expanded.error}` };
 	const headers = expanded.value;
+	const authorized = has_authorization(headers);
 
-	if (has_authorization(headers) && config.oauth !== undefined)
+	if (authorized && config.oauth !== undefined)
 		return {
 			ok: false,
 			error: 'set either an Authorization header or oauth, not both',
 		};
-	const oauth = oauth_settings(config, env);
+	const oauth = config.oauth ?? {};
 
-	if (!oauth.ok) return oauth;
+	if (oauth.clientSecret !== undefined) {
+		const secret = expand_env(oauth.clientSecret, env);
+
+		if (!secret.ok)
+			return {
+				ok: false,
+				error: `oauth.clientSecret: ${secret.error}`,
+			};
+		oauth.clientSecret = secret.value;
+	}
 
 	return {
 		ok: true,
@@ -199,7 +334,7 @@ function http_server(
 			kind: 'http',
 			url: config.url,
 			headers,
-			oauth: has_authorization(headers) ? undefined : oauth.value,
+			oauth: authorized ? undefined : oauth,
 		},
 	};
 }
@@ -211,28 +346,69 @@ function server_of(
 	cwd: string,
 	env: ConfigEnv,
 ): Made<McpServer> {
-	const checked = validateMcpServerConfig(name, raw);
+	const invalid = (error: string): Made<McpServer> => ({
+		ok: false,
+		error,
+	});
 
-	if (checked.kind === 'invalid')
-		return { ok: false, error: checked.error };
-	const { timeout, description } = checked.config;
-	const exposures = v.safeParse(exposure_fields, checked.config);
+	if (!/^[A-Za-z0-9_-]+$/.test(name))
+		return invalid(
+			`invalid server name "${name}" (use letters, digits, "_" and "-")`,
+		);
+	if (!v.is(object_value, raw))
+		return invalid(`server "${name}" must be an object`);
+
+	const fields = v.safeParse(server_fields, raw);
+
+	if (!fields.success)
+		return invalid(`server "${name}": ${fields.issues[0].message}`);
+	const { type, url, command, enabled, timeout, description, lazy } =
+		fields.output;
+
+	if (type === 'sse')
+		return invalid(
+			`server "${name}": legacy SSE transport is not supported; use the streamable HTTP URL`,
+		);
+
+	const http =
+		typeof url === 'string' &&
+		(type === undefined ||
+			type === 'http' ||
+			type === 'streamable-http');
+	const stdio =
+		typeof command === 'string' &&
+		(type === undefined || type === 'stdio');
+
+	if (!http && !stdio)
+		return invalid(
+			`server "${name}" needs either "command" (stdio) or "url" (streamable HTTP)`,
+		);
+
+	const checked = v.safeParse(http ? http_fields : stdio_fields, raw);
+
+	if (!checked.success)
+		return invalid(`server "${name}": ${checked.issues[0].message}`);
+	const exposures = v.safeParse(exposure_fields, raw);
 
 	if (!exposures.success)
-		return { ok: false, error: issue_text(exposures.issues[0]) };
+		return invalid(issue_text(exposures.issues[0]));
 
 	const common: Common = {
 		name,
 		source,
-		enabled: checked.config.enabled !== false,
+		enabled: enabled !== false,
+		...(lazy !== undefined && { lazy }),
+		...(fields.output.protocol && {
+			protocol: fields.output.protocol,
+		}),
 		timeout_ms: timeout === undefined ? undefined : timeout * 1000,
 		description,
 		exposures: exposures.output,
 	};
 
-	return checked.kind === 'stdio'
-		? stdio_server(common, checked.config, cwd, env)
-		: http_server(common, checked.config, env);
+	return 'command' in checked.output
+		? stdio_server(common, checked.output, cwd, env)
+		: http_server(common, checked.output, env);
 }
 
 export function read_mcp_file(path: string): Made<{
@@ -274,11 +450,6 @@ export function read_mcp_file(path: string): Made<{
 				error: `${path}: expected an object with "mcpServers"`,
 			};
 }
-
-const override_fields = {
-	enabled: v.optional(v.boolean()),
-	timeout: v.optional(v.pipe(v.number(), v.gtValue(0))),
-};
 
 const override_schema = v.strictObject(override_fields);
 

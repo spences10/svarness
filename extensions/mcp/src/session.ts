@@ -1,20 +1,15 @@
-import {
-	McpClient,
-	StdioTransport,
-	StreamableHttpTransport,
-	createMcpToolName,
-	mcpNamespace,
-	mcpServerSummary,
-	type McpTransport,
-} from '@earendil-works/pi-mcp';
-import {
-	McpOAuthAuthorizationRequiredError,
-	type McpAuthProvider,
-	type OAuthChallenge,
-} from '@earendil-works/pi-mcp/oauth';
+import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ExtensionPrivateFile, ExtensionTool } from 'svarness';
+import { catalog_cache } from './catalog.ts';
+import {
+	McpConnection,
+	StdioTransport,
+	StreamableHttpTransport,
+	type Catalog,
+	type McpTransport,
+} from './client.ts';
 import {
 	error_text,
 	load_mcp,
@@ -30,8 +25,11 @@ import {
 } from './exposure.ts';
 import {
 	mcp_auth_provider,
+	McpOAuthAuthorizationRequiredError,
 	sign_in_mcp,
+	type McpAuthProvider,
 	type McpSignInUi,
+	type OAuthChallenge,
 } from './oauth/index.ts';
 import { forget_mcp_sign_in } from './oauth/store.ts';
 import { resource_tools } from './resources.ts';
@@ -43,6 +41,7 @@ export type ServerStatus = {
 	source: McpSource;
 	state:
 		| 'connecting'
+		| 'cached'
 		| 'connected'
 		| 'failed'
 		| 'disabled'
@@ -59,17 +58,32 @@ type McpSessionOptions = {
 	version?: string;
 	trusted?: () => boolean;
 	oauth_file?: ExtensionPrivateFile;
+	cache_file?: (id: string) => ExtensionPrivateFile;
 	create_transport?: (server: McpServer) => McpTransport;
 };
 
 type Live = {
 	server: McpServer;
 	status: ServerStatus;
-	client?: McpClient;
+	client?: McpConnection;
 	tools: ExtensionTool[];
 	auth?: McpAuthProvider;
 	challenge?: OAuthChallenge;
 };
+
+function tool_name(server: string, tool: string, taken: Set<string>) {
+	const name = `mcp__${server}__${tool}`.replace(
+		/[^A-Za-z0-9_]/g,
+		'_',
+	);
+	if (name.length <= 64 && !taken.has(name)) return name;
+	// Keep identifiers stable for saved Code Mode scripts, even on collisions.
+	const suffix = createHash('sha256')
+		.update(`${server}\0${tool}`)
+		.digest('hex')
+		.slice(0, 8);
+	return `${name.slice(0, 55)}_${suffix}`;
+}
 
 function transport_of(
 	server: McpServer,
@@ -86,7 +100,7 @@ function transport_of(
 	return new StreamableHttpTransport({
 		url: server.url,
 		headers: server.headers,
-		authProvider: auth,
+		fetch: auth?.fetch,
 	});
 }
 
@@ -144,7 +158,7 @@ export class McpSession {
 		return (this.#settled = Promise.all(
 			loaded.servers
 				.filter((server) => server.enabled)
-				.map((server) => this.#connect(server)),
+				.map((server) => this.#connect(server, server.lazy)),
 		).then(() => undefined));
 	}
 
@@ -167,83 +181,93 @@ export class McpSession {
 		if (this.#settled === closing) return this.start();
 	}
 
-	async #connect(server: McpServer) {
+	async #connect(server: McpServer, use_cache = false) {
 		const live = this.#servers.get(server.name)!;
-		const { cwd, version = '0.0.0', oauth_file } = this.#options;
-
-		const client = new McpClient({
+		const {
+			cwd,
+			version = '0.0.0',
+			oauth_file,
+			cache_file,
+		} = this.#options;
+		const cache =
+			server.lazy && cache_file
+				? catalog_cache(server, cwd, cache_file, oauth_file)
+				: undefined;
+		live.auth = auth_of(server, oauth_file, live);
+		const client = new McpConnection({
 			name: 'svarness',
 			version,
 			roots: [{ uri: pathToFileURL(cwd).href, name: basename(cwd) }],
-			requestTimeoutMs: server.timeout_ms,
+			timeout: server.timeout_ms,
+			protocol: server.protocol,
+			transport: () =>
+				this.#options.create_transport?.(server) ??
+				transport_of(server, live.auth),
+			on_catalog: (catalog, cached) => {
+				if (live.client !== client) return;
+				if (!cached) cache?.write(catalog);
+				this.#publish(live, client, catalog, cached);
+			},
+			on_error: (error) => {
+				if (live.client !== client) return;
+				cache?.write();
+				this.#drop_tools(live);
+				if (error instanceof McpOAuthAuthorizationRequiredError)
+					live.status.state = 'sign-in';
+				else {
+					live.status.state = 'failed';
+					live.status.error = error_text(error);
+				}
+				this.#changed();
+			},
 		});
-
 		live.client = client;
-		live.auth = auth_of(server, oauth_file, live);
 		live.status = { ...live.status, state: 'connecting', tools: 0 };
 		delete live.status.error;
 		this.#changed();
+		// The connection reports failures individually through on_error.
+		await client
+			.start(use_cache ? cache?.read() : undefined)
+			.catch(() => {});
+	}
 
-		try {
-			await client.connect(
-				this.#options.create_transport?.(server) ??
-					transport_of(server, live.auth),
-			);
-			const listed = await client.listTools();
-
-			if (live.client !== client) return;
-
-			const group = {
-				name: mcpNamespace(server.name),
-				summary: mcpServerSummary(
-					server.description,
-					client.instructions,
-				),
-			};
-
-			live.tools = listed.flatMap((tool) => {
-				const exposure = tool_exposure(server.exposures, tool.name);
-
-				if (exposure === 'hidden') return [];
-
-				const name = createMcpToolName(server.name, tool.name, (n) =>
-					this.#taken.has(n),
-				);
-
-				this.#taken.add(name);
-
-				const wrapped = mcp_tool(client, tool, name, server.name);
-
-				if (exposure === 'direct') {
-					wrapped.expandable = true;
-					wrapped.label = name.replace(/^mcp__/, '');
-				}
-
-				return exposed(wrapped, exposure, group) ?? [];
-			});
-			live.status.state = 'connected';
-			live.status.tools = live.tools.length;
-			client.onClose(() => {
-				if (live.client !== client) return;
-				this.#drop_tools(live);
-				live.status.state = 'failed';
-				live.status.error = 'the connection closed';
-				this.#changed();
-			});
-		} catch (error) {
-			if (live.client !== client) return;
-
-			if (error instanceof McpOAuthAuthorizationRequiredError)
-				live.status.state = 'sign-in';
-			else {
-				live.status.state = 'failed';
-				live.status.error = error_text(error);
+	#publish(
+		live: Live,
+		client: McpConnection,
+		catalog: Catalog,
+		cached: boolean,
+	) {
+		this.#drop_tools(live);
+		const { server } = live;
+		const lines = (
+			server.description?.trim() ||
+			catalog.instructions?.trim() ||
+			''
+		)
+			.split('\n')
+			.map((line) => line.trim());
+		const group = {
+			name: 'mcp__' + server.name.replaceAll('-', '_'),
+			summary:
+				lines.find((line) => line && !line.endsWith(':')) ??
+				lines[0] ??
+				'',
+		};
+		live.tools = catalog.tools.flatMap((tool) => {
+			const exposure = tool_exposure(server.exposures, tool.name);
+			if (exposure === 'hidden') return [];
+			const name = tool_name(server.name, tool.name, this.#taken);
+			this.#taken.add(name);
+			const wrapped = mcp_tool(client, tool, name, server.name);
+			if (exposure === 'direct') {
+				wrapped.expandable = true;
+				wrapped.label = name.replace(/^mcp__/, '');
 			}
-
-			await client.close().catch(() => undefined);
-		} finally {
-			if (live.client === client) this.#changed();
-		}
+			return exposed(wrapped, exposure, group) ?? [];
+		});
+		live.status.state = cached ? 'cached' : 'connected';
+		live.status.tools = live.tools.length;
+		this.#changed();
 	}
 
 	listen(fn: () => void): () => void {
@@ -373,11 +397,13 @@ export class McpSession {
 
 	tools(): ExtensionTool[] {
 		const live = [...this.#servers.values()].filter(
-			(entry) => entry.status.state === 'connected',
+			(entry) =>
+				entry.status.state === 'connected' ||
+				entry.status.state === 'cached',
 		);
 
 		const resourced = live.flatMap(({ client, server }) =>
-			client?.serverCapabilities?.resources &&
+			client?.server_capabilities?.resources &&
 			server.exposures.exposure !== 'hidden'
 				? [
 						{

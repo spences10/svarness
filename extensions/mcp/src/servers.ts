@@ -10,6 +10,7 @@ export const tool_count = (n: number) =>
 function server_value(s: ServerStatus): string {
 	const states: Record<ServerStatus['state'], string> = {
 		disabled: 'Off',
+		cached: `On │ ${tool_count(s.tools)} on demand`,
 		connecting: 'On │ connecting',
 		connected: `On │ ${tool_count(s.tools)}`,
 		failed: 'On │ failed',
@@ -22,7 +23,7 @@ function server_value(s: ServerStatus): string {
 function server_tone(state: ServerStatus['state']) {
 	if (state === 'disabled') return 'muted';
 
-	if (state === 'connected') return 'success';
+	if (state === 'connected' || state === 'cached') return 'success';
 
 	return state === 'failed' ? 'danger' : 'warning';
 }

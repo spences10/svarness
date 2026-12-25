@@ -172,7 +172,7 @@ test('a refresh lock left by a dead process is taken over', async () => {
 		'https://example.test',
 	);
 
-	expect(await store.withRefreshLock(async () => 'ran')).toBe('ran');
+	expect(await store.with_refresh_lock(async () => 'ran')).toBe('ran');
 	expect(existsSync(`${path}.lock`)).toBe(false);
 });
 

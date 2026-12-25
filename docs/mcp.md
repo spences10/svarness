@@ -81,23 +81,30 @@ later; the servers reload when the answer changes which load.
 - An invalid file or entry is skipped, listed in `/mcp`, and does not
   stop the other servers.
 
-Entries are checked by `validateMcpServerConfig` from
-`@earendil-works/pi-mcp`. A stdio server runs the configured command
-with your user's rights when the app starts; the sandbox does not
-apply to it.
+The [extension](../extensions/mcp/src/config.ts) checks each entry. A
+stdio server runs the configured command with your user's rights; the
+sandbox does not apply to it.
 
 ## Tools
 
-Servers connect in the background when the session starts, so their
-tools appear once connected. Each tool is named
-`mcp__<server>__<tool>` (at most 64 characters, made by
-`createMcpToolName`) and takes the arguments of its MCP input schema.
-Text results go back to the model as text; an image goes back as an
-image (`ExtraToolResult.images`). A result's `structuredContent`
-becomes `ExtraToolResult.data`, which a script receives as a value,
-and the server's `outputSchema` becomes `ExtensionTool.outputSchema`,
-which the host checks the data against. A tool error from the server
-is returned as an error result, with no data. Code:
+By default servers connect in the background when the session starts.
+Set `lazy` to `true` on a server to connect on demand after the first
+successful discovery. The extension saves a private tool catalog under
+`mcp-cache/` in the configuration directory. On a cache hit it offers
+the tools without starting the server. First use connects and
+refreshes the catalog before sending the call. This saves idle
+processes but can make that call slower. Use `/mcp reconnect <server>`
+to refresh now. Connected servers can also notify the client of tool
+changes.
+
+Each tool is named `mcp__<server>__<tool>` (at most 64 characters) and
+takes the arguments of its MCP input schema. Text results go back to
+the model as text; an image goes back as an image
+(`ExtraToolResult.images`). A result's `structuredContent` becomes
+`ExtraToolResult.data`, which a script receives as a value, and the
+server's `outputSchema` becomes `ExtensionTool.outputSchema`, which
+the host checks the data against. A tool error from the server is
+returned as an error result, with no data. Code:
 [extensions/mcp/src/tools.ts](../extensions/mcp/src/tools.ts).
 
 For direct calls, the
@@ -188,13 +195,14 @@ extension that handles `tool_call` (see
 
 A remote server that answers 401 is shown as `needs sign-in` in
 `/mcp`, and its tools are not offered until you sign in with
-`/mcp login <server>`. Sign-in uses the OAuth client of
-`@earendil-works/pi-mcp/oauth`: it finds the authorization server from
-the MCP server, registers a client when none is configured, opens the
-sign-in page in your browser and waits for the redirect on a loopback
-address (`http://127.0.0.1:<port>/callback`). When the browser runs on
-another machine, as over SSH, paste the address the browser ended on
-into the panel instead. Esc cancels.
+`/mcp login <server>`. The
+[OAuth client](../extensions/mcp/src/oauth/sign-in.ts) finds the
+authorization server from the MCP server, registers a client when none
+is configured, opens the sign-in page in your browser and waits for
+the redirect on a loopback address
+(`http://127.0.0.1:<port>/callback`). When the browser runs on another
+machine, as over SSH, paste the address the browser ended on into the
+panel instead. Esc cancels.
 
 Tokens are stored in `mcp-auth.json` beside `auth.json`, one entry per
 server name and URL, so a trusted project server that reuses a user
@@ -208,7 +216,7 @@ refresh at once.
 
 A server whose `headers` set `Authorization` does not use OAuth; an
 entry with both `Authorization` and `oauth` is invalid. The `oauth`
-fields are optional and passed to pi-mcp as they are:
+fields are optional:
 
 | Field                   | Use                                                       |
 | ----------------------- | --------------------------------------------------------- |
@@ -224,9 +232,9 @@ fields are optional and passed to pi-mcp as they are:
 ## /mcp
 
 `/mcp` lists each server with its source, exposure, state
-(`connecting`, `connected`, `failed` with the error, `disabled`,
-`needs sign-in`) and the number of tools that are not hidden, then the
-entries that were skipped.
+(`connecting`, `connected`, `cached`, `failed` with the error,
+`disabled`, `needs sign-in`) and the number of tools that are not
+hidden, then the entries that were skipped.
 
 | Command                   | Does                                                     |
 | ------------------------- | -------------------------------------------------------- |

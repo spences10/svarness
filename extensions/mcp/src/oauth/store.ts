@@ -1,13 +1,18 @@
-import {
-	McpRefreshLockBusyError,
-	type McpOAuthServerStore,
-	type McpOAuthState,
-} from '@earendil-works/pi-mcp/oauth';
 import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ExtensionPrivateFile } from 'svarness';
 import * as v from 'valibot';
 import { oauth_state_schema } from './state.ts';
+
+export type McpOAuthState = v.InferOutput<typeof oauth_state_schema>;
+export type McpOAuthServerStore = ReturnType<typeof mcp_oauth_store>;
+
+export class McpRefreshLockBusyError extends Error {
+	constructor() {
+		super("Another process is refreshing the MCP server's tokens");
+		this.name = 'McpRefreshLockBusyError';
+	}
+}
 
 const key_of = (server: string, url: string) => `${server} ${url}`;
 
@@ -109,7 +114,7 @@ export function mcp_oauth_store(
 	file: ExtensionPrivateFile,
 	server: string,
 	url: string,
-): McpOAuthServerStore {
+) {
 	const key = key_of(server, url);
 
 	return {
@@ -123,10 +128,11 @@ export function mcp_oauth_store(
 			)
 				return state;
 		},
-		save(state) {
+		save(state: McpOAuthState) {
 			update_sign_in(file, key, state);
 		},
-		withRefreshLock: (fn) => with_lock(file, fn),
+		with_refresh_lock: <T>(fn: () => Promise<T>) =>
+			with_lock(file, fn),
 	};
 }
 

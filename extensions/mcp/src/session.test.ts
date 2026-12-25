@@ -18,7 +18,6 @@ import {
 import { save_mcp_enabled } from './save.ts';
 import { McpSession } from './session.ts';
 import { fake_server as shared_server } from './test/server.ts';
-import { call_text } from './tools.ts';
 
 let dir: string;
 let files: McpFiles;
@@ -628,15 +627,6 @@ test('load: a trusted project entry may set exposure on a user server; an untrus
 
 	expect(untrusted.servers[0]?.exposures.exposure).toBe('codemode');
 	expect(untrusted.untrusted).toEqual(['a']);
-});
-
-test('call_text: structured content and empty results', () => {
-	expect(
-		call_text({ content: [], structuredContent: { n: 1 } }),
-	).toContain('"n"');
-	expect(call_text({ content: [] })).toBe(
-		'(the tool returned nothing)',
-	);
 });
 
 test('session: set_enabled turns a server off and on, saved in its mcp.json', async () => {

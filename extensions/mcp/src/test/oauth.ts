@@ -7,14 +7,16 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { ExtensionPrivateFile } from 'svarness';
 import { onTestFinished } from 'vite-plus/test';
 import { start_fake_oauth_server } from '../fake-oauth-server.ts';
-import type { ExtensionPrivateFile } from 'svarness';
 import { McpSession } from '../session.ts';
 
 export function oauth_file(dir: string): ExtensionPrivateFile {
-	const path = join(dir, 'mcp-auth.json');
+	return test_file(join(dir, 'mcp-auth.json'));
+}
 
+export function test_file(path: string): ExtensionPrivateFile {
 	const read = () =>
 		existsSync(path) ? readFileSync(path, 'utf8') : '{}';
 	const write = (text: string) =>
