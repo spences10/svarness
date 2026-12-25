@@ -58,9 +58,9 @@ test('parallel script calls have one parent, no additional chat events and no pa
 	});
 
 	const source = script_model(`
-		await Promise.all([tools.read({path:'hidden'}), tools.list()]);
-		const found = await tools.demo_catalog__search({query:'match'});
-		try { await tools.demo_catalog__search({query:'hidden'}) }
+		await Promise.all([tools.workspace.read({path:'hidden'}), tools.workspace.list()]);
+		const found = await tools.extensions.demo_catalog__search({query:'match'});
+		try { await tools.extensions.demo_catalog__search({query:'hidden'}) }
 		catch (e) { return found + ':' + e.message }
 	`);
 
@@ -151,8 +151,8 @@ test('a script tool record carries its run metrics and no script text', async ()
 
 	const model = observe_model(
 		script_model(`
-			await tools.read({path:'logged'});
-			try { await tools.demo_catalog__search({query:'hidden'}) }
+			await tools.workspace.read({path:'logged'});
+			try { await tools.extensions.demo_catalog__search({query:'hidden'}) }
 			catch {}
 			throw new Error('script stopped')
 		`),
@@ -231,8 +231,9 @@ test('usage and report totals count the script once, even when a nested call fai
 
 	const telemetry = open_telemetry(db);
 
-	const source = script_model(`await tools.read({ path: 'a' });
-		try { await tools.list() } catch { return 'handled' }`);
+	const source =
+		script_model(`await tools.workspace.read({ path: 'a' });
+		try { await tools.workspace.list() } catch { return 'handled' }`);
 
 	const chat = new Conversation({
 		model: observe_model(source, { observability }, scope),
@@ -278,12 +279,12 @@ test('scripts use the turn’s file changes, shell and hooks, including undo', a
 	const commands = vi.spyOn(shell, 'run');
 
 	const code = `
-		await tools.write_file({path:'a',contents:'one'});
-		await tools.edit_file({path:'a',old_text:'one',new_text:'two'});
-		const read = await tools.read({path:'a'});
-		const command = await tools.run_command({command:'cat a'});
-		await tools.run_command({command:' '.repeat(16385) + 'true', timeout_seconds:601});
-		try { await tools.write_file({path:'b',contents:'three'}) }
+		await tools.workspace.write_file({path:'a',contents:'one'});
+		await tools.workspace.edit_file({path:'a',old_text:'one',new_text:'two'});
+		const read = await tools.workspace.read({path:'a'});
+		const command = await tools.shell.run({command:'cat a'});
+		await tools.shell.run({command:' '.repeat(16385) + 'true', timeout_seconds:601});
+		try { await tools.workspace.write_file({path:'b',contents:'three'}) }
 		catch (e) { return [read, command, e.message] }
 	`;
 
@@ -323,7 +324,7 @@ test('a script can inspect failed commands and gather files without bypassing ho
    const page = await tools.workspace.list({path:'.'});
    const selected = await gather(tools.workspace.read, page.entries.map(({name})=>({path:name})));
    const failed = await tools.shell.run({command:'printf useful; exit 7'});
-   const masked = await tools.run_command({command:'printf hidden'});
+   const masked = await tools.shell.run({command:'printf hidden'});
    let denied;
    try { await tools.shell.run({command:'printf blocked'}) } catch (e) { denied=e.message }
    return [page.truncated, selected, failed.output, failed.exit_code, masked, denied];
@@ -440,12 +441,12 @@ test('scripts page and edit large files through the same tools as direct calls',
 	writeFileSync(path, original);
 
 	const code = `
-		const page = await tools.read({path:'notes', offset:80001, limit:2});
-		await tools.edit_file({path:'notes', edits:[
+		const page = await tools.workspace.read({path:'notes', offset:80001, limit:2});
+		await tools.workspace.edit_file({path:'notes', edits:[
 			{old_text:'one\\ntwo', new_text:'joined'},
 			{old_text:'last', new_text:'end'}
 		]});
-		await tools.edit_file({path:'notes', old_text:'end', new_text:'z'.repeat(300000)});
+		await tools.workspace.edit_file({path:'notes', old_text:'end', new_text:'z'.repeat(300000)});
 		return page;
 	`;
 
@@ -471,8 +472,8 @@ test('returning while a write awaits a hook cancels the call before it can write
 	let writes = 0;
 
 	const model = script_model(`
-		tools.write_file({path:'late',contents:'x'});
-		return await tools.list();
+		tools.workspace.write_file({path:'late',contents:'x'});
+		return await tools.workspace.list();
 	`);
 
 	await model.reply({

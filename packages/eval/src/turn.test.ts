@@ -72,13 +72,13 @@ test('script writes survive tool rounds, not failed scripts or a new conversatio
 
 test('a script can retrieve output outside the preview only within this conversation', async () => {
 	using dir = mkdtempDisposableSync(join(tmpdir(), 'eval-context-'));
-	const search = `return tools.context_search({query:'markerxyz'})`;
+	const search = `return tools.context.search({query:'markerxyz'})`;
 
 	const [preview, found, tail] = await run_scripts(dir.path, [
 		`return 'row\\n'.repeat(6000) + 'markerxyz'`,
 		search,
-		`const [hit] = await tools.context_search({query:'markerxyz'});
-		 const text = await tools.context_get({id:hit.id});
+		`const [hit] = await tools.context.search({query:'markerxyz'});
+		 const text = await tools.context.get({id:hit.id});
 		 return text.slice(-9)`,
 	]);
 

@@ -27,7 +27,7 @@ export type ExtensionTool = {
 	description: string;
 	parameters: ExtensionJsonObject;
 	codemode?: 'also' | 'only';
-	/** Optional dotted alias under tools, e.g. workspace.read. */
+	/** Script path under tools, e.g. workspace.read. Defaults to extensions.<name>. */
 	script_path?: string;
 	inherit?: boolean;
 	group?: { name: string; summary: string };

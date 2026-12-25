@@ -359,27 +359,37 @@ test('list sorts before the default or requested entry limit and honors cancella
 	await rejects(tools.list('.', AbortSignal.abort()));
 });
 
-test('real QuickJS worker exposes only scoped read/list, with text output and JSON results', async () => {
+test('real QuickJS worker exposes only namespaced read/list, with text output and JSON results', async () => {
 	const source = `
-		text(await tools.list({}));
-		console.log(await tools.list({path:'src'}));
-		return {text:await tools.read({path:'src/hello.txt'}), tools:Object.keys(tools).sort(),
+		text(await tools.workspace.list({}));
+		console.log(await tools.workspace.list({path:'src'}));
+		return {text:await tools.workspace.read({path:'src/hello.txt'}),
+			namespaces:Object.keys(tools).sort(), workspace:Object.keys(tools.workspace).sort(),
+			flat:['read','list'].filter((name) => name in tools),
 			host:[typeof process,typeof require,typeof fetch,typeof WebSocket]};`;
 
 	const lines = (await tools.codemode(source, signal)).split('\n');
 	expect(lines.slice(0, 2)).toEqual(['src/', 'hello.txt']);
-	expect(JSON.parse(lines[2])).toEqual({
-		text: 'hello, 🌍!\n',
-		tools: ['list', 'read'],
-		host: Array(4).fill('undefined'),
-	});
+
+	const result = JSON.parse(lines[2]);
+	expect(result.text).toBe('hello, 🌍!\n');
+	expect(result.namespaces).toContain('workspace');
+	expect(result.workspace).toEqual(['list', 'read']);
+	expect(result.flat).toEqual([]);
+	expect(result.host).toEqual(Array(4).fill('undefined'));
 	await rejects(
-		tools.codemode('await tools.read({path:"missing"})', signal),
+		tools.codemode(
+			'await tools.workspace.read({path:"missing"})',
+			signal,
+		),
 		{ message: /Not found: missing/ },
 	);
-	await rejects(tools.codemode('await tools.read(42)', signal), {
-		message: /tools\.read\(\{path:'README\.md'\}\)/,
-	});
+	await rejects(
+		tools.codemode('await tools.workspace.read(42)', signal),
+		{
+			message: /tools\.workspace\.read\(\{path:'README\.md'\}\)/,
+		},
+	);
 	await rejects(
 		tools.codemode('throw new Error("script failed")', signal),
 		{ message: /script failed/ },
@@ -404,7 +414,7 @@ test('codemode preserves large output for context capture and bounds VM memory',
 });
 
 test('only views restrict script length and file calls', async () => {
-	const batch = `for (let i=0; i<17; i++) await tools.list({}); return 17`;
+	const batch = `for (let i=0; i<17; i++) await tools.workspace.list({}); return 17`;
 	const source = batch.padEnd(max_script_chars + 1);
 	expect(await tools.codemode(source, signal)).toBe('17');
 	await rejects(tools.view_script(source, signal), {
@@ -415,7 +425,7 @@ test('only views restrict script length and file calls', async () => {
 	});
 	expect(
 		await tools.view_script(
-			'return Object.keys(tools).sort()',
+			'return Object.keys(tools.workspace).sort()',
 			signal,
 		),
 	).toEqual(['list', 'read']);
@@ -423,7 +433,7 @@ test('only views restrict script length and file calls', async () => {
 
 test('view scripts return fresh JSON data and reject non-JSON, oversized or failing results', async () => {
 	const data = await tools.view_script(
-		"const text = await tools.read({path:'src/hello.txt'}); return {lines: text.split('\\n'), n: 2, ok: true, none: null};",
+		"const text = await tools.workspace.read({path:'src/hello.txt'}); return {lines: text.split('\\n'), n: 2, ok: true, none: null};",
 		signal,
 	);
 
@@ -446,7 +456,10 @@ test('view scripts return fresh JSON data and reject non-JSON, oversized or fail
 			'let a = []; let b = a; for (let i = 0; i < 40; i++) { b.push([]); b = b[0]; } return a',
 			/deeper than 32/,
 		],
-		['await tools.read({path:"missing"})', /Not found: missing/],
+		[
+			'await tools.workspace.read({path:"missing"})',
+			/Not found: missing/,
+		],
 		['while(true){}', /timeout/],
 	] as const)
 		await rejects(tools.view_script(code, signal), {
@@ -500,7 +513,9 @@ test('waiting scripts still run two at a time', async () => {
 
 	await Promise.all(
 		Array.from({ length: 6 }, () =>
-			tools.codemode('await tools.slow({})', signal, [slow]),
+			tools.codemode('await tools.extensions.slow({})', signal, [
+				slow,
+			]),
 		),
 	);
 	expect(most).toBe(2);

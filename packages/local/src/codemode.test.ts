@@ -25,11 +25,11 @@ const echo: ExtraTool = {
 			: { text: `said ${JSON.stringify(args.word)}` },
 };
 
-test('a script calls extension tools by name and finds them in ALL_TOOLS', async () => {
+test('a script calls extension tools by dotted path and finds them in ALL_TOOLS', async () => {
 	const output = await run_codemode(
 		files,
-		`const said = await tools.demo_box__echo({word: 'hi'});
-		return {said, names: ALL_TOOLS.map((t) => t.name), declared: await describe_tool('demo_box__echo')};`,
+		`const said = await tools.extensions.demo_box__echo({word: 'hi'});
+		return {said, names: ALL_TOOLS.map((t) => t.name).sort(), declared: await describe_tool('extensions.demo_box__echo')};`,
 		signal,
 		[echo],
 	);
@@ -37,25 +37,56 @@ test('a script calls extension tools by name and finds them in ALL_TOOLS', async
 	const value = JSON.parse(output);
 
 	expect(value.said).toBe('said "hi"');
-	expect(value.names).toEqual(['read', 'list', 'demo_box__echo']);
+	expect(value.names).toEqual([
+		'extensions.demo_box__echo',
+		'workspace.list',
+		'workspace.read',
+	]);
 	expect(value.declared).toContain('Echo the word.');
 	expect(value.declared).toContain('word?: string');
+});
+
+test('scripts reach tools only by dotted path, with no flat name', async () => {
+	const output = await run_codemode(
+		files,
+		`return {
+			top: Object.keys(tools).sort(),
+			workspace: Object.keys(tools.workspace).sort(),
+			extensions: Object.keys(tools.extensions).sort(),
+			flat: ['read', 'list', 'demo_box__echo'].filter((name) => name in tools),
+		};`,
+		signal,
+		[echo],
+	);
+
+	expect(JSON.parse(output)).toEqual({
+		top: ['extensions', 'workspace'],
+		workspace: ['list', 'read'],
+		extensions: ['demo_box__echo'],
+		flat: [],
+	});
 });
 
 test('a tool error rejects in the script with its text', async () => {
 	const output = await run_codemode(
 		files,
-		`try { await tools.demo_box__echo({word: 'fail'}) } catch (e) { return e.message }`,
+		`try { await tools.extensions.demo_box__echo({word: 'fail'}) } catch (e) { return e.message }`,
 		signal,
 		[echo],
 	);
 
 	expect(output).toBe('no such word');
 	await rejects(
-		run_codemode(files, 'await tools.demo_box__echo(1)', signal, [
-			echo,
-		]),
-		{ message: /Pass one object of arguments/ },
+		run_codemode(
+			files,
+			'await tools.extensions.demo_box__echo(1)',
+			signal,
+			[echo],
+		),
+		{
+			message:
+				/Pass one object of arguments to tools\.extensions\.demo_box__echo/,
+		},
 	);
 });
 
@@ -71,7 +102,7 @@ test('an image in a result reaches the script as a placeholder line', async () =
 	expect(
 		await run_codemode(
 			files,
-			'return await tools.demo_box__echo({})',
+			'return await tools.extensions.demo_box__echo({})',
 			signal,
 			[shot],
 		),
@@ -80,14 +111,14 @@ test('an image in a result reaches the script as a placeholder line', async () =
 	);
 });
 
-test('without extension tools a script has only read and list', async () => {
+test('without extension tools a script has only workspace read and list', async () => {
 	expect(
 		await run_codemode(
 			files,
-			'return [ALL_TOOLS.length, typeof describe_tool]',
+			'return [ALL_TOOLS.length, ALL_TOOLS.map((t) => t.name).sort(), typeof describe_tool, ["read", "list"].filter((name) => name in tools)]',
 			signal,
 		),
-	).toBe('[2,"function"]');
+	).toBe('[2,["workspace.list","workspace.read"],"function",[]]');
 });
 
 test('a tool that returns data hands the script the data, not its text', async () => {
@@ -102,7 +133,7 @@ test('a tool that returns data hands the script the data, not its text', async (
 	expect(
 		await run_codemode(
 			files,
-			`const said = await tools.demo_box__echo({word: 'hi'});
+			`const said = await tools.extensions.demo_box__echo({word: 'hi'});
 			return [typeof said, said.word, said.size];`,
 			signal,
 			[structured],
@@ -121,9 +152,12 @@ test('a failing tool still rejects with its text', async () => {
 	};
 
 	await rejects(
-		run_codemode(files, 'await tools.demo_box__echo({})', signal, [
-			structured,
-		]),
+		run_codemode(
+			files,
+			'await tools.extensions.demo_box__echo({})',
+			signal,
+			[structured],
+		),
 		{ message: /no such word/ },
 	);
 });

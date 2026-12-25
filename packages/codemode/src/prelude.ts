@@ -381,61 +381,13 @@ function prelude(
 
 	const tools: Record<string, unknown> = Object.create(null);
 	const all_tools: { name: string; description: string }[] = [];
-	const tool_names: string[] = [];
-
-	/** The identifier a script writes for a tool: `my-tool` becomes `my_tool`. */
-	const identifier = (name: string): string => {
-		let result = '';
-
-		for (const char of name) {
-			const valid =
-				result === ''
-					? /^[A-Za-z_$]$/.test(char)
-					: /^[A-Za-z0-9_$]$/.test(char);
-
-			result += valid ? char : '_';
-		}
-
-		return result === '' ? '_' : result;
-	};
 
 	const catalog: {
 		name: string;
-		description?: string;
-		script_path?: string;
+		description: string;
+		parts: string[];
 	}[] = parse(tools_json);
 
-	const identifiers = new Map<string, string>();
-	const raw = new Set(catalog.map((tool) => tool.name));
-
-	for (const { name } of catalog) {
-		const alias = identifier(name);
-
-		if (!raw.has(alias))
-			identifiers.set(alias, identifiers.has(alias) ? '' : name);
-	}
-
-	for (const tool of catalog) {
-		const call = caller('call', tool.name, false);
-		const alias = identifier(tool.name);
-
-		// An exact name must never dispatch a different tool just because
-		// that tool registered a punctuation-normalised spelling first.
-		const name =
-			identifiers.get(alias) === tool.name ? alias : tool.name;
-
-		tools[tool.name] = call;
-		tools[name] = call;
-		tool_names.push(name);
-		all_tools.push(
-			Object.freeze({ name, description: tool.description ?? '' }),
-		);
-	}
-
-	// Names compare without case or punctuation, so a member spelled like
-	// exactly one name is that name: models write `tools.Bash` for
-	// `tools.bash`. Anything else throws, naming the members that exist, so a
-	// typo never calls a different tool.
 	const comparable = (name: string): string =>
 		name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -485,7 +437,7 @@ function prelude(
 		);
 	};
 
-	/** A tools table, or the table under a dotted alias such as `workspace`. */
+	/** A frozen namespace. Misspellings get suggestions, never implicit dispatch. */
 	function member(
 		table: Record<string, unknown>,
 		prefix: string,
@@ -512,8 +464,6 @@ function prelude(
 				const exact = names.filter(
 					(name) => comparable(name) === wanted,
 				);
-
-				if (exact.length === 1) return object[exact[0]];
 
 				const close =
 					exact.length > 0
@@ -543,72 +493,52 @@ function prelude(
 		});
 	}
 
-	// A tool may name a dotted script_path, so a script writes
-	// tools.workspace.list as well as the registered flat name. The host drops a
-	// path another tool, another path's prefix or a registered name claims, and
-	// a key that is already taken is never replaced here either.
-	const tables: {
-		prefix: string;
-		parent: Record<string, unknown>;
-		part: string;
-		table: Record<string, unknown>;
-	}[] = [];
+	// Only the host bridge sees the registered name. Discovery and the guest
+	// use the same path, including for a tool without a custom script path.
+	const tables = new Map<
+		string,
+		{
+			parent: Record<string, unknown>;
+			part: string;
+			table: Record<string, unknown>;
+		}
+	>();
 
-	for (const tool of catalog) {
-		const path = tool.script_path;
-
-		if (typeof path !== 'string' || path === '') continue;
-
-		const parts = path.split('.');
-		const last = parts.pop() ?? '';
-
-		if (last === '' || parts.some((part) => part === '')) continue;
-
+	for (const { name, description, parts } of catalog) {
+		const path = parts.join('.');
+		all_tools.push(Object.freeze({ name: path, description }));
 		let table = tools;
 		let prefix = '';
-		let blocked = false;
 
-		for (const part of parts) {
-			prefix = prefix === '' ? part : prefix + '.' + part;
+		for (const part of parts.slice(0, -1)) {
+			prefix = prefix ? prefix + '.' + part : part;
+			let entry = tables.get(prefix);
 
-			const made = tables.find((entry) => entry.prefix === prefix);
-
-			if (made !== undefined) {
-				table = made.table;
-
-				continue;
+			if (!entry) {
+				entry = { parent: table, part, table: Object.create(null) };
+				tables.set(prefix, entry);
 			}
 
-			if (part in table) {
-				blocked = true;
-
-				break;
-			}
-
-			const next: Record<string, unknown> = Object.create(null);
-
-			table[part] = next;
-			tables.push({ prefix, parent: table, part, table: next });
-			table = next;
+			table = entry.table;
 		}
 
-		if (!blocked && !(last in table)) table[last] = tools[tool.name];
+		table[parts[parts.length - 1]] = caller('call', name, false);
 	}
 
-	for (const entry of tables) {
+	for (const [prefix, entry] of tables) {
 		entry.parent[entry.part] = member(
 			entry.table,
-			entry.prefix,
+			prefix,
 			Object.keys(entry.table),
 		);
 	}
 
-	for (const entry of tables) Object.freeze(entry.table);
+	for (const entry of tables.values()) Object.freeze(entry.table);
 
 	Object.freeze(tools);
 	Object.freeze(all_tools);
 
-	const tools_proxy = member(tools, '', tool_names);
+	const tools_proxy = member(tools, '', Object.keys(tools));
 
 	// ------------------------------------------------------------------
 	// output
@@ -968,9 +898,7 @@ function prelude(
 	expose('exit', exit);
 	expose('store', store);
 	expose('load', load);
-	expose('describe_tool', (name: string) =>
-		describe_tool(identifiers.get(name) || name),
-	);
+	expose('describe_tool', describe_tool);
 	expose('search_tools', search_tools);
 	expose('api', api);
 

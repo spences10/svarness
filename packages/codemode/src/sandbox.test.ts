@@ -57,48 +57,23 @@ function deadline(ms: number, message: string) {
 	};
 }
 
-void test('an alias cannot shadow another registered tool or describe the wrong one', async () => {
-	const sandbox = new Sandbox();
-
-	try {
-		const result = passed(
-			await sandbox.execute(
-				`return [await tools['a-b'](),await tools.a_b(),await describe_tool('read_log')]`,
-				{
-					tools: [
-						tool('a-b', () => 1),
-						tool('a_b', () => 2),
-						tool('read-log', () => 3),
-					],
-				},
-			),
-		);
-
-		// SAFETY: the script returns both tool results, then describe_tool's text.
-		const value = result.value as [number, number, string];
-
-		assert.deepEqual(value.slice(0, 2), [1, 2]);
-		assert.match(value[2], /read-log tool/);
-	} finally {
-		await sandbox.close();
-	}
-});
-
-void test('a script_path alias calls its tool and keeps the flat name', async () => {
+void test('only the dotted path is callable and discoverable', async () => {
 	const sandbox = new Sandbox();
 	const calls: string[] = [];
 
 	try {
 		const result = passed(
 			await sandbox.execute(
-				`const flat = await tools.workspace_list({});
-				const dotted = await tools.workspace.list({});
-				const sample = await describe_tool('workspace.list');
-				return { flat, dotted, sample, frozen: Object.isFrozen(tools.workspace) };`,
+				`
+				const files = await tools.workspace.list({});
+				const names = ALL_TOOLS.map(tool => tool.name);
+				const hits = (await search_tools('workspace.list')).map(tool => tool.name);
+				return [files, names, hits, await describe_tool('list'),
+					await describe_tool('workspace.list'), Object.isFrozen(tools.workspace)];`,
 				{
 					tools: [
 						tool(
-							'workspace_list',
+							'list',
 							() => {
 								calls.push('list');
 
@@ -111,88 +86,73 @@ void test('a script_path alias calls its tool and keeps the flat name', async ()
 			),
 		);
 
-		// SAFETY: the script returns the object literal the test asks for.
-		const value = result.value as {
-			flat: string;
-			dotted: string;
-			sample: string;
-			frozen: boolean;
-		};
+		assert.deepEqual(result.value, [
+			'entries',
+			['workspace.list'],
+			['workspace.list'],
+			null,
+			'list tool\ntools.workspace.list(args: unknown): Promise<unknown>',
+			true,
+		]);
 
-		assert.equal(value.flat, 'entries');
-		assert.equal(value.dotted, 'entries');
-		assert.deepEqual(calls, ['list', 'list']);
-		assert.match(value.sample, /workspace_list/);
-		assert.equal(value.frozen, true);
+		const old = failed(
+			await sandbox.execute('return tools.list()', {
+				tools: [
+					tool('list', () => calls.push('again'), 'workspace.list'),
+				],
+			}),
+		);
+
+		assert.equal(old.error.kind, 'script');
+		assert.deepEqual(calls, ['list']);
 	} finally {
 		await sandbox.close();
 	}
 });
 
-void test('a registered name keeps its key over an alias', async () => {
+void test('a registered name cannot shadow a namespace or another extension key', async () => {
 	const sandbox = new Sandbox();
 
 	try {
 		const result = passed(
 			await sandbox.execute(
-				`const own = await tools.workspace();
-				return { own, nested: typeof tools.workspace.list, flat: await tools.workspace_list() };`,
+				`return [await tools.extensions.workspace(), await tools.workspace.list(),
+					await tools.extensions['a-b'](), await tools.extensions.a_b()]`,
 				{
 					tools: [
-						tool('workspace', () => 'own'),
-						tool('workspace_list', () => 'entries', 'workspace.list'),
+						tool('workspace', () => 1),
+						tool('list', () => 2, 'workspace.list'),
+						tool('a-b', () => 3),
+						tool('a_b', () => 4),
 					],
 				},
 			),
 		);
 
-		// SAFETY: the script returns the object literal the test asks for.
-		const value = result.value as {
-			own: string;
-			nested: string;
-			flat: string;
-		};
-
-		assert.equal(value.own, 'own');
-		assert.equal(value.nested, 'undefined');
-		assert.equal(value.flat, 'entries');
+		assert.deepEqual(result.value, [1, 2, 3, 4]);
 	} finally {
 		await sandbox.close();
 	}
 });
 
-void test('an ambiguous alias stays unexposed while both flat names work', async () => {
+void test('conflicting paths stay separate under extensions', async () => {
 	const sandbox = new Sandbox();
 
-	const registered = [
-		tool('a_list', () => 'a', 'workspace.list'),
-		tool('b_list', () => 'b', 'workspace.list'),
-	];
-
 	try {
-		const flat = passed(
+		const result = passed(
 			await sandbox.execute(
-				'return [await tools.a_list(), await tools.b_list()];',
-				{ tools: registered },
-			),
-		);
-
-		assert.deepEqual(flat.value, ['a', 'b']);
-
-		const dotted = failed(
-			await sandbox.execute(
-				'return await tools.workspace.list({});',
+				`return [Object.keys(tools), await tools.extensions.a_list(),
+					await tools.extensions.b_list()]`,
 				{
-					tools: registered,
+					tools: [
+						tool('a_list', () => 1, 'workspace.list'),
+						tool('b_list', () => 2, 'workspace.list'),
+					],
 				},
 			),
 		);
 
-		assert.equal(dotted.error.kind, 'script');
-		assert.match(
-			dotted.error.message,
-			/tools\.workspace does not exist/,
-		);
+		assert.deepEqual(result.value, [['extensions'], 1, 2]);
 	} finally {
 		await sandbox.close();
 	}
@@ -205,7 +165,7 @@ void test('a typo in a namespace names the member that exists', async () => {
 	try {
 		const result = failed(
 			await sandbox.execute(
-				`const spelled = await tools.workspace.List({});
+				`await tools.workspace.list({});
 				return await tools.workspace.lst({});`,
 				{
 					tools: [
@@ -229,7 +189,7 @@ void test('a typo in a namespace names the member that exists', async () => {
 			/tools\.workspace\.lst does not exist\. Did you mean tools\.workspace\.list\?/,
 		);
 
-		// The typo threw before it could reach a tool; the spelled member ran once.
+		// The typo threw before it could reach a tool; the correct member ran once.
 		assert.deepEqual(calls, ['list']);
 	} finally {
 		await sandbox.close();
@@ -245,14 +205,14 @@ void test('a path that is another path prefix stays unexposed in both places', a
 	];
 
 	try {
-		const flat = passed(
+		const fallback = passed(
 			await sandbox.execute(
-				'return [await tools.short(), await tools.long(), (await api()).includes("tools.a")];',
+				'return [await tools.extensions.short(), await tools.extensions.long(), (await api()).includes("tools.a")];',
 				{ tools: registered },
 			),
 		);
 
-		assert.deepEqual(flat.value, ['short', 'long', false]);
+		assert.deepEqual(fallback.value, ['short', 'long', false]);
 
 		const dotted = failed(
 			await sandbox.execute('return await tools.a.b({});', {
@@ -342,16 +302,19 @@ void test('queues runs beyond maxWorkers and counts the wait', async () => {
 	const sandbox = new Sandbox({ maxWorkers: 1, idleMs: Infinity });
 	const seen: number[] = [];
 
-	const slow = sandbox.execute('await tools.hold(); return 1;', {
-		tools: [
-			tool('hold', async () => {
-				seen.push(sandbox.busy);
-				await delay(60);
+	const slow = sandbox.execute(
+		'await tools.extensions.hold(); return 1;',
+		{
+			tools: [
+				tool('hold', async () => {
+					seen.push(sandbox.busy);
+					await delay(60);
 
-				return 'held';
-			}),
-		],
-	});
+					return 'held';
+				}),
+			],
+		},
+	);
 
 	const queued = sandbox.execute('return 2;');
 
@@ -379,8 +342,8 @@ void test('passes tool arguments and returns JSON results to the script', async 
 	try {
 		const result = passed(
 			await sandbox.execute(
-				`const a = await tools.echo({ path: 'README.md' });
-			const b = await tools.count({});
+				`const a = await tools.extensions.echo({ path: 'README.md' });
+			const b = await tools.extensions.count({});
 			return { a, b };`,
 				{
 					tools: [
@@ -416,7 +379,7 @@ void test('matches concurrent tool results to the calls that asked for them', as
 	try {
 		const result = passed(
 			await sandbox.execute(
-				`const both = await Promise.all([tools.slow(), tools.fast()]);
+				`const both = await Promise.all([tools.extensions.slow(), tools.extensions.fast()]);
 			return both;`,
 				{
 					tools: [
@@ -444,13 +407,13 @@ void test('an unknown tool is reported to the script, not to the host', async ()
 	try {
 		const result = passed(
 			await sandbox.execute(
-				`try { await tools.missing({}); }
+				`try { await tools.extensions.missing({}); }
 			catch (error) { return String(error.message); }`,
 				{ tools: [tool('known', () => 'ok')] },
 			),
 		);
 
-		assert.match(String(result.value), /tools\.missing/);
+		assert.match(String(result.value), /tools\.extensions\.missing/);
 		// The guest refuses the name itself, so nothing reaches the host.
 		assert.equal(result.metrics.calls, 0);
 		assert.equal(result.metrics.failures, 0);
@@ -481,7 +444,7 @@ void test('a throwing tool hands its message to the script', async () => {
 	try {
 		const result = passed(
 			await sandbox.execute(
-				`try { await tools.read({}); }
+				`try { await tools.extensions.read({}); }
 			catch (error) { return error.message; }`,
 				{
 					tools: [
@@ -536,7 +499,7 @@ void test('aborting the signal cancels the run and stops the worker', async () =
 
 	try {
 		const running = sandbox.execute(
-			`await tools.started();
+			`await tools.extensions.started();
 			while (true) {}`,
 			{
 				signal: stop.signal,
@@ -608,7 +571,7 @@ void test('aborts tool calls still running when the script ends', async () => {
 	try {
 		passed(
 			await sandbox.execute(
-				`await Promise.race([tools.slow(), Promise.resolve('done')]);`,
+				`await Promise.race([tools.extensions.slow(), Promise.resolve('done')]);`,
 				{
 					tools: [
 						tool(
@@ -665,15 +628,18 @@ void test('a queued run cancelled before it starts never reaches the worker', as
 	const stop = new AbortController();
 
 	try {
-		const first = sandbox.execute('await tools.hold(); return 1;', {
-			tools: [
-				tool('hold', async () => {
-					await delay(60);
+		const first = sandbox.execute(
+			'await tools.extensions.hold(); return 1;',
+			{
+				tools: [
+					tool('hold', async () => {
+						await delay(60);
 
-					return 'held';
-				}),
-			],
-		});
+						return 'held';
+					}),
+				],
+			},
+		);
 
 		const second = sandbox.execute('return 2;', {
 			signal: stop.signal,
@@ -699,20 +665,23 @@ void test('each run can only call the tools it was given', async () => {
 
 	try {
 		passed(
-			await sandbox.execute('return await tools.first();', {
-				tools: [
-					tool('first', () => {
-						seen.push('first');
+			await sandbox.execute(
+				'return await tools.extensions.first();',
+				{
+					tools: [
+						tool('first', () => {
+							seen.push('first');
 
-						return 'one';
-					}),
-				],
-			}),
+							return 'one';
+						}),
+					],
+				},
+			),
 		);
 
 		const result = passed(
 			await sandbox.execute(
-				`try { return await tools.first(); }
+				`try { return await tools.extensions.first(); }
 			catch (error) { return error.message; }`,
 				{ tools: [tool('second', () => 'two')] },
 			),

@@ -125,10 +125,10 @@ export function offered_tools(
 
 const text_schema = { type: 'string' };
 
-// These are aliases for already offered tools, not extra model declarations.
+// Scripts call these paths. Model declarations and hooks use registered names.
 const built_in_scripts = new Map<
 	string,
-	Pick<ExtraTool, 'script_path' | 'outputSchema'>
+	Pick<ExtraTool, 'script_path' | 'outputSchema' | 'group'>
 >([
 	[
 		'read',
@@ -206,6 +206,7 @@ function script_tools(
 			description,
 			parameters: { ...parameters },
 			script_path: source?.script_path,
+			group: source?.group,
 			outputSchema: source?.outputSchema,
 			async run(args, signal) {
 				const run = await run_call(

@@ -102,7 +102,10 @@ test('views and model tools read the workspace a command wrote to', async () => 
 	);
 	await shell.run('hello', { signal, on_output() {} });
 	expect(
-		await views.run('return tools.read({ path: "note" })', signal),
+		await views.run(
+			'return tools.workspace.read({ path: "note" })',
+			signal,
+		),
 	).toBe('hello');
 	expect(await tools.read('note', signal)).toBe('hello');
 });

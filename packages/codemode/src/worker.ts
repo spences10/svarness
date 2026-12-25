@@ -1,9 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import {
-	api,
-	render_tool_sample,
-	search_tools,
-} from './discovery.ts';
+import { render_tool_sample } from './declarations.ts';
+import { api, script_view, search_tools } from './discovery.ts';
 import type {
 	FromHost,
 	FromWorker,
@@ -73,11 +70,9 @@ function respond(
 				'describe_tool(name) expects a tool name string.',
 			);
 
-		// A registered name wins over an alias, and an alias names the tool that
-		// registered it.
-		const tool =
-			tools.find((candidate) => candidate.name === wanted) ??
-			tools.find((candidate) => candidate.script_path === wanted);
+		const tool = script_view(tools).find(
+			(candidate) => candidate.name === wanted,
+		);
 
 		return tool === undefined
 			? undefined
