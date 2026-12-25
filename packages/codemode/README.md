@@ -1,9 +1,15 @@
 # @svarness/codemode
 
-A Node.js experiment for running model-written JavaScript against
-host-provided tools. Each invocation creates a fresh QuickJS
-WebAssembly instance. Only the worker thread is reusable. This is a
-prerelease, not an independently audited isolation boundary.
+Run model-written JavaScript against tools you provide on Node.js
+22.19 or later. Each script gets a fresh QuickJS WebAssembly instance.
+You can reuse worker threads between runs. The package does not
+require the Svarness CLI.
+
+```sh
+npm install @svarness/codemode
+```
+
+Save this example as `issues.mjs` and run `node issues.mjs`:
 
 ```js
 import { Sandbox } from '@svarness/codemode';
@@ -49,8 +55,9 @@ try {
 - `ALL_TOOLS` lists names and descriptions. Use
   `await search_tools('query')`, `await api('@group')` and
   `await describe_tool('workspace.read')` for discovery. The host
-  exports the same search and signature helpers. Schemas describe a
-  tool; the host is responsible for validating inputs and results.
+  exports `search_tools`, `api` and `render_tool_sample`. Schemas
+  describe a tool; the host is responsible for validating inputs and
+  results.
 - `store(key, value)` and `load(key)` operate on a per-run copy.
   Supply `store` in the execution options. After success, apply
   `result.storeWrites.set` and `result.storeWrites.delete` to your own
@@ -80,7 +87,8 @@ are not a tokenizer or a billing estimate.
 The guest does not receive Node's `process`, module loader or direct
 network access. A tool that runs shell commands or writes files grants
 those powers to the script. Use only the tool capabilities appropriate
-to the caller. A worker is not an OS process boundary.
+to the caller. A worker is not an OS process boundary. The runtime has
+not had an independent security audit.
 
 ## Build and test
 
@@ -90,5 +98,4 @@ Pack with `pnpm --filter @svarness/codemode pack`. The ESM
 distribution includes the worker entry and declarations;
 `quickjs-wasi` supplies the WASM binary. The Svarness CLI bundles the
 worker as a separate entry next to the runtime. Other hosts can keep
-the package external. The workspace package is private pending a
-distribution decision.
+the package external.

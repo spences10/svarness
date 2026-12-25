@@ -6,10 +6,13 @@ aliases: [Publishing svarness]
 
 # Package releases
 
-The [CLI](../apps/terminal/package.json) and each package under
-`extensions/` share the [root workspace](../pnpm-workspace.yaml) and
-release independently. Installing the CLI does not install extensions.
-The repository uses
+The [CLI](../apps/terminal/package.json),
+[Code Mode](../packages/codemode/README.md) and each package under
+`extensions/` release independently from the
+[root workspace](../pnpm-workspace.yaml). The
+[CLI build](../apps/terminal/build.ts) bundles Code Mode and its
+worker. Installing the CLI does not install extensions or require a
+separate Code Mode release. The repository uses
 [Changesets](https://github.com/changesets/changesets): the
 [root scripts](../package.json) apply versions and publish, and the
 [Changesets configuration](../.changeset/config.json) sets public
@@ -28,10 +31,10 @@ when handing over or removing access:
   are required on `main`. A second reviewer is not required.
 - Publish: run `npm whoami`, then
   `npm access list collaborators PACKAGE` and `npm trust list PACKAGE`
-  for `svarness` and each published package named in
-  `extensions/*/package.json`. Review npm teams, tokens and two-factor
-  settings separately. Checking the `@svarness` organisation alone
-  misses the unscoped CLI.
+  for `svarness`, `@svarness/codemode` and each published package
+  named in `extensions/*/package.json`. Review npm teams, tokens and
+  two-factor settings separately. Checking the `@svarness`
+  organisation alone misses the unscoped CLI.
 - Deploy: a merge to `main` can deploy the
   [site and catalogue](../apps/site/README.md#deploy) without an npm
   release. Check Cloudflare members, Worker permissions, the build
@@ -101,6 +104,11 @@ them without publishing:
 pnpm exec changeset publish-plan
 pnpm exec changeset pack --out-dir "$(mktemp -d)"
 ```
+
+Code Mode uses `pnpm pack` to replace its workspace TypeScript entry
+with compiled ESM and declarations. Its worker ships beside the entry
+point. The [inventory](../scripts/release-inventory.ts) counts
+`quickjs-wasi` as an installed dependency, not a bundled one.
 
 Each extension builds its JavaScript entry during `prepack`. See the
 [extension checks](https://github.com/svarness/svarness/blob/main/extensions/README.md)
@@ -173,6 +181,18 @@ checks npm's package identity and SHA-512 against those bytes.
 Download the run artefact for the tarballs, inventories, installation
 lockfiles and `stage-plan.json`. A dry run does not test OIDC or sign
 provenance.
+
+## First release of a new package
+
+[npm trust](https://docs.npmjs.com/cli/v11/commands/npm-trust/) needs
+an existing package. For a new name, an authorised maintainer can
+[stage the reviewed archive](https://docs.npmjs.com/staged-publishing/)
+locally with
+`npm stage publish FILE.tgz --ignore-scripts --access=public --tag=latest`.
+This creates a public `0.0.0-stage` placeholder. Verify the staged
+bytes against the rehearsal before approving. A local stage does not
+provide GitHub Actions provenance. Set up the trusted publisher for
+subsequent releases.
 
 ## Stage for manual approval
 
