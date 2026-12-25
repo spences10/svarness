@@ -20,6 +20,7 @@ try {
 		`const rows = await tools.extensions.issues();
      return rows.filter(row => row.open).map(row => row.title)`,
 		{
+			timeoutMs: 5_000,
 			tools: [
 				{
 					name: 'issues',
@@ -74,10 +75,17 @@ try {
 `maxWorkers` defaults to two. Workers start on demand. `idleMs`
 defaults to zero; a finite positive value keeps a worker available
 temporarily, and `Infinity` retains it until shutdown. Idle workers
-are unreferenced. Call `close()` to release resources explicitly. Pass
-`signal`, `timeoutMs` and `memoryLimitBytes` to `execute` for
-cancellation, an execution deadline and a QuickJS heap budget. Heap
-size does not cap the Node process, host tools or message copies.
+are unreferenced. Call `close()` to release resources explicitly.
+
+`execute` has no deadline by default. The example's `timeoutMs` starts
+when the worker is ready, not while the script waits in the queue. It
+includes time spent waiting for host tools. To cancel a script even
+while queued, pass `signal: AbortSignal.timeout(5_000)` instead. Check
+`result.error.kind` on failure: the signal produces `cancelled`,
+whereas `timeoutMs` produces `timeout`.
+
+`memoryLimitBytes` sets a QuickJS heap budget. It does not cap the
+Node process, host tools or message copies.
 
 `result.metrics` records queue, startup and elapsed time in
 milliseconds, worker reuse, nested calls, failures, aggregate tool
