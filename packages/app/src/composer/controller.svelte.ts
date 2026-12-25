@@ -55,7 +55,7 @@ export type ComposerEditor = {
 };
 
 export type ComposerDeps = ComposerEditor &
-	Pick<CompletionSources, 'complete_args' | 'files'> & {
+	Pick<CompletionSources, 'complete_args' | 'files' | 'library'> & {
 		chat: () => Conversation;
 		nav: ConversationNav;
 		user_sent(): void;
@@ -107,6 +107,7 @@ export class Composer {
 				!!shell_prefix(this.draft),
 			complete_args: deps.complete_args,
 			files: deps.files,
+			library: deps.library,
 			mention_command: () => this.mentions?.command,
 		});
 	}
@@ -296,6 +297,28 @@ export class Composer {
 	dismiss_picker = () => {
 		this.dismissed = this.draft;
 		this.#input.focus();
+	};
+
+	complete_snippet = (option: Choice) => {
+		const snippet = this.completions.snippet;
+
+		const entry = snippet?.entries.find(
+			(item) => item.name === option.id,
+		);
+
+		if (!snippet || !entry) return;
+
+		this.#deps.feedback.attempt(() => {
+			const start = this.caret - snippet.query.length;
+			const text = entry.text;
+			this.#edit(
+				this.draft.slice(0, start) +
+					text +
+					this.draft.slice(this.caret),
+				start + text.length,
+			);
+			this.#input.focus();
+		});
 	};
 
 	complete_command = (option: Choice) => {

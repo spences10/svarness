@@ -1,13 +1,10 @@
 import type { SavedConversation } from '@svarness/domain/harness-api';
-import type {
-	History,
-	SessionSummary,
-	TitleSource,
-} from '@svarness/history';
+import type { SessionSummary, TitleSource } from '@svarness/history';
 import type { CodemodeMeasures } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import type { ObservabilityStore } from '@svarness/observability';
 import type { UsageReport } from '@svarness/telemetry';
+import type { composer_library } from './composer/library.ts';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';
 
@@ -44,7 +41,7 @@ export type ExtensionNotice = { id: string; text: string };
 
 export type AppServices = {
 	workspace: string;
-	library?: ReturnType<History['library']>;
+	library?: ReturnType<typeof composer_library>;
 	list_sessions(query?: string): readonly SessionSummary[];
 	current_session(): string;
 	session_signal?(): AbortSignal;

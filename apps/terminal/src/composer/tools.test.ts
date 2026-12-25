@@ -1,12 +1,37 @@
 import { open_test_session } from '@svarness/app/test/session';
 import { Conversation } from '@svarness/core';
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';
 import { host_clipboard } from '../test/env.ts';
 import { frame_with } from '../test/frames.ts';
 
 async function fixture(width = 90) {
-	const { chat, session, close } = open_test_session();
+	const workspace = mkdtempSync(join(tmpdir(), 'composer-'));
+	onTestFinished(() =>
+		rmSync(workspace, { recursive: true, force: true }),
+	);
+	vi.stubEnv('XDG_CONFIG_HOME', join(workspace, 'config'));
+	onTestFinished(() => {
+		vi.unstubAllEnvs();
+	});
+
+	const { chat, session, close } = open_test_session(
+		undefined,
+		undefined,
+		undefined,
+		undefined,
+		workspace,
+	);
+
 	onTestFinished(close);
 
 	const ui = await render_app(chat, {
@@ -29,6 +54,7 @@ async function fixture(width = 90) {
 		keys,
 		choose,
 		chat,
+		workspace,
 		library: session.services.library!,
 	};
 }
@@ -128,6 +154,68 @@ test('named drafts restore the caret and snippets insert without sending', async
 	keys.pressEnter();
 	await frame_with(ui, 'go right now');
 	expect(chat.messages).toEqual([]);
+});
+
+test.each([48, 120])(
+	'Tab expands a project snippet at the caret without sending at %i columns',
+	async (width) => {
+		const { ui, keys, chat, workspace } = await fixture(width);
+
+		const personal = join(
+			workspace,
+			'config',
+			'svarness',
+			'snippets',
+		);
+
+		const project = join(workspace, '.svarness', 'snippets');
+		mkdirSync(personal, { recursive: true });
+		mkdirSync(project, { recursive: true });
+		writeFileSync(join(personal, 'branch.md'), 'personal copy');
+		writeFileSync(join(personal, 'audit.md'), 'Review');
+		writeFileSync(join(project, 'branch.md'), 'first version');
+		await keys.typeText('ok now');
+
+		for (let i = 0; i < 3; i++) keys.pressArrow('left');
+		await keys.typeText(';');
+		await frame_with(ui, ';audit');
+		await keys.typeText('br');
+		await ui.waitForFrame(
+			(s) => s.includes(';branch') && !s.includes(';audit'),
+		);
+		writeFileSync(join(project, 'branch.md'), 'Commit.\nPush\n');
+		keys.pressTab();
+		await frame_with(ui, 'ok Commit.');
+		await keys.typeText(' ');
+		await frame_with(ui, 'Push now');
+		expect(chat.messages).toEqual([]);
+		keys.pressEnter();
+		await vi.waitFor(() =>
+			expect(chat.messages[0]?.text).toBe('ok Commit.\nPush now'),
+		);
+	},
+);
+
+test('Ctrl+G saves a Markdown snippet and Esc leaves its trigger literal', async () => {
+	const { ui, keys, choose, workspace } = await fixture();
+	await keys.typeText('Review this');
+	await choose('Save as snippet');
+	await frame_with(ui, 'Save snippet');
+	await keys.typeText('review');
+	keys.pressEnter();
+	await frame_with(ui, 'Saved snippet: review');
+	expect(
+		readFileSync(
+			join(workspace, '.svarness', 'snippets', 'review.md'),
+			'utf8',
+		),
+	).toBe('Review this\n');
+	await keys.typeText(' ;re');
+	await frame_with(ui, ';review');
+	keys.pressEscape();
+	await ui.waitForFrame(
+		(s) => !s.includes('Snippets') && s.includes('Review this ;re'),
+	);
 });
 
 test('Alt+Q quotes the selected passage at the caret, not the whole reply', async () => {

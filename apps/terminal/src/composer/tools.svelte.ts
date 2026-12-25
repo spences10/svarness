@@ -207,21 +207,28 @@ export function composer_tools(host: {
 						kind: 'input',
 						title: `Save ${kind}`,
 						placeholder: 'Name',
-						text: 'Workspace text only. Recipients and images are not saved.',
+						text:
+							kind === 'snippet'
+								? 'Save the text to .svarness/snippets/<name>.md'
+								: 'Workspace text only. Recipients and images are not saved.',
 					})
 				)?.trim();
 
 				if (!name || !valid()) return;
 
-				if (
-					library
-						.list()
-						.some(
-							(item) => item.kind === kind && item.name === name,
-						) &&
-					!(await confirm(`Replace ${kind} “${name}”?`, 'Replace'))
-				)
-					return;
+				const existing = library
+					.list(kind)
+					.find((item) => item.name === name);
+
+				if (existing) {
+					const verb =
+						existing.scope === 'personal'
+							? 'Override for this project'
+							: 'Replace';
+
+					if (!(await confirm(`${verb} ${kind} “${name}”?`, verb)))
+						return;
+				}
 
 				if (!valid()) return;
 				library.save({
@@ -232,13 +239,13 @@ export function composer_tools(host: {
 				});
 				feedback.notice = `Saved ${kind}: ${name}`;
 			} else {
-				const items = library
-					.list()
-					.filter(
-						(item) =>
-							action === 'delete' ||
-							item.kind === (action === 'load' ? 'draft' : 'snippet'),
-					);
+				const items = library.list(
+					action === 'delete'
+						? undefined
+						: action === 'load'
+							? 'draft'
+							: 'snippet',
+				);
 
 				const item = await choose(
 					action === 'delete'
@@ -247,11 +254,15 @@ export function composer_tools(host: {
 							? 'Open saved draft'
 							: 'Insert snippet',
 					items,
-					(item) => ({
-						label: item.name,
-						description: `${item.kind}: ${summary(item.text)}`,
-						search: item.text,
-					}),
+					(item) => {
+						const { name, text, scope, kind } = item;
+
+						return {
+							label: name,
+							description: `${scope ?? kind}: ${summary(text)}`,
+							search: text,
+						};
+					},
 				);
 
 				if (!item || !valid()) return;
@@ -259,7 +270,7 @@ export function composer_tools(host: {
 				if (action === 'delete') {
 					if (
 						(await confirm(
-							`Delete ${item.kind} “${item.name}”?`,
+							`Delete ${item.scope ? item.scope + ' ' : ''}${item.kind} “${item.name}”?`,
 							'Delete',
 						)) &&
 						valid()

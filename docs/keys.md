@@ -141,11 +141,10 @@ Ctrl+G → Copy message as Markdown for the original source.
 - Stash draft puts the current draft aside for a quick question.
   Restore or swap it from Ctrl+G in the same conversation. A stash is
   in memory, including attachments and the recipient.
-- Save draft and Save as snippet write only the text to the
-  [workspace library](../packages/history/src/draft-library.ts) in the
-  local database. Open saved draft restores the caret. Insert snippet
-  adds text at the caret. Select recipients again and reattach images.
-  Delete saved draft or snippet removes a saved entry.
+- Save draft stores the text and caret in the local
+  [workspace library](../packages/history/src/draft-library.ts). Open
+  saved draft restores both. Select recipients again and reattach
+  images.
 - A [large text paste](../packages/app/src/composer/pastes.ts) in chat
   (over ten lines or 1,000 characters) can appear as a marker. Preview
   and send use the full text. Choose Expand pasted text to edit it.
@@ -153,3 +152,27 @@ Ctrl+G → Copy message as Markdown for the original source.
   Windows Notepad. For a graphical editor, set its wait flag, for
   example `EDITOR="code --wait"`. Save and exit to return without
   sending.
+
+## Markdown snippets
+
+In the main composer, type `;` at the start of a word to browse
+[snippets](../packages/app/src/composer/library.ts). Type `;br` to
+filter, then press Tab or Enter to replace the trigger with editable
+text. Esc leaves the trigger alone. Choosing a snippet never sends it.
+
+For example, put the following in `branch.md` to use `;branch`:
+
+```markdown
+Make a branch, commit in logical groups, push and open a PR.
+```
+
+- Personal: `~/.config/svarness/snippets/` (under `XDG_CONFIG_HOME` if
+  set).
+- Project: `.svarness/snippets/`. A project file overrides a personal
+  file with the same name.
+
+Edit the Markdown directly. Rename the file to change its trigger. The
+picker lists files when it opens and reads the text on insertion.
+Ctrl+G → Save as snippet writes the draft text to a project file.
+Insert snippet and Delete saved draft or snippet also work with
+snippets previously saved in the local database.
