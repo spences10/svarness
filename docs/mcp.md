@@ -120,12 +120,12 @@ the server lists them, or patterns where `*` matches any characters.
 An exact name wins over patterns; among patterns the first match wins.
 Same values and rules as Pi's `mcp.json`.
 
-| Exposure   | The model                                                                            |
-| ---------- | ------------------------------------------------------------------------------------ |
-| `direct`   | is declared the tool and can call it, also from codemode.                            |
-| `codemode` | is not declared the tool; codemode scripts call it as `tools.<name>(args)`. Default. |
-| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.            |
-| `hidden`   | cannot reach the tool.                                                               |
+| Exposure   | The model                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| `direct`   | is declared the tool and can call it, also from codemode.                                       |
+| `codemode` | is not declared the tool; codemode scripts call it as `tools.extensions.<name>(args)`. Default. |
+| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.                       |
+| `hidden`   | cannot reach the tool.                                                                          |
 
 `codemode-deferred` is read as `codemode`. A connected server is
 listed in the system prompt by its namespace (`mcp__<server>`) and one
@@ -146,14 +146,14 @@ prompt, not the schema of every tool in each request.
 
 The model's `codemode` tool can call every tool with `direct`,
 `codemode` or `deferred` exposure as
-`await tools.mcp__<server>__<tool>({...})`. The call resolves to the
-server's `structuredContent` when the result carries one, and to the
-result text otherwise. The model sees any images beside the script's
-result, and the text has a line in place of each. A tool error rejects
-with that text. `ALL_TOOLS` lists every tool the script can call and
-`await describe_tool(name)` returns a tool's description and
-TypeScript declaration, including its result type. The server's
-request timeout also applies to calls made from
+`await tools.extensions.mcp__<server>__<tool>({...})`. The call
+resolves to the server's `structuredContent` when the result carries
+one, and to the result text otherwise. The model sees any images
+beside the script's result, and the text has a line in place of each.
+A tool error rejects with that text. `ALL_TOOLS` lists every tool the
+script can call and `await describe_tool(name)` returns a tool's
+description and TypeScript declaration, including its result type. The
+server's request timeout also applies to calls made from
 [codemode](commands.md#codemode). Code:
 [packages/local/src/codemode.ts](../packages/local/src/codemode.ts).
 

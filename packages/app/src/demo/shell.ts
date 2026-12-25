@@ -22,7 +22,7 @@ export const shell: Step = async (ctx) => {
 	});
 
 	const code =
-		"const files = await tools.list({path: '.'});\nreturn { entries: files.split('\\n').length };";
+		"const files = await tools.workspace.list({path: '.'});\nreturn { entries: files.split('\\n').length };";
 
 	await run(
 		'codemode',

@@ -25,7 +25,7 @@ and `to` chunk numbers. Direct calls show numbered chunks and where to
 continue. In [Codemode](commands.md#codemode), `tools.context.search`
 returns an array of hits with `id`, `ordinal`, `title` and `snippet`.
 `tools.context.get` returns the selected text without labels or a page
-break. The flat names `context_search` and `context_get` work too.
+break.
 
 ```js
 const [hit] = await tools.context.search({ query: 'FAIL' });

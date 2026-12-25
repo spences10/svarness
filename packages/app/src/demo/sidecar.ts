@@ -7,7 +7,8 @@ export const sidecar: Step = async (ctx) => {
 
 	if (!context) return unavailable('The context sidecar');
 
-	const code = "return await tools.read({path:'CHANGELOG.md'})";
+	const code =
+		"return await tools.workspace.read({path:'CHANGELOG.md'})";
 
 	const text = await run(
 		'codemode',

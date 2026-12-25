@@ -11,7 +11,7 @@ import { Sandbox } from '@svarness/codemode';
 const sandbox = new Sandbox({ maxWorkers: 2, idleMs: 10_000 });
 try {
 	const result = await sandbox.execute(
-		`const rows = await tools.issues();
+		`const rows = await tools.extensions.issues();
      return rows.filter(row => row.open).map(row => row.title)`,
 		{
 			tools: [
@@ -34,22 +34,23 @@ try {
 
 ## Script interface
 
-- `tools.name(args)` transfers JSON values. A rejected host call
-  becomes a rejected promise in the script. `text(value)`,
+- `tools.extensions.name(args)` transfers JSON values. A rejected host
+  call becomes a rejected promise in the script. `text(value)`,
   `console.log`, `image(dataURL)` append to `result.output`. `return`
   supplies `result.value`; `exit()` ends the run.
-- `await gather(tools.read, inputs)` runs independent calls
+- `await gather(tools.workspace.read, inputs)` runs independent calls
   concurrently. The result contains one `{ ok: true, value }` or
   `{ ok: false, error }` per input, in input order. One rejection does
   not discard the other results.
-- A tool can provide `script_path: 'workspace.read'` to make
-  `tools.workspace.read` an alias for its registered name. Ambiguous
-  paths are omitted; the registered names still work.
+- Each tool has one script path. Set `script_path: 'workspace.read'`
+  to use `tools.workspace.read` instead of `tools.extensions.read`.
+  Absent or conflicting paths use the default under
+  `tools.extensions`.
 - `ALL_TOOLS` lists names and descriptions. Use
   `await search_tools('query')`, `await api('@group')` and
-  `await describe_tool('name')` for discovery. The host exports the
-  same search and signature helpers. Schemas describe a tool; the host
-  is responsible for validating inputs and results.
+  `await describe_tool('workspace.read')` for discovery. The host
+  exports the same search and signature helpers. Schemas describe a
+  tool; the host is responsible for validating inputs and results.
 - `store(key, value)` and `load(key)` operate on a per-run copy.
   Supply `store` in the execution options. After success, apply
   `result.storeWrites.set` and `result.storeWrites.delete` to your own

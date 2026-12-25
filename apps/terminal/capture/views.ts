@@ -34,7 +34,7 @@ export async function ci_timings({
 		{/if}
 	{/each}
 </Box>`,
-		`const [prev, next] = JSON.parse(await tools.read({ path: 'ci.json' }));
+		`const [prev, next] = JSON.parse(await tools.workspace.read({ path: 'ci.json' }));
 const total = run => Object.values(run).reduce((a, b) => a + b, 0);
 const rows = Object.entries(next).map(([label, value]) => ({label, value, before: prev[label]}));
 return {before: total(prev), after: total(next), rows};`,
@@ -74,7 +74,7 @@ export async function suite_breakdown({
 		<Chart title="Previous (seconds)" type="bar" rows={data.prev} />
 		<Chart title="Latest (seconds)" type="bar" rows={data.next} />
 	</Box>`,
-		`const next = JSON.parse(await tools.read({ path: 'checkout.json' }));
+		`const next = JSON.parse(await tools.workspace.read({ path: 'checkout.json' }));
 	return { prev: next.map(({label, before}) => ({label, value: before})), next };`,
 	);
 

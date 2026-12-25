@@ -3,11 +3,11 @@ import type { Step } from './step.ts';
 export const tour_view = {
 	name: 'workspace-files',
 	script: [
-		"const listing = await tools.list({path: '.'});",
+		"const listing = await tools.workspace.list({path: '.'});",
 		"const names = listing.split('\\n').filter((n) => n && !n.endsWith('/') && !n.startsWith('[')).slice(0, 12);",
 		'const files = [];',
 		'for (const name of names) {',
-		'\tconst text = await tools.read({path: name});',
+		'\tconst text = await tools.workspace.read({path: name});',
 		"\tconst lines = text.split('\\n').length - (text.endsWith('\\n') ? 1 : 0);",
 		'\tfiles.push({ name, lines, kb: Math.round(text.length / 102.4) / 10 });',
 		'}',

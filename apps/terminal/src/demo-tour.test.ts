@@ -143,7 +143,9 @@ test(
 				s.includes('"entries":'),
 			);
 
-			expect(open).toContain('const files = await tools.list');
+			expect(open).toContain(
+				'const files = await tools.workspace.list',
+			);
 		}),
 	30_000,
 );
