@@ -15,7 +15,7 @@
 
 <Seo
 	title="Release inventories"
-	description="Download CycloneDX software bills of materials for the svarness CLI and official extensions. Check archive integrity, dependencies and licence review notes."
+	description="Download CycloneDX software bills of materials for the svarness CLI, Code Mode and official extensions. Check archive integrity, dependencies and licence review notes."
 	path="/security/inventory"
 	card={security_card}
 />
