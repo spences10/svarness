@@ -1,19 +1,36 @@
 {
 	"name": "@svarness/codemode",
-	"version": "0.1.0-lab.0",
-	"private": true,
+	"version": "0.1.0",
 	"description": "Run JavaScript tool workflows in disposable QuickJS VMs on Node worker threads.",
+	"keywords": [
+		"codemode",
+		"quickjs",
+		"svarness",
+		"webassembly"
+	],
+	"homepage": "https://github.com/svarness/svarness/tree/main/packages/codemode#readme",
+	"bugs": {
+		"url": "https://github.com/svarness/svarness/issues"
+	},
 	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/svarness/svarness.git",
+		"directory": "packages/codemode"
+	},
 	"files": [
 		"dist",
 		"README.md",
+		"CHANGELOG.md",
 		"LICENSE"
 	],
 	"type": "module",
 	"exports": "./src/index.ts",
 	"publishConfig": {
 		"types": "./dist/index.d.ts",
-		"exports": "./dist/index.js"
+		"exports": "./dist/index.js",
+		"access": "public"
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.json",

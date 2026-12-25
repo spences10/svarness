@@ -248,9 +248,12 @@ async function inventory(directory: string, destination: string) {
 	assert.equal(pkg.name, name);
 	assert.equal(pkg.version, version);
 
-	const inputs: Iterable<string> = cli
-		? JSON.parse(readFileSync(graph, 'utf8'))
-		: await extension_inputs(cwd, installed, temp.path);
+	// Code Mode ships tsc output, with no dependencies bundled into it.
+	let inputs: Iterable<string> = [];
+
+	if (cli) inputs = JSON.parse(readFileSync(graph, 'utf8'));
+	else if (directory.startsWith('extensions/'))
+		inputs = await extension_inputs(cwd, installed, temp.path);
 
 	const bundled = new Set<string>();
 
@@ -347,6 +350,7 @@ export async function build_inventories(
 
 	for (const directory of [
 		'apps/terminal',
+		'packages/codemode',
 		...extension_directories(root),
 	]) {
 		const { name, version } = manifest(join(root, directory));
