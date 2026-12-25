@@ -19,9 +19,13 @@ export type Writes = { set: Store; delete: string[] };
 
 export type RunOptions = {
 	tools?: readonly Tool[];
+	/** Cancel a queued or running script. Host tools receive a signal too. */
 	signal?: AbortSignal;
+	/** Execution deadline in milliseconds after the worker is ready. No deadline by default. */
 	timeoutMs?: number;
+	/** QuickJS heap budget, not a limit on worker or host process memory. */
 	memoryLimitBytes?: number;
+	/** Initial values for load(). Apply result.storeWrites yourself after success. */
 	store?: Store;
 };
 
