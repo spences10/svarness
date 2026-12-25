@@ -65,13 +65,13 @@ versions before publishing. Your team chooses which CLI and extension
 versions to install. See the
 [release and recovery procedure](../docs/releases.md).
 
-[Download release inventories](inventory.md) for the CLI and official
-extensions. Each CycloneDX software bill of materials (SBOM) lists
-versions, declared licences and detected native binaries. Check the
-package, platform and npm archive integrity before relying on it.
-Matching version numbers alone do not establish that the files match.
-A matching checksum does not prove who built a package or that all
-required notices are present.
+[Download release inventories](inventory.md) for the CLI, Code Mode
+and official extensions. Each CycloneDX software bill of materials
+(SBOM) lists versions, declared licences and detected native binaries.
+Check the package, platform and npm archive integrity before relying
+on it. Matching version numbers alone do not establish that the files
+match. A matching checksum does not prove who built a package or that
+all required notices are present.
 
 ## How do I report a vulnerability?
 
@@ -89,32 +89,27 @@ non-sensitive questions, use
 
 ## What has been verified?
 
-Last reviewed: 2026-12-22. This is maintainer evidence, not a SOC 2
+Last reviewed: 2026-12-25. This is maintainer evidence, not a SOC 2
 report or independent approval.
 
-For
-[svarness 0.22.0](https://github.com/svarness/svarness/releases/tag/svarness%400.22.0),
-we verified the npm registry signatures for all four packages below.
-Each published tarball matched its release archive and
-[Linux x64 inventory](inventory.md) by SHA-512. All four Git tags
-point to
-[commit f2e58fdb](https://github.com/svarness/svarness/commit/f2e58fdba10004a4f18e13e49f9eaa9edb0986b0).
+We verified npm registry signatures and matched the published archives
+below to their [Linux x64 inventories](inventory.md) by SHA-512. Each
+Git tag points to the source commit recorded in its inventory.
 
-- [CLI 0.22.0](https://www.npmjs.com/package/svarness/v/0.22.0) and
-  [Collaboration 0.4.4](https://www.npmjs.com/package/@svarness/collaboration/v/0.4.4):
-  npm provenance verified against the published bytes, repository,
-  commit and
-  [staging workflow run](https://github.com/svarness/svarness/actions/runs/51177627409).
-- [Git 0.1.0](https://www.npmjs.com/package/@svarness/git/v/0.1.0) and
-  [SQLite Explorer 0.1.0](https://www.npmjs.com/package/@svarness/sqlite-explorer/v/0.1.0):
-  the first releases were staged locally. Their bytes matched the
-  [rehearsal archives](https://github.com/svarness/svarness/actions/runs/51176215110),
-  but npm lists no provenance attestations. Build provenance is
-  unverified.
+- [CLI 0.23.0](https://www.npmjs.com/package/svarness/v/0.23.0) and
+  eight extensions: npm provenance matched the published bytes,
+  repository, commit and
+  [staging workflow](https://github.com/svarness/svarness/actions/runs/51784018909).
+- [Code Mode 0.1.1](https://www.npmjs.com/package/@svarness/codemode/v/0.1.1):
+  npm provenance matched the
+  [GitHub Actions release](https://github.com/svarness/svarness/actions/runs/51788658821).
+  Version 0.1.0 was staged locally. Its bytes matched the
+  [rehearsal archive](https://github.com/svarness/svarness/actions/runs/51786366916),
+  but npm lists no build provenance for that version.
 
-The recorded install lockfiles reproduced the inventory’s installed
-components on Linux x64. Licence and notice flags are for manual
-review, not licence clearance.
+Clean installs on Linux x64 matched the dependency versions and
+integrities in the recorded lockfiles. Licence and notice flags are
+for manual review, not licence clearance.
 
 The earlier runtime baseline is
 [405f0c92](https://github.com/svarness/svarness/tree/405f0c92e0d930d4b49d3cf27bd69c45b6599964)

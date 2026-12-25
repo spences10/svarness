@@ -15,7 +15,7 @@ report.
 ```sh
 (
   set -eu
-  report=security/sbom/svarness-0.22.0-linux-x64.cdx.json
+  report=security/sbom/svarness-0.23.0-linux-x64.cdx.json
   spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
   expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
   revision=$(jq -r '.metadata.properties[] | select(.name=="svarness:revision").value' "$report")
@@ -42,6 +42,26 @@ infer provenance from a valid registry signature. See
 for the expected workflow and source. A staging rehearsal is not proof
 that npm published an attestation.
 
+## CLI 0.23.0 and standalone Code Mode
+
+The
+[CLI staging run](https://github.com/svarness/svarness/actions/runs/51784018909)
+at
+[bc1674ce](https://github.com/svarness/svarness/commit/bc1674cefd2c73fc8acceda81215e4bc106d4afe)
+produced the CLI report and eight extension reports: Agents 0.3.4,
+Collaboration 0.4.5, Git 0.1.1, LSP 0.2.0, MCP 0.2.0, SQLite Explorer
+0.1.1, Talk 0.2.4 and Workflows 0.3.3. The CLI report flags 12 missing
+top-level licence or notice files and one licence for review. The MCP
+report flags a missing top-level notice or licence for
+`@earendil-works/pi-mcp`.
+
+The standalone library ships compiled JavaScript and a worker. The
+[0.1.0 report](sbom/@svarness-codemode-0.1.0-linux-x64.cdx.json) and
+[0.1.1 report](sbom/@svarness-codemode-0.1.1-linux-x64.cdx.json) list
+`quickjs-wasi@3.6.2` as the only installed dependency. See the
+[verification results](README.md#what-has-been-verified) for the
+provenance of each release.
+
 ## Release 0.22.0
 
 The
@@ -52,8 +72,8 @@ The CLI and Collaboration reports came from the
 For Git and SQLite Explorer we used the
 [rehearsal reports](https://github.com/svarness/svarness/actions/runs/51176215110)
 only after matching the locally staged and published archives byte for
-byte. See the [verification results](README.md#what-has-been-verified)
-for the provenance distinction.
+byte. Registry signatures verified for all four packages. Only the CLI
+and Collaboration had npm provenance attestations.
 
 On Linux x64 with Node 26.15.0 and npm 11.21.3, the recorded lockfiles
 reproduced the installed package URLs. A cache-preferred CLI install
@@ -177,7 +197,7 @@ before sharing them.
   include external executables, provider services or packages
   installed later.
 
-List items for manual review across the CLI and extensions:
+List items for manual review across all recorded packages:
 
 ```sh
 jq -r '(.metadata.component, .components[]) as $c | $c.properties[] |
