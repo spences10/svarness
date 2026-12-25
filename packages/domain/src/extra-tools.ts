@@ -27,6 +27,8 @@ export type ExtensionTool = {
 	description: string;
 	parameters: ExtensionJsonObject;
 	codemode?: 'also' | 'only';
+	/** Optional dotted alias under tools, e.g. workspace.read. */
+	script_path?: string;
 	inherit?: boolean;
 	group?: { name: string; summary: string };
 	/** The host checks each call against `parameters` before `run` and answers a call that does not match. */

@@ -70,9 +70,8 @@ entry `limit`. See [file edits](file-edits.md) for writes and
 file and shell tools, [context tools](context-sidecar.md) when
 enabled, and extension tools exposed to scripts. Filter large logs and
 diffs in the script: only its returned or printed text goes into the
-conversation, not the text of intermediate calls. `tools.list` returns
-one string with an entry per line. A script can change files and run
-commands. Calls go through the same
+conversation, not the text of intermediate calls. A script can change
+files and run commands. Calls go through the same
 [extension hooks](../packages/model/src/tools/dispatch.ts) as direct
 calls. Esc cancels the run. The
 [script runtime](../packages/local/src/codemode.ts) allows 256 MiB per
@@ -80,6 +79,25 @@ worker, with no default script deadline. Two scripts run at a time,
 counting those of [agents](agents.md). Others wait their turn, for up
 to 60 seconds. Images returned by the tools a script calls are shown
 to the model beside its result.
+
+In a workspace script, `tools.list` returns `entries` and `truncated`.
+Each entry has a `name` and a `directory` flag. Direct listings and
+read-only view scripts still return text. Use `gather` for independent
+calls. Results stay in input order even if one call fails. For
+example, this script lists the top-level TypeScript files it could not
+read:
+
+```js
+const page = await tools.workspace.list({ path: '.' });
+const files = page.entries
+	.filter((entry) => !entry.directory && entry.name.endsWith('.ts'))
+	.map((entry) => ({ path: entry.name }));
+const rows = await gather(tools.workspace.read, files);
+return {
+	truncated: page.truncated,
+	unreadable: files.filter((_, index) => !rows[index].ok),
+};
+```
 
 Use `await search_tools(query)` to find a tool, then
 `await describe_tool(name)` to check its arguments and result type. An

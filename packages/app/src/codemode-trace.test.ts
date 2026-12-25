@@ -312,6 +312,72 @@ test('scripts use the turn’s file changes, shell and hooks, including undo', a
 	expect(existsSync(join(dir, 'a'))).toBe(false);
 });
 
+test('a script can inspect failed commands and gather files without bypassing hooks', async () => {
+	const dir = temp_folder('script-structured-');
+	const { tools, shell } = await create_workspace_ports(dir);
+	writeFileSync(join(dir, 'a.txt'), 'one');
+	writeFileSync(join(dir, 'b.txt'), 'do not expose');
+	const seen: string[] = [];
+
+	const code = `
+   const page = await tools.workspace.list({path:'.'});
+   const selected = await gather(tools.workspace.read, page.entries.map(({name})=>({path:name})));
+   const failed = await tools.shell.run({command:'printf useful; exit 7'});
+   const masked = await tools.run_command({command:'printf hidden'});
+   let denied;
+   try { await tools.shell.run({command:'printf blocked'}) } catch (e) { denied=e.message }
+   return [page.truncated, selected, failed.output, failed.exit_code, masked, denied];
+ `;
+
+	const chat = new Conversation({
+		model: script_model(code, tools),
+		shell,
+		hooks: () => ({
+			before: async ({ name, input }) => {
+				seen.push(name);
+
+				if (
+					input.path === 'b.txt' ||
+					input.command === 'printf blocked'
+				)
+					return 'denied';
+			},
+			after: async ({ input }) =>
+				input.command === 'printf hidden' ? 'masked' : undefined,
+		}),
+	});
+
+	try {
+		await chat.send('inspect');
+		expect(chat.error).toBeUndefined();
+		const output = chat.messages.at(-1)?.commands?.at(-1)?.output;
+		expect(output).toBe(
+			JSON.stringify([
+				false,
+				[
+					{ ok: true, value: 'one' },
+					{ ok: false, error: 'denied' },
+				],
+				'useful',
+				7,
+				'masked',
+				'denied',
+			]),
+		);
+		expect(seen).toEqual([
+			'codemode',
+			'list',
+			'read',
+			'read',
+			'run_command',
+			'run_command',
+			'run_command',
+		]);
+	} finally {
+		chat.dispose();
+	}
+});
+
 test('scripts filter stored and fresh command output without replaying either log', async () => {
 	using db = open_database(':memory:');
 	const context = open_context(db).store('/w', 'script');
@@ -323,10 +389,10 @@ test('scripts filter stored and fresh command output without replaying either lo
 		tool_call('first', 'run_command', { command: 'tests' }),
 		tool_call('filter', 'codemode', {
 			code: `
-			const hits = await tools.context_search({query:'needle'});
-			const stored = await tools.context_get({id: hits.split(' ')[0]});
-			const fresh = await tools.run_command({command:'more tests'});
-			return [stored === fresh, stored.includes('needle at start'), stored.endsWith('last line')];
+			const hits = await tools.context.search({query:'needle'});
+			const stored = await tools.context.get({id: hits[0].id});
+			const fresh = await tools.shell.run({command:'more tests'});
+			return [stored.endsWith(fresh.output), stored.includes('needle at start'), fresh.output.endsWith('last line')];
 		`,
 		}),
 	];

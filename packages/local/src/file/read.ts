@@ -6,6 +6,8 @@ import {
 	read_page_lines,
 	type DetectImage,
 	type ReadOptions,
+	type WorkspaceListEntry,
+	type WorkspaceListPage,
 } from '@svarness/domain';
 import { constants } from 'node:fs';
 import { open, type FileHandle } from 'node:fs/promises';
@@ -196,22 +198,64 @@ export async function read_page(
 	return `${content}\n\n[Showing lines ${offset}-${next - 1} of ${line}. Use offset=${next} to continue.]`;
 }
 
-export function list_page(entries: string[], limit = list_entries) {
+export function list_entry_label(entry: WorkspaceListEntry) {
+	return entry.name + (entry.directory ? '/' : '');
+}
+
+// One page of entries, sorted as the model reads them, with the text that
+// says whether the limit or the byte cap left more behind.
+function list_slice<T>(
+	entries: T[],
+	label: (entry: T) => string,
+	limit: number,
+) {
 	entries.sort((a, b) =>
-		a.toLowerCase().localeCompare(b.toLowerCase()),
+		label(a).toLowerCase().localeCompare(label(b).toLowerCase()),
 	);
-	const shown: string[] = [];
+	const shown: T[] = [];
 	let bytes = 0;
+
+	const page = (text: string, truncated: boolean) => ({
+		text,
+		shown,
+		truncated,
+	});
 
 	for (const entry of entries) {
 		if (shown.length === limit)
-			return `${shown.join('\n')}\n\n[Entry limit ${limit} reached. Use limit=${limit * 2} for more.]`;
-		bytes += Buffer.byteLength(entry) + (shown.length ? 1 : 0);
+			return page(
+				`${shown.map(label).join('\n')}\n\n[Entry limit ${limit} reached. Use limit=${limit * 2} for more.]`,
+				true,
+			);
+		bytes += Buffer.byteLength(label(entry)) + (shown.length ? 1 : 0);
 
 		if (bytes > read_page_bytes)
-			return `${shown.join('\n')}\n\n[${read_page_bytes} byte limit reached.]`;
+			return page(
+				`${shown.map(label).join('\n')}\n\n[${read_page_bytes} byte limit reached.]`,
+				true,
+			);
 		shown.push(entry);
 	}
 
-	return shown.join('\n') || '(no visible entries)';
+	return page(
+		shown.map(label).join('\n') || '(no visible entries)',
+		false,
+	);
+}
+
+export function list_page(entries: string[], limit = list_entries) {
+	return list_slice(entries, (entry) => entry, limit).text;
+}
+
+export function list_entry_page(
+	entries: WorkspaceListEntry[],
+	limit = list_entries,
+): WorkspaceListPage {
+	const { text, shown, truncated } = list_slice(
+		entries,
+		list_entry_label,
+		limit,
+	);
+
+	return { text, entries: shown, truncated };
 }

@@ -399,8 +399,11 @@ function prelude(
 		return result === '' ? '_' : result;
 	};
 
-	const catalog: { name: string; description?: string }[] =
-		parse(tools_json);
+	const catalog: {
+		name: string;
+		description?: string;
+		script_path?: string;
+	}[] = parse(tools_json);
 
 	const identifiers = new Map<string, string>();
 	const raw = new Set(catalog.map((tool) => tool.name));
@@ -429,67 +432,183 @@ function prelude(
 		);
 	}
 
-	Object.freeze(tools);
-	Object.freeze(all_tools);
-
 	// Names compare without case or punctuation, so a member spelled like
-	// exactly one tool is that tool: models write `tools.Bash` for `tools.bash`.
+	// exactly one name is that name: models write `tools.Bash` for
+	// `tools.bash`. Anything else throws, naming the members that exist, so a
+	// typo never calls a different tool.
 	const comparable = (name: string): string =>
 		name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-	const tools_proxy = new Proxy(tools, {
-		// The target is a frozen, null-prototype table of string keys, so a
-		// symbol lookup can never find a value.
-		get(object, property) {
-			if (typeof property !== 'string') return undefined;
+	/** Edit distance between two names, or `max + 1` once it passes `max`. */
+	const distance = (a: string, b: string, max: number): number => {
+		if (Math.abs(a.length - b.length) > max) return max + 1;
 
-			if (
-				property in object ||
-				property === 'then' ||
-				property === 'toJSON'
-			) {
-				return object[property];
+		let previous: number[] = [];
+
+		for (let at = 0; at <= b.length; at++) previous.push(at);
+
+		for (let row = 1; row <= a.length; row++) {
+			const next: number[] = [row];
+
+			for (let at = 1; at <= b.length; at++) {
+				const swap = a[row - 1] === b[at - 1] ? 0 : 1;
+
+				next.push(
+					Math.min(
+						(next[at - 1] ?? 0) + 1,
+						(previous[at] ?? 0) + 1,
+						(previous[at - 1] ?? 0) + swap,
+					),
+				);
 			}
 
-			const wanted = comparable(property);
+			previous = next;
+		}
 
-			const exact = tool_names.filter(
-				(name) => comparable(name) === wanted,
-			);
+		const result = previous[b.length] ?? 0;
 
-			if (exact.length === 1) return object[exact[0]];
+		return result > max ? max + 1 : result;
+	};
 
-			const close =
-				exact.length > 0
-					? exact
-					: tool_names.filter(
-							(name) =>
-								wanted !== '' &&
-								(comparable(name).includes(wanted) ||
-									wanted.includes(comparable(name))),
-						);
+	/** Whether a member's name is close enough to suggest for a missing one. */
+	const similar = (name: string, missing: string): boolean => {
+		if (missing === '') return false;
 
-			let message = 'tools.' + property + ' does not exist.';
+		const other = comparable(name);
+		const text = comparable(missing);
+		const max = text.length > 4 ? 2 : 1;
 
-			if (close.length > 0) {
+		return (
+			other.includes(text) ||
+			text.includes(other) ||
+			distance(other, text, max) <= max
+		);
+	};
+
+	/** A tools table, or the table under a dotted alias such as `workspace`. */
+	function member(
+		table: Record<string, unknown>,
+		prefix: string,
+		names: string[],
+	) {
+		const label = prefix === '' ? 'tools' : 'tools.' + prefix;
+
+		return new Proxy(table, {
+			// The target is a frozen, null-prototype table of string keys, so a
+			// symbol lookup can never find a value.
+			get(object, property) {
+				if (typeof property !== 'string') return undefined;
+
+				if (
+					property in object ||
+					property === 'then' ||
+					property === 'toJSON'
+				) {
+					return object[property];
+				}
+
+				const wanted = comparable(property);
+
+				const exact = names.filter(
+					(name) => comparable(name) === wanted,
+				);
+
+				if (exact.length === 1) return object[exact[0]];
+
+				const close =
+					exact.length > 0
+						? exact
+						: names.filter((name) => similar(name, property));
+
+				let message = label + '.' + property + ' does not exist.';
+
+				if (close.length > 0) {
+					message +=
+						' Did you mean ' +
+						array_join.call(
+							close.slice(0, 5).map((name) => label + '.' + name),
+							', ',
+						) +
+						'?';
+				} else if (names.length <= 20) {
+					message +=
+						' Available: ' + array_join.call(names, ', ') + '.';
+				}
+
 				message +=
-					' Did you mean ' +
-					array_join.call(
-						close.slice(0, 5).map((name) => 'tools.' + name),
-						', ',
-					) +
-					'?';
-			} else if (tool_names.length <= 20) {
-				message +=
-					' Available: ' + array_join.call(tool_names, ', ') + '.';
+					' ALL_TOOLS lists every tool and await describe_tool(name) shows its arguments.';
+
+				throw new TypeErrorValue(message);
+			},
+		});
+	}
+
+	// A tool may name a dotted script_path, so a script writes
+	// tools.workspace.list as well as the registered flat name. The host drops a
+	// path another tool, another path's prefix or a registered name claims, and
+	// a key that is already taken is never replaced here either.
+	const tables: {
+		prefix: string;
+		parent: Record<string, unknown>;
+		part: string;
+		table: Record<string, unknown>;
+	}[] = [];
+
+	for (const tool of catalog) {
+		const path = tool.script_path;
+
+		if (typeof path !== 'string' || path === '') continue;
+
+		const parts = path.split('.');
+		const last = parts.pop() ?? '';
+
+		if (last === '' || parts.some((part) => part === '')) continue;
+
+		let table = tools;
+		let prefix = '';
+		let blocked = false;
+
+		for (const part of parts) {
+			prefix = prefix === '' ? part : prefix + '.' + part;
+
+			const made = tables.find((entry) => entry.prefix === prefix);
+
+			if (made !== undefined) {
+				table = made.table;
+
+				continue;
 			}
 
-			message +=
-				' ALL_TOOLS lists every tool and await describe_tool(name) shows its arguments.';
+			if (part in table) {
+				blocked = true;
 
-			throw new TypeErrorValue(message);
-		},
-	});
+				break;
+			}
+
+			const next: Record<string, unknown> = Object.create(null);
+
+			table[part] = next;
+			tables.push({ prefix, parent: table, part, table: next });
+			table = next;
+		}
+
+		if (!blocked && !(last in table)) table[last] = tools[tool.name];
+	}
+
+	for (const entry of tables) {
+		entry.parent[entry.part] = member(
+			entry.table,
+			entry.prefix,
+			Object.keys(entry.table),
+		);
+	}
+
+	for (const entry of tables) Object.freeze(entry.table);
+
+	Object.freeze(tools);
+	Object.freeze(all_tools);
+
+	const tools_proxy = member(tools, '', tool_names);
 
 	// ------------------------------------------------------------------
 	// output
@@ -818,6 +937,29 @@ function prelude(
 		});
 	};
 
+	// Each call goes through its usual dispatch path; keep successful values
+	// when one independent input fails, in the same order as the inputs.
+	expose(
+		'gather',
+		(tool: (args: unknown) => Promise<unknown>, inputs: unknown[]) =>
+			Promise.all(
+				inputs.map(async (input) => {
+					try {
+						return { ok: true, value: await tool(input) };
+					} catch (error) {
+						if (error === EXIT) throw error;
+
+						return {
+							ok: false,
+							error:
+								error instanceof ErrorValue
+									? error.message
+									: String(error),
+						};
+					}
+				}),
+			),
+	);
 	expose('tools', tools_proxy);
 	expose('ALL_TOOLS', all_tools);
 	expose('console', console_object);

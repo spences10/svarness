@@ -77,8 +77,8 @@ test('a script can retrieve output outside the preview only within this conversa
 	const [preview, found, tail] = await run_scripts(dir.path, [
 		`return 'row\\n'.repeat(6000) + 'markerxyz'`,
 		search,
-		`const hit = await tools.context_search({query:'markerxyz'});
-		 const text = await tools.context_get({id:hit.split(' ')[0]});
+		`const [hit] = await tools.context_search({query:'markerxyz'});
+		 const text = await tools.context_get({id:hit.id});
 		 return text.slice(-9)`,
 	]);
 
@@ -86,7 +86,5 @@ test('a script can retrieve output outside the preview only within this conversa
 	expect(preview).not.toContain('markerxyz');
 	expect(found).toContain('markerxyz');
 	expect(tail).toBe('markerxyz');
-	expect(await run_scripts(dir.path, [search])).toEqual([
-		'No matches.',
-	]);
+	expect(await run_scripts(dir.path, [search])).toEqual(['[]']);
 });

@@ -4,8 +4,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { Sandbox } from './index.ts';
 import type { Result, Tool } from './index.ts';
+import { Sandbox } from './index.ts';
 
 type Passed = Extract<Result, { ok: true }>;
 
@@ -14,8 +14,16 @@ type Failed = Extract<Result, { ok: false }>;
 const delay = (ms: number) =>
 	new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function tool(name: string, execute: Tool['execute']): Tool {
-	return { name, description: `${name} tool`, execute };
+function tool(
+	name: string,
+	execute: Tool['execute'],
+	script_path?: string,
+): Tool {
+	const tool: Tool = { name, description: `${name} tool`, execute };
+
+	if (script_path !== undefined) tool.script_path = script_path;
+
+	return tool;
 }
 
 /** The run that had to succeed, or a failure naming what came back. */
@@ -71,6 +79,189 @@ void test('an alias cannot shadow another registered tool or describe the wrong 
 
 		assert.deepEqual(value.slice(0, 2), [1, 2]);
 		assert.match(value[2], /read-log tool/);
+	} finally {
+		await sandbox.close();
+	}
+});
+
+void test('a script_path alias calls its tool and keeps the flat name', async () => {
+	const sandbox = new Sandbox();
+	const calls: string[] = [];
+
+	try {
+		const result = passed(
+			await sandbox.execute(
+				`const flat = await tools.workspace_list({});
+				const dotted = await tools.workspace.list({});
+				const sample = await describe_tool('workspace.list');
+				return { flat, dotted, sample, frozen: Object.isFrozen(tools.workspace) };`,
+				{
+					tools: [
+						tool(
+							'workspace_list',
+							() => {
+								calls.push('list');
+
+								return 'entries';
+							},
+							'workspace.list',
+						),
+					],
+				},
+			),
+		);
+
+		// SAFETY: the script returns the object literal the test asks for.
+		const value = result.value as {
+			flat: string;
+			dotted: string;
+			sample: string;
+			frozen: boolean;
+		};
+
+		assert.equal(value.flat, 'entries');
+		assert.equal(value.dotted, 'entries');
+		assert.deepEqual(calls, ['list', 'list']);
+		assert.match(value.sample, /workspace_list/);
+		assert.equal(value.frozen, true);
+	} finally {
+		await sandbox.close();
+	}
+});
+
+void test('a registered name keeps its key over an alias', async () => {
+	const sandbox = new Sandbox();
+
+	try {
+		const result = passed(
+			await sandbox.execute(
+				`const own = await tools.workspace();
+				return { own, nested: typeof tools.workspace.list, flat: await tools.workspace_list() };`,
+				{
+					tools: [
+						tool('workspace', () => 'own'),
+						tool('workspace_list', () => 'entries', 'workspace.list'),
+					],
+				},
+			),
+		);
+
+		// SAFETY: the script returns the object literal the test asks for.
+		const value = result.value as {
+			own: string;
+			nested: string;
+			flat: string;
+		};
+
+		assert.equal(value.own, 'own');
+		assert.equal(value.nested, 'undefined');
+		assert.equal(value.flat, 'entries');
+	} finally {
+		await sandbox.close();
+	}
+});
+
+void test('an ambiguous alias stays unexposed while both flat names work', async () => {
+	const sandbox = new Sandbox();
+
+	const registered = [
+		tool('a_list', () => 'a', 'workspace.list'),
+		tool('b_list', () => 'b', 'workspace.list'),
+	];
+
+	try {
+		const flat = passed(
+			await sandbox.execute(
+				'return [await tools.a_list(), await tools.b_list()];',
+				{ tools: registered },
+			),
+		);
+
+		assert.deepEqual(flat.value, ['a', 'b']);
+
+		const dotted = failed(
+			await sandbox.execute(
+				'return await tools.workspace.list({});',
+				{
+					tools: registered,
+				},
+			),
+		);
+
+		assert.equal(dotted.error.kind, 'script');
+		assert.match(
+			dotted.error.message,
+			/tools\.workspace does not exist/,
+		);
+	} finally {
+		await sandbox.close();
+	}
+});
+
+void test('a typo in a namespace names the member that exists', async () => {
+	const sandbox = new Sandbox();
+	const calls: string[] = [];
+
+	try {
+		const result = failed(
+			await sandbox.execute(
+				`const spelled = await tools.workspace.List({});
+				return await tools.workspace.lst({});`,
+				{
+					tools: [
+						tool(
+							'workspace_list',
+							() => {
+								calls.push('list');
+
+								return 'entries';
+							},
+							'workspace.list',
+						),
+					],
+				},
+			),
+		);
+
+		assert.equal(result.error.kind, 'script');
+		assert.match(
+			result.error.message,
+			/tools\.workspace\.lst does not exist\. Did you mean tools\.workspace\.list\?/,
+		);
+
+		// The typo threw before it could reach a tool; the spelled member ran once.
+		assert.deepEqual(calls, ['list']);
+	} finally {
+		await sandbox.close();
+	}
+});
+
+void test('a path that is another path prefix stays unexposed in both places', async () => {
+	const sandbox = new Sandbox();
+
+	const registered = [
+		tool('short', () => 'short', 'a.b'),
+		tool('long', () => 'long', 'a.b.c'),
+	];
+
+	try {
+		const flat = passed(
+			await sandbox.execute(
+				'return [await tools.short(), await tools.long(), (await api()).includes("tools.a")];',
+				{ tools: registered },
+			),
+		);
+
+		assert.deepEqual(flat.value, ['short', 'long', false]);
+
+		const dotted = failed(
+			await sandbox.execute('return await tools.a.b({});', {
+				tools: registered,
+			}),
+		);
+
+		assert.equal(dotted.error.kind, 'script');
+		assert.match(dotted.error.message, /tools\.a does not exist/);
 	} finally {
 		await sandbox.close();
 	}

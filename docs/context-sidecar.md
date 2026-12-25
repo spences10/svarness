@@ -22,11 +22,15 @@ preview of long results. The sidecar stores the text after
 Use `context_search` with a keyword query to find source IDs and chunk
 numbers. Use `context_get` with an ID and optional inclusive `from`
 and `to` chunk numbers. Direct calls show numbered chunks and where to
-continue. In [Codemode](commands.md#codemode), the script gets the
-selected text without labels or a page break:
+continue. In [Codemode](commands.md#codemode), `tools.context.search`
+returns an array of hits with `id`, `ordinal`, `title` and `snippet`.
+`tools.context.get` returns the selected text without labels or a page
+break. The flat names `context_search` and `context_get` work too.
 
 ```js
-const log = await tools.context_get({ id: 'source-id' });
+const [hit] = await tools.context.search({ query: 'FAIL' });
+if (!hit) return [];
+const log = await tools.context.get({ id: hit.id });
 return log.split('\n').filter((line) => line.includes('FAIL'));
 ```
 

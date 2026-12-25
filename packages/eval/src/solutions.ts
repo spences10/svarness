@@ -164,6 +164,44 @@ export const solutions = new Map<string, ScriptStep[]>(
 			writes(['answer.txt', 'app.ts\nlib/db.ts\nserver.ts\n']),
 			done,
 		],
+		'codemode-filter-server-errors': [
+			writes(['answer.txt', '8841\n9012\n9107\n9150\n9233\n']),
+			done,
+		],
+		'codemode-sync-reorder-levels': [
+			writes(
+				[
+					'data/warehouse_a.json',
+					'[\n\t{\n\t\t"sku": "WM-1001",\n\t\t"quantity": 120,\n\t\t"reorder_level": 50\n\t},\n\t{\n\t\t"sku": "WM-1002",\n\t\t"quantity": 45,\n\t\t"reorder_level": 25\n\t},\n\t{\n\t\t"sku": "WM-1003",\n\t\t"quantity": 8,\n\t\t"reorder_level": 40\n\t},\n\t{\n\t\t"sku": "WM-1004",\n\t\t"quantity": 200,\n\t\t"reorder_level": 15\n\t}\n]\n',
+				],
+				[
+					'data/warehouse_b.json',
+					'[\n\t{\n\t\t"sku": "WM-2005",\n\t\t"quantity": 75,\n\t\t"reorder_level": 60\n\t},\n\t{\n\t\t"sku": "WM-2006",\n\t\t"quantity": 140,\n\t\t"reorder_level": 30\n\t},\n\t{\n\t\t"sku": "WM-2007",\n\t\t"quantity": 90,\n\t\t"reorder_level": 35\n\t},\n\t{\n\t\t"sku": "WM-2008",\n\t\t"quantity": 15,\n\t\t"reorder_level": 20\n\t}\n]\n',
+				],
+				[
+					'data/warehouse_c.json',
+					'[\n\t{\n\t\t"sku": "WM-3009",\n\t\t"quantity": 60,\n\t\t"reorder_level": 45\n\t},\n\t{\n\t\t"sku": "WM-3010",\n\t\t"quantity": 33,\n\t\t"reorder_level": 55\n\t},\n\t{\n\t\t"sku": "WM-3011",\n\t\t"quantity": 250,\n\t\t"reorder_level": 10\n\t},\n\t{\n\t\t"sku": "WM-3012",\n\t\t"quantity": 12,\n\t\t"reorder_level": 70\n\t}\n]\n',
+				],
+			),
+			done,
+		],
+		'codemode-fix-money-shares': [
+			writes(
+				[
+					'shipping.ts',
+					"import { share } from './money.ts';\n\nexport function parcel_share(total_cents: number, parcels: number): number {\n\treturn share(total_cents, parcels);\n}\n",
+				],
+				[
+					'invoice.ts',
+					"import { share } from './money.ts';\n\nexport function invoice_share(\n\ttotal_cents: number,\n\tinvoices: number,\n): number {\n\treturn share(total_cents, invoices);\n}\n",
+				],
+			),
+			done,
+		],
+		'codemode-tally-late-fees': [
+			writes(['answer.txt', '8400\n']),
+			done,
+		],
 		'create-missing-test-data': [
 			writes([
 				'data/users.json',

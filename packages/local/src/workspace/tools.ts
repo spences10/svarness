@@ -1,7 +1,8 @@
-import type {
-	ExtraTool,
-	WorkspaceTools,
-	WorkspaceWriter,
+import {
+	type ExtraTool,
+	type WorkspaceListEntry,
+	type WorkspaceTools,
+	type WorkspaceWriter,
 } from '@svarness/domain';
 import { randomUUID } from 'node:crypto';
 import {
@@ -29,7 +30,7 @@ import {
 } from '../file/checks.ts';
 import {
 	file_text,
-	list_page,
+	list_entry_page,
 	read_file,
 	read_full_text,
 	read_image,
@@ -38,7 +39,7 @@ import { mention_files } from '../mention-files.ts';
 import { for_model, fs_error } from '../read-failure.ts';
 
 async function list_directory(dir: string, signal: AbortSignal) {
-	const entries: string[] = [];
+	const entries: WorkspaceListEntry[] = [];
 
 	signal.throwIfAborted();
 
@@ -52,7 +53,7 @@ async function list_directory(dir: string, signal: AbortSignal) {
 				)
 			: entry.isDirectory();
 
-		entries.push(entry.name + (folder ? '/' : ''));
+		entries.push({ name: entry.name, directory: folder });
 	}
 
 	signal.throwIfAborted();
@@ -72,7 +73,8 @@ function local_readers(
 	locate: (path: string) => string,
 ): Required<
 	Pick<WorkspaceTools, 'read' | 'read_text' | 'read_image' | 'list'>
-> {
+> &
+	Required<Pick<WorkspaceTools, 'listing'>> {
 	function read<T>(
 		path: string,
 		signal: AbortSignal,
@@ -83,6 +85,21 @@ function local_readers(
 		);
 	}
 
+	// One scan serves the model's text and the entries a script reads.
+	const listing: NonNullable<WorkspaceTools['listing']> = (
+		path,
+		signal,
+		page,
+	) =>
+		for_model('list', path, signal, () =>
+			plain(async () =>
+				list_entry_page(
+					await list_directory(locate(path), signal),
+					page?.limit,
+				),
+			),
+		);
+
 	return {
 		read: (path, signal, page) =>
 			read(path, signal, (file) => read_file(file, signal, page)),
@@ -90,12 +107,9 @@ function local_readers(
 			read(path, signal, (file) => read_full_text(file, signal)),
 		read_image: (path, signal, detect) =>
 			read(path, signal, (file) => read_image(file, signal, detect)),
+		listing,
 		async list(path, signal, page) {
-			const entries = await for_model('list', path, signal, () =>
-				plain(() => list_directory(locate(path), signal)),
-			);
-
-			return list_page(entries, page?.limit);
+			return (await listing(path, signal, page)).text;
 		},
 	};
 }

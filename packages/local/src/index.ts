@@ -60,6 +60,7 @@ export {
 
 export {
 	image_from_bytes,
+	list_entry_page,
 	list_page,
 	read_page,
 	utf8_text,

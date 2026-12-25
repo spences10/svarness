@@ -13,7 +13,7 @@ import {
 	for_model,
 	image_from_bytes,
 	inside,
-	list_page,
+	list_entry_page,
 	max_command_output,
 	read_page,
 	resolve_path,
@@ -49,6 +49,27 @@ export function workspace(
 		);
 	}
 
+	const listing: NonNullable<WorkspaceTools['listing']> = (
+		path,
+		signal,
+		options,
+	) =>
+		for_model('list', path, signal, async () => {
+			const names = await adapter.list(
+				await locate(path, signal),
+				signal,
+			);
+
+			return list_entry_page(
+				names.map((name) =>
+					name.endsWith('/')
+						? { name: name.slice(0, -1), directory: true }
+						: { name, directory: false },
+				),
+				options?.limit,
+			);
+		});
+
 	const files: Required<
 		Pick<WorkspaceTools, 'read' | 'read_text' | 'read_image' | 'list'>
 	> = {
@@ -79,19 +100,15 @@ export function workspace(
 					detect,
 				);
 			}),
-		list: (path, signal, options) =>
-			for_model('list', path, signal, async () =>
-				list_page(
-					await adapter.list(await locate(path, signal), signal),
-					options?.limit,
-				),
-			),
+		list: async (path, signal, options) =>
+			(await listing(path, signal, options)).text,
 	};
 
 	return {
 		place: adapter.place,
 		tools: {
 			...files,
+			listing,
 			codemode: run_codemode.bind(undefined, files),
 		},
 		views: {

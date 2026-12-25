@@ -38,6 +38,13 @@ try {
   becomes a rejected promise in the script. `text(value)`,
   `console.log`, `image(dataURL)` append to `result.output`. `return`
   supplies `result.value`; `exit()` ends the run.
+- `await gather(tools.read, inputs)` runs independent calls
+  concurrently. The result contains one `{ ok: true, value }` or
+  `{ ok: false, error }` per input, in input order. One rejection does
+  not discard the other results.
+- A tool can provide `script_path: 'workspace.read'` to make
+  `tools.workspace.read` an alias for its registered name. Ambiguous
+  paths are omitted; the registered names still work.
 - `ALL_TOOLS` lists names and descriptions. Use
   `await search_tools('query')`, `await api('@group')` and
   `await describe_tool('name')` for discovery. The host exports the

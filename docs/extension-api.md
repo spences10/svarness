@@ -82,8 +82,10 @@ hooks during setup.
   ([packages/model/src/tools/extra.ts](../packages/model/src/tools/extra.ts)).
   [Codemode](../packages/model/src/tools/extra.ts) can expose the tool
   to scripts too (`codemode: 'also'`) or only to scripts
-  (`codemode: 'only'`). Set `inherit: false` to keep the tool out of
-  child conversations in the same checkout.
+  (`codemode: 'only'`). An optional `script_path: 'issues.find'` also
+  exposes it as `tools.issues.find` when the path is unambiguous.
+  Hooks and traces use the registered name. Set `inherit: false` to
+  keep the tool out of child conversations in the same checkout.
 - Set `expandable: true` on the tool to show a direct call’s result in
   an [expandable row](../packages/core/src/reply/telemetry.ts). The
   row masks and clips the text after result hooks. Set `label` for a

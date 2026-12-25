@@ -26,6 +26,7 @@ export async function create_workspace_ports(
 			read_image: tools.read_image,
 			read_text: tools.read_text,
 			list: tools.list,
+			listing: tools.listing,
 			codemode: tools.codemode,
 		},
 	};

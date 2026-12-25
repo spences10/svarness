@@ -1,11 +1,21 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
+import {
+	validateToolArguments,
+	type ToolCall,
+} from '@earendil-works/pi-ai';
 import type {
+	CommandOutcome,
 	CommandRequest,
 	ContextStore,
+	JsonValue,
 	ReplyInput,
+	ToolDisplay,
 } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { tool_call, tool_reply } from '../test/tool-reply.ts';
+import {
+	command_output_schema,
+	run_command_call,
+} from './command.ts';
 
 const call = (id: string, args: ToolCall['arguments']) =>
 	tool_call(id, 'run_command', args);
@@ -194,4 +204,95 @@ test('a long command keeps the status and tail and saves only post-hook text', a
 	expect(results[0].text.endsWith(output.slice(-2048))).toBe(true);
 	expect(results[0].text.length).toBeLessThan(2300);
 	expect(results[1].text).toBe('Exit code 0.\n\n/work');
+});
+
+const facts = {
+	output: 'line 1\n',
+	exit_code: 1,
+	timed_out: false,
+	truncated: false,
+	omitted: 0,
+	duration_ms: 12,
+};
+
+async function direct(
+	outcome: CommandOutcome,
+	capture?: (data: JsonValue) => void,
+) {
+	const seen: string[] = [];
+	const display: ToolDisplay = {};
+
+	const result = await run_command_call(
+		call('1', { command: 'ls' }),
+		async () => outcome,
+		{
+			messages: [],
+			on_event() {},
+			signal: new AbortController().signal,
+		},
+		display,
+		(name) => seen.push(name),
+		capture,
+	);
+
+	return { result, seen, display };
+}
+
+test('a script gets the command’s facts while the model keeps the text', async () => {
+	const captured: JsonValue[] = [];
+	const text = 'Exit code 1.\n\nline 1\n';
+
+	const { result, seen, display } = await direct(
+		{ text, is_error: true, exit_code: 1, command_output: facts },
+		(data) => captured.push(data),
+	);
+
+	expect(captured).toEqual([facts]);
+	expect(result.content).toEqual([{ type: 'text', text }]);
+	expect(result.isError).toBe(true);
+	expect(display.exit_code).toBe(1);
+	expect(seen).toEqual(['run_command']);
+});
+
+test('an outcome with no process result captures nothing', async () => {
+	const captured: JsonValue[] = [];
+	const text = 'Running the command failed: no shell';
+
+	const { result } = await direct({ text, is_error: true }, (data) =>
+		captured.push(data),
+	);
+
+	expect(captured).toEqual([]);
+	expect(result.content).toEqual([{ type: 'text', text }]);
+	expect(result.isError).toBe(true);
+});
+
+test('the declared facts survive the check a script’s data must pass', () => {
+	const tool = {
+		name: 'run_command',
+		description: 'runs a command',
+		parameters: command_output_schema,
+	};
+
+	const check = (data: ToolCall['arguments']) =>
+		validateToolArguments(tool, {
+			type: 'toolCall',
+			id: 'one',
+			name: 'run_command',
+			arguments: data,
+		});
+
+	expect(check({ ...facts })).toEqual(facts);
+
+	const timed_out = { ...facts, exit_code: null, timed_out: true };
+
+	expect(check({ ...timed_out })).toEqual(timed_out);
+
+	const saved = { ...facts, full_output_path: '/tmp/all.log' };
+
+	expect(check({ ...saved })).toEqual(saved);
+
+	const { exit_code: _, ...missing } = facts;
+
+	expect(() => check({ ...missing })).toThrow(/exit_code/);
 });
