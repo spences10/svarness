@@ -1,5 +1,13 @@
 # @svarness/codemode
 
+## 0.1.1
+
+### Patch Changes
+
+- 99f1c06: Clarify when execution timeouts start and how to cancel
+  queued scripts in the README and TypeScript editor hints. No runtime
+  changes.
+
 ## 0.1.0
 
 ### Minor Changes
