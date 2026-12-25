@@ -1,5 +1,117 @@
 # svarness
 
+## 0.23.0
+
+### Minor Changes
+
+- 17eb8d3: Show a timer and the model's own headings on the composer
+  while it thinks, not its raw notes. Ctrl+T now shows reasoning as it
+  is written.
+- 20c2f8c: Use `gather(tool, inputs)` in Code Mode to run independent
+  calls and keep each result or error in input order. Scripts call
+  tools only through namespaced paths, such as `tools.workspace.read`
+  and `tools.shell.run`. Extension tools use `tools.extensions.<name>`
+  unless they specify a custom `script_path`. Direct model calls keep
+  the registered names.
+- 93ad3fd: Codemode scripts can search and read saved tool results
+  with `context_search` and `context_get`. Filter the text locally and
+  send only the relevant parts to the model.
+- c004501: Use `search_tools` and `describe_tool` in Code Mode scripts
+  to find tools and inspect their return types. Scripts can work with
+  structured results from extensions. Use `store` and `load` to keep
+  data between scripts in the same running session. Script errors now
+  point to the failing line, and `/usage` reports execution time and
+  data volumes.
+- bd5ec64: Code Mode now returns structured workspace results. Update
+  scripts that parse text: use `.entries` and `.truncated` on
+  listings, read each context search hit's `.id`, and check
+  `.exit_code` and `.timed_out` before using a command's `.output`. A
+  nonzero exit returns data instead of rejecting. Direct calls and
+  read-only view scripts still return text.
+- dd301ef: Show the exit status and end of large shell results. With
+  the context sidecar on, search the retained output without running
+  the command again. The terminal keeps its colours.
+- 1942f4d: Type `/model` followed by a space to search across your
+  signed-in providers in the composer. Use the arrow keys to browse
+  and Enter to switch models for this session without changing your
+  default.
+- a565baf: Show the selected row in settings, pickers, traces, feeds
+  and extension views with a highlight and accent text, without a
+  second `›`. In lists, `›` and `⌄` now only mark rows that open.
+- d2d03fa: Compact the conversation in the middle of a long turn, not
+  only after it. If the provider says a request does not fit the
+  context window, compact and send it again. A turn that is too long
+  keeps its request and latest tool calls. `/compact` can shorten it
+  too.
+- 0cb01ab: Choose Standard or Fast in F2 → Model → Speed on supported
+  Codex, OpenAI API and Anthropic models. Speed saves per provider and
+  model. Existing Codex preferences apply only to Codex.
+- 4ca8e42: A finished reply shows how long it took. Ctrl+T adds its
+  model, requests, tokens and cost.
+- 0f5d96e: Glide through the transcript with Page Up, Page Down,
+  Ctrl+Home, Ctrl+End and jumps between turns. Reduce motion keeps
+  jumps instant.
+- b9810e7: Preview images in chat, tool results, the composer, file
+  previews and extension views. F2 → Image display controls where
+  images appear and when remote images load. Extensions can use an
+  `image` view node.
+- ce3041f: Choose Navigator under F2 → Appearance → Scroll to preview
+  prompts and jump between turns with the mouse or Alt+↑/↓. Alt+J
+  returns to your reading position. Choose Off to hide the scrollbar
+  without disabling scrolling. On remains the default.
+- b3252e8: Give everything that opens in the transcript the same look:
+  a plain heading with a `›` or `⌄` marker, and a coloured line beside
+  what it opens. Activity rows sit together without a background, so
+  your own messages stand out.
+
+  Click the heading or anything under it to fold a row, now including
+  thinking, details, and code blocks and tables longer than 20 lines
+  or rows. Ctrl+T opens every activity row, then closes them all.
+  Clicking a link inside a row only opens the link.
+
+### Patch Changes
+
+- 577a77d: Show the Ctrl+End shortcut in the composer border when you
+  scroll up, without covering any lines of the transcript.
+- c61cb1e: Keep Code Mode values and large tool outputs available
+  across tool rounds in `svarness eval`. Each attempt and strategy
+  role starts with its own empty store.
+- 75e2529: Failed file edits start expanded. Click the heading or diff
+  to hide or show the error and proposed changes together.
+- 1a2569a: Keep the prompt cache when you use Send now or watch a
+  widget. Both changed text that was already sent, so the conversation
+  was read again at full price.
+- d5e8f4c: Mask stored keys in the activity log when they appear as
+  hex or inside the base64 of a larger text, such as `user:key` or a
+  `.env` file.
+- 2a0e215: Stop repeating commands, edits and views as notes at the
+  end of earlier replies sent to the model, when their tool calls are
+  already included. Some models copied the notes and claimed to have
+  run commands they had not.
+- a347051: Open the observability command palette with Ctrl+K or Cmd+K
+  to switch views, change the report range or pause live updates.
+  Dashboard navigation respects reduced motion, and screen readers
+  announce input and output token counts separately.
+- 4979aad: Use `•` as the only separator dot in the terminal. Show
+  shortcuts in the turn preview and Diff Review as a bold key and its
+  action.
+- fcd5a78: `/reload` now runs the edited code of files an extension
+  imports, not only its entry file.
+- 8b3de42: Keep the file path visible in the personal role editor when
+  the terminal is very short.
+- c08f495: Improve codemode scripts. A script waits up to 60 seconds
+  for a free worker instead of failing when two are running. The model
+  sees images returned by the tools a script calls. Extension commands
+  can call tools that are only exposed to scripts.
+- e572840: Clicking text inside an extension section leaves it open.
+  Use the heading to collapse it so Tab skips the hidden controls.
+- 226cef9: Clicking another row in F2 while editing a text field now
+  ends the edit. Keys used to do nothing until Esc.
+- 842146b: In the session trace, `?` now closes help that was opened
+  by clicking while searching.
+- 0080a51: Add a UI style guide to the bundled docs, covering rows,
+  lists, colour, frames and text in the terminal.
+
 ## 0.22.0
 
 ### Minor Changes

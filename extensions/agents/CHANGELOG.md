@@ -1,5 +1,11 @@
 # @svarness/agents
 
+## 0.3.4
+
+### Patch Changes
+
+- 2db4e15: Use `•` as the only separator dot, matching the terminal style guide.
+
 ## 0.3.3
 
 ### Patch Changes

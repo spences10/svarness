@@ -1,5 +1,18 @@
 # @svarness/lsp
 
+## 0.2.0
+
+### Minor Changes
+
+- 93b62fa: Call `lsp_diagnostics` from Code Mode to filter diagnostics by file or
+  severity. The result distinguishes clean files from incomplete or
+  failed checks.
+
+### Patch Changes
+
+- f2ac2f2: Count lines and columns from 1 in tool arguments, as the results do,
+  so the model can pass a result straight to the next call.
+
 ## 0.1.3
 
 ### Patch Changes

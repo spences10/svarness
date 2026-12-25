@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/git",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Review diffs, stage files and commit without leaving chat.",
 	"keywords": [
 		"git",
