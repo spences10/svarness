@@ -91,6 +91,33 @@ async function hand_in_repo(
 describe.each(['api', 'shell'] as const)(
 	'over %s transfer',
 	(transfer) => {
+		test('returns the original commits and appends only unfinished edits', async () => {
+			const repo = await repo_with_history();
+			const { root, sh, hand_back_diff } = await hand_in_repo(
+				repo,
+				transfer,
+			);
+			await put(root, 'one', 'first\n');
+			await commit(root, 'First change\n\nWith details.', 'Dana');
+			await put(root, 'two', 'second\n');
+			await commit(root, 'Second change', 'Eli');
+			const tip = await sh('git rev-parse HEAD');
+			await put(root, 'two', 'unfinished\n');
+			await put(root, 'three', 'untracked\n');
+			await put(repo, '.git/FETCH_HEAD', 'untouched\n');
+			expect(await hand_back_diff()).toBe('A\tone\nA\tthree\nA\ttwo');
+			expect(await git(repo, 'rev-parse', 'agents/agent^')).toBe(tip);
+			expect(await git(repo, 'show', 'agents/agent:two')).toBe(
+				'unfinished',
+			);
+			expect(await git(repo, 'show', 'agents/agent^:two')).toBe(
+				'second',
+			);
+			expect(
+				await readFile(join(repo, '.git/FETCH_HEAD'), 'utf8'),
+			).toBe('untouched\n');
+		});
+
 		test('history goes in with the working tree, and only agent edits come back', async () => {
 			const repo = await repo_with_history();
 			await put(repo, 'a.txt', 'one\ntwo\nthree\nuncommitted\n');
@@ -152,9 +179,32 @@ describe.each(['api', 'shell'] as const)(
 			expect(note).toContain('Stay on the branch you start on');
 
 			await put(root, 'agent.txt', 'agent\n');
+			await commit(root, 'First change\n\nWith details.', 'Dana');
+			await put(root, 'agent.txt', 'next\n');
+			await commit(root, 'Second change', 'Eli');
 			await rm(join(root, 'new.txt'));
 			expect(await hand_back_diff()).toBe('A\tagent.txt');
-			expect(await git(repo, 'rev-parse', 'agents/agent^')).toBe(
+			expect(
+				await git(
+					repo,
+					'log',
+					'--reverse',
+					'--format=%an <%ae> %B',
+					'HEAD..agents/agent',
+				),
+			).toBe(
+				'Dana <dana@example.com> First change\n\nWith details.\n\nEli <eli@example.com> Second change',
+			);
+			expect(
+				await git(
+					repo,
+					'diff',
+					'--name-only',
+					'HEAD',
+					'agents/agent^',
+				),
+			).toBe('agent.txt');
+			expect(await git(repo, 'rev-parse', 'agents/agent^^')).toBe(
 				await git(repo, 'rev-parse', 'HEAD'),
 			);
 		});
@@ -294,10 +344,26 @@ describe('history is withheld', () => {
 		);
 		await git(repo, 'config', 'user.name', 'Test');
 		await git(repo, 'config', 'user.email', 't@example.com');
-		const { handed, sh } = await hand_in_repo(repo);
+		const { root, handed, sh, hand_back_diff } =
+			await hand_in_repo(repo);
 		expect(handed.history.sent).toBe(false);
 		expect(handed.history.note).toContain('shallow clone');
 		expect(await sh('git log --format=%s')).toBe('svarness baseline');
+		await put(root, 'new', 'returned');
+		await commit(root, 'Without history', 'Dana');
+		expect(await hand_back_diff()).toBe('A\tnew');
+		expect(
+			await git(
+				repo,
+				'log',
+				'-1',
+				'--format=%an: %s',
+				'agents/agent',
+			),
+		).toBe('Dana: Without history');
+		expect(await git(repo, 'rev-parse', 'agents/agent^')).toBe(
+			handed.head,
+		);
 	});
 });
 

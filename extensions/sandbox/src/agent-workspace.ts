@@ -73,6 +73,15 @@ async function settle(
 	where: string,
 ): Promise<SandboxResult> {
 	const { branch, commit, changed } = returned;
+	const commits = changed
+		? Number(
+				await run_git(top, [
+					'rev-list',
+					'--count',
+					`${base}..${commit}`,
+				]),
+			)
+		: 0;
 
 	const diffstat = changed
 		? (await run_git(top, ['diff', '--stat', base, commit])).trim()
@@ -96,7 +105,7 @@ async function settle(
 		branch,
 		kept: changed,
 		...(changed && { base }),
-		commits: changed ? 1 : 0,
+		commits,
 		diffstat,
 		...(returned.delete_error && {
 			note: `Sandbox ${name} at ${where} could not be deleted: ${returned.delete_error}. /sandbox clean deletes it.`,
@@ -192,7 +201,7 @@ export async function open_sandbox_workspace(
 			...place,
 			copied: user.copied,
 		}),
-		intro: `Your tools run in a sandbox at ${sandbox.root}, not in the user's checkout. Relative paths and commands start there. Any repository changes left when you are stopped come back as one commit on ${branch}, even if you have not committed them.`,
+		intro: `Your tools run in a sandbox at ${sandbox.root}, not in the user's checkout. Relative paths and commands start there. Your commits come back on ${branch} when you are stopped. Uncommitted edits come back as a final commit.`,
 		branch,
 		notes,
 		close: () => (closing ??= close()),

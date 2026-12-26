@@ -284,8 +284,7 @@ export async function changed_paths(
 	return { present, cleared: [...cleared] };
 }
 
-const no_remote =
-	'There is no remote: you cannot push or fetch. Your changes come back to the user as one commit on a branch.';
+const no_remote = 'There is no remote: you cannot push or fetch.';
 
 export function history_note(history: RepoHistory) {
 	if (!history.sent)
@@ -298,7 +297,7 @@ export function history_note(history: RepoHistory) {
 	return [
 		`The sandbox has the repository's git history: ${history.commits} commit${history.commits === 1 ? '' : 's'}${history.default ? ' (all that were sent, commits only on the default branch included)' : ''}, up to commit ${history.head.slice(0, 12)} on ${where}${history.default ? `, and the default branch ${history.default.name}, so git diff ${history.default.name}...HEAD works` : ''}. The user's uncommitted changes, if any, are one commit "svarness baseline" on top.`,
 		no_remote,
-		'Stay on the branch you start on: what comes back is the final state of the files compared with the "svarness baseline" commit, not the commits or branches you make.',
+		'Stay on the branch you start on. Commits after the baseline come back with their authors and messages, followed by any uncommitted edits.',
 		...history.caveats,
 	].join(' ');
 }

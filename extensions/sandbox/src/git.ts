@@ -79,15 +79,12 @@ export function ref_commit(top: Checkout, ref: string) {
 	);
 }
 
-export async function commit_index(
+type Stage = (env: Record<'GIT_INDEX_FILE', string>) => Promise<void>;
+
+export async function staged_tree(
 	top: Checkout,
-	{
-		parent,
-		snapshot = parent,
-	}: { parent: string; snapshot?: string },
-	message: string,
-	author: readonly string[],
-	stage: (env: Record<'GIT_INDEX_FILE', string>) => Promise<void>,
+	snapshot: string,
+	stage: Stage,
 	signal?: AbortSignal,
 ) {
 	await using folder = await mkdtempDisposable(
@@ -99,28 +96,55 @@ export async function commit_index(
 	await run_git(top, ['read-tree', snapshot], { env, signal });
 	await stage(env);
 
-	let tree = (await run_git(top, ['write-tree'], { env })).trim();
+	return (await run_git(top, ['write-tree'], { env, signal })).trim();
+}
 
-	if (snapshot !== parent) {
-		// Replay only snapshot → agent onto the committed tree. Never put
-		// the private snapshot in the published branch's ancestry.
-		tree = (
-			await run_git(
-				top,
-				[
-					'merge-tree',
-					'--write-tree',
-					'--name-only',
-					'--no-messages',
-					`--merge-base=${snapshot}`,
-					parent,
-					tree,
-				],
-				{ signal },
-			)
-		).trim();
-	}
+// Apply just the changes since the snapshot to the committed checkout.
+// Nothing from the sandbox is checked out or cherry-picked on the host.
+export async function replay_tree(
+	top: Checkout,
+	snapshot: string,
+	parent: string,
+	tree: string,
+	signal?: AbortSignal,
+) {
+	if (snapshot === parent) return tree;
+	return (
+		await run_git(
+			top,
+			[
+				'merge-tree',
+				'--write-tree',
+				'--name-only',
+				'--no-messages',
+				`--merge-base=${snapshot}`,
+				parent,
+				tree,
+			],
+			{ signal },
+		)
+	).trim();
+}
 
+export async function commit_index(
+	top: Checkout,
+	{
+		parent,
+		snapshot = parent,
+	}: { parent: string; snapshot?: string },
+	message: string,
+	author: readonly string[],
+	stage: Stage,
+	signal?: AbortSignal,
+) {
+	const staged = await staged_tree(top, snapshot, stage, signal);
+	const tree = await replay_tree(
+		top,
+		snapshot,
+		parent,
+		staged,
+		signal,
+	);
 	const original = await run_git(top, [
 		'rev-parse',
 		`${parent}^{tree}`,

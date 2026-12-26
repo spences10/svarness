@@ -1,5 +1,5 @@
 import type { Sandbox } from '../contracts.ts';
-import { error_text } from '../files.ts';
+import { error_text, quote } from '../files.ts';
 import {
 	commit_index,
 	repository_top,
@@ -9,10 +9,12 @@ import {
 	type GitHelpers,
 } from '../git.ts';
 import { read_sandbox_file, shell_step } from '../transfer.ts';
-import { user_folder } from '../user-context.ts';
+import { import_commits, remove_user_files } from './commits.ts';
 import type { HandIn } from './in.ts';
 
-const max_patch_bytes = 64 * 1024 * 1024;
+const max_transfer_bytes = 64 * 1024 * 1024;
+const bundle_file = '.git/svarness-hand-back.bundle';
+const patch_file = '.git/svarness-hand-back.patch';
 
 type HandBackInput = {
 	helpers: GitHelpers;
@@ -29,41 +31,69 @@ export type HandBack = {
 	changed: boolean;
 };
 
-async function download_patch(
-	sandbox: Sandbox,
-	baseline: string,
-	signal?: AbortSignal,
+async function download_changes(
+	top: Checkout,
+	{ sandbox, hand_in, signal }: HandBackInput,
 ) {
-	const file = '.git/svarness-hand-back.patch';
-
-	await shell_step(
+	const { head, baseline } = hand_in;
+	// Keep the transfer incremental even for a history-free sandbox. Its
+	// baseline commit is new, but the host normally has its entire tree.
+	const tree =
+		baseline === head
+			? undefined
+			: (
+					await run_git(
+						top,
+						['rev-parse', `${hand_in.snapshot}^{tree}`],
+						{ signal },
+					)
+				).trim();
+	const exclude = tree
+		? `set -- "$base^@"; if [ "$(git rev-parse "$base^{tree}")" = ${quote(tree)} ]; then set -- "$@" "$base^{tree}"; fi`
+		: 'set -- "$base"';
+	const from = await shell_step(
 		sandbox,
 		[
+			`base=${quote(baseline)}`,
+			`tip=$(git rev-parse --verify HEAD)`,
+			`if [ "$tip" != "$base" ] && git merge-base --is-ancestor "$base" "$tip"; then
+			${exclude}
+			${sandbox_git} bundle create -q ${bundle_file} HEAD --not "$@" && from=$tip
+		else
+			from=$base
+		fi`,
 			`${sandbox_git} add -A`,
-			`${sandbox_git} -c diff.noprefix=false diff --cached --binary --full-index --no-renames --no-color --no-ext-diff ${baseline} > ${file}`,
+			`${sandbox_git} -c diff.noprefix=false diff --cached --binary --full-index --no-renames --no-color --no-ext-diff "$from" > ${patch_file}`,
+			'echo "$from"',
 		].join(' && '),
 		signal,
 		'make the diff',
 	);
-
-	return read_sandbox_file(
-		sandbox,
-		`${sandbox.root}/${file}`,
-		max_patch_bytes,
-		signal,
-	);
+	const read = (file: string) =>
+		read_sandbox_file(
+			sandbox,
+			`${sandbox.root}/${file}`,
+			max_transfer_bytes,
+			signal,
+		);
+	const tip = from.trim();
+	const bundle =
+		tip === baseline ? undefined : await read(bundle_file);
+	return { tip, bundle, patch: await read(patch_file) };
 }
 
 async function commit_patch(
 	top: Checkout,
 	patch: Uint8Array,
-	{ helpers, hand_in, name, signal }: HandBackInput,
+	{ helpers, name, signal }: HandBackInput,
+	parent: string,
+	snapshot: string,
 ) {
 	const identity = await helpers.git_identity(top.cwd);
 
 	return commit_index(
 		top,
-		{ parent: hand_in.head, snapshot: hand_in.snapshot },
+		{ parent, snapshot },
 		`Changes from agent ${name}`,
 		identity.args,
 		async (env) => {
@@ -72,19 +102,7 @@ async function commit_patch(
 				input: patch,
 				signal,
 			});
-			await run_git(
-				top,
-				[
-					'rm',
-					'-r',
-					'-q',
-					'--cached',
-					'--ignore-unmatch',
-					'--',
-					user_folder,
-				],
-				{ env, signal },
-			);
+			await remove_user_files(top, env, signal);
 		},
 		signal,
 	);
@@ -99,15 +117,20 @@ export async function hand_back(
 
 	await run_git(top, ['check-ref-format', '--branch', branch]);
 
-	const patch = await download_patch(
-		sandbox,
-		hand_in.baseline,
-		signal,
-	);
-
+	const { tip, bundle, patch } = await download_changes(top, input);
+	const { head, baseline } = hand_in;
+	const parent = bundle
+		? await import_commits(
+				top,
+				bundle,
+				{ baseline, head, tip },
+				signal,
+			)
+		: head;
+	const snapshot = bundle ? tip : hand_in.snapshot;
 	const commit = patch.length
-		? await commit_patch(top, patch, input)
-		: hand_in.head;
+		? await commit_patch(top, patch, input, parent, snapshot)
+		: parent;
 
 	await run_git(top, [
 		'update-ref',

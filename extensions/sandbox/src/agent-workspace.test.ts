@@ -10,7 +10,12 @@ import {
 } from './agent-workspace.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { create_offline_test_provider } from './testing/offline-provider.ts';
-import { git_helpers, init_repo, run_git } from './testing/repo.ts';
+import {
+	git_helpers,
+	init_repo,
+	put,
+	run_git,
+} from './testing/repo.ts';
 
 const base = await mkdtemp(join(tmpdir(), 'svarness-agent-sandbox-'));
 const repo = join(base, 'repo');
@@ -55,7 +60,7 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	);
 	expect(workspace.intro).toContain('when you are stopped');
 	expect(workspace.intro).toContain(
-		`one commit on ${workspace.branch}`,
+		`commits come back on ${workspace.branch}`,
 	);
 	const read = await adapter.read(
 		join(adapter.place.root, 'README.md'),
@@ -95,6 +100,69 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	);
 	expect(await branch_file('main', 'README.md')).toBe('readme\n');
 	expect(await workspace.close()).toBe(result);
+});
+
+test('reports all commits even when the final tree matches the starting tree', async () => {
+	const workspace = await open('undo');
+	const cwd = workspace.adapter.place.root;
+	await writeFile(join(cwd, 'README.md'), 'change\n');
+	await run_git(cwd, ['commit', '-qam', 'Change']);
+	await run_git(cwd, ['revert', '--no-edit', 'HEAD']);
+	const tip = await run_git(cwd, ['rev-parse', 'HEAD']);
+	expect(await workspace.close()).toMatchObject({
+		kept: true,
+		commits: 2,
+		diffstat: '',
+	});
+	expect(await run_git(repo, ['rev-parse', 'agents/undo'])).toBe(tip);
+});
+
+test('a malformed commit fails Git object checks before any branch is published', async () => {
+	const workspace = await open('malformed');
+	const cwd = workspace.adapter.place.root;
+	const tree = (await run_git(cwd, ['write-tree'])).trim();
+	const parent = (await run_git(cwd, ['rev-parse', 'HEAD'])).trim();
+	const bad = await run_git(
+		cwd,
+		['hash-object', '-t', 'commit', '--literally', '-w', '--stdin'],
+		{
+			input: `tree ${tree}\nparent ${parent}\ncommitter Test <test@example.com> 1700000000 +0000\n\nMissing author\n`,
+		},
+	);
+	await run_git(cwd, ['update-ref', 'HEAD', bad.trim()]);
+	await rejects(workspace.close(), /fsck|missingAuthor/i);
+	expect(await refs()).not.toContain('refs/heads/agents/malformed');
+	expect(existsSync(cwd)).toBe(true);
+});
+
+test('a copied user file cannot slip into an intermediate commit', async () => {
+	const workspace = await open('private');
+	const cwd = workspace.adapter.place.root;
+	await put(cwd, '.svarness-user/skill.md', 'private skill');
+	await put(cwd, 'public', 'first');
+	await run_git(cwd, [
+		'add',
+		'-f',
+		'.svarness-user/skill.md',
+		'public',
+	]);
+	await run_git(cwd, ['commit', '-qm', 'First']);
+	await run_git(cwd, ['rm', '-q', '.svarness-user/skill.md']);
+	await put(cwd, 'public', 'second');
+	await run_git(cwd, ['commit', '-qam', 'Second']);
+	expect(await workspace.close()).toMatchObject({ commits: 2 });
+	expect(
+		await run_git(repo, [
+			'log',
+			'--format=%s',
+			'main..agents/private',
+			'--',
+			'.svarness-user',
+		]),
+	).toBe('');
+	expect(await branch_file('agents/private^', 'public')).toBe(
+		'first',
+	);
 });
 
 test('an image in the sandbox home is readable but leaves no branch', async () => {
@@ -187,6 +255,11 @@ test.each(['current', 'legacy'])(
 			join(adapter.place.root, 'file'),
 			'local\ntwo\nagent\n',
 		);
+		await run_git(adapter.place.root, [
+			'commit',
+			'-qam',
+			'Edit the third line',
+		]);
 		await run_git(cwd, ['commit', '-qam', 'new local commit']);
 		const name = sandbox_name(cwd, agent);
 		if (version === 'legacy')
@@ -202,6 +275,14 @@ test.each(['current', 'legacy'])(
 			git_helpers,
 		);
 		expect(result).toEqual({ ok: true, branch: 'agents/recover' });
+		expect(
+			await run_git(cwd, [
+				'log',
+				'-1',
+				'--format=%s',
+				'agents/recover',
+			]),
+		).toBe('Edit the third line\n');
 		expect(await run_git(cwd, ['rev-parse', 'agents/recover^'])).toBe(
 			head + '\n',
 		);
