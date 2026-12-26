@@ -31,7 +31,11 @@ terminal: supply plain titles, labels, values and shortcuts.
   does not open has no marker, and no row has two.
 - Commands, edits, checks, thinking, summaries, code and tables all
   use this row
-  ([`ActivityRow`](../packages/ui/src/activity-row.svelte)).
+  ([`ActivityRow`](../packages/ui/src/activity-row.svelte)). For
+  built-in reply items,
+  [`reply_items`](../packages/core/src/transcript.ts) pairs each fold
+  rule with what the model receives. Other rows and the shared fold
+  controls live in [`folds.ts`](../packages/ui/src/folds.ts).
 - The marker has the colour of the result. The heading is plain text,
   except for a failure, which is `danger` throughout.
 - The line has the colour of the marker. Beside code and tables it is
