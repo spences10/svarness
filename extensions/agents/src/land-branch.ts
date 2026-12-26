@@ -7,9 +7,14 @@ import {
 	type Git,
 	type GitHelpers,
 } from './git.ts';
-import { is_agent_branch } from './worktree.ts';
+import {
+	is_agent_branch,
+	worktree_commit_subject,
+} from './worktree.ts';
 
-type ReviewedBranch = Pick<WorkspaceResult, 'branch' | 'base'>;
+type ReviewedBranch = Pick<WorkspaceResult, 'branch' | 'base'> & {
+	diffstat?: string;
+};
 
 async function refusal(here: Git, { branch }: ReviewedBranch) {
 	if (!is_agent_branch(branch))
@@ -146,10 +151,48 @@ export async function merge_branch(
 	}
 }
 
+async function pull_request_fields(
+	here: Git,
+	reviewed: ReviewedBranch,
+	task?: string,
+) {
+	const { branch, diffstat } = reviewed;
+	const name = branch.slice('agents/'.length);
+	const base = await base_of(here, reviewed);
+	const log = await here(
+		'log',
+		'--reverse',
+		'--format=%s',
+		`${base}..refs/heads/${branch}`,
+		'--',
+	);
+	const subject = log
+		.split('\n')
+		.find(
+			(line) =>
+				line &&
+				line !== worktree_commit_subject(name) &&
+				line !== `Changes from agent ${name}`,
+		);
+
+	// Keep gh's commit description, but not its multi-commit branch title.
+	if (subject) return ['--fill', '--title', subject];
+	if (!task) return ['--fill'];
+
+	// GitHub titles are limited to 256 characters. Keep Unicode characters intact.
+	const title = Array.from(task).slice(0, 256).join('');
+	const body = diffstat
+		?.split('\n')
+		.map((line) => '    ' + line)
+		.join('\n');
+	return ['--title', title, '--body', body || title];
+}
+
 export async function publish_branch(
 	cwd: string,
 	reviewed: ReviewedBranch,
 	helpers: GitHelpers,
+	task?: string,
 ): Promise<BranchOutcome> {
 	const here = git_in(cwd, helpers);
 	const { branch } = reviewed;
@@ -171,12 +214,13 @@ export async function publish_branch(
 			};
 		const gh = git_in(cwd, helpers, 'gh');
 		await gh('repo', 'view', '--json', 'url');
+		const fields = await pull_request_fields(here, reviewed, task);
 		await here('push', remote, `refs/heads/${branch}`);
 
 		const url = await gh(
 			'pr',
 			'create',
-			'--fill',
+			...fields,
 			'--head',
 			branch,
 			'--base',

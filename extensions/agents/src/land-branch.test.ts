@@ -12,6 +12,7 @@ import {
 	test,
 	vi,
 } from 'vite-plus/test';
+import { checkout } from './checkout.ts';
 import { merge_branch, publish_branch } from './land-branch.ts';
 import { author, git, git_repo, helpers } from './testing/repo.ts';
 import { open_worktree } from './worktree.ts';
@@ -168,6 +169,72 @@ function with_remote(answer: string) {
 
 	return () => git(remote, 'branch', '--list', 'agents/*').trim();
 }
+
+function capture_request() {
+	with_remote(
+		'if [ "$1" = pr ]; then printf "%s\\0" "$@" > request; fi',
+	);
+	return () => read('request').split('\0');
+}
+
+test('a worktree hand-back uses the masked task heading and changed files, not the full prompt', async () => {
+	const reviewed = await agent_branch();
+	const request = capture_request();
+	const { branches } = checkout(
+		{ cwd: repo, checkout: vi.fn() },
+		helpers,
+		(text) => text.replace('synthetic-secret', '***'),
+	);
+	const result = await branches!.publish(
+		reviewed,
+		'Fix synthetic-secret export\r\nPrivate task details',
+	);
+	expect(result.ok).toBe(true);
+	const args = request();
+	expect(args[args.indexOf('--title') + 1]).toBe('Fix *** export');
+	expect(args[args.indexOf('--body') + 1]).toContain('a.txt');
+	expect(args.join(' ')).not.toMatch(
+		/synthetic-secret|Private task|changes left|--fill/,
+	);
+});
+
+test('a sandbox hand-back uses the task instead of the generated commit', async () => {
+	const reviewed = await agent_branch();
+	git(repo, 'switch', '-q', reviewed.branch);
+	git(repo, 'commit', '--amend', '-qm', 'Changes from agent x');
+	git(repo, 'switch', '-q', 'main');
+	const request = capture_request();
+	const result = await publish_branch(
+		repo,
+		{ ...reviewed, base: undefined },
+		helpers,
+		'Refresh fixtures',
+	);
+	expect(result.ok).toBe(true);
+	expect(request()).toContain('Refresh fixtures');
+});
+
+test('an authored subject wins even when the worktree has leftover edits', async () => {
+	const tree = await open_worktree(repo, 'x', helpers);
+	writeFileSync(join(tree.root, 'a.txt'), 'changed');
+	git(tree.root, 'commit', '-qam', 'Fix export ordering');
+	writeFileSync(join(tree.root, 'b.txt'), 'left over');
+	const reviewed = await tree.close();
+	const request = capture_request();
+	const result = await publish_branch(
+		repo,
+		reviewed,
+		helpers,
+		'Private task',
+	);
+	expect(result.ok).toBe(true);
+	const args = request();
+	expect(args[args.indexOf('--title') + 1]).toBe(
+		'Fix export ordering',
+	);
+	expect(args).toContain('--fill');
+	expect(args).not.toContain('Private task');
+});
 
 test('publishing pushes the branch and opens a pull request', async () => {
 	const reviewed = await agent_branch();

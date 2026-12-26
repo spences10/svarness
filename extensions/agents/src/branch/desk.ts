@@ -61,7 +61,9 @@ export class BranchDesk {
 
 		agent.hand_back = { phase: 'publishing', result };
 		this.#invalidate?.();
-		const published = await this.#run(port.publish(result));
+		const published = await this.#run(
+			port.publish(result, agent.task),
+		);
 
 		if (published.ok)
 			return this.#landed(agent, result, 'published', published.text);
