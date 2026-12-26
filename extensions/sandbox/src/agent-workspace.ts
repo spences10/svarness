@@ -7,7 +7,12 @@ import { error_text } from './files.ts';
 import type { Checkout, GitHelpers } from './git.ts';
 import { ref_commit, repository_top, run_git } from './git.ts';
 import { return_changes, type HandBack } from './hand/back.ts';
-import { baseline_ref, hand_in, type HandIn } from './hand/in.ts';
+import {
+	baseline_ref,
+	hand_in,
+	snapshot_subject,
+	type HandIn,
+} from './hand/in.ts';
 import { sandbox_adapter } from './remote/adapter.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import { copy_user_context, user_folder } from './user-context.ts';
@@ -21,6 +26,9 @@ type SandboxResult = Awaited<ReturnType<SandboxWorkspace['close']>>;
 
 const base_ref = (name: string) => `refs/svarness/sandboxes/${name}`;
 
+const head_ref = (name: string) =>
+	`refs/svarness/sandbox-heads/${name}`;
+
 const returned_ref = (name: string) =>
 	`refs/svarness/returned/${name}`;
 
@@ -32,6 +40,29 @@ async function repository(cwd: string, helpers: GitHelpers) {
 			'A sandbox needs a git repository, and this folder is not in one.',
 		);
 	}
+}
+
+async function launch_head(
+	top: Checkout,
+	name: string,
+	agent: string,
+	snapshot: string,
+) {
+	const head = await ref_commit(top, head_ref(name));
+	if (head) return head;
+
+	// Older sessions kept only the snapshot. A dirty one has our own
+	// commit subject and the launch commit as its single parent.
+	const subject = await run_git(top, [
+		'log',
+		'-1',
+		'--format=%s',
+		snapshot,
+	]);
+	if (subject.trim() !== snapshot_subject(agent)) return snapshot;
+	return (
+		await run_git(top, ['rev-parse', '--verify', `${snapshot}^`])
+	).trim();
 }
 
 async function settle(
@@ -57,11 +88,14 @@ async function settle(
 
 	if (returned.delete_error)
 		await run_git(top, ['update-ref', returned_ref(name), commit]);
-	await run_git(top, ['update-ref', '-d', base_ref(name)]);
+	await run_git(top, ['update-ref', '--stdin', '-z'], {
+		input: `delete ${base_ref(name)}\0\0delete ${head_ref(name)}\0\0`,
+	});
 
 	return {
 		branch,
 		kept: changed,
+		...(changed && { base }),
 		commits: changed ? 1 : 0,
 		diffstat,
 		...(returned.delete_error && {
@@ -104,7 +138,9 @@ export async function open_sandbox_workspace(
 			sandbox,
 			name: agent,
 		});
-		await run_git(top, ['update-ref', base_ref(name), handed.base]);
+		await run_git(top, ['update-ref', '--stdin', '-z'], {
+			input: `update ${base_ref(name)}\0${handed.snapshot}\0\0update ${head_ref(name)}\0${handed.head}\0\0`,
+		});
 		user = await copy_user_context(
 			sandbox,
 			options.user_files?.(place) ?? [],
@@ -148,7 +184,7 @@ export async function open_sandbox_workspace(
 				`The changes of agent ${agent} did not come back, so sandbox ${name} at ${provider.id} is kept: ${returned.error}. /sandbox clean tries again.`,
 			);
 
-		return settle(top, name, handed.base, returned, provider.id);
+		return settle(top, name, handed.head, returned, provider.id);
 	};
 
 	return {
@@ -188,9 +224,9 @@ export async function recover_sandbox(
 			return { ok: true };
 		}
 
-		const base = await ref_commit(top, base_ref(name));
+		const snapshot = await ref_commit(top, base_ref(name));
 
-		if (!base)
+		if (!snapshot)
 			return {
 				ok: false,
 				error: `no record here of the commit sandbox ${name} started from, so its changes cannot be brought back. Delete it at the provider if you do not need them.`,
@@ -207,11 +243,12 @@ export async function recover_sandbox(
 				error: `sandbox ${name} has no baseline commit: ${found.stderr.trim() || found.stdout.trim()}`,
 			};
 
+		const head = await launch_head(top, name, agent, snapshot);
 		const returned = await return_changes({
 			helpers,
 			repo: top.cwd,
 			sandbox,
-			hand_in: { base, baseline: found.stdout.trim() },
+			hand_in: { head, snapshot, baseline: found.stdout.trim() },
 			name: agent,
 		});
 
@@ -220,7 +257,7 @@ export async function recover_sandbox(
 		const result = await settle(
 			top,
 			name,
-			base,
+			head,
 			returned,
 			provider.id,
 		);

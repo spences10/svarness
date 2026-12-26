@@ -18,7 +18,7 @@ type HandBackInput = {
 	helpers: GitHelpers;
 	repo: string;
 	sandbox: Sandbox;
-	hand_in: Pick<HandIn, 'base' | 'baseline'>;
+	hand_in: Pick<HandIn, 'head' | 'snapshot' | 'baseline'>;
 	name: string;
 	signal?: AbortSignal;
 };
@@ -63,7 +63,7 @@ async function commit_patch(
 
 	return commit_index(
 		top,
-		hand_in.base,
+		{ parent: hand_in.head, snapshot: hand_in.snapshot },
 		`Changes from agent ${name}`,
 		identity.args,
 		async (env) => {
@@ -107,7 +107,7 @@ export async function hand_back(
 
 	const commit = patch.length
 		? await commit_patch(top, patch, input)
-		: hand_in.base;
+		: hand_in.head;
 
 	await run_git(top, [
 		'update-ref',
@@ -116,7 +116,7 @@ export async function hand_back(
 		'',
 	]);
 
-	return { branch, commit, changed: commit !== hand_in.base };
+	return { branch, commit, changed: commit !== hand_in.head };
 }
 
 type Returned =

@@ -82,13 +82,7 @@ async function hand_in_repo(
 		const back = await hand_back({ ...input, hand_in: handed });
 		expect(back.changed).toBe(true);
 
-		return git(
-			repo,
-			'diff',
-			'--name-status',
-			handed.base,
-			back.commit,
-		);
+		return git(repo, 'diff', '--name-status', 'HEAD', back.commit);
 	}
 
 	return { root: sandbox.root, handed, sh, hand_back_diff };
@@ -159,7 +153,10 @@ describe.each(['api', 'shell'] as const)(
 
 			await put(root, 'agent.txt', 'agent\n');
 			await rm(join(root, 'new.txt'));
-			expect(await hand_back_diff()).toBe('A\tagent.txt\nD\tnew.txt');
+			expect(await hand_back_diff()).toBe('A\tagent.txt');
+			expect(await git(repo, 'rev-parse', 'agents/agent^')).toBe(
+				await git(repo, 'rev-parse', 'HEAD'),
+			);
 		});
 
 		test('a clean host sends only the bundle and the baseline is HEAD', async () => {
@@ -175,7 +172,7 @@ describe.each(['api', 'shell'] as const)(
 			expect(handed.baseline).toBe(
 				await git(repo, 'rev-parse', 'HEAD'),
 			);
-			expect(handed.base).toBe(handed.baseline);
+			expect(handed.snapshot).toBe(handed.baseline);
 			expect(await sh('git status --porcelain')).toBe('');
 		});
 
@@ -192,7 +189,12 @@ describe.each(['api', 'shell'] as const)(
 			expect(await sh('cat a.txt/inner.txt')).toBe('inner');
 			expect(await sh('git status --porcelain')).toBe('');
 			await put(root, 'a.txt/more.txt', 'more\n');
-			expect(await hand_back_diff()).toBe('A\ta.txt/more.txt');
+			// The committed tree still has a file where the agent needs a directory.
+			await expect(hand_back_diff()).rejects.toThrow(/separate/);
+			expect(await git(repo, 'branch', '--list', 'agents/*')).toBe(
+				'',
+			);
+			expect(await sh('cat a.txt/more.txt')).toBe('more');
 		});
 
 		test('a folder that became a file', async () => {
@@ -218,7 +220,7 @@ describe.each(['api', 'shell'] as const)(
 
 			expect(existsSync(join(root, 'gone.txt'))).toBe(false);
 			expect(
-				await git(repo, 'ls-tree', '--name-only', handed.base),
+				await git(repo, 'ls-tree', '--name-only', handed.snapshot),
 			).not.toContain('gone.txt');
 			await put(root, 'q.txt', 'q\n');
 			expect(await hand_back_diff()).toBe('A\tq.txt');
@@ -240,7 +242,13 @@ describe.each(['api', 'shell'] as const)(
 			);
 			expect(await sh('git status --porcelain')).toBe('');
 			expect(
-				await git(repo, 'diff', '--name-status', 'HEAD', handed.base),
+				await git(
+					repo,
+					'diff',
+					'--name-status',
+					'HEAD',
+					handed.snapshot,
+				),
 			).toBe('A\tempty.txt\nA\tlink\nM\trun.sh');
 		});
 	},

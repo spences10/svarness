@@ -44,6 +44,18 @@ export function run_git(
 		child.once('error', reject);
 		child.once('close', (code) => {
 			if (code === 0) return resolve(Buffer.concat(out).toString());
+			if (args[0] === 'merge-tree' && code === 1) {
+				// With --name-only, stdout is the tree ID followed by conflicting paths.
+				const [, ...paths] = Buffer.concat(out)
+					.toString()
+					.trim()
+					.split('\n');
+				return reject(
+					new Error(
+						`Could not separate the agent's edits from uncommitted changes at launch: ${paths.join(', ')}`,
+					),
+				);
+			}
 			reject(
 				new Error(
 					`git ${args[0]} failed: ${Buffer.concat(err).toString().trim() || `exit ${code}`}`,
@@ -69,7 +81,10 @@ export function ref_commit(top: Checkout, ref: string) {
 
 export async function commit_index(
 	top: Checkout,
-	parent: string,
+	{
+		parent,
+		snapshot = parent,
+	}: { parent: string; snapshot?: string },
 	message: string,
 	author: readonly string[],
 	stage: (env: Record<'GIT_INDEX_FILE', string>) => Promise<void>,
@@ -81,10 +96,30 @@ export async function commit_index(
 
 	const env = { GIT_INDEX_FILE: join(folder.path, 'index') };
 
-	await run_git(top, ['read-tree', parent], { env, signal });
+	await run_git(top, ['read-tree', snapshot], { env, signal });
 	await stage(env);
 
-	const tree = (await run_git(top, ['write-tree'], { env })).trim();
+	let tree = (await run_git(top, ['write-tree'], { env })).trim();
+
+	if (snapshot !== parent) {
+		// Replay only snapshot → agent onto the committed tree. Never put
+		// the private snapshot in the published branch's ancestry.
+		tree = (
+			await run_git(
+				top,
+				[
+					'merge-tree',
+					'--write-tree',
+					'--name-only',
+					'--no-messages',
+					`--merge-base=${snapshot}`,
+					parent,
+					tree,
+				],
+				{ signal },
+			)
+		).trim();
+	}
 
 	const original = await run_git(top, [
 		'rev-parse',

@@ -19,6 +19,18 @@ svarness install npm:@svarness/sandbox
 
 In an open session, run `/reload`, then `/extensions` to check the installation.
 
+## Returned branches
+
+The sandbox sees the working copy, including uncommitted changes. The
+[returned branch](src/hand/back.ts) starts at the commit checked out
+when the sandbox opened. Git applies the agent's changes relative to
+the starting snapshot, so unrelated local edits stay out of the PR.
+
+If those edits conflict, no branch is published. The sandbox stays
+at the provider. Resolve the conflicting edits there before retrying
+with `/sandbox clean`. Changing your local checkout does not change
+the saved starting point.
+
 ## Settings
 
 Open F2 → Extensions → Sandbox to choose providers, images,

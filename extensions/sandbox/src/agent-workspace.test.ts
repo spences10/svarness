@@ -165,6 +165,52 @@ test('when the changes cannot come back the sandbox is kept, and clean-up brings
 	expect(existsSync(sandbox_folder('cy'))).toBe(false);
 });
 
+test.each(['current', 'legacy'])(
+	'recover a %s sandbox without including prior edits to the same file',
+	async (version) => {
+		const cwd = await mkdtemp(join(base, 'recovery-'));
+		await init_repo(cwd);
+		const file = join(cwd, 'file');
+		await writeFile(file, 'one\ntwo\nthree\n');
+		await run_git(cwd, ['add', 'file']);
+		await run_git(cwd, ['commit', '-qm', 'starting point']);
+		const head = (await run_git(cwd, ['rev-parse', 'HEAD'])).trim();
+		await writeFile(file, 'local\ntwo\nthree\n');
+		const agent = 'recover';
+		const { adapter } = await open_sandbox_workspace(
+			cwd,
+			provider,
+			agent,
+			git_helpers,
+		);
+		await writeFile(
+			join(adapter.place.root, 'file'),
+			'local\ntwo\nagent\n',
+		);
+		await run_git(cwd, ['commit', '-qam', 'new local commit']);
+		const name = sandbox_name(cwd, agent);
+		if (version === 'legacy')
+			await run_git(cwd, [
+				'update-ref',
+				'-d',
+				`refs/svarness/sandbox-heads/${name}`,
+			]);
+		const result = await recover_sandbox(
+			cwd,
+			provider,
+			{ name, agent },
+			git_helpers,
+		);
+		expect(result).toEqual({ ok: true, branch: 'agents/recover' });
+		expect(await run_git(cwd, ['rev-parse', 'agents/recover^'])).toBe(
+			head + '\n',
+		);
+		expect(await run_git(cwd, ['show', 'agents/recover:file'])).toBe(
+			'one\ntwo\nagent\n',
+		);
+	},
+);
+
 test('a sandbox with no record of its base is kept by clean-up', async () => {
 	const name = sandbox_name(repo, 'dee');
 
