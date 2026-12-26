@@ -44,13 +44,14 @@ export default function register(api: HarnessApi) {
 	}
 
 	function create(scope: ConversationScope) {
+		const redact = api.session(lifetime.signal)?.redact ?? api.helpers.redact;
 		const team = new Team(scope, {
 			preferences,
 			child_tools: (identity) =>
 				child_tools(api, () =>
 					scope.current() ? identity() : undefined,
 				),
-			checkout: (scope) => checkout(scope, api.helpers),
+			checkout: (scope) => checkout(scope, api.helpers, redact),
 			workspace: () =>
 				api.provided('workspace').find(workspace_manager),
 			invalidate: () => {

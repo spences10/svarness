@@ -12,7 +12,10 @@ export type BranchOutcome =
 	| { ok: false; reason: string };
 
 export type BranchPort = {
-	publish(result: WorkspaceResult): Promise<BranchOutcome>;
+	publish(
+		result: WorkspaceResult,
+		task: string,
+	): Promise<BranchOutcome>;
 	merge(result: WorkspaceResult): Promise<BranchOutcome>;
 };
 
@@ -27,6 +30,7 @@ export function checkout(
 		checkout: local,
 	}: Pick<ConversationScope, 'cwd' | 'checkout'>,
 	helpers: GitHelpers,
+	redact?: (text: string) => string,
 ): Checkout {
 	if (!cwd || !local) return {};
 
@@ -48,7 +52,10 @@ export function checkout(
 			}
 		},
 		branches: {
-			publish: (result) => publish_branch(cwd, result, helpers),
+			publish(result, task) {
+				const heading = redact?.(task).split(/[\r\n]/, 1)[0].trim();
+				return publish_branch(cwd, result, helpers, heading);
+			},
 			merge: (result) => merge_branch(cwd, result, helpers),
 		},
 	};

@@ -34,6 +34,11 @@ In F2, open _Agents_ or search for a
   a pull request fails, choose whether to merge into the current
   branch. _Keep the branch_ skips both publishing and asking.
 
+The pull request title uses the agent's first commit subject. If only
+an automatic worktree or sandbox commit comes back, the title uses the
+first line of the task with known secrets masked, and the body lists
+the changed files. Keep private details out of the first line.
+
 ## Agents and messaging
 
 The [entry point](src/extension.ts) registers `/agents`, `/agent-tree`

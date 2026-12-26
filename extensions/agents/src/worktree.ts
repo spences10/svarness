@@ -10,6 +10,9 @@ import {
 	type GitHelpers,
 } from './git.ts';
 
+export const worktree_commit_subject = (name: string) =>
+	`Agent ${name}: changes left in the worktree`;
+
 const agent_prefix = 'agents/';
 const name_pattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
@@ -77,7 +80,7 @@ async function close_worktree(
 			'commit',
 			'--no-verify',
 			'-m',
-			`Agent ${name}: changes left in the worktree`,
+			worktree_commit_subject(name),
 		);
 	}
 
