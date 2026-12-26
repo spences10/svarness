@@ -193,10 +193,19 @@ hand-in makes a `git bundle` of HEAD and the default branch (from
 `origin/HEAD`, else `main` or `master`, local or `origin`'s copy),
 uploads it over the file channel, and creates the repository from it,
 checked out at your HEAD. No remote and no credential go in: the agent
-cannot push or fetch. Your uncommitted and untracked changes go in on
-top, as before, and are one commit, `svarness baseline`, a child of
-your HEAD; with no changes the baseline is HEAD. Hand-back still diffs
-against the baseline and returns one commit.
+cannot push or fetch from your remote. Uncommitted and untracked
+changes go in as one commit, `svarness baseline`, on top of your HEAD.
+With no changes the baseline is HEAD.
+
+On return, the
+[Sandbox extension](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/hand/commits.ts)
+fetches a local Git bundle with object verification enabled. The
+agent's commits keep their IDs when the baseline is your original HEAD
+and no copied user files need removing. Otherwise Git replays the
+commits on the original HEAD, preserving their authors, order and
+messages but changing IDs. This keeps unrelated local edits out of the
+returned branch. Uncommitted edits become a final commit. If the agent
+replaces the starting history, only the final file changes come back.
 
 The history is withheld, and the repository goes in as a new one with
 a single `svarness baseline` commit, when:
@@ -246,9 +255,14 @@ that sandbox is listed.
 
 Choosing one brings its changes back before deleting it:
 
-- From the commit the agent started from
-  (`refs/svarness/sandboxes/<sandbox>`) and the sandbox's baseline,
-  its changes come back as `agents/<agent>`; then it is deleted.
+- The host uses the launch commit
+  (`refs/svarness/sandbox-heads/<sandbox>`) and the working copy
+  snapshot (`refs/svarness/sandboxes/<sandbox>`) to bring changes back
+  as `agents/<agent>`. It then deletes the sandbox.
+- If Git cannot separate the agent's edits from your uncommitted
+  changes, the sandbox stays at the provider. Resolve the conflict
+  there before retrying. Changes to your local checkout do not alter
+  the snapshot.
 - A sandbox whose changes already came back
   (`refs/svarness/returned/<sandbox>`) is deleted.
 - Otherwise it is kept and the reason shown: the branch already
@@ -287,10 +301,10 @@ session's usage.
   drops it on this machine whatever the agent did there, so it never
   comes back on the agent's branch. The role file's text is in the
   prompt; the file is not copied.
-- **Your git identity**: commits are by you. The hand-in copies your
-  `git config user.name` and `user.email`, and nothing else of your
-  git config, into the sandbox's repository, so a commit the agent
-  makes there, and the commit its changes come back as, carry them
+- **Your git identity**: the hand-in copies `git config user.name` and
+  `user.email`, and nothing else of your git config. These are the
+  defaults for new sandbox commits and the identity used for
+  unfinished edits. An explicit commit author is preserved
   ([packages/local/src/git/identity.ts](../packages/local/src/git/identity.ts)).
   With either unset, `svarness` or `svarness@localhost` fills in and
   the agent's notes say so.
