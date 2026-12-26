@@ -98,6 +98,14 @@ test('replay leaves out notes its tool calls repeat, but keeps later news and un
 	);
 });
 
+test('a reply without markers appends missing notes in their saved order', () => {
+	const message = { ...activity, text: 'Done.' };
+
+	expect(model_message(message).text).toBe(
+		'Done.\n\n_Ran `ls`: exit code 0._\n_Edited `x`._\n_Check `test`: exit code 0._',
+	);
+});
+
 test('reads alone need no second copy of the reply and never enter model text', () => {
 	const message: ChatMessage = {
 		role: 'assistant',

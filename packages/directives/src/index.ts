@@ -8,6 +8,7 @@ export {
 	type ArgSpec,
 	type DirectiveName,
 	type DirectiveSpec,
+	type InternalDirectiveName,
 } from './specs.ts';
 
 export { tree_lines, type TreeEntry, type TreeLine } from './tree.ts';

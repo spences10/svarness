@@ -1,18 +1,11 @@
-import type { DirectiveName } from '@svarness/directives';
+import { reply_items, type TranscriptFold } from '@svarness/core';
+import type {
+	DirectiveName,
+	InternalDirectiveName,
+} from '@svarness/directives';
 import { createContext } from 'svelte';
 
-type Item = {
-	/**
-	 * `never` has nothing to open. `own` keeps its own state, such as a
-	 * command that opens when it fails. The others are how it starts.
-	 */
-	fold: 'never' | 'own' | 'open' | 'closed';
-	/** Ctrl+T opens and closes it with the others. */
-	all?: true;
-	/** Normally folds only while F2 → Activity is Compact. */
-	compact?: true;
-	/** Follows other activity without a blank line. */
-	activity?: true;
+type Item = TranscriptFold & {
 	/** The line beside what it opens. Default: the marker's colour. */
 	line?: 'border' | 'none';
 };
@@ -40,26 +33,13 @@ export const items: Record<DirectiveName | OtherItem, Item> = {
 	tree: { fold: 'never' },
 	progress: { fold: 'never' },
 	usage: { fold: 'never' },
-	view: { fold: 'never' },
-	widget: { fold: 'never' },
-	skill: { fold: 'never', activity: true },
-	read: { fold: 'never', activity: true },
-	command: { fold: 'own', activity: true },
-	change: {
-		fold: 'closed',
-		all: true,
-		compact: true,
-		activity: true,
-	},
-	check: { fold: 'closed', all: true, compact: true, activity: true },
+	...(reply_items satisfies Record<InternalDirectiveName, Item>),
 	report: {
 		fold: 'closed',
 		all: true,
-		compact: true,
+		compact_only: true,
 		activity: true,
 	},
-	// Only in the transcript while Ctrl+T is on.
-	thinking: { fold: 'open', activity: true },
 	details: { fold: 'closed' },
 	code: { fold: 'open', line: 'border' },
 	table: { fold: 'open', line: 'border' },
@@ -105,7 +85,7 @@ export function fold_rule(
 	state: FoldState | undefined,
 	open?: boolean,
 ) {
-	const { fold, compact, all: follows } = items[item];
+	const { fold, compact_only, all: follows } = items[item];
 
 	if (fold === 'never') return { open: false, foldable: false };
 
@@ -115,11 +95,10 @@ export function fold_rule(
 	return {
 		all,
 		open: all ?? open ?? fold === 'open',
-		// Failed edits start open but remain clickable in Expanded activity.
 		foldable:
-			!compact ||
+			!compact_only ||
 			!state ||
 			state.compact() ||
-			(item === 'change' && open === true),
+			(compact_only === 'unless_open' && open === true),
 	};
 }
