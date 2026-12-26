@@ -70,6 +70,8 @@ const markdown = (content: string): Piece => ({
 	content,
 });
 
+const note = (text: string) => markdown(`_${text}_`);
+
 const note_text = (piece: Piece) =>
 	piece.type === 'markdown'
 		? piece.content
@@ -81,26 +83,123 @@ const widget_note = (widget: WidgetRecord, for_model: boolean) =>
 		? `Watching ${widget_label(widget)}.`
 		: `Watching ${widget_label(widget)}; current value: ${one_line(untrack(() => widget.value.text)) || '(empty)'}`;
 
-function transcript_notes(message: ChatMessage, for_model = false) {
+export type TranscriptFold = {
+	/**
+	 * `never` has nothing to open. `own` keeps its own state, such as a
+	 * command that opens when it fails. The others are how it starts.
+	 */
+	fold: 'never' | 'own' | 'open' | 'closed';
+	/** Ctrl+T opens and closes it with the others. */
+	all?: true;
+	/** Limit folding to Compact activity, optionally excepting rows that start open. */
+	compact_only?: true | 'unless_open';
+	/** Follows other activity without a blank line. */
+	activity?: true;
+};
+
+type AddNote = (
+	marker: string,
+	piece: Piece,
+	on_replay: 'keep' | 'omit',
+) => void;
+
+type WriteNotes = (
+	message: ChatMessage,
+	add: AddNote,
+	for_model: boolean,
+) => void;
+
+type ReplyItem = TranscriptFold & {
+	// Text is already in the reply. Display-only items use saved positions.
+	model: 'text' | 'display_only' | WriteNotes;
+};
+
+// Internal reply directives. Unanchored notes follow declaration order.
+export const reply_items = {
+	command: {
+		fold: 'own',
+		activity: true,
+		model({ commands }, add) {
+			commands?.forEach((run, i) =>
+				add(command_marker(i), note(command_note(run)), 'omit'),
+			);
+		},
+	},
+	change: {
+		fold: 'closed',
+		all: true,
+		// Failed edits start open and stay foldable in Expanded activity.
+		compact_only: 'unless_open',
+		activity: true,
+		model({ changes }, add) {
+			changes?.forEach((change, i) =>
+				add(
+					change_marker(i),
+					note(change_note(change)),
+					change.status === 'reverted' ? 'keep' : 'omit',
+				),
+			);
+		},
+	},
+	check: {
+		fold: 'closed',
+		all: true,
+		compact_only: true,
+		activity: true,
+		model({ check }, add) {
+			if (check) add(check_marker, note(check_note(check)), 'keep');
+		},
+	},
+	widget: {
+		fold: 'never',
+		model({ widgets }, add, for_model) {
+			for (const widget of widgets ?? [])
+				add(
+					widget_marker(widget.id),
+					note(widget_note(widget, for_model)),
+					'keep',
+				);
+		},
+	},
+	view: {
+		fold: 'never',
+		model({ views }, add) {
+			views?.forEach((view, i) =>
+				add(view_marker(i), { ...view, type: 'view' }, 'omit'),
+			);
+		},
+	},
+	skill: { fold: 'never', activity: true, model: 'text' },
+	read: { fold: 'never', activity: true, model: 'display_only' },
+	thinking: { fold: 'open', activity: true, model: 'display_only' },
+} satisfies Record<string, ReplyItem>;
+
+const note_writers = Object.values(reply_items)
+	.map((item) => item.model)
+	.filter((model) => model !== 'text' && model !== 'display_only');
+
+function transcript_notes(message: ChatMessage, replayed?: string) {
 	const notes = new Map<string, Piece>();
+	const sent = new Set<string>();
 
-	const add = (marker: string, note: string) =>
-		notes.set(marker.trim(), markdown(`_${note}_`));
+	// A saved tool call replaces its note, but not later news like a revert.
+	if (replayed) {
+		for (const line of transcript_lines(replayed)) {
+			const marker = note_marker(line);
 
-	message.commands?.forEach((run, i) =>
-		add(command_marker(i), command_note(run)),
-	);
-	message.changes?.forEach((change, i) =>
-		add(change_marker(i), change_note(change)),
-	);
+			if (marker) sent.add(marker.key);
+		}
+	}
 
-	if (message.check) add(check_marker, check_note(message.check));
+	const add: AddNote = (marker, piece, on_replay) => {
+		const key = marker.trim();
 
-	for (const widget of message.widgets ?? [])
-		add(widget_marker(widget.id), widget_note(widget, for_model));
-	message.views?.forEach((view, i) =>
-		notes.set(view_marker(i).trim(), { ...view, type: 'view' }),
-	);
+		if (on_replay === 'omit' && sent.has(key)) return;
+		notes.set(key, piece);
+	};
+
+	for (const write of note_writers)
+		write(message, add, replayed !== undefined);
 
 	return notes;
 }
@@ -154,17 +253,6 @@ export function snapshot_text(message: ChatMessage) {
 	};
 }
 
-// A saved tool call already tells the model these. A later revert, or a
-// widget the user started, is only in its note.
-function repeats_tool_call(message: ChatMessage, key: string) {
-	const [, name, index] = /^::(\w+)\(index=(\d+)\)$/.exec(key) ?? [];
-
-	if (name === 'change')
-		return message.changes?.[Number(index)]?.status !== 'reverted';
-
-	return name === 'command' || name === 'view';
-}
-
 /** `replayed`, only for the model, is reply text whose tool calls are sent beside this text. */
 export function transcript_text(
 	message: ChatMessage,
@@ -203,14 +291,7 @@ export function transcript_text(
 // Keep the actual records until the caller chooses rich or plain output.
 // Only markers outside code fences consume a record, and only once.
 function assistant_pieces(message: ChatMessage, replayed?: string) {
-	const notes = transcript_notes(message, replayed !== undefined);
-
-	for (const line of transcript_lines(replayed ?? '')) {
-		const key = note_marker(line)?.key;
-
-		if (key && repeats_tool_call(message, key)) notes.delete(key);
-	}
-
+	const notes = transcript_notes(message, replayed);
 	const lines = transcript_lines(message.text);
 	const pieces: Piece[] = [];
 	let start = 0;

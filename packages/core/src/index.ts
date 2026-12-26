@@ -44,11 +44,13 @@ export {
 	display_reply,
 	read_activity,
 	reply_content,
+	reply_items,
 	report_text,
 	snapshot_text,
 	transcript_text,
 	widget_args_text,
 	widget_label,
+	type TranscriptFold,
 } from './transcript.ts';
 
 export { run_change, type RevertSummary } from './change/run.ts';

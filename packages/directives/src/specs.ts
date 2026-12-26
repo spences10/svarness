@@ -184,7 +184,14 @@ const list = [
 	},
 ] as const satisfies readonly DirectiveSpec[];
 
-export type DirectiveName = (typeof list)[number]['name'];
+type Directive = (typeof list)[number];
+
+export type DirectiveName = Directive['name'];
+
+export type InternalDirectiveName = Extract<
+	Directive,
+	{ internal: true }
+>['name'];
 
 export const specs: readonly DirectiveSpec[] = list;
 
