@@ -277,8 +277,8 @@ ancestor with your checkout.
    and the default branch, with your uncommitted changes as one commit
    on top, unless the history is withheld
    ([sandboxes](sandboxes.md#git-history)); the agent's notes say
-   which. The local commit it started from is kept as
-   `refs/svarness/sandboxes/<sandbox>`.
+   which. The host keeps the original HEAD and the local snapshot
+   separately for [recovery](sandboxes.md#clean-up).
 3. The agent's read tools, writer, shell and views run in the sandbox.
    With its task it gets the sandbox root and the branch its changes
    come back on. Its context is built for the sandbox
@@ -295,11 +295,13 @@ ancestor with your checkout.
    agent's diff; the role file stays on this machine. A worktree agent
    gets the paths of this checkout, which its read tools can read.
 4. When the agent is stopped (`agent_stop`) or the team shuts down,
-   its changes come back as one commit on `agents/<name>`; the sandbox
-   is deleted only after the branch exists. With no changes, no branch
-   is left. The agent's `result` names the branch, the commit count
-   and the diffstat, and the coordinator gets a message from the
-   system with the branch and diffstat (or that nothing changed).
+   its [commits](sandboxes.md#git-history) come back on
+   `agents/<name>` with any remaining edits in a final commit. The
+   sandbox is deleted only after the branch exists. With no commits or
+   edits, no branch is left. The agent's `result` names the branch,
+   the commit count and the diffstat, and the coordinator gets a
+   message from the system with the branch and diffstat (or that
+   nothing changed).
 5. If the changes cannot come back, or svarness exits first, the
    sandbox is kept; the agent records why (`workspace_error`), and
    `/sandbox clean` tries again ([sandboxes](sandboxes.md#clean-up)).

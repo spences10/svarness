@@ -82,13 +82,7 @@ async function hand_in_repo(
 		const back = await hand_back({ ...input, hand_in: handed });
 		expect(back.changed).toBe(true);
 
-		return git(
-			repo,
-			'diff',
-			'--name-status',
-			handed.base,
-			back.commit,
-		);
+		return git(repo, 'diff', '--name-status', 'HEAD', back.commit);
 	}
 
 	return { root: sandbox.root, handed, sh, hand_back_diff };
@@ -97,6 +91,33 @@ async function hand_in_repo(
 describe.each(['api', 'shell'] as const)(
 	'over %s transfer',
 	(transfer) => {
+		test('returns the original commits and appends only unfinished edits', async () => {
+			const repo = await repo_with_history();
+			const { root, sh, hand_back_diff } = await hand_in_repo(
+				repo,
+				transfer,
+			);
+			await put(root, 'one', 'first\n');
+			await commit(root, 'First change\n\nWith details.', 'Dana');
+			await put(root, 'two', 'second\n');
+			await commit(root, 'Second change', 'Eli');
+			const tip = await sh('git rev-parse HEAD');
+			await put(root, 'two', 'unfinished\n');
+			await put(root, 'three', 'untracked\n');
+			await put(repo, '.git/FETCH_HEAD', 'untouched\n');
+			expect(await hand_back_diff()).toBe('A\tone\nA\tthree\nA\ttwo');
+			expect(await git(repo, 'rev-parse', 'agents/agent^')).toBe(tip);
+			expect(await git(repo, 'show', 'agents/agent:two')).toBe(
+				'unfinished',
+			);
+			expect(await git(repo, 'show', 'agents/agent^:two')).toBe(
+				'second',
+			);
+			expect(
+				await readFile(join(repo, '.git/FETCH_HEAD'), 'utf8'),
+			).toBe('untouched\n');
+		});
+
 		test('history goes in with the working tree, and only agent edits come back', async () => {
 			const repo = await repo_with_history();
 			await put(repo, 'a.txt', 'one\ntwo\nthree\nuncommitted\n');
@@ -158,8 +179,34 @@ describe.each(['api', 'shell'] as const)(
 			expect(note).toContain('Stay on the branch you start on');
 
 			await put(root, 'agent.txt', 'agent\n');
+			await commit(root, 'First change\n\nWith details.', 'Dana');
+			await put(root, 'agent.txt', 'next\n');
+			await commit(root, 'Second change', 'Eli');
 			await rm(join(root, 'new.txt'));
-			expect(await hand_back_diff()).toBe('A\tagent.txt\nD\tnew.txt');
+			expect(await hand_back_diff()).toBe('A\tagent.txt');
+			expect(
+				await git(
+					repo,
+					'log',
+					'--reverse',
+					'--format=%an <%ae> %B',
+					'HEAD..agents/agent',
+				),
+			).toBe(
+				'Dana <dana@example.com> First change\n\nWith details.\n\nEli <eli@example.com> Second change',
+			);
+			expect(
+				await git(
+					repo,
+					'diff',
+					'--name-only',
+					'HEAD',
+					'agents/agent^',
+				),
+			).toBe('agent.txt');
+			expect(await git(repo, 'rev-parse', 'agents/agent^^')).toBe(
+				await git(repo, 'rev-parse', 'HEAD'),
+			);
 		});
 
 		test('a clean host sends only the bundle and the baseline is HEAD', async () => {
@@ -175,7 +222,7 @@ describe.each(['api', 'shell'] as const)(
 			expect(handed.baseline).toBe(
 				await git(repo, 'rev-parse', 'HEAD'),
 			);
-			expect(handed.base).toBe(handed.baseline);
+			expect(handed.snapshot).toBe(handed.baseline);
 			expect(await sh('git status --porcelain')).toBe('');
 		});
 
@@ -192,7 +239,12 @@ describe.each(['api', 'shell'] as const)(
 			expect(await sh('cat a.txt/inner.txt')).toBe('inner');
 			expect(await sh('git status --porcelain')).toBe('');
 			await put(root, 'a.txt/more.txt', 'more\n');
-			expect(await hand_back_diff()).toBe('A\ta.txt/more.txt');
+			// The committed tree still has a file where the agent needs a directory.
+			await expect(hand_back_diff()).rejects.toThrow(/separate/);
+			expect(await git(repo, 'branch', '--list', 'agents/*')).toBe(
+				'',
+			);
+			expect(await sh('cat a.txt/more.txt')).toBe('more');
 		});
 
 		test('a folder that became a file', async () => {
@@ -218,7 +270,7 @@ describe.each(['api', 'shell'] as const)(
 
 			expect(existsSync(join(root, 'gone.txt'))).toBe(false);
 			expect(
-				await git(repo, 'ls-tree', '--name-only', handed.base),
+				await git(repo, 'ls-tree', '--name-only', handed.snapshot),
 			).not.toContain('gone.txt');
 			await put(root, 'q.txt', 'q\n');
 			expect(await hand_back_diff()).toBe('A\tq.txt');
@@ -240,7 +292,13 @@ describe.each(['api', 'shell'] as const)(
 			);
 			expect(await sh('git status --porcelain')).toBe('');
 			expect(
-				await git(repo, 'diff', '--name-status', 'HEAD', handed.base),
+				await git(
+					repo,
+					'diff',
+					'--name-status',
+					'HEAD',
+					handed.snapshot,
+				),
 			).toBe('A\tempty.txt\nA\tlink\nM\trun.sh');
 		});
 	},
@@ -286,10 +344,26 @@ describe('history is withheld', () => {
 		);
 		await git(repo, 'config', 'user.name', 'Test');
 		await git(repo, 'config', 'user.email', 't@example.com');
-		const { handed, sh } = await hand_in_repo(repo);
+		const { root, handed, sh, hand_back_diff } =
+			await hand_in_repo(repo);
 		expect(handed.history.sent).toBe(false);
 		expect(handed.history.note).toContain('shallow clone');
 		expect(await sh('git log --format=%s')).toBe('svarness baseline');
+		await put(root, 'new', 'returned');
+		await commit(root, 'Without history', 'Dana');
+		expect(await hand_back_diff()).toBe('A\tnew');
+		expect(
+			await git(
+				repo,
+				'log',
+				'-1',
+				'--format=%an: %s',
+				'agents/agent',
+			),
+		).toBe('Dana: Without history');
+		expect(await git(repo, 'rev-parse', 'agents/agent^')).toBe(
+			handed.head,
+		);
 	});
 });
 

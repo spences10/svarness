@@ -27,7 +27,10 @@ export const baseline_ref = 'refs/svarness/baseline';
 type Skipped = { path: string; reason: 'not a file' };
 
 export type HandIn = {
-	base: string;
+	/** The committed checkout at launch; the only parent of returned work. */
+	head: string;
+	/** Private snapshot including local edits, for applying the sandbox diff. */
+	snapshot: string;
 	baseline: string;
 	files: number;
 	skipped: Skipped[];
@@ -149,6 +152,9 @@ async function collect(
 	return collected;
 }
 
+export const snapshot_subject = (name: string) =>
+	`Uncommitted changes handed to agent ${name}`;
+
 function base_commit(
 	top: Checkout,
 	head: string,
@@ -159,8 +165,8 @@ function base_commit(
 ) {
 	return commit_index(
 		top,
-		head,
-		`Uncommitted changes handed to agent ${name}`,
+		{ parent: head },
+		snapshot_subject(name),
 		author,
 		async (env) => {
 			if (!paths.length) return;
@@ -251,7 +257,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 
 	const identity = await helpers.git_identity(top.cwd);
 
-	const base = await base_commit(
+	const snapshot = await base_commit(
 		top,
 		head,
 		[...entries.map((entry) => entry.path), ...deleted],
@@ -272,7 +278,7 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 	);
 
 	const changes = history.sent
-		? await changed_paths(top, head, base)
+		? await changed_paths(top, head, snapshot)
 		: undefined;
 
 	if (history.sent && changes) {
@@ -292,7 +298,8 @@ export async function hand_in(input: HandInInput): Promise<HandIn> {
 	);
 
 	return {
-		base,
+		head,
+		snapshot,
 		baseline,
 		files: sending.length,
 		skipped,

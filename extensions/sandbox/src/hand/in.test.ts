@@ -216,15 +216,15 @@ describe('hand-in', () => {
 		expect(own.stdout.trim()).toBe('test@example.com');
 	});
 
-	test('the base commits the uncommitted changes, a path that stayed left as in HEAD', async () => {
-		expect(handed.base).not.toBe(before.head.trim());
+	test('the private snapshot records uncommitted changes and retains skipped paths from HEAD', async () => {
+		expect(handed.snapshot).not.toBe(before.head.trim());
 
 		const tree = await run_git(repo, [
 			'ls-tree',
 			'-r',
 			'-z',
 			'--name-only',
-			handed.base,
+			handed.snapshot,
 		]);
 
 		expect(tree.split('\0').filter(Boolean).sort()).toEqual(
@@ -260,7 +260,7 @@ describe('hand-back', () => {
 		await expect(
 			commit_index(
 				{ cwd: repo, process_env: git_helpers.process_env },
-				before.head.trim(),
+				{ parent: before.head.trim() },
 				'bad patch',
 				[],
 				async (env) => {
@@ -297,7 +297,7 @@ describe('hand-back', () => {
 		const repo = await checkout();
 		const before = await user_state(repo);
 		const input = await handoff(repo, 'alpha');
-		const { sandbox, hand_in: handed } = input;
+		const { sandbox } = input;
 
 		const readme = await sandbox.read_file('README.md', 1024, signal);
 
@@ -307,7 +307,7 @@ describe('hand-back', () => {
 
 		await write_sandbox_file(
 			sandbox,
-			'README.md',
+			'config/.env',
 			Buffer.from('by agent\n'),
 			signal,
 		);
@@ -355,25 +355,47 @@ describe('hand-back', () => {
 		).toBe('Test <test@example.com> / Test <test@example.com>');
 		expect(
 			(await run_git(repo, ['rev-parse', 'agents/alpha^'])).trim(),
-		).toBe(handed.base);
+		).toBe(before.head.trim());
 		expect(
 			await run_git(repo, [
 				'diff',
 				'--name-status',
-				handed.base,
+				'HEAD',
 				'agents/alpha',
 			]),
 		).toBe(
-			'M\tREADME.md\nA\tbin.dat\nD\tsrc/app.ts\nA\tsrc/new.ts\n',
+			'A\tbin.dat\nM\tconfig/.env\nD\tsrc/app.ts\nA\tsrc/new.ts\n',
 		);
 		expect(
 			await run_git(repo, ['show', 'agents/alpha:README.md']),
+		).toBe('readme\n');
+		expect(
+			await run_git(repo, ['show', 'agents/alpha:config/.env']),
 		).toBe('by agent\n');
 		expect(
 			execFileSync('git', ['show', 'agents/alpha:bin.dat'], {
 				cwd: repo,
 			}),
 		).toEqual(Buffer.from([0, 1, 255]));
+		expect(await user_state(repo)).toEqual(before);
+	});
+
+	test('overlapping edits keep the work in the sandbox without creating a branch', async () => {
+		const repo = await checkout();
+		const before = await user_state(repo);
+		const input = await handoff(repo, 'overlap');
+		await put(input.sandbox.root, 'README.md', 'by agent\n');
+
+		expect(await return_changes(input)).toMatchObject({
+			ok: false,
+			error: expect.stringContaining('README.md'),
+		});
+		expect(
+			await run_git(repo, ['branch', '--list', 'agents/*']),
+		).toBe('');
+		expect(
+			await readFile(join(input.sandbox.root, 'README.md'), 'utf8'),
+		).toBe('by agent\n');
 		expect(await user_state(repo)).toEqual(before);
 	});
 
@@ -419,13 +441,13 @@ describe('hand-back', () => {
 	});
 });
 
-test('no changes: the branch is the base', async () => {
+test('no changes: the branch points to the original HEAD', async () => {
 	const input = await handoff(await checkout(), 'gamma', 'shell');
 	const back = await hand_back(input);
 
 	expect(back).toEqual({
 		branch: 'agents/gamma',
-		commit: input.hand_in.base,
+		commit: (await run_git(input.repo, ['rev-parse', 'HEAD'])).trim(),
 		changed: false,
 	});
 });
@@ -483,7 +505,7 @@ test('without a git identity the placeholder is used, and the hand-in says so', 
 		const back = await hand_back(input);
 		expect(
 			await run_git(bare, ['log', '-2', '--format=%ae', back.commit]),
-		).toBe('svarness@localhost\nsvarness@localhost\n');
+		).toBe('svarness@localhost\nsetup@example.com\n');
 	} finally {
 		process.env = saved;
 	}
